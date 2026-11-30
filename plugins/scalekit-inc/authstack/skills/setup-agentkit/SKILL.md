@@ -5,7 +5,8 @@ description: >
   credentials, and a first connector path.
   Use when the user wants to setup AgentKit in this project, add
   AgentKit, or connect GitHub/Gmail/Slack.
-  It does not write app-code tool calls (that's `integrate-agentkit`).
+  It does not write app-code tool calls (that's `integrate-agentkit`)
+  or build a tool pack (that's `setup-tool-pack`).
 ---
 
 # Setup AgentKit

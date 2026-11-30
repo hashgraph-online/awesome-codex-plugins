@@ -106,3 +106,7 @@ Support: [info@brewpage.app](mailto:info@brewpage.app)
 ## License
 
 MIT, see [LICENSE](LICENSE). The hosted BrewPage service is proprietary.
+
+---
+
+Also by the author: [Yasna](https://yasna.bot) - a personal AI assistant for work and family in Telegram and MAX.

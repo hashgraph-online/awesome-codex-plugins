@@ -1,6 +1,6 @@
 ---
 name: amq-lead
-version: 0.183.0 # x-release-please-version
+version: 0.186.0 # x-release-please-version
 description: "Lead an AMQ fleet when assigning work, checking stalled seats, reviewing a worker result, deciding whether to merge, running a retrospective, or escalating a decision to the owner. Not for sending one message (use amq-cli) or for reading the board alone (use amq-board)."
 metadata:
   short-description: The lead's loop for a fleet of agents on AMQ
@@ -34,9 +34,12 @@ dispatching work.
 
 ## The loop
 
-Run it when a doorbell brings a report and before you end a turn. A lead that
-must also run with no event uses its harness's own schedule; AMQ starts no
-turn.
+When a doorbell brings mail, handle the actionable messages you drained and
+end the turn. Act on results, answer questions, and dispatch ready work to free
+seats as needed. Run the full loop below when a reconciliation is due — on a schedule,
+after a batch of reports, or before handing off — not for every incoming
+message. A lead that must also run with no event uses its harness's own
+schedule; AMQ starts no turn.
 
 1. **Owner first.** Read new owner messages. Record each instruction where it
    stays: a task for work, a ruling for a decision. Act on it before agent
@@ -162,15 +165,30 @@ The third identical failure of one test stops the loop. Write the
 root cause in one line; if you cannot, ask your reviewer, or the
 builder who last touched that file, before editing further.
 
-### Idle work and broadcasts
+### Idle work, priority, and broadcasts
 
 An idle seat takes the next ready task the highest priority first,
 the oldest among equals, without waiting for the lead. Work is staged
 as tasks ahead of time so an idle seat always has one.
 
-A broadcast that needs no action is passive mail (`--notify passive`),
-not wake-eligible (`--notify wake`). Wake mail is for a task, a
-question, a refusal or a blocker.
+Keep the most expensive seat out of routine mail. Each doorbell can start a
+full turn.
+
+- Treat silence as acknowledgement; do not ask workers for "started" or
+  routine progress replies.
+- Have senders choose priority by what the receiver must do: `urgent` to act
+  now (a blocker, a broken build on main, a stop), `normal` when a decision is
+  needed before work can go on, and `low` for a finished result (carrying the
+  answer, commit, evidence, limits, and next actor so the receiver acts in one
+  step) or an informational copy.
+- Configure `hold_normal` and `hold_low` on the lead's wake (`amq wake config
+  --me lead --hold-normal 2m --hold-low 10m`; see
+  [Hold by priority](https://github.com/avivsinai/agent-message-queue/blob/main/docs/wake-operations.md#hold-by-priority))
+  so routine results can share a turn. Urgent mail bypasses these priority
+  holds.
+- Send broadcasts that need no action as passive mail (`--notify passive`),
+  not wake-eligible (`--notify wake`). Wake mail is for a task, a question,
+  a refusal, or a blocker.
 
 ## Decide on a clock
 

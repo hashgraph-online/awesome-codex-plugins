@@ -1,6 +1,6 @@
 {
   "name": "oc-codex-multi-auth",
-  "version": "6.33.0",
+  "version": "6.34.0",
   "description": "OpenCode plugin for ChatGPT Plus/Pro OAuth with Codex/GPT-5 routing, multi-account rotation, account switching, health checks, diagnostics, and recovery tools",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -128,11 +128,11 @@
     "@ai-sdk/openai": "^3.0.117",
     "@napi-rs/keyring": "~1.2.0",
     "@opencode-ai/plugin": ">=1.14.22 <1.14.42",
-    "@opencode/plugin": "^2.0.16",
-    "@opentui/solid": "^0.5.12",
+    "@opencode/plugin": "2.4.3",
+    "@opentui/solid": "0.9.10",
     "proper-lockfile": "^4.1.2",
-    "solid-js": "^1.9.11",
-    "zod": "^4.3.6"
+    "solid-js": "1.9.20",
+    "zod": "4.6.7"
   },
   "overrides": {
     "esbuild": "^0.28.1",

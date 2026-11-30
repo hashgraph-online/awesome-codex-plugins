@@ -102,7 +102,7 @@ build-backend = "setuptools.build_meta"
 package-dir = {"" = "src"}
 
 [tool.setuptools.package-data]
-waggle = ["py.typed", "static/graph/*", "static/graph/chunks/*", "static/graph/assets/*"]
+waggle = ["py.typed", "demo.abhi", "static/graph/*", "static/graph/chunks/*", "static/graph/assets/*"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -14,8 +14,8 @@ disable-model-invocation: true
 
 An agent follows its project's instruction file and rarely calls a tool on
 the strength of a tool listing. Setup writes one short block, between two
-markers: Loom's pointers arrive with a prompt, and `loom_code_search` is
-for a task they miss. It changes nothing outside the markers, creates the
+markers: when `loom_code_search` is worth a call, by whether a prompt
+gets Loom's pointers. It changes nothing outside the markers, creates the
 file when there is none and calls no server.
 
 Run it from the repository; add `--remove` when the user asked to take the

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 
 [build-system]
-requires = ["hatchling==1.32.4"]
+requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [project]
@@ -62,7 +62,7 @@ dev = [
   "ruff>=0.16.3",
   "twine>=7.0.0",
   "types-PyYAML>=6.0.12.20260815",
-  "mypy==2.4.0",
+  "mypy==2.4.1",
 ]
 
 [project.urls]

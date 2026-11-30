@@ -1,6 +1,6 @@
 {
   "name": "supercov",
-  "version": "4.30.0",
+  "version": "4.30.1",
   "description": "Coverage, security and code quality for coding agents.",
   "author": {
     "name": "Supercorp",

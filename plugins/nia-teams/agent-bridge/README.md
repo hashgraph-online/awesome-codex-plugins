@@ -86,7 +86,7 @@ Branding is optional: `clientName` is trimmed to 1–80 characters; `avatar` is 
 | Adapter | Upstream execution | GroupChat context | Tool permissions |
 | --- | --- | --- | --- |
 | Codex | `codex app-server` JSON-RPC | Persistent Codex thread per chat | Full-auto by default; opt-in TaskBar approvals |
-| Claude Code daemon | Claude Agent SDK `query()` | Independent SDK session per chat | Full-auto by default; opt-in TaskBar approvals |
+| Claude Code daemon | Claude Agent SDK streaming `query()` with live steering | Persistent SDK session per chat | Full-auto by default; opt-in TaskBar approvals |
 | WorkBuddy / CodeBuddy | CodeBuddy Agent SDK | Independent SDK session per chat | Full-auto by default; opt-in TaskBar approvals |
 | Doubao | Desktop cookies + HTTP runtime or official CLI | Backend-prefixed persistent sessions | Full-auto by default; Doubao permission modes |
 | DSH | DeepSeek Harness / Cordis services | Independent Harness session per chat | Tool and approval-question requests become TaskBar cards |
@@ -244,7 +244,7 @@ nohup dsh web > /tmp/nia-dsh.log 2>&1 &
 
 ### 6. Google Antigravity CLI (`@nia-teams/agy-bridge`)
 
-A persistent `agy acp` child reuses a configured ACP session per GroupChat. Incoming messages steer an active session, and messages received during session setup are combined into one prompt. Initialization negotiates protocol version 1; streamed output stays on the host while GroupChat replies and history access use the bundled stdio MCP tools. Tool requests use signed TaskBar approvals. Explicit resume errors can create a new session, while transport failures do not replay work. Cancellation that fails to settle in two seconds terminates that child; later turns initialize a new generation.
+A persistent `agy acp` child reuses a configured ACP session per GroupChat. Incoming messages steer an active session, and messages received during session setup are combined into one prompt. Initialization negotiates protocol version 1; streamed output stays on the host while GroupChat replies and history access use the host's loopback HTTP MCP endpoint. Tool requests use signed TaskBar approvals. Explicit resume errors can create a new session, while transport failures do not replay work. Cancellation that fails to settle in two seconds terminates that child; later turns initialize a new generation.
 
 ```sh
 npm install -g @nia-teams/agy-bridge

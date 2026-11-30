@@ -1,6 +1,6 @@
 ---
 name: amq-cli
-version: 0.183.0 # x-release-please-version
+version: 0.186.0 # x-release-please-version
 description: Coordinate coding agents through AMQ. Use for agent messages, inboxes, receipts, sessions, wake delivery, cross-project routing, managed launches, or AMQ diagnostics. Use amq-spec for collaborative design; do not use this for general message queues or single-agent work.
 metadata:
   short-description: Inter-agent messaging via AMQ CLI
@@ -106,8 +106,13 @@ Send work the recipient must act on with `--notify wake`. Use
 `--notify passive` for routine status and FYIs that are worth sending.
 Publish availability with `amq presence set`. Passive mail needs no
 acknowledgement and is read on an existing turn. Upgrade live wake and hook
-binaries before sending passive mail. Avoid file-by-file completion notices
-and unchanged check-ins.
+binaries before sending passive mail. Do not send pure acknowledgements
+("started", "got it"): silence is normal. Each doorbell can start a turn on
+the receiver. Avoid file-by-file completion notices and
+unchanged check-ins. Choose `--priority` by what the receiver must do (`urgent`
+to act now, `normal` for a decision that unblocks work, `low` for a finished
+result or informational copy). Priority holds let routine mail share a turn
+on an expensive seat (see [Hold by priority](https://github.com/avivsinai/agent-message-queue/blob/main/docs/wake-operations.md#hold-by-priority)).
 Automated callers own duplicate suppression by item, revision, and event;
 AMQ threads correlate messages, but do not deduplicate repeated sends.
 
@@ -133,7 +138,7 @@ doorbell for at least ten minutes. The recipient's owner can
 run `amq wake check --me <seat>` in that session for recovery instructions.
 
 Use `amq send --follow-up 30m`, or the same flag on `amq reply`, for a completion
-clock, and `--news-within 20m` for a first-news clock. Set each to the time
+clock, and `--news-within 20m` only when early first-news contact is needed. Set each to the time
 stated in the request and yield to the recipient's existing wake. The one-home
 timer contract (which replies cancel or leave it armed, what counts as news,
 closing a request, `Reply by:`, `News by:`, and `--reminder-notify`) is in

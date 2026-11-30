@@ -71,10 +71,15 @@ server URL is fixed in `.mcp.json` and `plugin-defaults.json`
 `~/.codex/config.toml`, or `loom install --client codex`).
 
 Then run the `loom-setup` skill (`$loom-setup`) once in each repository: it
-writes a short block into `AGENTS.md`: Loom's pointers arrive with a prompt,
-and `loom_code_search` is for a task they do not cover. Without that block
-the agent rarely searches the index. It writes nothing under
-`LOOM_MODE=memory` or in a checkout no index holds.
+writes a short block into `AGENTS.md`: `loom_code_search` is for a task that
+does not say where its code is. Without that block the agent rarely searches
+the index. It writes nothing under `LOOM_MODE=memory` or in a checkout no
+index holds. With `LOOM_PROMPT_PACK=on`, which adds the code index's pointers
+to each prompt, the block says instead that the pointers arrive with a prompt
+and the search is for a task they do not cover: run the skill again after
+setting or unsetting it. `LOOM_PROMPT_CONTEXT=off` stops everything the hooks
+add to a prompt, the pointers and the memory recall, for a session whose
+prompt already carries Loom's answer; it does not change the block.
 
 ## What differs from the Claude Code build
 

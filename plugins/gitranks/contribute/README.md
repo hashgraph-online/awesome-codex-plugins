@@ -138,16 +138,16 @@ opens the pull request you approve; it runs no model for you.
    codex mcp add gitranks --url https://mcp.gitranks.com/mcp
    ```
 
-2. Sign in: `codex mcp login gitranks` opens gitranks.com. Sign in with GitHub and press **Allow**. There's no token to
-   copy.
-3. Ask Codex: "Find me an open-source issue to work on with GitRanks." Codex calls `find_issues` and lists issues
+   It signs in right away: gitranks.com opens, where you sign in with GitHub and press **Allow**. There's no token to
+   copy. If no browser opens, run `codex mcp login gitranks`.
+2. Ask Codex: "Find me an open-source issue to work on with GitRanks." Codex calls `find_issues` and lists issues
    picked for you. For the one you choose it calls `claim_issue`, which holds it for you and returns the repository's
    rules and how to test. Codex then works on a fresh clone and hands the commits back with `submit_patch`.
-4. Review on gitranks.com: look at the diff, the checks and the pull request text, then approve, send it back with a
+3. Review on gitranks.com: look at the diff, the checks and the pull request text, then approve, send it back with a
    note, or discard it. The pull request opens from your fork, in your name, and says it was made with AI. The first
    time, gitranks.com asks for GitHub access to fork the repository and open the pull request.
 
-Or, instead of steps 1 and 2, the plugin, which adds the skill too: this repository is a Codex plugin marketplace.
+Or, instead of step 1, the plugin, which adds the skill too: this repository is a Codex plugin marketplace.
 Run `codex plugin marketplace add gitranks/contribute`, then install GitRanks Contribute from `/plugins` in Codex (or
 the Plugins Directory in the ChatGPT desktop app) and sign in on gitranks.com when it asks.
 

@@ -1,9 +1,9 @@
 ---
 name: amq-board
-version: 0.183.0 # x-release-please-version
-description: "Read the AMQ fleet board when asked for current work, check the floor for stalled seats, measure request history in a retrospective, or classify recent requests on demand."
+version: 0.186.0 # x-release-please-version
+description: "Read the AMQ fleet board when asked for current work, check the floor for stalled seats, or measure request history in a retrospective."
 metadata:
-  short-description: Fleet board and on-demand request labels
+  short-description: Fleet board
   compatibility: claude-code, codex-cli
 ---
 
@@ -84,15 +84,8 @@ Old history is refused: sync before acting on the report. Cadence,
 owner-wait semantics and the one-fix follow-up rule live in [the board
 README's Retro section](../../cmd/amq-board/README.md#retro).
 
-## Classify recent requests
-
-When the caller asks for request labels, follow
-[classify recent requests](references/classify.md). Report the
-classifier and supporting quote for each judgment.
-
 ## Report
 
-Describe labels as one model's opinions, with the classifier name and
-its quote. Keep observations and opinions apart. Lead with the
-requests to the owner; report the agents' count as their bookkeeping,
-with its coverage notes. Never present either count as unfinished work.
+Lead with the requests to the owner; report the agents' count as their
+bookkeeping, with its coverage notes. Never present either count as
+unfinished work.

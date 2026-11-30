@@ -1,5 +1,7 @@
 # Codex attention sounds
 
+For a later check after a timer or operation finishes, use [timed and conditional check-ins](codex_check_ins.md), with automatic same-chat continuation or notify-only delivery and persistent KDE notifications. Completion sounds and future check-ins are separate optional helpers.
+
 Use the standalone [codex_turn_ding.py helper](../scripts/codex_turn_ding.py) to play a notification sound after completed Codex CLI conversations and built-in reviews and, with optional lifecycle hooks, when approval or a question needs your attention. Ephemeral threads and delegated-agent completions are filtered using local thread metadata. Sounds play even while the terminal is focused. Each chat has a constant pitch, including when resumed. The helper is independent of the marketplace plugins and Python package: no plugin, package installation, `uv`, or third-party Python modules are required.
 
 ## Requirements
