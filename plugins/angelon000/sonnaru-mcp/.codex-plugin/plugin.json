@@ -1,0 +1,44 @@
+{
+  "name": "sonnaru-human-help",
+  "version": "0.2.2",
+  "description": "Connects Codex to Sonnaru, a service for the parts of AI work that need a person in Korea: native Korean review of AI-generated text, human judgment, experience and checks in Korea. Read-only public MCP tools; no orders, payments or stored data.",
+  "author": {
+    "name": "Sonnaru (사람조합 / Saram Johap)",
+    "url": "https://sonnaru.com"
+  },
+  "homepage": "https://sonnaru.com/connect",
+  "repository": "https://github.com/angelon000/sonnaru-mcp",
+  "license": "MIT",
+  "keywords": [
+    "human-in-the-loop",
+    "human help",
+    "Korean",
+    "native speaker review",
+    "localization QA",
+    "Korea"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Sonnaru",
+    "shortDescription": "Find people in Korea for the parts of AI work that need a human",
+    "longDescription": "Sonnaru connects the parts of AI work that need a person with people in Korea. The public remote MCP server (https://sonnaru.com/mcp/public, Streamable HTTP, no sign-in, read-only) has three tools: list_services, how_to_request_human_help and list_open_jobs. The plugin also includes a Korean text self-check skill. The tools do not create orders, take payments or store data.",
+    "developerName": "Sonnaru (Saram Johap)",
+    "category": "Productivity",
+    "capabilities": [
+      "Read"
+    ],
+    "websiteURL": "https://sonnaru.com",
+    "privacyPolicyURL": "https://sonnaru.com/privacy",
+    "termsOfServiceURL": "https://sonnaru.com/terms",
+    "supportURL": "https://sonnaru.com/help",
+    "defaultPrompt": [
+      "Use Sonnaru to list the human help services it offers",
+      "Ask Sonnaru how to request a native Korean speaker review",
+      "Check this Korean text with the Korean text self-check"
+    ],
+    "brandColor": "#17584F",
+    "composerIcon": "./assets/logo.svg",
+    "logo": "./assets/logo-512.png"
+  }
+}

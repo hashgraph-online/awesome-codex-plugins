@@ -156,8 +156,13 @@ rest in proportion to the document count of each type.
    with the code. Label each document whose value disagrees with the code
    `spec-wrong`; IF the code matches none of them, THEN label all of them
    `spec-wrong`. A value that one document alone states and the code
-   contradicts counts too. Add any conflict met while reading the sampled
-   documents.
+   contradicts counts too. An `evidence` takes no label: its Extract records
+   what the material says. Add any conflict met while reading the sampled
+   documents. For each conflicting pair, read its edges from the gathered graph;
+   IF that graph is truncated, THEN call `list_relations` with one of the two
+   documents as `path`. IF the pair has no `contradicts` or `supersedes` edge in
+   either direction, THEN record a relation candidate per the Opposing value
+   signal in `skills/_shared/relation-authoring.md`.
 3. **Type fitness.** Note content that another type owns, per the shared
    content-kind ownership rule: graded obligations, in any language, inside a
    `doc`, `adr`, or `plan`; a decision with rejected alternatives inside a
@@ -181,15 +186,26 @@ temporal), not direction; the direction split is this track's mapping.
 Observations — line anchors, dangling code citations, the sampled claim
 counts, type fitness, and relation candidates — carry no verdict and do not
 enter the fix budget. A cut candidate that passes the cut test is a `cut`
-line in the fix batch.
+line in the fix batch. A relation candidate with the outcome `add` is an `add`
+line in the fix batch, whatever the verdict of its finding. Two conditions
+hold a candidate back; report its pair without a line:
+
+- `supports`, `contradicts`, `supersedes`: apply
+  `skills/_shared/research-compatibility.md` first. IF its probe does not return
+  `yes`, THEN the candidate takes no line; otherwise state its
+  shared-repository notice in the batch.
+- `contradicts`: IF a line of the batch makes the two values agree or removes
+  one of the documents, THEN the candidate takes no line, even when the user
+  strikes that other line.
 
 ## Fix forms
 
 Offer every fix in one batch: one line per document with each proposed change
-(the verdict, the edit or the cut, the evidence), and one confirmation for the
-list, recommended answer "apply all"; the user strikes the lines to keep as
-they are. A status change to `accepted` names the document in its own line, so
-striking it keeps the draft. The forms per finding:
+(the verdict, the edit or the cut, the evidence), one line per `add`, and one
+confirmation for the list, recommended answer "apply all"; the user strikes the
+lines to decline. No line changes the Extract of an `evidence`. A status change
+to `accepted` names the document in its own line, so striking it keeps the
+draft. The forms per finding:
 
 - Code drift, `spec-wrong`: read the current code; propose the document
   update that matches it. For an `adr` whose decision the code no longer
@@ -221,8 +237,9 @@ striking it keeps the draft. The forms per finding:
   document.
 - Cross-document conflict and failed claim, `spec-wrong`: propose the edit
   that matches the code.
-- Observations: list them after the verdicts. Offer a fix only when the user
-  asks — for a line anchor, remove the number and keep the path, naming a
+- `add` line: call `add_relation` for each `add` line the user keeps.
+- Observations: list them after the verdicts. Offer their fix only when the
+  user asks — for a line anchor, remove the number and keep the path, naming a
   symbol only when the document's own text names it; for type fitness,
   propose moving the content to a document of the owning type.
 - Any `code-wrong`: report the violating code and the governing document.
@@ -261,21 +278,21 @@ striking it keeps the draft. The forms per finding:
   - blocking: every drift finding carries exactly one verdict: `spec-wrong`, `code-wrong`, or `ok`; observations carry none.
   - blocking: every `spec-wrong` and `code-wrong` finding cites its evidence — changed files, modification dates, or content markers.
   - advisory: the report groups findings by verdict and ends with a one-line count summary.
-- Next: `actualize.fix` when at least one finding is `spec-wrong` or `code-wrong`; otherwise exit with "All documents appear current. No staleness detected."
+- Next: `actualize.fix` when at least one finding is `spec-wrong` or `code-wrong`, or the fix batch holds a `cut` or `add` line; otherwise exit with "All documents appear current. No staleness detected."
 
 ### gate: actualize.fix
 
-- Purpose: Apply the user-confirmed fix batch — `spec-wrong` fixes, cuts, hung-plan removals; report `code-wrong` findings without touching code.
+- Purpose: Apply the user-confirmed fix batch — `spec-wrong` fixes, cuts, `add` lines, hung-plan removals; report `code-wrong` findings without touching code.
 - Entry conditions:
-  - skip_when: no finding is labeled `spec-wrong` and no cut passed the cut test — report the `code-wrong` and `ok` findings and exit the track.
+  - skip_when: no finding is labeled `spec-wrong`, no cut passed the cut test, and no relation candidate became an `add` line — report the `code-wrong` and `ok` findings and exit the track.
   - `actualize.verdict` passed its blocking exit checks.
 - Elicitation knobs:
-  - trigger: a `spec-wrong` finding awaits its fix confirmation.
+  - trigger: a `spec-wrong` finding, a cut, or an `add` line awaits the batch confirmation.
   - taxonomy: Terminology & Consistency, Misc / Placeholders from `skills/_shared/coverage-taxonomy.md`. [assumption]
-  - budget: 1 — the whole fix batch, hung plans and cuts included, is one confirmation; a fix the user strikes is declined, not asked again.
-- Produces: none — the gate updates existing documents via `update_document`; it creates no document.
+  - budget: 1 — the whole fix batch, hung plans, cuts, and `add` lines included, is one confirmation; a fix the user strikes is declined, not asked again.
+- Produces: none — the gate updates existing documents via `update_document` and adds relations via `add_relation`; it creates no document.
 - Exit checks:
-  - blocking: every `update_document` and `remove_document` call followed the batch confirmation and applies a line the user did not strike.
+  - blocking: every `update_document`, `remove_document`, and `add_relation` call followed the batch confirmation and applies a line the user did not strike.
   - blocking: the executing skill modified no code file.
   - advisory: every `code-wrong` finding appears in the final report with its evidence.
-- Next: exit — report applied fixes, declined fixes, and `code-wrong` findings.
+- Next: exit — report applied fixes, added relations, declined lines, and `code-wrong` findings.

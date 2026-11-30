@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-11-30",
-  "total": 486,
+  "total": 490,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -4138,6 +4138,16 @@
       "install_url": "https://raw.githubusercontent.com/olegvg/resume-tailor-plugin/HEAD/plugin.json"
     },
     {
+      "name": "RestoSignals",
+      "url": "https://github.com/paperandbeyond23-gif/restosignals-mcp",
+      "owner": "paperandbeyond23-gif",
+      "repo": "restosignals-mcp",
+      "description": "Hosted MCP server and skill for US restaurants and bars 1-6 months before they open: liquor-license, food-permit and business filings fused into one venue, scored 0-100, with owner contact from the filings, plus liquor-license lookup.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/paperandbeyond23-gif/restosignals-mcp/HEAD/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Revid",
       "url": "https://github.com/tmakersas/revid-skills",
       "owner": "tmakersas",
@@ -4416,6 +4426,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/Erfouni/solidworks-GPT-plugin/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Sonnaru",
+      "url": "https://github.com/angelon000/sonnaru-mcp",
+      "owner": "angelon000",
+      "repo": "sonnaru-mcp",
+      "description": "Find people in Korea for the parts of AI work that need a human, such as native Korean review of AI-generated text, through Sonnaru's hosted read-only MCP server (three tools, no sign-in, no orders or payments) and a Korean text self-check skill.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/angelon000/sonnaru-mcp/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "Sponge",
@@ -4788,6 +4808,16 @@
       "install_url": "https://raw.githubusercontent.com/Webly-AI/webly-plugin/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "WebMCP Gate",
+      "url": "https://github.com/hon2be/webmcp-gate",
+      "owner": "hon2be",
+      "repo": "webmcp-gate",
+      "description": "Lets Codex use the tools of a logged-in browser tab through a local relay with a per-session pairing code, while approval for risky actions stays in the page.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/hon2be/webmcp-gate/HEAD/plugins/codex/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Wiro AI",
       "url": "https://github.com/wiroai/Wiro-Plugin",
       "owner": "wiroai",
@@ -4796,6 +4826,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/wiroai/Wiro-Plugin/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Worklittle Jobs",
+      "url": "https://github.com/worklittle/jobs-mcp",
+      "owner": "worklittle",
+      "repo": "jobs-mcp",
+      "description": "Search 7.5M+ jobs from company career pages by role, place, pay, remote and visa sponsorship, and apply to them for the user through the hosted Worklittle MCP server (no sign-in to search, OAuth to apply).",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/worklittle/jobs-mcp/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "Worktable",

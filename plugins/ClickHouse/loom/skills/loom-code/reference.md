@@ -43,10 +43,12 @@ that needs no thought. Catch these:
 
 ## Reading a result
 
-- Every `code.search` result row carries risk annotations: `churn` (merged
-  PRs touching the path — a FLOOR bounded by PR-history coverage), `amp`
-  (1-hop caller count), `tested` (a mapped test reaches it), and `callees`
-  (its immediate calls — you rarely need a follow-up `code.callees`).
+- A `code.search` result is a place: path, span, definition, `reason` (the
+  rank each retrieval leg gave it) and up to two matching `lines`. Pass
+  `bodies: "auto"` for source with `callees` (its immediate calls) and the
+  risk annotations: `churn` (merged PRs touching the path — a FLOOR bounded
+  by PR-history coverage), `amp` (1-hop caller count) and `tested` (a mapped
+  test reaches it). A place without them says nothing about tests or callers.
 - `abstain: true` is an answer — the index says "nothing relevant", and its
   precision on that call is measured. Do not retry with synonyms more than
   once; fall back to grep instead.

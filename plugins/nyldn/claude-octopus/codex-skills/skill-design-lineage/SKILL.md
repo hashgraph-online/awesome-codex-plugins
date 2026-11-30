@@ -71,7 +71,7 @@ Resolution:
 ```bash
 BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null) || BRANCH=no-branch
 BRANCH_SLUG=${BRANCH//\//-}
-DATETIME=$(date -u +"%Y%m%d-%H%M%S")
+DATETIME=$(date -u +"%Y%m%d-%H%M%S") || exit 1
 FILENAME="${USER}-${BRANCH_SLUG}-design-${DATETIME}.md"
 ```
 
@@ -132,11 +132,12 @@ After a brainstorm, planning, or define workflow produces design output, save it
 ```bash
 SLUG=$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")
 DESIGNS_DIR="${HOME}/.claude-octopus/designs/${SLUG}"
-mkdir -p "$DESIGNS_DIR" || exit 1
 
 BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null) || BRANCH=no-branch
 BRANCH_SLUG=${BRANCH//\//-}
-DATETIME=$(date -u +"%Y%m%d-%H%M%S")
+timestamps=$(date -u "+%Y%m%d-%H%M%S %Y-%m-%dT%H:%M:%SZ") || exit 1
+IFS=' ' read -r DATETIME CREATED <<< "$timestamps"
+mkdir -p "$DESIGNS_DIR" || exit 1
 FILENAME="${USER}-${BRANCH_SLUG}-design-${DATETIME}.md"
 FRONTMATTER_DELIMITER=---
 
@@ -163,7 +164,7 @@ print(destination)
 ${FRONTMATTER_DELIMITER}
 branch: ${BRANCH}
 user: ${USER}
-created: $(date -u +"%Y-%m-%dT%H:%M:%SZ")
+created: ${CREATED}
 ${SUPERSEDES:+supersedes: ${SUPERSEDES}}
 ${FRONTMATTER_DELIMITER}
 
@@ -435,8 +436,9 @@ revision could supersede a readable one. Otherwise, proceed one design at a time
 After confirming checkout ownership, create a unique report file:
 
 ```bash
+DRIFT_TIMESTAMP=$(date -u +%Y%m%dT%H%M%SZ) || exit 1
 mkdir -p -- "${DESIGNS_DIR}/drift" || exit 1
-DRIFT_REPORT=$(mktemp "${DESIGNS_DIR}/drift/drift-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX") || exit 1
+DRIFT_REPORT=$(mktemp "${DESIGNS_DIR}/drift/drift-${DRIFT_TIMESTAMP}-XXXXXX") || exit 1
 printf '%s\n' "$DRIFT_REPORT"
 ```
 

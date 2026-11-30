@@ -2,6 +2,8 @@
 
 Use these commands when AMQ is the messaging layer underneath an external orchestrator.
 
+The `amq integration symphony` and `amq integration kanban bridge` adapters leave in the next release and have no replacement.
+
 AMQ's core transport is still the **message**. These adapters are intentionally narrow: they translate external lifecycle or task events into ordinary AMQ messages.
 
 ## Root Resolution

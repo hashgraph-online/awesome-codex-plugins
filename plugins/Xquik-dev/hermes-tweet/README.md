@@ -5,7 +5,7 @@
 Hermes Tweet brings the Xquik API to Hermes agents.
 
 Use this Hermes Twitter plugin by Xquik to search tweets & monitor accounts.
-Explore 102 OpenAPI-generated endpoints, including 33 prepaid reads and 7 direct MPP routes.
+Explore 182 OpenAPI-generated endpoints, including 96 prepaid reads and 21 direct MPP routes.
 
 Xquik is the world's fastest and cheapest X (Twitter) scraper service with the most complete X (Twitter) data.
 Most other Apify Actors charge before filtering or deduplication.

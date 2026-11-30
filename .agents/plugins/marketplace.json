@@ -6107,6 +6107,21 @@
       "icon": "./plugins/olegvg/resume-tailor-plugin/assets/icon.svg"
     },
     {
+      "name": "restosignals",
+      "displayName": "RestoSignals",
+      "source": {
+        "source": "local",
+        "path": "./plugins/paperandbeyond23-gif/restosignals-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Hosted MCP server and skill for US restaurants and bars 1-6 months before they open: liquor-license, food-permit and business filings fused into one venue, scored 0-100, with owner contact from the filings, plus liquor-license lookup.",
+      "icon": "./plugins/paperandbeyond23-gif/restosignals-mcp/assets/icon.png"
+    },
+    {
       "name": "revid",
       "displayName": "Revid",
       "source": {
@@ -6523,6 +6538,21 @@
       "category": "Tools & Integrations",
       "description": "Knowledge-backed SolidWorks design and validation workflows for Codex with standards lookup, CAD evidence gates, and consent-based session learning.",
       "icon": "./plugins/Erfouni/solidworks-GPT-plugin/assets/icon.svg"
+    },
+    {
+      "name": "sonnaru-human-help",
+      "displayName": "Sonnaru",
+      "source": {
+        "source": "local",
+        "path": "./plugins/angelon000/sonnaru-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Find people in Korea for the parts of AI work that need a human, such as native Korean review of AI-generated text, through Sonnaru's hosted read-only MCP server (three tools, no sign-in, no orders or payments) and a Korean text self-check skill.",
+      "icon": "./plugins/angelon000/sonnaru-mcp/assets/logo.svg"
     },
     {
       "name": "sponge",
@@ -7073,6 +7103,21 @@
       "icon": "./plugins/Webly-AI/webly-plugin/assets/logo.svg"
     },
     {
+      "name": "webmcp-gate",
+      "displayName": "WebMCP Gate",
+      "source": {
+        "source": "local",
+        "path": "./plugins/hon2be/webmcp-gate"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Lets Codex use the tools of a logged-in browser tab through a local relay with a per-session pairing code, while approval for risky actions stays in the page.",
+      "icon": "./plugins/hon2be/webmcp-gate/assets/icon.svg"
+    },
+    {
       "name": "wiro-ai",
       "displayName": "Wiro AI",
       "source": {
@@ -7086,6 +7131,21 @@
       "category": "Tools & Integrations",
       "description": "Run 1,000+ image, video, audio and LLM models on Wiro AI, chain them into workflows and deploy your own AI agents through the hosted Wiro MCP server, five agent skills and eleven ready commands, with browser sign-in and the price shown before each paid run.",
       "icon": "./plugins/wiroai/Wiro-Plugin/assets/logo.png"
+    },
+    {
+      "name": "worklittle-jobs",
+      "displayName": "Worklittle Jobs",
+      "source": {
+        "source": "local",
+        "path": "./plugins/worklittle/jobs-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Search 7.5M+ jobs from company career pages by role, place, pay, remote and visa sponsorship, and apply to them for the user through the hosted Worklittle MCP server (no sign-in to search, OAuth to apply).",
+      "icon": "./plugins/worklittle/jobs-mcp/assets/logo.png"
     },
     {
       "name": "worktable",

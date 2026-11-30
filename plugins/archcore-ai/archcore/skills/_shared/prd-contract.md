@@ -46,6 +46,13 @@ This gate is the reverse direction of the routing gate in
    marker per `skills/_shared/precision-rules.md` Rule 4.
 4. **Requirements** — numbered outcomes the product owes. See Requirement form
    below.
+5. **Falsification** — what would prove the outcome wrong, as four labelled
+   lines: `Threshold:` (a number with units), `Segment:` (a named role, team, or
+   segment), `Behavior:` (the observable action of that segment), `Timeframe:`
+   (a period with a number). The labels are English tokens; the values use any
+   language. `Threshold:` and `Timeframe:` MUST contain a digit. IF a value is
+   unknown, THEN the composing skill MUST write a `[… REQUIRED]` placeholder. An
+   `idea` MAY carry the same section.
 
 A `prd` MAY add `## Out of Scope`, `## Dependencies`, and `## Clarifications`.
 It carries no other section.
@@ -84,6 +91,7 @@ write a content kind only into its owner.
 | The problem, its cost, and who carries it | `prd` | Problem Statement |
 | The measured outcome the work targets | `prd` | Goals and Success Metrics |
 | What the product owes, as an outcome | `prd` | Requirements |
+| The condition that would prove the outcome wrong | `prd` | Falsification |
 | The interface, parts, states, and fields dependents see | `spec` | Surface |
 | Behavior a consumer relies on | `spec` | Normative Behavior |
 | Hard limits and conditions that always hold | `spec` | Constraints & Invariants |
@@ -117,7 +125,7 @@ Rules:
 One `prd` covers one unit of product decision — a whole product or a single
 feature. Size never changes the type.
 
-- A feature-scoped `prd` uses the same four sections, compressed to a target of
+- A feature-scoped `prd` uses the same five sections, compressed to a target of
   40 lines or fewer. A product-level `prd` carries no line target.
 - A product-level `prd` links each feature-scoped `prd` it covers through
   `implements` relations, added with `mcp__archcore__add_relation`.
@@ -149,10 +157,13 @@ the one place that assignment lives.
 ## Enforcement
 
 The Archcore CLI checks the mechanical part of this contract in the post-tool-use
-hook — the mandatory sections, the requirement form, the ownership headings, and
+hook — the mandatory sections, the four `## Falsification` labels (each present,
+non-empty, free of a `[… REQUIRED]` placeholder, with a digit in `Threshold:`
+and `Timeframe:`), the requirement form, the ownership headings, and
 near-verbatim restatement across an `implements` or `extends` link — under the
-advisory pattern in `skills/_shared/precision-rules.md`. Where the hook is
-silent, the gate exit checks carry the contract alone.
+advisory pattern in `skills/_shared/precision-rules.md`. A CLI older than the
+Falsification check does not run it; the gate exit checks carry the contract
+alone there and wherever the hook is silent.
 
 Whether a document **paraphrases** the document it links to is not decidable
 there at any version. That judgement stays with the executing skill at the gate
@@ -193,6 +204,12 @@ lose the work.
 1. The user starts an export and continues working in the catalog.
 2. The user receives the finished file without returning to the page.
 3. An export that fails tells the user it failed, and why.
+
+## Falsification
+Threshold: more than 5 support reports a month about lost exports
+Segment: operations staff
+Behavior: reopen the catalog page to wait for the file
+Timeframe: 8 weeks after release
 ```
 
 ### Bad (crosses three boundaries)

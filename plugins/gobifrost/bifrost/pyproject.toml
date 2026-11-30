@@ -146,9 +146,9 @@ dependencies = [
     # =========================================================================
     # Exact pins are intentional: the Harness API is still pre-1.0 and is the
     # execution boundary for every Bifrost agent surface.
-    "pydantic-ai-slim[openai,anthropic,google,retries]==2.71.0",
-    "pydantic-ai-harness==0.71.0",
-    "pydantic-monty==1.6.0",  # Local language sandbox for Automatic CodeMode
+    "pydantic-ai-slim[openai,anthropic,google,retries]==2.76.0",
+    "pydantic-ai-harness==0.76.0",
+    "pydantic-monty==1.7.0",  # Local language sandbox for Automatic CodeMode
 
     # =========================================================================
     # MCP (Model Context Protocol)

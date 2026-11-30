@@ -1,0 +1,4 @@
+# Files Codex does not need when loading this plugin
+.env
+.env.*
+*.log

@@ -127,11 +127,11 @@ The durable-context selection follows `skills/_shared/durable-context-selection.
 
 - The `archcore-auditor` agent collects findings read-only: document inventory, relation graph, drift and coverage signals. The agent never questions the user (a subagent MUST NOT conduct an interview, per `skills/_shared/elicitation-contract.md`) and never writes.
 - Before delegating to the `archcore-auditor` agent, pass the absolute plugin root — the directory two levels above this `SKILL.md` — and the output of actualize check 4 — `archcore check`, or `check-references` on an older engine — which the agent cannot run without a shell. The agent reads `skills/_shared/relation-authoring.md` under that root, and `skills/_shared/tracks/actualize.md` under the same root.
-- The main thread confirms the fix batch with the user once and applies each confirmed line via `mcp__archcore__update_document` or `mcp__archcore__remove_document`, per the `actualize.fix` gate. The review skill MUST NOT edit code on this path — it reports a `code-wrong` finding without fixing it.
+- The main thread confirms the fix batch with the user once and applies each confirmed line via `mcp__archcore__update_document`, `mcp__archcore__remove_document`, or `mcp__archcore__add_relation`, per the `actualize.fix` gate. The review skill MUST NOT edit code on this path — it reports a `code-wrong` finding without fixing it.
 
 ## Result
 
-- Branch review: findings grouped by verdict — `spec-wrong` / `code-wrong` / `ok` — with evidence, applied fixes, and declined fixes.
+- Branch review: findings grouped by verdict — `spec-wrong` / `code-wrong` / `ok` — with evidence, applied fixes, added relations, and declined lines.
 - Ambiguous plan candidates: each candidate named, with closeout skipped.
 - Open tracks: each draft from step 2's open-track list, with its gate, its unresolved choices, and its resume command.
 - Durable context: units grouped created, updated, omitted, deferred, and declined — each with its claim, evidence, and owner, and a reason for every omitted or declined unit.

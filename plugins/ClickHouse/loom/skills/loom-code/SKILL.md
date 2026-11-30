@@ -1,10 +1,9 @@
 ---
 name: loom-code
 description: >
-  Use before you grep, glob or open files to answer a question about a
-  Loom-indexed codebase: where something is defined, how it works, who calls
-  it, what a change or a stack trace touches. NOT for unindexed repositories
-  or your own uncommitted files. NOT for LOCAL-FIRST sessions.
+  Use before you grep or open files to answer how Loom-indexed
+  code works, where it is defined, who calls it,
+  what a change touches. NOT for LOCAL-FIRST sessions.
 ---
 
 # loom-code — the indexed answer before the grep reflex
