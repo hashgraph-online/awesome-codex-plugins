@@ -95,7 +95,9 @@ its turn. `plan-enter` prints one `plan file: <key> · <name> · <n> open` line 
 those plans or start a new one, and for a new one, its name; what the owner wants to plan; how they
 want to brainstorm it (an edge-case pass, a pre-mortem, an ordering and risk check, research); and
 whether to suggest evidence lines for each item, and if so whether a missing evidence file is
-hard-checked (`block`), only reported (`report`) or not checked (`off`). The default is none of them. For a new plan, create its file:
+hard-checked (`block`), only reported (`report`) or not checked (`off`); and whether each finished
+item gets a review before it is ticked, and if so by whom (another host or model, or the same model in
+a separate session) and whether after the evidence or without it. The default is none of them. For a new plan, create its file:
 
 ```bash
 "$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" plan-new --name "<the owner's name for it>"
@@ -120,7 +122,9 @@ takes shape: evidence and edge-case lines on each item as it is drafted, researc
 question needs it, the ordering and risk check once there are several items, and the pre-mortem when
 the item list is nearly complete. The owner keeps, edits or drops every line they propose. Evidence
 shows the work. check off leaves the tick alone, report names a missing file, and block keeps the
-stop open.
+stop open. A review the owner picks becomes one contract line, for example "Review each finished
+item with Codex, after its evidence, before ticking it"; the shift starts the reviewer, reads what it
+finds, and still decides the tick itself.
 
 ## 4. Think with the owner
 
@@ -212,7 +216,10 @@ Estimate: <the shift-estimate figures for these items, or "no history yet">
 ```
 
 - **Commits follow the owner's contract.** Under the shipped contract each item is one commit, so an
-  item that would need two is two items. Order is dependency order: nothing is built twice.
+  item that would need two is two items. Order is dependency order: nothing is built twice. When an
+  item must wait for others the list order does not show, say so in one plain line of that item,
+  "after item 3" or "after items 4 to 7"; the shift is reminded of it, and of what is still open,
+  when the item starts.
 - **Verify is acceptance, not activity.** Each WHEN/THEN states behaviour someone could observe and a
   test could fail on. "Tests pass" or "it works" is not a scenario. Add the commands that check the
   scenarios.

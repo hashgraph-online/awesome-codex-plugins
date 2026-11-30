@@ -1,6 +1,6 @@
 {
   "name": "river-review",
-  "version": "1.139.5",
+  "version": "1.140.0",
   "private": true,
   "workspaces": [
     "runners/node-api",
@@ -124,7 +124,7 @@
     "@vercel/ncc": "^0.45.0",
     "glob": "^14.0.3",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.0",
+    "lint-staged": "^17.6.1",
     "markdownlint-cli": "^0.50.0",
     "prettier": "^3.10.1",
     "prh": "^6.1.0",

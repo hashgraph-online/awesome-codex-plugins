@@ -1,14 +1,14 @@
 ---
 name: dataxapi-zhihu
-description: "Public Zhihu data through DataXAPI: posts, articles, pins (想法), questions, answers, users. 17 endpoints, $0.0020 a call, a failed call is free. Use when the user asks about Zhihu content, accounts, comments or trends, or gives a Zhihu link, ID or account name. 通过 DataXAPI 取知乎的公开数据：帖子、文章、想法、问题、回答、用户。17 个接口，一次 $0.0020，失败不收费。用户问到知乎的内容、账号、评论或热点，或给出知乎的链接、编号、账号名时使用。"
+description: "Public Zhihu data through DataXAPI: posts, articles, pins (想法), questions, answers, users. 18 endpoints, $0.0020 a call, a failed call is free. Use when the user asks about Zhihu content, accounts, comments or trends, or gives a Zhihu link, ID or account name. 通过 DataXAPI 取知乎的公开数据：帖子、文章、想法、问题、回答、用户。18 个接口，一次 $0.0020，失败不收费。用户问到知乎的内容、账号、评论或热点，或给出知乎的链接、编号、账号名时使用。"
 metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAXAPI_API_KEY","required":false,"description":"DataXAPI API key. Needed to make calls; finding endpoints and reading prices work without it."}],"requires":{"anyBins":["dataxapi","npx"]},"homepage":"https://dataxapi.com"}}
 ---
 
 # 知乎数据 API · Zhihu data API · DataXAPI
 
-**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 17 Zhihu endpoints, $0.0020 a call, each at its own price (listed below). No Zhihu account, cookie or login: one DataXAPI key.
+**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 18 Zhihu endpoints, $0.0020 a call, each at its own price (listed below). No Zhihu account, cookie or login: one DataXAPI key.
 
-DataXAPI returns public Zhihu data (知乎的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 17 Zhihu endpoints with their prices and the questions each one answers. It was generated from catalog revision ceced48b38f71468.
+DataXAPI returns public Zhihu data (知乎的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 18 Zhihu endpoints with their prices and the questions each one answers. It was generated from catalog revision 69ca01375924c99b.
 
 What one call returns: `zhihu.trends.list`, a recorded answer (30 items came back, the first shown; names, text, IDs and links are stand-ins, the figures are as recorded).
 
@@ -105,6 +105,7 @@ curl -G "https://api.dataxapi.com/v1/zhihu/trends/list" \
 | `zhihu.users.get` | Zhihu user profile (知乎用户资料) | Get a Zhihu user's profile by the handle in its address: name, headline, follower count, answer and article counts. It also says whether the user is verified or an organisation, and the IP location. | $0.002 per call | one object |
 | `zhihu.users.pins.list` | Zhihu user pins (知乎用户想法) | Get a page of the pins (short posts) a Zhihu user has posted, newest first: text, pictures, time posted, likes, comments, saves, reposts. | $0.002 per call | up to 20 |
 | `zhihu.users.search` | Zhihu user search (知乎用户搜索) | Get a page of Zhihu users matching a search: name, follower count, answer and article counts. Each also says whether verified, whether an organisation, upvotes received and when they last posted. The headline is in the profile. | $0.002 per call | up to 20 |
+| `zhihu.topics.search` | Zhihu topic search (知乎话题搜索) | Search Zhihu topics by terms, the 20 or so that match best: the topic's ID, name, introduction, views, questions and followers. | $0.002 per call | up to 20 |
 
 Each endpoint's whole contract (parameters, fields, a recorded response) is its page: https://dataxapi.com/apis/zhihu/?ref=skills-dataxapi-zhihu, one link per endpoint. To read it here, take its Markdown version, https://dataxapi.com/apis/zhihu.md, which links each endpoint's.
 

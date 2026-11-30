@@ -189,6 +189,6 @@ Use Research's [pattern mode](../research/SKILL.md#pattern-evidence) when the
 claim needs exemplars and a holdout, and
 [Memory's source and destination rules](../memory/SKILL.md) for mined material.
 A proposal-only request ends with the proposal. For an actual package edit, use
-the [source template](references/skill-template.md) for required fields and the
+the [source template](references/skill-template.md#fields-the-source-check-requires) for required fields and the
 admission test in [changing existing text](references/authoring-doctrine.md#change-existing-text-at-its-owning-layer)
 to decide which prose earns a place.

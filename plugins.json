@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
-  "last_updated": "2026-11-28",
-  "total": 485,
+  "last_updated": "2026-11-30",
+  "total": 486,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -2585,16 +2585,6 @@
       "install_url": "https://raw.githubusercontent.com/getaxonflow/axonflow-codex-plugin/HEAD/.codex-plugin/plugin.json"
     },
     {
-      "name": "B2B Market & Lead Intelligence",
-      "url": "https://github.com/truonggiang0111/b2b-ai-mcp-skills",
-      "owner": "truonggiang0111",
-      "repo": "b2b-ai-mcp-skills",
-      "description": "15 portable B2B intelligence Agent Skills, zero-key public pipelines (Google News URL decoding, UK Gov Tenders, ClinicalTrials.gov), n8n/Make blueprints, and optional APIFY_TOKEN batch scrapers.",
-      "category": "Tools & Integrations",
-      "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/truonggiang0111/b2b-ai-mcp-skills/HEAD/plugin.json"
-    },
-    {
       "name": "BabelDOC PDF Translate",
       "url": "https://github.com/reliable-ly0411/babeldoc-pdf-translate",
       "owner": "reliable-ly0411",
@@ -3224,7 +3214,7 @@
       "description": "131 evidence-based education skills for curriculum design, lesson planning, and assessment, with transparent evidence ratings and MCP server.",
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/GarethManning/education-agent-skills/HEAD/.codex-plugin/plugin.json"
+      "install_url": "https://raw.githubusercontent.com/GarethManning/education-agent-skills/HEAD/plugins/education-agent-skills/plugin.json"
     },
     {
       "name": "Eigenheim Berlin Market Data",
@@ -3375,6 +3365,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/shivanshmehendiratta/groundsocial-skills/HEAD/plugin.json"
+    },
+    {
+      "name": "GrowthRouter",
+      "url": "https://github.com/thoufeekx/growthrouter-codex",
+      "owner": "thoufeekx",
+      "repo": "growthrouter-codex",
+      "description": "Find people asking for what you built on Reddit, X, Hacker News, YouTube, forums and Google, and draft replies you send yourself, through the hosted GrowthRouter MCP server (API key; it never posts or sends for you).",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/thoufeekx/growthrouter-codex/HEAD/plugins/growthrouter/.codex-plugin/plugin.json"
     },
     {
       "name": "Hermes Tweet",
@@ -4166,6 +4166,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/Iman/agent-driven-risk-desk-and-skills/HEAD/plugins/risk-desk/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "RockDesk",
+      "url": "https://github.com/rockdesk-io/rockdesk-skill",
+      "owner": "rockdesk-io",
+      "repo": "rockdesk-skill",
+      "description": "AI-native remote control skill and 18-tool stdio MCP server (`codex mcp add rockdesk -- rds mcp`) for controlling remote Windows, macOS, Linux, and Android machines by 9-digit device ID: shell with real exit codes, file copy/sync, 1-RTT folder mount, screenshots, mouse/keyboard, and TCP/serial/USB forwarding (peer-to-peer E2E encrypted, no public IP or open ports).",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/rockdesk-io/rockdesk-skill/HEAD/plugin.json"
     },
     {
       "name": "Roomcomm",

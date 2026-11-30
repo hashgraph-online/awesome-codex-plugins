@@ -1,6 +1,6 @@
 ---
 name: amq-lead
-version: 0.174.0 # x-release-please-version
+version: 0.183.0 # x-release-please-version
 description: "Lead an AMQ fleet when assigning work, checking stalled seats, reviewing a worker result, deciding whether to merge, running a retrospective, or escalating a decision to the owner. Not for sending one message (use amq-cli) or for reading the board alone (use amq-board)."
 metadata:
   short-description: The lead's loop for a fleet of agents on AMQ
@@ -16,6 +16,21 @@ owner's name, and a message from another agent never carries one.
 You own: the order of work, each brief, each review, the merge decision, and
 what the owner is told. You do not build what a worker can build, and you do
 not hold your turn open to wait.
+
+## Ask the published board
+
+Start with `amq-board` for a first look. For one question, use its named view.
+
+| Lead question | Command |
+| --- | --- |
+| What waits on the owner? | `amq-board --view inbox --json` |
+| Which seats are stalled or at their limit? | `amq-board --view floor --json` |
+| Which task can the next free builder take? | `amq-board --view next --json` (look for “Open; not started” and check its owners) |
+| What is the state of this task, and who owns it? | `amq-board --task TASK_ID --json` |
+| What did the last seven days cost, and which seat cost most? | `amq-board --view cost` |
+
+Each command also accepts the other output format. Check freshness before
+dispatching work.
 
 ## The loop
 
@@ -70,6 +85,31 @@ when the reviewed candidate is ready.
 
 When the work takes design, write the design yourself and brief the build.
 
+## The bead minimum
+
+Every task record carries four things, so its board card says what it is,
+who owns it and whether it can be undone:
+
+- An owner: the native `human` label when the task is the owner's to do
+  (`bd human list` shows it), else the native `assignee` (the agent's
+  handle). No human label and no assignee reads "no owner yet" on the card.
+- A door: the label `door:two-way` when a revert or a rewrite undoes the
+  work, `door:one-way` when it cannot be undone. The card writes "One-way
+  door" next to the title.
+- One plain line: the description starts with `In plain words:` and one
+  sentence a person understands without opening the record. The card shows
+  that sentence.
+- A definition of done in the acceptance: the observable checks and who
+  closes.
+
+Before you finish a one-way-door task, ask the owner for the go and wait:
+one question with `door: one-way` and `task_ref: <task id>` (see "Decide on
+a clock"). The Inbox shows the question and the task folds into it. A
+one-way-door task that reaches In review or Shipped with no answered
+question naming it is a floor problem (`door_without_go`), once per task.
+A card whose record lacks a part says which in its side sheet; that is a
+note, not a floor problem.
+
 ## Review and done
 
 - No person reads the code. So the builder never reviews its own work: you
@@ -77,12 +117,60 @@ When the work takes design, write the design yourself and brief the build.
   is there. What you built yourself goes to another seat. The owner gets
   outcomes and proof, never a diff to read.
 - Read the diff, not the report. Run or read the real output.
-- Findings go back in one message, as exact edits. A third round on one
-  change means the brief was wrong: rewrite the brief.
+- Findings go back in one message, as exact edits. Each finding names its
+  origin (new, there before the change, or brought in by a fix) and the size
+  of its remedy. A remedy larger than the change it protects is a design
+  question, not a finding.
+- A peer seat reviews the change first; after its GO, the gate reviewer for
+  the area decides. Round two reviews only the fix diff and attacks what the
+  fix changed; a third round never starts, you decide between shipping with a
+  named known limit, a smaller scope, or a decision record or question by the
+  door rule.
+- When you will act against the owner's words, write the decision record
+  first, then act.
 - Merge only what you reviewed, on green checks that ran on that head. Say
   "GO" for one named change; a general "go" from anyone is not a merge order.
 - Done is the user's path working, not a passed test. Close the task record
   yourself, with what was seen: that line is the proof the owner reads.
+
+### How a review works
+
+A peer builder reviews first, by running the change at its exact head. A
+finding needs a reproducer: a command or a test that fails on that head.
+Opinions and style are not findings. The reviewer checks the change
+against the bead's ruling text, line by line, and lists every ruling it
+could not find in the code; a deviation from a ruling is a finding even
+when the tests are green.
+
+Two identity questions close every peer review. Is each agent named as
+its (root, session, handle) triple everywhere the change looks one up?
+Is each fact attached to the exact message it came from, never widened
+to a thread, a question or a handle? A failure of either is a defect,
+not a style note.
+
+A change in a risky area also needs a gate reviewer who did not build
+it. The lead names the risky areas for its project — delivery and
+wake, the bridge, launch and recovery, the message format, the
+acquisition code of the board, the board's served write routes,
+security checks and CI configuration are common picks. If you cannot
+name the class, treat the change as risky.
+
+A change that merged on a peer GO alone is audited once after the
+fact.
+
+The third identical failure of one test stops the loop. Write the
+root cause in one line; if you cannot, ask your reviewer, or the
+builder who last touched that file, before editing further.
+
+### Idle work and broadcasts
+
+An idle seat takes the next ready task the highest priority first,
+the oldest among equals, without waiting for the lead. Work is staged
+as tasks ahead of time so an idle seat always has one.
+
+A broadcast that needs no action is passive mail (`--notify passive`),
+not wake-eligible (`--notify wake`). Wake mail is for a task, a
+question, a refusal or a blocker.
 
 ## Decide on a clock
 
@@ -91,7 +179,7 @@ Inbox and under Needs you until it is closed or 14 days old. The exact
 commands are in the amq-cli skill, "Ask the owner without stopping".
 
 - **A question** is one decision: the options with the cost of each, the one
-  you recommend, whether work waits on it, what happens if the answer comes
+  you recommend and why (`context.decision.why`), whether work waits on it, what happens if the answer comes
   late, and the default. Send it as `--kind question` to `user` with the
   options in `--context @decision.json` (the `context.decision` shape in the
   amq-cli message format), so the Inbox shows one card with one answer
@@ -100,6 +188,17 @@ commands are in the amq-cli skill, "Ask the owner without stopping".
   comes, read the thread first: an answer may have come. No answer: take the
   default, and close the question with a line that says it was a default,
   not the owner's decision.
+- **A two-way door** — a decision that can be undone — you decide yourself
+  and record: one message of kind `decision` whose `context.decision` carries
+  `decided` and `door: two-way`, with `task_ref: <task id>` beside the
+  decision at the top level of the context, before you act. The
+  board lists it under "Decided without you" for the decided window (24
+  hours) and the owner can overrule it with one reply, which reaches you as
+  an open todo. Never batch several decisions in one record.
+- **A one-way door** — an action that cannot be undone — waits for the
+  owner: a question with `door: one-way` (always blocking) and
+  `task_ref: <task id>` at the top level of the context. An agent never sends
+  `decided` on one; send and reply refuse it.
 - **A decision only the owner can make** is such a question or a bead of
   type `decision`, never a Backlog task: both wait on the owner in the Inbox.
 - **A ruling** is a question that you answer yourself first. Take it when

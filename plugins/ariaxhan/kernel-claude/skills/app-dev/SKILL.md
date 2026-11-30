@@ -58,6 +58,10 @@ bolt on a second pipeline.
    for the same version may also require review. (gate: metadata complete; privacy manifests present)
 7. **Android submission** — `fastlane supply` with a Play service-account JSON:
    internal → closed/open beta → staged production rollout starting at 5-10%.
+   Personal developer accounts created after 2023-11-13 cannot publish to production until a
+   closed test has 12+ testers opted in continuously for 14 days (open tests don't count;
+   organization accounts are exempt) — start that clock first
+   ([Play Console Help](https://support.google.com/googleplay/android-developer/answer/14151465)).
    (gate: data safety form complete; crash rate stable)
 8. **Monitor rollout** — watch crash rates before expanding staged rollout. Rollback:
    halt rollout in console; OTA rollback via the project's own mechanism if present.

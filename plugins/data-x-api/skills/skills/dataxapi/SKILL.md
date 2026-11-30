@@ -1,6 +1,6 @@
 ---
 name: dataxapi
-description: "Get public data from social and content platforms (Douyin, Kuaishou, Xiaohongshu (RedNote), X (Twitter), YouTube, WeChat Search, WeChat Official Accounts, WeChat Channels, Telegram, Facebook, LinkedIn, Threads, Reddit, Zhihu, TikTok, Instagram, Bilibili, Weibo, Pinterest, Meta Ad Library, Google Ads) with the dataxapi command line: find the right capability, see its price, call it. Use when a task needs data of these kinds from one of these platforms: comment, post, trend, account, transcript, ad, advertiser, keyword index history, related keyword, community, product, review, creator, audience, media files. 用 dataxapi 命令行取社媒和内容平台的公开数据（评论、内容、热点、账号、逐字稿、广告、广告主、关键词指数历史、关联词、社区、商品、评价、达人、粉丝画像、视频和图片文件）：找接口、看价格、调用。"
+description: "Get public data from social and content platforms (Douyin, Kuaishou, Xiaohongshu (RedNote), X (Twitter), YouTube, WeChat Search, WeChat Official Accounts, WeChat Channels, Telegram, Facebook, LinkedIn, Threads, Reddit, Zhihu, TikTok, Instagram, Bilibili, Weibo, Pinterest, Meta Ad Library, Google Ads) with the dataxapi command line: find the right capability, see its price, call it. Use when a task needs data of these kinds from one of these platforms: comment, post, trend, account, transcript, ad, advertiser, keyword index history, related keyword, community, product, review, creator, audience, topic, media files, music. 用 dataxapi 命令行取社媒和内容平台的公开数据（评论、内容、热点、账号、逐字稿、广告、广告主、关键词指数历史、关联词、社区、商品、评价、达人、粉丝画像、话题、视频和图片文件、音乐）：找接口、看价格、调用。"
 metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAXAPI_API_KEY","required":false,"description":"DataXAPI API key. Needed to make calls; finding endpoints and reading prices work without it."}],"requires":{"anyBins":["dataxapi","npx"]},"homepage":"https://dataxapi.com"}}
 ---
 
@@ -50,7 +50,7 @@ What one call returns: `douyin.comments.replies.list` with `id=76556603699266035
 }
 ```
 
-Capability IDs read `platform.resource.action`, for example `douyin.comments.replies.list`. Platforms: douyin (抖音), kuaishou (快手), xiaohongshu (小红书), x (X（推特）), youtube, wechat (微信搜一搜), wechat_mp (微信公众号), wechat_channels (微信视频号), telegram, facebook, linkedin, threads, reddit, zhihu (知乎), tiktok, instagram, bilibili (B站), weibo (微博), pinterest, meta (Meta 广告库), google (Google 广告). This skill was generated from catalog revision ceced48b38f71468: 258 capabilities.
+Capability IDs read `platform.resource.action`, for example `douyin.comments.replies.list`. Platforms: douyin (抖音), kuaishou (快手), xiaohongshu (小红书), x (X（推特）), youtube, wechat (微信搜一搜), wechat_mp (微信公众号), wechat_channels (微信视频号), telegram, facebook, linkedin, threads, reddit, zhihu (知乎), tiktok, instagram, bilibili (B站), weibo (微博), pinterest, meta (Meta 广告库), google (Google 广告). This skill was generated from catalog revision 69ca01375924c99b: 266 capabilities.
 
 ## The three steps
 

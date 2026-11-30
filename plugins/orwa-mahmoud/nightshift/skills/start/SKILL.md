@@ -27,12 +27,11 @@ and no other. Not before a verdict names it.
 
 ## 1. Preflight — one helper, one verdict per line
 
-**With work in the punch list, this command asks nothing.** It reads the list, arms the site and
-works — which is what lets cron run it at 04:00 and lets the watchman revive it after a crash. It
-promotes nothing on its own: what is in the punch list is the shift, exactly as the owner left it.
-
-The one time it speaks is when the punch list is **empty**. Then there is no work to do silently,
-so it looks at waiting plans, staged drafts and pending Hunt orders and asks which to promote.
+**With work in the selected punch list, this command asks nothing.** It reads the list, arms
+the site and works. A scheduled start or revival already selects its run. When no run is
+selected and named runs have open work, preflight reports their state and open item counts.
+When there is no open work, Start looks at waiting plans, staged drafts and pending Hunt orders
+and asks which to promote.
 
 ```bash
 "$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" start-preflight --host claude
@@ -50,6 +49,11 @@ one verdict, and it explains itself:
 Exit status 0 means the shift may arm; non-zero is a refusal; 2 is a usage error in the call you
 just made. An `explain` line says what the verdict means and a `repair` line is the exact action —
 relay them, do not restate them, and never invent an explanation the helper did not print.
+
+On `refuse run-selection`, show each `ok run` line and ask which available run with open work to
+resume. If all runs with open work are armed, report that and stop. Once the owner names a run,
+rerun preflight and all subsequent commands with `NIGHTSHIFT_RUN=<name>` set. On native Windows,
+set `$env:NIGHTSHIFT_RUN` to the name. The usual preflight checks decide whether that run can arm.
 
 Two rules are policy rather than mechanics, so they are yours to hold whatever a verdict says:
 never kill a live watchman and never start a second shift beside one; and never clear `STOP` or

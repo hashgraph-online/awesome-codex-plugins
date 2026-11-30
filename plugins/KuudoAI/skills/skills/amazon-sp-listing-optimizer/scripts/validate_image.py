@@ -13,6 +13,10 @@ or fetches a public URL (e.g. an Amazon seed image), and checks the rules from
     - file size (<=10MB general; <=2MB for A+ with --aplus)
     - color space (RGB; CMYK is rejected by Amazon)
     - resolution (>=1000px longest side; 1600px+ recommended; <=10000px)
+    - A+ images (--aplus): JPEG / PNG / BMP, <=2MB, and at least the module's
+      minimum size when --min-size WxH is given. A+ minimums are per module
+      (references/14-aplus-document-format.md), so the 1000px listing rule
+      does not apply to them.
     - MAIN image only (--main): pure-white background + product fill estimate
 
 The script fetches whatever URL it is given, so the caller limits the target:
@@ -31,6 +35,7 @@ Usage:
     python validate_image.py candidate.png --main
     python validate_image.py https://m.media-amazon.com/images/I/seed.jpg
     python validate_image.py lifestyle.jpg --json
+    python validate_image.py hero.jpg --aplus --min-size 1464x600
 
 Exit codes:
     0 — all deterministic checks passed (human review may still be required)
@@ -53,6 +58,8 @@ MIN_LONGEST_SIDE = 1000
 RECOMMENDED_LONGEST_SIDE = 1600
 MAX_LONGEST_SIDE = 10000
 ACCEPTED_FORMATS = {"JPEG", "PNG", "TIFF", "GIF"}
+# A+ Content accepts a narrower set (references/05-aplus-content.md).
+ACCEPTED_FORMATS_APLUS = {"JPEG", "PNG", "BMP"}
 # A border pixel counts as "white" when every channel is at least this bright.
 WHITE_THRESHOLD = 250
 # Share of sampled border pixels that must be white for a main-image background.
@@ -121,7 +128,12 @@ def _fill_ratio(img) -> float:
     return (bw * bh) / total if total else 0.0
 
 
-def validate(source: str, is_main: bool = False, aplus: bool = False) -> list[Check]:
+def validate(
+    source: str,
+    is_main: bool = False,
+    aplus: bool = False,
+    min_size: Optional[tuple[int, int]] = None,
+) -> list[Check]:
     try:
         from PIL import Image
     except ImportError:
@@ -155,11 +167,12 @@ def validate(source: str, is_main: bool = False, aplus: bool = False) -> list[Ch
         return checks
 
     fmt = (img.format or "").upper()
+    accepted = ACCEPTED_FORMATS_APLUS if aplus else ACCEPTED_FORMATS
     checks.append(
         Check(
             "file_format",
-            "pass" if fmt in ACCEPTED_FORMATS else "fail",
-            f"{fmt or 'unknown'} (accepted: {', '.join(sorted(ACCEPTED_FORMATS))})",
+            "pass" if fmt in accepted else "fail",
+            f"{fmt or 'unknown'} (accepted: {', '.join(sorted(accepted))})",
         )
     )
     if fmt == "GIF" and getattr(img, "is_animated", False):
@@ -176,7 +189,15 @@ def validate(source: str, is_main: bool = False, aplus: bool = False) -> list[Ch
 
     w, h = img.size
     longest = max(w, h)
-    if longest < MIN_LONGEST_SIDE:
+    if aplus:
+        # A+ minimums are per module, not the 1000px listing rule.
+        if min_size is None:
+            res_status, res_note = "warn", f"{w}x{h} — pass --min-size WxH to check the module's minimum"
+        elif w < min_size[0] or h < min_size[1]:
+            res_status, res_note = "fail", f"{w}x{h} — under the module minimum {min_size[0]}x{min_size[1]}"
+        else:
+            res_status, res_note = "pass", f"{w}x{h} (module minimum {min_size[0]}x{min_size[1]})"
+    elif longest < MIN_LONGEST_SIDE:
         res_status, res_note = "fail", f"{w}x{h} — under {MIN_LONGEST_SIDE}px minimum"
     elif longest > MAX_LONGEST_SIDE:
         res_status, res_note = "fail", f"{w}x{h} — over {MAX_LONGEST_SIDE}px maximum"
@@ -228,11 +249,29 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Validate a listing image against Amazon policy § 6.")
     parser.add_argument("source", help="Local path or public http(s) URL of the image.")
     parser.add_argument("--main", action="store_true", help="Apply stricter MAIN-image rules (white bg, fill).")
-    parser.add_argument("--aplus", action="store_true", help="Use the 2MB A+ Content size limit.")
+    parser.add_argument(
+        "--aplus",
+        action="store_true",
+        help="Apply A+ Content rules: 2MB limit, JPEG/PNG/BMP, per-module minimum size.",
+    )
+    parser.add_argument(
+        "--min-size",
+        metavar="WxH",
+        help="With --aplus: the module's minimum image size in pixels, e.g. 1464x600.",
+    )
     parser.add_argument("--json", action="store_true", dest="as_json", help="Emit JSON.")
     args = parser.parse_args()
 
-    checks = validate(args.source, is_main=args.main, aplus=args.aplus)
+    min_size = None
+    if args.min_size:
+        if not args.aplus:
+            parser.error("--min-size applies only with --aplus")
+        parts = args.min_size.lower().split("x")
+        if len(parts) != 2 or not all(p.isdigit() and int(p) > 0 for p in parts):
+            parser.error("--min-size takes WIDTHxHEIGHT in pixels, e.g. 1464x600")
+        min_size = (int(parts[0]), int(parts[1]))
+
+    checks = validate(args.source, is_main=args.main, aplus=args.aplus, min_size=min_size)
     failed = [c for c in checks if c.status == "fail"]
     review = [c for c in checks if c.status == "review"]
 

@@ -1,21 +1,21 @@
 ---
 name: loom-code
 description: >
-  Use the moment you are about to grep, glob, or open files to answer a
-  question about a loom-indexed codebase — "where is X", "how does X work",
-  "who calls Y", "is it safe to change Z", "what does this stack trace
-  touch". The tell is linguistic: if you just thought "let me search the
-  codebase", "let me grep for that", or "let me read a few files", that
-  sentence is the trigger — code.grep covers exact literals too. NOT for
-  repos loom hasn't indexed (a code.search that abstains on everything is
-  the tell), and NOT for your own uncommitted files (grep those; pass your
-  diff to code.impact for blast radius). NOT for LOCAL-FIRST sessions.
+  Use before you grep, glob or open files to answer a question about a
+  Loom-indexed codebase: where something is defined, how it works, who calls
+  it, what a change or a stack trace touches. NOT for unindexed repositories
+  or your own uncommitted files. NOT for LOCAL-FIRST sessions.
 ---
 
 # loom-code — the indexed answer before the grep reflex
 
 If the startup primer says LOCAL-FIRST, use local grep/Read; the code guard
 stands down. Use Loom only when asked about upstream, naming the indexed commit.
+
+The thought "let me grep for that" or "let me read a few files" is the cue:
+pick a row below; `loom_code_grep` covers exact literals too. A
+`loom_code_search` that abstains on everything means the repository is not
+indexed: work locally.
 
 Loom indexes this codebase (symbols, call graph,
 tests, PR history), served as MCP tools. Choose the operation that answers the question; do not call tools just to

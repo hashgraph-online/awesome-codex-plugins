@@ -58,6 +58,14 @@ text: [`licenses/fraunces-OFL.txt`](licenses/fraunces-OFL.txt)
 Files: `docs/assets/fonts/fraunces-var.woff2`,
 `docs/assets/fonts/fraunces-var-italic.woff2`.
 
+## Bricolage Grotesque
+
+Copyright 2022 The Bricolage Grotesque Project Authors. SIL Open Font License
+1.1. Full text: [`licenses/bricolage-grotesque-OFL.txt`](licenses/bricolage-grotesque-OFL.txt)
+
+Files: `docs/assets/fonts/bricolage-grotesque-400-latin.woff2`,
+`docs/assets/fonts/bricolage-grotesque-700-latin.woff2`.
+
 ## jakubkrehel/skills
 
 Copyright (c) 2026 Jakub Krehel. MIT License. Full text:

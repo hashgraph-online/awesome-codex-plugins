@@ -53,17 +53,15 @@ Leader prepares commit -> user approves -> push
 
 ## Progress protocol
 
-Every message wakes its receiver, and a wake re-reads the receiver's whole
-context. Send a message only when it changes what the receiver does now: a
-question, a blocker, a verdict or result it waits for, or a correction.
+Every message wakes its receiver and re-reads its context. Send only what
+changes the receiver now: a question, blocker, verdict or result it waits for,
+or a correction. Do not acknowledge an assignment or send an ETA unless the
+initiator asked. Use urgent priority for a time-critical verdict or unblock.
 
-Do not acknowledge an assignment or send an ETA unless the initiator asked for
-one. Use urgent priority for a time-critical verdict or unblocking request.
-
-Reply to the initiator on the existing thread, and finish with changes and
-verification. Do not reply to a message that leaves you nothing to do or answer.
-
-- **Blocked**: send `kind=question` to the initiator with options and a recommendation.
+Reply to the initiator on the existing thread and finish with changes and
+verification. Do not reply when nothing is owed. For a block, send a `question`
+with options and a recommendation; message kinds and flags are in
+[message format](message-format.md#message-kinds).
 
 ## Modes of Collaboration (Modus Operandi)
 
@@ -81,34 +79,23 @@ verification. Do not reply to a message that leaves you nothing to do or answer.
 
 ## Interrupts
 
-- To request an interrupt notice, check the receiving wake's interrupt enablement,
-  priority and label with `amq wake config --me <handle>`. Use the configured
-  priority and label. Sending a real interrupt to the process requires the
-  separate, explicit `--interrupt-cmd ctrl-c` setting.
-- The default wake is a plain doorbell, so input injection can activate a
-  focused permission or approval dialog. Payload text alone may match
-  single-key shortcuts, so removing Enter is not safe. The dialog guard is
-  opt-in: `amq wake install-dialog-hook --harness claude|codex|cursor` (Codex
-  also needs the entries trusted in `/hooks`); `amq coop exec` prints
-  `dialog guard: plain` or `dialog guard: proper (<harness>)`.
-- `--defer-while-input` reduces collisions with recent typing but cannot detect
-  modal state; an idle dialog looks like an idle composer.
-- Grok shows no signal AMQ can read for its approval prompt, and Cursor runs
-  no hook for prompts it shows before any tool call, so a doorbell during
-  such a prompt can answer it (known limit).
-- For an AMQ-enforced zero-input watcher, run `amq wake --inject-mode none` or
-  `amq coop exec --require-wake --wake-inject-mode none <agent>`. This mode
-  writes notices to wake stderr, turns urgent interrupts into one bell plus the
-  output notice, and rejects `--inject-via`, `--inject-arg`, and `--inject-cmd`.
-  A directly started wake uses its configured stderr. `coop exec` sends wake
-  diagnostics to the private `agents/<agent>/.wake.log`, not the TUI composer.
-- A new wake started with `--baseline-existing` (which `coop exec` adds) leaves
-  messages already in `inbox/new` unread and notifies only for later arrivals.
-  `wake repair` keeps the dead generation's suppression floor instead, so mail
-  delivered while the notifier was down still notifies. When `coop exec`
-  reuses a live owner-bound wake, it does not re-baseline that wake, so a
-  pending backlog can still notify. See
-  [wake operations](https://github.com/avivsinai/agent-message-queue/blob/main/docs/wake-operations.md).
+- Check `amq wake config --me <handle>` before requesting an interrupt notice;
+  use its configured priority and label. A real process interrupt additionally
+  requires `--interrupt-cmd ctrl-c`.
+- The default wake is a plain doorbell, so input injection can activate a dialog.
+  Install the opt-in dialog guard with
+  `amq wake install-dialog-hook --harness claude|codex|cursor` (Codex also needs
+  the entries trusted in `/hooks`). `--defer-while-input` is only a timing guard.
+  Grok shows no signal for its approval prompt, and Cursor prompts before a
+  tool call can run no hook; a doorbell then can answer the prompt.
+- For zero terminal injection, use `amq wake --inject-mode none` or
+  `amq coop exec --require-wake --wake-inject-mode none <agent>`; this mode
+  rejects `--inject-via`, `--inject-arg`, and `--inject-cmd`.
+- A new wake with `--baseline-existing` (added by `coop exec`) notifies only for
+  later arrivals; a reused live wake is not re-baselined. `wake repair` instead
+  preserves the dead generation's suppression floor for downtime arrivals.
+The injection, dialog, baseline, wake-log, and known harness-limit contract is in
+[wake operations](https://github.com/avivsinai/agent-message-queue/blob/main/docs/wake-operations.md).
 
 ## Message Handling
 

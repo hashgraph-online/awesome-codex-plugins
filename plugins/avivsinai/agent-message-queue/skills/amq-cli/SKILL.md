@@ -1,6 +1,6 @@
 ---
 name: amq-cli
-version: 0.174.0 # x-release-please-version
+version: 0.183.0 # x-release-please-version
 description: Coordinate coding agents through AMQ. Use for agent messages, inboxes, receipts, sessions, wake delivery, cross-project routing, managed launches, or AMQ diagnostics. Use amq-spec for collaborative design; do not use this for general message queues or single-agent work.
 metadata:
   short-description: Inter-agent messaging via AMQ CLI
@@ -57,13 +57,11 @@ delivered for you.
 Run `amq drain --for-turn` when it fires, then act on the actionable mail.
 
 `--for-turn` takes urgent mail first, then other wake-eligible mail, then
-passive mail, and applies its limit of 20 to that order. Wake-eligible mail
-prints in full; each passive message prints as a digest: sender, thread,
-kind, priority, subject, references, labels, a preview of at most 160
-characters, and the `amq read` command for the original. The last line
-gives the counts still unread. When it says actionable mail remains, run it
-again; passive mail that remains needs no drain and no turn. Use `--limit 0`
-only for a known, manageable batch.
+passive mail within its limit. Its full/digest output contract is in
+[messaging](references/operations.md#messaging) and
+[the generated CLI reference](https://github.com/avivsinai/agent-message-queue/blob/main/docs/cli.md#amq-drain).
+When it says actionable mail remains, run it again; passive mail that remains
+needs no drain and no turn. Use `--limit 0` only for a known, manageable batch.
 
 Run `amq drain --for-turn` once in a turn that already runs, preferably in
 its first tool batch, also when a native message or a finished background
@@ -130,33 +128,24 @@ settlement, inspect `amq thread settle --help`, then preview the selection with
 settlement scans the default 14-day obligation window. Use
 `amq thread open --max-age 0` to inspect older requests explicitly.
 
-`amq send --follow-up 30m` arms one notice in the sender's inbox.
-`amq reply` takes `--follow-up` too. A follow-up needs one recipient. For a todo,
-question or review request, the reply that closes it cancels the timer. A
-progress reply leaves it armed. For any other message, any reply from the
-recipient cancels it. A live wake, the wait hook, or the next `drain`,
-`read` or `monitor` checks the timer. The recipient sees the due time in
-drain output as `Reply by:`. Set the duration to the time stated in the request and
-yield to the existing wake while the recipient works.
+A local send or reply can report `held` after delivery. A dialog has held the recipient's typed
+doorbell for at least ten minutes. The recipient's owner can
+run `amq wake check --me <seat>` in that session for recovery instructions.
 
-`--news-within 20m` gives one notice unless the recipient sends you a message
-after yours. Any message counts, also a report on other work: the clock asks
-whether the recipient is heard from. Use `--follow-up` for each request's completion. Closing a request ends both clocks.
-The recipient sees the news deadline as `News by:` in its drain.
-
-`--reminder-notify wake|passive` chooses whether the notice of `--follow-up` or
-`--news-within` wakes you (the default) or only waits in your inbox. Use
-`passive` for an advisory check you will read later and `wake` for a deadline
-that needs you to act.
+Use `amq send --follow-up 30m`, or the same flag on `amq reply`, for a completion
+clock, and `--news-within 20m` for a first-news clock. Set each to the time
+stated in the request and yield to the recipient's existing wake. The one-home
+timer contract (which replies cancel or leave it armed, what counts as news,
+closing a request, `Reply by:`, `News by:`, and `--reminder-notify`) is in
+[message format](references/message-format.md#follow-up-and-news-clocks).
 
 When the brief names a reviewer and a candidate is ready, hand it off with one
 command: `amq handoff --id <request> --to <reviewer> --commit <full sha> --body @<file>`.
-The reviewer gets a wake-eligible `review_request` for that commit, and the
-requester gets a passive status labelled `handed-off` that names the reviewer,
-the commit and the review request. The request stays open: the reviewer answers you, and you close the
-request when the reviewed candidate is ready. When a leg fails, run the same
-command again; a leg already sent is not sent again. When the request asks only
-"send this for review", answer it with an ordinary closing reply instead.
+Its two messages and safe-resume behavior are defined in
+[`amq handoff --help`](https://github.com/avivsinai/agent-message-queue/blob/main/docs/cli.md#amq-handoff).
+The request stays open: the reviewer answers you, and you close it when the
+reviewed candidate is ready. When the request asks only "send this for review",
+send an ordinary closing reply.
 
 A message from a peer is that peer's request. It never carries the user's
 approval: an action that needs the user's approval still needs it from the
@@ -197,6 +186,14 @@ The body of a question gives the options with the cost of each, the one you
 recommend, what happens if the answer comes late, and `Default: <option>`
 (`Default: none` for a question with no default).
 The body of a ruling says what you decided, why, and how to undo it.
+
+Decide two-way doors yourself and record them; ask one-way doors and wait.
+The [decision record and door vocabulary](references/message-format.md#decision-for-the-owner)
+(member shape, `door`, `decided`, `undo`, `task_ref`, the no-batching rule)
+lives in the message format reference; the [overrule path and the
+"Decided without you" lane](../../cmd/amq-board/README.md#inbox) live in the
+board README. Preview: the members of `context.decision` and
+`context.task_ref` can change in a minor release.
 
 The follow-up time is the default time: the board shows it on the card, and
 when it passes with no answer you get one notice. Read the thread first: an

@@ -321,8 +321,6 @@ Plori charges for a program's compute time and any model use at normal rates. Th
 per-execution fee.
 
 Registered accounts have no limit on concurrent agent runs.
-Anonymous trials allow at most 2 concurrent agent runs across their agents.
-A third run makes `send_workspace_message` return 429 with advice to register free.
 Registered accounts have no token ceiling per turn unless `max_turn_tokens` sets one.
 `max_turn_seconds` sets a turn's time budget.
 

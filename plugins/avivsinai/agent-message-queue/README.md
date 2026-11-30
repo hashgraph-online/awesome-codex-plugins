@@ -74,7 +74,8 @@ In the repository where the agents will work:
 amq setup
 ```
 
-Select the agents and launcher, then confirm the preview. Setup writes the
+Select the agents and launcher (how AMQ places the agents in a terminal),
+then confirm the preview. Setup writes the
 project configuration and creates the default session and its mailboxes.
 An agent's handle is its harness name (`claude`, `codex`) unless you enter
 `handle=harness`, for example `reviewer=claude`. Only the handle goes into the
@@ -114,6 +115,9 @@ wake. The recipient can still get them with `amq drain --include-body`.
 
 ### 5. Exchange a message
 
+Run the message commands from the two agent shells: the original terminal
+where you ran `amq launch` has no agent identity.
+
 Ask Claude to run this command through its shell tool:
 
 ```bash
@@ -151,12 +155,9 @@ agent to check its inbox; it is not evidence that the agent read or completed
 the request. See [routing](docs/session-routing.md) and
 [message tracing](docs/trace.md) for those contracts.
 
-Optional [priority holds](docs/wake-operations.md#hold-by-priority) can delay
-the first notification for routine mail while urgent mail skips the hold. Wake
-[live settings](docs/wake-operations.md#live-settings) have a machine default
-for this user (`amq wake config --machine --hold-normal 5m`) and per-agent
-overrides; use `amq wake config --me <handle> --hold-normal 5m` to change a
-running wake.
+Optional [priority holds](docs/wake-operations.md#hold-by-priority) and
+[live wake settings](docs/wake-operations.md#live-settings) let you batch
+routine mail without restarting a running wake (`amq wake config`).
 
 AMQ is for local agent coordination, not a distributed broker. The optional
 [bridge companion](cmd/amq-bridge/README.md) exchanges messages between hosts;
@@ -165,8 +166,11 @@ each host keeps control of its own queue.
 ## Remote control
 
 The optional [remote companion](cmd/amq-remote/README.md) gives a running
-Claude Code or Codex session its own private Buzz channel, so you can write to
-that session from the Buzz app. One machine agent per machine runs inside
+Claude Code or Codex session its own private channel in
+Buzz ([block/buzz](https://github.com/block/buzz)), a separate chat app that
+the owner uses on a phone or desktop (see
+[the machine agent setup](cmd/amq-remote/README.md#machine-agent)),
+so you can write to that session from Buzz. One machine agent per machine runs inside
 `amq-remote serve`; set it up once with the owner's signed grant.
 No Buzz desktop app is needed. Inside the session, type `/amq-remote`
 (in Codex, `$amq-remote`); `/amq-remote off` disconnects it. Setup, commands,
@@ -179,10 +183,12 @@ and the trust model are in that README.
 | Install, update, or use another platform | [Installation](INSTALL.md) |
 | Run agent pairs, isolate sessions, or supervise notifications | [Co-op operations](COOP.md) |
 | Batch routine wake notifications by priority | [Wake operations](docs/wake-operations.md#hold-by-priority) |
+| Inspect fleet work, stalled seats, and spend | [Board guide](cmd/amq-board/README.md) |
 | Look up a command or flag | [CLI reference](docs/cli.md) |
 | Diagnose delivery or wake problems | [Wake operations](docs/wake-operations.md) · [Trace](docs/trace.md) |
 | Attach to a running harness session | [amq-remote](cmd/amq-remote/README.md) |
 | Build an integration or understand the design | [Documentation index](docs/README.md) |
+| Contribute as a human or coding agent | [Contributing](CONTRIBUTING.md) · [CLAUDE.md](CLAUDE.md) |
 | Understand the trust model | [Security](SECURITY.md) |
 
 <a id="extension-metadata"></a>

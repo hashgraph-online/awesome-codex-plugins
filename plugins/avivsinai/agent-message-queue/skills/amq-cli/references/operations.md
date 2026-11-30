@@ -212,16 +212,12 @@ Direct `coop exec` names the provider session by default as
 `<session>/<handle>`, or as `<handle>` for a sessionless root. Claude and Pi
 get `--name`; Codex uses its native naming API after process-bound thread
 discovery, with a manual `/rename` fallback that does not affect queue delivery.
-Cursor `agent` gets a best-effort TUI rename after the
-new session store is verified. Codex resumes by name, for example `codex resume
-session1/codex`. Cursor `agent` resumes through its picker only; resume-by-name
-is unproven. Codex naming checks for an existing name immediately before setting
-one; preservation is best effort because the native API has no atomic
-set-if-unnamed operation. `--resume`, `-r`, `--continue`, or `-c` flags are
-preserved, including `codex resume` and `agent --resume`. Disable naming
-with `--named=false`, `AMQ_COOP_NAMED=0`, or
-`"named": false` in `.amq/launch.json`. Managed launches disable naming and
-refuse an explicit `--named`.
+Cursor `agent` gets a best-effort TUI rename after the new session store is
+verified. Codex resumes by name, for example `codex resume session1/codex`;
+Cursor `agent` resumes through its picker only. `--resume`, `-r`, `--continue`,
+or `-c` flags are preserved. Disable naming with `--named=false`,
+`AMQ_COOP_NAMED=0`, or `"named": false` in `.amq/launch.json`. Managed launches
+disable naming and refuse an explicit `--named`.
 
 Add `--no-gitignore` when `coop exec` should auto-initialize the project without changing `.gitignore`.
 
@@ -347,17 +343,12 @@ that `last_seen` is fresh. Use `drain` or `monitor` when consumption is required
 run long-lived wake/monitor commands under launchd, systemd, or another
 supervisor rather than treating AMQ itself as a daemon.
 
-Before replacing a wake, run `amq wake check --me <agent> --json`. It is
-read-only and reports the running/current image path and version plus an exact
-`next_action`. An automated agent may act only when
-`restart_capability=agent_safe`. For `operator_only`, leave the live wake
-running and hand off to its owning terminal or supervisor. For `unavailable`,
-preserve the state and diagnose it. Never kill a live raw wake from a non-TTY
-process, and never accept an attention-only fallback as a replacement for
-full-strength input delivery. When the recorded image or restart stage lives
-under a directory that no longer exists, the check reports
-`reason_code=binary_dir_gone` and names `amq doctor --fix-wake-locks`
-instead of a raw ENOENT.
+`amq who` and `amq doctor --ops` distinguish a live notifier, a live wait hook
+and fresh activity; none proves consumption. The wake replacement check and
+its capability outcomes, including `binary_dir_gone`, are in
+[Wake operations: inspect before mutation](https://github.com/avivsinai/agent-message-queue/blob/main/docs/wake-operations.md#inspect-before-mutation).
+Never kill a live raw wake from a non-TTY process, and never replace
+full-strength input delivery with an attention-only fallback.
 
 Resume-eligible `coop exec` wakes automatically observe their stable
 AMQ launch symlink and adopt a strictly newer semantic version at a fully
@@ -484,21 +475,13 @@ amq list --new                                    # Peek without side effects
 amq send --to grok --body "hello"                 # Grok is a normal peer handle, like codex or claude
 ```
 
-For the live-wake receive rule and notify-only supervisor exception, see
-[Receive under a live wake](../SKILL.md#receive-under-a-live-wake).
-
-A plain drain selects messages in filename order, not priority order. Check `amq list
---new --limit 1` for remaining mail after a full batch, and handle any drain error before
-continuing. A full batch is not proof that the inbox is empty; `urgent` bypasses
-the wake hold, not the drain limit or ordering. `--for-turn` selects urgent
-mail, then other wake-eligible mail, then passive mail before its limit, and
-its last line gives the counts still unread; with `--json` it prints
-`drained` (wake-eligible messages with bodies, and any moved to DLQ),
-`passive` (one digest each: `id`, `from`, `thread`, `kind`, `priority`,
-`subject`, `refs`, `labels`, `preview`, `truncated`, `read`), `count` (every
-message claimed) and `remaining` (`urgent`, `eligible`, `passive`), read from
-`inbox/new` after the claim; another reader can change it right after. Keep continuation bounded rather
-than accumulating an unlimited backlog in the model context.
+A plain drain selects messages in filename order, not priority order. Check
+`amq list --new --limit 1` for remaining mail after a full batch, and handle
+any drain error before continuing. A full batch is not proof the inbox is empty;
+urgent bypasses the wake hold, not the drain limit. `--for-turn` writes `drained`,
+`passive`, `count`, and `remaining` in JSON; `passive` fields are `id`, `from`,
+`thread`, `kind`, `priority`, `subject`, `refs`, `labels`, `preview`, `truncated`,
+and `read`. Keep continuation bounded so backlog does not crowd the model context.
 
 For completion batches, partial results, and changed-state notices, see
 [Send useful handoffs](../SKILL.md#send-useful-handoffs).

@@ -53,6 +53,18 @@ Claude Code 2.1.292 及以上版本也可以用 `claude plugin install kling-ai-
 
 [其他客户端的 MCP 配置和 CLI 命令](https://klingai.com/app/mcp/guide)
 
+### 单独安装 Skill
+
+如果你使用 `skills` CLI，可以[单独安装 `kling-ai` Skill](https://www.skills.sh/klingai-tech/claude-plugin-cn/kling-ai)：
+
+```bash
+npx skills add https://github.com/klingai-tech/claude-plugin-cn --skill kling-ai
+```
+
+此命令只安装选中的 Skill 及其 references，不会配置 MCP OAuth 连接，也不会安装完整插件。要安装包含 MCP 连接和内置 Skills 的完整集成，请使用上面的 Claude Code 安装步骤。
+
+也可以在 [Skills Playground 查看可灵中国区插件](https://skillsplayground.com/skills/klingai-tech-claude-plugin-cn-kling-ai/)。
+
 ## 插件内容
 
 插件通过 OAuth 连接国内版可灵 MCP `https://klingai.com/mcp/plugin`，生成任务由可灵服务执行。插件内置三个 Skill。

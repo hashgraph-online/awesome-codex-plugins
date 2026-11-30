@@ -28,7 +28,7 @@ directory persists between calls. Each `$NS/...` path below is where the current
 Once the workspace and work target are resolved, the bundled mechanical scaffold is
 `ns setup --work-target "$WORK_TARGET" --mode "$WORK_MODE"`, which exists on native Windows only;
 on every other host this skill writes the same templates itself, as below.
-It copies only absent files, writes state version 2 for a new site, persists the work target and
+It copies only absent files, writes the current layout version for a new site, persists the work target and
 work mode (`-Mode repository` or `-Mode artifact`), and keeps `$NS/` private. It refuses a notes
 folder under default repository mode: `use -Mode artifact for a notes folder that is not a Git repository`.
 On an existing site at an older state-version its `migration` field describes the move into the
@@ -87,6 +87,16 @@ pretending it is a repository.
 
 ## 1. Scaffold `$NS/` (never clobber an existing shift)
 
+**State version.** For an existing site, use the runtime's `ns migrate-state` preview to identify
+the workspace layout and the current version. On native Windows, read the equivalent `migration`
+field from `ns setup`. If the runtime reports a newer or malformed marker, show its diagnostic and
+stop. Never rewrite or downgrade the marker by hand.
+
+When the preview reports an older supported layout, offer migration on the defaults screen. Show
+what will move, what links will change, and any conflicts. Run `ns migrate-state --apply` only
+after an explicit yes and only when the preview permits it. A refusal to migrate an armed site or
+a conflict leaves the existing layout in place. A new site's scaffold writes the current marker.
+
 ```bash
 "$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" scaffold
 ```
@@ -100,22 +110,6 @@ output back. The work orders and the product notebook wait until something needs
 their own punch list has no `$NS` — and the shipped templates are unchanged. Never write those
 tokens into `rules.json`: revival and clock-out text stay owner-editable, and the gate qualifies
 bare `.nightshift/` mentions at injection time.
-
-**State version.** `$NS/state-version` is the schema marker, and it names the layout: this plugin
-writes version `2`, which groups `$NS/` by purpose. The scaffold writes it into a `$NS/` it creates.
-A site at version `1`, or with no marker (legacy `0`), keeps every state file at the top of `$NS/`
-and goes on working there; offer the move as a line on section 3's defaults screen, with
-
-```bash
-"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" migrate-state
-```
-
-which only previews: each file with its old and new path, every link it rewrites, every conflict,
-and what it leaves in place. Show that preview, and run it again with `--apply`
-only after an explicit yes. It refuses while a shift is armed, a watchman is alive or a lock is
-held, and it never deletes or overwrites. Never move a state file by hand. A marker newer than `2`, or a malformed
-file, fails closed: print the diagnostic, do not rewrite or downgrade it, and do not continue
-scaffolding as if the site were current.
 
 ## 2. Where the site lives, and what Git sees
 
@@ -171,7 +165,11 @@ language-stack row already won. Show the detected proposal with three first-clas
 
 - **accept** the proposal as-is,
 - **edit** it — add, remove, or replace with THEIR own commands (any shell command is a valid gate),
-- **none** — fully respected: the shift runs without automated checks.
+- **none** — save no workspace gates.
+
+Explain that accepting commands saves the workspace gates. The shipped `fast` profile skips
+that block. The defaults screen is where the owner selects when the gates run. An item can still
+have its own `Verify:` checks.
 
 Artifact mode has no stack to detect: skip this question.
 
@@ -209,7 +207,7 @@ has no repository toolchain to add, and repository-tool policies (`auto-add` and
 
 **What this version also offers goes on the same screen**, one line each, never a separate question:
 
-- a state move, when `$NS/state-version` is older than `2` (section 1): the
+- a state move, when the runtime reports an older supported layout (section 1): the
   `ns migrate-state` preview, applied only after an explicit yes;
 - keys this version added to the rules template that the owner's file lacks (section 5);
 - a contract restore, when the owner's punch-list contract differs from the shipped one (section 5);

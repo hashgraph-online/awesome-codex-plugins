@@ -70,10 +70,31 @@ Notes:
 | `review_response` | - | normal | Return review findings. |
 | `question` | `answer` | normal | Ask for a decision or fact. |
 | `answer` | - | normal | Answer a question. |
-| `decision` | - | normal | Record a decision. |
+| `decision` | - | normal | Record a decision. A message whose `context.decision` carries `decided` is a record: on the wire it states kind `decision`, priority `low` and `notify: "passive"` exactly, with an explicit `door: "two-way"`, no blocking and no timers — a foreign writer puts those values in the file, an omitted priority or notify is refused, while send and reply fill the flags for you and refuse `--kind`, `--priority`, `--notify wake`, `--follow-up` and `--news-within` that would make it ask. |
 | `brainstorm` | - | normal | Explore options. |
 | `status` | - | low | Report progress or state. |
 | `todo` | `status` | normal | Assign work. |
+
+## Follow-up and news clocks
+
+`amq send --follow-up 30m` arms one notice in the sender's inbox.
+`amq reply` takes `--follow-up` too. A follow-up needs one recipient. For a
+`todo`, `question` or `review_request`, the reply that closes it cancels the
+timer; a progress reply leaves it armed. For any other message, any reply from
+the recipient cancels it. A live wake, the wait hook, or the next `drain`,
+`read` or `monitor` checks the timer. The recipient sees the due time in drain
+output as `Reply by:`. Set the duration to the time stated in the request and
+yield to the existing wake while the recipient works.
+
+`--news-within 20m` gives one notice unless the recipient sends a message after
+the original. Any message counts, including a report about other work: the
+clock asks whether the recipient is heard from. Each request's completion clock
+is its own. Closing a request ends both clocks. The recipient sees the news
+deadline as `News by:` in its drain.
+
+`--reminder-notify wake|passive` chooses whether either notice wakes the sender
+(the default) or waits in the inbox. Use `passive` for an advisory check and
+`wake` for a deadline that needs action. A notice carries the chosen intent.
 
 ## Integration metadata
 
@@ -94,6 +115,7 @@ command per option:
     {"label": "On by default", "summary": "On for every wake.", "pros": ["protects everyone"], "cons": ["changes behaviour for current users"]}
   ],
   "recommended": "Opt-in",
+  "why": "The opt-in lane keeps the user in control and still covers every wake.",
   "blocking": false,
   "if_later": "The guard stays opt-in; nothing waits."
 }}
@@ -101,16 +123,66 @@ command per option:
 
 Send it with `amq send --to user --kind question --subject "..." --body @file
 --context @decision.json`. `send` and `reply` refuse, as a usage error that
-names the field, a decision that is not an object with 2 to 6 options; a
+names the field, a decision that is not an object with 2 to 6 options, an option that is
+not an object, or an option or decision field whose value does not have
+the contract's JSON type (including `null`); a
 label that is empty, longer than 40 characters, starts or ends with white
-space, starts with `-` or `@`, repeats another label (ignoring case), or holds
+space, starts with `-` or `@`, repeats another label by its simple lower-case key
+(no normalization: this is not case folding, σ and ς keys differ), or holds
 a control character (C0, DEL, C1, or the Unicode line and paragraph
 separators U+2028 and U+2029); a summary longer than 200 characters; more than 5 pros or 5 cons,
 or one longer than 120 characters; a `recommended` that is not one of the
-labels; a `blocking` that is present and not `true` or `false`; an `if_later` longer than 200
-characters; or an unknown field. A message with no `decision` key is not
-checked. The board reads the decision by the same rule and shows a message
-whose decision breaks it as a plain question.
+labels; a `why` that is empty, blank, longer than 300 characters, holds a
+control character, or is given without a `recommended`; a `blocking` that is present and not `true` or `false`; an `if_later` longer than 200
+characters; a `door` that is not `two-way` or `one-way`, an empty string, or
+null; a `door: "one-way"` with
+`blocking: false`; a `decided` that is not one of the labels, sits on a
+one-way door, or is an empty string or null; an `undo` that is blank,
+longer than 200 characters, holds a control character, or sits on a
+message with no `decided`; a label that holds a Unicode
+Bidi_Control character (the marks, overrides, embeddings and isolates:
+U+061C, U+200E, U+200F, U+202A–U+202E, U+2066–U+2069); a key spelled twice, a case variant of a
+contract key (`door` and `Door`), or an unknown field. Every length limit
+counts Unicode code points, not bytes. A message with no `decision` key is
+not checked. The board reads the decision by the same rule and shows a
+message whose decision breaks it as a plain question.
+
+A record (a message with `decided`) may carry `undo`: one line saying how
+the decision is reversed, which the board prints as `To undo: <undo>`. A
+question may not carry `undo`, and a record may not carry `if_later`.
+
+Preview: the members of `context.decision` and `context.task_ref` can
+change in a minor release.
+
+A reader released before these fields shipped behaves differently, and
+this is what it does: 0.173.0 and 0.174.0 refuse the whole decision
+object when it holds a field they do not know, so they show a plain
+question with no options and it is not marked blocking; they keep working
+for a message that only has a top-level `task_ref`.
+
+### Door, record, and the task the message is about
+
+`door` names what the decision changes. `two-way` can be undone; `one-way`
+cannot, so it is always blocking and never decided by an agent: ask the
+question and wait.
+
+`decided` turns the message into a record of the option taken: send it as
+`--kind decision`; send and reply force that kind, priority `low`, and
+passive delivery, and refuse `--notify wake`, an explicit `--priority`
+above `low`, and `--follow-up` or `--news-within`, because a record asks
+for nothing and starts no turn. Decide two-way doors yourself and record
+them; ask one-way doors and wait; never batch several decisions in one
+record.
+
+`task_ref` sits at the top level of `--context`, beside `decision` (for
+example `--context '{"decision":{...},"task_ref":"agent-message-queue-x36b.2"}'`).
+It names the task the question or record is about. It is opaque data: a
+case-sensitive string of 1 to 64 Unicode code points with no white space,
+no control characters and no bidi format characters — ids such as
+`agent-message-queue-x36b.2`, `PROJ-42`, `#123` and `42` are all legal.
+The shape never proves the task exists: a reader matches the value by
+exact equality against the ids of the tasks it actually has. A wrong
+value is refused as `context.task_ref`.
 
 ## Verified Buzz event
 

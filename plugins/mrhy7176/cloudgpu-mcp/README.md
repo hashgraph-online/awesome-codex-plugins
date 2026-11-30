@@ -1,5 +1,7 @@
 # CloudGPU MCP
 
+[Add to Cursor](https://cursor.com/install-mcp?name=CloudGPU&config=eyJ1cmwiOiJodHRwczovL2Nsb3VkZ3B1LmFwcC9tY3AifQ%3D%3D) · [Download for Claude Desktop](https://github.com/cloudgpu-app/cloudgpu-mcp/releases/download/agent-client-downloads-1/cloudgpu-claude-desktop.mcpb) · [Install in Codex and other agents](integrations/downloads/README.md)
+
 [CloudGPU](https://cloudgpu.app) MCP server: let an AI agent compare GPU compute costs, approve source-specific billing, run a job, bring the results back and shut the GPU down. The same API key and balance also cover CloudGPU's OpenAI-compatible model API, so an agent can call a hosted model without renting anything.
 
 > "Fine-tune a 7B base model with LoRA on data/train.jsonl and put the adapter in ./outputs."
@@ -18,8 +20,8 @@ claude mcp add cloudgpu -- npx -y cloudgpu-mcp
 
 For another stdio client, use `command: "npx"` and `args: ["-y", "cloudgpu-mcp"]`; omit the environment key. Ask the Agent to call `connect_account`, open its returned CloudGPU link yourself, approve the account, spending limit, GPU concurrency and expiry, then let it call `finish_connect`. Never paste your password or API key into the conversation. The client must support and configure MCP; the approval link alone does not install tools in an arbitrary assistant. Existing API-key setup remains available below.
 
-1. Create an API key at [cloudgpu.app/api](https://cloudgpu.app/api) and add a prepaid balance (card or USDT).
-2. Add the server to your client. Node.js 18 or newer is required. The key goes in the environment variable `CLOUDGPU_API_KEY`.
+1. Install Node.js 18 or newer. You can try the anonymous checks below before connecting a CloudGPU account.
+2. Add the server to your client. If you prefer an existing [CloudGPU API key](https://cloudgpu.app/api), provide it in the server’s `CLOUDGPU_API_KEY` environment variable.
 
 <details open>
 <summary><b>Claude Code</b></summary>
@@ -53,8 +55,7 @@ claude mcp add cloudgpu --env CLOUDGPU_API_KEY='<YOUR_API_KEY>' -- npx -y cloudg
   "mcpServers": {
     "cloudgpu": {
       "command": "npx",
-      "args": ["-y", "cloudgpu-mcp"],
-      "env": { "CLOUDGPU_API_KEY": "<YOUR_API_KEY>" }
+      "args": ["-y", "cloudgpu-mcp"]
     }
   }
 }
@@ -98,7 +99,52 @@ extensions:
 
 3. Optional but recommended: copy [`rules/cloudgpu.md`](rules/cloudgpu.md) into your project as `AGENTS.md`, `.cursor/rules/cloudgpu.md` or `.clinerules/cloudgpu.md`. It tells the agent to quote before renting, download before shutting down, and never leave a GPU running. The server also exposes the same text as the resource `cloudgpu://rules`.
 
-To check the install, ask your agent: "List the GPUs available, then estimate the cost for a 24 GB GPU for one hour. Do not create anything." You should see `list_gpus` and `estimate_cost` calls and a quote, and nothing is rented.
+Check the install before connecting an account. Ask “Call `get_agent_readiness`, then call `list_regional_offers` with a limit of 2. Summarize the current observations.” Both calls work without a key. The readiness response reports `read_only: true`; an empty offers list is a valid result.
+
+For a rental quote, connect your account first. Then ask “Use `list_gpus` to find an available GPU with 24 GB of VRAM, then use `estimate_cost` to quote one hour. Stop after the quote.” These two tools require authorization.
+
+## Kiro IDE
+
+[![Add CloudGPU to Kiro](https://kiro.dev/images/add-to-kiro.svg)](https://kiro.dev/launch/mcp/add?name=cloudgpu&config=%7B%22url%22%3A%22https%3A%2F%2Fcloudgpu.app%2Fmcp%22%2C%22oauthScopes%22%3A%5B%22mcp%3Aread%22%2C%22mcp%3Awrite%22%5D%2C%22autoApprove%22%3A%5B%5D%7D)
+
+Open the link on the computer running Kiro. Review the server URL (`https://cloudgpu.app/mcp`), confirm the installation and sign in to CloudGPU in your browser. The configuration requests CloudGPU’s read and write scopes and leaves tool auto-approval empty. For read-only access, keep only `mcp:read` in `oauthScopes` before connecting.
+
+To check the connection without spending, ask Kiro “Use only CloudGPU’s `list_gpus` tool to show the available GPUs.” This reads the catalog. Starting a paid workload requires a separate billing approval.
+
+[Privacy policy](https://cloudgpu.app/en/privacy) · [CloudGPU support](mailto:support@cloudgpu.app)
+
+## Gemini CLI extension
+
+With Node.js and Gemini CLI installed, run:
+
+```bash
+git clone --depth 1 https://github.com/cloudgpu-app/cloudgpu-mcp cloudgpu-gemini
+gemini extensions install ./cloudgpu-gemini
+gemini extensions list
+```
+
+The extension includes the CloudGPU MCP server and the GPU and model API skills.
+Installing from the checkout selects the extension on the default branch. This repository also publishes Python SDK releases.
+Restart Gemini CLI and ask: **“Use CloudGPU's `get_agent_readiness` to show which GPU tasks it supports.”**
+This first check works without a CloudGPU account and incurs no CloudGPU charges. To rent a GPU later,
+use the browser approval flow and review the quote before allocating resources.
+[CloudGPU setup guide](https://cloudgpu.app/docs/mcp?utm_source=gemini_cli&utm_medium=referral&utm_campaign=agent_connect&utm_content=install_guide)
+
+## Install in the ChatGPT desktop app with Codex
+
+**Connect the hosted server.** In **Plugins → Personal → + → Add custom MCP server**, enter **CloudGPU**, set the server URL to `https://cloudgpu.app/mcp` and choose OAuth. Select **Create as a plugin**, install it and follow the authorization prompt. Workspace settings determine whether you can add a custom server and use it in a cloud conversation. [OpenAI's custom MCP setup](https://developers.openai.com/plugins/quickstart)
+
+**Install the local desktop plugin.** In Codex, choose **Add plugin marketplace** and paste the repository URL:
+
+```text
+https://github.com/cloudgpu-app/cloudgpu-mcp
+```
+
+Open **Plugins**, choose the **CloudGPU** marketplace, and install **CloudGPU**. Workspace admins can also use **Admin Console → Plugins → Add → Import marketplace**, use the same URL and leave **Path** empty. If your Plugins menu offers **Upload plugin**, you can upload the [desktop plugin ZIP](https://github.com/cloudgpu-app/cloudgpu-mcp/releases/download/agent-desktop-2026.11.29/cloudgpu-desktop-plugin.zip). [OpenAI's desktop marketplace example](https://github.com/openai/community-plugins#add-it-to-codex) · [Workspace import instructions](https://help.openai.com/en/articles/20001504-importing-and-syncing-plugin-marketplaces-from-github)
+
+Start a **new local Codex conversation**. The local plugin uses Node.js and `npx` on your computer. Try “Use CloudGPU's `get_agent_readiness` to show what is available; do not start a job.” No CloudGPU key is needed for this check. To access your account, use `connect_account`, approve the requested limits in your browser, and use `finish_connect`. Cloud-hosted tasks need their own remote connection. The public OpenAI directory has a separate review process.
+
+On a slow network or behind a company proxy, the first npm download may exceed the desktop startup timeout. Once the dependencies are cached, open a fresh local conversation and retry. The hosted MCP setup above works without Node.js.
 
 ## Codex MCP
 
@@ -134,7 +180,7 @@ The same guidance is available as two [Agent Skills](https://agentskills.io):
   /plugin install cloudgpu@cloudgpu
   ```
 
-- **Codex plugin:** the same repository is an Agent Plugins package (`plugin.json`, `mcp.json`, and `skills/`). Codex shows it as CloudGPU. The server reads `CLOUDGPU_API_KEY` from the environment.
+- **Codex plugin:** install the [CloudGPU desktop plugin](#install-in-the-chatgpt-desktop-app-with-codex) or add this marketplace from the CLI.
 
   ```
   codex plugin marketplace add cloudgpu-app/cloudgpu-mcp
@@ -147,6 +193,20 @@ The same guidance is available as two [Agent Skills](https://agentskills.io):
   ```
   npx skills add cloudgpu-app/cloudgpu-mcp
   ```
+
+<a id="antigravity"></a>
+
+## Google Antigravity
+
+Install the plugin from its public Git repository and inspect the installed components:
+
+```bash
+agy plugin install https://github.com/cloudgpu-app/cloudgpu-mcp
+agy plugin list --json
+```
+
+To check the connection without a CloudGPU account, ask Antigravity to call
+`get_agent_readiness`. GPU rentals require a connected account and an approved quote.
 
 ## Tools
 

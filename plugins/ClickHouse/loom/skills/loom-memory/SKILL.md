@@ -1,15 +1,10 @@
 ---
 name: loom-memory
 description: >
-  Use when you are about to write something to Loom, when the user states,
-  decides or corrects a fact, and at the END of any substantial task before
-  you report done. Decides what is durable memory versus scratchpad, how to
-  write a fact so a future session can trust it, how to read what Loom hands
-  back (persisted or not, conflict, abstain, verified or stale), and how to
-  run the end-of-task memory review. NOT for code questions (loom-code),
-  NOT for "is this already reported?" / duplicate or bisect checks (call
-  loom_search or loom_tracker_duplicate_check directly — nothing to read first)
-  and NOT for filing loom defects (improve-loom-for-my-repo).
+  Loom memory, not code. Use before you write anything to Loom, when the user
+  states, decides or corrects a fact to keep, and to review what to save at
+  the end of a substantial task. Settles durable versus scratchpad, the shape
+  of a write and how to read Loom's answer. NOT for duplicate or bisect checks.
 ---
 
 # loom-memory — write facts a future session can trust
@@ -18,6 +13,11 @@ The plugin's hooks already capture tool calls, errors, the session summary
 and every conversation turn (the Stop hook). Never write the conversation
 yourself. This skill is about the facts only you can identify — a decision,
 a constraint, a correction — and about not poisoning the store with guesses.
+
+Not this skill: a code question is `loom-code`; "is this already reported?",
+a duplicate or a bisect check is a direct `loom_search` or
+`loom_tracker_duplicate_check` call with nothing to read first; a Loom
+defect is `improve-loom-for-my-repo`.
 
 Ops are named by their dotted name. A listed one is the tool `loom_<op>`
 with dots as underscores (`memory.set` → `loom_memory_set`); one your tool

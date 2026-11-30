@@ -169,12 +169,16 @@ request opens in your name. The agent runs on your Cursor plan.
 
 ### VS Code and Kiro
 
-Use the buttons above, or add the server by its URL alone; the editor offers to sign in when it first connects.
+Use the buttons above, or add the server by its URL alone; the editor offers to sign in when it first connects. The VS
+Code buttons above add the server alone, without the skill.
 
-- **VS Code** (`.vscode/mcp.json` in a workspace, or **MCP: Open User Configuration**):
+- **VS Code** (GitHub Copilot's MCP file, `~/.copilot/mcp-config.json`; `%USERPROFILE%\.copilot\mcp-config.json` on
+  Windows). When you first ask about GitRanks, the chat shows **MCP authentication required**: press **Authenticate**.
+  To install this plugin into Copilot, skill included, use the Add to VS Code button on
+  [gitranks.com](https://gitranks.com/contribute/mcp?utm_source=github&utm_campaign=plugin-readme#vs-code).
 
   ```json
-  { "servers": { "gitranks": { "type": "http", "url": "https://mcp.gitranks.com/mcp" } } }
+  { "mcpServers": { "gitranks": { "type": "http", "url": "https://mcp.gitranks.com/mcp" } } }
   ```
 
 - **Kiro** (`~/.kiro/settings/mcp.json`, or `.kiro/settings/mcp.json` in a workspace):

@@ -45,7 +45,8 @@ Code; in Codex, the newest `~/.codex/plugins/cache/loom/loom/*/` directory.
 2. **Server, token, auth, grant.** `sh "<root>/bin/loom-node" "<root>/bin/loom-client-status.mjs"`
    prints JSON whose `checks` come in this order: `server`, `server version`
    (only when the server is older), `token`, `source`, `auth`, `namespace`,
-   `flush` (`ok` is false when `server`, `token`, `auth` or `namespace` fails).
+   `flush`, `instructions` (`ok` is false when `server`, `token`, `auth` or
+   `namespace` fails).
    `source` names the lookup that supplied the token.
    In Claude Code the server checked is the one the MCP entry calls: the
    plugin's install URL when a session saved it, else `LOOM_BASE_URL`, else
@@ -60,6 +61,8 @@ Code; in Codex, the newest `~/.codex/plugins/cache/loom/loom/*/` directory.
    shows the `loom` server connected. A missing entry is the cause even when
    every check above passed.
 4. **Stranded captures.** The client check's `flush` line (WARN only).
+5. **Instruction block.** The `instructions` line (WARN only): without the
+   block the agent rarely searches Loom's code index. It names the command.
 
 ## Report
 

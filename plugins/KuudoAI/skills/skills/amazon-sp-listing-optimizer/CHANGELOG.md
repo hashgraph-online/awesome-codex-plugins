@@ -4,6 +4,61 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com); versions are semver and
 must match `metadata.version` in SKILL.md.
 
+## [1.3.0] - 2026-11-28
+
+### Added
+
+- `references/14-aplus-document-format.md`: how to build an A+ or Brand
+  Story document body. It lists all 39 module types (15 `STANDARD_*`, 19
+  `PREMIUM_*`, 5 `BRAND_STORY_*`) with their fields, character limits, and
+  minimum image sizes; the one-key wrappers that list items need; the
+  `contentType` values; and what one document may contain (a single module
+  family, exactly one Brand Story hero card, at most 7 modules when
+  Premium). Sources: Amazon's SP-API A+ pages (updated 2026-09-30),
+  Amazon's API model, and the live server schema, read 2026-11-28.
+- A+ image and video upload steps
+  (`uploads_createUploadDestinationForResource`, the file POST,
+  `aplus_createMedia`, `aplus_getMedia`, `aplus_updateMedia`), with a
+  confirmation before the first upload, because an upload stores the file
+  in the seller's A+ media library.
+- How to edit a document read from Amazon. It comes back with nulls and
+  empty values the server refuses: of 8 approved documents sampled
+  read-only on 2026-11-28, 3 passed the dry run after cleaning and 5 needed
+  a field repaired.
+- How to read dry-run errors, from Amazon's A+ troubleshooting guide.
+- Amazon Agent Iris (`https://iris.kuudo.com/mcp`) as the first choice for
+  generating images and video. A listing image patch takes the signed URL
+  Iris returns, with no staging bucket. An A+ module takes the file by
+  upload (`07-ai-image-generation.md`, `14-aplus-document-format.md`).
+- Three evals: a Premium document body, a Brand Story as its own document,
+  and an Iris image that has to be uploaded rather than linked.
+
+### Changed
+
+- A+ confirmations (SKILL.md, `05-aplus-content.md`) now name any live
+  document a submission will replace on an ASIN, say that editing an
+  approved document returns it to `DRAFT`, and read the ASIN relations with
+  metadata after linking, because the relation write accepts ASINs the
+  brand can't use.
+- The two module tables in `05-aplus-content.md` are now one table of API
+  module types grouped by the job they do.
+- `compatibility` names the Uploads operations and Amazon Agent Iris.
+
+### Fixed
+
+- `05-aplus-content.md` said Brand Story has a separate API. It uses the A+
+  Content API, as its own document with `contentType` `BrandStory`.
+- The Q&A guidance recommended 4–8 pairs. `PREMIUM_FAQ` takes 2 to 5.
+- The 5-module figure for Basic read as a hard limit. It is Seller
+  Central's guidance: the API caps only Premium documents, at 7.
+- `aplus_getContentDocument` was listed without its required
+  `includedDataSet`.
+- `scripts/validate_image.py --aplus` applied the listing rule of 1,000
+  pixels on the longest side, so it failed valid small A+ images such as a
+  600 × 450 mobile image. With `--aplus` it now checks the A+ formats
+  (JPEG, PNG, BMP) and the module's minimum from a new `--min-size WxH`
+  option. Listing checks are unchanged.
+
 ## [1.2.3] - 2026-11-02
 
 ### Added

@@ -13,7 +13,7 @@ Every AI model has blind spots. Claude Octopus supports twelve external provider
 <p align="center">
   <a href="https://claude.ai"><img src="https://img.shields.io/badge/Claude-Built_with_AI-c96442?logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTEyIDJhMTAgMTAgMCAxIDAgMCAyMCAxMCAxMCAwIDAgMCAwLTIwbTAgMS44YTEuMiAxLjIgMCAwIDEgLjg1LjM1bDEuNSA0LjVhLjYuNiAwIDAgMCAuMzUuMzVsNC41IDEuNWExLjIgMS4yIDAgMCAxIDAgMi4yN2wtNC41IDEuNWEuNi42IDAgMCAwLS4zNS4zNWwtMS41IDQuNWExLjIgMS4yIDAgMCAxLTIuMjcgMGwtMS41LTQuNWEuNi42IDAgMCAwLS4zNS0uMzVsLTQuNS0xLjVhMS4yIDEuMiAwIDAgMSAwLTIuMjdsNC41LTEuNWEuNi42IDAgMCAwIC4zNS0uMzVsMS41LTQuNUExLjIgMS4yIDAgMCAxIDEyIDMuOCIvPjwvc3ZnPg==&labelColor=333" alt="Built with Claude"></a>
   <a href="https://github.com/nyldn/claude-octopus/actions/workflows/test.yml"><img src="https://github.com/nyldn/claude-octopus/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
-  <img src="https://img.shields.io/badge/Version-11.30.5-blue" alt="Version 11.30.5">
+  <img src="https://img.shields.io/badge/Version-11.31.1-blue" alt="Version 11.31.1">
   <img src="https://img.shields.io/badge/Claude_Code-v2.1.14+_required-blueviolet" alt="Requires Claude Code v2.1.14+">
   <img src="https://img.shields.io/badge/License-MIT-green" alt="MIT License">
 </p>
@@ -77,12 +77,36 @@ progress with project persistence disabled. Debate asks an advisor to expand a
 thin answer once and checks the reply before using it in synthesis.
 
 Workflow state recovery keeps separate backups when multiple recoveries happen
-in the same second. Design critiques respect your provider allowlist. Code Review
-uses the selected reviewer route and credits only providers that contributed.
+in the same second. See [workflow state recovery](docs/TROUBLESHOOTING.md#workflow-state-recovery)
+for what Octopus preserves when it finds invalid saved data. Design critiques
+respect your provider allowlist. Code Review uses the selected reviewer route
+and credits only providers that contributed.
 Fable reports whether retries are enabled and shows the effective effort ceiling.
 
+Ship reviews the committed delivery diff. Spec carries the same research run
+across shell calls, and Codex Knowledge Work mode saves overrides on older
+configurations.
+
+Develop can use an explicitly named plan outside the project and checks
+that the reviewed plan stays the same before implementation. It accepts
+provider task plans with omitted empty scope lists. Work Slicing uses the
+project's tracker and preserves the remaining work if filing stops partway.
+Content Pipeline reads PDF page ranges with the host's document reader and
+asks for text when it cannot extract those pages.
+
+Octopus uses the provider's reported quota reset to decide when to retry.
+Debate checks whether Sonnet can join before dispatch, and the Council verdict
+starter reads the run you select. Develop explains why it rejected a fallback
+task plan, and Visual Feedback sends new component work to Develop.
+
+Spec and Staged Review use fresh readers for key checks. Design Lineage can
+compare saved designs with current code and flags incomplete revision history.
+Design Shotgun counts usable directions. Resume reads saved project state
+through the installed helper, and Define checks its validated report before
+recording completion.
+
 <!-- BEGIN CURRENT RELEASE -->
-> 🆕 **v11.30.5 — Preserve recovery backups, respect design allowlists, and report Code Review contributors and Fable settings.**
+> 🆕 **v11.31.1 — Reject invalid saved workflow state and correct GPT-5.4 and GPT-5.5 API estimates.**
 >
 > **Default roster:** Claude Opus 5.5 leads architecture, planning, security reasoning, and final judgment; GPT-5.6 Sol is the independent implementation/review peer; Claude Sonnet 5.5 is the standard Claude seat; Fable 5.1 remains an opt-in judgment escalation. Existing model pins and provider configuration still win. See [the routing strategy](docs/MODEL-ROUTING-STRATEGY.md).
 <!-- END CURRENT RELEASE -->
@@ -105,7 +129,7 @@ Fable reports whether retries are enabled and shows the effective effort ceiling
 
 | Version | Best Features |
 |---------|--------------|
-| **v11.30.5** (new) | Preserve recovery backups, respect design allowlists, and report Code Review contributors and Fable settings. |
+| **v11.31.1** (new) | Reject invalid saved workflow state and correct GPT-5.4 and GPT-5.5 API estimates. |
 | **v9.50** | **Claude Code 2026 compatibility layer** — routines manifest (schedule + GitHub-event automations), SubagentStop quality/cost gate, `/octo:usage` cost attribution, `worktree.bgIsolation` opt-out, Claude Agent SDK seat (introduced with Opus 4.8 and now following the current Opus 5 default), starter skills pack, `/plugin browse` manifest with projected context cost. |
 | **v9.41** | **`/octo:council`** promoted to first-class workflow — structured multi-LLM deliberation with goal modes, adversarial/red-team styles, benchmark-aware persona routing, quorum and critical-veto gates, budget preflight, and gated worktree handoff for approved implementation plans. |
 | **v9** | Up to 10 external provider integrations (Codex, Antigravity CLI, Copilot, Qwen, Ollama, Perplexity, OpenRouter, OrcaRouter, OpenCode, and Grok) alongside the Claude Code host. Structured provider debates and configurable multi-LLM councils. Explicit-only activation by default, with an optional smart router. Agent summary tables show which providers actually contributed. Provider-aware prompt preflight prevents silent oversize failures. Research breadth modes fan out light, standard, or exhaustive investigations. Setup aliases and fuzzy `/octo:*` corrections reduce command friction. Opt-in discipline gates and token compression. Two-stage review. Circuit breakers with automatic provider recovery inside active workflows. Cursor + OpenCode + Codex cross-compatibility. `bin/octopus` CLI. 182 Claude Code capability flags through v2.1.219, including Opus 5, Sonnet 5, and dynamic workflow awareness. |

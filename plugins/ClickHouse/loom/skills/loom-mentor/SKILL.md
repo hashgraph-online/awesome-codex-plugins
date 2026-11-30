@@ -1,32 +1,27 @@
 ---
 name: loom-mentor
 description: >
-  Use when selecting a Loom capability for documents, issue history, queued work,
-  typed records, decisions or procedures and the matching operation is unclear.
-  Also use when a loom hint (a tool result's `hint`, an `X-Loom-Hint` header or
-  a "Loom mentor" line) names a plane or op you do not know how to use, or
-  when the user asks "what can loom do", "how should I be using loom", "am I
-  using loom well", "loom mentor". A hint that already names the op to call
-  needs no skill: call it or carry on with the task. Maps a situation to the
-  loom plane and op that fits — code index, tracker record, documents,
-  records, working memory, offload, the entity graph, runs, decisions,
-  procedures, duplicates, conflicts, bisect — and says what to do about each
-  hint code. NOT for deciding the shape of one write (loom-memory), NOT for
-  grep-vs-code.* in an indexed repo (loom-code), NOT for reworking a
-  namespace that already holds the wrong shape (loom-optimize).
+  Use when Loom should serve documents, issue history, queued work,
+  typed records, decisions or procedures and you do not know which operation
+  does, when a Loom hint names a plane or op you do not know how to use, or
+  when the user asks what Loom can do or whether they use it well. A hint that
+  names its op needs no skill. NOT for code questions or the shape of a write.
 ---
 
 # loom-mentor — the store's advice, and where each plane lives
 
 Loom has a few hundred operations; your tool list shows the ones a coding
 session uses most. The mentor reads what your agent called this week and
-names the plane it is not using: a `hint` on a tool result, a `Loom mentor`
-line in the session primer. Read a hint once, act on it once; the same code
-is not shown again this session.
+names the plane it is not using: a `hint` on a tool result, an `X-Loom-Hint`
+header, a `Loom mentor` line in the session primer. Read a hint once, act on
+it once; the same code is not shown again this session. A hint that already
+names the op to call needs nothing from here: call it or carry on.
 
-This skill routes. The destination skill owns the detail: the shape of a
-write is `loom-memory`, code questions are `loom-code`, reworking stored
-rows is `loom-optimize`.
+This skill routes a situation to the plane and op that fits: code index,
+tracker record, documents, records, working memory, offload, the entity
+graph, runs, decisions, procedures, duplicates, conflicts, bisect. The
+destination skill owns the detail: the shape of a write is `loom-memory`,
+code questions are `loom-code`, reworking stored rows is `loom-optimize`.
 
 Use the relevant available capability without waiting for a hint. Prefer a
 fitting listed tool directly; reuse sufficient context and skip unnecessary
@@ -39,9 +34,8 @@ A listed op is the tool `loom_<op with dots as underscores>`
 tool list runs through `loom_op {op: "tracker.similar", arguments: {…}}`;
 `loom_op {op: "help", query: "<words>"}` lists matching ops and their
 arguments. Your host can only call tools it was shown, so never call an
-unlisted `loom_*` name directly. The tracker tools are listed when the MCP
-entry mounts `/mcp?toolset=coding+tracker` (the plugin's `toolset` option),
-or a second entry mounts `/mcp?toolset=tracker`.
+unlisted `loom_*` name directly. The tracker tools are listed when a second
+MCP entry mounts `/mcp?toolset=tracker`.
 
 ## The planes a hint points at
 
