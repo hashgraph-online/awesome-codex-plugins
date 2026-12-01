@@ -146,6 +146,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 
 <!-- pinned -->
 
+- [HumanPen Skill](https://github.com/humanpen/humanpen-skill) - Agent skill for document rewriting, translation, citation formatting, and condensation via a credit-based cloud service.
 - [A Team](https://github.com/RBraga01/a-team) - A complete engineering team in one folder with 26 specialist agents, 20 workflow skills, an orchestrator, and quality gates; integration and hook support vary by coding platform.
 - [abliterate](https://github.com/andreaborio/abliterate) - Security review of source changes before a push or pull request, with attack-surface, sink and dependency-reachability evidence and SARIF output.
 - [Actera](https://github.com/Actera-AI/actera-codex) - Checks each Codex tool call against Actera workspace policies before it runs, holds calls that need a reviewer's approval, and records every decision and outcome.
