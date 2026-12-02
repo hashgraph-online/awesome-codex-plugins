@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "digital-marketing-pro",
-  "version": "3.43.0",
+  "version": "3.46.0",
   "description": "Complete digital marketing operating system — 164 skills and 24 agents covering strategy, content, SEO/AEO, paid media, analytics, and compliance.",
   "author": {
     "name": "Indranil Banerjee",
@@ -45,7 +45,8 @@
         "brandColor": "#4F46E5",
         "composerIcon": "./assets/icon.png",
         "logo": "./assets/icon.png"
-      }
+      },
+      "hooks": "./hooks/codex-hooks.json"
     }
   }
 }

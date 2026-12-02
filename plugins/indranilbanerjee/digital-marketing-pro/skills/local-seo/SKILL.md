@@ -1,6 +1,7 @@
 ---
 name: local-seo
 description: "Build local SEO strategy: Business Profile, NAP, map pack, location pages, reviews. \"rank for near me searches\""
+effort: medium
 ---
 
 # Local SEO

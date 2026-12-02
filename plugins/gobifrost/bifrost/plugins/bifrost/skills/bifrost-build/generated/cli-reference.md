@@ -1631,6 +1631,72 @@ Options:
   --help                          Show this message and exit.
 ```
 
+## `git connections`
+
+```
+Usage: git connections [OPTIONS] COMMAND [ARGS]...
+
+  List, create, or delete Git connections.
+
+Options:
+  --help  Show this message and exit.
+
+Commands:
+  create  Connect an existing workspace or Solution to a repository.
+  delete  Disconnect Git from Workspace Sync or a Solution install.
+  list    List Workspace Sync and visible Solution Git connections.
+```
+
+### `git connections create`
+
+```
+Usage: git connections create [OPTIONS] REPOSITORY
+
+  Connect an existing workspace or Solution to a repository.
+
+Options:
+  --source [workspace|solution]   [required]
+  --solution TEXT                 Solution install ID or slug.
+  --ref, --branch TEXT            Git ref for the connection.  [default: main]
+  --subpath TEXT                  Path to the Solution in the repository.
+  --git-source-id UUID            Authorized Solution Git source ID.
+  --public                        Connect a public Solution repository without
+                                  an App.
+  --strategy [publish-local|start-from-remote|reconcile]
+                                  Workspace connection strategy.
+  --decision TEXT                 Resolve a Workspace conflict as PATH=local
+                                  or PATH=remote.
+  --confirm-destructive           Allow the Workspace strategy to discard
+                                  reviewed local content.
+  --help                          Show this message and exit.
+```
+
+### `git connections delete`
+
+```
+Usage: git connections delete [OPTIONS]
+
+  Disconnect Git from Workspace Sync or a Solution install.
+
+Options:
+  --source [workspace|solution]  [required]
+  --solution TEXT                Solution install ID or slug.
+  --help                         Show this message and exit.
+```
+
+### `git connections list`
+
+```
+Usage: git connections list [OPTIONS]
+
+  List Workspace Sync and visible Solution Git connections.
+
+Options:
+  --source [workspace|solution]  Omit to list both connection types.
+  --json                         Emit JSON instead of human-readable output.
+  --help                         Show this message and exit.
+```
+
 ## `integrations`
 
 ```
@@ -2693,9 +2759,10 @@ Options:
   --help  Show this message and exit.
 
 Commands:
-  connect     Connect an existing install; repository updates become its...
-  disconnect  Disconnect Git so future updates are manual Solution...
-  sources     List authorized private repository source IDs in a scope.
+  connect        Connect an existing install; repository updates become...
+  delete-source  Delete a disconnected Git source and its saved...
+  disconnect     Disconnect Git so future updates are manual Solution...
+  sources        List saved private repository sources, including...
 ```
 
 #### `solution git connect`
@@ -2711,6 +2778,23 @@ Options:
   --git-source-id TEXT  Authorized Solution GitHub App source UUID. Omit for a
                         public repository.
   --help                Show this message and exit.
+```
+
+#### `solution git delete-source`
+
+```
+Usage: solution git delete-source [OPTIONS] SOURCE_ID
+
+  Delete a disconnected Git source and its saved credentials from Bifrost.
+
+Options:
+  --global                        Target global scope (org=NULL). Alias for
+                                  --org global.
+  --org, --organization, --scope TEXT
+                                  Org UUID/name, or 'none'/'global' for global
+                                  scope. Omit = your org. (--organization /
+                                  --scope are synonyms.)
+  --help                          Show this message and exit.
 ```
 
 #### `solution git disconnect`
@@ -2729,7 +2813,7 @@ Options:
 ```
 Usage: solution git sources [OPTIONS]
 
-  List authorized private repository source IDs in a scope.
+  List saved private repository sources, including disconnected sources.
 
 Options:
   --global                        Target global scope (org=NULL). Alias for
@@ -2738,6 +2822,7 @@ Options:
                                   Org UUID/name, or 'none'/'global' for global
                                   scope. Omit = your org. (--organization /
                                   --scope are synonyms.)
+  --json                          Emit JSON instead of human-readable output.
   --help                          Show this message and exit.
 ```
 

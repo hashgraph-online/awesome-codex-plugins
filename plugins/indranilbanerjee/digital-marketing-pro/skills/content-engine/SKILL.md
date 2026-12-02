@@ -2,6 +2,7 @@
 name: content-engine
 description: "Draft content in brand voice through a gated pipeline: blogs, ads, emails. Brief only → content-brief. \"write a blog post about X\""
 argument-hint: "[content-type and topic]"
+effort: medium
 ---
 
 # Content Engine

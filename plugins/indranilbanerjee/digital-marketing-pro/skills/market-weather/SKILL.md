@@ -1,6 +1,7 @@
 ---
 name: market-weather
 description: "Rate market weather by script: economy, competition, platform and regulatory shifts, scored. \"is now a good time to launch\""
+effort: medium
 ---
 
 # /digital-marketing-pro:market-weather

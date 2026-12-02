@@ -65,7 +65,7 @@ This skill runs the DataXAPI task `mentions` with the `dataxapi` command line. I
 dataxapi run mentions platforms=douyin,weibo,bilibili 'query=露营' --plan
 ```
 
-With these inputs the plan is 3 calls, at most $0.024, about $0.024 when every call returns a typical page (price book 45, catalog revision 69ca01375924c99b). Other inputs and other platforms come to other amounts: the plan says. No run of this task is opened above 5 calls or $0.1.
+With these inputs the plan is 3 calls, at most $0.024, about $0.024 when every call returns a typical page (price book 59, catalog revision 81e768470ceac4fe). Other inputs and other platforms come to other amounts: the plan says. No run of this task is opened above 5 calls or $0.1.
 
 2. **Tell the user** what the plan says it can cost at most, then run it, capped at that amount, with the table written to a file:
 
@@ -94,7 +94,7 @@ Last checked on a real run on 2026-10-13, on Douyin, Bilibili, YouTube: 45 rows 
 
 ## What it calls
 
-- `posts`: the platform's own: `bilibili.videos.search` ($0.002 per call), `douyin.videos.search` ($0.02 per call), `kuaishou.videos.search` ($0.02 per call), `linkedin.posts.search` ($0.002 per call), `pinterest.pins.search` ($0.002 per call), `reddit.posts.search` ($0.002 per call), `threads.posts.search` ($0.002 per call), `tiktok.videos.search` ($0.002 per call), `wechat.posts.search` ($0.02 per call), `wechat_channels.videos.search` ($0.02 per call), `weibo.posts.search` ($0.002 per call), `x.posts.search` ($0.002 per call), `xiaohongshu.notes.search` ($0.02 per call), `youtube.videos.search` ($0.002 per call), `zhihu.posts.search` ($0.002 per call); once for each of `platforms`.
+- `posts`: the platform's own: `bilibili.videos.search` ($0.002 per call), `douyin.videos.search` ($0.02 per call), `kuaishou.videos.search` ($0.02 per call), `linkedin.posts.search` ($0.002 per call), `pinterest.pins.search` ($0.002 per call), `reddit.posts.search` ($0.002 per call), `threads.posts.search` ($0.002 per call), `tiktok.videos.search` ($0.002 per call), `wechat.posts.search` ($0.02 per call), `wechat_channels.videos.search` ($0.02 per call), `weibo.posts.search` ($0.002 per call), `x.posts.search` ($0.002 per call), `xiaohongshu.notes.search` ($0.02 per call), `youtube.videos.search` ($0.001 per call), `zhihu.posts.search` ($0.002 per call); once for each of `platforms`.
 
 Every call is charged at the price `dataxapi show <capability>` prints; a call that fails is not charged.
 

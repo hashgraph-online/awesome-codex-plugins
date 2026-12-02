@@ -3,6 +3,7 @@ name: seo-plan
 description: "Build a 12-month organic SEO plan: four scored pillars, phased year roadmap. \"build an SEO strategy\""
 argument-hint: "[business-type]"
 user-invocable: true
+effort: high
 ---
 
 # /digital-marketing-pro:seo-plan

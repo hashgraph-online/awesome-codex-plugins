@@ -2,6 +2,7 @@
 name: gsc-ai-performance
 description: "Read the GSC AI Performance report by script: AI Overviews and AI Mode impressions. \"read the new GSC AI report\""
 argument-hint: "[brand-name or site URL]"
+effort: medium
 ---
 
 # /digital-marketing-pro:gsc-ai-performance

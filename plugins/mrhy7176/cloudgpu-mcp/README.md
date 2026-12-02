@@ -12,6 +12,8 @@ It is a local (stdio) MCP server. It works with any MCP client that can start on
 
 ## Install
 
+[Open the ComfyUI deployment template](https://cloudgpu.app/deploy?template=comfyui&utm_source=github&utm_medium=referral&utm_campaign=mcp_templates&utm_content=readme) to compare available GPUs and check the billing period before starting an instance.
+
 For the browser-approval flow, add this local MCP server **without** an API key first:
 
 ```bash

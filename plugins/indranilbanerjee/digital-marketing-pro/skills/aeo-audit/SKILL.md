@@ -2,6 +2,7 @@
 name: aeo-audit
 description: "Run a one-time AEO audit of six AI answer engines, scored per surface. \"check our AI search visibility\""
 argument-hint: "[brand-name or URL]"
+effort: high
 ---
 
 # /digital-marketing-pro:aeo-audit

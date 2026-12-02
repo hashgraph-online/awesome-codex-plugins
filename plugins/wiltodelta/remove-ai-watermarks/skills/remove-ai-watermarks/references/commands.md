@@ -22,10 +22,15 @@ remove-ai-watermarks visible image.png --keep-metadata -o clean.png
 
 Image mark keys: `gemini`, `doubao`, `jimeng`, `qwen`, `wan`, `kling`, `yuanbao`,
 `dola`, `workbuddy`, `samsung`, `runninghub`, `baidu`, `liblib`, `liblib_pill`, `microsoft`,
-`generic_ai_label`, `openart`, `genspark`, `jimeng_pill`. `dola` and `workbuddy` are new (since CLI 0.45.0); `genspark` is new (since CLI 0.68.0). Default
+`generic_ai_label`, `openart`, `genspark`, `mindvideo`, `higgsfield`, `capcut`, `jianying`, `jimeng_pill`. `dola` and `workbuddy` are new (since CLI 0.45.0); `genspark` is new (since CLI 0.68.0); `mindvideo`, `higgsfield`, `capcut`, and `jianying` are new (since CLI 0.79.0). Default
 `--mark auto` removes every selected match. `microsoft` is the top-right AI
 badge, separate from the invisible InvisMark watermark on the same vendor's
-images. `jimeng_pill` is a weak detector and needs corroboration. The compact
+images. `samsung` covers Italian, Korean, Russian, English, Spanish, and French
+Galaxy AI bottom-left disclosures. `mindvideo` covers the top-right MindVideo AI
+emblem and wordmark; `higgsfield` covers the bottom-right `HIGGSFIELD AI`
+wordmark and badge; `capcut` covers the top-left `CapCut Ai` wordmark; `jianying`
+covers the bottom-right `剪映AI` wordmark and corroborates its companion top-left
+`jimeng_pill`. `jimeng_pill` is a weak detector and needs corroboration. The compact
 `liblib_pill` likewise requires LiblibAI metadata or the bottom-center wordmark
 (since CLI 0.39.0). `generic_ai_label` is a brand-less bare "AI生成" fallback for
 OS/gallery-level AI-edit stamps with no vendor wordmark; synthetic-only
@@ -160,8 +165,8 @@ remove-ai-watermarks video batch ./videos --mode all
 
 Video mark keys: `sora`, `veo`, `dreamina`, `jimeng`, `jimeng_pill`, `seedance`, `doubao`,
 `dola`, `hailuo`, `vidu`, `wan`, `qwen`, `yuanbao`, `baidu`, `runninghub`, `microsoft`,
-`pixverse`, `luma`, `heygen`, `sync_labs`, `tiktok_ai`,
-`generic_ai_label`, `kling` (since CLI 0.74.0). Default `--mark auto` selects the first temporally stable match in
+`pixverse`, `luma`, `heygen`, `sync_labs`, `tiktok_ai`, `runway`,
+`generic_ai_label`, `kling`. `pixverse`, `luma`, `heygen`, `sync_labs`, and `tiktok_ai` are new (since CLI 0.74.0); `runway` is new (since CLI 0.80.0). Default `--mark auto` selects the first temporally stable match in
 that order and co-selects spatially disjoint vendor-compatible marks (such as `jimeng` +
 `jimeng_pill`) in a single pass. Pass `--trim-bumper` on `video visible` or `video all` to trim
 a trailing static AI outro card, and `--track` on `erase` or `video erase` to track moving
@@ -238,7 +243,7 @@ published OpenVoice default raw framing at native samples 0 and 32000. JSON
 labels it `framing="openvoice-default"` with its native `decoder_sample_rate`.
 `silentcipher` reports `decoder_sample_rate=44100` regardless of input rate.
 For OpenVoice, custom messages and shifted/resampled framing remain outside
-the receiver; its binomial-tail diagnostic is not a calibrated false-positive probability. For validated 24 and 48 kHz sources, AudioSeal checks the resampled 16 kHz and native sample clocks independently; other native clocks are not added automatically. JSON `decoder_sample_rate` identifies each AudioSeal receiver; a verified negative requires both clocks to be negative. Removal requires a compatible source positive and a
+the receiver; its binomial-tail diagnostic is not a calibrated false-positive probability. For validated 24 and 48 kHz sources, AudioSeal checks the resampled 16 kHz and native sample clocks independently; other native clocks are not added automatically. JSON `decoder_sample_rate` identifies each AudioSeal receiver; a verified negative requires both clocks to be negative. AudioSeal windows over stationary tonal audio (pure tones, square or sawtooth waves) are unverified rather than detected or negative, so a tone-only file reports `unverified`. Removal requires a compatible source positive and a
 fully negative saved output. No positive source exits 2 without writing.
 Rejected verification exits 1 and preserves an existing output. `.wav`, `.flac`, `.mp3`, `.m4a`, `.ogg`, `.oga`, `.opus`, `.aac`, and `.mka`
 outputs preserve channels and sample clock (Opus codes internally at 48 kHz and resamples back during fidelity checks), with AI metadata
@@ -275,7 +280,7 @@ surround stems on `--vocoder-device [auto|cpu|mps|cuda]`; `auto` excludes `snac`
 `--method spectral --allow-unverified --no-verify` only needs the `audio` extra. Other
 processing methods retain their own model extras. A still-positive written
 candidate exits 1. Unverified processing exits 0 with
-`verified_removed: null`, never a universal removal verdict. Default output:
+`verified_removed: null`, never a universal removal verdict (`--json` on `audio invisible` and `audio all` distinguishes `source_detected`, `regenerated`, `waveform_action`, `verified_removed`, `removal_outcome`, and `resolved_vendor`). Default output:
 `<source>_processed.wav`. Audio checks segment long tracks (`> 30 s`) into
 `<= 30 s` bounded passes alongside short sliding windows; they do not certify
 SynthID, Perth v2, or other production schemes. Visual video processing continues

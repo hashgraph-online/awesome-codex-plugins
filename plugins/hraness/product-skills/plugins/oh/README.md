@@ -1,28 +1,27 @@
-# OH for coding agents
+# OHputer for coding agents
 
-Supervise Claude Code and Codex sessions in a native Mac app, share one Vercel Board, and pair machines over Cloudflare Tunnel.
+A Mac workspace for swarmriding with Claude Code and Codex. Split work across sessions, answer an agent’s question and see token usage on your machines.
 
 This package teaches a coding agent to inspect, spawn, and steer supervised
-Claude Code and Codex sessions through the local `oh-router` command,
-coordinate tasks on a shared Vercel Board, and generate multi-machine pairing
-recipes.
+Claude Code and Codex sessions through the local `oh-router` command and
+generate multi-machine pairing recipes.
 
 ## Set up OH
 
-[Download OH](https://oh.computer) for Apple Silicon and macOS
+[Download OH](https://ohputer.com) for Apple Silicon and macOS
 15.0 or newer, or install with `brew install --cask hraness/tap/oh`.
-This package supports version 0.2.0 (build 6). In the app, choose
+This package supports version 0.2.97 (build 109). In the app, choose
 **Help → Use with Coding Agents…** to link `~/.local/bin/oh-router` and install
 the skill.
 
-Read the [setup guide](https://oh.computer/docs/agents) and
-[CLI reference](https://oh.computer/docs/cli) for all commands and
+Read the [setup guide](https://ohputer.com/docs/agents) and
+[CLI reference](https://ohputer.com/docs/cli) for all commands and
 routing options.
 
 ## License
 
 The skill and integration files in this package use the MIT license.
-The OH application has its [own terms](https://oh.computer/terms).
+The OH application has its [own terms](https://ohputer.com/terms).
 
 ## Add the skill to an agent
 

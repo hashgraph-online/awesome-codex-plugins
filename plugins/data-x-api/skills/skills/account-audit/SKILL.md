@@ -64,7 +64,7 @@ This skill runs the DataXAPI task `account-audit` with the `dataxapi` command li
 dataxapi run account-audit platform=tiktok account=nasa --plan
 ```
 
-With these inputs the plan is 2 calls, at most $0.004, about $0.004 when every call returns a typical page (price book 45, catalog revision 69ca01375924c99b). Other inputs and other platforms come to other amounts: the plan says. No run of this task is opened above 2 calls or $0.06.
+With these inputs the plan is 2 calls, at most $0.004, about $0.004 when every call returns a typical page (price book 59, catalog revision 81e768470ceac4fe). Other inputs and other platforms come to other amounts: the plan says. No run of this task is opened above 2 calls or $0.06.
 
 2. **Tell the user** what the plan says it can cost at most, then run it, capped at that amount, with the table written to a file:
 
@@ -93,7 +93,7 @@ Last checked on a real run on 2026-10-13, on TikTok: 10 rows from 2 calls.
 
 ## What it calls
 
-- `account`: the platform's own: `bilibili.users.get` ($0.002 per call), `douyin.users.get` ($0.002 per call), `facebook.pages.get` ($0.002 per call), `instagram.users.get` ($0.002 per call), `kuaishou.users.get` ($0.02 per call), `linkedin.companies.get` ($0.002 per call), `reddit.users.get` ($0.002 per call), `telegram.channels.get` ($0.002 per call), `threads.users.get` ($0.002 per call), `tiktok.users.get` ($0.002 per call), `wechat_channels.users.get` ($0.02 per call), `wechat_mp.accounts.get` ($0.02 per call), `weibo.users.get` ($0.002 per call), `x.users.get` ($0.0004 per item returned, at least $0.0004 and at most $0.04 per call), `xiaohongshu.users.get` ($0.02 per call), `youtube.channels.get` ($0.002 per call), `zhihu.users.get` ($0.002 per call).
+- `account`: the platform's own: `bilibili.users.get` ($0.002 per call), `douyin.users.get` ($0.002 per call), `facebook.pages.get` ($0.002 per call), `instagram.users.get` ($0.0011 per call), `kuaishou.users.get` ($0.02 per call), `linkedin.companies.get` ($0.002 per call), `reddit.users.get` ($0.002 per call), `telegram.channels.get` ($0.002 per call), `threads.users.get` ($0.002 per call), `tiktok.users.get` ($0.002 per call), `wechat_channels.users.get` ($0.02 per call), `wechat_mp.accounts.get` ($0.02 per call), `weibo.users.get` ($0.002 per call), `x.users.get` ($0.0004 per item returned, at least $0.0004 and at most $0.04 per call), `xiaohongshu.users.get` ($0.02 per call), `youtube.channels.get` ($0.001 per call), `zhihu.users.get` ($0.002 per call).
 - `posts`: the platform's own: `bilibili.users.videos.list` ($0.002 per call), `douyin.users.videos.list` ($0.002 per call), `facebook.pages.posts.list` ($0.002 per call), `instagram.users.posts.list` ($0.002 per call), `kuaishou.users.videos.list` ($0.02 per call), `linkedin.companies.posts.list` ($0.002 per call), `reddit.users.posts.list` ($0.002 per call), `telegram.channels.messages.list` ($0.002 per call), `threads.users.posts.list` ($0.002 per call), `tiktok.users.videos.list` ($0.002 per call), `wechat_channels.users.videos.list` ($0.02 per call), `wechat_mp.accounts.articles.list` ($0.02 per call), `weibo.users.posts.list` ($0.002 per call), `x.users.posts.list` ($0.002 per call), `xiaohongshu.users.notes.list` ($0.02 per call), `youtube.channels.videos.list` ($0.002 per call), `zhihu.users.answers.list` ($0.002 per call).
 
 Every call is charged at the price `dataxapi show <capability>` prints; a call that fails is not charged.

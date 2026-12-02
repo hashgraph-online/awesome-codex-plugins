@@ -45,7 +45,7 @@ Code; in Codex, the newest `~/.codex/plugins/cache/loom/loom/*/` directory.
 2. **Server, token, auth, grant.** `sh "<root>/bin/loom-node" "<root>/bin/loom-client-status.mjs"`
    prints JSON whose `checks` come in this order: `server`, `server version`
    (only when the server is older), `token`, `source`, `auth`, `namespace`,
-   `flush`, `instructions`, `prompt recall` (only for an unknown value)
+   `flush`, `instructions`, `pointers`, `prompt recall` (unknown value only)
    (`ok` is false when `server`, `token`, `auth` or `namespace` fails).
    `source` names the lookup that supplied the token.
    In Claude Code the server checked is the one the MCP entry calls: the

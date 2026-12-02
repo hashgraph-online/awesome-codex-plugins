@@ -1,6 +1,6 @@
 {
   "name": "digital-marketing-pro",
-  "version": "3.43.0",
+  "version": "3.46.0",
   "description": "Complete digital marketing operating system — 164 skills and 24 agents covering strategy, content, SEO/AEO, paid media, analytics, and compliance.",
   "author": {
     "name": "Indranil Banerjee",
@@ -43,6 +43,6 @@
     "composerIcon": "./assets/icon.png",
     "logo": "./assets/icon.png"
   },
-  "skills": "./skills/",
-  "hooks": "./hooks/hooks.json"
+  "hooks": "./hooks/codex-hooks.json",
+  "skills": "./skills/"
 }

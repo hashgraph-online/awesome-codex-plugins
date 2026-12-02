@@ -270,8 +270,10 @@
 | POST | `/api/github/app/reuse` |
 | POST | `/api/github/app/select` |
 | GET | `/api/github/app/setup` |
+| DELETE | `/api/github/app/setup/{setup_id}` |
 | GET | `/api/github/app/solution-sources` |
 | DELETE | `/api/github/app/solution-sources/{source_id}` |
+| DELETE | `/api/github/app/solution-sources/{source_id}/credentials` |
 | GET | `/api/github/branches` |
 | POST | `/api/github/changes` |
 | POST | `/api/github/commit` |

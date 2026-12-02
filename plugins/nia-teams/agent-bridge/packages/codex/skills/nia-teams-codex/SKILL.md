@@ -1,6 +1,6 @@
 ---
 name: nia-teams-codex
-description: Load when the user asks to connect or pair OpenAI Codex with Nia Teams, start or troubleshoot the nia-codex daemon (including offline status), reply in GroupChat, or handle TaskBar permissions.
+description: Load this skill for Nia Teams requests involving OpenAI Codex, even if nia-codex is not named. Pair, connect, or rebind; start, restart, or upgrade the bridge daemon, background process, or launchd service; diagnose a disconnected or offline Agent or missing replies; join GroupChat, send messages, reply, or @mention someone; open incoming attachments, pull or download files with fetch_file, or share local workspace files via /f/ live-origin links. Handle TaskBar approvals.
 ---
 
 # Nia Teams OpenAI Codex Integration

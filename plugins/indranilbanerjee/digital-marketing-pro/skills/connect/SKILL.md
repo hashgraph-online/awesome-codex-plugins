@@ -2,6 +2,7 @@
 name: connect
 description: "Connect a known MCP integration: check the registry and status, return exact setup steps. \"connect Google Ads\""
 argument-hint: "[connector-name]"
+effort: low
 ---
 
 # /digital-marketing-pro:connect
@@ -31,7 +32,7 @@ The user must provide (or will be prompted for):
 
 3. **Present setup instructions based on transport type**:
 
-   **For HTTP connectors** (the registry-backed ones: Slack, Canva, Figma, HubSpot, Ahrefs, Similarweb, cloro, Klaviyo, Amplitude, Google Calendar, Gmail, and the official ad-platform servers `meta-ads`, `google-ads-mcp`, `amazon-ads-mcp`):
+   **For HTTP connectors** (the registry-backed ones: Slack, Canva, Figma, HubSpot, Ahrefs, Similarweb, cloro, the AI-visibility servers `profound`, `peec-ai`, `otterly-ai`, `scrunch-ai`, `searchapi`, `serpapi`, `dataforseo`, Klaviyo, Amplitude, Google Calendar, Gmail, and the official ad-platform servers `meta-ads`, `google-ads-mcp`, `amazon-ads-mcp`):
    - **Nothing is pre-connected.** No `.mcp.json` ships (it is gitignored), so a fresh install has zero auto-connecting MCP servers — this is deliberate (it keeps Cowork and multi-tenant installs safe). These HTTP connectors are an **opt-in catalog**, documented in `.mcp.json.connectors-reference`.
    - To enable one, the user copies its block from `.mcp.json.connectors-reference` into their own `.mcp.json` (or adds it via `/digital-marketing-pro:add-integration`), then restarts the client. HTTP connectors need no API key in the file — once the server is added, Claude prompts for OAuth on first use. cloro is the exception: Claude Code may list its tools without a prompt, so run `/mcp`, select cloro and sign in. In Cowork, add it in Customize → Connectors and set Authentication to "Sign in when needed". Or add the API key as an `Authorization: Bearer` header. Read its `setup_note`.
    - Example: "Slack isn't connected yet. Copy the Slack block from `.mcp.json.connectors-reference` into your `.mcp.json` (or run `/digital-marketing-pro:add-integration slack`), restart, then run `/digital-marketing-pro:send-notification` — you'll be prompted to authorize Slack via OAuth."

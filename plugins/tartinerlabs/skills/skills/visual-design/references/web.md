@@ -35,12 +35,18 @@ The web has no system design to fall back on, so the token layer is the design s
 - One `--shadow` token (two at most), built from low-opacity, tinted shadows rather than `rgb(0 0 0 / .25)`
 - Elevation comes from the surface tokens first: `--surface-raised` for interactive and selected elements, a step nearer the canvas for secondary blocks, in every direction
 - **Product showcase only**: a two-part `--shadow` (`inset 0 1px 0 oklch(100% 0 0 / .4), 0 2px 6px oklch(20% 0.02 <accent hue> / .12)`), a stronger `--shadow-lg` on hover, and a `--shadow-inset` for sunk tracks and wells (`inset 0 2px 3px oklch(20% 0.02 <accent hue> / .12), inset 0 -1px 0 oklch(100% 0 0 / .5)`). In dark mode keep only a faint top highlight and let the lightness steps carry the rest.
-- Radii from `--radius-sm/md/lg/full`. For nested corners, set the inner radius to `calc(var(--radius-lg) - var(--pad))`.
+- Radii from `--radius-sm/md/lg/full`. For nested corners, set the inner radius to `max(var(--radius-sm), calc(var(--radius-lg) - var(--pad)))`, so a pad larger than the radius falls back to the small step instead of square corners.
+- `corner-shape: squircle` gives smoother, app-icon-style corners where supported; browsers without it keep the plain `border-radius`.
+- `text-box: trim-both cap alphabetic` on a card's first and last text trims the line-height space above and below the letters, so equal padding looks equal on all four sides. Unsupported browsers just keep the extra space.
 
 ## Layout
 
 - Spacing tokens on a 4px base. Use `gap` on flex and grid containers rather than child margins.
 - Content width caps (`max-width`) on marketing pages, with generous section spacing (64–128px on desktop)
+- Side-by-side cards whose parts must line up (price, button, features) use `grid-template-rows: subgrid` on each card, spanning the parent grid's rows. `margin-top: auto` on the button only helps when the button is the last item.
+- Card grids set `row-gap` larger than `column-gap`, for example `gap: var(--space-8) var(--space-4)`.
+- A whole-card link with its own buttons (bookmark, menu): stretch the title link over the card with a `::after` overlay, and position the buttons above it with `position: relative; z-index: 1`. Never put a `<button>` inside an `<a>`.
+- `position: sticky` keeps a booking or checkout panel beside long content in view as the page scrolls.
 - Check at phone width first: 16px side gutters, no horizontal scroll
 
 ## Icons and Imagery

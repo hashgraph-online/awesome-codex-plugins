@@ -3,6 +3,7 @@ name: send-report
 description: "Send a performance report to Slack, email or Sheets from connected analytics, approval-gated. \"send the weekly report to Slack\""
 disable-model-invocation: true
 argument-hint: "[destination]"
+effort: medium
 ---
 
 # /digital-marketing-pro:send-report

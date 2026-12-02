@@ -13,6 +13,7 @@ tags: spacing-scale, grid, alignment, screen-template, rhythm
 - **A 4 or 8 point scale** (4, 8, 12, 16, 24, 32, 48, 64). Every gap, padding, and margin uses one of its steps.
 - **Spacing shows grouping.** Related items sit closer together than unrelated ones. Space between groups should be noticeably bigger than space within them, at least about 1.5×.
 - **Padding is at least the gap inside.** A container's padding is never smaller than the gap between its children: the icon-to-label gap is smaller than the button's padding, and the gap between cards is about the cards' own padding.
+- **Card grids: row gap larger than column gap.** About double is a good start, so each card's title and metadata read as belonging to the image above them, not the card below.
 - **Start generous, then tighten.** Begin a step or two up the scale and reduce until the group holds together. Slightly loose still reads well; slightly cramped does not.
 - **Set spacing through gaps.** Use `gap`, stack spacing, or `Arrangement.spacedBy` rather than margins on individual children, so spacing stays consistent when items change.
 - **Few alignment edges.** Content shares the screen's leading margin. Avoid centring body content unless the screen is a single centred moment (welcome, success, empty state).
@@ -24,6 +25,7 @@ tags: spacing-scale, grid, alignment, screen-template, rhythm
 
 - Gaps off the scale (13, 18, 22) or several near-identical values
 - Equal spacing everywhere, with no grouping
+- Card grids with equal row and column gaps, where captions drift towards the next row
 - The primary button moving between steps of a flow
 - Content aligned to several different left edges
 - Body content centred across a whole screen

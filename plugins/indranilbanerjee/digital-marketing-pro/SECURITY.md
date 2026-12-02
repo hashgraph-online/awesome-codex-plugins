@@ -6,7 +6,7 @@ The latest minor release of Digital Marketing Pro receives security fixes. Older
 
 | Version | Supported |
 |---------|-----------|
-| 3.43.x (the latest minor release) | ✅ |
+| 3.46.x (the latest minor release) | ✅ |
 | The previous minor release | ⚠️ Security fixes only when trivially backportable |
 | Anything older | ❌ Please upgrade |
 
@@ -64,6 +64,20 @@ For valid reports:
 - **Day 45** — Public advisory published with full details and credit
 
 We may move faster than this timeline for actively-exploited issues. We will not move slower without explicit reporter agreement.
+
+## Which hosts run the live-write gate
+
+DMP ships one hook, `hooks/gate_live_writes.py`. Before each live-write step (prepare, approve, fire), it makes the host ask you, even when an allow rule would skip the prompt. It was written for Claude Code, and other hosts treat it differently. Checked against each host's own docs on 2026-12-01:
+
+| Host | Does the gate run? |
+|---|---|
+| Claude Code, and Cowork (which runs Claude Code plugins) | **Yes.** On Claude Code 2.1.295 or newer, a gate that cannot run (Python missing, a crash, a timeout) blocks the step instead of letting it through (`onFailure: "block"`). |
+| Codex | **No, on purpose.** Codex loads plugin hooks, but it does not support the gate's "ask" answer yet, and OpenAI's plugin directory does not list plugins with hooks. Both Codex manifests point at `hooks/codex-hooks.json`, which holds no hooks. |
+| Copilot CLI | **Unknown.** It finds `hooks/hooks.json`, but its docs don't say whether a Claude Code-style hook works. Assume it does not. |
+| Cursor and Grok Build | **Not reliable.** They import Claude Code hooks, but their docs don't mention "ask", and users report imported gates "fail open" (the action goes ahead). Assume it does not. |
+| Antigravity, Hermes, OpenClaw and other Agent Skills hosts | **Not checked.** Assume it does not. |
+
+On every host, the skill's typed `yes` and the single-use approval record still apply (see [PRIVACY.md](PRIVACY.md#approvals-for-live-writes)). Where the gate does not run, your host's own permission prompt is the only check the agent cannot fake: keep `connector_executor.py --execute` and MCP write tools out of its allowlist.
 
 ## Hardening Recommendations for Operators
 

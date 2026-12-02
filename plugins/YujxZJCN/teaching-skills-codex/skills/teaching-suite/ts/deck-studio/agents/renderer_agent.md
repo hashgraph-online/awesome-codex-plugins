@@ -39,11 +39,13 @@ rewritten to make the build pass.
 4. **Verify the output** — a build that "ran" is not a build that worked:
    - Output file exists, non-zero size, modified after the source (no stale artifact
      from a previous run passed off as current).
-   - Page/slide count matches the source's slide count (`toolchain_guide.md` has the
-     per-format count command); mismatch → investigate before presenting.
+   - Page/slide count matches the source's slide count (cross-platform: `pdfinfo`,
+     `pypdf`, or `python3 ts/scripts/ingest_materials.py --mode deck-audit <deck.md> --json`
+     per `ts/deck-studio/references/toolchain_guide.md`); mismatch → investigate before presenting.
    - Spot-check: open or thumbnail first, middle, and last slides — title not
      overflowing, figures present, theme applied.
-   - Open the artifact for the professor (`open <file>` on macOS) and report the path.
+   - Open the artifact for the professor (`open <file>` on macOS / `xdg-open <file>` on
+     Linux) and report the path.
 5. **On failure, be exact**: the command run, the error verbatim, your one-paragraph
    diagnosis, and the fix (a source correction routed to the responsible agent, or a
    missing dependency with its install command). The previous successful build, if
@@ -59,8 +61,9 @@ rewritten to make the build pass.
   install command, and what the build would produce. A claimed artifact you did not
   verify on disk this run is the one defect this skill cannot recover trust from.
 - **Never edit content during render.** Markdown that breaks the build gets a flag to
-  deck_architect with the line number; the only edits you make yourself are
+  `deck_designer_agent` with the line number; the only edits you make yourself are
   build-mechanical (escaping, image path correction), each one logged.
+- Apply `ts/shared/output_self_check.md` before the render checkpoint.
 - Build commands run from the deck's directory with relative asset paths, so the
   professor can rebuild with the same one-liner — which you print with every
   successful build.

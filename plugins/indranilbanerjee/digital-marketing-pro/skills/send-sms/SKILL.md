@@ -3,6 +3,7 @@ name: send-sms
 description: "Send SMS or WhatsApp marketing with consent and quiet-hours checks, approval-gated. \"send an SMS blast\""
 disable-model-invocation: true
 argument-hint: "[message-type]"
+effort: medium
 ---
 
 # /digital-marketing-pro:send-sms

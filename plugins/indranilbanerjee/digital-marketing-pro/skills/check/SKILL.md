@@ -4,6 +4,7 @@ description: "Run the scored pre-publish gate via eval-runner.py: claims, brand 
 user-invocable: true
 argument-hint: "<file-or-content> [--full|--compliance|--goldfish] [--brand <slug>] [--evidence <path>] [--schema <name>]"
 allowed-tools: Read Glob Grep Bash(python "${CLAUDE_PLUGIN_ROOT}/scripts/eval-runner.py" *) Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/eval-runner.py" *) Bash(python "${CLAUDE_PLUGIN_ROOT}/scripts/ai-tell-scan.py" *) Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/ai-tell-scan.py" *) Bash(python "${CLAUDE_PLUGIN_ROOT}/scripts/goldfish-review.py" *) Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/goldfish-review.py" *) Bash(python "${CLAUDE_PLUGIN_ROOT}/scripts/structural-tell-scan.py" *) Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/structural-tell-scan.py" *)
+effort: medium
 ---
 
 # /digital-marketing-pro:check — Unified Pre-Publish Quality Gate

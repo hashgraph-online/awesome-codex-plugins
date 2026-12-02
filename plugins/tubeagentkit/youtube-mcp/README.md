@@ -21,6 +21,7 @@
   <a href="https://getyoutubetranscript.com"><img src="https://img.shields.io/badge/Website-getyoutubetranscript.com-FF3B00?style=for-the-badge" alt="Website"/></a>
   <a href="https://getyoutubetranscript.com/docs"><img src="https://img.shields.io/badge/Docs-API_Reference-06B6D4?style=for-the-badge&logo=readthedocs&logoColor=white" alt="Docs"/></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-4CAF50?style=for-the-badge" alt="MIT License"/></a>
+  <a href="https://glama.ai/mcp/servers/tubeagentkit/youtube-mcp"><img src="https://glama.ai/mcp/servers/tubeagentkit/youtube-mcp/badges/score.svg" alt="tubeagentkit/youtube-mcp MCP server" height="28"/></a>
 </p>
 
 Sixteen tools, one hosted endpoint, no local install, for Claude, ChatGPT, Cursor, VS Code, Windsurf, and 15+ other MCP-compatible clients.
@@ -634,7 +635,7 @@ getyoutubetranscript.com and are not open source. To check either one yourself:
 - **Independently verified by four third-party MCP directories**, each of which connected
   to the live endpoint and confirmed the tools themselves (not just took our word for it):
   - [Official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=getyoutubetranscript) — `com.getyoutubetranscript/youtube-transcript-and-youtube-search`, published via domain-ownership-verified HTTP `mcp-publisher`
-  - [Smithery](https://smithery.ai/server/@tubeagentkit/youtube-transcript) — its own scanner connected and discovered the tools
+  - Smithery — its own scanner connected and discovered the tools (Smithery closed its hosted directory listings on 2026-10-31, so there is no page to link to now)
   - [Glama](https://glama.ai/mcp/servers/tubeagentkit/youtube-mcp)
   - [LobeHub](https://market.lobehub.com/s/plugins/tubeagentkit-youtube-transcript)
 - **Live since 2026-09-12** — the OAuth 2.1 (DCR + CIMD) flow has also been exercised

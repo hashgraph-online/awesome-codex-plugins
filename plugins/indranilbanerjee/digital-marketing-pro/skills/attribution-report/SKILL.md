@@ -1,6 +1,7 @@
 ---
 name: attribution-report
 description: "Run attribution on real conversion paths, comparing models. \"which channels actually drive revenue\""
+effort: high
 ---
 
 # /digital-marketing-pro:attribution-report

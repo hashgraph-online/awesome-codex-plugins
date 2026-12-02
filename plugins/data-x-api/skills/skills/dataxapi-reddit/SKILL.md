@@ -1,14 +1,14 @@
 ---
 name: dataxapi-reddit
-description: "Public Reddit data through DataXAPI: posts, users, communities, trends. 11 endpoints, $0.0020 a call, a failed call is free. Use when the user asks about Reddit content, accounts, comments or trends, or gives a Reddit link, ID or account name. 通过 DataXAPI 取Reddit的公开数据：帖子、用户、社区、热榜。11 个接口，一次 $0.0020，失败不收费。用户问到Reddit的内容、账号、评论或热点，或给出Reddit的链接、编号、账号名时使用。"
+description: "Public Reddit data through DataXAPI: posts, users, communities, trends. 13 endpoints, $0.0008 to $0.0020 a call, a failed call is free. Use when the user asks about Reddit content, accounts, comments or trends, or gives a Reddit link, ID or account name. 通过 DataXAPI 取Reddit的公开数据：帖子、用户、社区、热榜。13 个接口，一次 $0.0008 到 $0.0020，失败不收费。用户问到Reddit的内容、账号、评论或热点，或给出Reddit的链接、编号、账号名时使用。"
 metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAXAPI_API_KEY","required":false,"description":"DataXAPI API key. Needed to make calls; finding endpoints and reading prices work without it."}],"requires":{"anyBins":["dataxapi","npx"]},"homepage":"https://dataxapi.com"}}
 ---
 
 # Reddit数据 API · Reddit data API · DataXAPI
 
-**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 11 Reddit endpoints, $0.0020 a call, each at its own price (listed below). No Reddit account, cookie or login: one DataXAPI key.
+**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 13 Reddit endpoints, $0.0008 to $0.0020 a call, each at its own price (listed below). No Reddit account, cookie or login: one DataXAPI key.
 
-DataXAPI returns public Reddit data (Reddit的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 11 Reddit endpoints with their prices and the questions each one answers. It was generated from catalog revision dc959672dd18e2d0.
+DataXAPI returns public Reddit data (Reddit的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 13 Reddit endpoints with their prices and the questions each one answers. It was generated from catalog revision 81e768470ceac4fe.
 
 What one call returns: `reddit.posts.search` with `query=saturn rings`, a recorded answer (7 items came back, the first shown; names, text, IDs and links are stand-ins, the figures are as recorded).
 
@@ -108,12 +108,14 @@ curl -G "https://api.dataxapi.com/v1/reddit/posts/search" \
 | `reddit.subreddits.get` | Reddit community profile (Reddit 社区资料) | Get a Reddit community by its name: description, members, users active and contributions made in the last week, when it was created. | $0.002 per call | one object |
 | `reddit.users.subreddits.list` | Reddit user active communities (Reddit 用户活跃社区) | Get the communities a Reddit user is active in by username: each one's name, members and icon, all in one page (215 of them were recorded for one account). | $0.002 per call | up to 500 |
 | `reddit.posts.transcript.get` | Reddit video transcript (Reddit 视频字幕) | Get what is said in the video of a Reddit post by ID or link: the captions Reddit makes for a video it hosts, as the whole text and timed segments. | $0.002 per call | one object |
+| `reddit.subreddits.posts.search` | Reddit community search (Reddit 社区内搜索) | Search the posts of one Reddit community by keyword, by relevance or newest first: title, author, score, comment count, time posted, link. 25 a page, with more pages behind a cursor. | $0.0008 per call | up to 25 |
+| `reddit.users.comments.list` | Reddit user comments (Reddit 用户评论) | Get a page of the comments a Reddit user has made, by username, newest or top score first: text, time, score and the ID of the post each is under. 100 a page, with more pages behind a cursor. | $0.002 per call | up to 100 |
 
 Each endpoint's whole contract (parameters, fields, a recorded response) is its page: https://dataxapi.com/apis/reddit/?ref=skills-dataxapi-reddit, one link per endpoint. To read it here, take its Markdown version, https://dataxapi.com/apis/reddit.md, which links each endpoint's.
 
 ## Paging and money
 
-- One call returns one page (6 to 40 items on a typical page here). `page.next_cursor` is passed back as `cursor` for the next page; each page is a new call, charged again. Page only when the task needs more.
+- One call returns one page (6 to 100 items on a typical page here). `page.next_cursor` is passed back as `cursor` for the next page; each page is a new call, charged again. Page only when the task needs more.
 - Reading on in a result that was cut (`read_more`, `dataxapi more`) is free for 24 hours.
 - Tell the user the price before calls that add up, and cap them: `max_price` (MCP), `--max-price` (command line), `X-Max-Price` (REST).
 - On `insufficient_balance` or `key_budget_exceeded` stop and tell the user. Never retry `not_found`.

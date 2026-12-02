@@ -3,6 +3,7 @@ name: seo-implement
 description: "Implement approved SEO fixes on a connected CMS, approval-gated. \"push the audit fixes live\""
 disable-model-invocation: true
 argument-hint: "[URL or change-type]"
+effort: medium
 ---
 
 # /digital-marketing-pro:seo-implement

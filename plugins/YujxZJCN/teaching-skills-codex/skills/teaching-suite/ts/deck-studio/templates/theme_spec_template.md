@@ -3,7 +3,7 @@
 **Version:** {{theme_version}} · **Confirmed:** {{date_or_pending}}
 **Render route(s):** {{marp | pandoc-reference-doc | python-pptx | beamer-tectonic}}
 
-This document is the contract: deck_architect and figure_maker style by token name
+This document is the contract: `deck_designer_agent` and `figure_maker_agent` style by token name
 from this spec only; the CSS / template implementation below is derived from it. A
 change here is a change-history entry and a re-render, not an inline override.
 

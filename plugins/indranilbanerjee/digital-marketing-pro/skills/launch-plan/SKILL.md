@@ -3,6 +3,7 @@ name: launch-plan
 description: "Plan a product launch: pre-launch, hour-by-hour launch day, follow-up, owners, risks. \"plan our product launch\""
 argument-hint: "[product-name]"
 disable-model-invocation: false
+effort: medium
 ---
 
 # /digital-marketing-pro:launch-plan

@@ -11,7 +11,7 @@ success.
 
 Plori runs AI agents in cloud Workspaces. Several agents can work on one project at once, and
 Plori merges their changes back into the Workspace. A Workspace holds a project's files under
-`/workspace`, saved versions of those files, a main conversation and the run history.
+`/workspace`, saved versions of those files, and conversations with their own run histories.
 
 ## Connect
 
@@ -148,8 +148,8 @@ sessions. Workspace calls resolve access to the owning account from the resource
   (`user_id`, `email`) and your `role` (`owner`, `member` or `viewer`).
   Pass `workspace_id` for one. `storage_readiness` is present while its storage starts.
 - `create_workspace` (`name`, `idempotency_key`) returns `id` and `default_agent_id`,
-  the Workspace's agent. Without `default_manager_agent_id` it creates that agent, which
-  counts against the agent limit. Optional `account` selects a shared account by user id.
+  the Workspace's agent. Without `default_manager_agent_id` it creates that agent.
+  Optional `account` selects a shared account by user id.
   Omit it for your own account. Members can create there. Viewers cannot. The result
   includes `account` and `role`. Names are not unique: reuse a Workspace.
 - `delete_workspace` permanently deletes its files, saved versions, copies and
@@ -158,10 +158,10 @@ sessions. Workspace calls resolve access to the owning account from the resource
 
 ### Send a task
 
-`send_workspace_message` (`workspace_id`, `message`) runs a task in the Workspace's main
-conversation, or in the one named by `session_id`. Use it for most work, including work
-that can be split: the Workspace's own agent splits it between several agents, merges their
-changes and fixes conflicts.
+`send_workspace_message` (`workspace_id`, `message`) runs a task in the Workspace's default
+conversation, or in the one named by `session_id`. A member sends to their own
+conversation. Each conversation runs on its own working copy and can split work between agents. Plori merges their saved changes. The
+Workspace conflict resolver handles conflicts.
 
 - For a new or continued run, the call holds until the run ends, pauses for input,
   or the hold ends. The server picks a hold that fits your client. Use that default.
@@ -191,7 +191,8 @@ changes and fixes conflicts.
 - Only files under `/workspace` persist between runs. Software installed elsewhere and
   processes a run starts do not. Use `TMPDIR` for temporary files.
 - A completed run does not prove its files are saved: wait for `file_source.state`
-  `ready` with no `save_failure`.
+  `ready` with no `save_failure`. Check for `landing.outcome` of `landed` or
+  `resolved` before reading the changes from the accepted Workspace files.
 - A completed run's `files` are signed URLs that need no other credential.
   They expire about 10 minutes after the result. Call `get_run_result` again for fresh links.
   `read_workspace_file` reads a saved version: `current_revision`, an agent's
@@ -243,7 +244,7 @@ files. Plori submits changed files when a run completes normally and accepts a c
 1. `create_workspace_worker` (`workspace_id`, `task`, `idempotency_key`) returns
    `agent_id` and `task_group_id` at once; the agent queues while capacity is busy. Pass
    `task_group_id` to later calls to group their costs and stop request;
-   `get_workspace_costs` reports cost. Worker agents do not count against the agent limit.
+   `get_workspace_costs` reports cost.
 2. Poll `get_workspace_worker` or `list_workspace_workers` until `save_state` is `ready`.
    `get_run_result` (`run_id`, `workspace_id`) reads the reply and approval requests.
    `steer_workspace_worker` messages a running turn (409 `run_not_running` if it has not
@@ -253,8 +254,8 @@ files. Plori submits changed files when a run completes normally and accepts a c
    Use `submit_workspace_changeset` only for saved, unsubmitted work after an error, cancellation
    or stop, or after `recompare_required`.
 4. Poll `get_workspace_changeset`: `accepted` with `result_revision` confirms the files landed.
-   `needs_resolution`: ask the Workspace's agent to combine files with `send_workspace_message`,
-   or reject and start another worker.
+   For `needs_resolution`, check the worker's `landing.outcome`. The conflict resolver
+   merges conflicting automatic landings. Open the changeset if the resolver needs a decision.
 5. For `review_ready`, `accept_workspace_changeset` completes the merge (`expected_current_revision` = the
    `comparison_current_revision`; `validation_evidence` = 1-32 short statements of the
    checks you made). `reject_workspace_changeset` discards it. After accept, poll until
@@ -264,9 +265,8 @@ Accept errors:
 
 - 409 `current_revision_conflict`: another merge landed first. Submit again, then repeat
   steps 4 and 5.
-- 409 `workspace_changeset_unresolved`: not computed yet, or it has conflicts. A merge with
-  conflicts cannot be completed through MCP. To have conflicts fixed, send the task to the
-  Workspace with `send_workspace_message`; its agent fixes conflicts.
+- 409 `workspace_changeset_unresolved`: the comparison is incomplete or has conflicts.
+  Check the worker's `landing.outcome`. Open the changeset if the resolver needs a decision.
 - 409 `workspace_changeset_busy`: a run or file operation is active. Accept after it ends.
 
 Actions outside the Workspace follow the approval rules above. In the web app, use the

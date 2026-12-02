@@ -188,12 +188,14 @@ After filing, preview generated history that the owner has opted in to prune. Ru
 ```
 
 Print that preview verbatim — every eligible path, its age, and the governing rule
-(`retention.runtimeLogDays` or `retention.archiveDays`). Both default to `0` (keep forever);
-a preview that lists nothing is success, not a prompt to invent a number.
+(`retention.runtimeLogDays` or `retention.archiveDays`). Both default to `0`. Each rule governs its
+own category: `0` keeps that category forever while the other rule still applies, so
+`runtimeLogDays: 0` with `archiveDays: 30` lists only shift folders older than 30 days. A preview
+that lists nothing is success, not a prompt to invent a number.
 
 Deletion is a second, explicit step. If the preview lists paths and the owner confirms in this
-interactive session, run the same command with `--apply` (POSIX) or `-Apply` (native Windows). If the shift is armed, the owner
-does not confirm, or either rule is `0`, stop after the preview. `--apply`/`-Apply` deletes only the
+interactive session, run the same command with `--apply` (POSIX) or `-Apply` (native Windows). If
+any run is armed or the owner does not confirm, stop after the preview. `--apply`/`-Apply` deletes only the
 allowlisted runtime log (`scheduled.log`) and shift folders — dated `archive/YYYY-MM-DD/` and
 `archive/YYYY-MM-DD-shift-N/`, and any folder a shift claimed in its `.shift-id` — that are old
 enough, resolved under `$NS/`, not symlinks, and free of still-open work. A claimed folder's punch

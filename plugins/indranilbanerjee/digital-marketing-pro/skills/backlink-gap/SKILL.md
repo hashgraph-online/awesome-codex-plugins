@@ -3,6 +3,7 @@ name: backlink-gap
 description: "Find backlink gap domains linking to competitors, not you, scored by script. \"who links to our competitors but not us\""
 argument-hint: "<your-domain> <competitor-1> [competitor-2 ...]"
 user-invocable: true
+effort: high
 ---
 
 # /digital-marketing-pro:backlink-gap

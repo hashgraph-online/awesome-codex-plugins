@@ -2,6 +2,7 @@
 name: ad-creative
 description: "Write ad copy variants to each platform's specs, policy-checked and in brand voice. \"write ad copy for Meta\""
 argument-hint: "[platform]"
+effort: medium
 ---
 
 # /digital-marketing-pro:ad-creative

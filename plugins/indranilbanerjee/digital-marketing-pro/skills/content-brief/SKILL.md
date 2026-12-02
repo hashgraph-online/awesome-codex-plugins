@@ -2,6 +2,7 @@
 name: content-brief
 description: "Write an executable content brief: keyword map, outline, intent, SEO checklist. \"write a brief for this topic\""
 argument-hint: "[topic]"
+effort: medium
 ---
 
 # /digital-marketing-pro:content-brief

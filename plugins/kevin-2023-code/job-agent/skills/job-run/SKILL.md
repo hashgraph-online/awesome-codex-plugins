@@ -30,18 +30,18 @@ On a **scheduled** run in `list_only`, do nothing else: tell the candidate this 
 
 ## 2. Résumés
 
-Connected: `get_resume` (and a résumé list, if the server offers one). Local: `profile/cv.md`, plus any files in `profile/resumes/`, each with a `kind:` line at the top (for example `kind: data engineering` or `kind: 中文`). With more than one, pick per role: the posting's language, the kind of role, what it stresses. Use that one résumé for the role from here on: fit, answers and the file you attach.
+Connected: `get_resume`; its `resumes` lists every résumé the candidate keeps on TrueInterview, each with the role it is for (`track`) and whether they set that themselves (`track_set`). `prepare_application` picks for you: with no `resume` given it uses the copy tailored for that job, else the résumé the candidate marked for that kind of role, else their saved one, and says which in `resume_used` (`picked_for` names the role it matched). When `resume_used` has no `picked_for` and the list holds more than one (an older server does not pick), choose it yourself, by the posting's language and the kind of role, and pass it as `resume`. Otherwise pass `resume` only to use a different one, and say so in the summary. They mark and add résumés on https://trueinterview.io/agent/start. Local: `profile/cv.md`, plus any files in `profile/resumes/`, each with a `kind:` line at the top (for example `kind: data engineering` or `kind: 中文`). With more than one, pick per role: the posting's language, the kind of role, what it stresses. Use that one résumé for the role from here on: fit, answers and the file you attach.
 
 ## 3. Find roles (`auto` and `shortlist` only)
 
-- Connected: `recommend_jobs` (on a scheduled run, pass `last_run_at` from `get_shortlist` as `new_since`; leave it out when it is empty), and `job-agent scan` for companies in `portals.yml`.
+- Connected: `search_jobs` with `for_me: true` (on a scheduled run, pass `last_run_at` from `get_shortlist` as `new_since`; leave it out when it is empty), and `job-agent scan` for companies in `portals.yml`.
 - Local: `job-agent scan`.
-- Leave out what is already tracked, already on the list, or was marked could-not-apply in the last 7 days (connected, the server already leaves those out of `recommend_jobs`).
+- Leave out what is already tracked, already on the list, or was marked could-not-apply in the last 7 days (connected, the server already leaves those out of the `for_me` board).
 
 ## 4. Decide fit
 
 Read each posting against the chosen résumé and the candidate's targets and deal-breakers.
-- `min_match_score` set: only roles whose match (`match_resume_to_job` / `screen_jobs`, or `docs/scoring.md` locally) reaches it.
+- `min_match_score` set: only roles whose match (`match_resume_to_job`, with `job_ids` for several at once, or `docs/scoring.md` locally) reaches it.
 - Not set: judge it yourself; use a match check only when unsure.
 - Every role you look at and pass on: mark it could-not-apply (step 7) with kind `not_a_fit` and the reason, so the next runs leave it out for 7 days. (`skip_job` is the candidate's own "not interested" on the board; don't use it for this.)
 
@@ -68,4 +68,6 @@ In the summary, name each site that needs the candidate once, not every role. Wh
 
 ## 8. Summary
 
-End every run with a short message in the candidate's language: applied (role, company), prepared for them to send, picks waiting for approval, could not apply and why, how many applications are left today, and anything they should look at (a tailored résumé, an answer you chose for them). Under ten lines.
+End every run with a short message in the candidate's language: applied (role, company), prepared for them to send, picks waiting for approval, could not apply and why, how many applications are left today, and anything they should look at (a tailored résumé, an answer you chose for them, a résumé other than the one the server picked). Under ten lines.
+
+**Where to prepare.** An application is the start of an interview loop. For each company you applied to on this run, once per company: connected, `get_company_intel` with the company, and put its `company.hub_url` beside that application as where to practise the questions candidates reported there. Leave it out for a company it holds nothing on, and never describe the questions yourself. Local: one line offering `job-prep` for the roles they care most about. These links don't count toward the ten lines.

@@ -3,6 +3,7 @@ name: sitemap-manager
 description: "Audit or generate XML sitemaps: limits, lastmod, status codes, robots conflicts. \"audit our sitemap\""
 argument-hint: "[URL or generate]"
 user-invocable: true
+effort: medium
 ---
 
 # /digital-marketing-pro:sitemap-manager

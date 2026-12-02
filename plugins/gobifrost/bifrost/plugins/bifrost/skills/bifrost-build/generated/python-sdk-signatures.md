@@ -159,7 +159,7 @@ Event publishing operations (async).
 
 **`knowledge.search(query: str, namespace: str | list[str] = 'default', limit: int = 5, min_score: float | None = None, metadata_filter: dict[str, Any] | None = None, scope: str | None = None, fallback: bool = True) -> list[KnowledgeDocument]`**
 
-**`knowledge.store(content: str, namespace: str = 'default', key: str | None = None, metadata: dict[str, Any] | None = None, scope: str | None = None) -> str`**
+**`knowledge.store(content: str, namespace: str = 'default', key: str | None = None, metadata: dict[str, Any] | None = None, scope: str | None = None, images: dict[str, KnowledgeImageUpload] | None = None) -> str`**
 
 **`knowledge.store_many(documents: list[dict[str, Any]], namespace: str = 'default', scope: str | None = None, timeout: float | None = 300.0) -> list[str]`**
 

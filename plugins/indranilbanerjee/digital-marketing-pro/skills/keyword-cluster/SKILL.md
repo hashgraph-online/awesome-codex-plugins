@@ -3,6 +3,7 @@ name: keyword-cluster
 description: "Cluster keywords or queries into topic hubs and spoke pages by SERP overlap. \"cluster these keywords\""
 argument-hint: "<seed-keywords or path/to/seeds.csv> [target-country]"
 user-invocable: true
+effort: medium
 ---
 
 # /digital-marketing-pro:keyword-cluster

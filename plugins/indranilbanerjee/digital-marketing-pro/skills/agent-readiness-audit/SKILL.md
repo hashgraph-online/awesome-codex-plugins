@@ -2,6 +2,7 @@
 name: agent-readiness-audit
 description: "Audit agent readiness by script: AI-crawler rules, product schema, no-JS HTML, feeds. \"can AI agents use our site\""
 argument-hint: "[site URL, or paths to robots.txt / HTML / feed exports]"
+effort: high
 ---
 
 # /digital-marketing-pro:agent-readiness-audit

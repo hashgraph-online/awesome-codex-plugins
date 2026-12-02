@@ -16,6 +16,8 @@ tags: hero, illustration, mascot, onboarding, empty-states, store-assets
 - **A mascot is a set of states, not one sticker.** Give it a pose for welcome, success, empty, error, and waiting at minimum, all drawn by the same hand.
 - **Empty states show the content to come**: a faded example of the filled screen or the signature visual, with the action that fills it.
 - **Placeholder data looks real.** Use plausible names, dates, and amounts in showcase imagery, not "Lorem ipsum", "$0.00", or "John Doe".
+- **Controls over images work on any image.** A bookmark or like button on a photo gets a dark fill with a light edge (or the reverse), or sits in a solid circle, so it stays visible on the brightest and darkest images.
+- **Plan for missing data.** Reserve the image's space with a placeholder while it loads or when there is none, so the layout does not collapse. When a value does not exist yet, say what is true ("New") instead of showing "0 reviews" or hiding it.
 - **Store assets follow the app.** App Store and Play Store screenshots use the same direction, headline style, and signature visual as onboarding.
 
 ### When Auditing
@@ -25,6 +27,9 @@ tags: hero, illustration, mascot, onboarding, empty-states, store-assets
 - A mascot with one pose reused for every state
 - Empty states with an icon and a sentence but no hint of the filled screen
 - Placeholder text or zero values in showcase screenshots
+- Icons over photos that disappear on light or dark images
+- Cards that collapse or shift when an image is missing or still loading
+- Zero ratings or counts shown for items that are simply new
 - Store screenshots that look like a different product from the app
 
 ### Incorrect

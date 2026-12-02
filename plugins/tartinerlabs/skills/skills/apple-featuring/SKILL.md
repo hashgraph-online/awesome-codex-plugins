@@ -1,6 +1,6 @@
 ---
 name: apple-featuring
-description: Use when preparing an Apple platform app for App Store featuring or the Apple Design Awards — readiness reviews before a launch or major update, featuring nominations in App Store Connect, nomination timing and pitch, choosing an ADA category, or asking how to get an app noticed by Apple. Covers iOS, iPadOS, macOS, visionOS, watchOS, and tvOS apps and games. Not for general UX reviews (use ux-psychology).
+description: Use when preparing an Apple platform app for App Store featuring or the Apple Design Awards — readiness reviews before a launch or major update, featuring nominations in App Store Connect, nomination timing and pitch, planning In-App Events, choosing an ADA category, or asking how to get an app noticed by Apple. Covers iOS, iPadOS, macOS, visionOS, watchOS, and tvOS apps and games. Not for general UX reviews (use ux-psychology).
 license: MIT
 allowed-tools: Read Glob Grep
 compatibility: Apple platform apps and games distributed on the App Store; reviews the codebase, plus App Store metadata (screenshots, descriptions) when it is in the repo or provided
@@ -20,6 +20,7 @@ Decide from the request; ask only when it is unclear.
 | "How do I nominate?" / timing | `references/nomination.md` only |
 | "Which ADA category fits?" | `references/criteria.md`, then Step 3 |
 | "Write the nomination pitch" | Step 2, then the pitch section of `references/nomination.md` |
+| In-App Events — planning, metadata, media, review | Step 2, then `references/in-app-events.md` |
 
 ## 2. Understand the App
 

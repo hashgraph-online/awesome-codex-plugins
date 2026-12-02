@@ -1,6 +1,6 @@
 # Teaching Statement Guide
 
-Genre knowledge for `statement_writer_agent` (and `portfolio_builder_agent`, since the
+Genre knowledge for `career_dossier_agent` (`statement` and `portfolio` modes, since the
 two artifacts must cohere). The teaching statement is the most boilerplate-prone genre
 in academia: committees read dozens, and the interchangeable ones blur together. The
 only durable defense is specificity — real practices, real evidence, real voice.
@@ -20,7 +20,7 @@ drafting to a purpose.
 
 ## 2. The elicitation question set
 
-Phase 1 of `statement_writer_agent` — adapt the arc, don't march through it. Probe every
+Phase 1 of `career_dossier_agent` (`statement` mode) — adapt the arc, don't march through it. Probe every
 generic answer down to an observable practice.
 
 1. **What do you actually do in class that you'd defend?** Specific moves, specific

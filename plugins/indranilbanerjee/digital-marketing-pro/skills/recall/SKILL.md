@@ -1,6 +1,7 @@
 ---
 name: recall
 description: "Recall past learnings for a channel or audience as a confidence-ranked playbook. \"what worked last time\""
+effort: low
 ---
 
 # /digital-marketing-pro:recall

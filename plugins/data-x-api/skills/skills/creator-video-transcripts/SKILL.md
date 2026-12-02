@@ -55,7 +55,7 @@ This skill runs the DataXAPI task `creator-transcripts` with the `dataxapi` comm
 dataxapi run creator-transcripts platform=douyin account=MS4wLjABAAAAZ0aPDJzFhBrs0q3wVsp2a9WWrBuAUMsVyygoaO0bCw8 count=10 --plan
 ```
 
-With these inputs the plan is 13 calls, at most $0.216, about $0.216 when every call returns a typical page (price book 45, catalog revision 69ca01375924c99b). Other inputs and other platforms come to other amounts: the plan says. No run of this task is opened above 33 calls or $1.23.
+With these inputs the plan is 13 calls, at most $0.216, about $0.216 when every call returns a typical page (price book 59, catalog revision 81e768470ceac4fe). Other inputs and other platforms come to other amounts: the plan says. No run of this task is opened above 33 calls or $1.23.
 
 2. **Tell the user** what the plan says it can cost at most, then run it, capped at that amount, with the table written to a file:
 

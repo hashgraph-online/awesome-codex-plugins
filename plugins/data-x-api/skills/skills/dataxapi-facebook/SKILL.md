@@ -1,14 +1,14 @@
 ---
 name: dataxapi-facebook
-description: "Public Facebook data through DataXAPI: posts, pages. 4 endpoints, $0.0020 a call, a failed call is free. Use when the user asks about Facebook content, accounts, comments or trends, or gives a Facebook link, ID or account name. 通过 DataXAPI 取Facebook的公开数据：帖子、主页。4 个接口，一次 $0.0020，失败不收费。用户问到Facebook的内容、账号、评论或热点，或给出Facebook的链接、编号、账号名时使用。"
+description: "Public Facebook data through DataXAPI: posts, pages, groups. 6 endpoints, $0.0020 a call, a failed call is free. Use when the user asks about Facebook content, accounts, comments or trends, or gives a Facebook link, ID or account name. 通过 DataXAPI 取Facebook的公开数据：帖子、主页、groups。6 个接口，一次 $0.0020，失败不收费。用户问到Facebook的内容、账号、评论或热点，或给出Facebook的链接、编号、账号名时使用。"
 metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAXAPI_API_KEY","required":false,"description":"DataXAPI API key. Needed to make calls; finding endpoints and reading prices work without it."}],"requires":{"anyBins":["dataxapi","npx"]},"homepage":"https://dataxapi.com"}}
 ---
 
 # Facebook数据 API · Facebook data API · DataXAPI
 
-**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 4 Facebook endpoints, $0.0020 a call, each at its own price (listed below). No Facebook account, cookie or login: one DataXAPI key.
+**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 6 Facebook endpoints, $0.0020 a call, each at its own price (listed below). No Facebook account, cookie or login: one DataXAPI key.
 
-DataXAPI returns public Facebook data (Facebook的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 4 Facebook endpoints with their prices and the questions each one answers. It was generated from catalog revision dc959672dd18e2d0.
+DataXAPI returns public Facebook data (Facebook的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 6 Facebook endpoints with their prices and the questions each one answers. It was generated from catalog revision 81e768470ceac4fe.
 
 What one call returns: `facebook.pages.posts.list` with `id=100044561550831`, a recorded answer (3 items came back, the first shown; names, text, IDs and links are stand-ins, the figures are as recorded).
 
@@ -98,6 +98,8 @@ curl -G "https://api.dataxapi.com/v1/facebook/pages/posts/list" \
 | `facebook.pages.posts.list` | Facebook page posts (Facebook 主页帖子) | Get a page of the posts a Facebook page published, by page ID, handle or link: text, time, reaction count, comment count, images; shares and views come from the post capability. Three posts a page, with older pages behind a cursor. | $0.002 per call | up to 3 |
 | `facebook.posts.comments.list` | Facebook post comments (Facebook 帖子评论) | Get a page of the comments on a Facebook post or reel by the post's ID: text, commenter, reactions, reply count, time posted. | $0.002 per call | up to 10 |
 | `facebook.posts.get` | Facebook post detail (Facebook 帖子详情) | Get one Facebook post or reel by its link: text, author, time, reaction count, comment count, shares, views, images. | $0.002 per call | one object |
+| `facebook.pages.reels.list` | Facebook page reels (Facebook 主页 Reels) | Get a page of the reels a Facebook page published, by handle or link: caption, time, play count, length, still and video address. Ten a page, with older pages behind a cursor. | $0.002 per call | up to 10 |
+| `facebook.groups.posts.list` | Facebook group posts (Facebook 群组帖子) | Get a page of the posts of a public Facebook group, by its number, the name in its link or its link: text, poster, time, reaction count, comment count, picture. Three or four a page, in the order the group shows them, with more pages behind a cursor. | $0.002 per call | up to 4 |
 
 Each endpoint's whole contract (parameters, fields, a recorded response) is its page: https://dataxapi.com/apis/facebook/?ref=skills-dataxapi-facebook, one link per endpoint. To read it here, take its Markdown version, https://dataxapi.com/apis/facebook.md, which links each endpoint's.
 

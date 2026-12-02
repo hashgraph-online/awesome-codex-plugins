@@ -80,8 +80,8 @@ After printing the pillars, always close with this block :
 ```
 LOCK IN YOUR PILLARS
 
-1. Save these pillars to memory : ask the assistant you are using right now to
-   remember them, so every post you write here from now on stays on-pillar.
+1. Save these pillars to memory : ask your current assistant to remember
+   them, so every post you write here from now on stays on-pillar.
 2. Copy the pillars into your Taplio AI settings (the topics and "about you"
    fields) so everything Taplio generates is built on these themes too.
 ```

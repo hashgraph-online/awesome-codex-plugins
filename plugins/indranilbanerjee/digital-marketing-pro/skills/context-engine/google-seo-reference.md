@@ -47,7 +47,7 @@ Three stages: **Crawling** (Googlebot discovers pages via links and sitemaps), *
 
 **YMYL**: Health, finance, safety, legal topics held to highest E-E-A-T standards.
 
-**Updates since late 2025**: Google's Search Status Dashboard (status.search.google.com, read 2026-10-27) lists the December 2025 core update (11-29 Dec), the March 2026 spam (24-25 Mar) and core (27 Mar-8 Apr) updates, the May 2026 core update (21 May-1 Jun), spam updates in June, August and September 2026, and the August 2025 spam update (26 Aug-21 Sep), none with a description of what changed. Google published no statement that any of them changed how E-E-A-T applies.
+**Updates since late 2025**: Google's Search Status Dashboard (status.search.google.com, read 2026-12-01; review by 2027-02-01) lists the December 2026 core update (from 24 Nov, still rolling out on 2026-12-01), the November 2026 core update (from 10 Nov, 13 days 20 hours), the September 2026 spam update (from 24 Sep, 13 days 16 hours), spam updates in June and August 2026, the May 2026 core update (21 May-1 Jun), the March 2026 spam (24-25 Mar) and core (27 Mar-8 Apr) updates, the December 2025 core update (11-29 Dec) and the August 2025 spam update (26 Aug-21 Sep), none with a description of what changed. Google published no statement that any of them changed how E-E-A-T applies.
 
 ---
 

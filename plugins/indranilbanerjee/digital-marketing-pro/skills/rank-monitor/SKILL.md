@@ -2,6 +2,7 @@
 name: rank-monitor
 description: "Monitor keyword rankings with drop alerts and SERP features. Two-snapshot compare → seo-drift. \"track our keyword rankings\""
 argument-hint: "[brand-name] [--features] [--serp-snapshot <file>]"
+effort: medium
 ---
 
 # /digital-marketing-pro:rank-monitor

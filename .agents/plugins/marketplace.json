@@ -6836,6 +6836,21 @@
       "icon": "./plugins/hraness/product-skills/plugins/textmock/assets/icon.png"
     },
     {
+      "name": "thalius-hippocampus",
+      "displayName": "Thalius Hippocampus",
+      "source": {
+        "source": "local",
+        "path": "./plugins/thalius-ai/hippocampus-plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Search, read and quote a team's documents with their page and link, and save notes back, through Thalius's hosted Hippocampus MCP server with OAuth sign-in and a free plan.",
+      "icon": "./plugins/thalius-ai/hippocampus-plugin/assets/icon.png"
+    },
+    {
       "name": "thermal-fluid-research-workflow",
       "displayName": "Thermal-Fluid Research Workflow",
       "source": {

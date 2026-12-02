@@ -3,8 +3,10 @@ name: client-validation-document
 description: "Produce the Part 5 client validation document: evidence-cited findings for client decisions. \"prepare v1 findings for client review\""
 user-invocable: true
 allowed-tools: Read Write Edit Glob Grep Bash(python "${CLAUDE_PLUGIN_ROOT}/scripts/engagement-state.py" *) Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/engagement-state.py" *)
-engagement-part: "5"
-view-preference: v1-only
+metadata:
+  engagement-part: "5"
+  view-preference: v1-only
+effort: high
 ---
 
 # /digital-marketing-pro:client-validation-document — Part 5: The One True Stop

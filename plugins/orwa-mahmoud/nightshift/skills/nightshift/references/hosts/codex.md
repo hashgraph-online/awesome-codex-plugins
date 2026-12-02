@@ -22,3 +22,12 @@ about to be sent in `prompt`, and Codex keeps a `$` skill mention as the text ty
 model invokes is not a prompt and never reaches the hook. Codex runs a plugin hook only once it has
 been reviewed and trusted, so until this one is, and on any surface that does not deliver the event,
 `ns plan-exit` in a terminal is the exit.
+
+## Persistent workspace
+
+Nightshift is an engineering workflow for a persistent project workspace. If the resolved project
+root is under `/workspace/scratch/`, stop before setup or shift work and give the OpenAI-native
+redirect from the setup skill: open the project you want Nightshift to change in Codex (or connect
+Codex to its GitHub repository), then mention Nightshift there. Never create durable-looking run
+state in a disposable ChatGPT scratch workspace, and never claim those temporary files affect or
+preserve the user's repository. A non-git project outside that explicit scratch path remains valid.
