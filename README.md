@@ -300,6 +300,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [Multi-LLM](https://github.com/beastlabai/multi-llm-plugin) - Parallel plan, code, and commit reviews across 19 coding CLIs, with validated findings, task generation, implementation, and automated revision.
 - [Mycelium](https://github.com/haabe/mycelium) - A plugin that keeps you and your AI coding agent focused on building the right thing, from first idea to market.
 - [Nemus](https://github.com/nemus-fyi/nemus-agent-kit) - The human-agent collaboration platform: plan, connect and ship work with your team and your agents in one shared workspace.
+- [nicodeen](https://github.com/zagrosi-code/nicodeen) - Habit-forming project decomposition, planning and test-first implementation for Codex and Claude Code (formerly Zagrosi Forge).
 - [Nightshift](https://github.com/orwa-mahmoud/nightshift) - Accountable, time-bounded Codex shifts with a persistent punch list, parked decisions, and reviewable run history.
 - [notibuddy](https://github.com/yourbit-network/notibuddy) - End-to-end encrypted native screens, syntax-highlighted code diffs, forms, Live Activities, encrypted file handoff, and device-signed approval gates on iPhone and Apple Watch for Codex.
 - [Off the Wall](https://github.com/toranalytics/off-the-wall) - Quotes your own past corrections back to Codex, word for word, before each answer; `otw report` shows what you correct most from your local history, and a routing rule asks the orchestrator to name a model for each subagent. No API key.
@@ -396,7 +397,6 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [WTFM](https://github.com/SupportPages-io/wtfm/tree/codex-plugin) - Writes illustrated end-user help articles from a codebase, with screenshots rendered locally from the real interface code.
 - [XenoCI Box](https://github.com/Xeno-CI/box-cli) - Builds, tests and screenshots iOS and Android apps on a real Mac or Android machine from Codex on any computer, with an MCP server and a skill; results come back to the project folder.
 - [YYLO](https://github.com/yylo-dev/yylo) - Command-line orchestrator for coding agents that creates a dedicated branch/worktree per task, delegates to Pi and Codex subagents, and enforces typed task, validation, merge, and release-readiness boundaries with receipt-backed repository changes.
-- [Zagrosi Forge](https://github.com/zagrosi-code/zagrosi-forge) - Decompose broad project briefs into researched plans and implement sectioned work with TDD, quality gates, and traceability.
 - [ZCode Bridge](https://github.com/Sandyzzx/codex-zcode-bridge) - Delegate development tasks from Codex to a local ZCode runtime, follow progress, and review the resulting changes.
 
 ### Tools & Integrations
