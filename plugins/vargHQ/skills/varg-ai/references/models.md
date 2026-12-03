@@ -247,28 +247,28 @@ ElevenLabs default (premade) voices. Pass the `voice_id` directly in the `voice`
 | Name | Voice ID | Gender | Accent | Style |
 |------|----------|--------|--------|-------|
 | Adam | `pNInz6obpgDQGcFmaJgB` | Male | American | Dominant, firm |
-| Alice | `Xb7hH8MSUJpSbSDYk0k2` | Female | British | Clear, engaging |
+| Alicia (replaces Alice) | `BFd5oBc2DDna33pSi4Gf` | Female | British | Polished global anchor |
 | Bella | `hpp4J3VqNfWAUOO0d1Us` | Female | American | Professional, warm |
-| Bill | `pqHfZKP75CvOlQylNhV4` | Male | American | Wise, mature |
-| Brian | `nPczCjzI2devNBz1zQrb` | Male | American | Deep, resonant |
-| Callum | `N2lVS1w4EtoT3dr4eOWO` | Male | American | Husky, character |
-| Charlie | `IKne3meq5aSn9XLyUdCD` | Male | Australian | Confident, energetic |
-| Chris | `iP95p4xoKVk53GoZ742B` | Male | American | Charming, casual |
-| Daniel | `onwK4e9ZLuTAKqWW03F9` | Male | British | Steady, broadcast |
-| Eric | `cjVigY5qzO86Huf0OWal` | Male | American | Smooth, trustworthy |
-| George | `JBFqnCBsd6RMkjVDRZzb` | Male | British | Warm, storyteller |
-| Harry | `SOYHLrjzK2X1ezoPC6cr` | Male | American | Fierce, character |
-| Jessica | `cgSgspJ2msm6clMCkdW9` | Female | American | Playful, bright |
-| Laura | `FGY2WhTYpPnrIDTdsKH5` | Female | American | Enthusiastic, quirky |
-| Liam | `TX3LPaxmHKxFdv7VOQHJ` | Male | American | Energetic, social media |
-| Lily | `pFZP5JQG7iQjIQuC4Bku` | Female | British | Velvety, refined |
-| Matilda | `XrExE9yKIg1WjnnlVkGX` | Female | American | Knowledgeable, professional |
-| River | `SAz9YHcvj6GT2YYXdXww` | Neutral | American | Relaxed, informative |
-| Roger | `CwhRBWXzGAHq8TQ4Fs17` | Male | American | Laid-back, casual |
-| Sarah | `EXAVITQu4vr4xnSDxMaL` | Female | American | Mature, reassuring |
-| Will | `bIHbv24MWmeRgasZH58o` | Male | American | Relaxed, optimistic |
+| Wyatt (replaces Bill) | `FrS6cKLB1wg4WYgPa9GW` | Male | American | Seasoned mentor |
+| Sawyer (replaces Brian) | `8dEUmyPMdDdK91vboYih` | Male | American | Midnight storyteller |
+| Callum (replaces legacy Callum) | `fs2OqxduwXgp9foh2xjK` | Male | American | Husky trickster |
+| Baxter (replaces Charlie) | `jSuBIjxMKhqIfb0wCK1F` | Male | Australian | Dry, calm Aussie |
+| Caleb (replaces Chris) | `AaOhDHYJ1XLZk74lXhdE` | Male | American | Trusted guide |
+| Finley (replaces Daniel) | `fnYMz3F5gMEDGMWcH1ex` | Male | British | Articulate anchor |
+| Eddie (replaces Eric) | `l7kNoIfnJKPg7779LI2t` | Male | American | Natural and helpful |
+| Eldrin (replaces George) | `6WwXjDDEMyNmFG95zycZ` | Male | British | Crisp British baritone |
+| Kaelen (replaces Harry) | `10NkTYmU7tSz3Kkl3Lex` | Male | American | Amateur warrior |
+| Jade (replaces Jessica) | `g7LVvkPWALzPxOQbF6OE` | Female | American | Upbeat and natural |
+| Elara (replaces Laura) | `WQP7cQUF5aAS6Axh5yaa` | Female | American | Crisp pro narrator |
+| Lawrence (replaces Liam) | `ktkP7Nsj67dw2zcplQYt` | Male | American | Bright and informative |
+| Florence (replaces Lily) | `22N9cF8z0o7y23njdyaY` | Female | British | Atmospheric storyteller |
+| Maisie (replaces Matilda) | `QtY3JBOUKEB5xzrRfOKc` | Female | American | Friendly casual neighbor |
+| Elowen (replaces River) | `dvbL7qkNGZY1IqPGZAjM` | Neutral | American | Upbeat modern narrator |
+| Darian (replaces Roger) | `gOupLcAkjEnguROwi4oS` | Male | American | Warm grounded storyteller |
+| Talia (replaces Sarah) | `OZ0L6eISlOejga3XjDFt` | Female | American | Warm soft guide |
+| Warren (replaces Will) | `7QN34D2r3hCNwbOYIeK0` | Male | American | Effortless and cool |
 
-**Recommended:** `Sarah`, `Brian`, `Matilda`, `George`, `Jessica` cover most use cases.
+**Recommended:** `Talia`, `Sawyer`, `Maisie`, `Eldrin`, `Jade` cover most use cases.
 
 > Any valid ElevenLabs `voice_id` can also be passed directly — not limited to this list.
 
@@ -279,7 +279,7 @@ The premade voices work with `eleven_v4`, `eleven_v4_turbo` and the older Eleven
 ```tsx
 const voice = Speech({
   model: varg.speechModel("eleven_v4"),
-  voice: "EXAVITQu4vr4xnSDxMaL",
+  voice: "OZ0L6eISlOejga3XjDFt",
   children: "Welcome to our product showcase."
 })
 ```
