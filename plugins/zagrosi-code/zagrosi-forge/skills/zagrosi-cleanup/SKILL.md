@@ -1,6 +1,6 @@
 ---
 name: zagrosi-cleanup
-description: Simplify existing code while preserving behavior. Use when asked to clean an AI-generated or difficult repository, split godfiles, remove duplication or dead layers, or review a PR for unnecessary complexity.
+description: Simplify existing code while preserving behavior. Use when asked to clean an AI-generated or difficult repository, split godfiles, remove duplication or dead layers, or review a PR for unnecessary complexity. Not for new features, bug fixes or intended behavior changes.
 allowed-tools:
   - Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/zagrosi_skills.py" team status *)
   - Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/zagrosi_skills.py" status *)
@@ -15,10 +15,9 @@ allowed-tools:
 
 # Forge Cleanup
 
-For a Git target, check `team status --target-dir "{target_dir}"` with Forge’s
-helper before work or resume.
-Follow [team coordination](../zagrosi-forge/references/collaboration.md) when configured or unavailable;
-reuse the same task across phases and delegated agents.
+For a Git target, run Forge’s `team status --target-dir "{target_dir}"` before
+work or resume and, unless it reports `unconfigured`, follow [team coordination](../zagrosi-forge/references/collaboration.md),
+reusing one task across phases and delegated agents.
 
 Resolve absolute `plugin_root`: the plugin directory two levels above this skill's
 folder, containing `scripts/zagrosi_skills.py`; never the target repo. Claude Code
@@ -64,16 +63,28 @@ admitted plan when applicable; update its ownership and acceptance before edits.
 Group by cohesive responsibility and dependencies, with one primary writer per
 overlapping file. Tiny, low-risk cleanup within active work stays in its section.
 
-Prefer deletion, direct functions, and existing boundaries. Split a godfile by
-responsibility while retaining a small compatible entrypoint. Do not replace it
-with arbitrary fragments, forwarding wrappers, a new framework, or compressed
-one-liners. Separate intentional behavior changes from behavior-preserving work.
+Prefer deletion, direct functions, and existing boundaries:
+- **Earn a helper.** Replace an internal `_label(prefix, name)` used once only to
+  return `f"{prefix}: {name}"` with that expression. Extract repeated amount
+  parsing into `parse_amount` when it owns a shared validation rule. Preserve
+  public entrypoints, conversion/error order, and single-use iterators.
+- **Split responsibilities.** For an import godfile that parses CSV, validates
+  amounts, calculates totals, and writes reports, keep the public entrypoint as
+  a short composition of parsing, calculation, and output. Reuse existing module
+  boundaries; move cohesive behavior with its tests. Arbitrary fragments,
+  forwarding wrappers, a new framework, compressed one-liners or a renamed
+  300-line method do not simplify it.
+- **Keep dependencies direct.** Remove a calculation's reverse dependency on its
+  workflow instead of hiding the cycle with delayed imports.
+
+Separate intentional behavior changes from behavior-preserving work. Cache
+removal is housekeeping, not code cleanup.
 
 Run targeted regression checks before and after each meaningful change. Review
 the actual structural gain and regressions. Where the host supports fresh-context
 subagents, have one independently check the diff and affected callers for preserved
 behavior ([same-host review](../zagrosi-forge/references/providers.md#same-host-review)).
-In Claude Code, run [delegated agents](../zagrosi-forge/references/providers.md#delegated-agents) in the foreground when offered.
+Wait for [delegated agents](../zagrosi-forge/references/providers.md#delegated-agents) before recording or editing what they inspect.
 Use [another provider](../zagrosi-forge/references/providers.md) when requested or
 useful for a concrete risk. Resolve findings rather than counting approvals.
 Run the integration suite once after the final changes and capture its receipt.

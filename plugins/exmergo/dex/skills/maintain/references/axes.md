@@ -57,6 +57,20 @@ fingerprints of the dbt project and of the semantic layer.
 Sweeps every axis against the snapshot and returns one report ranked by blast
 radius. Read-only. `check` warns when the baseline looks stale.
 
+On a project that runs the Elementary dbt package, the package's own relations
+(`dbt_run_results`, `data_monitoring_metrics`, its `__tmp_` tables and the rest)
+are left out of the schema, volume and grain axes: every run grows their history
+and an upgrade adds a column, which is the package working, not the project's
+drift. They are recognised by the signature `explore map` uses, over the live
+warehouse and the baseline; the newest manifest on disk can only give a relation
+back to the project that builds it. Nothing is described, scanned or priced on
+them. `data.excluded` names them (always present, `count: 0` when nothing was
+left out) and a note says so. A project table in the package's schema named
+like none of its models is still checked, a relation named in `<objects>` is
+checked whatever it is, and `--include-elementary` checks them with the rest,
+on `check`, `schema`, `volume` and `grain` alike. Whether the package is running
+is `maintain incidents`'s answer, not drift's.
+
 ## `maintain schema [<objects>]`: structural drift
 
 Source columns and tables added, dropped, retyped, or renamed; nullability

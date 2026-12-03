@@ -1,0 +1,44 @@
+{
+  "name": "box",
+  "version": "0.1.53",
+  "description": "Build, test, screenshot and debug iOS and Android apps from any machine: your coding agent runs Xcode on a real Mac and gets the result back.",
+  "author": {
+    "name": "IDEALAB",
+    "url": "https://xenoci.com"
+  },
+  "homepage": "https://xenoci.com",
+  "repository": "https://github.com/Xeno-CI/box-cli",
+  "license": "MIT",
+  "keywords": [
+    "ios",
+    "android",
+    "xcode",
+    "simulator",
+    "emulator",
+    "mobile",
+    "testing"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "box",
+    "shortDescription": "iOS and Android builds and tests for your agent",
+    "longDescription": "box sends your project folder (changed files only, .gitignore respected, .env never sent) to a real Mac running Xcode, or to an Android emulator, and returns the result: compile errors as file:line, one line per test, screenshots, and a running app your agent can describe, tap, type into and swipe. Works from Windows, Linux and macOS. Prepaid balance, charged per started minute of build and test time only. The skill runs the box CLI; install it with npm install -g @xenoci/box (other ways: https://docs.xenoci.com/ios/install).",
+    "developerName": "IDEALAB",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://xenoci.com",
+    "defaultPrompt": [
+      "Build this iOS app with box and run its tests",
+      "Run the app with box and check the sign-in screen works",
+      "Take a screenshot of the first screen with box"
+    ],
+    "screenshots": [],
+    "brandColor": "#0B0B0F",
+    "composerIcon": "./logo.png",
+    "logo": "./logo.png"
+  }
+}

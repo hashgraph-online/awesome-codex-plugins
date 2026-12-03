@@ -1,14 +1,14 @@
 ---
 name: dataxapi-tiktok
-description: "Public TikTok data through DataXAPI: videos, hashtags, users, comments, trends, ad library, Creative Center, TikTok Shop. 20 endpoints, $0.0020 a call, a failed call is free. Use when the user asks about TikTok content, accounts, comments or trends, or gives a TikTok link, ID or account name. 通过 DataXAPI 取TikTok的公开数据：视频、话题、用户、评论、热榜、广告库、创意中心、TikTok Shop。20 个接口，一次 $0.0020，失败不收费。用户问到TikTok的内容、账号、评论或热点，或给出TikTok的链接、编号、账号名时使用。"
+description: "Public TikTok data through DataXAPI: videos, hashtags, users, comments, ad library, music, Creative Center, TikTok Shop. 24 endpoints, $0.0010 to $0.0020 a call, a failed call is free. Use when the user asks about TikTok content, accounts, comments or trends, or gives a TikTok link, ID or account name. 通过 DataXAPI 取TikTok的公开数据：视频、话题、用户、评论、广告库、音乐、创意中心、TikTok Shop。24 个接口，一次 $0.0010 到 $0.0020，失败不收费。用户问到TikTok的内容、账号、评论或热点，或给出TikTok的链接、编号、账号名时使用。"
 metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAXAPI_API_KEY","required":false,"description":"DataXAPI API key. Needed to make calls; finding endpoints and reading prices work without it."}],"requires":{"anyBins":["dataxapi","npx"]},"homepage":"https://dataxapi.com"}}
 ---
 
 # TikTok数据 API · TikTok data API · DataXAPI
 
-**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 20 TikTok endpoints, $0.0020 a call, each at its own price (listed below). No TikTok account, cookie or login: one DataXAPI key.
+**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 24 TikTok endpoints, $0.0010 to $0.0020 a call, each at its own price (listed below). No TikTok account, cookie or login: one DataXAPI key.
 
-DataXAPI returns public TikTok data (TikTok的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 20 TikTok endpoints with their prices and the questions each one answers. It was generated from catalog revision 81e768470ceac4fe.
+DataXAPI returns public TikTok data (TikTok的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 24 TikTok endpoints with their prices and the questions each one answers. It was generated from catalog revision 19eb75f301ff1b75.
 
 What one call returns: `tiktok.videos.search` with `query=space station`, a recorded answer (30 items came back, the first shown; names, text, IDs and links are stand-ins, the figures are as recorded).
 
@@ -123,6 +123,10 @@ curl -G "https://api.dataxapi.com/v1/tiktok/videos/search" \
 | `tiktok.shop.sellers.products.list` | TikTok Shop seller products (TikTok Shop 店铺商品) | Get a page of the products a TikTok Shop seller in the United States has on sale by the seller's ID: title, current and original price, rating, reviews, units sold. | $0.002 per call | up to 20 |
 | `tiktok.users.followers.list` | TikTok user followers (TikTok 用户粉丝列表) | Get a page of the accounts following a TikTok user, by handle, 50 a page, newest followers first: handle, name, bio, follower, following and video counts, likes received, and each account's country or region and language, for where the followers are. | $0.002 per call | up to 50 |
 | `tiktok.trends.list` | TikTok trending hashtags (TikTok 热门话题标签) | Get the top 20 trending hashtags on TikTok in one country over the last 7 or 30 days: rank, name, ID, views and the number of videos posted with each. | $0.002 per call | up to 20 |
+| `tiktok.users.following.list` | TikTok user following (TikTok 用户关注列表) | Get a page of the accounts a TikTok user follows, by handle, 20 a page with more pages behind a cursor: handle, name, avatar, when the account was made, follower, following and video counts, likes received, and the account's country or region. | $0.002 per call | up to 20 |
+| `tiktok.videos.trending` | TikTok For You feed sample (TikTok 推荐流视频) | Get a batch of the videos TikTok's For You feed serves a viewer in one country, about 16, no further pages: caption, author, views, likes, comments, shares and saves, time posted, length, hashtags, cover and video address. It is a sample of the feed, different each time, not a ranked chart. | $0.0015 per call | up to 20 |
+| `tiktok.music.get` | TikTok sound detail (TikTok 音乐详情) | Get one TikTok sound (music) by its ID or the link to its music page: name, author, length, album, cover, and the number of videos posted with it as TikTok counts them. A song of the library or a video's original sound. | $0.001 per call | one object |
+| `tiktok.music.videos.list` | TikTok sound videos (TikTok 音乐下的视频) | Get a page of the TikTok videos posted with a sound, as its music page lists them, by the sound's ID or the link to its music page, about 12 a page with more pages behind a cursor: caption, author, views, likes, comments, shares and saves, time posted, length, hashtags, cover and video address. | $0.001 per call | up to 15 |
 | `tiktok.videos.media.get` | TikTok video downloader, no watermark (TikTok 无水印视频下载地址) | Give a TikTok video or photo post by ID or link and get the address of every file it has: the video without watermark in each quality (with width, height, codec, bit rate, size and when it expires), the cover, the background music, and each picture of a photo post. Where a signature says when an address expires, expires_at says so; another call gives new ones. | $0.002 per call | one object |
 
 Each endpoint's whole contract (parameters, fields, a recorded response) is its page: https://dataxapi.com/apis/tiktok/?ref=skills-dataxapi-tiktok, one link per endpoint. To read it here, take its Markdown version, https://dataxapi.com/apis/tiktok.md, which links each endpoint's.

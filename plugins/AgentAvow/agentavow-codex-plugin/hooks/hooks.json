@@ -32,6 +32,16 @@
             "timeout": 20
           }
         ]
+      },
+      {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/run_hook.sh\" \"${CLAUDE_PLUGIN_ROOT}/scripts/agentavow_pretool_gate.py\"",
+            "timeout": 8
+          }
+        ]
       }
     ]
   }

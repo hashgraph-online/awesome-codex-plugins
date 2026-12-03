@@ -303,6 +303,21 @@
       "icon": "./plugins/ghiaog123/ai-native-sdlc/assets/icon.svg"
     },
     {
+      "name": "aiapipk-check",
+      "displayName": "AIAPIPK Check",
+      "source": {
+        "source": "local",
+        "path": "./plugins/yiios/llm-api-purity-check"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Three-tier LLM API relay audit plugin with a local zero-upload CLI for prompt injection, model substitution, silent downgrade, and fake Prompt Caching detection, plus zero-key 412+ provider benchmark lookup.",
+      "icon": "./plugins/yiios/llm-api-purity-check/assets/icon.svg"
+    },
+    {
       "name": "aiboarding",
       "displayName": "AIBoarding",
       "source": {
@@ -3265,6 +3280,21 @@
       "icon": "./plugins/noamshorts22-prog/usage-engineer/.codex-plugin/assets/composer-icon.svg"
     },
     {
+      "name": "variantgate",
+      "displayName": "VariantGate approvals",
+      "source": {
+        "source": "local",
+        "path": "./plugins/Clensh/variantgate-agent"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "PreToolUse hook that sends each shell command Codex wants to run to a person for approval from an inbox, Slack, Teams, Telegram or email, blocks it on a no or no answer, and records every decision.",
+      "icon": "./plugins/Clensh/variantgate-agent/assets/icon.png"
+    },
+    {
       "name": "velith",
       "displayName": "Velith",
       "source": {
@@ -3438,6 +3468,21 @@
       "category": "Development & Workflow",
       "description": "Writes illustrated end-user help articles from a codebase, with screenshots rendered locally from the real interface code.",
       "icon": "./plugins/SupportPages-io/wtfm/assets/icon.png"
+    },
+    {
+      "name": "box",
+      "displayName": "XenoCI Box",
+      "source": {
+        "source": "local",
+        "path": "./plugins/Xeno-CI/box-cli"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Builds, tests and screenshots iOS and Android apps on a real Mac or Android machine from Codex on any computer, with an MCP server and a skill; results come back to the project folder.",
+      "icon": "./plugins/Xeno-CI/box-cli/logo.png"
     },
     {
       "name": "yylo",
@@ -4922,6 +4967,20 @@
       "category": "Tools & Integrations",
       "description": "Connect Codex to Feishu/Lark workflows for Docs, Messenger, Drive, Sheets, Base, Calendar, Tasks, Meetings, Mail, approvals, and more through the official Lark CLI.",
       "icon": "./plugins/zlsbksdxl/codex-lark/assets/logo.svg"
+    },
+    {
+      "name": "fetchproof",
+      "displayName": "Fetchproof",
+      "source": {
+        "source": "local",
+        "path": "./plugins/fetchproof/skill"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Four skills on live public social data: creator teardowns for YouTube, TikTok, Instagram and X, outlier videos with their opening hooks, Meta Ad Library competitor research, and YouTube transcripts. Needs a Fetchproof API key (100 free credits at signup)."
     },
     {
       "name": "firecrawl",

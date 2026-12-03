@@ -606,7 +606,17 @@ Runs `dbt build` against a dev target, with a cost preflight first.
   before they choose a budget. Inside committed `budget.ceiling` and
   `budget.session_ceiling`, a build is confirmed with `--confirm` alone and needs
   no number from anyone.
-- `cost.unpriced` says the estimate is a floor (#1309): where the Elementary
+- `cost.unpriced` also names the build's own gaps: `build_nodes` where a
+  compiled node could not be priced (on a cold dev target, the tests and models
+  whose inputs the build has not created yet), and `verification` where a
+  `--verify` phase could not be priced before the build. `cost.estimate_quality`
+  follows: while the list is not empty, `exact` becomes `approximate` (an
+  `unknown` stays `unknown`), and a total of zero becomes `unknown`. With the
+  list empty the connector's own verdict stands, a zero included, so `exact`
+  means nothing was left out. Whenever the list is not empty, tell the user the
+  estimate leaves that work out. It is a floor unless `data.upper_bounds` names
+  lines that overstate it; a warm rebuild prices what the cold one could not.
+- `cost.unpriced` says the estimate leaves work out (#1309): where the Elementary
   package runs its hooks (`elementary_hooks`), its monitoring tests
   (`elementary_monitoring_tests`, each with the `days_back` window it reads) or
   its test materialization's failed-row count and sample query
@@ -617,7 +627,8 @@ Runs `dbt build` against a dev target, with a cost preflight first.
   `release_reason_code` (`elementary_release_untested` or
   `elementary_release_unknown`, #1445) says each kind is counted wherever it
   may run, and a warning names the release and the newest tested. Tell the user the
-  estimate is a floor before they choose a budget: `budget.ceiling` admits the
+  estimate leaves that work out before they choose a budget (a floor, unless
+  `data.upper_bounds` names lines that overstate it): `budget.ceiling` admits the
   build against the estimate, and the profile's per-statement cap bounds each
   query, but nothing bounds the run's total, so the unpriced work can bill
   beyond the ceiling.

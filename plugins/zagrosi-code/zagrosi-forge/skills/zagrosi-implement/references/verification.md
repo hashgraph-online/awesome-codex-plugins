@@ -35,6 +35,25 @@ review rounds and context usage by section. Add `--group <group-result.json>`
 for PR totals. Supply provider or native usage files explicitly. Missing
 observations stay unknown. See [Build measurements](../../../docs/build-measurements.md).
 
+## Integration
+
+A captured integration receipt runs the declared `test_command` as literal argv;
+set its leading `NAME=value` words in the host shell, which `status` names as
+`integration_inputs`. Backslashes stay literal, as in Windows paths, so one
+before whitespace, a quote, `$`, a backtick or another backslash, or at the end,
+is refused, since a shell may read it as an escape. Quote instead, nesting the
+other kind of quote. Only the program's directory, Windows suffix or Python
+version may differ.
+`implement-verify` refuses other argv before running it, and postflight rejects
+a receipt with another command. Shell syntax such as `&&`, `|` or `>` cannot
+bind, since its literal words would run only the first program: declare one
+program, such as `sh -c "..."`, while planning. Changing `test_command` after
+sections are recorded stales their records: re-verify and re-record each one.
+The binding covers argv, not environment variables or which executable a name
+resolves to.
+State-first plans declare no suite. Manual evidence stays labeled as attestation
+or inspection.
+
 ## Receipt history
 
 Ordinary verification preserves superseded receipt bytes under

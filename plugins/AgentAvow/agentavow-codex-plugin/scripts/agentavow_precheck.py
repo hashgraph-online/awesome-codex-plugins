@@ -22,7 +22,9 @@ the 0-100 score; " · Certified" rides beside the answer when the tool carries t
 AGENTAVOW_PRECHECK_DEPS=off turns the pass off. "This project" is the ``cwd`` Claude Code
 passes in the hook payload (the session's folder), so a session moved into a project
 and then cleared (/clear) is graded for that project. Covers both:
-  • Remote HTTP(S) MCP servers  -> scan_mcp_server (the live tool definitions).
+  • Remote HTTP(S) MCP servers  -> scan_mcp_server (the live tool definitions, and the
+    skills the server ships: a line that is not Safe, or whose skills have a finding,
+    says how many skills it ships and the top finding in them).
   • Local stdio servers run from an npm or PyPI package (npx / uvx / pipx / bunx)
     -> scan_package on the resolved package coordinate.
 Local servers that run a hand-written script (node foo.js, python foo.py) have no
@@ -34,7 +36,8 @@ The first time there is nothing to scan at all, the hook shows one line saying s
 (and how to scan a tool on demand), then never repeats it. That line makes no request.
 In a folder with nothing of its own whose servers were all graded before, it says
 once a day what they read ("your 3 tools are fine"), from the cache, no request.
-Each verdict (score, tier, grade, the signed per-tool digests) is kept in the cache
+Each verdict (score, tier, grade, the signed per-tool digests, and for a server that
+ships skills their count, findings and signed manifest digest) is kept in the cache
 file so the per-call gate (agentavow_pretool_gate.py) can act on it without a request.
 How the result reaches the person: Claude Code never displays a SessionStart hook's
 ``additionalContext`` (it goes to the model only), and ``systemMessage`` is not rendered
@@ -76,7 +79,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-__version__ = "0.1.45"
+__version__ = "0.1.48"
 
 API = "https://agentavow.com/api/v1/public/scan"
 WEB = "https://agentavow.com"
@@ -1530,6 +1533,7 @@ def _verdict(data: dict) -> dict:
         "grade": str(data.get("grade") or ""),
         "tool_digests": digests if isinstance(digests, dict) else {},
         "tool_manifest_digest": data.get("tool_manifest_digest") or None,
+        **_skills_summary(data),
         "sandbox": _sandbox_summary(data.get("behavioral")),
         "deprecated": bool(data.get("deprecation")),
         # What the scan could not read (``coverage_gaps`` kinds: oversized_files,
@@ -1539,6 +1543,64 @@ def _verdict(data: dict) -> dict:
                        if v and k not in _GAP_METADATA)
         if isinstance(data.get("coverage_gaps"), dict) else [],
     }
+
+
+def _skills_summary(data: dict) -> dict:
+    """What the scan says about the skills a live MCP server ships (MCP Skills
+    extension): how many (``skill_count``, None when the scan did not report skills),
+    how many findings sit in them (medium and above, located at ``skill:<name>/<path>``),
+    the top one, and the signed ``skill_manifest_digest`` (scan.skillManifestDigest)
+    the gate compares the served skills against before one loads."""
+    art = data.get("surface_detail") or data.get("artifact_scan") or {}
+    count = art.get("skill_count") if isinstance(art, dict) else None
+    count = count if isinstance(count, int) and not isinstance(count, bool) else None
+    items = (data.get("findings") or {}).get("items") or []
+    found = [i for i in items if isinstance(i, dict)
+             and str(i.get("file_path") or "").startswith("skill:")
+             and i.get("severity") in ("critical", "high", "medium")]
+    top = ""
+    if found:
+        f = min(found, key=lambda i: _SEV.get(str(i.get("severity")), 4))
+        top = f"{f.get('name') or 'a finding'} ({f.get('severity')}, {f.get('file_path')})"
+    digest = data.get("skill_manifest_digest")
+    return {
+        "skill_count": count,
+        "skill_findings": len(found),
+        "skill_top_finding": top[:200],
+        "skill_manifest_digest": digest if isinstance(digest, str) and digest else None,
+        "skills_state": _skills_state(data),
+    }
+
+
+def _skills_state(data: dict) -> str | None:
+    """What a live MCP scan says about the server's skills, for drift: its signed
+    scan.skillManifestDigest; "none" when the scan read the server and it ships no
+    skills; None when the scan could not read the skill list (nothing to compare).
+    The gate reads AgentAvow's current scan through this same function."""
+    digest = data.get("skill_manifest_digest")
+    if isinstance(digest, str) and digest.startswith("sha256:"):
+        return digest
+    gaps = data.get("coverage_gaps") if isinstance(data.get("coverage_gaps"), dict) else {}
+    if gaps.get("skill_list_unread") or gaps.get("tool_list_unread"):
+        return None
+    return "none"
+
+
+def _skills_clause(r: dict) -> str:
+    """'; ships 2 skills, 1 finding in them: <top>' for a server line. Empty when the
+    server ships no skills, or when its answer is Safe and its skills have no finding:
+    a Safe server's line stays as it was."""
+    n = r.get("skill_count")
+    if not isinstance(n, int) or n <= 0:
+        return ""
+    k = r.get("skill_findings") if isinstance(r.get("skill_findings"), int) else 0
+    if not k and _dval(r) == "safe":
+        return ""
+    clause = f"; ships {n} skill{'' if n == 1 else 's'}"
+    if k:
+        clause += (f", {k} finding{'' if k == 1 else 's'} in them"
+                   + (f": {r['skill_top_finding']}" if r.get("skill_top_finding") else ""))
+    return clause
 
 
 # Keys in ``coverage_gaps`` that describe a gap rather than being one (the file cap that
@@ -1687,7 +1749,8 @@ def _record(target: dict, result: dict, now: float) -> dict:
         rec["report_url"] = _package_report_url(target)
         if target.get("version"):
             rec["version"] = target["version"]
-        result = dict(result, tool_digests={}, tool_manifest_digest=None)  # not live-served
+        result = dict(result, tool_digests={}, tool_manifest_digest=None,  # not live-served
+                      skill_manifest_digest=None, skills_state=None)
     rec.update(result)
     return rec
 
@@ -1702,7 +1765,10 @@ def _package_report_url(target: dict) -> str:
 
 def _drifted(entry: dict) -> bool:
     """True when the gate saw this server serve tool definitions that differ from
-    the ones its grade signed. Tools the gate could not hash are left out."""
+    the ones its grade signed, or skills whose signed manifest digest differs. Tools
+    the gate could not hash are left out."""
+    if _skills_drifted(entry):
+        return True
     seen = entry.get("last_seen")
     approved = entry.get("tool_digests")
     if not isinstance(seen, dict) or not isinstance(approved, dict) or not approved:
@@ -1713,6 +1779,13 @@ def _drifted(entry: dict) -> bool:
     skip = set(seen.get("unhashable") or [])
     return {k: v for k, v in approved.items() if k not in skip} != {
         k: v for k, v in live.items() if k not in skip}
+
+
+def _skills_drifted(entry: dict) -> bool:
+    """True when the gate found this server's skills changed since its grade (a skill
+    called from a server graded with none, or AgentAvow's current signed skill manifest
+    digest differing from the one on file)."""
+    return entry.get("skills_drift_seen") is True
 
 
 def _install_source() -> str:
@@ -2294,12 +2367,14 @@ def _main() -> None:
         if refresh and _dval(result) == _dval(entry):
             continue  # routine re-check, same answer: nothing to say
         graded.append((t["name"], result))
-        changed = ("its tool definitions changed since the last grade; re-checked: "
+        changed = ("its skills changed since the last grade; re-checked: "
+                   if regraded and _skills_drifted(entry) else
+                   "its tool definitions changed since the last grade; re-checked: "
                    if regraded else
                    f"updated grade (was: {_answer(entry)}): " if refresh else "")
         sandbox = f"; {result['sandbox']}" if result.get("sandbox") else ""
         lines.append(f"{_flag(result)} MCP '{t['name']}' ({coord}): {changed}"
-                     f"{_answer(result)}{sandbox}.")
+                     f"{_answer(result)}{_skills_clause(result)}{sandbox}.")
 
     server_lines = len(lines)
     dep_clause = ""

@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-12-03",
-  "total": 497,
+  "total": 501,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -208,6 +208,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/ghiaog123/ai-native-sdlc/HEAD/plugins/ai-sdlc/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "AIAPIPK Check",
+      "url": "https://github.com/yiios/llm-api-purity-check",
+      "owner": "yiios",
+      "repo": "llm-api-purity-check",
+      "description": "Three-tier LLM API relay audit plugin with a local zero-upload CLI for prompt injection, model substitution, silent downgrade, and fake Prompt Caching detection, plus zero-key 412+ provider benchmark lookup.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/yiios/llm-api-purity-check/HEAD/plugin.json"
     },
     {
       "name": "AIBoarding",
@@ -2214,6 +2224,16 @@
       "install_url": "https://raw.githubusercontent.com/noamshorts22-prog/usage-engineer/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "VariantGate approvals",
+      "url": "https://github.com/Clensh/variantgate-agent",
+      "owner": "Clensh",
+      "repo": "variantgate-agent",
+      "description": "PreToolUse hook that sends each shell command Codex wants to run to a person for approval from an inbox, Slack, Teams, Telegram or email, blocks it on a no or no answer, and records every decision.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/Clensh/variantgate-agent/HEAD/integrations/codex/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Velith",
       "url": "https://github.com/epicsagas/Velith",
       "owner": "epicsagas",
@@ -2333,6 +2353,16 @@
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/SupportPages-io/wtfm/codex-plugin/.codex-plugin/plugin.json",
       "source_ref": "codex-plugin"
+    },
+    {
+      "name": "XenoCI Box",
+      "url": "https://github.com/Xeno-CI/box-cli",
+      "owner": "Xeno-CI",
+      "repo": "box-cli",
+      "description": "Builds, tests and screenshots iOS and Android apps on a real Mac or Android machine from Codex on any computer, with an MCP server and a skill; results come back to the project folder.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/Xeno-CI/box-cli/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "YYLO",
@@ -3335,6 +3365,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/zlsbksdxl/codex-lark/HEAD/plugins/feishu2codex/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Fetchproof",
+      "url": "https://github.com/fetchproof/skill",
+      "owner": "fetchproof",
+      "repo": "skill",
+      "description": "Four skills on live public social data: creator teardowns for YouTube, TikTok, Instagram and X, outlier videos with their opening hooks, Meta Ad Library competitor research, and YouTube transcripts. Needs a Fetchproof API key (100 free credits at signup).",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/fetchproof/skill/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "Firecrawl",

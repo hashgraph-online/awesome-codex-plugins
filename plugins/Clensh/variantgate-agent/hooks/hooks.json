@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "npx -y https://variantgate.com/sdk/variantgate-agent-0.26.0.tgz hook codex",
+            "timeout": 180,
+            "statusMessage": "Waiting for approval in VariantGate"
+          }
+        ]
+      }
+    ]
+  }
+}

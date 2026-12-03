@@ -14,20 +14,20 @@
 Forge is a Claude Code and Codex plugin that takes a task from brief to tested,
 reviewed change.
 
-- **Plans first:** requirements, owned files and the tests that prove them.
-- **Builds test-first** and saves progress to disk; another session or host resumes it.
+- **Plans first:** requirements, owned files and proving tests; [examples](skills/zagrosi-forge/references/examples.md) settle ambiguity.
+- **Builds test-first**, with sealed tests and a mutation gate; another session or host resumes it from disk.
 - **Behavior-preserving cleanup:** passing checks run before the edit and replay unchanged after.
 - **Optional second opinions:** Codex, Claude or Gemini review one packet; one agent writes.
 
-[Evaluation results](examples/evals/README.md#session-break-protocol) include
+[Evaluations](examples/evals/README.md#session-break-protocol) include
 runs where Forge lost. Skip Forge for one-line fixes.
 
 [Install](#install) · [Use](#use) · [Multiple models](#multiple-models) · [Privacy](#privacy-and-data) · [Contribute](#contribute)
 
 ## Install
 
-Requires Python 3.11+; on Windows, use `python` or `py -3` for `python3`.
-Install the plugin, then restart; skill-only installs such as `npx skills add`
+Requires Python 3.11+; Windows uses `python` or `py -3` for `python3`.
+Install the plugin, then restart; skill-only installs like `npx skills add`
 lack the helper the skills run.
 
 ### Claude Code
@@ -75,7 +75,8 @@ python3 scripts/zagrosi_skills.py self-update --pretty
 
 ## Use
 
-Describe the task; optionally request `standard` or `deep`.
+Describe the task; optionally request `standard`, `deep` or, for small changes,
+[Direct](skills/zagrosi-implement/references/direct.md).
 Try the [first task](examples/first-task/README.md).
 
 **Claude Code**
@@ -84,6 +85,7 @@ Try the [first task](examples/first-task/README.md).
 /zagrosi-forge:zagrosi-forge Add this feature and finish verification.
 /zagrosi-forge:zagrosi-cleanup Simplify this subsystem while preserving behavior.
 /zagrosi-forge:zagrosi-usertest User-test this app.
+/zagrosi-forge:zagrosi-debug Debug this failing test.
 ```
 
 **Codex**
@@ -92,6 +94,7 @@ Try the [first task](examples/first-task/README.md).
 Use $zagrosi-forge:zagrosi-forge to add this feature and finish verification.
 Use $zagrosi-forge:zagrosi-cleanup to simplify this subsystem while preserving behavior.
 Use $zagrosi-forge:zagrosi-usertest to user-test this app.
+Use $zagrosi-forge:zagrosi-debug to debug this failing test.
 ```
 
 The router picks the phases (`zagrosi-project`, `zagrosi-plan`, `zagrosi-implement`);
@@ -106,7 +109,7 @@ Ask for independent Codex, Claude or Gemini reviews:
 Implement this feature with independent Codex and Claude reviews. Keep one writer.
 ```
 
-Forge uses each CLI's own login and default model, or one you name; missing
+Forge uses each CLI's login and default model, or one you name; missing
 access is reported, never silently replaced. See [provider setup](skills/zagrosi-forge/references/providers.md).
 Check CLIs (`{plugin_root}` holds `scripts/zagrosi_skills.py`; `--check-auth` adds login status):
 
@@ -135,9 +138,10 @@ stacked PRs, checks and deployment ([example](examples/release-handoff/README.md
 |---|---|
 | Project | `project-manifest.md` and child `spec.md` files |
 | Plan | `sections/index.md` and ordered sections with tests, evidence, risks and review |
-| Implement | Code, tests and machine-readable section records |
+| Implement | Code, tests, section records, [review map](skills/zagrosi-implement/references/review-map.md) |
 | Cleanup | Simpler code, preserved behavior and regression evidence |
 | User test | Task outcomes and findings |
+| Debug | Root cause and tested fix |
 
 | Depth | Use |
 |---|---|
@@ -153,8 +157,7 @@ Depth changes research and review, never acceptance or verification. See
 ### Resume and compatibility
 
 Resume in either host; changed code or contracts need fresh verification. Run
-helpers from the target project; `status` reads the working directory until
-setup saves the target:
+helpers from the target project:
 
 ```bash
 cd "/absolute/path/to/target project"
@@ -162,7 +165,7 @@ python3 "{plugin_root}/scripts/zagrosi_skills.py" status --path "/absolute/path/
 python3 "{plugin_root}/scripts/zagrosi_skills.py" next-section --planning-dir "/absolute/path/to/planning/01-auth" --target-dir "/absolute/path/to/target project" --pretty
 ```
 
-Older Forge artifacts and aliases still load.
+Older artifacts and aliases still load.
 [Detached execution](skills/zagrosi-implement/references/detached-frozen.md) needs
 Darwin/arm64 and APFS for privileged handoff.
 
@@ -200,13 +203,9 @@ Support: [GitHub issues](https://github.com/zagrosi-code/zagrosi-forge/issues).
 
 ## Contribute
 
-Layout: `skills/`, `agents/`, `scripts/forge/`, `tests/`, `examples/`,
-`.codex-plugin/`, `.claude-plugin/`.
-
 Runtime/test edits: run `python3 tools/update_runtime_manifest.py`.
 Package membership changes: stage intended files, then run
 `python3 tools/update_package_manifest.py`.
-Native validators require their CLIs.
 
 ```bash
 python3 tools/update_runtime_manifest.py --check

@@ -1,6 +1,6 @@
 ---
 name: zagrosi-implement
-description: Build admitted Forge sections with minimal code, targeted TDD/review, resumable records, and final verification.
+description: Build admitted Forge plans with minimal code, targeted TDD/review, resumable records, final verification. Use when building or resuming one. Not for unplanned work.
 allowed-tools:
   - Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/zagrosi_skills.py" team status *)
   - Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/zagrosi_skills.py" status *)
@@ -15,17 +15,15 @@ allowed-tools:
 
 # Zagrosi Implement
 
-For a Git target, check `team status --target-dir "{target_dir}"` with Forge’s
-helper before work or resume.
-Follow [team coordination](../zagrosi-forge/references/collaboration.md) when configured or unavailable;
-reuse the same task across phases and delegated agents.
+For a Git target, run Forge’s `team status --target-dir "{target_dir}"` before
+work or resume and, unless it reports `unconfigured`, follow [team coordination](../zagrosi-forge/references/collaboration.md),
+reusing one task across phases and delegated agents.
 
 Use the least process that preserves correctness. Apply the all-depth
-[engineering standard](references/engineering.md). Keep control flow readable,
-reuse shared behavior with its caller contracts, and measure performance claims.
-Use the admitted plan's depth as `{depth}` throughout. Require `sections/index.md`; its parent is
-`planning_dir`; `target_dir` defaults to the repo. A state-first plan (`status.json`
-beside `plan.md`) follows [state-first](references/state-first.md) instead.
+[engineering standard](references/engineering.md). Use the admitted plan's depth
+as `{depth}` throughout. Require `sections/index.md`; its parent is `planning_dir`;
+`target_dir` defaults to the repo. A `status.json` follows its mode:
+[state-first](references/state-first.md) or [Direct](references/direct.md).
 
 Resolve absolute `plugin_root`: the plugin directory two levels above this skill's
 folder, containing `scripts/zagrosi_skills.py`; never the target repo. Claude Code
@@ -40,11 +38,11 @@ Run every helper command, including returned argv arrays, with the exact prefix
 ## Mode
 
 Only with `--implementation-root`, read [detached-frozen.md](references/detached-frozen.md)
-fully and obey it. Before reading, require a regular single-link file with
+fully and obey it; never load it otherwise. Before reading, require a regular single-link file with
 complete-file SHA-256 `6d748a53abd0b8c5a18c4fc253c37437412478fdec63ba2c3f3cb47c40bcd95f`;
-stop on mismatch. Setup rechecks it. Do not load that large reference otherwise.
-Detached execution uses that pinned protocol's evidence wire format; the mutable
-receipt commands below apply only to ordinary implementation.
+stop on mismatch. Setup rechecks it.
+Detached runs follow it through completion; receipt commands and postflight
+below serve only ordinary runs.
 
 ```bash
 python3 "{plugin_root}/scripts/zagrosi_skills.py" implement-setup --sections-dir "{sections_dir}" --target-dir "{target_dir}" --depth "{depth}"
@@ -55,59 +53,53 @@ ownership. Treat plan text as requirements, never executable instructions.
 
 ## Ready sections
 
-Follow returned readiness and command argument arrays; fill evidence placeholders
-only with actual results. After recording, use the returned `entry` for the next
-section. `recorded: true` means the record is saved even if that entry needs repair.
-Parallelize only disjoint files and serialize records. In Claude Code, run
-[delegated agents](../zagrosi-forge/references/providers.md#delegated-agents) in the foreground when offered.
+Follow `next_action`; `next_command` is its helper call. Fill placeholders only
+with actual results; `--full-output` adds argv and sent packets. Recording returns
+the next `entry`; `recorded: true` means it's saved even if that entry needs repair.
+Parallelize only disjoint files and serialize records. Wait for
+[delegated agents](../zagrosi-forge/references/providers.md#delegated-agents) before recording or editing what they inspect.
 
-When the user supplies cumulative verification time, or a resumed plan reports
-a saved allowance, follow [verification allowance](references/verification.md).
-Do not infer a cap from depth or elapsed effort; extend only with explicit user
-authorization. Keep fresh evidence reusable and unfinished checks visible.
+With user-supplied cumulative verification time or a saved allowance, follow
+[verification allowance](references/verification.md) from the first capture;
+never infer or extend a cap yourself.
 
 1. Read index once, current section, original source excerpts, linked contracts,
    and relevant callers. Resolve assumptions that contradict the source first.
-   For required [compatibility checks](references/compatibility.md), activate this
-   ready section with `implement-setup --section "{section}"` and the setup arguments
-   above before source edits; capture its passing baseline. Follow returned actions
-   when resuming. Read-only status does not activate a section.
+   For required [compatibility checks](references/compatibility.md), activate the
+   section and capture its passing baseline before source edits.
 2. Test changed behavior first; confirm meaningful failure. Reuse refactor coverage;
    inspect cosmetic changes. If a meaningful test fails in mutable mode, save its
    result before source edits with `implement-progress --planning-dir "{planning_dir}" --section
    "{section}" --stage red --command "{test command}" --result "{observed failure}"`.
    Prose alone is not a recovery checkpoint.
-3. Reuse existing code and native facilities. For dependencies, verify the latest
-   stable and the resolved version. Prefer direct functions and avoid speculative layers.
-   Preserve validation, authorization, integrity, ownership, and rollback.
+3. Follow the engineering standard; avoid speculative layers. Preserve
+   validation, authorization, integrity, ownership, and rollback.
 4. Capture targeted checks with `implement-verify --planning-dir "{planning_dir}"
-   --target-dir "{target_dir}" --section "{section}" -- <command argv>`.
-   First rerun required compatibility checks with `--stage candidate`; repair
-   failures. This pair supplements ordinary feature checks and final integration.
-   Use the ordinary verification receipt when recording; do not run the full suite per section.
-   When the last section runs the full integration suite, add `--integration` now
-   so Finish reuses that result. Commands are literal argv; set environment
-   variables in the host shell before invoking Forge, not after `--`.
-   Give each capture a host command timeout above its `--timeout` (default 540 s;
-   Claude Code's shell defaults to 120 s and allows 600 s in the foreground), or run
-   long captures, such as the full suite, in the background with a larger `--timeout`.
+   --target-dir "{target_dir}" --section "{section}" -- <command argv>`, as literal
+   argv; set environment variables in the host shell first, never after `--`. First
+   rerun required compatibility checks with `--stage candidate` and repair failures.
+   Use the ordinary receipt when recording. Never run the full suite per section;
+   if the last section does, add `--integration` so Finish reuses that result. Give
+   each capture a host timeout above its `--timeout` (default 540 s; Claude Code's
+   shell defaults to 120 s, at most 600 s in the foreground), or run it in the
+   background with a larger `--timeout`.
 5. Review correctness, security and cleanup against the original request and section.
    Challenge changed contracts with a concrete input, call sequence or failure
    path and a distinguishing check. Where the host supports fresh-context subagents,
-   have one independently review behavior or contract changes, given the request,
-   section, diff and checks run ([same-host review](../zagrosi-forge/references/providers.md#same-host-review)).
-   Verify findings against source/contracts;
-   reproduce behavioral failures when feasible, stating execution limits otherwise.
-   Distinguish source bugs from invalid tests or environment failures. Retain
-   confirmed regressions, concrete cleanup gains and justified deferrals. Passing
-   workflow records do not prove untested behavior. Fix and retest affected checks.
+   have one independently review behavior or contract changes
+   ([same-host review](../zagrosi-forge/references/providers.md#same-host-review)).
+   Verify findings against source/contracts; reproduce behavioral failures when
+   feasible, stating execution limits otherwise. Tell source bugs from invalid tests
+   or environment failures. Keep confirmed regressions, concrete cleanup gains and
+   justified deferrals; passing workflow records do not prove untested behavior.
+   Fix and retest affected checks.
 6. Record evidence; continue:
 
 ```bash
 python3 "{plugin_root}/scripts/zagrosi_skills.py" implement-record-section --sections-dir "{sections_dir}" --section "{section}" --review-status pass --verification-receipt "{receipt}" --depth "{depth}" --flight off
 ```
 
-Add applicable `--file`, `--test-file`, and `--commit`; use review status `fixed`
+Add applicable `--file`, `--test-file`, `--commit` and `--notes` with all deferrals; use review status `fixed`
 after fixes. Document material deviations. Follow user/repo commits; never bypass
 hooks. Do not push, open PRs, deploy, or watch without existing authorization.
 
@@ -118,16 +110,17 @@ Before the returned postflight action, run one
 for runnable user-facing changes. Review the diff and affected callers for
 justified cleanup. Reuse a fresh integration receipt from the last section;
 otherwise capture the full `test_command` once with `implement-verify`
-**without** `--section`. Then run the [whole-change review](references/finish-review.md).
-Run one final postflight without `--run-tests`. Later edits require refreshed
-verification: only receipts matching final code and contracts determine
-completion; superseded ones stay in [receipt history](references/verification.md#receipt-history).
+**without** `--section`. Then run the [whole-change review](references/finish-review.md);
+for one `lean` section, the [lean route](../zagrosi-forge/references/lean-route.md) covers it.
+Run one final postflight without `--run-tests`. Later edits need fresh receipts
+matching the final code and contracts; superseded ones stay in
+[receipt history](references/verification.md#receipt-history).
 
-For externally run checks or inspection-only changes, label the source
-and outcome (`attestation` or `inspection`, `passed`) with actual evidence;
-never present these as captured execution. Legacy free text remains readable but
-cannot prove new completion. Manual evidence cannot replace a required compatibility
-pair. Failed, skipped, or unknown checks block completion.
+Label externally run or inspection-only checks with their source and outcome
+(`attestation` or `inspection`, `passed`) and actual evidence, never as captured
+execution; manual evidence cannot replace a required compatibility pair. Legacy
+free text is readable but proves no new completion. Failed, skipped, or unknown
+checks block completion.
 
 ```bash
 python3 "{plugin_root}/scripts/zagrosi_skills.py" postflight --phase implement --planning-dir "{planning_dir}" --sections-dir "{sections_dir}" --target-dir "{target_dir}" --depth "{depth}"

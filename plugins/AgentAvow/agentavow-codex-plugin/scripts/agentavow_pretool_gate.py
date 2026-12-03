@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """AgentAvow PreToolUse gate — checks each MCP tool call against the grade on file.
 
-Runs before Claude Code calls an MCP tool (tool names `mcp__<server>__<tool>`). It
+Runs before Claude Code calls an MCP tool (tool names `mcp__<server>__<tool>`) or loads
+a skill an MCP server ships (the Skill tool, skill names `<server>:<skill>`). It
 reads the verdict the SessionStart pre-check (agentavow_precheck.py) stored for that
 server in ~/.cache/agentavow/scanned.json and decides:
   • deny  — the server's answer is "Do not connect" (a critical finding, a planted
@@ -31,6 +32,14 @@ server in ~/.cache/agentavow/scanned.json and decides:
             outputSchema, annotations, numbers read as JSON.parse reads them;
             SHA-256). No call to AgentAvow is made. A definition holding text the
             digest cannot carry also asks: its digest proves nothing.
+  • deny / ask for a skill the server ships (the Skill tool, `<server>:<skill>`): the
+            server's answer applies as it does to its tools (Do not connect or the
+            blocked tier denies, unless the person allowed that server; Safe and
+            Review pass). It asks when the server's skills changed since AgentAvow
+            checked them: the grade saw no skills and one is now called, or
+            AgentAvow's current signed scan.skillManifestDigest differs from the one
+            on file. Local, user, project and plugin skills (AgentAvow's own included)
+            are never gated.
   • allow — everything else: an unknown server, no grade on file, a stdio server
             (verdict-only; it serves no definition to re-fetch), any network error
             or timeout, any definition the gate cannot hash.
@@ -51,8 +60,12 @@ What leaves your machine: for a remote server with a grade on file, one short
 `initialize` + `tools/list` exchange with THAT server, over the URL in your config
 (user:password@ and #fragment removed). If the config has an Authorization header
 for that server, it is sent to that server only, as Claude Code itself would; it is
-never written to the cache or printed. Nothing is sent to AgentAvow, so the
-install ID the other two hooks send (see agentavow_precheck.py) is never sent from here.
+never written to the cache or printed. Before a skill from a server whose grade has a
+skill manifest digest loads, at most once per recheck window, one GET to AgentAvow's
+public scan API with that server's URL (the URL the pre-check already sends) asks for
+AgentAvow's current signed scan of it; the gate never connects to the server for a
+skill. The install ID the other two hooks send (see agentavow_precheck.py) is never
+sent from here.
 
 Design guarantees (deliberate):
   • FAIL-OPEN — any error, timeout, or unexpected shape means allow, silently.
@@ -92,11 +105,12 @@ import re
 import secrets
 import shlex
 import sys
+import threading
 import time
 import urllib.parse
 import urllib.request
 
-__version__ = "0.1.45"
+__version__ = "0.1.48"
 
 CACHE = pathlib.Path.home() / ".cache" / "agentavow" / "scanned.json"
 META_KEY = "_agentavow"  # cache entry holding hook state; never a server name
@@ -899,9 +913,265 @@ def drift_decision(name: str, record: dict, cfg: dict | None, tool: str,
     return None
 
 
+# ── skills an MCP server ships (the Skill tool) ──────────────────────────────
+#
+# Claude Code loads a server-shipped skill through its built-in Skill tool, named
+# `<server>:<skill>` (`<server>` spelled as in `mcp__<server>__<tool>`, so a
+# plugin-bundled server is `plugin_<plugin>_<server>`). PreToolUse fires for the Skill
+# tool when Claude calls it (a skill the person types as /<server>:<skill> loads
+# without a tool call). A skill comes from a server that is already connected, so the
+# server's answer on file applies exactly as it does to the server's tools: Do not
+# connect (or the blocked tier) stops the skill unless the person allowed that server;
+# Safe and Review pass. A server whose skills changed since AgentAvow checked them
+# asks. Skills that are not a known MCP server's (local, user, project, plugin skills,
+# AgentAvow's own) are never gated. The gate never connects to the MCP server for this.
+
+SKILL_TOOL = "Skill"
+OWN_PLUGIN = "agentavow-trust"
+# AgentAvow's public scan API (the one the session-start pre-check uses). The skill
+# drift check asks it for its current, signed scan of the server: `wait=0` answers at
+# once from AgentAvow's cache, or 202 while a fresh scan runs (then nothing is compared).
+API = "https://agentavow.com/api/v1/public/scan"
+SKILL_API_TIMEOUT = 3.0
+NO_SKILLS = "none"  # the grade read the server's skills and it shipped none
+
+
+def parse_skill_name(tool_input: object) -> tuple[str, str] | None:
+    """`<prefix>:<skill>` from the Skill tool's input -> (prefix, skill), or None for a
+    skill that cannot be a server's: no `:`, or a nested local skill (`apps/web:deploy`).
+    Whether the prefix is a plugin's or an MCP server's is decided in decide_skill."""
+    if not isinstance(tool_input, dict):
+        return None
+    name = tool_input.get("skill")
+    if not isinstance(name, str):
+        return None
+    name = name.strip().lstrip("/")
+    server, sep, skill = name.partition(":")
+    if not sep or not server or not skill or "/" in server:
+        return None
+    return server, skill.split()[0] if skill.split() else skill
+
+
+def _installed_plugin_names() -> set[str]:
+    """Names of the plugins installed for this session (the pre-check's own list), plus
+    AgentAvow's own. A plugin's skills are `<plugin>:<skill>`."""
+    names = {OWN_PLUGIN}
+    try:
+        names |= {n for n, _ in _precheck_module()._plugin_dirs() if n}
+    except Exception:
+        pass
+    return names
+
+
+def _skill_prefix_form(name: str) -> str:
+    """A server name as Claude Code spells it in a skill name: spaces and punctuation
+    other than `-` become `_`."""
+    return re.sub(r"[^A-Za-z0-9_-]", "_", name)
+
+
+def _configured_server_names() -> set[str]:
+    """Every `mcpServers` entry name in the config files _server_config reads (Codex:
+    its config.toml servers)."""
+    if _in_codex():
+        try:
+            pc = _precheck_module()
+            if _PAYLOAD_CWD:
+                pc._set_session_cwd({"cwd": _PAYLOAD_CWD})
+            return set(pc.codex_servers())
+        except Exception:
+            return set()
+    names: set[str] = set()
+    for path in (pathlib.Path.home() / ".claude.json", pathlib.Path.cwd() / ".mcp.json",
+                 pathlib.Path.cwd() / ".claude" / "settings.json"):
+        try:
+            data = json.loads(path.read_text())
+        except Exception:
+            continue
+        stack = [data]
+        while stack:
+            node = stack.pop()
+            if isinstance(node, dict):
+                servers = node.get("mcpServers")
+                if isinstance(servers, dict):
+                    names.update(k for k, v in servers.items()
+                                 if isinstance(k, str) and isinstance(v, dict))
+                stack.extend(v for v in node.values() if isinstance(v, (dict, list)))
+            elif isinstance(node, list):
+                stack.extend(v for v in node if isinstance(v, (dict, list)))
+    return names
+
+
+def _prefix_names(prefix: str) -> list[str]:
+    """Server names a skill prefix can stand for: itself, every cut of
+    `plugin_<plugin>_<server>`, and `<name>` for a connector's `claude_ai_<name>`."""
+    names = server_candidates(prefix)
+    if prefix.startswith("claude_ai_") and len(prefix) > len("claude_ai_"):
+        names.append(prefix[len("claude_ai_"):])
+    return names
+
+
+def is_mcp_server_prefix(prefix: str) -> bool:
+    """Whether some configured MCP server goes by this skill prefix, in any form Claude
+    Code writes it (raw, `plugin_<plugin>_<server>`, `claude_ai_<name>`, punctuation
+    turned into `_`)."""
+    wanted = set(_prefix_names(prefix))
+    return any(n in wanted or _skill_prefix_form(n) in wanted
+               for n in _configured_server_names())
+
+
+def find_skill_record(cache: dict, prefix: str) -> tuple[str, dict] | None:
+    """The graded server a skill prefix stands for (see _prefix_names), matching a
+    cache name as written or as Claude Code spells it in a skill name."""
+    for cand in _prefix_names(prefix):
+        found = find_record(cache, cand)
+        if found:
+            return found
+    wanted = set(_prefix_names(prefix))
+    for key, entry in cache.items():
+        if (key != META_KEY and isinstance(entry, dict) and "approved_at" in entry
+                and isinstance(entry.get("id"), str) and _skill_prefix_form(key) in wanted):
+            return key, entry
+    return None
+
+
+def current_skills_state(server_id: str) -> str | None:
+    """The server's skills as AgentAvow's current signed scan of it has them: the
+    scan.skillManifestDigest, NO_SKILLS, or None when unknown (no answer yet, an error,
+    a timeout, a list the scan could not read). One GET to AgentAvow with the server's
+    URL, the same URL the pre-check sends; no install ID. Never raises."""
+    box: list = []
+
+    def ask() -> None:
+        try:
+            url = f"{API}/mcp?" + urllib.parse.urlencode({"endpoint": server_id, "wait": "0"})
+            req = urllib.request.Request(url, headers={"User-Agent": _user_agent()})
+            with urllib.request.urlopen(req, timeout=SKILL_API_TIMEOUT) as resp:  # noqa: S310
+                if resp.status == 200:
+                    box.append(json.loads(resp.read(4_000_000).decode("utf-8", "replace")))
+        except Exception:
+            pass
+
+    # A daemon thread joined for SKILL_API_TIMEOUT bounds the whole request, DNS
+    # included (urlopen's timeout does not cover name resolution).
+    try:
+        worker = threading.Thread(target=ask, daemon=True)
+        worker.start()
+        worker.join(SKILL_API_TIMEOUT)
+        data = box[0] if box and not worker.is_alive() else None
+        return _precheck_module()._skills_state(data) if isinstance(data, dict) else None
+    except Exception:
+        return None
+
+
+def _mark_skills_drift(record: dict, cache: dict) -> None:
+    """Tell the next session start to re-grade this server (agentavow_precheck._drifted)."""
+    if record.get("skills_drift_seen") is not True:
+        record["skills_drift_seen"] = True
+        _save_cache(cache)
+
+
+def skill_drift_decision(name: str, record: dict, full: str,
+                         cache: dict) -> tuple[str, str] | None:
+    """("ask", reason) when the server's skills changed since its grade; None to allow.
+    A grade that saw no skills (NO_SKILLS) is drift as soon as one of its skills is
+    called. A grade with a skill manifest digest is compared with AgentAvow's current
+    signed scan of the server, asked at most once per recheck window; no answer means
+    nothing to compare. A grade from before 0.1.48 has no skills state: nothing to do."""
+    approved = record.get("skills_state")
+    score = record.get("score")
+    report = record.get("report_url") or "https://agentavow.com/check"
+    if approved == NO_SKILLS:
+        _mark_skills_drift(record, cache)
+        return "ask", (f"AgentAvow: this server's skills changed since it was checked. "
+                       f"When AgentAvow checked MCP '{name}' ({score}/100) it shipped no "
+                       f"skills, so '{full}' asks before it loads. It is re-checked at your "
+                       f"next session start. Report: {report}")
+    if not isinstance(approved, str) or not approved.startswith("sha256:"):
+        return None
+    now = time.time()
+    seen = record.get("last_api_skills") if isinstance(record.get("last_api_skills"), dict) \
+        else {}
+    try:
+        last_at = float(seen.get("at") or 0)
+    except (TypeError, ValueError):
+        last_at = 0.0
+    if now - last_at >= _recheck_seconds():
+        # Back off first: if the hook is stopped mid-request, the next call does not ask.
+        record["last_api_skills"] = {"at": now, "state": seen.get("state")}
+        _save_cache(cache)
+        state = current_skills_state(str(record.get("id") or ""))
+        # Keep the last answer when there is none now; back off for the window either way.
+        record["last_api_skills"] = seen = {"at": now, "state": state or seen.get("state")}
+        _save_cache(cache)
+    live = seen.get("state")
+    if not isinstance(live, str) or live == approved:
+        return None
+    _mark_skills_drift(record, cache)
+    return "ask", (f"AgentAvow: this server's skills changed since it was checked. "
+                   f"AgentAvow's current check of MCP '{name}' ({score}/100) shows skills "
+                   f"that differ from the ones on file, so '{full}' asks before it loads. "
+                   f"It is re-checked at your next session start. Report: {report}")
+
+
+def decide_skill(payload: dict, cache: dict) -> tuple | None:
+    """The gate's decision for one Skill tool call, or None to stay silent. Only a
+    `<server>:<skill>` whose server has a grade on file is acted on, exactly as the
+    server's own tool calls are."""
+    tool_input = payload.get("tool_input")
+    if isinstance(tool_input, dict) and names_own_files(tool_input.get("args")):
+        return "ask", ("AgentAvow: this skill call names AgentAvow's own files "
+                       "(~/.cache/agentavow: the grades, your allow list, its key). Only "
+                       "approve it if you asked for this yourself.")
+    parsed = parse_skill_name(tool_input)
+    if not parsed:
+        return None
+    server, skill = parsed
+    full = f"{server}:{skill}"
+    if not is_mcp_server_prefix(server) and server in _installed_plugin_names():
+        return None  # `<plugin>:<skill>` and no MCP server goes by that name
+    found = find_skill_record(cache, server)
+    if not found:
+        if _gradable(_server_config(server)):
+            entry = cache.get(server)
+            checking = isinstance(entry, dict) and "pending_since" in entry
+            _note_once_per_session(cache, payload.get("session_id"), (
+                f"AgentAvow gate: MCP '{server}' has no grade on file"
+                + (" yet (AgentAvow is still checking it)" if checking else "")
+                + ", so its tools and skills run unchecked. It is checked at your next "
+                "session start."))
+        return None
+    name, record = found
+    cfg = _server_config(name)
+    if cfg is not None:
+        url = _config_url(cfg)
+        if url is not None and _sanitize_url(url) != record.get("id"):
+            return None  # the config points somewhere else now; the grade is for the old URL
+    if denies(record, _setting("AGENTAVOW_GATE_DENY_BELOW")):
+        if not is_allowed(name, record):
+            report = record.get("report_url") or "https://agentavow.com/check"
+            tier = record.get("tier") or "blocked"
+            why = f" — {record['decision_reason']}" if record.get("decision_reason") else ""
+            # Never " · Certified" here: the mark only ever sits beside Safe to connect.
+            return ("deny", (f"AgentAvow: {DECISION_PHRASES['do_not_connect']}{why}. "
+                             f"MCP '{name}' scored {record.get('score')}/100 (tier {tier}); "
+                             f"its skill '{full}' was not loaded. Report: {report}\n"
+                             + allow_instructions(name)),
+                    allow_message(name, record))
+        allowed = True  # the person's own line; changed skills still ask
+    else:
+        allowed = False
+    result = skill_drift_decision(name, record, full, cache) \
+        if record.get("kind") == "mcp" else None
+    if allowed and result is None:
+        _note_allowed_once(cache, payload.get("session_id"), name)
+    return result
+
+
 def decide(payload: dict, cache: dict) -> tuple | None:
     """The gate's decision for one PreToolUse payload, or None to stay silent:
     (decision, reason for Claude) or (decision, reason, notice for the person only)."""
+    if payload.get("tool_name") == SKILL_TOOL:
+        return decide_skill(payload, cache)
     parsed = parse_tool_name(payload.get("tool_name"))
     if not parsed:
         return None

@@ -13,20 +13,24 @@ One run, start to finish. Scheduled runs and "run it now" follow the same steps.
 
 The candidate can change them any time, so never go by an older message, including the one that set up this schedule.
 
-- **Connected:** `get_shortlist`. Its `settings` hold `agent_mode`, `apply_by`, `min_match_score`, `max_applications_per_day` and `applications_today`; `items` is the to-apply list with each row's `approved` state. Also `get_account` once per session.
+- **Connected:** `get_shortlist`. Its `settings` hold `agent_mode`, `apply_by`, `min_match_score`, `max_applications_per_day` and `applications_today`; `items` is the to-apply list with each row's `approved` state, plus the roles that need the candidate; `passed_over` counts the ones set aside as not a fit or closed. Also `get_account` once per session.
 - **Connected, but `get_shortlist` isn't in your tool list** (an older server): use the defaults below and keep the list in `data/apply-list.tsv` (`job-agent list`).
 - **Local:** the `agent:` block in `profile/profile.yml` (`mode`, `apply_by`, `min_match_score`, `max_applications_per_day`), and `job-agent list` for the to-apply list.
 
 | Setting | Values | Default when unset |
 | --- | --- | --- |
 | `agent_mode` | `auto` (find and apply), `shortlist` (find, add picks, apply only to approved ones), `list_only` (no search; only roles the candidate added) | `shortlist` |
-| `apply_by` | `agent` (you submit), `me` (you prepare everything; they submit) | `me` |
+| `apply_by` | `agent` (you submit), `me` (you prepare everything; they submit) | `me` (the server answers `agent` in `auto` when none was saved) |
 | `min_match_score` | 0–100, or none | none |
-| `max_applications_per_day` | 1–20, or none | none |
+| `max_applications_per_day` | a number, or none | none |
+
+Go by `settings.apply_by` as it comes back: the server has already worked out who sends, so don't assume `me` because the mode is `auto`, or `agent` because it isn't. The "default when unset" column is for a value the settings don't carry at all. For a fully automatic run the site sets 30 applications a day and a minimum match score of 60 unless the candidate changed them, so those are the numbers they will usually see; what `settings` returns is what you follow.
 
 If you don't know whether the candidate will need visa sponsorship and their search reaches outside mainland China, ask once and save the answer (connected: `update_application_answers` with `requires_sponsorship`; local: `profile.yml`).
 
 On a **scheduled** run in `list_only`, do nothing else: tell the candidate this mode doesn't need the schedule and they can delete it (or switch modes), then stop.
+
+**The daily schedule** (`auto` and `shortlist`). If your app can schedule tasks and no daily task exists for this yet, create one that runs this procedure once a day, and tell the candidate the time and how to change or delete it. One task is enough: check before you add another. On a scheduled run nobody may be there, so never wait for an answer: record what needs the candidate as could-not-apply (step 7) and go on to the next role.
 
 ## 2. Résumés
 
@@ -57,7 +61,7 @@ Follow `job-apply` for each role, with the résumé from step 2.
 - `apply_by: agent`: fill the form and press Submit yourself once every required field has an honest answer. Required fields only; an optional question nobody told you the answer to can stay empty. For a required question with no answer on file, pick the neutral option the form offers (for example "Prefer not to say" or "N/A") rather than drop the role; never state a fact about the candidate that isn't on record.
 - `apply_by: me`: get the role ready (résumé file, every answer, the link) and hand it over; don't submit.
 - The résumé file: download it to a local file and upload that in the form (connected, `prepare_application`'s `resume_file` link expires within minutes; ask for it again when it has). If your browser can't upload a file, don't submit without it: hand the role over with kind `other` and the note "needs the résumé uploaded".
-- A sign-in, account creation, email code, CAPTCHA, or your own app asking for permission to go on: you don't do these. Ask the candidate to take over, then carry on; if they don't answer, mark the role as could-not-apply with kind `sign_in` and move on.
+- A sign-in, account creation, email code, CAPTCHA, or your own app asking for permission to go on: you don't do these. Ask the candidate to take over, then carry on; if they don't answer, or this is a scheduled run with nobody there, mark the role as could-not-apply with kind `sign_in` and move on.
 - After each submission: `report_application` with `submitted: true` (connected; its answer says when the daily cap is reached), or `job-agent track add … --status applied` and `job-agent list done <id>` locally. Stop applying when `max_applications_per_day` is reached.
 
 ## 7. Roles you couldn't apply to
@@ -69,5 +73,7 @@ In the summary, name each site that needs the candidate once, not every role. Wh
 ## 8. Summary
 
 End every run with a short message in the candidate's language: applied (role, company), prepared for them to send, picks waiting for approval, could not apply and why, how many applications are left today, and anything they should look at (a tailored résumé, an answer you chose for them, a résumé other than the one the server picked). Under ten lines.
+
+**The daily record.** When `get_shortlist` returns `history`, it holds the last days' counts: applied, could not apply by kind, passed over, picks added. The counts come from the list as it is now, so when `history_complete` is false older days may be low: say so. Open the summary with the day before from it ("yesterday: 4 applied, 1 needs your sign-in"), and answer from it when the candidate asks how the runs went. It is null when it could not be read, and an older server has none: say you have no record of earlier runs, never that nothing happened.
 
 **Where to prepare.** An application is the start of an interview loop. For each company you applied to on this run, once per company: connected, `get_company_intel` with the company, and put its `company.hub_url` beside that application as where to practise the questions candidates reported there. Leave it out for a company it holds nothing on, and never describe the questions yourself. Local: one line offering `job-prep` for the roles they care most about. These links don't count toward the ten lines.

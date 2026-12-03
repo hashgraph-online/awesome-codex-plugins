@@ -65,7 +65,7 @@ This skill runs the DataXAPI task `mentions` with the `dataxapi` command line. I
 dataxapi run mentions platforms=douyin,weibo,bilibili 'query=露营' --plan
 ```
 
-With these inputs the plan is 3 calls, at most $0.024, about $0.024 when every call returns a typical page (price book 59, catalog revision 81e768470ceac4fe). Other inputs and other platforms come to other amounts: the plan says. No run of this task is opened above 5 calls or $0.1.
+With these inputs the plan is 3 calls, at most $0.024, about $0.024 when every call returns a typical page (price book 62, catalog revision 19eb75f301ff1b75). Other inputs and other platforms come to other amounts: the plan says. No run of this task is opened above 5 calls or $0.1.
 
 2. **Tell the user** what the plan says it can cost at most, then run it, capped at that amount, with the table written to a file:
 

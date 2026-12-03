@@ -26,7 +26,7 @@ Platforms: tiktok, xiaohongshu (Xiaohongshu (RedNote)).
 
 | product_id | product | price | currency | sold | rating | text | reviewer | published_at |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1750923004242032614 | Yoga mat: a beginner's guide in 8 minute… | 18.99 | USD | 1232 | 5 | Better quality than I expected, well pac… | Hannah Weiss | 2025-11-08T18:07:48.019Z |
+| 1750923004242032614 | Yoga mat with carrying case | 18.99 | USD | 1232 | 5 | Better quality than I expected, well pac… | Hannah Weiss | 2025-11-08T18:07:48.019Z |
 
 **The report**, written from the table in the user's language:
 
@@ -61,7 +61,7 @@ This skill runs the DataXAPI task `products` with the `dataxapi` command line. I
 dataxapi run products platform=tiktok 'query=yoga mat' products=3 --plan
 ```
 
-With these inputs the plan is 4 calls, at most $0.008, about $0.008 when every call returns a typical page (price book 59, catalog revision 81e768470ceac4fe). Other inputs and other platforms come to other amounts: the plan says. No run of this task is opened above 11 calls or $0.17.
+With these inputs the plan is 4 calls, at most $0.008, about $0.008 when every call returns a typical page (price book 62, catalog revision 19eb75f301ff1b75). Other inputs and other platforms come to other amounts: the plan says. No run of this task is opened above 11 calls or $0.17.
 
 2. **Tell the user** what the plan says it can cost at most, then run it, capped at that amount, with the table written to a file:
 

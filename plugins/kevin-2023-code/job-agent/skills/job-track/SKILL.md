@@ -43,10 +43,11 @@ Statuses: `evaluated`, `applied`, `screen`, `interview`, `offer`, `rejected`, `w
 
 ## The to-apply list
 
-Roles waiting to be applied to, and the ones the agent couldn't do. Read it with `get_shortlist` (`items`, each with `approved` and any could-not-apply note)<!--local--> when connected; locally, with `job-agent list` (`--all` shows done and skipped rows)<!--/local-->.
+Roles waiting to be applied to, and the ones the agent couldn't do. Read it with `get_shortlist`<!--local--> when connected; locally, with `job-agent list` (`--all` shows done and skipped rows)<!--/local-->. Its `items` are the roles to work (each with `approved`) and the ones that need the candidate (a could-not-apply note of kind `sign_in`, `required_question` or `other`). Roles the agent passed over as `not_a_fit` or `closed` are not in `items`: `passed_over` counts them (`not_a_fit`, `closed`). An older server has no `passed_over` and lists those rows in `items` too.
 
 - **Approving picks** is the candidate's: they approve on TrueInterview<!--local--> (connected) or say so and you run `job-agent list approve <id>` / `--all`<!--/local-->.
-- **Couldn't apply** (kinds `sign_in`, `not_a_fit`, `required_question`, `closed`, `other`): list them with the reason when they ask "what's stuck?". A `sign_in` row goes back once they've signed in to that site:<!--local--> `job-agent list back <id>` locally, or<!--/local--> put it back with `update_shortlist` (`action: "put_back"`, `kind: "sign_in"`).
+- **Couldn't apply, and needs them** (kinds `sign_in`, `required_question`, `other`): when they ask "what's stuck?", list the ones in `items` with the reason. A `sign_in` row goes back once they've signed in to that site:<!--local--> `job-agent list back <id>` locally, or<!--/local--> put it back with `update_shortlist` (`action: "put_back"`, `kind: "sign_in"`).
+- **Passed over** (kinds `not_a_fit`, `closed`): give the `passed_over` counts in one line ("12 passed over as not a fit, 3 closed"), not the roles. One they want after all is put back on TrueInterview, on their list page; all of one kind go back with `update_shortlist` (`action: "put_back"`, `kind`).
 - **Applied from the list**: log it in the tracker too (`report_application`<!--local--> / `job-agent track add … --status applied`<!--/local-->)<!--local-->, then `job-agent list done <id>` locally<!--/local-->; the server takes it off the list on its own.
 
 ## Both
