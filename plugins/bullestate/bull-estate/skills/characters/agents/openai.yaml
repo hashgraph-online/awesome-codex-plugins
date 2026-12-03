@@ -1,0 +1,13 @@
+interface:
+  display_name: "Bull Estate — Characters"
+  short_description: "Pick or create a presenter or narrator"
+  default_prompt: "Use $characters for this."
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "bull-estate"
+      description: "Bull Estate 3D model, image, video, voice, asset and feedback tools"
+      transport: "streamable_http"
+      url: "https://app.bullestate.co/mcp"
+policy:
+  allow_implicit_invocation: true

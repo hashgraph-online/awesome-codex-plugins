@@ -1,7 +1,7 @@
 {
   "name": "zagrosi-forge",
-  "version": "0.6.0",
-  "description": "Lean project decomposition, planning, and test-first implementation.",
+  "version": "0.7.4",
+  "description": "Test-first planning, implementation and behavior-preserving cleanup for Claude Code and Codex, with optional cross-model review.",
   "author": {
     "name": "Zagrosi",
     "url": "https://github.com/zagrosi-code"
@@ -10,28 +10,33 @@
   "repository": "https://github.com/zagrosi-code/zagrosi-forge",
   "license": "MIT",
   "keywords": [
+    "claude-code",
     "codex",
     "planning",
     "tdd",
     "implementation",
+    "refactoring",
+    "cleanup",
     "code-review",
+    "spec-driven-development",
     "skills"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "Zagrosi Forge",
-    "shortDescription": "Lean plans and test-first delivery",
-    "longDescription": "One entry point for compact plans, verified implementation, and behavior-preserving cleanup; shared with Claude Code.",
+    "shortDescription": "Plan, build and clean up code",
+    "longDescription": "Forge takes a task from brief to tested change: a plan with requirements, owned files and tests; test-first implementation that saves progress to disk, so another session or host can resume; and cleanup that captures passing checks before an edit and replays them unchanged after. Black-box user tests try the running product the way its users would. Optional reviews from Codex, Claude or Gemini, with one agent writing. No telemetry.",
     "developerName": "Zagrosi",
-    "category": "Coding",
+    "category": "Developer Tools",
     "capabilities": [
       "Interactive",
       "Write"
     ],
+    "logo": "./assets/icon.svg",
     "composerIcon": "./assets/icon.svg",
     "websiteURL": "https://github.com/zagrosi-code/zagrosi-forge",
-    "privacyPolicyURL": "https://github.com/zagrosi-code/zagrosi-forge",
-    "termsOfServiceURL": "https://github.com/zagrosi-code/zagrosi-forge",
+    "privacyPolicyURL": "https://github.com/zagrosi-code/zagrosi-forge#privacy-and-data",
+    "termsOfServiceURL": "https://github.com/zagrosi-code/zagrosi-forge/blob/main/LICENSE",
     "defaultPrompt": [
       "Use $zagrosi-forge:zagrosi-forge to take this task through the appropriate Forge workflow",
       "Use $zagrosi-forge:zagrosi-cleanup to simplify this code while preserving behavior"

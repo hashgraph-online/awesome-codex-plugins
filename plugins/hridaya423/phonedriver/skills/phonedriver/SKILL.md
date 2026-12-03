@@ -51,4 +51,6 @@ On the command line a parameter is a flag (`--select 19:45`, `--collect 60`, `--
 - A fingerprint prompt on an emulator or Simulator: `press fingerprint`, once a fingerprint is enrolled (enroll in Settings with the same key). If an iOS app says Face ID is not set up, press it once and ask again.
 - A device on another machine appears in `devices` as `host/device` once the person has run `phonedriver up`; use that name as any other. Paths you give are on this machine. `host winbox is down` (exit 4) comes back by itself: run the call again, or tell the user to run `phonedriver status`.
 - A device another session holds: wait, or on Android 13 and later work beside it on a lane (`devices`), in a different app than that session uses.
+- More accounts of one app on an Android emulator: `phonedriver profile new --device <id>+b --app <package>` (command line) gives lane `+b` an Android user of its own, and `+c` a second; `release` removes it and its data.
+- A page, copied text or a picture of one device on another: `phonedriver beam --from <device> --to <device> [url|clipboard|screenshot]` (command line), where `url` is the page Safari or Chrome shows.
 - A replay that stops at a step: do that step, then replay from the next one with `from`.

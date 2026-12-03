@@ -48,7 +48,7 @@ The user must provide (or will be prompted for):
 6. **Link profile**: Domain authority, backlink quality, toxic links, anchor text distribution, link velocity, competitor link gap. Score the own-domain profile with the analyzer (feeds `05-link-profile.md`):
    ```bash
    python "${CLAUDE_PLUGIN_ROOT}/scripts/link-profile-analyzer.py" \
-       --file "${CLAUDE_PLUGIN_DATA}/{brand}/seo/seo-audit/{date}/links-export.json" \
+       --file "$HOME/.claude-marketing/brands/{brand}/seo/seo-audit/{date}/links-export.json" \
        --brand-domain {brand-domain}
    ```
    (`--file` is a JSON array of link objects `[{"url","anchor_text","domain","da","follow"}]`, or pass `--links '<json>'` inline; `--brand-domain` excludes internal links.) For competitor link-gap prospecting, hand off to `/digital-marketing-pro:backlink-gap`.
@@ -90,7 +90,7 @@ A structured SEO audit report containing:
 
 ## Numbered output convention
 
-All audit outputs go to `${CLAUDE_PLUGIN_DATA}/{brand}/seo/seo-audit/{YYYY-MM-DD}/`:
+All audit outputs go to `~/.claude-marketing/brands/{brand}/seo/seo-audit/{YYYY-MM-DD}/`:
 
 ```
 00-input.md                    target URL, audit scope, brand context, Core Update window flag

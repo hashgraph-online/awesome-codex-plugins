@@ -24,6 +24,8 @@ Resolve absolute `plugin_root`: the plugin directory two levels above this skill
 folder, containing `scripts/zagrosi_skills.py`; never the target repo. Claude Code
 substitutes it when loading this skill: `${CLAUDE_PLUGIN_ROOT}`. Literal text there
 means the file was read directly: derive the path; no such shell variable exists.
+Without `scripts/zagrosi_skills.py` there, stop; ask the user to install Forge:
+https://github.com/zagrosi-code/zagrosi-forge#install.
 Run every helper command, including returned argv arrays, with the exact prefix
 `python3 "{plugin_root}/scripts/zagrosi_skills.py"` (Python 3.11+; `python` or
 `py -3` on Windows); host pre-approvals match that text.
@@ -41,6 +43,7 @@ artifacts before creating new ones. Preserve unrelated work.
 | Unfinished or unadmitted plan | [Plan](../zagrosi-plan/SKILL.md); finish its existing contract |
 | Admitted plan or interrupted implementation | [Implement](../zagrosi-implement/SKILL.md); resume persisted progress |
 | Simplify a repository or remove accumulated bad code | [Cleanup](../zagrosi-cleanup/SKILL.md) |
+| Test a running project or a change as its users would | [User test](../zagrosi-usertest/SKILL.md) |
 
 Load a phase by invoking its skill, such as `zagrosi-forge:zagrosi-plan`, where the
 host supports skill invocation; otherwise read and follow its `SKILL.md`.
@@ -77,4 +80,5 @@ outcome. When reporting effort, use [build measurements](../../docs/build-measur
 and identify any missing observations.
 
 Finish with the result, actual verification, remaining limitations, and the saved
-artifact location. Distinguish code completion, PR/CI state, and deployment.
+artifact location. Name runnable user-facing changes no user test exercised.
+Distinguish code completion, PR/CI state, and deployment.

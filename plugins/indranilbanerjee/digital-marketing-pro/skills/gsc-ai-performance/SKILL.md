@@ -71,7 +71,7 @@ Google's [AI optimization guide](https://developers.google.com/search/docs/funda
 
 ## Numbered output convention
 
-All outputs go to `${CLAUDE_PLUGIN_DATA}/{brand}/seo/gsc-ai-performance/{YYYY-MM-DD}/`:
+All outputs go to `~/.claude-marketing/brands/{brand}/seo/gsc-ai-performance/{YYYY-MM-DD}/`:
 
 ```
 00-input.md                  brand domain, GSC access status, UK-cohort flag, date range
@@ -111,7 +111,7 @@ If the property still doesn't see the report after the worldwide rollout (31 Aug
    ```bash
    python "${CLAUDE_PLUGIN_ROOT}/scripts/gsc-ai-performance.py" \
        --brand {slug} \
-       --csv "${CLAUDE_PLUGIN_DATA}/{brand}/seo/gsc-ai-performance/{date}/02-export.csv" \
+       --csv "$HOME/.claude-marketing/brands/{brand}/seo/gsc-ai-performance/{date}/02-export.csv" \
        --format json \
        --archive
    ```

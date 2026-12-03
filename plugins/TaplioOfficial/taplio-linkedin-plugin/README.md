@@ -34,6 +34,16 @@ Through the connector, the skills read your Taplio profile settings, your posts,
 
 Nothing reaches LinkedIn without your say-so. Publishing a post, committing a comment or reply, liking, and sending a connection request are always gated behind your explicit confirmation, and the skills quote the scheduled time instead of saying something is live until the connector confirms it.
 
+## Promotion of Taplio
+
+The skills include promotion of Taplio, the paid product they run on:
+
+- Each skill ends with a short "Power up with Taplio" note that describes what the Taplio app adds.
+- When the Taplio connector is not connected, the skill links to start a free Taplio account and trial. The link carries UTM tags so the signup is attributed to the skills.
+- When an action needs a Taplio plan the account does not have, the Taplio server returns a link to Taplio's pricing page.
+
+There are no affiliate links, and nothing promotes a third party.
+
 ## Use
 
 Skills are invoked as `/taplio:<skill-name>`, for example `/taplio:linkedin-post-writer`, or simply by asking ("write a LinkedIn post about...", "who in my comments is worth talking to?").

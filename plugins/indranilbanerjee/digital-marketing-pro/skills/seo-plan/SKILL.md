@@ -18,11 +18,11 @@ Generate a comprehensive SEO strategy with industry-specific templates, competit
 
 ## Dispatcher mode (Confirm-Then-Dispatch)
 
-When invoked on a brand that already has recent specialist outputs in `${CLAUDE_PLUGIN_DATA}/{brand}/seo/`, this skill operates as an **orchestrator** — it reads those outputs as inputs, scores the brand across four pillars, and uses the **weakest pillar to drive the lead theme** of the plan.
+When invoked on a brand that already has recent specialist outputs in `~/.claude-marketing/brands/{brand}/seo/`, this skill operates as an **orchestrator** — it reads those outputs as inputs, scores the brand across four pillars, and uses the **weakest pillar to drive the lead theme** of the plan.
 
 ### Step D0 — detect fresh outputs (≤ 30 days)
 
-Look under `${CLAUDE_PLUGIN_DATA}/{brand}/seo/` for the latest dated subfolder of each:
+Look under `~/.claude-marketing/brands/{brand}/seo/` for the latest dated subfolder of each. Runs from earlier versions of this plugin were saved under `${CLAUDE_PLUGIN_DATA}/{brand}/seo/` instead: look there too, read only, and take whichever run is newer. Save nothing there, because Claude Code protects that folder and asks before every write.
 
 | Specialist skill | Output folder |
 |---|---|
@@ -72,7 +72,7 @@ Score each of four pillars 1–10 based on the available specialist outputs:
 
 ### Step D3 — dispatcher output
 
-Produce `${CLAUDE_PLUGIN_DATA}/{brand}/seo/seo-plan/{YYYY-MM-DD}/00-pillar-scorecard.md`:
+Produce `~/.claude-marketing/brands/{brand}/seo/seo-plan/{YYYY-MM-DD}/00-pillar-scorecard.md`:
 
 ```
 Pillar scorecard for {brand} ({date})
@@ -90,7 +90,7 @@ The rest of the plan (sections 1-6 below) is then **framed around the lead theme
 
 ## Numbered output convention
 
-The full dispatcher run produces, under `${CLAUDE_PLUGIN_DATA}/{brand}/seo/seo-plan/{YYYY-MM-DD}/`:
+The full dispatcher run produces, under `~/.claude-marketing/brands/{brand}/seo/seo-plan/{YYYY-MM-DD}/`:
 
 ```
 00-pillar-scorecard.md      (from Step D2)
@@ -282,7 +282,7 @@ This skill is both a consumer (of specialists) and a producer (of the master pla
 
 ## Context efficiency
 
-This skill's primary inputs are the specialist `PLAN.md` outputs under `${CLAUDE_PLUGIN_DATA}/{brand}/seo/` (see the input table above) — these can sum to ~30-50KB. Don't load them eagerly — pick targeted sections:
+This skill's primary inputs are the specialist `PLAN.md` outputs under `~/.claude-marketing/brands/{brand}/seo/` (see the input table above) — these can sum to ~30-50KB. Don't load them eagerly — pick targeted sections:
 
 - **Grep before Read.** Find the keyword or section heading first, then Read with `offset` + `limit` to pull just that range.
 - **Walk `${CLAUDE_SKILL_DIR}` once.** Use a single directory listing to see what's there, then Read only the files that match your current step.

@@ -3,18 +3,19 @@
 
 // The kit looks names up with the system's lookup (see lib/address.js), on
 // libuv's threads, at most half of them at once, and its proxy looks up the
-// name of every request the browser makes. A name whose DNS gives no answer
-// holds a thread for as long as the system waits, 10 s with glibc's own
-// settings: with the 4 threads Node starts with, two such names on a page
-// held up every name asked after them past its 5 s, and the requests for
-// those were refused as names that could not be looked up. 32 threads look
-// up 16 names at once. Set before any of them starts; a number the caller
-// set is kept.
+// name of every request the browser sends it. A name whose DNS gives no
+// answer holds a thread for as long as the system waits, 10 s with glibc's
+// own settings: with the 4 threads Node starts with, two such names on a
+// page held up every name asked after them past its 5 s, and the requests
+// for those were refused as names that could not be looked up. 32 threads
+// look up 16 names at once. Set before any of them starts; a number the
+// caller set is kept.
 if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "32";
 
 const fs = require("fs");
 const os = require("os");
 const { makeKit, normalizeUrl } = require("./lib/kit");
+const { factsNotes } = require("./lib/facts");
 const { discardRuns, savedRuns } = require("./lib/run");
 const { killBrowsers } = require("./lib/chrome");
 const { refusedAddresses } = require("./lib/address");
@@ -76,16 +77,18 @@ under .local or of one label, which it does not look up, nor an address it
 cannot read itself, as one whose host has a label of broken punycode
 (xn--a), which the browser reads.
 With --named-by, the site given is such an address too. Every request the
-browser makes as the kit starts it, a page's pictures, scripts and data and
+browser sends as the kit starts it, a page's pictures, scripts and data and
 the browser's own among them, goes through a proxy of the kit's own on
 127.0.0.1, which holds it to the same rule, so the browser needs to connect
-to 127.0.0.1. Before any page is opened, a browser that sends the kit's test
-requests past that proxy, or whose WebRTC sends UDP, is not used. The README
-names what that check does not tell: a Chrome policy for a DNS over HTTPS
-server at 127.0.0.1, a managed one for WebRTC on some sites alone, and a
-program that starts the browser with switches that send some hosts past the
-proxy. A proxy the system or a setting such as HTTPS_PROXY names is not
-used.
+to 127.0.0.1. What it asks of update.googleapis.com, where Chrome's own
+reports go, ends inside it, and no address on that host is opened, the
+address given included. Before any page is opened, a browser that sends the
+kit's test requests past that proxy, or whose WebRTC sends UDP, is not
+used. The README names what that check does not tell: a Chrome policy for a
+DNS over HTTPS server at 127.0.0.1, a managed one for WebRTC on some sites
+alone, and a program that starts the browser with switches that send some
+hosts past the proxy or with a --host-resolver-rules of its own. A proxy
+the system or a setting such as HTTPS_PROXY names is not used.
 MAKERSMCP_REFUSE_ADDRESSES, a comma list of IP addresses and ranges such as
 10.0.0.0/8, refuses those for every address opened and every request the kit
 or its proxy makes, the one given included.
@@ -190,8 +193,7 @@ function summary({ dir, kit, facts }) {
     // site claims: neither is "none found".
     if (!facts.pages.length) lines.push("  Facts   not read: no page could be read");
     else lines.push(`  Facts   ${facts.claimsError ? "not listed" : list(counts)}, from ${facts.pages.length} page${facts.pages.length === 1 ? "" : "s"}`);
-    for (const skip of facts.skipped) lines.push(`  Note    Did not read ${skip.url}: ${skip.reason}.`);
-    if (facts.claimsError) lines.push(`  Note    Could not list the claims of ${facts.site}: ${facts.claimsError}.`);
+    for (const note of factsNotes(facts)) lines.push(`  Note    ${note}`);
   }
   for (const note of kit.notes) lines.push(`  Note    ${note}`);
   lines.push("", `Read ${dir}/BRAND.md for the details. ${dir}/_brand.yml is the kit for Quarto and Shiny.`);

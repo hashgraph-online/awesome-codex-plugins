@@ -21,7 +21,7 @@ This skill produces the Part 5 deliverable: the Client Validation Document. It i
 
 ## Context efficiency
 
-Heavy skill. **Grep before Read** any referenced file, then `Read` only matched ranges with `offset` + `limit`. List `${CLAUDE_PLUGIN_DATA}/<brand>/` before opening files. On re-invocation mid-session, skip files already in context.
+Heavy skill. **Grep before Read** any referenced file, then `Read` only matched ranges with `offset` + `limit`. List `~/.claude-marketing/brands/<brand>/` before opening files. On re-invocation mid-session, skip files already in context.
 
 This is the **one true stop** in the 12-Part flow. Nothing in Parts 6+ proceeds until this is signed off.
 

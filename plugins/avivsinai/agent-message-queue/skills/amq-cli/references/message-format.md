@@ -62,6 +62,13 @@ Notes:
 - Delivery outcomes are tracked separately in consumer-local receipt files. `drained` means the consumer ingested the message; `dlq` means ingest failed and the message moved to DLQ.
 - `amq drain --for-turn` writes the same `drained` receipt for a passive message it shows as a digest: the consumer ingested the original, which stays in `inbox/cur`, and received its compact representation. Neither the receipt nor the digest proves that the model read every byte of the body or did the work.
 
+## Delivery results
+
+For `amq send --json` and `amq reply --json`, a failed delivery with any committed recipient still prints one result and returns its nonzero error.
+Its `delivery` object has sorted `delivered` and `pending` handles in the input's remaining order, plus `error`; `pending` means not attempted in this call, not proof that no earlier copy exists.
+It adds `failed` for the failed uncommitted recipient and `indeterminate` for the committed recipient whose directory sync is uncertain; the latter is also `delivered`.
+Read these fields before sending again; `outbox.written` is `false`, no resend or wait/clock step ran, and full-success and text outputs are unchanged.
+
 ## Message kinds
 
 | Kind | Reply kind | Default priority | Purpose |

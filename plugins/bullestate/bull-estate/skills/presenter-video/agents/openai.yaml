@@ -1,0 +1,13 @@
+interface:
+  display_name: "Bull Estate — Presenter Video"
+  short_description: "Put an on-camera presenter in a property video"
+  default_prompt: "Use $presenter-video for this."
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "bull-estate"
+      description: "Bull Estate 3D model, image, video, voice, asset and feedback tools"
+      transport: "streamable_http"
+      url: "https://app.bullestate.co/mcp"
+policy:
+  allow_implicit_invocation: true

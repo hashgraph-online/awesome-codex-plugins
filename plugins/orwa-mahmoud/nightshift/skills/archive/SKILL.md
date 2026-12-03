@@ -255,6 +255,7 @@ outcome: <ticked of total; pull request, merge, release>
 evidence: <locators under the archive root>
 commits: <count and tip, or the artifacts>
 duration: <start> → <end>
+usage: <working time and tokens by kind, from the morning page's Time and tokens section, or unavailable>
 ending: <how the shift ended>
 record gaps: <what is missing or corrupt, or none>
 ~~~

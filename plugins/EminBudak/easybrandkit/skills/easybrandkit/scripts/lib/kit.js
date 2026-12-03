@@ -28,7 +28,7 @@
 
 const fs = require("fs");
 const path = require("path");
-const { launch, openPage, navigate, triedSoFar, triedNotes, refusedNotes, proxyNotes, takeMove, pageFailed, noKit } = require("./chrome");
+const { launch, openPage, navigate, triedSoFar, triedNotes, refusedNotes, proxyNotes, lostSheets, sheetLostUnder, lostSheetNotes, sheetLostFailure, lostPictures, pictureLostUnder, lostPictureNotes, pictureLostFailure, lostScripts, lostScriptNotes, markRead, takeMove, pageFailed, noKit } = require("./chrome");
 const { metrics, walk, waitForContent, hideOverlays, resetPictureWait, capture } = require("./page");
 const { findLogos, captureLogos, readWords } = require("./logos");
 const { renderCard } = require("./card");
@@ -292,16 +292,25 @@ async function readPage(url, dir, log, { alsoNamed = "", facts = false, deeper =
     // Back at the top, headers swap their scrolled style and re-render.
     await sleep(1_000);
     let m = await metrics(cdp);
+    // The page is read from here: a style sheet, a script or data it gets
+    // from now on takes back no loss for this read (see chrome.js markRead).
+    // Marked after the walk and the pause after it, as what the page gets
+    // during them is in the read, and before the look for its logos and
+    // colors, as what comes while the look takes in the page is not.
+    markRead(cdp.answer);
     let found = await findLogos(cdp, pageUrl, m.width, m.height, alsoNamed);
     // A single-page app can still be drawing its header, and a lazy footer
     // logo loads only once the walk reaches it: when either one is missing,
-    // give the page one more walk.
+    // give the page one more walk. The page is then read again, from its
+    // logos and colors on, and what it got during the walk and the pause
+    // after it is in that read.
     const has = (where) => found.marks.some((mark) => mark.where === where);
     if (!(has("header") && has("footer")) && timeLeft() > 40_000) {
       await sleep(2_000);
       await walk(cdp);
       await sleep(1_000);
       m = await metrics(cdp);
+      markRead(cdp.answer);
       found = await findLogos(cdp, pageUrl, m.width, m.height, alsoNamed);
     }
     // Also a page that has moved on to such a page since it loaded.
@@ -310,7 +319,9 @@ async function readPage(url, dir, log, { alsoNamed = "", facts = false, deeper =
     const { headings, ctas, unread } = await readWords(cdp, found.wordTargets);
     const text = { title: found.title, description: found.description, headings, ctas };
     log(`Cutting out ${found.marks.length === 1 ? "1 logo" : `${found.marks.length} logos`}`);
-    const logos = await captureLogos(cdp, found.marks, dir, m.width, m.height);
+    // The addresses of the logos' pictures the page does not show.
+    const unshown = [];
+    const logos = await captureLogos(cdp, found.marks, dir, m.width, m.height, unshown);
     // A page still showing its loader has no logo yet. An empty kit would
     // pass for a site without one.
     if (!logos.length && content === "no time") {
@@ -322,6 +333,22 @@ async function readPage(url, dir, log, { alsoNamed = "", facts = false, deeper =
     log("Taking the first screen");
     const screenshots = await captureFirstScreen(cdp, dir);
     refuseOtherPage(cdp, url, pageUrl, "");
+    // A style sheet of the page whose connection was closed under the
+    // browser leaves the page without the fonts and colors it sets, which no
+    // visitor sees (see chrome.js sheetLostUnder), and the picture of a logo
+    // lost so leaves the kit without that logo: no kit is made from it. One
+    // that did not load in another way is named in the notes. A script of the
+    // page, or data its script asked for, lost so is named in the notes, and
+    // the kit is made: it may lack what that script builds (see chrome.js
+    // lostScripts). A file the page got again after the read began is still
+    // lost for it (see chrome.js markRead).
+    const sheets = lostSheets(cdp.answer);
+    const lost = sheetLostUnder(sheets);
+    if (lost) throw sheetLostFailure(url, lost);
+    const pictures = lostPictures(cdp.answer, unshown);
+    const lostPicture = pictureLostUnder(pictures);
+    if (lostPicture) throw pictureLostFailure(url, lostPicture);
+    const scripts = lostScripts(cdp.answer);
     const name = brandName(found.siteName, found.title, pageUrl, { deeper, logo: (logos.find((logo) => logo.alt) || {}).alt });
     const colors = withLogoColor(found.brand.colors, logos);
     log("Drawing the card");
@@ -356,16 +383,18 @@ async function readPage(url, dir, log, { alsoNamed = "", facts = false, deeper =
     // (see proxyNotes).
     const tried = await triedSoFar(cdp);
     const proxy = chrome.proxy || { refused: [], refusedMore: false };
-    return { pageUrl, found, name, colors, text, wordsUnread: unread, logos, screenshots, card, cardError: card ? "" : cardError, factPages, tried, refused: cdp.refused || [], refusedMore: Boolean(cdp.refusedMore), asked: [...proxy.refused], askedMore: Boolean(proxy.refusedMore), sandboxed: Boolean(chrome.sandboxed), inPlace: inPlace && { ...inPlace, read: url } };
+    return { pageUrl, found, name, colors, text, wordsUnread: unread, logos, screenshots, card, cardError: card ? "" : cardError, factPages, tried, refused: cdp.refused || [], refusedMore: Boolean(cdp.refusedMore), asked: [...proxy.refused], askedMore: Boolean(proxy.refusedMore), sheets, pictures, scripts, sandboxed: Boolean(chrome.sandboxed), inPlace: inPlace && { ...inPlace, read: url } };
   } catch (err) {
     // A page read in the place of the address asked for that fails is told
     // with what that address did. A tab that stopped answering is told as
-    // the tab's, in its own line's words and with its advice.
+    // the tab's, in its own line's words and with its advice, and a page
+    // that lost a style sheet or a logo's picture while it was read with
+    // the rest of its own line (see chrome.js lostWhileRead).
     const bothTold = (failed, { tab = false } = {}) => {
       if (!inPlace || !failed.pageFailed) return failed;
       const what = tab ? `${inPlace.said}, and the browser tab stopped answering while it read ${url}, tried in its place` : `${inPlace.said}, and ${url}, tried in its place, ${failed.pageFailed}`;
       const advice = failed.outOfTime ? " Try again, or give it more time with --timeout." : tab ? " Try again." : "";
-      return pageFailed(`${inPlace.url} ${what}, so no kit was made.${advice}`, what, failed.outOfTime);
+      return pageFailed(`${inPlace.url} ${what}, so no kit was made${failed.ending || "."}${advice}`, what, failed.outOfTime);
     };
     // A browser that ended on the way is told as that, whichever call was
     // waiting for it; a call it never answered is not told by its name in
@@ -401,7 +430,11 @@ async function readSources(links, dir, log, skip = [], guard = null) {
   return Promise.all(picked.slice(0, MAX_SOURCES).map((source) => readSource(source, dir, guard)));
 }
 
-function writeMarkdown(kit, dir) {
+// asRead: the page lost a script or data its script asked for, as its
+// connection was closed under the browser (see chrome.js lostScripts), or a
+// logo's picture that did not load, so it may have a logo the kit did not
+// cut.
+function writeMarkdown(kit, dir, { asRead = false } = {}) {
   const lines = [`# ${kit.name} brand kit`, "", `Read from ${kit.url} on ${kit.capturedAt.slice(0, 10)} by easybrandkit ${kit.generator.split(" ")[1]}.`, ""];
   lines.push("## Colors", "");
   if (kit.colors.length) {
@@ -441,7 +474,7 @@ function writeMarkdown(kit, dir) {
     if (kit.logos.some((logo) => logo.onPicture)) lines.push("A logo on a picture was cut with part of that picture around it.");
     if (kit.logos.some((logo) => logo.svg)) lines.push("", "A .svg file is the same logo as the page draws it, as a vector with no background: use it to place the logo on another color or at a larger size.");
   } else {
-    lines.push("No logo found on the page. The icons and images below may still show it.");
+    lines.push(`No logo found ${asRead ? "in the page as it was read" : "on the page"}. The icons and images below may still show it.`);
   }
   if (kit.screenshots.length) {
     lines.push("", "## First screen", "");
@@ -629,7 +662,8 @@ async function makeKit(rawUrl, { dir, stores = true, facts = false, timeLimit = 
       try {
         // A page the kit chose that the run's rule refuses is not asked for:
         // the browser holds every document to the rule (see chrome.js
-        // holdDocuments), and its proxy every request (see proxy.js).
+        // holdDocuments), and its proxy every request the browser sends it
+        // (see proxy.js).
         read = await readPage(page, work, log, { alsoNamed: appName, facts, guard, browser: take() });
       } catch (err) {
         if (!err.pageFailed || page === asked || err.outOfTime) throw err;
@@ -653,12 +687,19 @@ async function makeKit(rawUrl, { dir, stores = true, facts = false, timeLimit = 
     else if (page !== asked) notes.push(`${asked} is not the home page, so ${page} was read instead: the home page carries the brand's own header and colors.`);
     if (read && read.inPlace) notes.push(`${read.inPlace.url} ${read.inPlace.said}, so ${read.inPlace.read} was read in its place.`);
     const found = read ? read.found : { brand: { fonts: {} }, icons: [], images: [], manifest: "", links: [] };
-    if (read && !read.logos.length) notes.push("No logo was found on the page itself.");
+    // A page that lost a script or data its script asked for may have a logo
+    // that script puts in, and one whose logo's picture did not load has a
+    // logo the kit could not cut: no logo found is then not told as the
+    // page's, here and in BRAND.md.
+    const pictureNotes = read ? lostPictureNotes(read.pictures, read.pageUrl, read.asked) : [];
+    const asRead = Boolean(read && (read.scripts.length || pictureNotes.length));
+    if (read && !read.logos.length) notes.push(asRead ? "No logo was found in the page as it was read." : "No logo was found on the page itself.");
     if (read && read.wordsUnread) {
       const some = read.text.headings.length || read.text.ctas.length ? "Some of the page's headings and button labels were" : "The page's headings and button labels were";
       notes.push(`${some} not read: ${read.wordsUnread === "time" ? "the run's time ran out. Give it more time with --timeout." : "the browser tab stopped answering."}`);
     }
     if (read && !read.card) notes.push(`The card could not be drawn: ${read.cardError.split(work).join(path.resolve(target)).replace(/[.\s]+$/, "")}.`);
+    if (read) notes.push(...lostSheetNotes(read.sheets, read.pageUrl, read.asked), ...pictureNotes, ...lostScriptNotes(read.scripts, read.pageUrl));
     if (read) notes.push(...triedNotes(read.tried, read), ...refusedNotes(read.refused, read.refusedMore), ...proxyNotes(read.asked, read.askedMore));
     if (facts && !read) notes.push(failed ? "No facts were read: the website it names could not be read." : "No facts were read: the listing names no website.");
     const others = stores && read ? await readSources(found.links, work, log, given ? [given.type] : [], guard) : [];
@@ -688,7 +729,7 @@ async function makeKit(rawUrl, { dir, stores = true, facts = false, timeLimit = 
       notes: notes.map((note) => plainText(note, 2_000)),
     };
     fs.writeFileSync(path.join(work, "brand.json"), JSON.stringify(kit, null, 2) + "\n");
-    writeMarkdown(kit, work);
+    writeMarkdown(kit, work, { asRead });
     // The page's ground is not in brand.json: its list of colors can file
     // that color under the header or footer.
     fs.writeFileSync(path.join(work, "_brand.yml"), brandYml(kit, { background: found.brand.background || "", site: read ? read.pageUrl : "" }));

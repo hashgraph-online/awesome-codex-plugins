@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
-  "last_updated": "2026-12-02",
-  "total": 491,
+  "last_updated": "2026-12-03",
+  "total": 497,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -440,6 +440,16 @@
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/yeunlee1/chunsik-garage/main/.codex-plugin/plugin.json",
       "source_ref": "main"
+    },
+    {
+      "name": "Clamshell",
+      "url": "https://github.com/matyasrathonyi/clamshell-for-mac",
+      "owner": "matyasrathonyi",
+      "repo": "clamshell-for-mac",
+      "description": "Lets Codex check status, arm Clamshell before closing the lid for long local runs, explain refusals, and disarm when finished to keep a MacBook awake with no external display, sudo or admin rights; requires Clamshell for Mac, a paid app with a free 7-day trial for Apple Silicon MacBooks on macOS 14 or later.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/matyasrathonyi/clamshell-for-mac/HEAD/plugins/clamshell/.codex-plugin/plugin.json"
     },
     {
       "name": "Claude Code Codex Plugin",
@@ -1443,6 +1453,16 @@
       "install_url": "https://raw.githubusercontent.com/haabe/mycelium/HEAD/plugins/mycelium/plugin.json"
     },
     {
+      "name": "Nemus",
+      "url": "https://github.com/nemus-fyi/nemus-agent-kit",
+      "owner": "nemus-fyi",
+      "repo": "nemus-agent-kit",
+      "description": "The human-agent collaboration platform: plan, connect and ship work with your team and your agents in one shared workspace.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/nemus-fyi/nemus-agent-kit/HEAD/plugin.json"
+    },
+    {
       "name": "Nightshift",
       "url": "https://github.com/orwa-mahmoud/nightshift",
       "owner": "orwa-mahmoud",
@@ -2064,6 +2084,16 @@
       "install_url": "https://raw.githubusercontent.com/Colin4k1024/tsp/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "Telbox AI",
+      "url": "https://github.com/TelboxAI/telbox-ai-plugins",
+      "owner": "TelboxAI",
+      "repo": "telbox-ai-plugins",
+      "description": "Send Codex check-ins and approval requests to the Telbox mobile app and reply to the coding session from your phone.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/TelboxAI/telbox-ai-plugins/HEAD/codex/telbox-ai/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Telegram Bot UI",
       "url": "https://github.com/hlibsuslov/telegram-bot-ui",
       "owner": "hlibsuslov",
@@ -2335,6 +2365,16 @@
       "install_url": "https://raw.githubusercontent.com/Sandyzzx/codex-zcode-bridge/HEAD/plugins/codex-zcode-bridge/plugin.json"
     },
     {
+      "name": "Aymu",
+      "url": "https://github.com/aymu-dev/aymu-agent-kit",
+      "owner": "aymu-dev",
+      "repo": "aymu-agent-kit",
+      "description": "Search Astro + Tailwind CSS website templates and sections through Aymu's hosted MCP server with OAuth sign-in, compare previews, and install the pick with a verified CLI that never overwrites files without approval.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/aymu-dev/aymu-agent-kit/HEAD/plugin.json"
+    },
+    {
       "name": "/call-me",
       "url": "https://github.com/radres/call-me",
       "owner": "radres",
@@ -2459,7 +2499,7 @@
       "url": "https://github.com/marcello-pichini/ai-science-tracker",
       "owner": "marcello-pichini",
       "repo": "ai-science-tracker",
-      "description": "Search a curated catalog of AI-enabled scientific discoveries and AI-found vulnerabilities through a hosted, read-only MCP server.",
+      "description": "Search AI-enabled scientific discoveries, open research problems, AI math attack results and public vulnerabilities through a hosted, read-only MCP server.",
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/marcello-pichini/ai-science-tracker/HEAD/plugins/chatgpt-ai-science-tracker/plugin.json"
@@ -2694,6 +2734,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/pratie/bulktranscripts-mcp/HEAD/plugin.json"
+    },
+    {
+      "name": "Bull Estate",
+      "url": "https://github.com/bullestate/bull-estate",
+      "owner": "bullestate",
+      "repo": "bull-estate",
+      "description": "Turn listing photos, floor plans and architectural renders into Blender 3D models, virtual staging and narrated real-estate tour videos through a hosted MCP server with OAuth sign-in.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/bullestate/bull-estate/HEAD/plugins/bull-estate/plugin.json"
     },
     {
       "name": "BurpSuite MCP Bridge",
@@ -3605,6 +3655,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/colibird-ai/local-mcp-releases/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "LogBrew",
+      "url": "https://github.com/LogBrewCo/skills",
+      "owner": "LogBrewCo",
+      "repo": "skills",
+      "description": "Error tracking, logs, traces, and product analytics your agent can read through LogBrew's hosted MCP server, with skills to debug a production error, add error tracking to an app, read product analytics, and check whether a release is safe. Generous free tier, no card needed.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/LogBrewCo/skills/HEAD/plugins/logbrew/plugin.json"
     },
     {
       "name": "Long-form Distribution",

@@ -166,7 +166,7 @@ The scored gate reads the text; it can't tell what a plan quietly depends on, be
    - `unstated_figure`: a money figure (a budget, fee or forecast) that the brief and profile never state;
    - `uncited_benchmark`: a benchmark rate (CTR, CPC, ROAS, conversion rate, "industry average") with no source on its line and no match in the brief or profile.
 
-   A figure the document marks as an assumption, an estimate or the plan's own target is stated, not hidden, and passes. Exit `3` means findings; `0` means none.
+   A figure the document marks as an assumption, an estimate or the plan's own target is stated, not hidden, and passes. In a table the mark counts in the figure's own cell, its column header, the row's label or a note in the row, but a mark on another number ("774 (target)") does not cover the cost beside it. A figure the document works out from stated ones passes too: a share of the budget at the percentage on its line, a split that adds up to the budget, a weekly pace, a row total, a running total, or a fraction the line names ("half the test"). Don't label rows "target" or "estimate" just to pass: a figure that doesn't add up is still found. Exit `3` means findings; `0` means none.
 3. **Review.** `--action prompt --packet <path>` returns the reviewer's prompt.
    - On a host with subagents (Claude Code, Codex, Cursor, Copilot CLI), give it unchanged to the **quality-assurance** agent. Add nothing: no summary and no "for context". A reviewer handed anything but the packet is no longer zero-context.
    - On a host without subagents (Hermes, OpenClaw), add `--no-subagents` and run the prompt in a fresh turn. Label the result **same-session review (weaker)**: the model has seen the work and may fill gaps from memory.

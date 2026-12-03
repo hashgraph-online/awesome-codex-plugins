@@ -1,0 +1,13 @@
+interface:
+  display_name: "Bull Estate — Music"
+  short_description: "Generate a music bed for a property video"
+  default_prompt: "Use $music for this."
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "bull-estate"
+      description: "Bull Estate 3D model, image, video, voice, asset and feedback tools"
+      transport: "streamable_http"
+      url: "https://app.bullestate.co/mcp"
+policy:
+  allow_implicit_invocation: true

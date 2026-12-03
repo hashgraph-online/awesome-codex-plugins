@@ -113,7 +113,7 @@ For quick requests (e.g., "write me a LinkedIn post"), infer reasonable defaults
    - Readability score assessment (aim for grade 8 or below for general audiences). Run the analyzer on the draft:
      ```bash
      python "${CLAUDE_PLUGIN_ROOT}/scripts/readability-analyzer.py" \
-         --file "${CLAUDE_PLUGIN_DATA}/{brand}/seo/content-engine/{date}/{slug}/03-draft-v1.md" \
+         --file "$HOME/.claude-marketing/brands/{brand}/seo/content-engine/{date}/{slug}/03-draft-v1.md" \
          --target b2c_general
      ```
      (`--text` inline or `--file` path — mutually exclusive, one required; `--target` one of `b2c_general`, `b2b_professional`, `b2b_technical`, `children`, `academic`.)
@@ -199,7 +199,7 @@ For quick requests (e.g., "write me a LinkedIn post"), infer reasonable defaults
 
 ## Numbered output convention
 
-All content-engine outputs go to `${CLAUDE_PLUGIN_DATA}/{brand}/seo/content-engine/{YYYY-MM-DD}/{slug}/`:
+All content-engine outputs go to `~/.claude-marketing/brands/{brand}/seo/content-engine/{YYYY-MM-DD}/{slug}/`:
 
 ```
 00-input.md                topic, target keyword, intent, format, source brief (from keyword-cluster?)
@@ -231,7 +231,7 @@ PLAN.md                    summary + publish instructions
 `status: ready` requires all five gates pass — **and the run audit re-deriving them:**
 
 ```bash
-python "${CLAUDE_PLUGIN_ROOT}/scripts/run-audit.py" --run-dir "${CLAUDE_PLUGIN_DATA}/{brand}/seo/content-engine/{date}/{slug}"
+python "${CLAUDE_PLUGIN_ROOT}/scripts/run-audit.py" --run-dir "$HOME/.claude-marketing/brands/{brand}/seo/content-engine/{date}/{slug}"
 ```
 
 Run it after writing `08-quality-scorecard.md` and before declaring `status: ready`. It re-derives what the scorecard claims from the artifacts themselves: every numbered artifact present, the humanize verdict re-measured with a fresh `ai-tell-scan.py` run (never read off the scorecard), no scan JSON embedded in the file `authorship.py` measures, the authorship record matching a fresh measurement when a source draft exists, recorded voice distances actually inside the 0.15 gate, and the publish-ready copy free of production placeholders. **Exit 1 means the scorecard is claiming something the artifacts do not support — fix the finding, never the wording.** The verdict lands in `run-audit.json` beside the artifacts, so the next reader can see the run was verified rather than trusted.

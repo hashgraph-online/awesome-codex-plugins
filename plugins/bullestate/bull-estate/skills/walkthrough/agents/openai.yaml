@@ -1,0 +1,13 @@
+interface:
+  display_name: "Bull Estate — Walkthrough"
+  short_description: "Walk a home in the browser and measure it"
+  default_prompt: "Use $walkthrough for this."
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "bull-estate"
+      description: "Bull Estate 3D model, image, video, voice, asset and feedback tools"
+      transport: "streamable_http"
+      url: "https://app.bullestate.co/mcp"
+policy:
+  allow_implicit_invocation: true

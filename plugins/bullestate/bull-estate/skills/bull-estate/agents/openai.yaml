@@ -1,0 +1,13 @@
+interface:
+  display_name: "Bull Estate — Real-Estate Video Studio"
+  short_description: "Real-estate 3D models and property videos"
+  default_prompt: "Use $bull-estate to choose and run the right Bull Estate skill for my request."
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "bull-estate"
+      description: "Bull Estate 3D model, image, video, voice, asset and feedback tools"
+      transport: "streamable_http"
+      url: "https://app.bullestate.co/mcp"
+policy:
+  allow_implicit_invocation: true

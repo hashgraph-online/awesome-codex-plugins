@@ -1,5 +1,9 @@
 # Zagrosi Forge
 
+[![Release](https://img.shields.io/github/v/release/zagrosi-code/zagrosi-forge)](docs/releases.md)
+[![Validate](https://github.com/zagrosi-code/zagrosi-forge/actions/workflows/validate.yml/badge.svg)](https://github.com/zagrosi-code/zagrosi-forge/actions/workflows/validate.yml)
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 <p>
 <picture>
   <source media="(max-width: 600px)" srcset="assets/readme-hero-mobile.svg" />
@@ -7,15 +11,24 @@
 </picture>
 </p>
 
-Forge plans, builds, fixes and cleans code in Codex and Claude Code.
-Lean by default: focused context, targeted checks, one integration result.
+Forge is a Claude Code and Codex plugin that takes a task from brief to tested,
+reviewed change.
 
-[Install](#install) · [Use](#use) · [Multiple models](#multiple-models) · [Teams](#teams) · [Workflows](#workflows) · [Engineering](#engineering) · [Releases](docs/releases.md) · [Contribute](#contribute)
+- **Plans first:** requirements, owned files and the tests that prove them.
+- **Builds test-first** and saves progress to disk; another session or host resumes it.
+- **Behavior-preserving cleanup:** passing checks run before the edit and replay unchanged after.
+- **Optional second opinions:** Codex, Claude or Gemini review one packet; one agent writes.
+
+[Evaluation results](examples/evals/README.md#session-break-protocol) include
+runs where Forge lost. Skip Forge for one-line fixes.
+
+[Install](#install) · [Use](#use) · [Multiple models](#multiple-models) · [Privacy](#privacy-and-data) · [Contribute](#contribute)
 
 ## Install
 
-Requires Python 3.11+ and plugins. On Windows, replace `python3`
-with `python` or `py -3`. Restart after installing or updating.
+Requires Python 3.11+; on Windows, use `python` or `py -3` for `python3`.
+Install the plugin, then restart; skill-only installs such as `npx skills add`
+lack the helper the skills run.
 
 ### Claude Code
 
@@ -48,13 +61,11 @@ One Claude Code session:
 claude --plugin-dir "/absolute/path/to/zagrosi-forge"
 ```
 
-From the checkout in Codex:
+Codex:
 
 ```bash
 python3 scripts/zagrosi_skills.py install --pretty
-# Preview without writing:
-python3 scripts/zagrosi_skills.py install --dry-run --pretty
-# Refresh from the updated checkout:
+# Update:
 git pull --ff-only
 python3 scripts/zagrosi_skills.py update-check --pretty
 python3 scripts/zagrosi_skills.py self-update --pretty
@@ -64,7 +75,7 @@ python3 scripts/zagrosi_skills.py self-update --pretty
 
 ## Use
 
-Describe your task; optionally request `standard` or `deep`.
+Describe the task; optionally request `standard` or `deep`.
 Try the [first task](examples/first-task/README.md).
 
 **Claude Code**
@@ -72,6 +83,7 @@ Try the [first task](examples/first-task/README.md).
 ```text
 /zagrosi-forge:zagrosi-forge Add this feature and finish verification.
 /zagrosi-forge:zagrosi-cleanup Simplify this subsystem while preserving behavior.
+/zagrosi-forge:zagrosi-usertest User-test this app.
 ```
 
 **Codex**
@@ -79,28 +91,24 @@ Try the [first task](examples/first-task/README.md).
 ```text
 Use $zagrosi-forge:zagrosi-forge to add this feature and finish verification.
 Use $zagrosi-forge:zagrosi-cleanup to simplify this subsystem while preserving behavior.
+Use $zagrosi-forge:zagrosi-usertest to user-test this app.
 ```
 
-Shared skills, runtime and standards; phases: `zagrosi-project`,
-`zagrosi-plan`, `zagrosi-implement`. Authorized work continues through delivery;
-planning-only requests stop at planning.
-
-Optional [verification allowances](skills/zagrosi-implement/references/verification.md)
-(unlimited by default).
+The router picks the phases (`zagrosi-project`, `zagrosi-plan`, `zagrosi-implement`);
+planning-only requests stop at the plan. Optional
+[verification allowances](skills/zagrosi-implement/references/verification.md) cap check time.
 
 ## Multiple models
 
-Request independent Codex, Claude or Gemini reviews; the host reviews in a fresh subagent:
+Ask for independent Codex, Claude or Gemini reviews:
 
 ```text
-Implement this feature with independent Codex and Claude reviews. Keep one writer; report missing access.
+Implement this feature with independent Codex and Claude reviews. Keep one writer.
 ```
 
-Forge reuses native CLI logins and model defaults or requested IDs.
-Missing access and unreported identity stay visible; no silent fallback.
-Add `--check-auth` for login status. See [provider setup](skills/zagrosi-forge/references/providers.md).
-Resolve `{plugin_root}` from the loaded Forge skill: the absolute directory
-containing `scripts/zagrosi_skills.py`.
+Forge uses each CLI's own login and default model, or one you name; missing
+access is reported, never silently replaced. See [provider setup](skills/zagrosi-forge/references/providers.md).
+Check CLIs (`{plugin_root}` holds `scripts/zagrosi_skills.py`; `--check-auth` adds login status):
 
 ```bash
 python3 "{plugin_root}/scripts/zagrosi_skills.py" provider-status --check-cli --pretty
@@ -109,100 +117,96 @@ python3 "{plugin_root}/scripts/zagrosi_skills.py" provider-status --check-cli --
 ## Teams
 
 Commit `.forge/team.json` to share plans and reserve work across clones and
-hosts. Stale tasks retain ownership. [Team setup and limits](docs/collaboration.md).
-
-[Section groups](docs/section-groups.md) verify a PR and hand it to another
-worktree. [Delivery status](docs/delivery.md) tracks stacked PRs, checks,
-deployment and acceptance. [Try the runnable handoff](examples/release-handoff/README.md). [Build reports](docs/build-measurements.md) show
-verification time and available usage measurements.
+hosts ([setup](docs/collaboration.md)). [Section groups](docs/section-groups.md)
+hand a verified PR to another worktree; [delivery status](docs/delivery.md) tracks
+stacked PRs, checks and deployment ([example](examples/release-handoff/README.md));
+[build reports](docs/build-measurements.md) show verification time.
 
 ## Workflows
 
 <p>
 <picture>
   <source media="(max-width: 600px)" srcset="assets/readme-workflow-mobile.svg" />
-  <img src="assets/readme-workflow.svg" alt="Project splits a brief into specs; Plan defines a compact contract; Implement tests, builds, reviews, and records each section." width="100%" />
+  <img src="assets/readme-workflow.svg" alt="Project splits a brief into specs, Plan writes a contract, Implement tests, reviews and records each section." width="100%" />
 </picture>
 </p>
 
 | Workflow | Output |
 |---|---|
 | Project | `project-manifest.md` and child `spec.md` files |
-| Single-section plan | `sections/index.md` and one canonical section with tests, evidence, decisions, risks, and review |
-| Multi-section plan | Shared plan and ordered sections |
-| Implement | Code, tests, and machine-readable section records |
-| Cleanup | Simpler responsibilities and preserved behavior, with regression evidence |
+| Plan | `sections/index.md` and ordered sections with tests, evidence, risks and review |
+| Implement | Code, tests and machine-readable section records |
+| Cleanup | Simpler code, preserved behavior and regression evidence |
+| User test | Task outcomes and findings |
 
 | Depth | Use |
 |---|---|
-| `lean` — default | Minimum sufficient artifacts and focused checks |
-| `standard` | Wider research, traceability, or coordination |
+| `lean` (default) | Focused checks, minimum artifacts |
+| `standard` | Wider research, traceability or coordination |
 | `deep` | High-risk or architecture-heavy work |
 
-Depth controls investigation and review; every mode retains requirements,
-ownership, acceptance and verification.
-
-Complete contracts before coding. See
-[compact-plan format](skills/zagrosi-plan/references/plan-format.md),
-[depth standards](skills/zagrosi-plan/references/depth-standards.md), and
+Depth changes research and review, never acceptance or verification. See
+[plan format](skills/zagrosi-plan/references/plan-format.md),
+[depth standards](skills/zagrosi-plan/references/depth-standards.md) and
 [example briefs](examples/gallery/README.md).
 
 ### Resume and compatibility
 
-Resume from the target project in either host. Checkpoints retain progress;
-conflicting ownership serializes work. Changed code/contracts require fresh
-verification; legacy evidence cannot prove completion.
-
-Run helpers **from the target project directory**, with absolute plugin and plan
-paths. Until implementation setup saves the target, `status` uses the working
-directory; it has no `--target-dir` option.
+Resume in either host; changed code or contracts need fresh verification. Run
+helpers from the target project; `status` reads the working directory until
+setup saves the target:
 
 ```bash
 cd "/absolute/path/to/target project"
 python3 "{plugin_root}/scripts/zagrosi_skills.py" status --path "/absolute/path/to/planning/01-auth" --pretty
 python3 "{plugin_root}/scripts/zagrosi_skills.py" next-section --planning-dir "/absolute/path/to/planning/01-auth" --target-dir "/absolute/path/to/target project" --pretty
-python3 "{plugin_root}/scripts/zagrosi_skills.py" commands --phase implement --verbose --pretty
 ```
 
-`fast` aliases `lean`; existing `zagrosi-*`, `deep-*`, `DEEP_META`, and migrated
-`claude-*` artifacts remain accepted. `codex_review` aliases `agent_review`.
-
-[Detached execution](skills/zagrosi-implement/references/detached-frozen.md) retains
-its pinned evidence protocol and physical contracts; privileged handoff requires
-Darwin/arm64 and APFS.
+Older Forge artifacts and aliases still load.
+[Detached execution](skills/zagrosi-implement/references/detached-frozen.md) needs
+Darwin/arm64 and APFS for privileged handoff.
 
 ## Engineering
 
-Our [engineering standard](skills/zagrosi-implement/references/engineering.md)
+The [engineering standard](skills/zagrosi-implement/references/engineering.md)
 follows [Ponytail](https://github.com/DietrichGebert/ponytail): trace callers, reuse
-code, prefer direct flow. Simplify duplication and responsibilities with
-regression coverage. [Preservation checks](skills/zagrosi-implement/references/compatibility.md)
-run before edits, then replay unchanged checks and commands; required pairs gate
-completion. Capture cannot prove coverage or authorship. Run feature checks and
-integration. Cleanup can cover repositories; PR review covers the diff and callers.
+code, prefer direct flow. [Preservation checks](skills/zagrosi-implement/references/compatibility.md)
+gate completion but cannot prove coverage. Runtime sources are
+hash-checked; writes are locked and atomic.
 
-`context-brief` and `implementation-packet` keep complete sections, mapped source
-requirements and linked contracts. Budget: 2,000 words (`--max-words`);
-broken links fail and oversized sections return an adjusted retry. Failures retain
-blockers, recovery commands and complete reports (`--full-output`).
-
-Runtime loading verifies SHA-256 source bindings; writes are locked and atomic.
-
-[Helper benchmarks](https://github.com/zagrosi-code/zagrosi-forge/blob/557c5be148189b659e6f146095a9328ed50e8728/examples/evals/performance.json) measure fixed fixtures.
-[Suite comparisons](examples/evals/coding/README.md#manifest-driven-suites) use frozen
-tasks, isolated checks and blind review.
 [Historical results](https://github.com/zagrosi-code/zagrosi-forge/blob/557c5be148189b659e6f146095a9328ed50e8728/examples/evals/coding/behavior-contract-results-2026-10-02.md)
-retain failures; adapter support proves neither speed nor quality.
+keep failures.
+
+## Privacy and data
+
+Forge has no telemetry, accounts or servers; its helper is a standard-library
+Python script on your machine.
+
+- **Local:** plans and records stay in your planning directory and `.git`; Forge
+  runs your checks and Git. `capability-inventory` reports user-level Codex and
+  Claude Code settings, redacted.
+- **Teams (opt-in):** after you join, Forge commands fetch `refs/heads/forge/team`
+  from your remote, and team updates push [what teammates see](docs/collaboration.md#what-teammates-see).
+- **Reviews (opt-in):** `provider-review` sends a packet of at most 256 KiB (skills
+  forbid credentials in it) to `codex`, `claude` or `gemini` under your login, with
+  tools, MCP and extensions off, or to any `--adapter` program you choose,
+  unrestricted. Provider terms apply.
+- **Permissions:** skills pre-approve only `status`, `next-section` and `team status`,
+  which never push, run checks or call models; other commands keep your host's prompt.
+- **Install:** the Codex installer writes under `CODEX_HOME` (default `~/.codex`);
+  `release-check --run-tests` may download pytest through `uv`.
+
+Support: [GitHub issues](https://github.com/zagrosi-code/zagrosi-forge/issues).
 
 ## Contribute
 
-Workflows: `skills/`, `agents/`; runtime: `scripts/forge/`; checks: `tests/`,
-`examples/`; host metadata: `.codex-plugin/`, `.claude-plugin/`.
+Layout: `skills/`, `agents/`, `scripts/forge/`, `tests/`, `examples/`,
+`.codex-plugin/`, `.claude-plugin/`.
 
 Runtime/test edits: run `python3 tools/update_runtime_manifest.py`.
 Package membership changes: stage intended files, then run
 `python3 tools/update_package_manifest.py`.
-CI covers Linux/macOS/Windows and native packaging. Native validators require their CLIs.
+Native validators require their CLIs.
 
 ```bash
 python3 tools/update_runtime_manifest.py --check

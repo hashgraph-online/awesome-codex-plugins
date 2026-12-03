@@ -1064,8 +1064,9 @@ models:
   flagged as personal data (the YAML mark, the cached profile at any
   confidence after `pii_overrides`, on any relation the model's name matches
   where the cache holds several, or an unprofiled name the detector flags
-  outright), gets none (`column_not_output`, `pii_flagged`): the monitors
-  store the column's minimum, maximum and sum.
+  outright), or one whose cached profile types it as non-numeric
+  (`not_numeric`, #1670), gets none (`column_not_output`, `pii_flagged`,
+  `not_numeric`): the monitors store the column's minimum, maximum and sum.
 - **Dex chooses no statistic.** Only `timestamp_column`, `dimensions`, a
   column monitor's list, a deadline's `sla_time`, `timezone` and
   `day_of_week`, and the population's `where_expression` are written.
@@ -1116,7 +1117,8 @@ models:
   counts stays `already_listed`: an empty cache is no evidence the domain
   changed. A `column_anomalies` Dex wrote is `stale` with `changed: column`
   and its `cause` where the column no longer gives one (`not_declared`: its
-  unit and additivity give no monitor; `pii_flagged`; `column_not_output`),
+  unit and additivity give no monitor; `pii_flagged`; `column_not_output`;
+  `not_numeric`),
   and with `changed: column_anomalies` and the current `monitors` where the
   unit or the additivity changed the list, beside its `replacement`. A
   `data_freshness_sla` Dex wrote is `stale` with `changed: deadline` where the

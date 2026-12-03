@@ -15,13 +15,9 @@ the same machine:
 - **A local VillageSQL server**, installed as a prebuilt binary or built
   from source. The server installer handles both and writes
   `~/.villagesql/credentials.txt`, which the skill reads to auto-detect
-  paths and connection details:
-
-  ```bash
-  curl -fsSL https://install.villagesql.com | bash
-  ```
-
-  See the [documentation](https://villagesql.com/docs) for details. If you
+  paths and connection details. The
+  [Quickstart](https://villagesql.com/docs/en/quickstart) gives the install
+  command. If you
   do not have a server yet, run the
   [`vsql-install-server`](../vsql-install-server/) skill first.
 

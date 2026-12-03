@@ -69,6 +69,9 @@ title comes from the `Snippet__title` anchor.
   page in the same Chrome and compare.
 - From a datacenter address the domain answers 429, so nothing can be verified
   there. This connector only means anything from the operator's own machine.
+- On HTTP 429 the tool itself views the Citilink home page once and loads the
+  page once more. Only a 429 that outlasts this answers `rate_limited` with
+  `retry_after_s` 600: wait that long, do not call again sooner.
 - A Qrator page that loads with HTTP 200 answers `challenge_required`: open
   citilink.ru in the scraping Chrome, pass the check, retry. It is never cached
   and never returned as a product.

@@ -6,16 +6,16 @@ Run `/digital-marketing-pro:engagement` against each brand. Same 12-Part Strateg
 
 Open-source AI marketing plugin — **164 skills, 24 specialist agents, EU AI Act Article 50 ready, Cowork team-persistent**. Built for marketing agencies, in-house teams running 50–200 brands, and consultancies. Installs on **Claude Code** (CLI + IDE), **Anthropic Cowork**, **OpenAI Codex**, **Cursor 2.5+**, **GitHub Copilot CLI**, **Google Antigravity 2.0**, **Hermes Agent**, **OpenClaw**, and **Grok** + 35+ Agent Skills platforms. Created by [Indranil Banerjee](https://indranil.in) · [LinkedIn](https://www.linkedin.com/in/askneelnow/) · [X](https://x.com/askneelnow).
 
-[![Version](https://img.shields.io/badge/version-3.46.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-3.47.0-blue.svg)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/indranilbanerjee/digital-marketing-pro?style=flat&logo=github&color=yellow)](https://github.com/indranilbanerjee/digital-marketing-pro/stargazers)
-[![Tests](https://img.shields.io/badge/tests-1191%2F1191%20passing-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/tests-1300%2F1300%20passing-brightgreen.svg)](tests/)
 [![Platforms](https://img.shields.io/badge/platforms-9%20native%20%2B%2035%20Agent%20Skills-success.svg)](#works-on-40-agent-harnesses-via-the-agent-skills-open-standard)
 [![EU AI Act](https://img.shields.io/badge/EU%20AI%20Act-Article%2050%20ready-darkred.svg)](skills/context-engine/compliance-rules.md)
 
 [![Built by Indranil "Neel" Banerjee — Neelverse Marketing Suite — Sponsor this project](docs/assets/author-banner.svg)](https://github.com/sponsors/indranilbanerjee)
 
-> 🆕 **Just shipped — v3.46.0 (December 2, 2026):** the AI-visibility check no longer needs an Anthropic or OpenAI key. It asks through DataForSEO, SearchApi, OpenRouter or Perplexity, whichever you have, or scores the answers your AI-visibility platform already tracked. [What's new](#whats-new) · [Changelog](CHANGELOG.md)
+> 🆕 **Just shipped — v3.47.0 (December 2, 2026):** campaign plans are no longer blocked for budget figures they work out from the brief, content briefs measure their own title and meta description, and SEO runs save in the brand's folder. A new output-quality eval found each of these. [What's new](#whats-new) · [Changelog](CHANGELOG.md)
 
 ```bash
 # Install — one command (Claude Code 2.1.292 or newer)
@@ -217,7 +217,7 @@ Other marketing plugins exist, including Anthropic's own marketing plugin and co
 | AEO / GEO | **A 6-platform audit, including Google AI Mode** |
 | Where it runs | **9 native hosts**: Claude Code, Cowork, Codex, Cursor, Copilot CLI, Antigravity, Hermes, OpenClaw, Grok |
 | Live-write safety | **Single-use approval record for writes it sends itself; MCP writes: typed yes + host prompt** |
-| Tests | **1191 stdlib unittest** tests |
+| Tests | **1300 stdlib unittest** tests |
 | License | **MIT: no telemetry, no seats** |
 
 ---
@@ -314,7 +314,7 @@ Output: HTTP calls for the 8 executable connectors (Slack, HubSpot, Klaviyo, Sen
 
 ---
 
-## Supported surfaces (v3.46.0)
+## Supported surfaces (v3.47.0)
 
 | Platform | Install command | Manifest path | Status |
 |---|---|---|---|
@@ -426,6 +426,10 @@ If you run into a platform-specific install snag, file a [GitHub issue](https://
 
 ## What's new
 
+### v3.47.0: deliverables checked the way a client reads them (December 2, 2026)
+
+A new output-quality eval (`evals/output/`) sends four client requests (an SEO audit, a content brief, an AI visibility report and a campaign plan) for a fictional brand and scores what the plugin writes, with every check listed and tested. Its first runs found real problems, now fixed. The review a plan passes before it reaches a client no longer blocks a sound budget for figures the plan works out from the brief: a real ₹6,00,000 plan raised 80 flags and now raises none, while invented figures are still caught. Content briefs measure the title tag and meta description with `tech-seo-auditor.py --title/--description` and shorten them until they fit, and no longer name image models or plugin commands in a brief meant for people. SEO runs save in the brand's folder, because Claude Code protects its own; runs saved earlier are still read. [Changelog](CHANGELOG.md)
+
 ### v3.46.0: the AI-visibility check asks through the route you already have (December 2, 2026)
 
 Checking whether ChatGPT, Claude, Gemini, Perplexity, Grok, Google AI Mode, AI Overviews or Bing Copilot name a brand used to need OpenAI and Anthropic keys. Now `ai-visibility-checker.py` asks each engine through the first route you have set up: DataForSEO, SearchApi, OpenRouter or Perplexity, with the vendors' own APIs last. Each result says which route and model answered and whether the answer came from a live web search. A call cap (30 by default) is counted before anything is sent, and the report links each vendor's pricing page. Teams that already pay for an AI-visibility platform can connect it instead: the catalog adds Profound, Peec AI, Otterly.AI, Scrunch AI, SearchApi, SerpApi and DataForSEO's hosted server, and `--mode score` scores the answers those platforms tracked with the same code as live runs. The README also shows how to keep the plugin on only in the folders that need it. [Changelog](CHANGELOG.md)
@@ -438,10 +442,6 @@ Clients ask whether text made with Claude is already marked. The EU Code of Prac
 
 On the Claude 5 models a reply can open with a thinking block, so the AI-visibility check logged error rows or cut-off answers; it now reads every text block of a reply, and a new opt-in `--web-search` asks Claude with its web search on. On Claude Code 2.1.295 or newer the live-write gate blocks the step when the gate itself cannot run (no Python, a crash, a timeout) instead of letting it through; Codex, which does not support the gate's "ask" answer, loads no DMP hook, and `SECURITY.md` has a table of the hosts that run the gate. Every skill now sets `effort`: low for lookups, high for audits, max for the three deepest jobs. The SEO audits name Google's September spam update and the November and December 2026 core updates, with a review-by date a test enforces, and the model registry adds Claude Fable 5.2 and Mythos 5.2. [Changelog](CHANGELOG.md)
 
-### v3.43.0 — dated facts re-read at the source, and the cloro connector (December 1, 2026)
-
-The weekly check that watches every dated fact had been red since 16 November, so this release re-reads each one at its source. Claude Sonnet 4.5 retired on 30 November and Opus 4.5 retires on 22 January 2027; two OpenAI image models shut down on 1 December and now point to the GPT Image 2.6 pair; Veo 3.1's retirement moved out to May 2027. India's Consent Manager registration is open since 13 November, and the FCC's TCPA revocation rule took effect on 25 November. Instagram's and Facebook's limits were re-checked and are unchanged. A new opt-in connector, cloro (contributed by its makers), collects the answers ChatGPT, Google AI Mode, Bing AI Mode, Gemini and Meta AI give to a prompt, with the sources each one cites, for the AEO and rank skills. Nothing connects unless you add it.
-
 Older releases are in [CHANGELOG.md](CHANGELOG.md).
 
 ---
@@ -450,7 +450,7 @@ Older releases are in [CHANGELOG.md](CHANGELOG.md).
 
 ![SEO onboarding for a new client: brand-setup, then competitor-analysis picks the competitors, then four baselines in parallel (tech-seo-audit, aeo-audit, backlink-gap, gsc-ai-performance), then keyword-cluster builds pillars and spokes, then seo-plan scores four pillars and the weakest leads Q1](docs/assets/seo-onboarding.svg)
 
-Most SEO work uses 3-5 skills in sequence rather than one mega-skill. The plugin is designed so that each skill produces numbered intermediate files (`01-...md`, `02-...md`, …, `PLAN.md`) under `${CLAUDE_PLUGIN_DATA}/{brand}/seo/{workflow}/{date}/` — downstream skills read those numbered files, not the endpoint, so you can re-run any single step without redoing the whole chain.
+Most SEO work uses 3-5 skills in sequence rather than one mega-skill. The plugin is designed so that each skill produces numbered intermediate files (`01-...md`, `02-...md`, …, `PLAN.md`) under `~/.claude-marketing/brands/{brand}/seo/{workflow}/{date}/` — downstream skills read those numbered files, not the endpoint, so you can re-run any single step without redoing the whole chain. (Earlier versions saved these under Claude Code's plugin-data folder, which Claude Code protects, so every save asked for permission. The skills that compare against earlier runs still read the old folder.)
 
 **Agency onboarding workflow** (week 1 of a new client engagement):
 
@@ -699,7 +699,7 @@ DM Pro's AEO/GEO skills (`/digital-marketing-pro:aeo-audit`, `:geo-monitor`, `:e
 - **Meta Advantage+ Leads** (global as of May 2026), **Threads ads** (global; image, carousel, video, catalog and app ads), **brand-safety inventory tiers** (Expanded/Moderate/Limited: Limited trades reach for the strictest filter).
 - **WhatsApp** per-message pricing (since 1 July 2025) — India marketing template ≈ USD 0.0118 per message; 72-hour free service window from CTWA ads or Page CTAs.
 - **Third-party cookies — deprecation cancelled.** First-party data is the strategic priority. The `attribution-model` skill defaults to first-party + MMM + incrementality stack.
-- **Sora dependency note:** OpenAI consumer Sora app discontinued April 26 2026; Sora API September 24 2026. AI creative briefs default to **Veo 3.1, Kling v3.0 Pro, Runway Gen-4, Gemini Omni**.
+- **Sora dependency note:** OpenAI consumer Sora app discontinued April 26 2026; Sora API September 24 2026. AI creative briefs name the capability a visual needs, not a model. When the plugin makes the asset itself, it resolves the current model at run time (`scripts/resolve_model.py`), so a retired one such as Sora drops out with a registry edit.
 
 ---
 
@@ -748,7 +748,7 @@ Yes. Each brand has its own `~/.claude-marketing/brands/<brand-slug>/` directory
 Skip to `/digital-marketing-pro:campaign-plan`. Every individual surface (campaign / SEO / content / competitor / email / report) is independently runnable. The full engagement is the canonical path, not the only path.
 
 **Q: Will this work on Codex / Cursor / Copilot CLI / Antigravity?**
-Yes — verified-real native manifests ship for all 9 surfaces (CC, Cowork, Codex, Cursor, Copilot CLI, Antigravity, Hermes Agent, OpenClaw, Grok). See [Supported surfaces](#supported-surfaces-v3460) above for per-platform install commands.
+Yes — verified-real native manifests ship for all 9 surfaces (CC, Cowork, Codex, Cursor, Copilot CLI, Antigravity, Hermes Agent, OpenClaw, Grok). See [Supported surfaces](#supported-surfaces-v3470) above for per-platform install commands.
 
 **Q: I run my team on Anthropic Cowork. Does brand state persist between sessions?**
 Yes — but you need to run `/digital-marketing-pro:cowork-setup` once per team first (v3.12.0). Cowork's per-session filesystem is ephemeral, and `${CLAUDE_PLUGIN_DATA}` is too ([open issue #51398](https://github.com/anthropics/claude-code/issues/51398)). The setup wizard routes brand profiles + plans + reports through a Google Drive MCP so everything survives across sessions and is shared across the team. Multi-team isolation via per-team folder names.
@@ -821,7 +821,7 @@ Use the direct repo form: `grok plugin install indranilbanerjee/digital-marketin
 ### General (any platform)
 
 **"Tests in `tests/` fail when I `git clone` locally"**
-Run `python tests/run_all.py` from the repo root. All 1191 tests are stdlib-only — no `pip install` needed. If they fail, the most likely cause is a Python version mismatch (DMP supports Python 3.10+; `scripts/setup.py` recommends 3.11 or newer, and the floor moves to 3.11 once Claude's Cowork environment does) or a clone that omitted some `skills/` subdirectories. Try `git clone --depth=1` again.
+Run `python tests/run_all.py` from the repo root. All 1300 tests are stdlib-only — no `pip install` needed. If they fail, the most likely cause is a Python version mismatch (DMP supports Python 3.10+; `scripts/setup.py` recommends 3.11 or newer, and the floor moves to 3.11 once Claude's Cowork environment does) or a clone that omitted some `skills/` subdirectories. Try `git clone --depth=1` again.
 
 **"`/digital-marketing-pro:doctor` shows my action as stub_unconfigured"**
 That action needs an MCP connector configured. Run `python scripts/connector-status.py --action setup-guide --name <connector-name>` for the exact setup snippet. Add it to your `.mcp.json` under `mcpServers`, restart your agent, and the action becomes `manifest_ready`. See [Connector-aware action resolver](#connector-aware-action-resolver) for the full readiness model.

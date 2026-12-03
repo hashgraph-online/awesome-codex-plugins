@@ -66,6 +66,8 @@ takes that same check after `--` as the candidate.
 
 ## Finish and resume
 
+Run any requested [user test](../../zagrosi-usertest/SKILL.md) first.
+
 ```bash
 python3 "{plugin_root}/scripts/zagrosi_skills.py" implement-verify --planning-dir "{planning_dir}" --target-dir "{target_dir}" -- <full suite argv>
 ```

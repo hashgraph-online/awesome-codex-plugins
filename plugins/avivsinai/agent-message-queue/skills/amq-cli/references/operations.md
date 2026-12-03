@@ -192,7 +192,13 @@ from committed launch arguments. Grok tool policy uses its canonical
 Claude's `--allowedTools` grammar.
 
 Put provider flags in the committed `.amq/launch.json` `command` arrays. The
-launcher validates them and includes them in the semantic trust digest. The
+launcher validates them and includes them in the semantic trust digest.
+A seat can instead name a role, `{"handle": "reviewer", "role": "reviewer"}`:
+a `"schema": 1` file in `.amq/roles/<name>.json`, else `~/.amq/roles/<name>.json`,
+that holds the seat's `command`, `adapter`, `env`, `resume_policy`,
+`initial_input`, and `wrapper`. A role seat holds only `handle`, `role`, `cwd`,
+and `named`; it resolves before the trust digest, so an edited role changes the
+plan like an edited seat. `amq setup` lists the roles it finds. The
 first semantic plan, and each plan change, needs trust confirmation stored
 outside the worktree; ordinary `amq launch` confirmation requires a terminal,
 so non-interactive or `--json` reconcile calls exit `6` until that digest is

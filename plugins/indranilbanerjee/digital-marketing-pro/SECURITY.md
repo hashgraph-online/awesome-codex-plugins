@@ -6,7 +6,7 @@ The latest minor release of Digital Marketing Pro receives security fixes. Older
 
 | Version | Supported |
 |---------|-----------|
-| 3.46.x (the latest minor release) | ✅ |
+| 3.47.x (the latest minor release) | ✅ |
 | The previous minor release | ⚠️ Security fixes only when trivially backportable |
 | Anything older | ❌ Please upgrade |
 

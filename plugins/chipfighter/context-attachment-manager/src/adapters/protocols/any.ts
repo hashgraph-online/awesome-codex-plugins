@@ -9,12 +9,11 @@
 
 import { createHash } from "node:crypto";
 import { decodeBody, encodeBody, hasUnsafeInteger, type ParsedBody } from "../../core/engine/transport.ts";
-import { fetchedIdIn, type ImageDigest, type ImageKind } from "../../core/images.ts";
+import { CORE_FETCH_ID, fetchedIdIn, type ImageDigest, type ImageKind } from "../../core/images.ts";
 import type { Lang } from "../../core/lang.ts";
 import type { RewriteReport } from "../../core/plan.ts";
 import { pixelHashOfData } from "../../core/pixels.ts";
-import { hasStoredImage, latestSession, markLatest, openRequestIndex, remember, saveRequestIndex, type RequestIndex } from "../../core/request-index.ts";
-import { sessionKeyOf } from "../../core/selection.ts";
+import { CORE_FETCH_REF_MARKER, ensureImageReference, hasStoredImage, namedRequestSession, openRequestIndex, remember, saveRequestIndex, seenImage, type RequestIndex } from "../../core/request-index.ts";
 import type { Described } from "../../core/words.ts";
 import { imageBlocks, rewriteBlocks, type RequestImage } from "./anthropic-messages/rewrite.ts";
 import { geminiContents, geminiImages, rewriteGemini, withContents, type GeminiImage } from "./gemini/rewrite.ts";
@@ -37,17 +36,54 @@ export function formatOf(path: string): FormatName | null {
 // apart when the platform names none).
 type AnyImage = ImageDigest & { key: string; kind: ImageKind; replaceable: boolean; turn: number; fetchedOf: string | null; data: string | null };
 type Rewrite = (describe: (image: AnyImage) => Described | undefined, leaveOut: Set<string>, pixels: (image: AnyImage) => string | null, options: { lang: Lang; copies: Map<string, string>; auto: { currentTurn: number }; fetched: (image: AnyImage) => boolean }) => { body: Json; report: RewriteReport };
-type Read = { images: AnyImage[]; turns: number; first: string; conversation: boolean; rewrite: Rewrite };
+type Read = { images: AnyImage[]; turns: number; first: string; rewrite: Rewrite };
 
-const hasTools = (json: Json) => (Array.isArray(json.tools) && json.tools.length > 0) || (Array.isArray(json.request?.tools) && json.request.tools.length > 0);
+const CAM_FETCH_NAME = /(?:^|[:/_.-])cam_view_image$/i;
 const DATA_URL = /^data:[^;,]+;base64,(.*)$/s;
 
+// A tool definition comes from this request's actual MCP client. Older stdio versions can only fetch bare ids.
+function canFetch(format: FormatName, json: Json): boolean {
+  const request = format === "gemini" && !Array.isArray(json?.contents) ? json?.request : json;
+  if (!Array.isArray(request?.tools)) return false;
+  const declarations: Json[] = format === "openai-chat"
+    ? request.tools.filter((tool: Json) => tool?.type === "function").map((tool: Json) => tool.function)
+    : format === "openai-responses"
+      ? request.tools.filter((tool: Json) => tool?.type === "function")
+      : format === "gemini"
+        ? request.tools.flatMap((tool: Json) => {
+          const functions = tool?.functionDeclarations ?? tool?.function_declarations;
+          return Array.isArray(functions) ? functions : [];
+        })
+        : request.tools;
+  const names = new Set(declarations
+    .filter((tool) => typeof tool?.name === "string" && CAM_FETCH_NAME.test(tool.name)
+      && typeof tool.description === "string" && tool.description.includes(CORE_FETCH_REF_MARKER))
+    .map((tool) => tool.name));
+  if (!names.size) return false;
+
+  if (format === "gemini") {
+    const config = request.toolConfig ?? request.tool_config;
+    const choice = config?.functionCallingConfig ?? config?.function_calling_config;
+    const allowed = choice?.allowedFunctionNames ?? choice?.allowed_function_names;
+    return String(choice?.mode ?? "").toUpperCase() !== "NONE" && (!Array.isArray(allowed) || !allowed.length || allowed.some((name) => names.has(name)));
+  }
+  const choice = request.tool_choice;
+  if (choice === "none" || choice?.type === "none") return false;
+  if (!choice || typeof choice !== "object") return true;
+  if (format === "anthropic-messages") return choice.type !== "tool" || names.has(choice.name);
+  if (choice.type === "auto" || choice.type === "required") return true;
+  if (choice.type === "allowed_tools") {
+    return choice.mode !== "none" && Array.isArray(choice.tools)
+      && choice.tools.some((tool: Json) => tool?.type === "function" && names.has(tool.name ?? tool.function?.name));
+  }
+  return choice.type === "function" && names.has(format === "openai-chat" ? choice.function?.name : choice.name);
+}
+
 function readRequest(format: FormatName, json: Json): Read | null {
-  const conversation = hasTools(json);
   if (format === "openai-chat") {
     if (!Array.isArray(json.messages)) return null;
-    const found = chatImages(json.messages);
-    return { ...found, conversation, rewrite: (describe, leaveOut, pixels, options) => {
+    const found = chatImages(json.messages, true);
+    return { ...found, rewrite: (describe, leaveOut, pixels, options) => {
       const out = rewriteChat(json.messages, found.images, describe as (image: ChatImage) => Described | undefined, leaveOut, pixels as (image: ChatImage) => string | null, options as never);
       return { body: { ...json, messages: out.messages }, report: out.report };
     } };
@@ -55,8 +91,8 @@ function readRequest(format: FormatName, json: Json): Read | null {
   if (format === "gemini") {
     const contents = geminiContents(json);
     if (!contents) return null;
-    const found = geminiImages(contents);
-    return { ...found, conversation, rewrite: (describe, leaveOut, pixels, options) => {
+    const found = geminiImages(contents, true);
+    return { ...found, rewrite: (describe, leaveOut, pixels, options) => {
       const out = rewriteGemini(contents, found.images, describe as (image: GeminiImage) => Described | undefined, leaveOut, pixels as (image: GeminiImage) => string | null, options as never);
       return { body: withContents(json, out.contents), report: out.report };
     } };
@@ -75,11 +111,11 @@ function readRequest(format: FormatName, json: Json): Read | null {
     const refs = imageBlocks(messages).map((ref) => {
       const list: Json[] = ref.sub === null ? messages[ref.msg].content : messages[ref.msg].content[ref.part].content;
       const before = list[(ref.sub ?? ref.part) - 1];
-      const fetchedOf = before?.type === "text" ? fetchedIdIn(String(before.text ?? "")) : null;
+      const fetchedOf = before?.type === "text" ? fetchedIdIn(String(before.text ?? ""), true) : null;
       return Object.assign(ref, { key: ref.key ?? `m${ref.msg}:p${ref.part}`, turn: turnAt(ref.msg), fetchedOf, data: String(ref.block.source.data) });
     });
     const first = prompts.length ? textOfAnthropic(messages[prompts[0]].content) : "";
-    return { images: refs, turns: Math.max(prompts.length, 1), first, conversation, rewrite: (describe, leaveOut, pixels, options) => {
+    return { images: refs, turns: Math.max(prompts.length, 1), first, rewrite: (describe, leaveOut, pixels, options) => {
       const out = rewriteBlocks(messages, refs as RequestImage[], describe as (ref: RequestImage) => Described | undefined, leaveOut, pixels as (ref: RequestImage) => string | null, options as never);
       return { body: { ...json, messages: out.messages }, report: out.report };
     } };
@@ -88,7 +124,7 @@ function readRequest(format: FormatName, json: Json): Read | null {
   const items: Json[] = json.input;
   const prompts = items.flatMap((item, at) => (item?.type === "message" && item.role === "user" && Array.isArray(item.content) && item.content.some((part: Json) => part?.type === "input_text" && String(part.text ?? "").trim() !== "") ? [at] : []));
   const turnAt = (at: number) => Math.max(prompts.filter((prompt) => prompt <= at).length, 1);
-  const refs = findImages(items);
+  const refs = findImages(items, true);
   const dataOf = (ref: ImageRef): string | null => {
     const item = items[ref.item];
     if (ref.part === null) return typeof item.result === "string" ? item.result : null;
@@ -99,26 +135,58 @@ function readRequest(format: FormatName, json: Json): Read | null {
   const images: AnyImage[] = refs.map((ref) => ({ ...ref, turn: turnAt(ref.item), fetchedOf: ref.fetchedId, data: dataOf(ref) }));
   const byKey = new Map(images.map((image) => [image.key, image]));
   const first = prompts.length ? items[prompts[0]].content.filter((part: Json) => part?.type === "input_text").map((part: Json) => String(part.text)).join("\n") : "";
-  return { images, turns: Math.max(prompts.length, 1), first, conversation, rewrite: (describe, leaveOut, pixels, options) => {
+  return { images, turns: Math.max(prompts.length, 1), first, rewrite: (describe, leaveOut, pixels, options) => {
     // The translator finds the images again; the same keys name them.
-    const out = rewriteItems(items, (ref) => { const image = byKey.get(ref.key); return image ? describe(image) : undefined; }, leaveOut, (ref) => { const image = byKey.get(ref.key); return image ? pixels(image) : null; }, { lang: options.lang, copies: options.copies, auto: options.auto });
+    const out = rewriteItems(items, (ref) => { const image = byKey.get(ref.key); return image ? describe(image) : undefined; }, leaveOut, (ref) => { const image = byKey.get(ref.key); return image ? pixels(image) : null; }, { lang: options.lang, copies: options.copies, auto: options.auto, allowRef: true });
     return { body: { ...json, input: out.items }, report: out.report };
   } };
 }
 
 const textOfAnthropic = (content: unknown): string => (typeof content === "string" ? content : Array.isArray(content) ? content.filter((block: Json) => block?.type === "text").map((block: Json) => String(block.text)).join("\n") : "");
 
+// Some Chat Completions clients (e.g. WorkBuddy) deduplicate identical images inside a request before sending,
+// replacing a tool result's fetched copy with "[Image unchanged] ..." because the earlier user turn still holds
+// the original in client memory. When CAM omits that earlier original on the wire, restore the current turn's
+// fetched copy from this session's index so the model sees the image it asked for.
+function restoreDedupedChatFetches(messages: Json[], current: number, index: RequestIndex, root: string): { messages: Json[]; restored: number } {
+  const hasOwnText = (message: Json) => (typeof message?.content === "string"
+    ? message.content.trim() !== ""
+    : Array.isArray(message?.content) && message.content.some((part: Json) => part?.type === "text" && String(part.text ?? "").trim() !== ""));
+  let turns = 0;
+  let restored = 0;
+  const next = messages.map((message) => {
+    if (message?.role === "user" && hasOwnText(message)) turns++;
+    if (message?.role !== "tool" || Math.max(turns, 1) !== current || !Array.isArray(message.content)) return message;
+    let changed = false;
+    const parts = message.content.map((part: Json, at: number) => {
+      if (part?.type !== "text" || typeof part.text !== "string" || !part.text.startsWith("[Image unchanged]")) return part;
+      const prev = at > 0 ? message.content[at - 1] : null;
+      const fetched = prev?.type === "text" && typeof prev.text === "string" ? fetchedIdIn(prev.text, true) : null;
+      const parsed = fetched ? CORE_FETCH_ID.exec(fetched) : null;
+      if (!parsed) return part;
+      const [, bareId, ref] = parsed;
+      const stored = seenImage(index, bareId, root);
+      if (!stored?.data || (ref && stored.seen.ref !== ref)) return part;
+      changed = true;
+      restored++;
+      return { type: "image_url", image_url: { url: `data:${stored.seen.mime ?? "image/png"};base64,${stored.data}` } };
+    });
+    return changed ? { ...message, content: parts } : message;
+  });
+  return { messages: restored ? next : messages, restored };
+}
+
 // The session a request belongs to: the one its headers name, else its first prompt (the same first prompt on the same
 // platform counts as the same session; ids go by content anyway).
 export function sessionOfRequest(platform: string, named: string | null, first: string): string | null {
-  if (named) return sessionKeyOf(`${platform}\n${named}`);
+  if (named) return namedRequestSession(platform, named);
   if (!first.trim()) return null;
   return createHash("sha256").update(`${platform}\nfirst prompt\n${first}`).digest("hex").slice(0, 32);
 }
 
-export type PlatformRewrite = { body: Buffer; report: Json; session: string | null };
+export type PlatformRewrite = { body: Buffer; raw?: Buffer; report: Json; session: string | null };
 
-export function rewritePlatformRequest(platform: string, path: string, original: Buffer, encoding: string | undefined, named: string | null, root: string, lang: Lang, pre?: ParsedBody): PlatformRewrite {
+export function rewritePlatformRequest(platform: string, path: string, original: Buffer, encoding: string | undefined, named: string | null, root: string, lang: Lang, pre?: ParsedBody, deferEncode = false): PlatformRewrite {
   const asIs = (report: Json, session: string | null = null): PlatformRewrite => ({ body: original, report, session });
   const format = formatOf(path);
   if (!format) return asIs({ skipped: "not a model request" });
@@ -127,6 +195,7 @@ export function rewritePlatformRequest(platform: string, path: string, original:
   const text = pre?.text ?? decoded.toString("utf8");
   let json: Json;
   try { json = pre?.json ?? JSON.parse(text); } catch { return asIs({ skipped: "unparsable body" }); }
+  if (!canFetch(format, json)) return asIs({ skipped: "no compatible image fetch tool" });
   if (hasUnsafeInteger(text)) return asIs({ skipped: "integer beyond 2^53 would change when re-serialized" });
   const read = readRequest(format, json);
   if (!read) return asIs({ skipped: `no ${format} history` });
@@ -134,29 +203,35 @@ export function rewritePlatformRequest(platform: string, path: string, original:
   if (!session) return asIs({ skipped: "no session" });
   let index: RequestIndex;
   try { index = openRequestIndex(platform, session, root); } catch (error) { return asIs({ skipped: `request index: ${String(error)}` }, session); }
+  if (index.firstPrompt !== !named) { index.firstPrompt = !named; index.changed = true; }
   const current = read.turns;
   const ids = new Map<string, Described>();
   for (const image of read.images) {
     if (image.fetchedOf || image.data === null) continue;
     const seen = remember(index, image, image.data, image.turn, root);
-    ids.set(image.key, { id: seen.id, name: null, label: null, kind: image.kind, turn: image.turn, width: image.width, height: image.height });
+    const id = hasStoredImage(root, platform, image.contentId) ? ensureImageReference(index, image.contentId, seen, root) : null;
+    if (id) ids.set(image.key, { id, name: null, label: null, kind: image.kind, turn: image.turn, width: image.width, height: image.height });
   }
   try { saveRequestIndex(index, root); }
   catch { return asIs({ skipped: "request index could not be saved" }, session); }
-  if (read.conversation) {
-    try { markLatest(platform, session, root); }
-    catch {
-      if (latestSession(platform, root) !== session) return asIs({ skipped: "current session could not be saved" }, session);
-    }
-  }
   const fetchable = (image: AnyImage) => hasStoredImage(root, platform, image.contentId);
   const copies = new Map(read.images.filter((image) => image.fetchedOf && image.turn < current && fetchable(image)).map((image) => [image.key, image.fetchedOf!]));
-  const leaveOut = new Set(read.images.filter((image) => image.replaceable && !image.fetchedOf && image.turn < current && ids.has(image.key) && fetchable(image)).map((image) => image.key));
+  const leaveOut = new Set(read.images.filter((image) => image.replaceable && !image.fetchedOf && image.turn < current && ids.has(image.key)).map((image) => image.key));
   const out = read.rewrite((image) => ids.get(image.key), leaveOut, (image) => (image.data === null ? null : pixelHashOfData(image, image.data)), { lang, copies, auto: { currentTurn: current }, fetched: (image) => !!image.fetchedOf });
   const { report } = out;
-  const summary: Json = { format, auto: true, images: report.images, replaced: report.replaced.map(({ key: _key, ...rest }) => rest), sentImageHashes: report.sentContentIds.map((id) => id.slice(0, 16)), ...(report.copies.length ? { copies: report.copies } : {}) };
-  if (!report.replaced.length && !report.copies.length) return asIs(summary, session);
-  const next = Buffer.from(JSON.stringify(out.body), "utf8");
+  let finalBody = out.body;
+  let restored = 0;
+  if (format === "openai-chat" && report.replaced.length > 0 && Array.isArray(finalBody?.messages)) {
+    const fixed = restoreDedupedChatFetches(finalBody.messages, current, index, root);
+    if (fixed.restored > 0) {
+      finalBody = { ...finalBody, messages: fixed.messages };
+      restored = fixed.restored;
+    }
+  }
+  const summary: Json = { format, auto: true, images: report.images, replaced: report.replaced.map(({ key: _key, ...rest }) => rest), sentImageHashes: report.sentContentIds.map((id) => id.slice(0, 16)), ...(report.copies.length ? { copies: report.copies } : {}), ...(restored ? { restoredFetches: restored } : {}) };
+  if (!report.replaced.length && !report.copies.length && !restored) return asIs(summary, session);
+  const next = Buffer.from(JSON.stringify(finalBody), "utf8");
+  if (deferEncode) return { body: next, raw: next, report: { ...summary, decodedBefore: decoded.length, decodedAfter: next.length, encodedBefore: original.length }, session };
   const body = encodeBody(next, encoding);
   return { body, report: { ...summary, decodedBefore: decoded.length, decodedAfter: next.length, encodedBefore: original.length, encodedAfter: body.length }, session };
 }

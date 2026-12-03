@@ -1,4 +1,6 @@
-# Verification allowance
+# Verification
+
+## Allowance
 
 Keep cumulative verification unlimited unless the user supplies an allowance.
 Thorough work or unlimited time does not imply a cap. Per-command timeouts still apply.
@@ -32,3 +34,11 @@ Use `build-report --planning-dir <plan>` for recorded check durations, repeats,
 review rounds and context usage by section. Add `--group <group-result.json>`
 for PR totals. Supply provider or native usage files explicitly. Missing
 observations stay unknown. See [Build measurements](../../../docs/build-measurements.md).
+
+## Receipt history
+
+Ordinary verification preserves superseded receipt bytes under
+`implementation/verification/history/<receipt-stem>/<sha256>.json`, including
+bounded output tails. Identical bytes are stored once per scope; archives cannot
+establish run counts or cumulative execution time. Only current receipts determine
+completion. Archives are never pruned automatically.

@@ -24,6 +24,8 @@ Resolve absolute `plugin_root`: the plugin directory two levels above this skill
 folder, containing `scripts/zagrosi_skills.py`; never the target repo. Claude Code
 substitutes it when loading this skill: `${CLAUDE_PLUGIN_ROOT}`. Literal text there
 means the file was read directly: derive the path; no such shell variable exists.
+Without `scripts/zagrosi_skills.py` there, stop; ask the user to install Forge:
+https://github.com/zagrosi-code/zagrosi-forge#install.
 Run every helper command, including returned argv arrays, with the exact prefix
 `python3 "{plugin_root}/scripts/zagrosi_skills.py"` (Python 3.11+; `python` or
 `py -3` on Windows); host pre-approvals match that text.

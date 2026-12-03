@@ -1,6 +1,6 @@
 ---
 name: amq-lead
-version: 0.207.0 # x-release-please-version
+version: 0.209.0 # x-release-please-version
 description: "Lead an AMQ fleet when assigning work, checking stalled seats, reviewing a worker result, deciding whether to merge, running a retrospective, or escalating a decision to the owner. Not for sending one message (use amq-cli) or for reading the board alone (use amq-board)."
 metadata:
   short-description: The lead's loop for a fleet of agents on AMQ
@@ -43,7 +43,9 @@ schedule; AMQ starts no turn.
 
 1. **Owner first.** Read new owner messages. Record each instruction where it
    stays: a task for work, a ruling for a decision. Act on it before agent
-   mail.
+   mail. When an authorized ruling changes standing guidance, replace the
+   superseded instruction where seats read it. Turn a remark into standing
+   guidance only when its author makes that intent clear.
 2. **See the floor.** `amq-board sync`, then `amq-board check`. A scheduled
    `check --notify lead,alt --as floor` tells both handles about each new
    incident. The `floor` sender is a dedicated observer mailbox, never your
@@ -55,7 +57,10 @@ schedule; AMQ starts no turn.
    `amq thread open` lists what is still owed and to whom.
 3. **Free seat, ready work: dispatch.** Give the seat the highest-priority
    ready task with a brief (below). Do not start a new task to keep a seat
-   busy when a started one waits for review: review first.
+   busy when a started one waits for review: review first. When a seat has
+   ready work but cannot name a permitted next step, read the rules it is
+   following. If an obsolete or conflicting rule blocks the work, correct it
+   at its source or ask the owner who set it.
 4. **Late or silent seat: ask one time, then replace.** A follow-up notice
    says a request is still open at its time; a `check` line says a seat or a
    card does not move. Neither proves that a process stopped. Look at the
@@ -64,12 +69,16 @@ schedule; AMQ starts no turn.
    open: that seat waits for the owner. Tell the owner; do not replace the seat.
    It works: leave it. It does not answer one direct question by the time you
    name: give the task to another seat, with a scope the first seat no longer
-   edits, and say so in the task record.
+   edits, and say so in the task record. To answer "why did a seat not react
+   to a message", run `amq trace <id>` and `amq doctor --ops` before you read
+   logs.
 5. **A wait that landed: release it.** For each task that waits for
    something outside the queue (a review by a person, a deploy, another
    team), read that thing one time. Never report "it waits" from memory.
 6. **Report what changed, to the owner, in two lines.** Nothing changed:
-   say nothing.
+   say nothing. Group ready changes into releases at a pace the owner and
+   users can absorb. Present related decisions together for review, with a
+   separate answer for each approval and prompt notice when one blocks work.
 
 ## A brief
 
@@ -128,11 +137,15 @@ note, not a floor problem.
   the area decides. Round two reviews only the fix diff and attacks what the
   fix changed; a third round never starts, you decide between shipping with a
   named known limit, a smaller scope, or a decision record or question by the
-  door rule.
+  door rule. In a fix round, name which earlier results still hold and run
+  again the checks that the fix could change. Never weaken a requirement to
+  make a fix pass.
 - When you will act against the owner's words, write the decision record
   first, then act.
 - Merge only what you reviewed, on green checks that ran on that head. Say
   "GO" for one named change; a general "go" from anyone is not a merge order.
+- Settle a request when you accept its result; an open request sends a
+  restarted seat back to finished work.
 - Done is the user's path working, not a passed test. Close the task record
   yourself, with what was seen: that line is the proof the owner reads.
 
@@ -150,6 +163,10 @@ its (root, session, handle) triple everywhere the change looks one up?
 Is each fact attached to the exact message it came from, never widened
 to a thread, a question or a handle? A failure of either is a defect,
 not a style note.
+
+A report or a review cites the exact path and lines that it opened, at a named
+revision. Before you use a claim from a report, have a second reader open the
+cited lines; drop a claim whose citation does not resolve.
 
 A change in a risky area also needs a gate reviewer who did not build
 it. The lead names the risky areas for its project — delivery and

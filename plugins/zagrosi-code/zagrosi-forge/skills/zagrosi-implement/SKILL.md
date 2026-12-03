@@ -23,8 +23,7 @@ reuse the same task across phases and delegated agents.
 Use the least process that preserves correctness. Apply the all-depth
 [engineering standard](references/engineering.md). Keep control flow readable,
 reuse shared behavior with its caller contracts, and measure performance claims.
-Read the admitted plan's depth;
-use it as `{depth}` throughout. Require `sections/index.md`; its parent is
+Use the admitted plan's depth as `{depth}` throughout. Require `sections/index.md`; its parent is
 `planning_dir`; `target_dir` defaults to the repo. A state-first plan (`status.json`
 beside `plan.md`) follows [state-first](references/state-first.md) instead.
 
@@ -32,6 +31,8 @@ Resolve absolute `plugin_root`: the plugin directory two levels above this skill
 folder, containing `scripts/zagrosi_skills.py`; never the target repo. Claude Code
 substitutes it when loading this skill: `${CLAUDE_PLUGIN_ROOT}`. Literal text there
 means the file was read directly: derive the path; no such shell variable exists.
+Without `scripts/zagrosi_skills.py` there, stop; ask the user to install Forge:
+https://github.com/zagrosi-code/zagrosi-forge#install.
 Run every helper command, including returned argv arrays, with the exact prefix
 `python3 "{plugin_root}/scripts/zagrosi_skills.py"` (Python 3.11+; `python` or
 `py -3` on Windows); host pre-approvals match that text.
@@ -40,7 +41,7 @@ Run every helper command, including returned argv arrays, with the exact prefix
 
 Only with `--implementation-root`, read [detached-frozen.md](references/detached-frozen.md)
 fully and obey it. Before reading, require a regular single-link file with
-complete-file SHA-256 `51a217ee516dff42a355f0ad8416c76149d28ec045b3374c1007b042583fcae1`;
+complete-file SHA-256 `6d748a53abd0b8c5a18c4fc253c37437412478fdec63ba2c3f3cb47c40bcd95f`;
 stop on mismatch. Setup rechecks it. Do not load that large reference otherwise.
 Detached execution uses that pinned protocol's evidence wire format; the mutable
 receipt commands below apply only to ordinary implementation.
@@ -75,7 +76,7 @@ authorization. Keep fresh evidence reusable and unfinished checks visible.
    inspect cosmetic changes. If a meaningful test fails in mutable mode, save its
    result before source edits with `implement-progress --planning-dir "{planning_dir}" --section
    "{section}" --stage red --command "{test command}" --result "{observed failure}"`.
-   This structured checkpoint preserves recovery evidence; prose alone does not.
+   Prose alone is not a recovery checkpoint.
 3. Reuse existing code and native facilities. For dependencies, verify the latest
    stable and the resolved version. Prefer direct functions and avoid speculative layers.
    Preserve validation, authorization, integrity, ownership, and rollback.
@@ -112,19 +113,17 @@ hooks. Do not push, open PRs, deploy, or watch without existing authorization.
 
 ## Finish
 
-Review the diff and affected callers for justified cleanup. Reuse a fresh
-integration receipt from the last section; otherwise capture the full
-`test_command` once with `implement-verify` **without** `--section`. Run one final
-postflight without `--run-tests`. The receipt must match final code and contracts;
-later edits require refreshed verification.
+Before the returned postflight action, run one
+[user test](../zagrosi-usertest/SKILL.md) when asked, or at `standard` or `deep`
+for runnable user-facing changes. Review the diff and affected callers for
+justified cleanup. Reuse a fresh integration receipt from the last section;
+otherwise capture the full `test_command` once with `implement-verify`
+**without** `--section`. Then run the [whole-change review](references/finish-review.md).
+Run one final postflight without `--run-tests`. Later edits require refreshed
+verification: only receipts matching final code and contracts determine
+completion; superseded ones stay in [receipt history](references/verification.md#receipt-history).
 
-Ordinary verification preserves superseded receipt bytes under
-`implementation/verification/history/<receipt-stem>/<sha256>.json`, including
-bounded output tails. Identical bytes are stored once per scope; archives cannot
-establish run counts or cumulative execution time. Only current receipts determine
-completion. Archives are never pruned automatically.
-
-For externally run checks or inspection-only changes, explicitly label the source
+For externally run checks or inspection-only changes, label the source
 and outcome (`attestation` or `inspection`, `passed`) with actual evidence;
 never present these as captured execution. Legacy free text remains readable but
 cannot prove new completion. Manual evidence cannot replace a required compatibility
@@ -134,4 +133,5 @@ pair. Failed, skipped, or unknown checks block completion.
 python3 "{plugin_root}/scripts/zagrosi_skills.py" postflight --phase implement --planning-dir "{planning_dir}" --sections-dir "{sections_dir}" --target-dir "{target_dir}" --depth "{depth}"
 ```
 
-Require success; report changes, verification, and residual risks.
+Require success; report changes, verification, residual risks, and user-facing
+changes no user test exercised.

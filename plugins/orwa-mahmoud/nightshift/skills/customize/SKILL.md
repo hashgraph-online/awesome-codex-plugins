@@ -53,8 +53,13 @@ line of meaning. Nothing is asked line by line.
   (run the gates once before arming).
 - **Evidence** — `receipts.evidence`: default, file map, architecture, check, unavailable, review.
 - **Receipts, handoff and archive** — the `receipts`, `handoff` and `archive` blocks, including
-  each `templatePath`: the owner's own receipt, morning-page and archive templates.
+  each `templatePath`: the owner's own receipt, morning-page and archive templates, and
+  `archive.historyTemplatePath`: the owner's keep and drop rules for History cleanup.
 - **Retention** — `retention.runtimeLogDays`, `retention.archiveDays`.
+- **Template status** — `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" template-status`: each owner template
+  a setting names, and whether the plugin file it was copied from has changed since. For a `behind`
+  line, offer to show the plugin's current file beside the owner's; what to take from it is the
+  owner's call, and the owner's file is changed only on their word.
 - **Catalogs** — for each of shifts, evidence entries, gate stacks and edge-case packs: the owner's
   entries and what each replaces, `catalogs.<catalog>.paths`, and the template in force
   (`ns catalog-index --catalog <catalog> --template`).
@@ -80,8 +85,11 @@ Write through the existing helpers, and nothing else:
   (`--user` for every project) starts one from the template in force; show the file, fill it with
   the owner, and check it with `ns catalog-index --catalog <catalog> --check-draft <file>`. An owner
   template is a file the owner keeps anywhere in the workspace; set its path in
-  `catalogs.<catalog>.template`, `receipts.templatePath`, `handoff.templatePath` or
-  `archive.templatePath`.
+  `catalogs.<catalog>.template`, `receipts.templatePath`, `handoff.templatePath`,
+  `archive.templatePath` or `archive.historyTemplatePath`. For the last, start the owner's file from
+  `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/history/keep-drop.md`. A template copied
+  from a plugin file opens with the line `ns template-status stamp <path under the plugin root>`
+  prints, so a later check can tell when the plugin's file has changed.
 - **Any other setting** — keep a copy of `$NS/rules.json`, then edit it in the skill, changing
   only the keys the owner named and keeping every other value byte for byte.
 

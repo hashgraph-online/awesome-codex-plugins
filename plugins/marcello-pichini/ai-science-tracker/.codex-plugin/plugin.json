@@ -1,6 +1,6 @@
 {
   "name": "ai-science-tracker",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Search a curated catalog of AI-enabled scientific discoveries, open research questions, open math problems solved by AI agents and the global vulnerability dataset, each linked to its original source.",
   "author": {
     "name": "AI Science Tracker",

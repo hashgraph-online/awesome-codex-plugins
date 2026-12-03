@@ -1,13 +1,16 @@
 [project]
 name = "zagrosi-forge"
-version = "0.6.0"
-description = "Lean project decomposition, planning, and test-first implementation"
+version = "0.7.4"
+description = "Test-first planning, implementation and behavior-preserving cleanup for Claude Code and Codex, with optional cross-model review"
 requires-python = ">=3.11"
 license = "MIT"
 authors = [{ name = "Zagrosi" }]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "pytest-xdist>=3.8"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Dump every thread's traceback when one test runs past five minutes.
+faulthandler_timeout = 300
+markers = ["xdist_group(name): run the marked tests on one pytest-xdist worker under --dist loadgroup"]

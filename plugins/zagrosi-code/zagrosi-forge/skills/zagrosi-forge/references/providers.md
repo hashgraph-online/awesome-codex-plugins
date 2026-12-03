@@ -3,7 +3,9 @@
 Default review uses the active host. Use selected or previously authorized external
 providers when independent analysis addresses a concrete risk. Keep one primary writer;
 provider reviewers receive the same bounded packet and return evidence. No vote counting,
-automatic model substitution, or repeated review loops.
+automatic model substitution, or repeated review loops. Implement's
+[whole-change review](../../zagrosi-implement/references/finish-review.md) re-reviews
+only its own fixes, once.
 
 Use the `plugin_root` resolved by the loaded Forge skill: the directory containing
 `scripts/zagrosi_skills.py`. References are read directly, so nothing here is substituted.
@@ -17,7 +19,7 @@ second CLI sign-in and reads the repository itself. Use Forge's read-only
 `zagrosi-forge:forge-reviewer` agent when the host lists it, as Claude Code does;
 otherwise give a fresh subagent `{plugin_root}/agents/forge-reviewer.md` as its
 instructions, read-only where the host allows. Pass the original request, the
-section contract or cleanup scope, the changed files with their diff, and the
+section or plan contract, or cleanup scope, the changed files with their diff, and the
 checks run with their results. It returns findings with `path:line` and a
 distinguishing check; verify them like provider findings below. Without subagent
 support, `provider-review` with the active provider is a packet-only fallback.
@@ -27,8 +29,8 @@ Claude or Gemini from Codex.
 
 ## Delegated agents
 
-In Claude Code, run every delegated agent (same-host review, check derivation or
-research) in the foreground when `Agent` offers `run_in_background`: pass
+In Claude Code, run every delegated agent (same-host review, check derivation,
+research or user tests) in the foreground when `Agent` offers `run_in_background`: pass
 `run_in_background: false` and use the agent's result in the same turn; several
 calls in one message still run concurrently. Headless `claude -p` offers it and
 by default stops background agents still running 10 minutes after the last turn,

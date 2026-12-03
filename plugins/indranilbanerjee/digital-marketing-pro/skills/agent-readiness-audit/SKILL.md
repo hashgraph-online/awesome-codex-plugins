@@ -73,12 +73,12 @@ All checks run **offline** on files the user exports. The script fetches over th
 2. **Collect inputs.** Ask for exports first. If the user only has a URL, confirm they want a live fetch before using `--fetch`.
 3. **Run the audit.** Create the output folder first; nothing else creates it.
    ```bash
-   mkdir -p "${CLAUDE_PLUGIN_DATA}/{brand}/seo/agent-readiness/{date}"
+   mkdir -p "$HOME/.claude-marketing/brands/{brand}/seo/agent-readiness/{date}"
    MSYS_NO_PATHCONV=1 python "${CLAUDE_PLUGIN_ROOT}/scripts/agent-readiness-audit.py" \
        --robots robots.txt --path /products/ \
        --html home.html --html product.html --expect "Acme Anvil" \
        --feed products.tsv --acp-feed openai-feed.jsonl --webmcp \
-       --training-policy either --format json > "${CLAUDE_PLUGIN_DATA}/{brand}/seo/agent-readiness/{date}/02-audit.json"
+       --training-policy either --format json > "$HOME/.claude-marketing/brands/{brand}/seo/agent-readiness/{date}/02-audit.json"
    ```
    Live variant, used only when the user agreed to network access:
    ```bash
@@ -113,7 +113,7 @@ All checks run **offline** on files the user exports. The script fetches over th
    ```bash
    python "${CLAUDE_PLUGIN_ROOT}/scripts/crawler-log-report.py" --refresh-ranges   # downloads the vendors' lists; the only network call
    python "${CLAUDE_PLUGIN_ROOT}/scripts/crawler-log-report.py" --log access.log --log access.log.1.gz \
-       > "${CLAUDE_PLUGIN_DATA}/{brand}/seo/agent-readiness/{date}/02b-crawler-log.json"
+       > "$HOME/.claude-marketing/brands/{brand}/seo/agent-readiness/{date}/02b-crawler-log.json"
    ```
    - The logs never leave the machine, and the report prints no full IP address. Ask the user before reading logs they haven't offered, and say they contain visitors' addresses.
    - Each crawler is counted as **verified** (from a published address), **spoofed** (its name from an address the vendor does not list: robots.txt won't stop it, a firewall or CDN rule will) or **unverified** (the lists are not downloaded, or not all of them). Never call an unverified request genuine.
@@ -126,7 +126,7 @@ All checks run **offline** on files the user exports. The script fetches over th
 
 ## Numbered output convention
 
-All outputs go to `${CLAUDE_PLUGIN_DATA}/{brand}/seo/agent-readiness/{YYYY-MM-DD}/`:
+All outputs go to `~/.claude-marketing/brands/{brand}/seo/agent-readiness/{YYYY-MM-DD}/`:
 
 ```
 00-input.md            domain, which exports were supplied, fetch yes/no, training policy

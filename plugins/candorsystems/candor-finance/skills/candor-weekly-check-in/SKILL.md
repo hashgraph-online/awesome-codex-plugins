@@ -3,7 +3,7 @@ name: candor-weekly-check-in
 description: "Runs a returning check-in on the person's money: what changed since last time, how each goal moved, notes and watches that came due, and each area Candor's latest review raised, looked into and recorded. Also sets up recurring check-ins on hosts that can schedule them. Use when the person comes back, asks what changed, how they are doing, how things are going, or what the latest review raised, or asks for a weekly or regular money check-in."
 compatibility: Requires Candor CLI 0.3.165 or newer, or the Candor MCP server, and an authenticated Candor workspace.
 metadata:
-  candor-package-version: "1.3.12"
+  candor-package-version: "1.3.13"
   author: Candor
   version: "0.3.0"
   candor-domain-id: weekly-check-in
@@ -195,7 +195,7 @@ candor_write({
   "operation": "reviews.update",
   "reason": "Record what came of the review area",
   "input": {
-    "area": "AREA_ID",
+    "item": "AREA_ID",
     "outcome": "looked_into",
     "found": "It is a price increase, not a one-off. Your phone bill went from $65 to $85 in October."
   }
@@ -210,9 +210,11 @@ watch when the records will show the answer.
 **5. Gaps.** Each `review.gap` says what to settle, which area it changes,
 and how the answer is recorded (a rule, a note on a record, an account
 added: from the person's statements, or connected when they choose to). Settle it from the records and notes first. Ask the person only
-what is left, in one plain question, and save the answer the way the gap
-says. When nothing else needs their answer this time, one question from
-`context_needed` is a good use of the slot.
+what is left, in one plain question, save the answer the way the gap
+says so later reviews keep it, and mark the gap `answered` (or `set_aside`
+when it does not apply) with `reviews.update` so it clears from the dashboard
+and the opening. When nothing else needs their answer this time, one question
+from `context_needed` is a good use of the slot.
 
 **6. Acknowledge.** Run `open.acknowledge` when the opening offers it, after
 you have processed everything above.

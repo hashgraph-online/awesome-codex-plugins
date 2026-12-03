@@ -20,7 +20,7 @@ Take a set of seed keywords and produce a publication-ready cluster plan: pillar
 
 ## Context efficiency
 
-Heavy skill. **Grep before Read** any referenced file, then `Read` only matched ranges with `offset` + `limit`. List `${CLAUDE_PLUGIN_DATA}/<brand>/` before opening files. On re-invocation mid-session, skip files already in context.
+Heavy skill. **Grep before Read** any referenced file, then `Read` only matched ranges with `offset` + `limit`. List `~/.claude-marketing/brands/<brand>/` before opening files. On re-invocation mid-session, skip files already in context.
 
 ## When to Use
 
@@ -53,7 +53,7 @@ If SERPs JSON is unavailable, you can build one quickly by running the brand's c
 
 ## Process (10 steps, numbered-file output)
 
-All outputs go to `${CLAUDE_PLUGIN_DATA}/{brand}/seo/keyword-cluster/{YYYY-MM-DD}/`.
+All outputs go to `~/.claude-marketing/brands/{brand}/seo/keyword-cluster/{YYYY-MM-DD}/`.
 
 1. **`00-input.md`** — capture seeds, source, filters, brand context, run timestamp
 2. **`01-seed-expansion.md`** — if seeds < 20, expand via brand's keyword-research MCP (Ahrefs `getRelatedKeywords`, etc.) to ~50–200; otherwise skip. Document expansion source.
@@ -62,12 +62,12 @@ All outputs go to `${CLAUDE_PLUGIN_DATA}/{brand}/seo/keyword-cluster/{YYYY-MM-DD
 5. **`04-cluster-run.json`** — run the script:
    ```bash
    python "${CLAUDE_PLUGIN_ROOT}/scripts/keyword_cluster.py" \
-       --keywords "${CLAUDE_PLUGIN_DATA}/{brand}/seo/keyword-cluster/{date}/02-filtered.csv" \
-       --serps "${CLAUDE_PLUGIN_DATA}/{brand}/seo/keyword-cluster/{date}/03-serps.json" \
+       --keywords "$HOME/.claude-marketing/brands/{brand}/seo/keyword-cluster/{date}/02-filtered.csv" \
+       --serps "$HOME/.claude-marketing/brands/{brand}/seo/keyword-cluster/{date}/03-serps.json" \
        --overlap 0.4 \
        --min-volume {profile.min_volume or 0} \
        --max-kd {profile.max_kd or 100} \
-       --out "${CLAUDE_PLUGIN_DATA}/{brand}/seo/keyword-cluster/{date}/04-cluster-run.json"
+       --out "$HOME/.claude-marketing/brands/{brand}/seo/keyword-cluster/{date}/04-cluster-run.json"
    ```
 6. **`05-quality-scorecard.md`** — read the `quality_scorecard` block from `04-cluster-run.json`. If `status: needs_review`, diagnose:
    - `cannibalisation: fail` → two clusters share pillar+intent. Merge them or reassign the lower-priority cluster's pillar.
@@ -83,7 +83,7 @@ All outputs go to `${CLAUDE_PLUGIN_DATA}/{brand}/seo/keyword-cluster/{YYYY-MM-DD
 ## Output format
 
 ```
-${CLAUDE_PLUGIN_DATA}/{brand}/seo/keyword-cluster/2026-06-04/
+~/.claude-marketing/brands/{brand}/seo/keyword-cluster/2026-06-04/
 ├── 00-input.md
 ├── 01-seed-expansion.md      (only if seeds expanded)
 ├── 02-filtered.csv

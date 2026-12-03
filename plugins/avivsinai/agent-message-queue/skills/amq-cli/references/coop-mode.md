@@ -106,6 +106,14 @@ The injection, dialog, baseline, wake-log, and known harness-limit contract is i
 - `amq receipts wait --me <agent> --msg-id <msg_id> --stage drained` — wait for receipt arrival
 - `amq reply --id <msg_id>` — reply in thread
 
+## After a restart, a clear or a compaction
+
+Run `amq thread open --owed-by <me>`. The open requests are requests still
+owed an answer. Read the thread of each before you act. Close the original
+request when the thread shows that its requested outcome is complete; an
+intermediate review hand-off leaves it open. Do not start finished work again.
+Ask the requester for state only when the thread cannot tell you.
+
 ## Spec Workflow
 
 The spec workflow is a skill-managed protocol that uses standard AMQ kinds plus labels (`workflow:spec`, `phase:*`) on thread `spec/<topic>`.

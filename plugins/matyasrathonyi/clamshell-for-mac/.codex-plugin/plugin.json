@@ -1,0 +1,47 @@
+{
+  "name": "clamshell",
+  "version": "1.0.0",
+  "description": "Lets Codex keep an Apple Silicon MacBook awake with the lid closed (no external display, sudo or admin rights) by checking Clamshell's status, arming before a long local run or lid close, explaining refusals, and disarming when the work finishes. Requires the Clamshell for Mac app (paid, free 7-day trial) on macOS 14 or later.",
+  "author": {
+    "name": "Matyas Rathonyi",
+    "email": "hello@clamshell.dev",
+    "url": "https://clamshell.dev"
+  },
+  "homepage": "https://clamshell.dev/visit/codex-plugin",
+  "repository": "https://github.com/matyasrathonyi/clamshell-for-mac",
+  "license": "CC-BY-4.0",
+  "keywords": [
+    "macos",
+    "macbook",
+    "lid-closed",
+    "keep-awake",
+    "sleep",
+    "clamshell",
+    "long-running",
+    "overnight"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Clamshell",
+    "shortDescription": "Keep Mac awake with lid closed",
+    "longDescription": "For MacBook users who want local Codex runs, builds, tests, or downloads to continue after closing the lid, with no external display, sudo or admin rights. Using the clamshell command, Codex checks status first so it leaves sessions already armed by you or Clamshell's Arm While Agents Work module alone, arms Clamshell before a long run or lid close, explains the reason if arming is refused (such as the Mac being too hot or an ended trial), and disarms its own session when the work finishes so normal lid sleep returns. If Clamshell is not installed, Codex can check Mac compatibility and install it with Homebrew after you agree. Intended for local MacBook tasks only (not cloud runs or desktop Macs); requires the Clamshell for Mac app (a paid app with a free 7-day trial, then $9.99 once for one Mac or included in Setapp) on an Apple Silicon MacBook running macOS 14 or later, with version 2.1.0 or later for the command.",
+    "developerName": "Matyas Rathonyi",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Arm, disarm and check Clamshell with its clamshell command",
+      "Explain what to do when arming is refused",
+      "Install Clamshell with Homebrew when the user agrees"
+    ],
+    "websiteURL": "https://clamshell.dev/visit/codex-plugin",
+    "supportURL": "https://github.com/matyasrathonyi/clamshell-for-mac/issues",
+    "privacyPolicyURL": "https://clamshell.dev/privacy",
+    "termsOfServiceURL": "https://clamshell.dev/terms",
+    "defaultPrompt": [
+      "Keep this Mac awake with the lid closed until this task is done.",
+      "Is Clamshell armed right now?",
+      "Disarm Clamshell now that the work is finished."
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  }
+}

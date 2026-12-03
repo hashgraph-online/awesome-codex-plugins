@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "cloudgpu",
-  "version": "0.16.10",
-  "description": "Compute infrastructure for AI agents: inspect supply, review billing, run jobs and save results.",
+  "version": "0.16.11",
+  "description": "Compare cloud GPU rental quotes, approve a budget, run jobs and save the results.",
   "author": {
     "name": "CloudGPU",
     "email": "support@cloudgpu.app",
@@ -15,13 +15,14 @@
     "mcp",
     "gpu",
     "cloud-gpu",
+    "gpu-rental",
     "ai-agent"
   ],
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "CloudGPU",
-        "shortDescription": "Discover GPU options and run jobs with a budget you approve.",
+        "shortDescription": "Compare GPU rental quotes and run jobs within your budget.",
         "longDescription": "Discover capabilities and regional observations anonymously. Connect an owner-approved account to rent GPUs under fresh source-specific minute or started-hour billing, run jobs, save outputs and release resources. Regional observations do not authorize exact-region execution.",
         "developerName": "CloudGPU",
         "category": "Tools & Integrations",

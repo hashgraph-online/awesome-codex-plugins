@@ -45,9 +45,9 @@ rank its rows against rouble sources.
   fields absent from the native card remain unknown; titles and seller articles
   never supply MPN evidence. This check does not change the price ranking.
 - `decision_inspect(source, product_id_or_url, include_reviews=False)` — return a
-  native shortlisted card (available in `decision-mcp` and `marketplace-mcp`,
-  not in `compare-mcp`); use `compare_verify_offer` for an explicit identity
-  verdict.
+  native shortlisted card (available only in `decision-mcp`; in `marketplace-mcp`
+  read the shortlisted offer with that source's own `*_card` tool); use
+  `compare_verify_offer` for an explicit identity verdict.
 - `compare_browser_snapshot(handoff_id)` — returns the current retained viewport
   as MCP image content plus metadata for a same-session, unexpired handle. It
   never solves, OCRs, or sends the image to another service. Skip it when the

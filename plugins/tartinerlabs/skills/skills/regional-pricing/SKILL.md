@@ -23,7 +23,7 @@ Be honest about the evidence. Lower prices almost always raise conversion; wheth
 
 ## 2. Know the App and Its Products
 
-From the codebase (StoreKit product IDs, paywall config, RevenueCat offerings), App Store Connect, or the user: the products and their types (paid app, in-app purchase, subscription with its periods), the base territory and price, and the current prices in each territory. With the asc CLI, `asc pricing <app-id>`, `asc iap show <iap-id>` and `asc subscriptions show <subscription-id>` read them.
+From the codebase (StoreKit product IDs, paywall config, RevenueCat offerings), App Store Connect, or the user: the products and their types (paid app, in-app purchase, subscription with its periods), the base territory and price, and the current prices in each territory. With the asc CLI, read them with the commands in the asc section of `references/app-store.md`.
 
 Ask the user for what the code cannot show: revenue by country, the top markets by downloads, and which countries matter to them. Pricing work starts with the **largest market** — get its price right before tuning the rest.
 
@@ -45,7 +45,7 @@ Present a table — country, current price, proposed price, multiplier, source (
 
 ## 5. Apply the Change
 
-Read `references/app-store.md`. It covers how a manual price stops Apple's automatic adjustments, what happens to existing subscribers, and Apple's consent rules for price increases. Apply with the asc CLI where available — its dry run shows every price before `--yes` — or in App Store Connect. Never apply a write without the user's go-ahead.
+Read `references/app-store.md`. It covers how a manual price stops Apple's automatic adjustments, what happens to existing subscribers, and Apple's consent rules for price increases. Apply with the asc CLI where available — its writes are dry runs until confirmed — or in App Store Connect. Never apply a write without the user's go-ahead.
 
 ## 6. Measure
 
