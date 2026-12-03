@@ -1,6 +1,6 @@
 # Telbox AI for Codex
 
-Talk to Codex from your phone. This plugin connects Codex to the **Telbox** app, so Codex can post milestone updates to a Codex chat on your phone, wait for your reply by text or voice note, and ask for your approval on your phone before risky commands such as deploys, schema drops or force pushes.
+Talk to Codex from your phone. This plugin connects Codex to the **Telbox** app, so Codex can post milestone updates to a Codex chat on your phone, wait for your choice on a card, and ask for your approval on your phone before risky commands such as deploys, schema drops or force pushes.
 
 ## Requirements
 
@@ -14,7 +14,7 @@ Sign in to the [Telbox mobile app](https://telbox.ai/download/) with a free acco
 Telbox includes text check-ins and replies on its free plan. Codex plugin access depends on your ChatGPT plan and workspace permissions. [OpenAI’s plugin access guide](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan)
 
 1. Ask Codex: “Connect my Telbox account. Use `telbox_connect` with `wait_for_approval=true` and wait for me to approve it.”
-2. In Telbox, open **Settings → Profile → My devices → Link a device**. Scan the QR code, review the request and tap **Allow**. You can also open the link below the QR code in a browser.
+2. In Telbox, open **Settings → Profile**. Tap **My devices** on iPhone or **Linked devices** on Android, then **Link a device**. Scan the QR code, review the request and tap **Allow**. You can also open the link below the QR code in a browser.
 3. Keep the coding chat open until Codex confirms the connection. If you approved but it still says disconnected, [follow the connection steps](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=codex_recovery#connect).
 
 ## Try one phone reply
@@ -23,7 +23,7 @@ In your Codex chat, ask:
 
 > Send me a Telbox card asking whether to summarize my current changes or stop. Give me two choices: 1 for “Summarize” and 2 for “Stop”. Wait for my reply.
 
-Open the **Codex** conversation in Telbox and reply **1**. Back at your computer, look for the summary in the same Codex chat.
+Open the **Codex** conversation in Telbox and tap **Summarize** on the card. Back at your computer, look for the summary in the same Codex chat.
 
 ## Tools
 

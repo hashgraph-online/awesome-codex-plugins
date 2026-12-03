@@ -81,7 +81,13 @@ Everything a session does is a catalog tool run through
   while an unrelated app is still stopping.
 - `observe`: one node per line as `#id role "name" ...`, plus the path. Use
   ids from the newest observation; an older id works only when exactly one
-  node on the newest screen reads like its node.
+  node on the newest screen reads like its node. A large screen is folded:
+  hidden nodes and long runs of like nodes (rows, cells) become one line
+  that starts with `…` and counts them, though a folded run keeps a focused
+  or selected node in it listed (unless more than three nodes carry that
+  state). Read those nodes with `locate` or `run_code`
+  (`allTextContents()`, `count()`, `screen.tree()`); they keep their ids,
+  and action results still report their changes.
 - The grammar verbs (`tap`, `type`, `press`, `select`, `check`, `scroll`,
   `drag`, `upload`, `navigate`, `back`, ...): each reports what changed and
   the `Test line:` that repeats it, or `No test line:` and why.

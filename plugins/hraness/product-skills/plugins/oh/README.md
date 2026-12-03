@@ -10,7 +10,7 @@ generate multi-machine pairing recipes.
 
 [Download OH](https://ohputer.com) for Apple Silicon and macOS
 15.0 or newer, or install with `brew install --cask hraness/tap/oh`.
-This package supports version 0.2.99 (build 111). In the app, choose
+This package supports version 0.2.107 (build 119). In the app, choose
 **Help → Use with Coding Agents…** to link `~/.local/bin/oh-router` and install
 the skill.
 

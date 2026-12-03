@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-12-03",
-  "total": 501,
+  "total": 507,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -1473,6 +1473,16 @@
       "install_url": "https://raw.githubusercontent.com/nemus-fyi/nemus-agent-kit/HEAD/plugin.json"
     },
     {
+      "name": "nicodeen",
+      "url": "https://github.com/zagrosi-code/nicodeen",
+      "owner": "zagrosi-code",
+      "repo": "nicodeen",
+      "description": "Habit-forming project decomposition, planning and test-first implementation for Codex and Claude Code (formerly Zagrosi Forge).",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/zagrosi-code/nicodeen/HEAD/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Nightshift",
       "url": "https://github.com/orwa-mahmoud/nightshift",
       "owner": "orwa-mahmoud",
@@ -2375,16 +2385,6 @@
       "install_url": "https://raw.githubusercontent.com/yylo-dev/yylo/HEAD/.codex-plugin/plugin.json"
     },
     {
-      "name": "Zagrosi Forge",
-      "url": "https://github.com/zagrosi-code/zagrosi-forge",
-      "owner": "zagrosi-code",
-      "repo": "zagrosi-forge",
-      "description": "Decompose broad project briefs into researched plans and implement sectioned work with TDD, quality gates, and traceability.",
-      "category": "Development & Workflow",
-      "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/zagrosi-code/zagrosi-forge/HEAD/.codex-plugin/plugin.json"
-    },
-    {
       "name": "ZCode Bridge",
       "url": "https://github.com/Sandyzzx/codex-zcode-bridge",
       "owner": "Sandyzzx",
@@ -2615,6 +2615,16 @@
       "install_url": "https://raw.githubusercontent.com/matk0shub/apple-productivity-mcp/HEAD/plugins/apple-calendar/.codex-plugin/plugin.json"
     },
     {
+      "name": "ArchLang",
+      "url": "https://github.com/ChanMeng666/archlang",
+      "owner": "ChanMeng666",
+      "repo": "archlang",
+      "description": "Floor plans as code: Codex writes a plain-text `.arch` file and the compiler draws a dimensioned plan (SVG, DXF, PDF) and reports what is wrong, through agent skills and a hosted MCP server with no sign-in (MIT).",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/ChanMeng666/archlang/HEAD/plugins/archlang/plugin.json"
+    },
+    {
       "name": "Arcmira: YouTube Transcript Search",
       "url": "https://github.com/arcmira/mcp",
       "owner": "arcmira",
@@ -2633,6 +2643,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/ASOScan/aso-skills/HEAD/plugin.json"
+    },
+    {
+      "name": "AuditDeck",
+      "url": "https://github.com/danielneuron/auditdeck",
+      "owner": "danielneuron",
+      "repo": "auditdeck",
+      "description": "100% local-first 5-pillar Git repository auditor and handover PDF generator via zero-dependency stdio MCP server: masked secret scanning, lockfile hygiene, CI/test checks, Git bus-factor, and remediation exports.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/danielneuron/auditdeck/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "AutoCAD Tianzheng Tools",
@@ -2844,6 +2864,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/zeyu-j/centricmem-skill/HEAD/plugin.json"
+    },
+    {
+      "name": "ChordSI",
+      "url": "https://github.com/tuantqse90/chordsi",
+      "owner": "tuantqse90",
+      "repo": "chordsi",
+      "description": "Web3 skills from Chord for token safety checks, wallet PnL, smart money, market maps and swaps that the user's own wallet signs, with a hosted MCP server to search and install them.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/tuantqse90/chordsi/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "Chrome DevTools",
@@ -3487,6 +3517,16 @@
       "install_url": "https://raw.githubusercontent.com/host0-ai/skills/HEAD/plugin.json"
     },
     {
+      "name": "InstallTally",
+      "url": "https://github.com/InstallTally/installtally-ai-plugins",
+      "owner": "InstallTally",
+      "repo": "installtally-ai-plugins",
+      "description": "Set up free app install measurement from your app repo: one link per campaign and daily Google Play and App Store reports, with no SDK.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/InstallTally/installtally-ai-plugins/HEAD/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Jenkins CLI",
       "url": "https://github.com/avivsinai/jenkins-cli",
       "owner": "avivsinai",
@@ -4108,6 +4148,16 @@
       "install_url": "https://raw.githubusercontent.com/MohamedAbdallah-14/prompt-to-asset/HEAD/plugins/prompt-to-asset/.codex-plugin/plugin.json"
     },
     {
+      "name": "PromptBill",
+      "url": "https://github.com/danielneuron/promptbill",
+      "owner": "danielneuron",
+      "repo": "promptbill",
+      "description": "100% local-first AI coding token tracker and client invoice generator for Codex CLI, Claude Code, Gemini CLI, Cline, and Roo Code, with per-Git-repo attribution, zero-dependency stdio MCP server, and PDF/CSV export.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/danielneuron/promptbill/HEAD/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Pronounce",
       "url": "https://github.com/anzy-renlab-ai/pronounce",
       "owner": "anzy-renlab-ai",
@@ -4466,6 +4516,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/flreey/sfxmint-mcp/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Shellway",
+      "url": "https://github.com/sandeepkumar466/shellway-agent",
+      "owner": "sandeepkumar466",
+      "repo": "shellway-agent",
+      "description": "Adds the hosted Shellway MCP server (`https://mcp.getshellway.com/mcp`, OAuth sign-in) and a skill to Codex, so the agent can run commands and work with files on your own Windows, Mac or Linux computers and servers, which connect outbound only with read-only mode, allowed folders and blocked commands enforced on the machine.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/sandeepkumar466/shellway-agent/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "Shopify AI SEO & Liquid",

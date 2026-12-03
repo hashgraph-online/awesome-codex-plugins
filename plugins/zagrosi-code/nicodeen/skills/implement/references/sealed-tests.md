@@ -1,0 +1,110 @@
+# Sealed acceptance tests
+
+When `sealed_tests.policy` is `required`, someone other than the implementer writes
+acceptance tests at Plan, the plan seals them, and Finish reveals, runs and gates
+them. New standard and deep plans in Git default to it; `plan-setup --sealed-tests on|off`
+changes it until sealing or implementation starts. The same seal fixes the
+mutation gate's base commit and threshold. A plan is sealed when its
+`zagrosi_plan_config.json` holds `sealed_tests.commitment`.
+
+## Seal at Plan
+
+After the contract review and before plan postflight:
+
+1. Write the author's brief, at most 300 words, to `{author_dir}/brief.md` in a
+   new folder outside the repository. Start it with `Follow
+   {plugin_root}/agents/test-author.md.`, then give the repository path,
+   test framework and command, the staging path, the `REQ-*` blocks with expected
+   results, declared signatures, module paths, flags and data formats, and each
+   [ruled example](../../nicodeen/references/examples.md) as one line:
+   `REQ-002 ex-03: given …, when …, expect …`.
+   Never include bodies, internal designs or test ideas of your own.
+2. Make an empty staging folder outside the repository and `{author_dir}`. When
+   another provider is available, run it with its output kept out of your
+   context, allowing 10 minutes (a 600-second shell timeout):
+   `codex exec --sandbox workspace-write --cd "{staging}" --skip-git-repo-check --ephemeral -o "{author_dir}/report.md" - < "{author_dir}/brief.md" > /dev/null 2>&1`.
+   Otherwise give the brief to the `nicodeen:test-author` agent, or a
+   fresh subagent following `{plugin_root}/agents/test-author.md`, on the
+   most capable [model tier](../../nicodeen/references/providers.md#model-tiers). Wait for
+   [delegated agents](../../nicodeen/references/providers.md#delegated-agents)
+   before recording or editing what they inspect. Read only its counts, never the tests.
+3. The author writes every file under a new folder whose name contains `sealed`,
+   at its target path (`{staging}/tests/sealed_orders/test_orders_sealed.py`),
+   and marks each test with a `nicodeen-req: REQ-001` comment. Seal refuses files
+   that take no comment line, such as JSON fixtures, since the canary marks
+   every copy (`sealed-unmarkable`).
+4. Seal with a command that runs exactly those files, without selection options
+   such as `-k`, `--deselect` or `--lf`:
+
+```bash
+python3 "{plugin_root}/scripts/zagrosi_skills.py" sealed-tests seal --planning-dir "{planning_dir}" --target-dir "{target_dir}" --from "{staging}" --author "{provider}:{model}" -- {command naming the sealed folder}
+```
+
+Sealing removes the staged files; the plan records only a commitment and counts
+per requirement. `--mutation-threshold` sets the mutation score (default 0.6).
+Keep sealed folders out of formatters and rewriting hooks. Teams share seals with
+`git push origin 'refs/nicodeen/sealed/*'`; teammates fetch them with
+`git fetch origin 'refs/nicodeen/sealed/*:refs/nicodeen/sealed/*'`.
+Forge-era seals live under `refs/forge/sealed/*`.
+
+## Finish order
+
+Follow it before Implement's integration capture. Every source change makes the
+receipts stale, so after any change rerun the sealed run, the integration capture
+and the mutation gate, in that order; the review is not repeated.
+
+1. Record every section, then reveal:
+   `sealed-tests reveal --planning-dir "{planning_dir}" --target-dir "{target_dir}"`.
+2. `sealed-tests run` with the same arguments; failures are implementation
+   defects. Check that its output shows every sealed test ran and none skipped:
+   project configuration (pytest `addopts`, conftest hooks, plugins) or a command
+   that runs nothing can skip them unseen.
+3. Capture integration verification and review the whole change; the one fix
+   wave fixes code and never edits sealed tests.
+4. `mutation-gate --planning-dir "{planning_dir}" --target-dir "{target_dir}" -- {full test command}`
+   mutates changed lines outside tests in a copy of the target. It counts from
+   the seal's base plus work from the remote default branch (`origin/HEAD`, else
+   `origin/main` or `origin/master`) merged or rebased in since. Files with a
+   generator header (`@generated`, `Code generated ... DO NOT EDIT`) are listed
+   as `generated`, not mutated; an edited file counts only if its base version
+   had the header.
+   `--estimate` projects the time; run it in the background or with a longer
+   shell timeout. Leave source-byte checks, such as hash or manifest tests, out
+   of the command. The copy holds no virtual environment, so run Python through
+   the target's interpreter (`.venv/bin/python -m pytest`), and drops variables
+   named like secrets unless `--keep-env NAME` passes one.
+   For other languages, or after `mutation-untested`, pass the project's tool and
+   its report, for example
+   `--report reports/mutation/mutation.json -- npx stryker run --reporters json --mutate={changed_ranges}`
+   (PIT `mutations.xml` and `cosmic-ray dump` output also work). A tool run
+   stopped at `--timeout` is refused, not scored (`mutation-tool-timeout`). A whole
+   `{changed_files}` or `{changed_ranges}` argument becomes one argument per file
+   or range; inside a longer argument they join with commas. `NICODEEN_CHANGED_FILES`
+   and `NICODEEN_CHANGED_RANGES` list them one per line.
+5. One tests-only round may add tests that kill survivors.
+6. After the last capture, save the whole-change rulings, finish
+   [Learn](finish-review.md#learn), then run the final postflight. If gates
+   still fail, stop and report them.
+
+A wrong sealed test is never edited: a fresh author writes its replacement from
+the requirement and the failing assertion, you reseal with `--reseal-reason`,
+which the plan keeps, and the Finish summary names each reseal.
+
+## Threat model
+
+The seal is tamper-evident and leak-detecting, not secret: an agent with your
+file access can read Git objects. The commitment catches an edited archive or
+plan record, and `implement-setup` pins the seal so a dropped record fails too;
+the canary, sealed folder and history checks catch copies before the first
+reveal (later reveals skip review and verification records, which quote the
+tests, so a planted reveal record hides copies there); reveal waits until every
+section is recorded; the gates catch edited or
+added sealed tests, test-runner caches aside, and a missing, failed or stale run. The guard refuses common selection options; step 2
+covers configuration that skips tests. The mutation gate checks which mutants
+ran on the current change; their statuses are local evidence, like other receipts.
+
+## Cost
+
+One author run at Plan: about 15,000-50,000 tokens and 2-6 minutes. At Finish:
+one sealed run, then two baselines, two controls, up to 100 mutants and a final
+run, each about one test-suite run.

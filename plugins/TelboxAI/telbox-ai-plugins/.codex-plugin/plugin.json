@@ -1,7 +1,7 @@
 {
   "name": "telbox-ai",
-  "version": "0.1.7",
-  "description": "Chat with Codex from your phone: milestone check-ins, text or voice replies, and phone approvals for risky commands through the Telbox app.",
+  "version": "0.1.9",
+  "description": "When Codex needs a decision, it can send a question to the Telbox app on your phone. Tap a choice to send your answer back to the session.",
   "author": {
     "name": "Telbox",
     "url": "https://telbox.ai"
@@ -22,7 +22,7 @@
   "interface": {
     "displayName": "Telbox AI",
     "shortDescription": "Check-ins and phone approvals for Codex in the Telbox app",
-    "longDescription": "Connect Codex to the Telbox mobile app. Codex posts milestone updates to a Codex chat on your phone, can pause until you reply by text or voice note, and asks for your approval on your phone before risky commands such as deploys or force pushes.",
+    "longDescription": "Ask Codex to check in when your tests finish. A card in the Telbox phone app shows the result and the next steps Codex offers. Tap one to send your choice back to the coding session. You can also ask Codex to check with you before a deploy.",
     "developerName": "Telbox",
     "category": "Developer Tools",
     "capabilities": [

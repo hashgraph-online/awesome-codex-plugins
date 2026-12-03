@@ -85,7 +85,8 @@ with options and a recommendation; message kinds and flags are in
 - The default wake is a plain doorbell, so input injection can activate a dialog.
   Install the opt-in dialog guard with
   `amq wake install-dialog-hook --harness claude|codex|cursor` (Codex also needs
-  the entries trusted in `/hooks`). `--defer-while-input` is only a timing guard.
+  **AMQ approval guard** trusted in `/hooks`. Older entries appear as **Unnamed hook**
+  with commands beginning with `AMQ_DIALOG_HOOK=1`). `--defer-while-input` is only a timing guard.
   Grok shows no signal for its approval prompt, and Cursor prompts before a
   tool call can run no hook; a doorbell then can answer the prompt.
 - For zero terminal injection, use `amq wake --inject-mode none` or

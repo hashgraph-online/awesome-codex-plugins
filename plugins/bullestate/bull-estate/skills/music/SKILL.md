@@ -36,9 +36,13 @@ One track per video, written for its job: under a voice it stays out of the way,
 | Family home, bright and modern | Light acoustic or soft house, 100 to 115 BPM, felt piano, brushed percussion |
 | Social reel | Punchy modern pop or house, 118 to 128 BPM, starts on the beat, one lift mid-way, crisp button ending |
 
+### A reference track
+
+When the user brings a song or an earlier ad they like, never use the file itself, and never name it in the prompt. Describe its traits instead: tempo (BPM), key, the instruments, and the energy curve (where it lifts, how it ends). Until the server has a tool that measures this, ask the user for these traits or estimate them from their description of what they hear. Example from a test: 81 BPM, F major, felt piano and warm strings, a lift at about two thirds, a closed ending.
+
 ## 2. Write the prompt
 
-Purpose and length, genre and tempo, a small instrument palette, the arrangement in order, the mix role and the ending, then two or three exclusions. Under a voice, always ask for "sparse, dialogue-safe, no lead melody, instrumental only, no vocals". Show the prompt and length in one line; generate on the user's yes.
+Purpose and length, genre and tempo, a small instrument palette, the arrangement in order, the mix role and the ending, then two or three exclusions. Under a voice, always ask for "sparse, dialogue-safe, no lead melody, instrumental only, no vocals". Under narration in an ad, ask for one clear lift at the film's strongest moment ("a clear lift at about 21 seconds") and a closed ending on the last shot; a bed with no lift sounds flat. Show the prompt and length in one line; generate on the user's yes.
 
 ## 3. Generate and place
 
@@ -47,7 +51,7 @@ Purpose and length, genre and tempo, a small instrument palette, the arrangement
 | Tool | `generate_music` |
 | `model` | `music/elevenlabs-music-v2.5` |
 | `music_length_ms` | the video's length in milliseconds |
-| `film_track` | with a video project: `{ film_id, label: "Music", volume: 0.6, fade_out: 2, duck: true }` |
+| `film_track` | with a video project: `{ film_id, label: "Music", volume: 0.6, fade_out: 2, duck: true }`. When the narration is split into several tracks with gaps, `volume: 0.3` and no `duck`: ducking pumps the music up in every gap |
 
 With `film_track` the finished track lands on the timeline by itself. Without it, after `check_job`: `update_video_project({ id, add_tracks: [{ kind: "music", label: "Music", url, start: 0, volume: 0.6, fade_out: 2, duck: true }] })`. Then `assemble_video` mixes it, lowered under narration.
 
@@ -55,7 +59,7 @@ A single finished clip, no project: `add_audio_to_video({ video_url, audio_url, 
 
 ## 4. Check
 
-Ask the user to listen: tempo, energy, no vocals sneaking in, the voice still clear, the ending lands with the last shot. Do not claim to have listened. For a fault, propose one revised prompt (a sparser bed, a clearer ending) and wait for the word.
+Ask the user to listen: tempo, energy, whether the lift is actually heard, no vocals sneaking in, the voice still clear, the ending lands with the last shot. Do not claim to have listened. For a fault, propose one revised prompt (a sparser bed, a clearer ending) and wait for the word.
 
 Deliver the track URL, the prompt, the length and where it was placed.
 

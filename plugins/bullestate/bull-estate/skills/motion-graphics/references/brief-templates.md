@@ -48,6 +48,26 @@ With a map image from the user: "Show the reference asset 'map' full-frame, with
 
 Pre-construction end card adds: "{Sales gallery open daily}" and "Artist's impression. Computer-generated images; the final design may differ."
 
+## Closer (property and project ads, last 4 to 5 s)
+
+Instead of an end card on a flat colour, the graphics land on the film's last shot: the hero frame of the whole project in one very slow move. A white card with a logo and lines of text looks cheap next to it.
+
+> From {27.5 s} to the end, over the hero shot (keep its picture moving underneath): a soft dark radial gradient centred behind the graphics, so they read over a lit facade. In the quiet area of the frame ({the sky between the towers}): the project logo (reference asset "project logo", unchanged, recoloured to champagne gold #E8CCAA only if the user agrees), below it "{*9182}" large in a serif display font ({Frank Ruhl Libre 500, about 130 px}, lining figures), and small in the {top right} corner the company logo (reference asset "company logo"). Small at the bottom, only if the user supplied it: "{the legal line in the client's exact wording}". The gradient fades in first over 1.2 s, then the logo, then the phone, eased, nothing bouncing.
+
+Keep the project logo and the company logo apart: the project's own logo is the hero, the company logo stays small in a corner. Never write a legal line the user did not give.
+
+## Fact card (property films)
+
+> From {11.4 s} to {13.25 s}, top left: "{A spacious safe room}" / "{and private parking in every apartment}" on two lines, in the captions' typeface ({Cormorant Garamond 600, about 56 px}, white, soft shadow), over a light dark gradient from the top. Fade in and out over 0.3 s. It stays clear of the disclosure label.
+
+## Animated captions (word by word, over a narrated cut)
+
+Give the agent the exact lines with their on-screen times, and the time each word is spoken: take the word timings of the narration take itself (`voiceover`, or `transcribe` on the audio file) and add where each narration track starts in the cut. Do not rely on the agent transcribing the cut.
+
+> Animated captions over the base video. One line at a time, centred, baseline about 80 px above the bottom edge. Copy exactly as written: {0.60-3.30 In the heart of the Hadar quarter in Ramat Hasharon, / 3.30-4.74 on Bialik Boulevard / ...}. Word times: {In 0.60, the 0.66, heart 0.78, ...}; the on-screen copy wins over the transcript's spelling. Font: {Cormorant Garamond 600, about 58 px}, white, lining figures, a soft dark shadow, no boxes, no highlight colours. Each word appears exactly when it is spoken: it fades in while rising about 10 px and going from a slight blur to sharp over 0.35 s, eased out; words not yet spoken are invisible. At the line's end it fades out over 0.25 s. Nothing covers the title, the fact cards, the label or the closer.
+
+A medium turn makes the first version; when the picture underneath changes, a light turn with `edit_job_id` and the new base video keeps every caption as it was.
+
 ## Disclosure label (when the cut has none)
 
 > Throughout, bottom right inside the safe margin: "{AI-enhanced}" in small white text at 70% opacity on a faint dark pill. Never covered by any other element.

@@ -39,7 +39,8 @@ Labels: **[Official]**, **[Heuristic]**.
 
 1. The Telegram runtime: `themeParams`, `colorScheme`, safe areas, version, platform.
 2. Telegram's Design Guidelines (G1-G7).
-3. iOS 27 for proportions, capsules, tab bar, sheets, rows, Liquid Glass.
+3. iOS 27 for proportions, capsules, tab bar, sheets, rows, Liquid Glass. Apple's guidelines give the reasons
+   and fill gaps, never override the kit ([apple-design.md](apple-design.md)).
 4. The old Telegram Mini Apps UI Kit for role names, component inventory, iOS/Android pairs, cell slots.
 5. Craft and anti-slop rules ([anti-slop.md](anti-slop.md)).
 6. The project's brand: accent of illustrations, the colour of one moment per screen, imagery. Never the

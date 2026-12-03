@@ -68,7 +68,7 @@ Show them all, **stop for approval.**
 Read `get_model_params({ model: "video/seedance-2.5" })`. One `create_video_project` with `property` (the project facts), `brand`, `target_duration_s: 60`, `defaults: { model: "video/seedance-2.5", aspect_ratio: "16:9", resolution: "480p", clip_muted: true }`, and one shot per beat with `room`, `source_asset_id` and `inputs.start_frame` the render (plus `inputs.end_frame` where a shot ends on a set frame). Prompt per shot:
 
 ```text
-Animate this architectural render. {Move}, smooth and slow like a stabilized drone or crane, for {n} seconds. The building's shape, floor count, facade pattern, balconies, materials, landscaping and surroundings stay exactly as rendered. {Water moves gently in the pool. Clouds drift slowly.} No new buildings, no text, no people unless already in the frame. Silent clip.
+Animate this architectural render. {Move}, smooth and slow like a stabilized drone or crane, for {n} seconds. The building's shape, floor count, facade pattern, balconies, materials, landscaping and surroundings stay exactly as rendered. {Water moves gently in the pool. Clouds drift slowly.} No new buildings, no text, no people unless already in the frame. {Cars and people already in the frame: "the silver car drives forward, nose first, toward the left; parked cars stay parked".} Silent clip.
 ```
 
 Show the shot list in the project view with `estimate_generation` for the drafts and the balance. **Stop until approved.** Then `render_video_shots({ id, what: "clips" })`, stop for the batch approval in Review.
@@ -77,7 +77,7 @@ Show the shot list in the project view with `estimate_generation` for the drafts
 
 Check each draft with `extract_frames({ video_url, mode: "timeline" })` beside its render: count floors and facade bays, watch balconies and railings for melting, look for a second tower, a changed skyline or flicker in glass. Report and propose a fix (shorter travel, smaller arc); redo only on the user's word. Accepted drafts: estimate, then `render_video_shots({ id, what: "finals" })`.
 
-Then, in one offer: narration (`voiceover`, a calm premium narrator), titles, amenity callouts, a location card from the user's facts and the developer end card (`motion-graphics`), captions (`captions`). `assemble_video({ id })` cuts the chosen takes in order and lays the timeline audio; `check_job` gives the cut. Then add the disclosure label: `overlay_images({ video_url, overlays: [{ image_url: "https://media.estateoftheart.app/labels/artists-impression.png", position: "bottom_left", width_percent: 18 }] })` ("Artist's impression"; Hebrew videos use `artists-impression-he.png`). For the 9:16 version: shots made at 9:16 in the project assemble natively; otherwise `scale_video({ video_url, width: 1080, height: 1920, mode: "crop" })` and check nothing the shot was about falls outside the crop (that shot gets a native 9:16 render in `social-reel`). make the 30 second cutdown as a second assembly with the chosen shots.
+Then, in one offer: narration (`voiceover`, a calm premium narrator), titles, amenity callouts, a location card from the user's facts and the developer end card (`motion-graphics`), captions (`captions`). `assemble_video({ id })` cuts the chosen takes in order and lays the timeline audio; `check_job` gives the cut. Then add the disclosure label: `overlay_images({ video_url, overlays: [{ image_url: "https://media.estateoftheart.app/labels/artists-impression.png", position: "top_left", width_percent: 12 }] })` ("Artist's impression"; Hebrew videos use `artists-impression-he.png`). For the 9:16 version: shots made at 9:16 in the project assemble natively; otherwise `scale_video({ video_url, width: 1080, height: 1920, mode: "crop" })` and check nothing the shot was about falls outside the crop (that shot gets a native 9:16 render in `social-reel`). make the 30 second cutdown as a second assembly with the chosen shots.
 
 Deliver the cuts, what was checked, any weaker shot, and which frames were generated.
 
@@ -86,6 +86,7 @@ Deliver the cuts, what was checked, any weaker shot, and which frames were gener
 | What happened | What to do |
 |---|---|
 | The building grows a floor or the facade changes | Smaller move, shorter clip, that shot only |
+| A car or person moves backwards | The shot ended on its render with that object frozen there: name each moving object with the direction it faces, park the rest, or open the shot on the render; check every draft before the final |
 | An orbit shows an invented back side | Cut the arc to 15 degrees, or end on a second render as `last_frame_url` |
 | The render has text or watermarks | Ask for a clean render; never ask the model to remove a watermark |
 | Glass flickers | Ask for a slower move; Wan for that shot on the user's yes |

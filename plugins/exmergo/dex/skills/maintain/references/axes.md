@@ -42,6 +42,17 @@ fingerprints of the dbt project and of the semantic layer.
 - Past 50 objects, `explore map` profiles the top 25 by rank and enters the rest
   as metadata alone. The snapshot envelope reports `column_detail_count` against
   `dataset_count` plus a warning naming what it could not cover.
+- A cached profile the relation has moved past is never pinned as it was. Each
+  one is compared, for free, with the relation's table metadata and with its last
+  successful dbt build. Columns that no longer match (a build added or dropped
+  one) are `schema_changed`: pinned from the metadata, without the profile's
+  keys and distinct counts, so the next `check` reports no `column_added` for a
+  column a build shipped, and the grain and cardinality axes have no baseline for
+  it until `explore profile <relation> --refresh` and another snapshot. A profile
+  older than the relation's last successful build is `rebuilt_after_profile`:
+  pinned with row and byte counts refreshed. Both are listed under
+  `data.baseline.profile_check.stale`, with `schema` and `builds` each `checked`
+  or `unchecked` and a `reason`, and named in a warning.
 - The baseline records the engine release that wrote it (`tool_version`). Every
   axis that reads it warns when that release is not the running one, because
   drift measured across an engine change can reflect the engine as well as the

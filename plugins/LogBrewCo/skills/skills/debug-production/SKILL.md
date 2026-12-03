@@ -1,6 +1,6 @@
 ---
 name: debug-production
-description: Finds why production broke in an app that sends errors to LogBrew and fixes the bug. Reads the error, stack trace, logs, and trace in LogBrew, names the cause and the affected release, proposes the smallest fix, and checks after the deploy whether the error comes back. Use when someone asks why something broke in production, why checkout or login fails, what a production error or stack trace means, or to debug a production crash, exception, 500 error, or error spike. Works with the LogBrew MCP server or the logbrew CLI, or from a pasted stack trace and logs of the production failure. To decide whether to keep or roll back a release, use verify-release instead.
+description: Finds why production broke from the error, stack trace, and logs, and reads them straight from LogBrew when it is connected. Names the cause and the affected release, fixes the bug with the smallest change, and checks after the deploy whether the error comes back. Use when someone asks why something broke in production, why checkout or login fails, what a production error or stack trace means, or to debug a production crash, exception, 500 error, or error spike. Works from a pasted stack trace and logs of the production failure, or with the LogBrew MCP server or the logbrew CLI. To decide whether to keep or roll back a release, use verify-release instead.
 license: MIT
 ---
 
@@ -19,22 +19,26 @@ in the report.
 
 ## Choose the evidence source
 
-Use the first source that works:
+Work from the evidence that the person gives you. If LogBrew is connected,
+read the evidence straight from LogBrew. It has the full issue, stack,
+logs, and trace. To find out, look for the LogBrew tools or run
+`logbrew status --json`.
 
-1. **LogBrew MCP server.** The LogBrew tools from `https://logbrew.co/mcp`,
-   such as `issues_list`, are connected. Use the operations in
-   [references/mcp.md](references/mcp.md).
-2. **LogBrew CLI.** `logbrew status --json` reports authenticated access, or
-   `LOGBREW_TOKEN` holds a project read key. Use the commands in
-   [references/cli.md](references/cli.md). Add `--json` to every command.
-3. **No tool.** Ask the person for: the full error message and stack trace,
+1. **No tool.** Ask the person for: the full error message and stack trace,
    the release or version, the environment, the time of the first failure,
    and the logs from 5 minutes before it to 1 minute after it. Do the same
-   steps with that evidence. Mark each step that you could not do.
+   steps with that evidence and skip the LogBrew commands. Mark each step
+   that you could not do.
+2. **LogBrew MCP server (optional).** The LogBrew tools from
+   `https://logbrew.co/mcp`, such as `issues_list`, are connected. Use the
+   operations in [references/mcp.md](references/mcp.md).
+3. **LogBrew CLI (optional).** `logbrew status --json` reports authenticated
+   access, or `LOGBREW_TOKEN` holds a project read key. Use the commands in
+   [references/cli.md](references/cli.md). Add `--json` to every command.
 
-If the CLI reports no authentication, ask a person to run `logbrew login`.
-Do not start a login, create keys, or change project settings during an
-investigation.
+If the CLI reports no authentication, use the No tool source and tell the
+person that `logbrew login` connects the CLI. Do not start a login, create
+keys, or change project settings during an investigation.
 
 ## Evidence rules
 
@@ -118,7 +122,8 @@ limits your conclusion. Stop and report without a code change if:
 - you cannot reproduce the failure or explain it from the evidence.
 
 Then give the person the report below, with the fix that you propose. If
-the person asked only what broke, stop here.
+the person asked only what broke, stop here and ask whether to write the
+fix.
 
 ### 6. Write the fix
 

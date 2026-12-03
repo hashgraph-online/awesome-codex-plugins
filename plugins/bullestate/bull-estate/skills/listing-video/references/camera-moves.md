@@ -47,3 +47,4 @@ Every move here stays inside what one photo shows. The camera is a steady gimbal
 - "Cinematic", "dramatic", "epic" alone: the model adds speed and lens flares. Name the move instead.
 - "Zoom": reads as a lens zoom with distortion. Say "pushes in".
 - Any person, pet or car in the prompt.
+- A car or person already in the photo, with a move that ends on the photo's framing (`last_frame_url`, or "ending on the composition of"): the model must bring it to the spot the photo shows and may drive the car backwards to get there. Write "the cars stay parked, people stay where they are", or open the shot on the photo instead. Check a strip of frames: anything moving moves the way it faces.

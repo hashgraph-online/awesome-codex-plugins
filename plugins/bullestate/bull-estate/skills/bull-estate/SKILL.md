@@ -22,6 +22,7 @@ Media links use `media.estateoftheart.app`, Bull Estate's media host.
 | Only a 3D model of the home from its plans, a dollhouse view, an interactive viewer | `3d-model` |
 | Walk through the home in the browser like a game, measure rooms for furniture, a link to send | `walkthrough` |
 | A launch film from CGI renders, a pre-construction project | `render-to-film` |
+| A scripted ad about one property from the client's own mixed material (renders and photos, phone pictures, brochures, logos, a project name), researched and written first, narration recorded first, cut from multi-shot Seedance sequences with bold camera moves, closing on the project's hero frame with its logo and phone | `property-film` |
 | Someone on camera presenting the property | `presenter-video` |
 | Narration only, any language, Hebrew included | `voiceover` |
 | Background music, a soundtrack, a sting | `music` |

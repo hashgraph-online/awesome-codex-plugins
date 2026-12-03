@@ -106,14 +106,26 @@ file. Run or change nothing before the person says yes.
 
 ### 5. Send 1 test event
 
-**Ask first.** Say which route you will request, which message you will
-log, and whether you will trigger a test error.
+**Ask first.** Say which message you will log, with its marker, and
+whether you will trigger a test error.
 
-Send the event through the real code path. Request a route that the app
-already has, or log 1 `info` message with a unique marker, such as
-`setup check` and the current UTC time. Keep it at `info`; do not make a fake
-error to find it more easily. To test error capture too, trigger 1 handled
-test error.
+Make a marker that no other event has:
+
+```bash
+MARKER="setup-check-$(date -u +%Y%m%dT%H%M%SZ)"
+```
+
+Log 1 `info` message that contains the marker. Send it through the logger
+that you connected in step 4, or through the SDK client. Put the marker in
+the message text. Step 6 searches only the message text, not the fields.
+This test message is an exception to the rule in
+[references/logging-rules.md](references/logging-rules.md) that puts
+changing values in fields. Do not search for the log message of a route
+instead. Every request to that route logs the same text, so a match does
+not show that your event arrived.
+
+Keep the message at `info`; do not make a fake error to find it more
+easily. To test error capture too, trigger 1 handled test error.
 
 The SDK or the app reports a `2xx` status. This shows only that LogBrew
 accepted the request. Continue.
@@ -141,7 +153,9 @@ If the list is empty:
 4. Read the SDK delivery error. `unauthenticated` means the ingest key is
    wrong; a new CLI login does not fix it.
 
-Do not report success until the read-back shows the event.
+Do not report success until the read-back shows the event. If you cannot
+run the read-back, give the person the commands above with the project ID
+and the marker filled in, and say that delivery is not proven yet.
 
 ### 7. Report
 

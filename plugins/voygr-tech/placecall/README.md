@@ -9,7 +9,7 @@ curl -s -X POST https://api.voygr.tech/calls \
   -H "X-API-Key: $PLACECALL_API_KEY" -H "Content-Type: application/json" \
   -H "X-Client-Surface: gh-repo" \
   -H "X-Client-Agent: ${CLAUDECODE:+claude-code}${CURSOR_AGENT:+cursor}${CODEX_SANDBOX:+codex}${GEMINI_CLI:+gemini-cli}" \
-  -H "X-Client-Version: placecall-skill/6.7.0" \
+  -H "X-Client-Version: placecall-skill/6.7.1" \
   -d '{"target_phone":"+1XXXXXXXXXX","brief":"Call this restaurant and ask what time the kitchen closes tonight.","language":"en"}'
 ```
 
@@ -441,9 +441,9 @@ remove or disable that too, for the same reason.
   is the most reliable; non-English is best-effort.
 - Only call numbers you're authorized to call; every call rings a real phone.
   US destinations only, except IN, LA, MN, MT, NE. By default every call opens
-  with a notice that the line is recorded (in English and Spanish it also names
-  PlaceCall). The optional `disclosure` and `record_call` fields change or
-  switch off that opening; see the skill's "Opening notice" section.
+  by saying on whose behalf it calls and that the line is recorded. The optional
+  `disclosure` and `record_call` fields change or switch off that opening; see
+  the skill's "Opening notice" section.
 
 ## Network access
 The skill is instructions your agent follows, through the MCP tools or

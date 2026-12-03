@@ -161,13 +161,10 @@ Re-run it from an interactive shell, or run non-interactively with:
 ```
 
 So always set both `VSQL_CODEBASE` and `INSTALL_METHOD` yourself. Setting only
-`INSTALL_METHOD` still aborts, at the codebase prompt. Download the installer
-to a file, then run that file:
-
-```bash
-curl -fsSL https://install.villagesql.com -o /tmp/vsql-install.sh
-VSQL_CODEBASE=mysql-8.4 INSTALL_METHOD=prebuilt bash /tmp/vsql-install.sh
-```
+`INSTALL_METHOD` still aborts, at the codebase prompt. Get the install command
+from the "Option A: Shell Script" section of
+<https://villagesql.com/docs/en/8.4/stable/install-server>. Use the command
+for runs with no terminal, which sets both variables.
 
 Use `VSQL_CODEBASE=mysql-8.4` unless told otherwise.
 

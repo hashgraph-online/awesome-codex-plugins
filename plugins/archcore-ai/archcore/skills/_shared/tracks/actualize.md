@@ -58,14 +58,15 @@ unavailable, skip the code-drift check and run cascade and temporal only.
    than 30 days old; `accepted` documents containing TODO, FIXME, or TBD
    markers; plans whose phase descriptions reference past dates; `rejected`
    documents still targeted by active `implements` or `depends_on` relations.
-4. **Mechanical facts.** Settle the claims a lookup can settle, once per
-   review and independent of the diff, over the scope's documents (no
-   argument: every document):
+4. **Mechanical facts.** Settle the claims a lookup can settle, once per review and independent of
+   the diff, over the scope's documents (no argument: every document):
 
    1. IF the executor has a shell, THEN run
       `"${CLAUDE_SKILL_DIR:-<absolute dir of the executing SKILL.md>}/../../bin/cli-gte" 0.15.7`.
       Do not compare versions in prose.
    2. IF the result is `yes`, THEN run `archcore check [<scope document or directory> ...]`.
+      Exit 1 with a JSON object on stdout is a verdict, not a failed command:
+      the report on stdout is complete.
    3. IF the result is `no` or `__NO_CLI__`, THEN run
       `"${CLAUDE_SKILL_DIR:-<absolute dir of the executing SKILL.md>}/../../bin/check-references" "<project root>" [<scope path> ...]`,
       read its `unresolved` and `line-anchor` lines as `unresolved_path` and
@@ -73,13 +74,12 @@ unavailable, skip the code-drift check and run cascade and temporal only.
       CLI 0.15.7; checked paths and line anchors only."
    4. IF the executor has no shell, THEN use the output the calling skill
       supplied; IF there is none, THEN report the check as not run.
-   5. Decide each finding by the table below, in the order the check gives —
-      a live claim before history, an `accepted` document before a draft, a
-      `normative` line before prose — from the finding's `line`. The check
-      already searched every scanned file: do not search the code again for a
-      `missing_identifier`, `missing_string`, or `unresolved_path`, and open
-      the document only when `line` alone does not settle the claim. Do not
-      read every document to find more findings.
+   5. Decide each finding by the table below, in the order the check gives — a `new` finding before
+      an inherited one, a live claim before history, an `accepted` document before a draft, a
+      `normative` line before prose — from the finding's `line`. The check already searched every
+      scanned file: do not search the code again for a `missing_identifier`, `missing_string`, or
+      `unresolved_path`, and open the document only when `line` alone does not settle the claim.
+      Do not read every document to find more findings.
 
    | Kind | Verdict |
    |---|---|
@@ -89,6 +89,8 @@ unavailable, skip the code-drift check and run cascade and temporal only.
    | `duplicate_text` | read both lines: values that disagree are a cross-document conflict, `spec-wrong` on the side the code contradicts; the same statement twice is a cut candidate in the document that does not own it |
    | `restated_code` | a cut candidate |
    | `dangling_code_citation`, `line_anchor` | observations |
+   | `machine_path` | `spec-wrong` with a project-relative path or a visible placeholder; `ok` for a route or a path that is the same on every machine |
+   | `finished_plan` | `shipped` per check 7: every task carries its proof and the plan is still `draft`; the closeout track removes the plan |
 
    6. Report every finding on an `accepted` document that is not
       `historical`, and every `draft_cited_by_code` document by name: one line

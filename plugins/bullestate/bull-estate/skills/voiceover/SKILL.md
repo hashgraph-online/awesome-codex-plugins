@@ -24,15 +24,17 @@ One script, one voice, one model per video. The voice is chosen first, the scrip
 | | Model | When |
 |---|---|---|
 | Recommended, English and most languages | `speech/elevenlabs-v4` | Stock and designed voices, expressive delivery, clones. `extras.voice_settings` with `stability` and `similarity_boost` only |
-| Recommended, Hebrew | `speech/deepdub-etts-4` | Stock Hebrew voices with the most reliable pronunciation. Plain Hebrew, no niqqud, no tags, one speaker: `references/hebrew.md` |
+| Recommended, Hebrew | `speech/deepdub-etts-4` | Stock Hebrew voices with the most reliable pronunciation. Plain Hebrew, no niqqud, no tags, one speaker: `references/hebrew.md`. Honest limit: stock Hebrew voices sound read aloud, with a flat tone. For an ad, offer a cloned voice of a real narrator, with their consent (`characters`) |
 | Hebrew in a designed or cloned voice | `speech/elevenlabs-v4` | Full niqqud on every spoken Hebrew word |
+| Directed delivery, many languages | `speech/gemini-3.8-flash-tts` | A prebuilt Google voice that acts the direction in `extras.style` (energy, warmth, pace). Plain Hebrew, no niqqud, no tags, one speaker, no Characters |
 | A saved Character | Its own engine | Leave `model` out and use `character_id` |
 
 ## 1. Brief and voice
 
 1. Settle: language and accent, length (or the video project's length), tone (calm luxury, warm and friendly, upbeat social), who speaks.
 2. **The voice.** A saved Character: `search_characters({ query })` for the user's own, then `character_id`. A stock narrator: `search_characters({ query: "narrator", language, gender, on_camera: false })`; the card plays each demo, the user picks. A new voice from a description, or the user's own: the `characters` skill.
-3. Never make up or imitate a real person's voice.
+3. Pick by the job (ad, story, podcast), not by "deep". Before a full take, an **audition**: one line of the script in two or three voices that fit the job, and the user picks by ear.
+4. Never make up or imitate a real person's voice.
 
 ## 2. Write the script
 
@@ -49,6 +51,10 @@ Structure for a listing (templates in `references/script-templates.md`):
 
 **Write for the ear.** Short sentences. Spoken forms: "three bedrooms, two bathrooms" for 3BR/2BA; "eighteen hundred fifty square feet" for 1,850 sq ft; "one point two five million dollars" for $1.25M; "ninety-five square metres" for 95 m²; street numbers as said locally. Spell names the way they sound when the model might stumble (a respelling stays in this script only).
 
+**Directions:** at most two acting tags per take, and one at the opening is often enough. A stack of tags (excited, enthusiastic, energetic) makes the read sound acted. Deepdub takes no tags: direct it with punctuation (`references/hebrew.md`).
+
+**Translating a script:** keep every fact word for word. When the source is vague (a size without its unit, "about twenty metres"), ask; never guess "square metres". Report any rewording made for rhythm.
+
 Show the script with its timing per shot. **Stop until the user approves it.**
 
 ## 3. Generate
@@ -59,7 +65,7 @@ Show the script with its timing per shot. **Stop until the user approves it.**
 | `model` | from the table, explicitly (or left out with a Character) |
 | `text` | the approved script, prepared for the model |
 | Voice | `character_id` or `voice_id`, never both |
-| `extras` | only what `get_model_params` lists. ElevenLabs v4: `voice_settings`; `language_code` only for short text in one language. Deepdub: none |
+| `extras` | only what `get_model_params` lists. ElevenLabs v4: `voice_settings`; `language_code` only for short text in one language. Deepdub: none. Gemini: `style`, how to perform it, never spoken |
 
 Over 5,000 characters, split at paragraph breaks with the same voice and join with `merge_media({ audio_urls })`.
 

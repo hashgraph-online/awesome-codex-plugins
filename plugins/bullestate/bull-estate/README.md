@@ -28,6 +28,7 @@ In Claude Code run `/mcp`, choose `bull-estate` and sign in. In Claude desktop o
 | `virtual-staging` | Empty rooms staged as stills and video, with before/after |
 | `floorplan-to-video` | Entry point for a plan: hands the job to `continuous-tour` |
 | `render-to-film` | Architectural visualizations and pre-construction launch films |
+| `property-film` | A researched, scripted film from any mix of renders, photos and documents, cut from multi-shot Seedance sequences |
 | `3d-model` | A Blender 3D model built from plans, with a viewer, plan checks and GPU tour videos |
 | `presenter-video` | An on-camera presenter, stock or your own Character |
 | `voiceover` | Narration in English (ElevenLabs) and Hebrew (Deepdub) |

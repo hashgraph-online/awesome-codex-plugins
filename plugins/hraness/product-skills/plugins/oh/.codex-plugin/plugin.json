@@ -1,6 +1,6 @@
 {
   "name": "oh",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "A Mac workspace for swarmriding with Claude Code and Codex. Split work across sessions, answer an agent’s question and see token usage on your machines.",
   "author": {
     "name": "Hraness",

@@ -31,6 +31,7 @@ Video in, the same video with captions out, or a sidecar file beside it. Caption
 | "Captions", "subtitles", nothing more | Burned in, `preset: "clean"` |
 | A reel look | Burned in, `bold_pop`, `highlight` or `one_word` |
 | A calm luxury look | Burned in, `cinematic` (small, lower, no box) |
+| A luxury property ad (`property-film`) | The designed look: a serif in the title's family (Cormorant Garamond for English, Frank Ruhl Libre for Hebrew), no box, a soft shadow over a faint gradient at the bottom, lining figures, each word fading in and rising about 10 px as it is spoken. `add_subtitles` cannot set this font or animation yet: make it with the animated-captions template in `motion-graphics`, from the narration's word timings. Closest preset when the user wants it cheaper: `cinematic` |
 | Captions viewers can switch off (YouTube, Vimeo, portals) | A sidecar SRT or VTT |
 | To pick the style themselves | `add_subtitles` with `interactive: true`; they choose in the card |
 
@@ -70,7 +71,7 @@ Pick five or six times: within the first two seconds, the last five, just after 
 | Look for | Pass |
 |---|---|
 | Wording | The words on screen are the words said; names, numbers and prices spelled as in the script or terms |
-| Clearance | No caption over a face, a lower third, a price tag, the label or the app's button areas |
+| Clearance | No caption over a face, a lower third, a price tag, a fact card, the label, the closer's graphics or the app's button areas; check a frame at the entrance of every long line |
 | Length | A few words per cue, one or two lines, nothing running off the frame |
 | Script | Real letters, no empty boxes; right-to-left lines read correctly |
 | Timing | The first spoken word is captioned; the last cue leaves when speech ends |

@@ -136,10 +136,8 @@ export default {
 } satisfies E2EConfig;
 ```
 
-- `targets` is required and each UI target names its engine (`web()`,
-  `mobile()`, `desktop()`); there is no default engine. A tools-only target
-  (agent tools and `request` calls to absolute URLs) may omit `engine` and
-  must set `platform`.
+- `targets` is required. Each target names its engine (`web()`,
+  `mobile()`, `desktop()`). There is no default engine.
 - A string `password` or secret is checked at load (6+ code points): set
   `ADMIN_PASSWORD` or `E2E_USER_ADMIN_PASSWORD` first, or defer to fill time
   with `() => process.env.ADMIN_PASSWORD ?? ''`. Other sensitive values go

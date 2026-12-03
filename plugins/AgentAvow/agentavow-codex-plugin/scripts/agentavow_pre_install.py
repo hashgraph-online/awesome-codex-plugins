@@ -54,7 +54,7 @@ import sys
 import time
 import urllib.error
 
-__version__ = "0.1.48"
+__version__ = "0.1.49"
 
 TIMEOUT = 12  # seconds per scan: an install is rare, so a slower fresh scan is fine
 _HERE = pathlib.Path(__file__).resolve().parent
@@ -707,8 +707,13 @@ def _check_packages(command: str, pc, cache: dict, now: float
             continue
         entry = cache.get(t["name"])
         r: dict | None = None
-        if pc._is_cached(entry, t["id"], now) and isinstance(entry, dict) and "score" in entry:
-            r = entry
+        # A stored grade counts only when its signed attestation verifies for this
+        # package (``_is_cached``); its decision and score come from the signed payload.
+        # A record with no signature, a bad one or one for another package is graded
+        # again here, like a package with no record.
+        view = pc.verified_view(entry, now) if pc._is_cached(entry, t["id"], now) else None
+        if view is not None and "score" in view:
+            r = view
         else:
             left = PKG_BUDGET - (time.monotonic() - started)
             if out_of_time or left <= 1:
@@ -928,8 +933,9 @@ def _own_dir() -> pathlib.Path:
 # relative word (`agentavow/`, `agentavow`, a glob like `*`) reaches the folder. Words in
 # prose (allowed, scanned, the name AgentAvow in a status note) never count on their
 # own; no string match can catch every disguise.
-_NAMED_FILE = re.compile(r"allowed[-_]?servers|allow\.key|allow[-_]line|scanned\.json")
-_OWN_FILE_NAMES = ("allowed-servers.txt", "allow.key", "scanned.json")
+_NAMED_FILE = re.compile(
+    r"allowed[-_]?servers|allow\.key|allow[-_]line|scanned\.json|gate[-_]denied")
+_OWN_FILE_NAMES = ("allowed-servers.txt", "allow.key", "scanned.json", "gate-denied.json")
 _STANDALONE = re.compile(r"(?<![\w.@-])agentavow(?![\w.-])")
 # The bare name used as a path piece (`agentavow/...`) once quotes are stripped, or as a
 # quoted string ('agentavow', "agentavow") in the command as written.

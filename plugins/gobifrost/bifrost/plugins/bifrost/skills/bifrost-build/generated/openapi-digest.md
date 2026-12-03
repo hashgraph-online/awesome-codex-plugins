@@ -101,6 +101,7 @@
 | PATCH | `/api/applications/{app_id}/embed-secrets/{secret_id}` |
 | GET | `/api/applications/{app_id}/export` |
 | GET | `/api/applications/{app_id}/files` |
+| POST | `/api/applications/{app_id}/files/move` |
 | DELETE | `/api/applications/{app_id}/files/{file_path}` |
 | GET | `/api/applications/{app_id}/files/{file_path}` |
 | PUT | `/api/applications/{app_id}/files/{file_path}` |

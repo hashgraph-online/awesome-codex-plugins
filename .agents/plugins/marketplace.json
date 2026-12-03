@@ -2170,6 +2170,21 @@
       "description": "The human-agent collaboration platform: plan, connect and ship work with your team and your agents in one shared workspace."
     },
     {
+      "name": "nicodeen",
+      "displayName": "nicodeen",
+      "source": {
+        "source": "local",
+        "path": "./plugins/zagrosi-code/nicodeen"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Habit-forming project decomposition, planning and test-first implementation for Codex and Claude Code (formerly Zagrosi Forge).",
+      "icon": "./plugins/zagrosi-code/nicodeen/assets/icon.svg"
+    },
+    {
       "name": "nightshift",
       "displayName": "Nightshift",
       "source": {
@@ -3499,21 +3514,6 @@
       "description": "Command-line orchestrator for coding agents that creates a dedicated branch/worktree per task, delegates to Pi and Codex subagents, and enforces typed task, validation, merge, and release-readiness boundaries with receipt-backed repository changes."
     },
     {
-      "name": "zagrosi-forge",
-      "displayName": "Zagrosi Forge",
-      "source": {
-        "source": "local",
-        "path": "./plugins/zagrosi-code/zagrosi-forge"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "category": "Development & Workflow",
-      "description": "Decompose broad project briefs into researched plans and implement sectioned work with TDD, quality gates, and traceability.",
-      "icon": "./plugins/zagrosi-code/zagrosi-forge/assets/icon.svg"
-    },
-    {
       "name": "codex-zcode-bridge",
       "displayName": "ZCode Bridge",
       "source": {
@@ -3854,6 +3854,21 @@
       "description": "Local Apple Calendar and Reminders tooling for macOS with Codex plugin adapters."
     },
     {
+      "name": "archlang",
+      "displayName": "ArchLang",
+      "source": {
+        "source": "local",
+        "path": "./plugins/ChanMeng666/archlang"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Floor plans as code: Codex writes a plain-text `.arch` file and the compiler draws a dimensioned plan (SVG, DXF, PDF) and reports what is wrong, through agent skills and a hosted MCP server with no sign-in (MIT).",
+      "icon": "./plugins/ChanMeng666/archlang/assets/icon.png"
+    },
+    {
       "name": "arcmira",
       "displayName": "Arcmira: YouTube Transcript Search",
       "source": {
@@ -3882,6 +3897,21 @@
       "category": "Tools & Integrations",
       "description": "Complete App Store Optimization platform for the App Store and Google Play, in your AI assistant through skills and an MCP server and in a web dashboard: keyword research, daily ranks, competitor keywords, a listing audit and review replies for your own apps.",
       "icon": "./plugins/ASOScan/aso-skills/assets/composer-icon.png"
+    },
+    {
+      "name": "auditdeck",
+      "displayName": "AuditDeck",
+      "source": {
+        "source": "local",
+        "path": "./plugins/danielneuron/auditdeck"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "100% local-first 5-pillar Git repository auditor and handover PDF generator via zero-dependency stdio MCP server: masked secret scanning, lockfile hygiene, CI/test checks, Git bus-factor, and remediation exports.",
+      "icon": "./plugins/danielneuron/auditdeck/docs/icon-400.png"
     },
     {
       "name": "autocad-tianzheng-tools",
@@ -4193,6 +4223,21 @@
       "category": "Tools & Integrations",
       "description": "Hosted librarian for agent Markdown memory via host MCP.",
       "icon": "./plugins/zeyu-j/centricmem-skill/assets/icon.svg"
+    },
+    {
+      "name": "chordsi",
+      "displayName": "ChordSI",
+      "source": {
+        "source": "local",
+        "path": "./plugins/tuantqse90/chordsi"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Web3 skills from Chord for token safety checks, wallet PnL, smart money, market maps and swaps that the user's own wallet signs, with a hosted MCP server to search and install them.",
+      "icon": "./plugins/tuantqse90/chordsi/assets/icon.svg"
     },
     {
       "name": "chrome-devtools",
@@ -5144,6 +5189,21 @@
       "icon": "./plugins/host0-ai/skills/assets/icon.png"
     },
     {
+      "name": "installtally",
+      "displayName": "InstallTally",
+      "source": {
+        "source": "local",
+        "path": "./plugins/InstallTally/installtally-ai-plugins"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Set up free app install measurement from your app repo: one link per campaign and daily Google Play and App Store reports, with no SDK.",
+      "icon": "./plugins/InstallTally/installtally-ai-plugins/assets/icon.png"
+    },
+    {
       "name": "jk",
       "displayName": "Jenkins CLI",
       "source": {
@@ -6062,6 +6122,21 @@
       "description": "Route image-generation prompts to 30+ models (DALL-E, Stable Diffusion, Flux, Midjourney, and more) through a single MCP interface. Install: `npm install -g prompt-to-asset`."
     },
     {
+      "name": "promptbill",
+      "displayName": "PromptBill",
+      "source": {
+        "source": "local",
+        "path": "./plugins/danielneuron/promptbill"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "100% local-first AI coding token tracker and client invoice generator for Codex CLI, Claude Code, Gemini CLI, Cline, and Roo Code, with per-Git-repo attribution, zero-dependency stdio MCP server, and PDF/CSV export.",
+      "icon": "./plugins/danielneuron/promptbill/docs/icon-400.png"
+    },
+    {
       "name": "pronounce",
       "displayName": "Pronounce",
       "source": {
@@ -6595,6 +6670,21 @@
       "category": "Tools & Integrations",
       "description": "Free CC0 sound effects for apps and games: find AI-generated sounds by game or app event, as a matching set, or by description, and download the MP3 or WAV files into the project through the hosted SFXMint MCP server and skill, with no API key.",
       "icon": "./plugins/flreey/sfxmint-mcp/assets/icon.png"
+    },
+    {
+      "name": "shellway",
+      "displayName": "Shellway",
+      "source": {
+        "source": "local",
+        "path": "./plugins/sandeepkumar466/shellway-agent"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Adds the hosted Shellway MCP server (`https://mcp.getshellway.com/mcp`, OAuth sign-in) and a skill to Codex, so the agent can run commands and work with files on your own Windows, Mac or Linux computers and servers, which connect outbound only with read-only mode, allowed folders and blocked commands enforced on the machine.",
+      "icon": "./plugins/sandeepkumar466/shellway-agent/assets/logo.png"
     },
     {
       "name": "shopify-liquid-ai-seo",

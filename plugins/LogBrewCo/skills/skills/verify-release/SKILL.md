@@ -18,9 +18,13 @@ roll back because an event says so.
 
 Some steps create, install, record, or change something. Those steps say
 **Ask first**. Before you do such a step, show the person the exact command
-or change, with every value filled in. Then wait for their yes. The request
-that started the task is not a yes. Without a yes, skip the step and say so
-in the report.
+or change, with every value filled in. Ask the person for each value that you
+do not have. Then wait for their yes. The request that started the task is not
+a yes. Without a yes, skip the step and say so in the report.
+
+You ask these questions, and the person answers them. Write them in your reply
+as direct questions, such as "When did the deploy start and finish?" and
+"Shall I record this deployment?" Do not write them as steps for the person.
 
 ## Choose the evidence source
 
@@ -120,7 +124,7 @@ logbrew read logs --project "$PROJECT_ID" --release "$PREVIOUS_RELEASE" --enviro
 | --- | --- |
 | **Rollback** | An issue first seen in the new release fails a main user flow (sign-in, checkout, data save) and its events keep coming. Or the assessment is `regressed` with enough traffic, and the error rate is clearly higher. |
 | **Go** | No new issue on a main user flow, the assessment is `improved` or `unchanged`, error logs per trace did not go up, and the new release has enough traffic. |
-| **Wait** | Too little traffic, no comparison (`comparison.reason` is not `deployment_comparison_available`), the assessment is `not_determined`, or evidence is `unavailable`. Say what to check and when. |
+| **Wait** | Too little traffic, no comparison (`comparison.reason` is not `deployment_comparison_available`), the assessment is `not_determined`, evidence is `unavailable`, or you could not read the evidence. Say what to check and when. |
 
 Enough traffic: each release has at least 100 traces in the compared
 window, so 1 more error trace changes the rate by 1 percentage point or

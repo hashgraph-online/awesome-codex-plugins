@@ -1,11 +1,12 @@
 # Hebrew narration
 
-Two routes, with opposite script rules. Pick the route by the voice, then write the script for that route only. `get_model_params` for the chosen model has the final word.
+Three routes, with opposite script rules. Pick the route by the voice, then write the script for that route only. `get_model_params` for the chosen model has the final word.
 
 | Voice | Model | Script |
 |---|---|---|
 | A stock Hebrew narrator or presenter | `speech/deepdub-etts-4` | Plain Hebrew, **no niqqud** |
 | A designed or cloned Character voice speaking Hebrew | `speech/elevenlabs-v4` | **Full niqqud** on every spoken Hebrew word |
+| A prebuilt Google voice directed in words (energetic presenter, calm luxury) | `speech/gemini-3.8-flash-tts` | Plain Hebrew, **no niqqud**; the direction goes in `extras.style` |
 
 ## Deepdub script rules
 
@@ -23,6 +24,21 @@ These were checked on Deepdub's model with transcripts.
 - **Gender agreement:** first-person lines follow the voice's gender ("אני מזמינה אתכם" for a woman's voice, "אני מזמין אתכם" for a man's).
 - **Length:** up to 5,000 characters, about six minutes, per request. Split longer scripts at paragraph breaks with the same voice.
 - Saved workspace pronunciations do not apply. To fix a word, respell it and listen again.
+
+## Directing Deepdub with punctuation
+
+Deepdub has no directions, so the punctuation is the direction:
+
+- An ellipsis (...) for a breath before the important part.
+- Full stops between short fragments, for a measured, confident pace.
+- An exclamation mark on the name and on the call to action.
+- A question to raise interest.
+
+> בלב רמת השרון... ברחוב שקט ומוריק. ארבעה בניינים. גינה פרטית. ומרפסת שמש מול הנוף. רוצים לראות בעצמכם? קבעו פגישה היום!
+
+## How real it sounds
+
+Stock Hebrew voices pronounce well but sound read aloud, and the tone stays flat even with good punctuation. ElevenLabs with niqqud and a stack of emotion tags sounded acted and artificial in testing. For an ad where the voice must sound real, offer a cloned voice of a real narrator, with their consent (`characters`), and say so before the first take.
 
 ## Choosing a Deepdub voice for property work
 
@@ -43,6 +59,12 @@ Avoid the dramatic, tearful, urgent and confrontational voices for property work
 - Full niqqud on every spoken Hebrew word, in every take, the user's own script included.
 - No `language_code` in a script that mixes Hebrew and English; write each part in its own script.
 - `transcribe` with `language_code: "he"` after the take; auto-detection has dropped Hebrew turns.
+
+## Gemini Hebrew (directed Google voices)
+
+- Plain Hebrew, as for Deepdub. Niqqud on Gemini is untested.
+- How to perform it goes in `extras.style`, in English, never in the script: "An enthusiastic, upbeat Israeli real-estate presenter, warm and smiling, quick pace." Brackets may be read aloud.
+- One speaker in one of its listed voices; it does not speak Characters. For the most reliable names and numbers use Deepdub, and audition them on Gemini.
 
 ## Example lines
 
