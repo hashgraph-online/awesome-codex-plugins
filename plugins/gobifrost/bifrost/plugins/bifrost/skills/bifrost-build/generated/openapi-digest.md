@@ -506,6 +506,9 @@
 | GET | `/api/roles/{role_id}/forms` |
 | POST | `/api/roles/{role_id}/forms` |
 | DELETE | `/api/roles/{role_id}/forms/{form_id}` |
+| GET | `/api/roles/{role_id}/inclusions` |
+| DELETE | `/api/roles/{role_id}/inclusions/{included_role_id}` |
+| PUT | `/api/roles/{role_id}/inclusions/{included_role_id}` |
 | GET | `/api/roles/{role_id}/permissions` |
 | PUT | `/api/roles/{role_id}/permissions` |
 | DELETE | `/api/roles/{role_id}/users` |

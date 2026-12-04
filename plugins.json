@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
-  "last_updated": "2026-12-03",
-  "total": 507,
+  "last_updated": "2026-12-04",
+  "total": 509,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -3477,6 +3477,16 @@
       "install_url": "https://raw.githubusercontent.com/zfifteen/gh-project-plugin/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "Global Database",
+      "url": "https://github.com/global-database/mcp-server",
+      "owner": "global-database",
+      "repo": "mcp-server",
+      "description": "Company search and verification, KYB ownership (officers, shareholders, beneficial owners, group structure), filed financials and B2B prospecting from 400+ official company registries through the hosted Global Database MCP server with OAuth sign-in, plus due diligence, company snapshot and prospect list skills.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/global-database/mcp-server/HEAD/codex/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Groundsocial",
       "url": "https://github.com/shivanshmehendiratta/groundsocial-skills",
       "owner": "shivanshmehendiratta",
@@ -3986,6 +3996,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/okdataapi/skills/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "OmniFire",
+      "url": "https://github.com/EasyJoy-Technologies/omnifire-agent-plugin",
+      "owner": "EasyJoy-Technologies",
+      "repo": "omnifire-agent-plugin",
+      "description": "Draft, preview, schedule and publish social media posts, reply to comments and reviews, and track results through OmniFire's hosted MCP server and a bundled skill.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/EasyJoy-Technologies/omnifire-agent-plugin/HEAD/plugin.json"
     },
     {
       "name": "OpenProject Codex",

@@ -191,11 +191,20 @@ Event publishing operations (async).
 
 **`roles.delete(role_id: str) -> None`**
 
+**`roles.exclude(role_id: str, included_role_id: str) -> None`**
+  Remove an included role from another role.
+
 **`roles.get(role_id: str) -> Role`**
+
+**`roles.include(role_id: str, included_role_id: str) -> None`**
+  Include a role in another role.
 
 **`roles.list() -> list[Role]`**
 
 **`roles.list_forms(role_id: str) -> list[str]`**
+
+**`roles.list_inclusions(role_id: str) -> dict[str, Any]`**
+  List direct, reverse, and effective role inclusions for a role.
 
 **`roles.list_users(role_id: str) -> list[str]`**
 

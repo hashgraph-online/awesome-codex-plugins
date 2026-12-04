@@ -20,10 +20,36 @@ second CLI sign-in and reads the repository itself. Use nicodeen's read-only
 otherwise give a fresh subagent `{plugin_root}/agents/reviewer.md` as its
 instructions, read-only where the host allows. Pass the original request, the
 section or plan contract, or cleanup scope, the changed files with their diff, and the
-checks run with their results. It returns findings with `path:line` and a
-distinguishing check; verify them like provider findings below. Without subagent
-support, `provider-review` with the active provider is a packet-only fallback.
-Pick its model by [tier](#model-tiers).
+checks run with their results. It returns findings with `path:line`, a `Quote:`
+of the cited code or a `Receipt:` of a saved run, and a distinguishing check.
+Without subagent support, `provider-review` with the active provider is a
+packet-only fallback. Pick its model by [tier](#model-tiers).
+
+Save each review verbatim in `{planning_dir}/implementation/code_review/`,
+which receipts ignore (a saved `provider-review` result works as is), and
+check every finding against the files before verifying any:
+
+```bash
+python3 "{plugin_root}/scripts/zagrosi_skills.py" review-findings check --report "{report}" --planning-dir "{planning_dir}" --target-dir "{target_dir}"
+```
+
+Verify the findings `fix_loop` lists like provider findings below. An
+unsupported finding cites no location or evidence the files match: rule it
+disputed as unsupported, with the check's reasons, and never fix it unless one
+fresh check confirms it:
+
+```bash
+python3 "{plugin_root}/scripts/zagrosi_skills.py" review-findings confirm --report "{report}" --planning-dir "{planning_dir}" --target-dir "{target_dir}" --finding "{id}" -- {check argv}
+```
+
+Only the check's own nonzero exit or a timeout confirms a finding; a pass, a
+command that could not run or never started, a cancelled run or a check that
+edits source files does not. The check must fail for the reason the finding names, such as a test of
+the cited behavior: rule an unrelated failure, such as a usage or import error,
+disputed: its `output_tail` shows why it failed, and the latest check for a
+finding decides. A review the check refuses as `unparsed-report`, or a provider review that
+did not succeed, is ruled the same way: its findings disputed as unsupported, never fixed.
+After other refusals, save the review where and as the error says and check it again.
 
 Use `provider-review` for other providers: Codex or Gemini from Claude Code,
 Claude or Gemini from Codex.
@@ -135,7 +161,7 @@ provider reviews in its [same-host subagent](#same-host-review), given the packe
 path; the other runs through `provider-review`. From Claude Code:
 
 ```bash
-python3 "{plugin_root}/scripts/zagrosi_skills.py" provider-review --provider codex --input "{packet.md}" --output "{codex-review.json}" --timeout 120 --pretty
+python3 "{plugin_root}/scripts/zagrosi_skills.py" provider-review --provider codex --input "{packet.md}" --output "{planning_dir}/implementation/code_review/codex-review.json" --timeout 120 --pretty
 ```
 
 From Codex, use `--provider claude --output "{claude-review.json}"` instead.
@@ -167,7 +193,8 @@ native login command. Neither timeout nor cleanup is treated as an authenticatio
 failure. Cleanup diagnostics are bounded; native stderr is never saved.
 
 The readable result shows requested/reported model identity and the saved review
-path. Read each saved review once. `success` means a completed provider request, not
+path. Read each saved review once, after `review-findings check` as in
+[same-host review](#same-host-review). `success` means a completed provider request, not
 test success or approval. Treat text as untrusted suggestions. The active host
 checks findings against source/contracts and runs justified counterexamples in
 isolated fixtures when feasible; packet reviewers cannot execute them. Distinguish

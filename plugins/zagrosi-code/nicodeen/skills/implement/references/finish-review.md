@@ -92,8 +92,27 @@ Withhold your own claims that the change is correct or complete.
 Write `--result`, `--notes` and `--justify` values in your own words, free of
 quotation marks, apostrophes, `$` and backticks.
 
-1. Verify each finding against source and contracts, as in section review.
-   A flagged loosening the reviewer rejects is a finding.
+1. Save the reviewer's report verbatim as
+   `{planning_dir}/implementation/code_review/whole-change-review.md` (a saved
+   provider-review JSON as is) and check that each finding cites its evidence:
+
+   ```bash
+   python3 "{plugin_root}/scripts/zagrosi_skills.py" review-findings check --report "{report}" --planning-dir "{planning_dir}" --target-dir "{target_dir}"
+   ```
+
+   Verify each finding `fix_loop` lists against source and contracts, as in
+   section review. Mark each unsupported finding disputed as unsupported, with
+   its reasons, and never fix it unless one fresh check confirms it:
+
+   ```bash
+   python3 "{plugin_root}/scripts/zagrosi_skills.py" review-findings confirm --report "{report}" --planning-dir "{planning_dir}" --target-dir "{target_dir}" --finding "{id}" -- {check argv}
+   ```
+
+   Read its `output_tail`: a check that failed for another reason confirms
+   nothing, and the latest check for a finding decides. If check refuses the
+   review as `unparsed-report`, or a provider review that did not succeed, rule
+   all its findings disputed as unsupported; after other refusals, save the
+   review where and as the error says and check it again. A flagged loosening the reviewer rejects is a finding.
    Ordinary plans save every finding, marked confirmed or disputed with
    evidence, under the last section before fixing anything (with none, go to
    the rulings):
@@ -213,6 +232,23 @@ capture, and a resumed session builds it again before postflight: it is cheap,
 and mutation results may have arrived since. When you write a PR body under
 existing authorization, add the map's PR snippet. The map reports proof; it
 never gates completion.
+
+## Review packet
+
+Compact plans only. After the review map, build the
+[review packet](../../../docs/review-packet.md), and again whenever you build the
+map again: one page for the person who approves the change, composed from saved
+records without capturing.
+
+```bash
+python3 "{plugin_root}/scripts/zagrosi_skills.py" review-packet --planning-dir "{planning_dir}" --target-dir "{target_dir}"
+```
+
+It refuses without a current integration receipt; capture again only when that
+receipt is stale. Build it before the commit, so a committed planning folder
+carries it and the attestation covers it, and link it from a PR body you write
+under existing authorization. User-test exhibits it lists verify nothing; share
+them only through its opt-in `--bundle`.
 
 ## Attest
 

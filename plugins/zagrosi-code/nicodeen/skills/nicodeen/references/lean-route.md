@@ -70,4 +70,4 @@ Reviewed: REQ-001, edge cases and rollback; no findings.
 - [Plan](../../plan/references/plan-format.md) and [section](../../plan/references/section-format.md)
   formats: several sections, inspection-only checks or acceptance journeys.
 - [Elicitation](elicitation.md): a choice costly to reverse.
-- [Review map](../../implement/references/review-map.md): proof for a PR body.
+- [Review map](../../implement/references/review-map.md): proof for a PR body; [packet](../../../docs/review-packet.md) for its approver.

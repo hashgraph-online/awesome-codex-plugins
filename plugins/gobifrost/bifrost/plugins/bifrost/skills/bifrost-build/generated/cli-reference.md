@@ -2343,11 +2343,14 @@ Options:
   --help  Show this message and exit.
 
 Commands:
-  create  Create a new role.
-  delete  Delete a role.
-  get     Get a single role by UUID or name.
-  list    List all roles.
-  update  Update a role.
+  create      Create a new role.
+  delete      Delete a role.
+  exclude     Stop including INCLUDED_REF in REF.
+  get         Get a single role by UUID or name.
+  include     Include INCLUDED_REF in REF.
+  inclusions  Show roles directly and transitively included by REF.
+  list        List all roles.
+  update      Update a role.
 ```
 
 ### `roles create`
@@ -2378,12 +2381,57 @@ Options:
   --help  Show this message and exit.
 ```
 
+### `roles exclude`
+
+```
+Usage: roles exclude [OPTIONS] REF INCLUDED_REF
+
+  Stop including INCLUDED_REF in REF.
+
+  Both arguments accept a UUID or role name. Repeating the command is
+  idempotent.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+```
+
 ### `roles get`
 
 ```
 Usage: roles get [OPTIONS] REF
 
   Get a single role by UUID or name.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+```
+
+### `roles include`
+
+```
+Usage: roles include [OPTIONS] REF INCLUDED_REF
+
+  Include INCLUDED_REF in REF.
+
+  Both arguments accept a UUID or role name. Repeating the command is
+  idempotent.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+```
+
+### `roles inclusions`
+
+```
+Usage: roles inclusions [OPTIONS] REF
+
+  Show roles directly and transitively included by REF.
+
+  ``REF`` is a UUID or role name. The response includes direct inclusions,
+  roles that include this role, and effective roles (excluding REF itself).
 
 Options:
   --json  Emit JSON instead of human-readable output.

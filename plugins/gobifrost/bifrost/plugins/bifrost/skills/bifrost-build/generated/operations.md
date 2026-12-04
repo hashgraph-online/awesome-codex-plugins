@@ -102,6 +102,9 @@ caller's own items.
 | `roles.create` | `bifrost roles create` | `bifrost_role_create` | `roles.readwrite` |
 | `roles.update` | `bifrost roles update` | `bifrost_role_update` | `roles.readwrite` |
 | `roles.delete` | `bifrost roles delete` | `bifrost_role_delete` | `roles.readwrite` |
+| `roles.inclusions.get` | `bifrost roles inclusions` | `bifrost_role_inclusion_list` | `roles.read` |
+| `roles.inclusions.add` | `bifrost roles include` | `bifrost_role_inclusion_grant` | `roles.readwrite` |
+| `roles.inclusions.remove` | `bifrost roles exclude` | `bifrost_role_inclusion_revoke` | `roles.readwrite` |
 | `roles.users.list` | — | — | `roleassignments.read` |
 | `roles.users.assign` | — | — | `roleassignments.readwrite` |
 | `roles.users.remove` | — | — | `roleassignments.readwrite` |

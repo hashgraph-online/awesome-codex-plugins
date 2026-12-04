@@ -126,5 +126,5 @@ skipped, or unknown checks block completion.
 python3 "{plugin_root}/scripts/zagrosi_skills.py" postflight --phase implement --planning-dir "{planning_dir}" --sections-dir "{sections_dir}" --target-dir "{target_dir}" --depth "{depth}"
 ```
 
-Require success; report changes, verification, residual risks, and user-facing
-changes no user test exercised.
+Require success; report changes, verification, `usage` lines, residual risks, and
+user-facing changes no user test exercised.

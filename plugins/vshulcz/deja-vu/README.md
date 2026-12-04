@@ -6,7 +6,7 @@
 </p>
 
 <p align="center"><b>Instant local memory for 53 coding agents — reads the session logs already on your disk.</b><br>
-Survives /compact, hands off across agents, and recovers overwritten code. One Go binary, zero LLM calls, no API key, 0.7–0.8 ms lookups.</p>
+<b>97.2% R@5</b> on LongMemEval-S &middot; <b>58% fewer tokens</b> &middot; <b>0</b> LLM calls, <b>$0</b> API cost, <b>0.7 ms</b> lookup &middot; one Go binary.</p>
 
 <p align="center">English | <a href="docs/readme/README.zh.md">简体中文</a> | <a href="docs/readme/README.zh-TW.md">繁體中文</a> | <a href="docs/readme/README.ja.md">日本語</a> | <a href="docs/readme/README.ko.md">한국어</a> | <a href="docs/readme/README.es.md">Español</a> | <a href="docs/readme/README.pt.md">Português</a> | <a href="docs/readme/README.fr.md">Français</a> | <a href="docs/readme/README.de.md">Deutsch</a> | <a href="docs/readme/README.ru.md">Русский</a> | <a href="docs/readme/README.tr.md">Türkçe</a> | <a href="docs/readme/README.hi.md">हिन्दी</a></p>
 
@@ -20,20 +20,40 @@ Survives /compact, hands off across agents, and recovers overwritten code. One G
   <a href="https://github.com/vshulcz/deja-vu/releases"><img src="https://img.shields.io/github/v/release/vshulcz/deja-vu" alt="Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
   &middot;
-  <a href="https://vshulcz.github.io/deja-vu/">Website</a> &middot; <a href="https://vshulcz.github.io/deja-vu/view/">Live demo</a> &middot; <a href="https://vshulcz.github.io/deja-vu/guide/getting-started.html">Docs</a> &middot; <a href="https://vshulcz.github.io/deja-vu/guide/benchmarks.html">Benchmarks</a> &middot; <a href="docs/ARCHITECTURE.md">Architecture</a>
+  <a href="https://vshulcz.github.io/deja-vu/">Website</a> &middot; <a href="https://vshulcz.github.io/deja-vu/view/">Live demo</a> &middot; <a href="https://vshulcz.github.io/deja-vu/guide/getting-started.html">Docs</a> &middot; <a href="https://vshulcz.github.io/deja-vu/guide/benchmarks.html">Benchmarks</a> &middot; <a href="https://vshulcz.github.io/deja-vu/guide/compare.html">Compare</a> &middot; <a href="docs/ARCHITECTURE.md">Architecture</a>
 </p>
 
 <p align="center"><img src="https://raw.githubusercontent.com/vshulcz/deja-vu/main/assets/demo.gif" width="720" alt="deja-vu answering a question from prior session history"></p>
 
 ```sh
-npx @vshulcz/deja-vu audit --secrets               # scan local logs for expiry & leaked keys, no install
-npx @vshulcz/deja-vu install --auto                # install and wire detected agents
+npx @vshulcz/deja-vu install --auto                # install and wire detected agents (~10 s)
 curl -fsSL https://raw.githubusercontent.com/vshulcz/deja-vu/main/install.sh | sh && deja install --auto
+brew install deja-vu && deja install --auto        # macOS / Linux (Windows: scoop / winget below)
 claude plugin marketplace add vshulcz/deja-vu && claude plugin install deja-vu@deja-vu
 codex plugin marketplace add https://github.com/vshulcz/deja-vu && codex plugin add deja-vu@deja-vu
 gemini extensions install https://github.com/vshulcz/deja-vu
 opencode plugin add opencode-deja
 ```
+
+<table align="center">
+<tr>
+<td align="center" width="33%">Recall<br><b>97.2% R@5</b> (LongMemEval-S)<br><sub>all 500 questions</sub></td>
+<td align="center" width="33%">Token cost<br><b>58% fewer tokens</b> on repeat tasks<br><sub>53,558 vs 126,222 · 477 schema tokens/turn · 0 LLM calls</sub></td>
+<td align="center" width="33%">Speed<br><b>13.6 s</b> to index 19,195 sessions<br><sub>0.7–0.8 ms in-process · 26 ms first answer · 97 ms p50</sub></td>
+</tr>
+</table>
+
+### How it compares
+
+| Tool | Existing history (day zero) | Needs LLM / key | MCP schema tax / turn | Build 19,195 sessions | Runtime footprint |
+| --- | --- | --- | --- | --- | --- |
+| **deja-vu** | **Yes** — 53 agents (`36/100` hit@5) | **No** (`$0`) | **477 tokens** (1 tool) | **13.6 s** (`97 ms` p50) | **18.6 MB** Go binary, no daemon |
+| [claude-mem](https://github.com/thedotmack/claude-mem) | No — starts empty (`0/100`) | Yes (model observer) | 2,307 tokens (15 tools) | — (forward-only) | Bun worker + SQLite + Chroma |
+| [MemPalace](https://github.com/MemPalace/mempalace) | Via `mine` (`20/100` hit@5) | Local embeddings | 8,183 tokens (45 tools) | ≈3 h (`2.6 s` p50) | 312 MB + 168 MB model + Chroma |
+| [agentmemory](https://github.com/rohitg00/agentmemory) | Claude JSONL import (`34/100`) | Optional (keyless BM25) | 745 tokens (7 tools) | 95 s (`145 ms` p50) | 689 MB npm + 28 MB engine, 4 ports |
+| [Mem0](https://github.com/mem0ai/mem0) | No — records forward | Yes (`gpt-5-mini` / API) | Hosted / Docker / SDK | — (forward-only) | Cloud API or Docker server |
+
+<sub>Every driver, corpus, and `tools/list` token counter (`tiktoken o200k_base`) is in this repo — [day-zero benchmark](https://vshulcz.github.io/deja-vu/guide/day-zero.html) &middot; [full comparison](https://vshulcz.github.io/deja-vu/guide/compare.html) &middot; [LongMemEval &amp; LoCoMo runs](https://vshulcz.github.io/deja-vu/guide/benchmarks.html).</sub>
 
 ```sh
 $ deja "jwt refresh token"             # lexical + structural search across 53 coding agents

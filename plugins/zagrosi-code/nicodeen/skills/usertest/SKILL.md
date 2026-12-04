@@ -100,17 +100,18 @@ edits, or [Plan](../plan/SKILL.md) then [Implement](../implement/SKILL.md):
 first a failing automated check of the user-visible behavior, as an acceptance
 journey when actor or state matters, then the fix. Ask before changing intended
 behavior; report out-of-scope issues instead of fixing them. After fixes, rerun
-only the affected tasks with a fresh tester, not a whole new user test, and
-refresh the affected verification.
+only affected tasks with a fresh tester and refresh affected verification.
 
 ## Report
 
 Save `report.md` with the evidence: environment, personas, each task's outcome
 (`passed`, `friction`, `failed`, `blocked`) and evidence, then findings with
 severity, steps, expected and observed results, and status (`fixed` with its
-check, `open`, `not reproduced`, `intended`). Cite only evidence files that
-exist. Limits name untested surfaces, blocked tasks and `self-run` testers.
-Reply with the report path, counts, the most severe open findings and the fixes.
+check, `open`, `not reproduced`, `intended`). Cite only existing evidence
+files; under a plan, record each with
+[`usertest-exhibit`](../../docs/review-packet.md#runtime-exhibits), its `--req`
+and tested `--commit`. Exhibits verify nothing. Limits name untested surfaces, blocked tasks and `self-run`
+testers. Reply with the report path, counts, worst open findings and fixes.
 
 An agent user test is evidence about the product, not a study of real users or
 stakeholder acceptance. Never record it as delivery `acceptance` or as

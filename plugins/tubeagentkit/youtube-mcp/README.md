@@ -46,7 +46,7 @@ The agent chains `search_channel_videos` and `get_youtube_transcript` on its own
 |  | This MCP | Typical single-purpose YouTube MCP |
 |---|---|---|
 | Hosting | ✅ Remote (no local install, no build step) | ❌ Local stdio process to manage |
-| Tools | ✅ 15 (transcripts, translation, search, channels, playlists, video details, comments, related videos, dislikes, credits) | ❌ Usually 1 (transcript only) |
+| Tools | ✅ 16 (transcripts, translation, search, channels, playlists, video details, comments, related videos, dislikes, credits) | ❌ Usually 1 (transcript only) |
 | YouTube search (video *and* channel) | ✅ Yes | ❌ No |
 | Full channel upload history, paginated | ✅ Yes | ❌ No |
 | In-channel search | ✅ Yes | ❌ No |

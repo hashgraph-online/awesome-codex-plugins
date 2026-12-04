@@ -20,6 +20,17 @@ targeted checks, one integration result.
 - **Behavior-preserving cleanup:** passing checks run before edits and replay unchanged after.
 - **Optional second opinions:** Codex or Claude review one packet; one agent writes.
 
+## What it looks like
+
+**A fix that passes every test**, 4 starter and 21 sealed: `return value.strip()`.
+A [first-task](examples/first-task/README.md) run's fresh review still caught that
+`isinstance` trusts `__class__`: `normalize(Mock(spec=str))` returned a Mock
+instead of raising.
+
+**After nicodeen,** the sealed tests (written before the build, hidden from the builder) pass:
+
+> **Proof map:** 100% proven · 2 proven · 0 weak · 0 unproven of 2 changed code lines · 0 surviving mutants. Coverage: captured.
+
 [Evaluations](examples/evals/README.md#session-break-protocol) include
 runs where it lost. Skip it for one-line fixes.
 
@@ -135,7 +146,7 @@ Start at the phase you need:
 
 - `project`: brief → specs (`project-manifest.md`, one `spec.md` each)
 - `plan`: spec → contract (`sections/index.md`, ordered tested sections)
-- `implement`: contract → code, tests, section records, [review map](skills/implement/references/review-map.md)
+- `implement`: contract → code, tests, section records, [review map](skills/implement/references/review-map.md), [review packet](docs/review-packet.md)
 - `usertest` (standard and deep): task outcomes and findings
 - `cleanup`: code → less code, behavior preserved
 
@@ -185,20 +196,7 @@ Support: [GitHub issues](https://github.com/zagrosi-code/nicodeen/issues).
 
 ## Contribute
 
-Runtime/test edits: run `python3 tools/update_runtime_manifest.py`.
-Package membership changes: stage intended files, then run
-`python3 tools/update_package_manifest.py`.
-
-```bash
-python3 tools/update_runtime_manifest.py --check
-python3 tools/update_package_manifest.py --check
-npm ci --prefix tools
-uv run --with pytest python -m pytest
-python3 scripts/zagrosi_skills.py doctor --plugin-root . --strict --pretty
-python3 scripts/zagrosi_skills.py release-check --plugin-root . --pretty
-plugin-scanner verify .
-claude plugin validate . --strict
-```
+See [AGENTS.md](AGENTS.md).
 
 [MIT License](LICENSE) · [Attribution](NOTICE.md)
 

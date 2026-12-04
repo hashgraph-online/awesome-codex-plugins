@@ -5130,6 +5130,21 @@
       "description": "Create GitHub repositories from Codex with inferred defaults, native menus, explicit confirmation, and deterministic local cloning."
     },
     {
+      "name": "global-database",
+      "displayName": "Global Database",
+      "source": {
+        "source": "local",
+        "path": "./plugins/global-database/mcp-server"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Company search and verification, KYB ownership (officers, shareholders, beneficial owners, group structure), filed financials and B2B prospecting from 400+ official company registries through the hosted Global Database MCP server with OAuth sign-in, plus due diligence, company snapshot and prospect list skills.",
+      "icon": "./plugins/global-database/mcp-server/assets/logo.png"
+    },
+    {
       "name": "groundsocial-skills",
       "displayName": "Groundsocial",
       "source": {
@@ -5887,6 +5902,21 @@
       "category": "Tools & Integrations",
       "description": "Social media and e-commerce research through a hosted MCP server and skills: posts, comments, creators, trends, transcripts and product reviews on TikTok, YouTube, Instagram, X, Reddit, Amazon, Xiaohongshu (RedNote) and Douyin, paid per call.",
       "icon": "./plugins/okdataapi/skills/assets/icon.svg"
+    },
+    {
+      "name": "omnifire",
+      "displayName": "OmniFire",
+      "source": {
+        "source": "local",
+        "path": "./plugins/EasyJoy-Technologies/omnifire-agent-plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Draft, preview, schedule and publish social media posts, reply to comments and reviews, and track results through OmniFire's hosted MCP server and a bundled skill.",
+      "icon": "./plugins/EasyJoy-Technologies/omnifire-agent-plugin/assets/icon.png"
     },
     {
       "name": "openproject-codex",
