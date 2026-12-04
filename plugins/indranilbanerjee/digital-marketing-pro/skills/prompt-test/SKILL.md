@@ -1,6 +1,7 @@
 ---
 name: prompt-test
 description: "A/B test content variants by eval score and declare a winner with confidence. \"compare two versions of this copy\""
+effort: medium
 ---
 
 # /digital-marketing-pro:prompt-test

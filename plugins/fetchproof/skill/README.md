@@ -1,0 +1,211 @@
+# Fetchproof skills: creator teardowns, viral hooks, Meta ad research, YouTube transcripts
+
+[![License: MIT](https://img.shields.io/github/license/fetchproof/skill)](LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/fetchproof/skill)](https://github.com/fetchproof/skill/stargazers)
+
+Four Agent Skills for Claude Code, Codex, and Cursor. They pull live public data that your model can't fetch on its own.
+
+| Skill | Give it | You get | Credits |
+|---|---|---|---|
+| [`creator-teardown`](skills/creator-teardown/SKILL.md) | a YouTube, TikTok, Instagram, or X handle | profile stats, top posts, spoken hooks, engagement rate, posting cadence | about 3 |
+| [`viral-hooks`](skills/viral-hooks/SKILL.md) | a niche or keyword | YouTube or TikTok videos ranked by views ÷ audience size, with the spoken hook from the first 15 seconds of the top outliers | 4 to 10 |
+| [`meta-ad-spy`](skills/meta-ad-spy/SKILL.md) | a brand or Facebook page name | its active Facebook and Instagram ads grouped by format, CTA, landing page, reused hook, and how long each ad has run | about 3 |
+| [`youtube-transcript`](skills/youtube-transcript/SKILL.md) | a video URL or a channel `@handle` | the transcript as plain text, timestamped lines, or JSON chunks for RAG | 1 per video |
+
+```
+npx skills add fetchproof/skill
+```
+
+Claude Code plugin:
+
+```
+/plugin marketplace add fetchproof/skill
+/plugin install fetchproof@fetchproof
+```
+
+Works with Claude Code, Cursor, Codex, and other [Agent Skills](https://agentskills.io) hosts. Add `-g` for all projects, or `-a claude-code` / `-a cursor` / `-a codex` to target one. To install by hand, copy a folder from `skills/` into your agent's skills folder (for example `~/.claude/skills/`).
+
+All four use one key (`FETCHPROOF_API_KEY`) and Python 3.8+ with no dependencies.
+
+## creator-teardown
+
+![Real creator-teardown run on YouTube @MrBeast from a new account: 529M subscribers, top 10 of the last 30 videos by views, charged 3 credits, 94 remaining](examples/teardown-mrbeast.png)
+
+Real run, `creator-teardown https://www.youtube.com/@MrBeast`, 30 Nov 2026 at 3:51 PM CT, installed with `npx skills add fetchproof/skill` on a new account: 4 calls, charged 3, 94 remaining. YouTube walled the transcript call for this free account (402 requires_paid_pack, not charged), so the run says so in one line and keeps going. Unedited output: [examples/mrbeast.md](examples/mrbeast.md).
+
+And a TikTok-only creator: `creator-teardown @khaby.lame` → [examples/khaby-lame.md](examples/khaby-lame.md) (real run, same day, new account; header and credits line reformatted to the current output, numbers unchanged).
+
+### What you get
+
+Give it a handle or profile URL. You get:
+
+- Profile stats (subscribers or followers)
+- Posting cadence and median views over the recent posts
+- Engagement rate
+- The top 10 of the last 30 posts, by views (change the table size with `--rows`)
+- Spoken hooks from transcripts of the top videos, when they're available
+- A short "what works" teardown, with the denominator behind every claim
+- A `Gaps:` line when a call is blocked or returns no data
+
+Works on **YouTube, TikTok, Instagram, and X**.
+
+| Platform | Calls | Credits |
+|---|---|---|
+| YouTube | channel, recent videos, 2 transcripts, top video stats | about 3, at most 5 |
+| TikTok | profile, recent videos, 2 transcripts | about 3, at most 4 |
+| Instagram | profile (includes the recent grid) | 1–2 |
+| X | profile, recent posts | 2 |
+
+### Cost per run
+
+A typical YouTube or TikTok teardown costs about 3 credits — the MrBeast example above was charged 3. Each run is capped at 5 credits by default (`--max-credits`). Empty transcripts, errors, and blocked calls cost nothing.
+
+New accounts get 100 free credits at signup, plus 100 more for saying how you found us. Credits are prepaid and never expire. There is no subscription.
+
+Packs: $27 for 25,000 credits, or $297 for 500,000 credits. [fetchproof.com/pricing](https://fetchproof.com/pricing?utm_source=fetchproof-skill&utm_medium=skill&utm_content=result)
+
+## viral-hooks
+
+Ask your agent:
+
+> find outlier videos about home espresso and show me their hooks
+> what's blowing up on tiktok for meal prep?
+
+Or run it:
+
+```
+cd skills/viral-hooks
+python3 scripts/viral_hooks.py "home espresso"                              # YouTube, this month
+python3 scripts/viral_hooks.py "home espresso" --type shorts --period this_week
+python3 scripts/viral_hooks.py "meal prep" --platform tiktok
+python3 scripts/viral_hooks.py "home espresso" --json
+```
+
+It searches for the popular videos in a niche and looks up each creator's subscriber or follower count. Videos are then ranked by views divided by that number. A 2M-view video from a 40K-subscriber channel ranks above a 5M-view video from a 20M channel. For the top three it pulls the transcript and keeps the first ~15 seconds, skipping `[Music]`-style tags.
+
+TikTok runs cost about 4 credits because follower counts come back with the search. YouTube costs 6 to 10, depending on how many different channels show up. Runs are capped at 10 credits by default (`--max-credits`).
+
+## meta-ad-spy
+
+Ask your agent:
+
+> what ads is Liquid Death running?
+> meta ad teardown of Gymshark in the UK
+
+Or run it:
+
+```
+cd skills/meta-ad-spy
+python3 scripts/meta_ad_spy.py "Nike"                       # US, up to 2 pages of active ads
+python3 scripts/meta_ad_spy.py "Gymshark" --country GB
+python3 scripts/meta_ad_spy.py "Nike" --page-id 15087023444  # skip the name lookup
+python3 scripts/meta_ad_spy.py "Nike" --json                 # one row per ad
+```
+
+It finds the brand's Facebook page, reads its active ads from the Meta Ad Library, and writes a markdown report with these sections:
+
+- format mix (image, video, carousel, catalog)
+- how long the ads have been running, bucketed
+- calls to action and landing domains
+- opening lines reused across several ads
+- the five longest-running ads, with links to the Ad Library. If a brand has kept paying for an ad for months, it's probably working.
+- the newest tests
+
+The page lookup costs 1 credit and each page of ads costs 1. Empty pages cost nothing. The Ad Library doesn't publish spend for commercial ads, so the report doesn't guess at it.
+
+## youtube-transcript
+
+Ask your agent:
+
+> get the transcript of https://youtu.be/dQw4w9WgXcQ
+> what has @mkbhd been talking about in his last 5 videos?
+
+Or run it:
+
+```
+cd skills/youtube-transcript
+python3 scripts/youtube_transcript.py "https://youtu.be/dQw4w9WgXcQ"                  # plain text
+python3 scripts/youtube_transcript.py "https://youtu.be/dQw4w9WgXcQ" --format timestamped
+python3 scripts/youtube_transcript.py "https://youtu.be/dQw4w9WgXcQ" --meta           # + title, channel, views, length
+python3 scripts/youtube_transcript.py @mkbhd --latest 5
+python3 scripts/youtube_transcript.py URL --format chunks --chunk-words 300            # JSON lines for embeddings
+```
+
+It accepts watch links, `youtu.be` links, Shorts, bare video ids, `@handles`, and `/channel/UC...` URLs. `--format chunks` writes one JSON object per line with `video_id`, `url`, `title`, `start`, `start_ms`, `end_ms`, and `text`, which you can feed straight into a vector store.
+
+Each transcript costs 1 credit. A video with no captions costs 0, and the script skips it and says so. `--meta` adds 1 credit per video. A channel's video list costs 1.
+
+## Get an API key
+
+1. Sign up at [app.fetchproof.com](https://app.fetchproof.com/?utm_source=fetchproof-skill&utm_medium=skill&utm_content=result) and copy your API key.
+2. `export FETCHPROOF_API_KEY=...` in your shell profile, or set it in your agent's environment.
+
+Don't paste the key into a chat.
+
+## Using creator-teardown
+
+Ask your agent:
+
+> tear down @khaby.lame
+> what's working for youtube.com/@MrBeast?
+> creator teardown of @nike on instagram
+
+Or run the script yourself (Python 3.8+, no dependencies):
+
+```
+cd skills/creator-teardown
+python3 scripts/creator_teardown.py @khaby.lame
+python3 scripts/creator_teardown.py https://www.youtube.com/@MrBeast
+python3 scripts/creator_teardown.py nike --platform instagram
+python3 scripts/creator_teardown.py @khaby.lame --plan        # calls + worst-case credits, spends nothing
+python3 scripts/creator_teardown.py @khaby.lame --json        # normalised data
+python3 scripts/creator_teardown.py @khaby.lame --max-calls 4 # hard cap on calls, free ones included
+```
+
+## FAQ
+
+**How do I analyze a YouTube or TikTok competitor with Claude Code?**
+Install the skill, set `FETCHPROOF_API_KEY`, and ask something like "what's working for youtube.com/@MrBeast?" or "tear down @khaby.lame".
+
+**Does this work with Codex and Cursor?**
+Yes. `npx skills add fetchproof/skill` works with Claude Code, Cursor, Codex, and other Agent Skills hosts. Claude Code can also install it as a plugin with the `/plugin` commands above.
+
+**Does creator-teardown work on Instagram and X?**
+Yes. Pass a profile URL, or a bare handle with `--platform instagram` or `--platform x`. A bare handle defaults to TikTok.
+
+**How much does a creator teardown cost?**
+About 3 credits for a typical run. New accounts get 100 free credits, plus 100 for saying how you found us. Credits are prepaid, never expire, and failed requests cost nothing. Packs are $27 for 25,000 credits and $297 for 500,000 credits.
+
+**How do I get a Fetchproof API key?**
+Create an account at [app.fetchproof.com](https://app.fetchproof.com/?utm_source=fetchproof-skill&utm_medium=skill&utm_content=result) and copy the key. Keep it in your environment, not in a chat.
+
+**Can I get YouTube transcripts without running a teardown?**
+Yes. Use `youtube-transcript`. It takes a video link or a channel handle and returns the transcript as text, timestamped lines, or JSON chunks.
+
+**How do I find outlier videos and hooks in my niche?**
+Use `viral-hooks` with a keyword, for example "find outlier videos about home espresso". It ranks popular videos by views ÷ subscribers (YouTube) or followers (TikTok) and shows the opening lines of the top ones.
+
+**How do I see a competitor's Facebook and Instagram ads?**
+Use `meta-ad-spy` with the brand name, for example "what ads is Gymshark running?". It reads the brand's active ads from the Meta Ad Library and groups them by format, CTA, landing page, and run length.
+
+**What if a YouTube transcript or another call is blocked?**
+The run continues. Misses show on a `Gaps:` line. A free account may see `requires_paid_pack` on some transcript calls; those calls are not charged.
+
+## How it works
+
+- One API, one header: `x-api-key` against `https://api.fetchproof.com`.
+- Every response is checked, not trusted: each call is classified as data, blocked, absent or no-data, and only data reaches the report. Misses show on a `Gaps:` line.
+- Hard credit cap per run (`--max-credits`, default 5). Silent videos return empty transcripts, which are free, so it moves on to the next top video.
+- One line about Fetchproof at the end of a run, never more.
+
+## Tests
+
+```
+python3 -m unittest discover -s tests
+```
+
+Mocked fixtures only. No network, no key. `FETCHPROOF_LIVE=1` adds one live YouTube transcript check (at most 1 credit): a transcript or a `requires_paid_pack` 402 passes; `success: true` with no transcript fails.
+
+## License
+
+MIT

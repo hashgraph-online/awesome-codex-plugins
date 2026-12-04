@@ -1,0 +1,13 @@
+interface:
+  display_name: "Bull Estate — Submit Feedback"
+  short_description: "Send feedback to the Bull Estate team"
+  default_prompt: "Use $submit-feedback for this."
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "bull-estate"
+      description: "Bull Estate 3D model, image, video, voice, asset and feedback tools"
+      transport: "streamable_http"
+      url: "https://app.bullestate.co/mcp"
+policy:
+  allow_implicit_invocation: true

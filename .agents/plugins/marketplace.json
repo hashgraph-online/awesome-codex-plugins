@@ -303,6 +303,21 @@
       "icon": "./plugins/ghiaog123/ai-native-sdlc/assets/icon.svg"
     },
     {
+      "name": "aiapipk-check",
+      "displayName": "AIAPIPK Check",
+      "source": {
+        "source": "local",
+        "path": "./plugins/yiios/llm-api-purity-check"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Three-tier LLM API relay audit plugin with a local zero-upload CLI for prompt injection, model substitution, silent downgrade, and fake Prompt Caching detection, plus zero-key 412+ provider benchmark lookup.",
+      "icon": "./plugins/yiios/llm-api-purity-check/assets/icon.svg"
+    },
+    {
       "name": "aiboarding",
       "displayName": "AIBoarding",
       "source": {
@@ -643,6 +658,21 @@
       "category": "Development & Workflow",
       "description": "AQ checkup that reads your local Claude Code, Codex, and Gemini CLI records and settings, scores how you set up and use them, and turns off unused Claude Code and Codex skills and MCP servers with your approval and undo.",
       "icon": "./plugins/yeunlee1/chunsik-garage/skills/aq/assets/composer-icon.png"
+    },
+    {
+      "name": "clamshell",
+      "displayName": "Clamshell",
+      "source": {
+        "source": "local",
+        "path": "./plugins/matyasrathonyi/clamshell-for-mac"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Lets Codex check status, arm Clamshell before closing the lid for long local runs, explain refusals, and disarm when finished to keep a MacBook awake with no external display, sudo or admin rights; requires Clamshell for Mac, a paid app with a free 7-day trial for Apple Silicon MacBooks on macOS 14 or later.",
+      "icon": "./plugins/matyasrathonyi/clamshell-for-mac/assets/icon.png"
     },
     {
       "name": "claude-code",
@@ -2126,6 +2156,35 @@
       "description": "A plugin that keeps you and your AI coding agent focused on building the right thing, from first idea to market."
     },
     {
+      "name": "nemus",
+      "displayName": "Nemus",
+      "source": {
+        "source": "local",
+        "path": "./plugins/nemus-fyi/nemus-agent-kit"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "The human-agent collaboration platform: plan, connect and ship work with your team and your agents in one shared workspace."
+    },
+    {
+      "name": "nicodeen",
+      "displayName": "nicodeen",
+      "source": {
+        "source": "local",
+        "path": "./plugins/zagrosi-code/nicodeen"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Habit-forming project decomposition, planning and test-first implementation for Codex and Claude Code (formerly Zagrosi Forge).",
+      "icon": "./plugins/zagrosi-code/nicodeen/assets/icon.svg"
+    },
+    {
       "name": "nightshift",
       "displayName": "Nightshift",
       "source": {
@@ -3044,6 +3103,21 @@
       "description": "Role-based team delivery framework — Tech Lead-orchestrated 8-role system with 195+ skills, 27 specialist agents, 80+ commands, hooks, and ECC harness for Claude Code, Codex, and OpenCode."
     },
     {
+      "name": "telbox-ai",
+      "displayName": "Telbox AI",
+      "source": {
+        "source": "local",
+        "path": "./plugins/TelboxAI/telbox-ai-plugins"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Send Codex check-ins and approval requests to the Telbox mobile app and reply to the coding session from your phone.",
+      "icon": "./plugins/TelboxAI/telbox-ai-plugins/assets/logo.png"
+    },
+    {
       "name": "telegram-bot-ui",
       "displayName": "Telegram Bot UI",
       "source": {
@@ -3221,6 +3295,21 @@
       "icon": "./plugins/noamshorts22-prog/usage-engineer/.codex-plugin/assets/composer-icon.svg"
     },
     {
+      "name": "variantgate",
+      "displayName": "VariantGate approvals",
+      "source": {
+        "source": "local",
+        "path": "./plugins/Clensh/variantgate-agent"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "PreToolUse hook that sends each shell command Codex wants to run to a person for approval from an inbox, Slack, Teams, Telegram or email, blocks it on a no or no answer, and records every decision.",
+      "icon": "./plugins/Clensh/variantgate-agent/assets/icon.png"
+    },
+    {
       "name": "velith",
       "displayName": "Velith",
       "source": {
@@ -3396,6 +3485,21 @@
       "icon": "./plugins/SupportPages-io/wtfm/assets/icon.png"
     },
     {
+      "name": "box",
+      "displayName": "XenoCI Box",
+      "source": {
+        "source": "local",
+        "path": "./plugins/Xeno-CI/box-cli"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Builds, tests and screenshots iOS and Android apps on a real Mac or Android machine from Codex on any computer, with an MCP server and a skill; results come back to the project folder.",
+      "icon": "./plugins/Xeno-CI/box-cli/logo.png"
+    },
+    {
       "name": "yylo",
       "displayName": "YYLO",
       "source": {
@@ -3408,21 +3512,6 @@
       },
       "category": "Development & Workflow",
       "description": "Command-line orchestrator for coding agents that creates a dedicated branch/worktree per task, delegates to Pi and Codex subagents, and enforces typed task, validation, merge, and release-readiness boundaries with receipt-backed repository changes."
-    },
-    {
-      "name": "zagrosi-forge",
-      "displayName": "Zagrosi Forge",
-      "source": {
-        "source": "local",
-        "path": "./plugins/zagrosi-code/zagrosi-forge"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "category": "Development & Workflow",
-      "description": "Decompose broad project briefs into researched plans and implement sectioned work with TDD, quality gates, and traceability.",
-      "icon": "./plugins/zagrosi-code/zagrosi-forge/assets/icon.svg"
     },
     {
       "name": "codex-zcode-bridge",
@@ -3438,6 +3527,21 @@
       "category": "Development & Workflow",
       "description": "Delegate development tasks from Codex to a local ZCode runtime, follow progress, and review the resulting changes.",
       "icon": "./plugins/Sandyzzx/codex-zcode-bridge/assets/icon.png"
+    },
+    {
+      "name": "aymu",
+      "displayName": "Aymu",
+      "source": {
+        "source": "local",
+        "path": "./plugins/aymu-dev/aymu-agent-kit"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Search Astro + Tailwind CSS website templates and sections through Aymu's hosted MCP server with OAuth sign-in, compare previews, and install the pick with a verified CLI that never overwrites files without approval.",
+      "icon": "./plugins/aymu-dev/aymu-agent-kit/assets/logo-512.png"
     },
     {
       "name": "call-me",
@@ -3629,7 +3733,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Tools & Integrations",
-      "description": "Search a curated catalog of AI-enabled scientific discoveries and AI-found vulnerabilities through a hosted, read-only MCP server.",
+      "description": "Search AI-enabled scientific discoveries, open research problems, AI math attack results and public vulnerabilities through a hosted, read-only MCP server.",
       "icon": "./plugins/marcello-pichini/ai-science-tracker/assets/icon.png"
     },
     {
@@ -3750,6 +3854,21 @@
       "description": "Local Apple Calendar and Reminders tooling for macOS with Codex plugin adapters."
     },
     {
+      "name": "archlang",
+      "displayName": "ArchLang",
+      "source": {
+        "source": "local",
+        "path": "./plugins/ChanMeng666/archlang"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Floor plans as code: Codex writes a plain-text `.arch` file and the compiler draws a dimensioned plan (SVG, DXF, PDF) and reports what is wrong, through agent skills and a hosted MCP server with no sign-in (MIT).",
+      "icon": "./plugins/ChanMeng666/archlang/assets/icon.png"
+    },
+    {
       "name": "arcmira",
       "displayName": "Arcmira: YouTube Transcript Search",
       "source": {
@@ -3778,6 +3897,21 @@
       "category": "Tools & Integrations",
       "description": "Complete App Store Optimization platform for the App Store and Google Play, in your AI assistant through skills and an MCP server and in a web dashboard: keyword research, daily ranks, competitor keywords, a listing audit and review replies for your own apps.",
       "icon": "./plugins/ASOScan/aso-skills/assets/composer-icon.png"
+    },
+    {
+      "name": "auditdeck",
+      "displayName": "AuditDeck",
+      "source": {
+        "source": "local",
+        "path": "./plugins/danielneuron/auditdeck"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "100% local-first 5-pillar Git repository auditor and handover PDF generator via zero-dependency stdio MCP server: masked secret scanning, lockfile hygiene, CI/test checks, Git bus-factor, and remediation exports.",
+      "icon": "./plugins/danielneuron/auditdeck/docs/icon-400.png"
     },
     {
       "name": "autocad-tianzheng-tools",
@@ -3973,6 +4107,20 @@
       "icon": "./plugins/pratie/bulktranscripts-mcp/assets/icon.png"
     },
     {
+      "name": "bull-estate",
+      "displayName": "Bull Estate",
+      "source": {
+        "source": "local",
+        "path": "./plugins/bullestate/bull-estate"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Turn listing photos, floor plans and architectural renders into Blender 3D models, virtual staging and narrated real-estate tour videos through a hosted MCP server with OAuth sign-in."
+    },
+    {
       "name": "burpsuite-mcp-bridge",
       "displayName": "BurpSuite MCP Bridge",
       "source": {
@@ -4075,6 +4223,21 @@
       "category": "Tools & Integrations",
       "description": "Hosted librarian for agent Markdown memory via host MCP.",
       "icon": "./plugins/zeyu-j/centricmem-skill/assets/icon.svg"
+    },
+    {
+      "name": "chordsi",
+      "displayName": "ChordSI",
+      "source": {
+        "source": "local",
+        "path": "./plugins/tuantqse90/chordsi"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Web3 skills from Chord for token safety checks, wallet PnL, smart money, market maps and swaps that the user's own wallet signs, with a hosted MCP server to search and install them.",
+      "icon": "./plugins/tuantqse90/chordsi/assets/icon.svg"
     },
     {
       "name": "chrome-devtools",
@@ -4851,6 +5014,20 @@
       "icon": "./plugins/zlsbksdxl/codex-lark/assets/logo.svg"
     },
     {
+      "name": "fetchproof",
+      "displayName": "Fetchproof",
+      "source": {
+        "source": "local",
+        "path": "./plugins/fetchproof/skill"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Four skills on live public social data: creator teardowns for YouTube, TikTok, Instagram and X, outlier videos with their opening hooks, Meta Ad Library competitor research, and YouTube transcripts. Needs a Fetchproof API key (100 free credits at signup)."
+    },
+    {
       "name": "firecrawl",
       "displayName": "Firecrawl",
       "source": {
@@ -4953,6 +5130,21 @@
       "description": "Create GitHub repositories from Codex with inferred defaults, native menus, explicit confirmation, and deterministic local cloning."
     },
     {
+      "name": "global-database",
+      "displayName": "Global Database",
+      "source": {
+        "source": "local",
+        "path": "./plugins/global-database/mcp-server"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Company search and verification, KYB ownership (officers, shareholders, beneficial owners, group structure), filed financials and B2B prospecting from 400+ official company registries through the hosted Global Database MCP server with OAuth sign-in, plus due diligence, company snapshot and prospect list skills.",
+      "icon": "./plugins/global-database/mcp-server/assets/logo.png"
+    },
+    {
       "name": "groundsocial-skills",
       "displayName": "Groundsocial",
       "source": {
@@ -5010,6 +5202,21 @@
       "category": "Tools & Integrations",
       "description": "Publishes files, sites and apps with a shared database to a link you can share, and manages them through a remote MCP server.",
       "icon": "./plugins/host0-ai/skills/assets/icon.png"
+    },
+    {
+      "name": "installtally",
+      "displayName": "InstallTally",
+      "source": {
+        "source": "local",
+        "path": "./plugins/InstallTally/installtally-ai-plugins"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Set up free app install measurement from your app repo: one link per campaign and daily Google Play and App Store reports, with no SDK.",
+      "icon": "./plugins/InstallTally/installtally-ai-plugins/assets/icon.png"
     },
     {
       "name": "jk",
@@ -5323,6 +5530,21 @@
       "category": "Tools & Integrations",
       "description": "Local tools that let Codex use Mail, Calendar, Contacts, Teams, Slack, WhatsApp, OneDrive, Google Drive, Notion, Outlook and Microsoft 365 mail and calendar, and Office files on Mac and Windows.",
       "icon": "./plugins/colibird-ai/local-mcp-releases/assets/logo.png"
+    },
+    {
+      "name": "logbrew",
+      "displayName": "LogBrew",
+      "source": {
+        "source": "local",
+        "path": "./plugins/LogBrewCo/skills"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Error tracking, logs, traces, and product analytics your agent can read through LogBrew's hosted MCP server, with skills to debug a production error, add error tracking to an app, read product analytics, and check whether a release is safe. Generous free tier, no card needed.",
+      "icon": "./plugins/LogBrewCo/skills/assets/icon.png"
     },
     {
       "name": "long-form-distribution",
@@ -5682,6 +5904,21 @@
       "icon": "./plugins/okdataapi/skills/assets/icon.svg"
     },
     {
+      "name": "omnifire",
+      "displayName": "OmniFire",
+      "source": {
+        "source": "local",
+        "path": "./plugins/EasyJoy-Technologies/omnifire-agent-plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Draft, preview, schedule and publish social media posts, reply to comments and reviews, and track results through OmniFire's hosted MCP server and a bundled skill.",
+      "icon": "./plugins/EasyJoy-Technologies/omnifire-agent-plugin/assets/icon.png"
+    },
+    {
       "name": "openproject-codex",
       "displayName": "OpenProject Codex",
       "source": {
@@ -5913,6 +6150,21 @@
       },
       "category": "Tools & Integrations",
       "description": "Route image-generation prompts to 30+ models (DALL-E, Stable Diffusion, Flux, Midjourney, and more) through a single MCP interface. Install: `npm install -g prompt-to-asset`."
+    },
+    {
+      "name": "promptbill",
+      "displayName": "PromptBill",
+      "source": {
+        "source": "local",
+        "path": "./plugins/danielneuron/promptbill"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "100% local-first AI coding token tracker and client invoice generator for Codex CLI, Claude Code, Gemini CLI, Cline, and Roo Code, with per-Git-repo attribution, zero-dependency stdio MCP server, and PDF/CSV export.",
+      "icon": "./plugins/danielneuron/promptbill/docs/icon-400.png"
     },
     {
       "name": "pronounce",
@@ -6450,6 +6702,21 @@
       "icon": "./plugins/flreey/sfxmint-mcp/assets/icon.png"
     },
     {
+      "name": "shellway",
+      "displayName": "Shellway",
+      "source": {
+        "source": "local",
+        "path": "./plugins/sandeepkumar466/shellway-agent"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Adds the hosted Shellway MCP server (`https://mcp.getshellway.com/mcp`, OAuth sign-in) and a skill to Codex, so the agent can run commands and work with files on your own Windows, Mac or Linux computers and servers, which connect outbound only with read-only mode, allowed folders and blocked commands enforced on the machine.",
+      "icon": "./plugins/sandeepkumar466/shellway-agent/assets/logo.png"
+    },
+    {
       "name": "shopify-liquid-ai-seo",
       "displayName": "Shopify AI SEO & Liquid",
       "source": {
@@ -6834,6 +7101,21 @@
       "category": "Tools & Integrations",
       "description": "Make iMessage-style conversation links that open as editable copies in Textmock, then save them as images or videos.",
       "icon": "./plugins/hraness/product-skills/plugins/textmock/assets/icon.png"
+    },
+    {
+      "name": "thalius-hippocampus",
+      "displayName": "Thalius Hippocampus",
+      "source": {
+        "source": "local",
+        "path": "./plugins/thalius-ai/hippocampus-plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Search, read and quote a team's documents with their page and link, and save notes back, through Thalius's hosted Hippocampus MCP server with OAuth sign-in and a free plan.",
+      "icon": "./plugins/thalius-ai/hippocampus-plugin/assets/icon.png"
     },
     {
       "name": "thermal-fluid-research-workflow",

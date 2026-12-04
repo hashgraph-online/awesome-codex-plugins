@@ -1,0 +1,1244 @@
+{
+ "meta": {
+  "source": "https://github.com/dickwu/apple-design-skill",
+  "commit": "ab027f02f51572fcf494cbc182dd26b888a1d2bd",
+  "license": "pages: Copyright Apple Inc., quoted for reference; liquid-glass.md and the pull tooling: MIT, Copyright (c) 2026 Peilin Wu; see NOTICE.md",
+  "use": "references/mini-apps/apple-design.md"
+ },
+ "topics": [
+  {
+   "id": "foundations",
+   "covers": "always: purpose, hierarchy, text, contrast, targets",
+   "words": [
+    "always",
+    "review",
+    "audit"
+   ],
+   "skill": [
+    "design-system.md",
+    "accessibility-and-language.md",
+    "telegram-design-guidelines.md"
+   ],
+   "telegram": "theme colours, safe areas and the header come from Telegram",
+   "read": [
+    {
+     "page": "design-principles",
+     "sections": [
+      "*"
+     ]
+    },
+    {
+     "page": "accessibility",
+     "sections": [
+      "Vision",
+      "Mobility",
+      "Cognitive"
+     ]
+    },
+    {
+     "page": "layout",
+     "sections": [
+      "Visual hierarchy",
+      "Guides and safe areas"
+     ]
+    },
+    {
+     "page": "typography",
+     "sections": [
+      "Ensuring legibility",
+      "Conveying hierarchy"
+     ]
+    },
+    {
+     "page": "color",
+     "sections": [
+      "Best practices",
+      "Inclusive color"
+     ]
+    },
+    {
+     "page": "designing-for-ios",
+     "sections": [
+      "*"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "navigation",
+   "covers": "tab bar, levels, back, titles",
+   "words": [
+    "tabs",
+    "tab-bar",
+    "toolbar",
+    "back"
+   ],
+   "skill": [
+    "components.md §3",
+    "native-anatomy.md §4"
+   ],
+   "telegram": "draws the header, Back and ⋯; the tab bar hides on level-2 screens and while the MainButton shows",
+   "read": [
+    {
+     "page": "tab-bars",
+     "sections": [
+      "Best practices",
+      "Phone (iOS)"
+     ]
+    },
+    {
+     "page": "toolbars",
+     "sections": [
+      "Titles",
+      "Actions"
+     ]
+    },
+    {
+     "page": "page-controls",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "gestures",
+     "sections": [
+      "Best practices"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "actions",
+   "covers": "buttons, menus, primary and destructive actions",
+   "words": [
+    "buttons",
+    "menu",
+    "menus",
+    "cta"
+   ],
+   "skill": [
+    "components.md §4",
+    "native-anatomy.md §3"
+   ],
+   "telegram": "the MainButton is the screen's primary action, SecondaryButton the second",
+   "read": [
+    {
+     "page": "buttons",
+     "sections": [
+      "Best practices",
+      "Content",
+      "Role"
+     ]
+    },
+    {
+     "page": "menus",
+     "sections": [
+      "Labels",
+      "Organization"
+     ]
+    },
+    {
+     "page": "context-menus",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "pull-down-buttons",
+     "sections": [
+      "Best practices"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "overlays",
+   "covers": "sheets, popups, alerts, confirmations",
+   "words": [
+    "sheets",
+    "sheet",
+    "alert",
+    "alerts",
+    "popup",
+    "modal",
+    "dialog"
+   ],
+   "skill": [
+    "components.md §7",
+    "native-anatomy.md §5"
+   ],
+   "telegram": "showPopup, showConfirm and showAlert replace own dialogs; BackButton closes the top sheet first",
+   "read": [
+    {
+     "page": "modality",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "sheets",
+     "sections": [
+      "Best practices",
+      "Mobile (iOS, iPadOS)"
+     ]
+    },
+    {
+     "page": "alerts",
+     "sections": [
+      "Best practices",
+      "Content",
+      "Buttons"
+     ]
+    },
+    {
+     "page": "action-sheets",
+     "sections": [
+      "Best practices"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "forms",
+   "covers": "fields, pickers, toggles, the keyboard",
+   "words": [
+    "form",
+    "input",
+    "fields",
+    "keyboard",
+    "pickers"
+   ],
+   "skill": [
+    "forms-and-data.md",
+    "components.md §5"
+   ],
+   "telegram": "identity comes from initData, phone from requestContact; submit is the MainButton",
+   "read": [
+    {
+     "page": "entering-data",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "text-fields",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "pickers",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "toggles",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "sliders",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "steppers",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "segmented-controls",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "virtual-keyboards",
+     "sections": [
+      "Best practices"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lists",
+   "covers": "rows, collections, cards, catalogues, scrolling",
+   "words": [
+    "list",
+    "rows",
+    "cards",
+    "catalogue",
+    "table"
+   ],
+   "skill": [
+    "layout-rules.md",
+    "native-anatomy.md §2",
+    "components.md §2"
+   ],
+   "telegram": "grouped sections on the theme's section colours",
+   "read": [
+    {
+     "page": "lists-and-tables",
+     "sections": [
+      "Best practices",
+      "Content",
+      "Style"
+     ]
+    },
+    {
+     "page": "collections",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "scroll-views",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "labels",
+     "sections": [
+      "Best practices"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "search",
+   "covers": "search fields, scopes, results",
+   "words": [
+    "search-field",
+    "filter"
+   ],
+   "skill": [
+    "components.md §5",
+    "layout-rules.md §5"
+   ],
+   "telegram": "no bottom search bar over the MainButton; search is a row in the content or the tab bar's side circle",
+   "read": [
+    {
+     "page": "searching",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "search-fields",
+     "sections": [
+      "Best practices"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "glass",
+   "covers": "Liquid Glass, blur, materials",
+   "words": [
+    "liquid-glass",
+    "blur",
+    "materials",
+    "glassmorphism"
+   ],
+   "skill": [
+    "materials-and-trends.md §2",
+    "design-system.md"
+   ],
+   "telegram": "its chrome is already glass on iOS; the app's glass is .tma-glass on floating controls only",
+   "read": [
+    {
+     "page": "liquid-glass",
+     "sections": [
+      "Apple's rules",
+      "Review checklist"
+     ]
+    },
+    {
+     "page": "materials",
+     "sections": [
+      "Liquid Glass"
+     ]
+    },
+    {
+     "page": "color",
+     "sections": [
+      "Liquid Glass color"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dark",
+   "covers": "dark appearance and theme",
+   "words": [
+    "dark-mode",
+    "theme",
+    "colours",
+    "colors"
+   ],
+   "skill": [
+    "telegram-design-guidelines.md §1",
+    "design-system.md §3"
+   ],
+   "telegram": "colorScheme and themeParams decide, not the OS setting; no own appearance switch",
+   "read": [
+    {
+     "page": "dark-mode",
+     "sections": [
+      "Best practices",
+      "Dark Mode colors"
+     ]
+    },
+    {
+     "page": "color",
+     "sections": [
+      "Best practices"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "icons",
+   "covers": "interface icons and images",
+   "words": [
+    "icon",
+    "images",
+    "symbols"
+   ],
+   "skill": [
+    "components.md §6c"
+   ],
+   "telegram": "kit icons; SF Symbols are Apple's and are not shipped in a web app",
+   "read": [
+    {
+     "page": "icons",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "images",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "sf-symbols",
+     "sections": [
+      "Rendering modes"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "motion",
+   "covers": "transitions, animation, haptics",
+   "words": [
+    "haptics",
+    "animation",
+    "transitions"
+   ],
+   "skill": [
+    "design-system.md §7",
+    "haptics-and-device.md §1"
+   ],
+   "telegram": "HapticFeedback only; cut effects on performance class LOW",
+   "read": [
+    {
+     "page": "motion",
+     "sections": [
+      "Best practices",
+      "Providing feedback"
+     ]
+    },
+    {
+     "page": "playing-haptics",
+     "sections": [
+      "Best practices"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "states",
+   "covers": "loading, empty, error, success, undo",
+   "words": [
+    "loading",
+    "empty",
+    "error",
+    "errors",
+    "feedback",
+    "progress"
+   ],
+   "skill": [
+    "design-system.md §8",
+    "forms-and-data.md §6"
+   ],
+   "telegram": "progress on the MainButton; popups only for decisions",
+   "read": [
+    {
+     "page": "loading",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "feedback",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "progress-indicators",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "undo-and-redo",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "writing",
+     "sections": [
+      "Best practices"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "copy",
+   "covers": "labels, errors, tone, capitalization",
+   "words": [
+    "writing",
+    "text",
+    "wording",
+    "tone"
+   ],
+   "skill": [
+    "anti-slop.md",
+    "rework.md §5"
+   ],
+   "telegram": "button texts name the action; the user's language from language_code",
+   "read": [
+    {
+     "page": "writing",
+     "sections": [
+      "*"
+     ]
+    },
+    {
+     "page": "inclusion",
+     "sections": [
+      "*"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "onboarding",
+   "covers": "first run, launch, sign-in, permissions, settings",
+   "words": [
+    "launch",
+    "permissions",
+    "first-run",
+    "settings",
+    "privacy"
+   ],
+   "skill": [
+    "launch-and-lifecycle.md",
+    "haptics-and-device.md §6"
+   ],
+   "telegram": "draws the loading screen; initData is the sign-in; SettingsButton opens settings",
+   "read": [
+    {
+     "page": "launching",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "onboarding",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "managing-accounts",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "privacy",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "settings",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "offering-help",
+     "sections": [
+      "Best practices"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "charts",
+   "covers": "charts and figures",
+   "words": [
+    "chart",
+    "graph",
+    "dashboard",
+    "stats"
+   ],
+   "skill": [
+    "components.md §6",
+    "layout-rules.md §10"
+   ],
+   "telegram": "one line or bar set coloured by theme roles",
+   "read": [
+    {
+     "page": "charting-data",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "charts",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "gauges",
+     "sections": [
+      "Best practices"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "brand",
+   "covers": "point of view, brand colour, imagery",
+   "words": [
+    "branding",
+    "identity",
+    "craft"
+   ],
+   "skill": [
+    "design-system.md §9",
+    "anti-slop.md"
+   ],
+   "telegram": "never recolour text, surfaces or the primary button; one moment per screen",
+   "read": [
+    {
+     "page": "branding",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "design-principles",
+     "sections": [
+      "*"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "media",
+   "covers": "video, audio, galleries, ratings, share, web views",
+   "words": [
+    "video",
+    "audio",
+    "gallery",
+    "share",
+    "rating"
+   ],
+   "skill": [
+    "components.md §6a",
+    "layout-rules.md"
+   ],
+   "telegram": "sharing goes through Telegram's own methods, checked by version",
+   "read": [
+    {
+     "page": "playing-video",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "playing-audio",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "image-views",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "rating-indicators",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "collaboration-and-sharing",
+     "sections": [
+      "Best practices"
+     ]
+    },
+    {
+     "page": "ratings-and-reviews",
+     "sections": [
+      "Best practices"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rtl",
+   "covers": "right-to-left layouts",
+   "words": [
+    "right-to-left",
+    "arabic",
+    "hebrew"
+   ],
+   "skill": [
+    "accessibility-and-language.md §8"
+   ],
+   "telegram": "tma.locale() sets dir; native controls mirror themselves",
+   "read": [
+    {
+     "page": "right-to-left",
+     "sections": [
+      "*"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "screenreader",
+   "covers": "VoiceOver order, labels, focus",
+   "words": [
+    "voiceover",
+    "screen-reader",
+    "focus"
+   ],
+   "skill": [
+    "accessibility-and-language.md §2"
+   ],
+   "telegram": "native controls are read already; the app's markup is yours",
+   "read": [
+    {
+     "page": "voiceover",
+     "sections": [
+      "*"
+     ]
+    },
+    {
+     "page": "focus-and-selection",
+     "sections": [
+      "Best practices"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ai",
+   "covers": "generated content inside the app",
+   "words": [
+    "generative-ai",
+    "llm",
+    "chatbot"
+   ],
+   "skill": [
+    "forms-and-data.md §6"
+   ],
+   "telegram": "a chat reply often belongs in the bot, not in the app",
+   "read": [
+    {
+     "page": "generative-ai",
+     "sections": [
+      "Best practices"
+     ]
+    }
+   ]
+  }
+ ],
+ "pages": {
+  "accessibility": {
+   "title": "Accessibility",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/accessibility",
+   "changed": "2025-06-09",
+   "sha256": "cac519dd6bfbb42c9781028b5bcb7e04bed06aed770f85a8623509dcf85e2938"
+  },
+  "action-sheets": {
+   "title": "Action sheets",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/action-sheets",
+   "changed": "",
+   "sha256": "6392f22a8a1b60811d8d123a5ce6f1e0f22a353a94c33a75a1de024b2e138f34"
+  },
+  "alerts": {
+   "title": "Alerts",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/alerts",
+   "changed": "2024-02-02",
+   "sha256": "596b06862a5519b605d58aee575495ae3f19112ae425ff6a898a991bec402326"
+  },
+  "branding": {
+   "title": "Branding",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/branding",
+   "changed": "2026-09-09",
+   "sha256": "19d0be89f8d98adfe1b32806325e706f572ace521d2b0c9474807ec25f26ae4a"
+  },
+  "buttons": {
+   "title": "Buttons",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/buttons",
+   "changed": "2025-12-16",
+   "sha256": "d2d15ef3e59ba97c7d976ba743eb9e714b855d2a9c795154f1c3c9cdc214782a"
+  },
+  "charting-data": {
+   "title": "Charting data",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/charting-data",
+   "changed": "",
+   "sha256": "516d11509c901b8f27d628a06f14872547531e59d42736468877742e93054976"
+  },
+  "charts": {
+   "title": "Charts",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/charts",
+   "changed": "",
+   "sha256": "aa35ab7c113ad84325d02b8819ff1d56f523c0a79118faf89c0a0477013d6393"
+  },
+  "collaboration-and-sharing": {
+   "title": "Collaboration and sharing",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/collaboration-and-sharing",
+   "changed": "2023-12-05",
+   "sha256": "7c25ba29bd694cb3d024d711337f8f5c330174c949dc066320cc280d727b28f5"
+  },
+  "collections": {
+   "title": "Collections",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/collections",
+   "changed": "",
+   "sha256": "48d48e45c4887ac9b3708ebc121622c3b77582187498048fd5e2b7783674cee9"
+  },
+  "color": {
+   "title": "Color",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/color",
+   "changed": "2025-12-16",
+   "sha256": "c80765b419e095b2e6a20d35f59a489a522333d8b917a082389767ec9735930f"
+  },
+  "context-menus": {
+   "title": "Context menus",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/context-menus",
+   "changed": "2023-12-05",
+   "sha256": "748eb1b4af14f57282863755cfcee1c4d9b3ac615b605a90540ed0410e171769"
+  },
+  "dark-mode": {
+   "title": "Dark Mode",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/dark-mode",
+   "changed": "2024-08-06",
+   "sha256": "4bced5888c10557a4f7645c57ce9ac1125db7872859a7565ede696c48d783675"
+  },
+  "design-principles": {
+   "title": "Design principles",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/design-principles",
+   "changed": "2026-06-08",
+   "sha256": "92106fd83fc15ac2b56b568ced1b36ae72060230d925cd76160f7d143e9aa004"
+  },
+  "designing-for-ios": {
+   "title": "Designing for iOS",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/designing-for-ios",
+   "changed": "",
+   "sha256": "6f3158cffd013e46c29508b455d1ec478eaf495ae9270f8bf078ea7f0d211433"
+  },
+  "entering-data": {
+   "title": "Entering data",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/entering-data",
+   "changed": "2023-06-21",
+   "sha256": "d1659bffe7a867cc87b205688a065e6ea147442ef4415f274906e4ca68b8cdd6"
+  },
+  "feedback": {
+   "title": "Feedback",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/feedback",
+   "changed": "",
+   "sha256": "95ea1a5ac5e7d6e8a411071cfa4d633e23fb7b4b47b52a55d26e8e00abe92933"
+  },
+  "focus-and-selection": {
+   "title": "Focus and selection",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/focus-and-selection",
+   "changed": "2023-10-24",
+   "sha256": "df64ec528fdb03a7008b3c341a15570e2bb533855c7b963c0bc81fcfc2631899"
+  },
+  "gauges": {
+   "title": "Gauges",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/gauges",
+   "changed": "",
+   "sha256": "6de299e5299a0f629d4442457de59a13bc893ada4cf7fa1fc9449f6f3b1d17c4"
+  },
+  "generative-ai": {
+   "title": "Generative AI",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/generative-ai",
+   "changed": "2026-06-08",
+   "sha256": "4e4a15291b26cde803c9e78461e75249fb03cd75ea7adbec4646cbecf04ce9aa"
+  },
+  "gestures": {
+   "title": "Gestures",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/gestures",
+   "changed": "2024-09-09",
+   "sha256": "903f9d0c01761c656dca52c0ca2f13c272faa489f98f2b46245bd9a71f1f7973"
+  },
+  "icons": {
+   "title": "Icons",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/icons",
+   "changed": "2025-06-09",
+   "sha256": "afdb1f9a5ade10a8109ed9f08c660153bb2d63c7600dc8de1084d2bdbda6b522"
+  },
+  "image-views": {
+   "title": "Image views",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/image-views",
+   "changed": "2023-06-21",
+   "sha256": "9e375f775767497d255c6c949abd03a07e4a4389442471e3209fd44600f30271"
+  },
+  "images": {
+   "title": "Images",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/images",
+   "changed": "2025-12-16",
+   "sha256": "edfa528e14fa70365eef2149fc0cf4a0b1e89f7eee54c63fae68ca555545adad"
+  },
+  "inclusion": {
+   "title": "Inclusion",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/inclusion",
+   "changed": "",
+   "sha256": "c37c5df8c05072f7612c81b307e7bff1888991200416dbaf9c1c82992eac1a9b"
+  },
+  "labels": {
+   "title": "Labels",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/labels",
+   "changed": "2023-06-05",
+   "sha256": "7ad0b11395f01b9a74a16f7c68a12a44a8e5a763319989af8557556724af47a2"
+  },
+  "launching": {
+   "title": "Launching",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/launching",
+   "changed": "2024-06-10",
+   "sha256": "0dd56cdb1d16b16c432c069b765742c461cc6887420b30b3d5ada19bbccc305c"
+  },
+  "layout": {
+   "title": "Layout",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/layout",
+   "changed": "2026-09-09",
+   "sha256": "eb6862da93c89c89d1db0e372e0002a07e8203505c52a811e99ade7bc20366e8"
+  },
+  "liquid-glass": {
+   "title": "Liquid Glass",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/liquid-glass",
+   "changed": "",
+   "sha256": "20e60bf18231e9b4d2353d17d57896ae99937f16614d7bcb7c0e6acfe227e593"
+  },
+  "lists-and-tables": {
+   "title": "Lists and tables",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/lists-and-tables",
+   "changed": "2023-06-21",
+   "sha256": "7881188b994c42c263b683b35ab8eefdf02868cf851cb5de7f6f6c98bc7d5aaa"
+  },
+  "loading": {
+   "title": "Loading",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/loading",
+   "changed": "2025-06-09",
+   "sha256": "0f74660a15fbd462c40eb8e2c7c89ba5efbcb20a91003c15b98ad3df7f0d93bf"
+  },
+  "managing-accounts": {
+   "title": "Managing accounts",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/managing-accounts",
+   "changed": "",
+   "sha256": "9cac2ad02244be03e1aa8434cb5c02ef824ef2fabd0c1c821bd01203564ec3f3"
+  },
+  "materials": {
+   "title": "Materials",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/materials",
+   "changed": "2025-09-09",
+   "sha256": "713eab7141019cb8342a8c87246e909848f5cd203d0917053fbe172e932717a1"
+  },
+  "menus": {
+   "title": "Menus",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/menus",
+   "changed": "2026-06-08",
+   "sha256": "91060fbf708ee4b999656e8cf6d11ff6bbe6aba9f78ba39b723b6cce091616f2"
+  },
+  "modality": {
+   "title": "Modality",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/modality",
+   "changed": "2023-12-05",
+   "sha256": "35e96b985038d3392e91e279f9a8ddb6479e5a40f59e841e24becbcd1da22ef8"
+  },
+  "motion": {
+   "title": "Motion",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/motion",
+   "changed": "2025-09-09",
+   "sha256": "8eec582bb4e8dcad7cd7af290c8907bb4aa68eb41678c9723dd0a0da36c6bb62"
+  },
+  "offering-help": {
+   "title": "Offering help",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/offering-help",
+   "changed": "2023-12-05",
+   "sha256": "f780688788a77e0aa7f9310691e6e7064d076e5c3e9e6577a7bae3abd33e1c37"
+  },
+  "onboarding": {
+   "title": "Onboarding",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/onboarding",
+   "changed": "2024-06-10",
+   "sha256": "0fe52d5db320ee0b6460be3be8cb9429a55575b02095051dd7bf11f7f3edc3ad"
+  },
+  "page-controls": {
+   "title": "Page controls",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/page-controls",
+   "changed": "2023-06-21",
+   "sha256": "eed816cd71f21f5cd73534396af89404b8297b8d7e26606f988fa514c04bf028"
+  },
+  "pickers": {
+   "title": "Pickers",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/pickers",
+   "changed": "2023-06-05",
+   "sha256": "2cb1690168b1e4e26ed6579cdd060b698d246957c5726032ac94dbccf1dfc4a4"
+  },
+  "playing-audio": {
+   "title": "Playing audio",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/playing-audio",
+   "changed": "2023-06-21",
+   "sha256": "0c671faa6fe77221d1dffc5437e93eba28c8621a56ff230f99228da299d8db13"
+  },
+  "playing-haptics": {
+   "title": "Playing haptics",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/playing-haptics",
+   "changed": "2024-05-07",
+   "sha256": "1f7b98d9931082c42807a20874b5fe7bc55511f17fc0146d2453d67f5a4e7880"
+  },
+  "playing-video": {
+   "title": "Playing video",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/playing-video",
+   "changed": "2023-09-12",
+   "sha256": "f0580f5ac0a48373a6cc6a6104a273e2a25c3094197f999fd9200ceab933c399"
+  },
+  "privacy": {
+   "title": "Privacy",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/privacy",
+   "changed": "2023-06-21",
+   "sha256": "7cdec3f6dc96de16ed229b3c0f6dd223a5ac0f010a0ea19a0466334a9f6a5d6c"
+  },
+  "progress-indicators": {
+   "title": "Progress indicators",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/progress-indicators",
+   "changed": "2023-09-12",
+   "sha256": "e225236309a41bda746d3fd048395d41b70b390a46bc83069fb3a2c3e2ac6ca5"
+  },
+  "pull-down-buttons": {
+   "title": "Pull-down buttons",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/pull-down-buttons",
+   "changed": "",
+   "sha256": "482f05dd0b21b74f172bdfd636566b7cf93c3be2dcf16f85c00f171e9cb8d4b7"
+  },
+  "rating-indicators": {
+   "title": "Rating indicators",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/rating-indicators",
+   "changed": "",
+   "sha256": "9b18bc783316479b42934b717cfd558701734665679e8fde39d1fd957df8e2f4"
+  },
+  "ratings-and-reviews": {
+   "title": "Ratings and reviews",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/ratings-and-reviews",
+   "changed": "2023-09-12",
+   "sha256": "0ea68b26f5b2b09493cad37781bda3d4a8bc61dba0c99999b5334c1f9c716423"
+  },
+  "right-to-left": {
+   "title": "Right to left",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/right-to-left",
+   "changed": "",
+   "sha256": "bde37d1a79cfb17aa75390b5f3407b4bb265985eb48b292ba5283d07cd4ae9c0"
+  },
+  "scroll-views": {
+   "title": "Scroll views",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/scroll-views",
+   "changed": "2026-06-08",
+   "sha256": "f5b7ef58aed2490b365c06a3e9823c87273119e06bb8c39fbbd1f6e89fd938ab"
+  },
+  "search-fields": {
+   "title": "Search fields",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/search-fields",
+   "changed": "2026-06-08",
+   "sha256": "3f3bf2aca9b03f8368d82c1e19550be9671463be54ae3e8a89dde81aa351dc4c"
+  },
+  "searching": {
+   "title": "Searching",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/searching",
+   "changed": "2026-06-08",
+   "sha256": "65428e998241f28ab9554830310fd5599db7b9bfa4eaa9b87e233fb964e58a66"
+  },
+  "segmented-controls": {
+   "title": "Segmented controls",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/segmented-controls",
+   "changed": "2023-06-21",
+   "sha256": "6d135e36fcc203f6541e3bdfe569343378c68cbef495d1481571c83dada6361d"
+  },
+  "settings": {
+   "title": "Settings",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/settings",
+   "changed": "2024-06-10",
+   "sha256": "2192dc8cd54b39af190d4c91f65b146c314648a66cef09655050ec78c8c97bd0"
+  },
+  "sf-symbols": {
+   "title": "SF Symbols",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/sf-symbols",
+   "changed": "2025-07-28",
+   "sha256": "e18ce5da6790aeee5a14d542f768735e7dcc0ef008f50305537d63c2ce58bc8b"
+  },
+  "sheets": {
+   "title": "Sheets",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/sheets",
+   "changed": "2026-03-24",
+   "sha256": "b0ca6fdf26729e7494548bc892e9065cdf0af3ea2a332dc27aeebc19c9871b30"
+  },
+  "sliders": {
+   "title": "Sliders",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/sliders",
+   "changed": "2023-06-21",
+   "sha256": "846cb74afdd569ffa7fb06716bd8b8dd47cfd38ca4227e74331f77e99b5f92ae"
+  },
+  "steppers": {
+   "title": "Steppers",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/steppers",
+   "changed": "",
+   "sha256": "0fca3965ccd57c862a9144bb9016ecba658b7adc866b157a530a258a52afbe33"
+  },
+  "tab-bars": {
+   "title": "Tab bars",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/tab-bars",
+   "changed": "2026-06-08",
+   "sha256": "7109452e81d54dd691c215ee2c68cee49a61bf20b6e609679c9f7ec221b49b93"
+  },
+  "text-fields": {
+   "title": "Text fields",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/text-fields",
+   "changed": "2023-06-05",
+   "sha256": "2bda2d265705f1a1b14833b91327b80a721f1a2c86e7a252b4e5a873b45e26f3"
+  },
+  "toggles": {
+   "title": "Toggles",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/toggles",
+   "changed": "2024-03-29",
+   "sha256": "7dae8804087b150b0d7029577bd608d98ceab3140288692a0bf23dec590e7c2a"
+  },
+  "toolbars": {
+   "title": "Toolbars",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/toolbars",
+   "changed": "2025-12-16",
+   "sha256": "4de617bc4991492d5664df32aec532cf920a7d3ca9d00c9c397935c1f6a95e2e"
+  },
+  "typography": {
+   "title": "Typography",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/typography",
+   "changed": "2025-12-16",
+   "sha256": "9e91d330a5597802bdad751e8da006bf2aba2aee9537df0879f5fe6e82ac9bef"
+  },
+  "undo-and-redo": {
+   "title": "Undo and redo",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/undo-and-redo",
+   "changed": "",
+   "sha256": "b306d02645b40b89701881bf5406ae2606a0b7e14ced5a32ecb98cd35b11eebe"
+  },
+  "virtual-keyboards": {
+   "title": "Virtual keyboards",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/virtual-keyboards",
+   "changed": "2025-06-09",
+   "sha256": "0f11386b7242769c9d0c7ebf34fe276b34628f84fa1222b707809138fce1c0f6"
+  },
+  "voiceover": {
+   "title": "VoiceOver",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/voiceover",
+   "changed": "2025-03-07",
+   "sha256": "3cd17ca5b15f16b41f335ee2830b231004bb3b4a971e1dc9d1371e2523e576d1"
+  },
+  "writing": {
+   "title": "Writing",
+   "url": "https://developer.apple.com/design/human-interface-guidelines/writing",
+   "changed": "2025-12-16",
+   "sha256": "7c87469d0943e18b47b3252f26975e9e59e16707736fe98a2c3e5522e4b4db4e"
+  }
+ },
+ "omitted": {
+  "activity-views": "an Apple system feature or app type outside a Mini App",
+  "airplay": "an Apple system feature or app type outside a Mini App",
+  "app-clips": "an Apple system feature or app type outside a Mini App",
+  "app-icons": "an Apple system feature or app type outside a Mini App",
+  "app-shortcuts": "an Apple system feature or app type outside a Mini App",
+  "apple-in-app-purchase": "payments follow Telegram's rules: references/mini-apps/payments.md",
+  "apple-pay": "payments follow Telegram's rules: references/mini-apps/payments.md",
+  "apple-pencil-and-scribble": "mainly desktop or tablet, or not a Mini App kit part",
+  "augmented-reality": "an Apple system feature or app type outside a Mini App",
+  "boxes": "mainly desktop or tablet, or not a Mini App kit part",
+  "color-wells": "mainly desktop or tablet, or not a Mini App kit part",
+  "column-views": "mainly desktop or tablet, or not a Mini App kit part",
+  "combo-boxes": "mainly desktop or tablet, or not a Mini App kit part",
+  "controls": "an Apple system feature or app type outside a Mini App",
+  "designing-for-games": "an Apple system feature or app type outside a Mini App",
+  "designing-for-ipados": "mainly desktop or tablet, or not a Mini App kit part",
+  "designing-for-iphone-duo": "mainly desktop or tablet, or not a Mini App kit part",
+  "designing-for-macos": "mainly desktop or tablet, or not a Mini App kit part",
+  "disclosure-controls": "mainly desktop or tablet, or not a Mini App kit part",
+  "dock-menus": "mainly desktop or tablet, or not a Mini App kit part",
+  "drag-and-drop": "mainly desktop or tablet, or not a Mini App kit part",
+  "edit-menus": "mainly desktop or tablet, or not a Mini App kit part",
+  "file-management": "mainly desktop or tablet, or not a Mini App kit part",
+  "game-controls": "an Apple system feature or app type outside a Mini App",
+  "going-full-screen": "mainly desktop or tablet, or not a Mini App kit part",
+  "gyro-and-accelerometer": "an Apple system feature or app type outside a Mini App",
+  "home-screen-quick-actions": "an Apple system feature or app type outside a Mini App",
+  "icloud": "an Apple system feature or app type outside a Mini App",
+  "image-wells": "mainly desktop or tablet, or not a Mini App kit part",
+  "keyboards": "mainly desktop or tablet, or not a Mini App kit part",
+  "live-activities": "an Apple system feature or app type outside a Mini App",
+  "live-viewing-apps": "an Apple system feature or app type outside a Mini App",
+  "machine-learning": "an Apple system feature or app type outside a Mini App",
+  "managing-notifications": "an Apple system feature or app type outside a Mini App",
+  "maps": "an Apple system feature or app type outside a Mini App",
+  "multitasking": "mainly desktop or tablet, or not a Mini App kit part",
+  "nfc": "an Apple system feature or app type outside a Mini App",
+  "notifications": "an Apple system feature or app type outside a Mini App",
+  "outline-views": "mainly desktop or tablet, or not a Mini App kit part",
+  "panels": "mainly desktop or tablet, or not a Mini App kit part",
+  "path-controls": "mainly desktop or tablet, or not a Mini App kit part",
+  "pointing-devices": "mainly desktop or tablet, or not a Mini App kit part",
+  "pop-up-buttons": "mainly desktop or tablet, or not a Mini App kit part",
+  "popovers": "mainly desktop or tablet, or not a Mini App kit part",
+  "printing": "mainly desktop or tablet, or not a Mini App kit part",
+  "sidebars": "mainly desktop or tablet, or not a Mini App kit part",
+  "sign-in-with-apple": "sign-in is initData: references/mini-apps/security.md",
+  "siri": "an Apple system feature or app type outside a Mini App",
+  "snippets": "an Apple system feature or app type outside a Mini App",
+  "split-views": "mainly desktop or tablet, or not a Mini App kit part",
+  "status-bars": "an Apple system feature or app type outside a Mini App",
+  "tab-views": "mainly desktop or tablet, or not a Mini App kit part",
+  "text-views": "an Apple system feature or app type outside a Mini App",
+  "the-menu-bar": "mainly desktop or tablet, or not a Mini App kit part",
+  "token-fields": "mainly desktop or tablet, or not a Mini App kit part",
+  "web-views": "an Apple system feature or app type outside a Mini App",
+  "widgets": "an Apple system feature or app type outside a Mini App",
+  "windows": "mainly desktop or tablet, or not a Mini App kit part"
+ }
+}

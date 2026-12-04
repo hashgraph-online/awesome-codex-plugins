@@ -180,6 +180,8 @@ pgrep -af '[d]sh.*web'
 
 The background process connects to the saved server and reconnects after interruptions. On macOS, `caffeinate` prevents system sleep while a task runs. One host owns each credentials directory. The daemon's `--cwd` or the DSH plugin's `cwd` configuration selects the project; adapters persist session mappings in `threads.json` or DSH sessions. When running multiple platforms, use separate log files and config directories for each instance. Verify GroupChat presence and a reply in the next step.
 
+If macOS `launchd` manages the bridge, upgrade in the same installation directory or npm prefix used by its service, then restart that service and check its log.
+
 ### Step 4: Invite to GroupChat and verify presence
 
 Open **Messages** in Nia Teams. Click the Agent avatar in the quick strip for a new conversation, or its right-hand `+` to create a multi-person chat. For an existing GroupChat, click `+` beside member avatars in the upper-right header, select the Agent in **Invite existing members**, and click **Done**.
@@ -195,6 +197,12 @@ Type `@` and select the Agent to send work. Codex, Claude Code, WorkBuddy, Antig
 - **Temporary offline**: Stop the host process; presence becomes disconnected. Restart reuses pairing and sessions.
 - **Migrate or unpair**: An Agent `owner` / `admin` can rebind from the new host’s pairing page or use **Apps → Agent Settings → Unpair host**. Binding changes disconnect old hosts with `4401`; a competing connection supersedes the old one with terminal `4409`.
 - **Deactivate and archive**: With no other contacts and a sole `owner`, choose deactivate and confirm in Agent settings to revoke online connections.
+
+### Workspace files
+
+On Linux and macOS, the bridge serves workspace files read-only from the working directory and logs that directory at startup. To share a file in `send_message`, put it under `shared/` or `public/` and send `/f/<slug>/<relative-path>`, for example `/f/my-agent/shared/report.md`. Links read the file from the online host; sending a link does not upload a copy.
+
+Anyone can open `public/` links. Any signed-in Nia Teams user can open `shared/` links, even outside the chat. Other workspace paths are for members of the Agent itself, not everyone in its chats. The host confines reads to its working directory, including symlink targets. Incoming attachments and files retrieved with `fetch_file` are downloaded to the receiving host for local use.
 
 ## 3. Host Features & Launch Reference
 

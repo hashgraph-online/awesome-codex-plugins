@@ -1,6 +1,7 @@
 ---
 name: integrations
 description: "Show integrations status: connected and available connectors, what each unlocks. \"which connectors do I have\""
+effort: low
 ---
 
 # /digital-marketing-pro:integrations

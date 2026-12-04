@@ -98,8 +98,9 @@ as does a `not_null` or `unique` that `maintain reconcile` adds,
 so where the Elementary package's test materialization runs (0.20.0 and later)
 it keeps no sample of the test's failing rows, which are key values. Without
 Elementary the flag does nothing; remove it in review to keep samples on a
-test. A test the column already lists is kept as written, under the key it
-already uses, so it gains no flag.
+test. A test the column already lists is kept as written (apart from a
+changed `references`, below), under the key it already uses, so it gains no
+flag.
 
 The rendered `unique`, `not_null` and `relationships` are dbt's own tests, kept
 under their own names because dbt, its packages and tools such as
@@ -173,9 +174,24 @@ test keeps failing, and the last run in which a claim was checked and passed.
   it. A model renamed with `transform rename` keeps its tests' ids, since the
   rename does not touch them. A new model that later takes the old name and
   declares the same facts derives the same ids, so a history kept across a
-  rename should key on the claim and the tested node, not the claim alone. A fact that changes (a `references` to another
-  parent) gets no new id, because the test already listed under that name is
-  kept as written.
+  rename should key on the claim and the tested node, not the claim alone.
+- **A changed `references` moves Dex's own test.** Declaring the column again
+  with another parent rewrites the listed `relationships` test whose claim is
+  the claim of the parent it replaced: its `to:`, its `field:` and its claim
+  change in the same `schema_yml` edit, and everything else on the test (a
+  `name:`, a `severity`, the Elementary flag) stays. The old parent is the one
+  the column's YAML stated, or the one the test's own `to:` and `field:` name.
+  A `relationships` test with no claim, with the claim of any other fact, with
+  arguments other than `to` and `field`, or whose YAML another test aliases is
+  someone's: it stays as written, and the plan warns that the column declares
+  one parent while its test checks another, so the build would test the wrong
+  one. Point that test at the declared parent, or delete it and declare again.
+  A stale render beside a test that already checks the new parent also stays,
+  since dbt would read two tests of one name, and the plan warns you to remove
+  it.
+  Declaring the same parent again changes no byte. A respelling that differs
+  only in case is the same fact: the test stays as it is, and only the
+  column's `references:` takes the new spelling.
 - **Tests Dex rendered before claims.** A test that is exactly what Dex
   rendered earlier (the flag, the same arguments, nothing else) gets its claim
   the next time the declaration renders, and that one key is the only change. A
@@ -264,7 +280,8 @@ filters gets two tests. A generated test already listed is left as written. It
 is matched by its claim, so a `name:` added by hand does not make Dex render it
 again, or by the same test with the same arguments, which dbt would build into
 the same node. A changed parameter is a new claim and renders a second test
-beside the first: remove the old one in review.
+beside the first: remove the old one in review, except a `dex_freshness` or
+`dex_continuity`, which the plan retires itself (see their sections).
 
 Turning the switch off, or leaving a kind out of the list, renders no new
 generated test and **removes none**: a test in the YAML is the file's (#1350).
@@ -287,7 +304,12 @@ where the kind is on but not proved on the configured connector, or
 not output: the column it sits under, or a model-level test's grain or parent
 key), or
 `listed_while_off` (in the YAML although the setting leaves its kind off; it
-stays). The key is absent when the declarations give no generated test.
+stays), `stale` (in the YAML, and its claim is one the declaration no longer
+gives: it still runs as written; with `reason`, and on a freshness or
+continuity test `kept`), or `retired` (a superseded `dex_freshness` or
+`dex_continuity` this plan removes, with `reason` and `replaced_by`, the claim
+of the test that checks the column now). The key is absent when the
+declarations give no generated test.
 
 Each generated test states the connectors it supports: every connector
 `maintain verify` runs the matching check on. On any other connector it renders
@@ -301,7 +323,8 @@ A generated test runs where Dex never connects, so the plan says what each one
 costs per production run before anyone applies it. Every test the YAML holds
 once the plan lands (`added`, `already_listed` and `listed_while_off`) gets a
 `cost`, and so does a `stale` one, which stays in the YAML and runs as written
-(unknown, `stale_test`, so its cadence total stays partial). A listed test is
+(unknown, `stale_test`, so its cadence total stays partial). A `retired` test
+leaves the YAML with the plan and is not priced. A listed test is
 priced from the arguments it keeps in the YAML, not the declaration's:
 
 ```json
@@ -829,12 +852,35 @@ agrees with `maintain verify`'s `freshness_exceeded` on every connector:
 - **`basis` is in the claim, not the arguments.** The test fails alike on both;
   `maintain verify` reads the basis to say how loud a stale column is.
 
-A test the plan rendered is never removed (nothing generated is). Where a
-column's `max_lag` changes, the listed test for the old lag is reported `stale`
-(`reason: freshness_changed`) with a warning, beside the test the new claim
-renders: remove it from the YAML, since it keeps failing on the old lag. A
-change of `basis` alone keeps the listed test, which behaves the same, and
-reports nothing stale. A column the model's SQL provably does not output renders no test
+Where a column's `max_lag` changes, the listed test for the old lag keeps
+failing on it, so the plan retires it: the same `schema_yml` edit that renders
+the new test removes the old one, reported `retired`
+(`reason: freshness_changed`, `replaced_by` the new claim) with a warning
+naming both claims. Dex retires only what is provably its own and replaced:
+
+- the old test is exactly what Dex renders, its claim and nothing a person
+  added (a `severity`, a `where`, another tag or meta key, a `name`), with
+  the arguments its claim was derived from (an edited `max_lag_seconds` under
+  the old claim is someone's check);
+- the column lists the test the declaration gives now, and it runs (not
+  `enabled: false`, nor an `enabled` dbt renders per target).
+
+Anything else stays listed and is reported `stale` with `kept` saying why:
+`customized` (configured by someone, or carrying no claim), `no_replacement`
+(the kind is off, the column is not output, or the `max_lag` was dropped for a
+`deadline`, so nothing generated checks the column once it goes),
+`shared_yaml` (the test is shared with another entry through a YAML alias) or
+`unspliceable`. A test with no cadence tag is hand-written and never stale.
+A change of `basis` alone keeps the listed test, which behaves the same, and
+reports nothing.
+
+A version that overrides an inherited column carries the shared entry's tests
+into its own entry, so the copy of the old test it carried is retired there,
+and the shared entry, which the other versions inherit, keeps its own. A plan
+that changed the lag before this release left both tests listed: declaring the
+column again, or `transform declare <model>` (under the proposal's
+`fields.retired_tests`), retires the old one. A repeat plan after the
+retirement changes nothing. A column the model's SQL provably does not output renders no test
 (`column_not_output`). Its macro reaches the project as the others' do:
 `macros/dex_freshness.sql` (the [shipped macro](macros.md#dex_freshness)) as a
 `macro_sql` diff where neither the project nor the plan defines the test.
@@ -872,10 +918,11 @@ fixture pairs on every connector instead, each stating the exact failure count.
 - **A column that is no date or timestamp errors** rather than passing, and so
   does a grain finer than a day on a date column.
 
-A test the plan rendered is never removed. Where a column's `grain` or `by`
-changes, the listed test for the old ones is reported `stale`
-(`reason: continuity_changed`) with a warning, beside the test the new claim
-renders: remove it from the YAML, since it keeps searching the old buckets. Its
+Where a column's `grain` or `by` changes, the listed test for the old ones
+keeps searching the old buckets, so the plan retires it beside the new one,
+`retired` (`reason: continuity_changed`), on the same terms as a changed
+freshness lag: kept `stale` with `kept` where it is not exactly Dex's render
+or nothing replaces it. Its
 macro reaches the project as the others' do: `macros/dex_continuity.sql` (the
 [shipped macro](macros.md#dex_continuity)) as a `macro_sql` diff where neither
 the project nor the plan defines the test.
@@ -1064,8 +1111,9 @@ models:
   flagged as personal data (the YAML mark, the cached profile at any
   confidence after `pii_overrides`, on any relation the model's name matches
   where the cache holds several, or an unprofiled name the detector flags
-  outright), gets none (`column_not_output`, `pii_flagged`): the monitors
-  store the column's minimum, maximum and sum.
+  outright), or one whose cached profile types it as non-numeric
+  (`not_numeric`, #1670), gets none (`column_not_output`, `pii_flagged`,
+  `not_numeric`): the monitors store the column's minimum, maximum and sum.
 - **Dex chooses no statistic.** Only `timestamp_column`, `dimensions`, a
   column monitor's list, a deadline's `sla_time`, `timezone` and
   `day_of_week`, and the population's `where_expression` are written.
@@ -1116,7 +1164,8 @@ models:
   counts stays `already_listed`: an empty cache is no evidence the domain
   changed. A `column_anomalies` Dex wrote is `stale` with `changed: column`
   and its `cause` where the column no longer gives one (`not_declared`: its
-  unit and additivity give no monitor; `pii_flagged`; `column_not_output`),
+  unit and additivity give no monitor; `pii_flagged`; `column_not_output`;
+  `not_numeric`),
   and with `changed: column_anomalies` and the current `monitors` where the
   unit or the additivity changed the list, beside its `replacement`. A
   `data_freshness_sla` Dex wrote is `stale` with `changed: deadline` where the

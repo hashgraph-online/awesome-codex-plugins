@@ -5,7 +5,7 @@
 // pages.
 // Output: sockets, buffers; <data dir>/proxy/<date>.jsonl.
 
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import type { IncomingHttpHeaders } from "node:http";
 import net from "node:net";
@@ -42,6 +42,24 @@ export function readSystemProxy(): string | null {
     if (process.platform === "darwin") return macProxy(execFileSync("scutil", ["--proxy"], { encoding: "utf8" }));
   } catch { /* no setting readable: connect directly */ }
   return null;
+}
+
+export function readSystemProxyAsync(timeoutMs = 3000): Promise<string | null> {
+  if (process.platform !== "win32" && process.platform !== "darwin") return Promise.resolve(null);
+  const [file, args] = process.platform === "win32"
+    ? ["reg", ["query", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings"]]
+    : ["scutil", ["--proxy"]];
+  return new Promise((resolve) => {
+    execFile(file, args, { encoding: "utf8", windowsHide: true, timeout: timeoutMs }, (error, stdout) => {
+      if (error) { resolve(null); return; }
+      if (process.platform === "win32") {
+        if (!/ProxyEnable\s+REG_DWORD\s+0x1/.test(stdout)) { resolve(null); return; }
+        resolve(/ProxyServer\s+REG_SZ\s+(\S+)/.exec(stdout)?.[1] ?? null);
+        return;
+      }
+      resolve(macProxy(stdout));
+    });
+  });
 }
 
 // v0.1: `scutil --proxy` lists the macOS system proxies as "Key : value" lines. Only HTTP(S) proxies are usable here
@@ -111,21 +129,60 @@ export function connectUpstream(via: { host: string; port: number } | null, upst
 
 // v0.12: a request body decoded and parsed once by the engine, handed to the rewrite so it does not do it again.
 export type ParsedBody = { decoded: Buffer; text: string; json: Json };
-export function parseBody(body: Buffer, encoding: string | undefined): { decoded: Buffer | null; parsed: ParsedBody | null } {
-  const decoded = decodeBody(body, encoding);
+// Upper bound on decoded request bodies (covers identity too) so a giant or bomb payload falls back to pass-through.
+export const MAX_BODY_DECODE_BYTES = 128 * 1024 * 1024;
+const ZLIB_CONCURRENCY = 4;
+let zlibActive = 0;
+const zlibQueue: Array<() => void> = [];
+
+function withZlibSlot<T>(work: () => Promise<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const run = () => {
+      zlibActive++;
+      work().then(resolve, reject).finally(() => {
+        zlibActive--;
+        const next = zlibQueue.shift();
+        if (next) next();
+      });
+    };
+    if (zlibActive < ZLIB_CONCURRENCY) run();
+    else zlibQueue.push(run);
+  });
+}
+
+export function parseBody(body: Buffer, encoding: string | undefined, maxBytes = MAX_BODY_DECODE_BYTES): { decoded: Buffer | null; parsed: ParsedBody | null } {
+  const decoded = decodeBody(body, encoding, maxBytes);
   if (!decoded) return { decoded: null, parsed: null };
   const text = decoded.toString("utf8");
   try { return { decoded, parsed: { decoded, text, json: JSON.parse(text) } }; } catch { return { decoded, parsed: null }; }
 }
 
-export function decodeBody(body: Buffer, encoding: string | undefined): Buffer | null {
+export async function parseBodyAsync(body: Buffer, encoding: string | undefined, maxBytes = MAX_BODY_DECODE_BYTES): Promise<{ decoded: Buffer | null; parsed: ParsedBody | null }> {
+  const decoded = await decodeBodyAsync(body, encoding, maxBytes);
+  if (!decoded) return { decoded: null, parsed: null };
+  const text = decoded.toString("utf8");
+  try { return { decoded, parsed: { decoded, text, json: JSON.parse(text) } }; } catch { return { decoded, parsed: null }; }
+}
+
+export function decodeBody(body: Buffer, encoding: string | undefined, maxBytes = MAX_BODY_DECODE_BYTES): Buffer | null {
   try {
-    if (!encoding || encoding === "identity") return body;
-    if (encoding === "zstd") return zlib.zstdDecompressSync(body);
-    if (encoding === "gzip") return zlib.gunzipSync(body);
-    if (encoding === "br") return zlib.brotliDecompressSync(body);
+    if (!encoding || encoding === "identity") return body.length <= maxBytes ? body : null;
+    if (encoding === "zstd") return zlib.zstdDecompressSync(body, { maxOutputLength: maxBytes });
+    if (encoding === "gzip") return zlib.gunzipSync(body, { maxOutputLength: maxBytes });
+    if (encoding === "br") return zlib.brotliDecompressSync(body, { maxOutputLength: maxBytes });
   } catch { /* fall through */ }
   return null;
+}
+
+export function decodeBodyAsync(body: Buffer, encoding: string | undefined, maxBytes = MAX_BODY_DECODE_BYTES): Promise<Buffer | null> {
+  if (!encoding || encoding === "identity") return Promise.resolve(body.length <= maxBytes ? body : null);
+  if (encoding !== "zstd" && encoding !== "gzip" && encoding !== "br") return Promise.resolve(null);
+  return withZlibSlot(() => new Promise((resolve) => {
+    const done = (error: Error | null, out?: Buffer) => resolve(error || !out ? null : out);
+    if (encoding === "zstd") zlib.zstdDecompress(body, { maxOutputLength: maxBytes }, done);
+    else if (encoding === "gzip") zlib.gunzip(body, { maxOutputLength: maxBytes }, done);
+    else zlib.brotliDecompress(body, { maxOutputLength: maxBytes }, done);
+  }));
 }
 
 // v0.12: never throws. A log line that cannot be written (a full disk, a file another program holds) is lost; it used
@@ -154,6 +211,16 @@ export function encodeBody(body: Buffer, encoding: string | undefined): Buffer {
   if (encoding === "gzip") return zlib.gzipSync(body);
   if (encoding === "br") return zlib.brotliCompressSync(body);
   return body;
+}
+
+export function encodeBodyAsync(body: Buffer, encoding: string | undefined): Promise<Buffer> {
+  if (encoding !== "zstd" && encoding !== "gzip" && encoding !== "br") return Promise.resolve(body);
+  return withZlibSlot(() => new Promise((resolve, reject) => {
+    const done = (error: Error | null, out?: Buffer) => (error || !out ? reject(error ?? new Error("encode failed")) : resolve(out));
+    if (encoding === "zstd") zlib.zstdCompress(body, done);
+    else if (encoding === "gzip") zlib.gzip(body, done);
+    else zlib.brotliCompress(body, done);
+  }));
 }
 
 // Number tokens outside strings that JavaScript cannot represent exactly.

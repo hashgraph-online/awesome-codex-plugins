@@ -9,7 +9,7 @@ Put this metadata in `sections/index.md`, beside its config/manifest blocks:
 
 ```markdown
 <!-- FORGE_META
-{"artifact_type":"compact_plan","depth_mode":"deep","source":"spec.md"}
+{"artifact_type":"compact_plan","depth_mode":"lean","source":"spec.md"}
 END_FORGE_META -->
 ```
 

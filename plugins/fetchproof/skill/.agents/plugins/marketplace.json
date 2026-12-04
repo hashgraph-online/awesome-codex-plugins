@@ -1,0 +1,12 @@
+{
+  "name": "fetchproof",
+  "interface": { "displayName": "Fetchproof" },
+  "plugins": [
+    {
+      "name": "fetchproof",
+      "source": { "source": "url", "url": "https://github.com/fetchproof/skill.git" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Research"
+    }
+  ]
+}

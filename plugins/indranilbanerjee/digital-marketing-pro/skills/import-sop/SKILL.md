@@ -1,6 +1,7 @@
 ---
 name: import-sop
 description: "Import agency procedures as role-assigned SOP steps with approval gates. \"import our launch checklist\""
+effort: medium
 ---
 
 # /digital-marketing-pro:import-sop

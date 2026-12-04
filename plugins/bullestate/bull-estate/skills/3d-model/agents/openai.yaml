@@ -1,0 +1,13 @@
+interface:
+  display_name: "Bull Estate — 3D Model"
+  short_description: "Build a hosted Blender 3D model from floor plans"
+  default_prompt: "Use $3d-model for this."
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "bull-estate"
+      description: "Bull Estate 3D model, image, video, voice, asset and feedback tools"
+      transport: "streamable_http"
+      url: "https://app.bullestate.co/mcp"
+policy:
+  allow_implicit_invocation: true

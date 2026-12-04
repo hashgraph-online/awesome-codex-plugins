@@ -50,12 +50,13 @@ Skills, agents, and conversations should select the view based on the type of de
 
 ## How skills declare which view they need
 
-Skills add a `view-preference` field in frontmatter:
+Skills add a `view-preference` field under `metadata` in their frontmatter (since 3.45.0):
 
 ```yaml
 ---
 name: skill-name
-view-preference: v2-primary   # or "v1-primary", "both", "v1-only", "v2-only"
+metadata:
+  view-preference: v2-primary   # or "v1-primary", "both", "v1-only", "v2-only"
 ---
 ```
 

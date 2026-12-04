@@ -16,11 +16,9 @@ More skills will be added here over time.
 ## Prerequisites
 
 The skills drive a live VillageSQL server on your machine. Install one as a
-prebuilt binary or a source build via the server installer:
-
-```bash
-curl -fsSL https://install.villagesql.com | bash
-```
+prebuilt binary or a source build with the server installer. The
+[Quickstart](https://villagesql.com/docs/en/quickstart) gives the install
+command.
 
 The `villagesql/server` Docker image carries the extension SDK, a C++
 toolchain, and a `vsql-build-extension.sh` helper, so you can build and
@@ -33,21 +31,12 @@ on the host. See each skill's README for its full requirements.
 
 ### Quick install
 
-```bash
-curl -sSL https://villagesql.com/skills | bash
-```
-
-Detects which agents are installed and configures each one. Supports Claude
-Code, agy, Codex, Cursor, Amp, Kiro, OpenCode, and OpenClaw.
-Re-running updates in place.
-
-Override locations with env vars:
-
-```bash
-VILLAGESQL_SKILLS_SRC=~/code/villagesql-skills \
-CLAUDE_SKILLS_DIR=~/.claude/skills \
-  curl -sSL https://villagesql.com/skills | bash
-```
+The skills installer on [Agent Skills](https://villagesql.com/agent-skills)
+detects which agents are installed and configures each one. It supports
+Claude Code, agy, Codex, Cursor, Amp, Kiro, OpenCode, and OpenClaw, and
+re-running it updates in place. To override locations, set
+`VILLAGESQL_SKILLS_SRC` (the skills checkout) and `CLAUDE_SKILLS_DIR` (the
+Claude Code skills directory) before you run it.
 
 ### Claude Code plugin
 

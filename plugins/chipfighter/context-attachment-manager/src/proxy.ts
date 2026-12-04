@@ -34,10 +34,10 @@ import { codexHome } from "./adapters/codex/codexconfig.ts";
 import { CODEX_BASE, imageSizesOf, needsRewrite, OPENAI_API_HOST, requestIdentity, rewriteBody, UPSTREAM_HOST, type RequestIdentity } from "./adapters/codex/engine.ts";
 import { connectDirectly, keepRouted, pluginGone, usesEngine } from "./adapters/codex/setup.ts";
 import { setPixelCache } from "./core/pixels.ts";
-import { pruneDiskCaches } from "./core/disk-cache.ts";
+import { pruneDiskCaches, prunePlatformOrphans } from "./core/disk-cache.ts";
 import { REMEMBERED, type SentPrefix } from "./adapters/protocols/anthropic-messages/cache.ts";
 import { readThinkingRecord, recordSent, writeThinkingRecord, type ThinkingRecord } from "./adapters/protocols/anthropic-messages/thinking.ts";
-import { connectUpstream, decodeBody, HOP_BY_HOP, log, outboundProxy, ownRequest, parseBody, readSystemProxy, redactImages, type ParsedBody } from "./core/engine/transport.ts";
+import { connectUpstream, decodeBodyAsync, encodeBodyAsync, HOP_BY_HOP, log, outboundProxy, ownRequest, parseBodyAsync, readSystemProxyAsync, redactImages, type ParsedBody } from "./core/engine/transport.ts";
 import { sendUpstream } from "./core/engine/upstream.ts";
 import { isEntryPoint } from "./core/entry.ts";
 import { LruCache } from "./core/memory.ts";
@@ -45,7 +45,7 @@ import { migrateDataOnce } from "./core/migrate-data.ts";
 import { claudeRequestStatsDirOf, claudeSelectionDirOf, dataDir, pixelCacheDirOf, selectionDirOf } from "./core/paths.ts";
 import { recordRequest } from "./core/request-stats.ts";
 import { readRoute, registerRoute, routeBaseUrl, routingPort, validateBaseUrl, type Platform } from "./core/routes.ts";
-import { buildOf, DEFAULT_PORT, ENGINE_SERVICE, probeEngine, startFailureFile, versionOf, watchForClients, type EngineBindFailure } from "./engine.ts";
+import { buildOf, dataDirId, DEFAULT_PORT, ENGINE_SERVICE, probeEngine, startFailureFile, versionOf, watchForClients, type EngineBindFailure } from "./engine.ts";
 import { currentLang } from "./adapters/codex/language.ts";
 import { say } from "./core/messages.ts";
 import { headerOf } from "./core/platform.ts";
@@ -148,11 +148,28 @@ async function main(): Promise<void> {
   const portIndex = process.argv.indexOf("--port");
   const port = Number(portIndex >= 0 ? process.argv[portIndex + 1] : DEFAULT_PORT);
   const providerPort = routingPort(port);
+  const root = dataDir();
+  const rootId = dataDirId(root);
+  const waitIndex = process.argv.indexOf("--wait-pid");
+  const waitPid = Number(waitIndex >= 0 ? process.argv[waitIndex + 1] : 0);
+  let previousWriter = Number.isSafeInteger(waitPid) && waitPid > 0 && waitPid !== process.pid ? waitPid : null;
+  const previousWriterAlive = () => {
+    if (previousWriter === null) return false;
+    try { process.kill(previousWriter, 0); } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ESRCH") previousWriter = null;
+    }
+    return previousWriter !== null;
+  };
   let ready = false;
   // One engine per machine: a second start leaves the running one alone. v0.12: also one that is busy and answers
   // late (engine.ts, probeEngine), instead of trying to bind its port for a few seconds and failing.
-  let running = await probeEngine(port);
-  if (running.kind === "busy") running = await probeEngine(port, 5000);
+  let running = await probeEngine(port, 800, undefined, root);
+  if (running.kind === "busy") running = await probeEngine(port, 5000, undefined, root);
+  if (running.kind === "conflict") {
+    console.error(JSON.stringify({ port, code: "CAM_DATA_DIR_MISMATCH" }));
+    process.exitCode = 1;
+    return;
+  }
   if (running.kind === "engine" || running.kind === "busy") {
     console.log(JSON.stringify({ alreadyRunning: true, pid: running.kind === "engine" ? running.health.pid : null, port }));
     return;
@@ -164,15 +181,38 @@ async function main(): Promise<void> {
   setPixelCache(pixelCacheDirOf());
   // v0.4: NO_PROXY may name one upstream host and not the other. v0.12: read again after a minute, so turning the
   // system proxy on or off (a VPN app does) reaches a running engine; it used to keep the setting it started with.
+  // Refresh the OS proxy setting asynchronously in a single background flight so /__cam/health and request paths
+  // never block the event loop on reg.exe / scutil.
+  let systemProxy: string | null = await readSystemProxyAsync(2000);
+  let systemProxyAt = Date.now();
+  let refreshingSystemProxy = false;
   const vias = new Map<string, { via: ReturnType<typeof outboundProxy>; at: number }>();
-  const viaOf = (upstream: string) => {
+  const refreshSystemProxy = () => {
+    if (refreshingSystemProxy || Date.now() - systemProxyAt < 60_000) return;
+    refreshingSystemProxy = true;
+    void readSystemProxyAsync(3000).then((next) => {
+      if (next !== systemProxy) vias.clear();
+      systemProxy = next;
+      systemProxyAt = Date.now();
+    }).finally(() => { refreshingSystemProxy = false; });
+  };
+  const viaSnapshot = (upstream: string) => {
+    const now = Date.now();
     const known = vias.get(upstream);
-    if (known && Date.now() - known.at < 60_000) return known.via;
-    const via = outboundProxy(process.env, readSystemProxy, upstream);
-    vias.set(upstream, { via, at: Date.now() });
+    if (known && now - known.at < 60_000) return known.via;
+    if (vias.size >= 64) {
+      for (const [host, entry] of vias) if (now - entry.at >= 60_000) vias.delete(host);
+      if (vias.size >= 64) vias.delete(vias.keys().next().value!);
+    }
+    const via = outboundProxy(process.env, () => systemProxy, upstream);
+    vias.set(upstream, { via, at: now });
     return via;
   };
-  const via = viaOf(UPSTREAM_HOST);
+  const viaOf = (upstream: string) => {
+    refreshSystemProxy();
+    return viaSnapshot(upstream);
+  };
+  const via = viaSnapshot(UPSTREAM_HOST);
   const startedAt = new Date().toISOString();
   // v0.12: an error nothing else caught is logged and the engine carries on: each request is on its own, and exiting
   // ended every request in flight, of every task and session, without a trace (2026-11-22: 238 engines in a month
@@ -199,6 +239,7 @@ async function main(): Promise<void> {
   const build = buildOf();
   const version = versionOf();
   let sequence = 0;
+  let coreWriteGen = 0;
   // v0.7: a subagent's or side chat's request, noted under its task for the task's panel (children.ts).
   const noteChild = (identity: RequestIdentity, at: string) => {
     try {
@@ -246,6 +287,8 @@ async function main(): Promise<void> {
   const servers: http.Server[] = [];
   const sockets = new Set<Live>();
   let inFlight = 0;
+  let upgrading = 0;
+  const hasWork = () => inFlight > 0 || upgrading > 0 || sockets.size > 0;
   let retiredAt: number | null = null;
   const retire = (by: string) => {
     if (retiredAt !== null) return;
@@ -259,7 +302,7 @@ async function main(): Promise<void> {
         connection.client.destroy();
       }
       for (const server of servers) server.closeIdleConnections();
-      const done = inFlight === 0 && sockets.size === 0;
+      const done = !hasWork();
       if (!done && Date.now() - retiredAt! < 10 * 60_000) return;
       log({ at: new Date().toISOString(), event: "engine-exit", pid: process.pid, reason: done ? "replaced by a newer engine" : "replaced by a newer engine; connections still open after 10 minutes were dropped" });
       process.exit(0);
@@ -288,10 +331,11 @@ async function main(): Promise<void> {
   const onRequest = (req: http.IncomingMessage, res: http.ServerResponse) => {
     if (req.url === "/__cam/health") {
       if (!ready) { res.writeHead(503).end(); return; }
-      if (req.headers["x-cam-client"]) lastClient = Date.now();
+      const clientRoot = req.headers["x-cam-data-dir-id"];
+      if (req.headers["x-cam-client"] && (clientRoot === undefined || clientRoot === rootId)) lastClient = Date.now();
       res.writeHead(200, { "content-type": "application/json" });
-      const now = viaOf(UPSTREAM_HOST);
-      res.end(JSON.stringify({ ok: true, service: ENGINE_SERVICE, pid: process.pid, startedAt, port, build, version, routingVersion: 1, routingPort: providerPort, upstream: UPSTREAM_HOST, upstreams: [UPSTREAM_HOST, CLAUDE_HOST, OPENAI_API_HOST], via: now ? `${now.host}:${now.port}` : "direct" }));
+      const now = viaSnapshot(UPSTREAM_HOST);
+      res.end(JSON.stringify({ ok: true, service: ENGINE_SERVICE, pid: process.pid, startedAt, port, build, version, dataDirId: rootId, routingVersion: 1, routingPort: providerPort, upstream: UPSTREAM_HOST, upstreams: [UPSTREAM_HOST, CLAUDE_HOST, OPENAI_API_HOST], via: now ? `${now.host}:${now.port}` : "direct" }));
       return;
     }
     if (req.url === "/__cam/routes") {
@@ -315,6 +359,14 @@ async function main(): Promise<void> {
       return;
     }
     if (req.url === "/__cam/retire" && req.method === "POST") {
+      const expectedPid = req.headers["x-cam-expected-pid"];
+      const expectedRoot = req.headers["x-cam-data-dir-id"];
+      if ((expectedPid !== undefined && expectedPid !== String(process.pid)) || (expectedRoot !== undefined && expectedRoot !== rootId)) {
+        req.resume();
+        res.writeHead(409, { "content-type": "application/json" });
+        res.end(JSON.stringify({ retiring: false }));
+        return;
+      }
       res.writeHead(200, { "content-type": "application/json", connection: "close" });
       res.end(JSON.stringify({ retiring: true, pid: process.pid }));
       retire(String(req.headers["x-cam-build"] ?? ""));
@@ -359,6 +411,7 @@ async function main(): Promise<void> {
       return;
     }
     const path = route.clientPath ?? (req.url ?? "/").split("?")[0];
+    if (req.method === "POST" && (formatOf(path) !== null || /\/(responses\/compact|images\/(generations|edits))$/.test(path))) lastClient = Date.now();
     const upstream = route.host;
     const platform = route.platform ?? (upstream === CLAUDE_HOST ? "claude" : "codex");
     const identity = requestIdentity(req.headers);
@@ -426,7 +479,9 @@ async function main(): Promise<void> {
     // What to send, in order: body null streams the request through unchanged. v0.4: Anthropic refusing an attempt's
     // thinking after the changed history (thinkingRejected) moves on to the next one (see ClaudeAttempt), the last being
     // the original as Claude Code built it; the statistics say which went out (the panel shows a fallback).
-    type Attempt = { body: Buffer | null; report: Json | null; edited: boolean } & Partial<Pick<ClaudeAttempt, "history" | "sent" | "made" | "sure" | "prefix">>;
+    type Attempt =
+      | { kind: "claude"; attempt: ClaudeAttempt; waited: number }
+      | { kind: "plain"; body: Buffer | null; raw?: Buffer; report: Json | null; edited: boolean; prefix?: SentPrefix };
     const connecting = new AbortController();
     res.once("close", () => {
       if (!res.writableFinished) { connecting.abort(); finish("client closed before the response ended"); }
@@ -434,27 +489,64 @@ async function main(): Promise<void> {
     // v0.12: the request's body as the client sent it, whole: the client is on this machine, so waiting for all of it
     // costs nothing, and a request that never reached the service can be sent again (upstream.ts).
     const hasBody = req.headers["content-length"] !== undefined || req.headers["transfer-encoding"] !== undefined;
-    const send = (attempts: Attempt[], at = 0): void => {
-      if (res.destroyed) return;
-      const attempt = attempts[at];
+    const send = async (attempts: Attempt[], fallbackBody: Buffer | null, at = 0): Promise<void> => {
+      if (res.destroyed) { attempts.length = 0; return; }
+      const entry = attempts[at];
+      const encoding = req.headers["content-encoding"] as string | undefined;
+      let body: Buffer | null;
+      let raw: Buffer | undefined;
+      let report: Json | null;
+      let edited: boolean;
+      let prefix: SentPrefix | undefined;
+      let meta: Pick<ClaudeAttempt, "history" | "sent" | "made" | "sure"> | null = null;
+      try {
+        if (entry.kind === "claude") {
+          const built = entry.attempt.materialize(true);
+          body = built.body;
+          raw = built.raw;
+          report = entry.waited ? { ...built.report, waitedMs: entry.waited } : built.report;
+          edited = built.edited;
+          prefix = built.prefix;
+          meta = { history: entry.attempt.history, sent: entry.attempt.sent, made: entry.attempt.made, sure: entry.attempt.sure };
+        } else {
+          body = entry.body;
+          raw = entry.raw;
+          report = entry.report;
+          edited = entry.edited;
+          prefix = entry.prefix;
+        }
+        if (raw) {
+          body = await encodeBodyAsync(raw, encoding);
+          if (report) report = { ...report, encodedAfter: body.length };
+        }
+      } catch (error) {
+        body = hasBody ? fallbackBody : null;
+        raw = undefined;
+        report = { skipped: `rewrite failed: ${String(error)}` };
+        edited = false;
+        prefix = undefined;
+        meta = null;
+        attempts.length = 0;
+      }
+      if (res.destroyed) { attempts.length = 0; return; }
       const outgoing = forwardHeaders(req.headers, upstream, route.platform);
       const hostname = upstream.includes(":") ? `[${upstream}]` : upstream;
       outgoing.host = route.port && route.port !== (route.protocol === "http:" ? 80 : 443) ? `${hostname}:${route.port}` : hostname;
-      const body = attempt.body;
       if (body) outgoing["content-length"] = String(body.length);
-      const beta = attempt.report?.experiment?.beta;
+      const beta = report?.experiment?.beta;
       if (beta) outgoing["anthropic-beta"] = [String(outgoing["anthropic-beta"] ?? ""), beta].filter(Boolean).join(",");
-      if (attempt.report) extra = { ...extra, rewrite: attempt.report };
-      if (dumpDir && attempt.edited && body && (/\/responses$/.test(path) || path === "/v1/messages")) {
+      if (report) extra = { ...extra, rewrite: report };
+      if (dumpDir && edited && (raw || body) && (/\/responses$/.test(path) || path === "/v1/messages")) {
         try {
-          const sent = parseBody(body, req.headers["content-encoding"] as string | undefined).parsed;
-          if (sent) writeFileSync(dumpName(".sent.json"), JSON.stringify({ path, body: redactImages(sent.json) }, null, 2));
+          const sentJson = raw ? JSON.parse(raw.toString("utf8")) : (await parseBodyAsync(body!, encoding)).parsed?.json;
+          if (sentJson) writeFileSync(dumpName(".sent.json"), JSON.stringify({ path, body: redactImages(sentJson) }, null, 2));
         } catch { /* optional diagnostics */ }
       }
+      raw = undefined;
       const target = { host: upstream, port: route.port ?? (route.protocol === "http:" ? 80 : 443), secure: route.protocol !== "http:", via: viaOf(upstream) };
       sendUpstream(target, { method: req.method ?? "GET", path: route.url, headers: outgoing, body }, connecting.signal).then((answer) => {
         // The client can cancel while the request is on its way.
-        if (res.destroyed) { answer.cancel(); return; }
+        if (res.destroyed) { attempts.length = 0; answer.cancel(); return; }
         status = answer.status;
         // v0.12: how the request went out, for diagnosing (connectMs is 0 on a connection already open).
         extra = { ...extra, proto: answer.proto, reused: answer.reused, connectMs: answer.connectMs, ttfbMs: Date.now() - started, ...(answer.retries ? { retries: answer.retries } : {}) };
@@ -463,37 +555,43 @@ async function main(): Promise<void> {
         if (at < attempts.length - 1 && status === 400) {
           const parts: Buffer[] = [];
           stream.on("data", (chunk: Buffer) => parts.push(chunk));
-          stream.on("error", (error) => { finish(String(error)); res.destroy(error); });
+          stream.on("error", (error) => { attempts.length = 0; finish(String(error)); res.destroy(error); });
           stream.on("end", () => {
-            const raw = Buffer.concat(parts);
-            const text = decodeBody(raw, headers["content-encoding"] as string | undefined)?.toString("utf8") ?? "";
-            if (thinkingRejected(status, text)) {
-              extra = { ...extra, rejected: [...(extra.rejected ?? []), status] };
-              if (dumpDir) { try { writeFileSync(dumpName(`.rejected-${at}.json`), text); } catch { /* experiments only */ } }
-              // The account checks thinking: from now on the session's rewrites leave out what no longer fits. Refused
-              // although the record said it all fits, the record misses what went out (a lost file, old entries): only
-              // what goes out from now on counts.
-              if (thinking && claudeSession && attempt.history) {
-                thinking.strict = true;
-                if (attempt.sure) thinking.sent.clear();
-                try { writeThinkingRecord(claudeSession, thinking); } catch { /* kept in memory */ }
+            void (async () => {
+              if (res.destroyed) { attempts.length = 0; return; }
+              const rawError = Buffer.concat(parts);
+              const text = (await decodeBodyAsync(rawError, headers["content-encoding"] as string | undefined))?.toString("utf8") ?? "";
+              if (res.destroyed) { attempts.length = 0; return; }
+              if (thinkingRejected(status, text)) {
+                extra = { ...extra, rejected: [...(extra.rejected ?? []), status] };
+                if (dumpDir) { try { writeFileSync(dumpName(`.rejected-${at}.json`), text); } catch { /* experiments only */ } }
+                // The account checks thinking: from now on the session's rewrites leave out what no longer fits. Refused
+                // although the record said it all fits, the record misses what went out (a lost file, old entries): only
+                // what goes out from now on counts.
+                if (thinking && claudeSession && meta?.history) {
+                  thinking.strict = true;
+                  if (meta.sure) thinking.sent.clear();
+                  try { writeThinkingRecord(claudeSession, thinking); } catch { /* kept in memory */ }
+                }
+                answer.cancel();
+                void send(attempts, fallbackBody, at + 1);
+                return;
               }
-              answer.cancel();
-              send(attempts, at + 1);
-              return;
-            }
-            if (!writeHead(status, headers)) return;
-            responseBytes += raw.length;
-            res.end(raw);
-            finish();
+              attempts.length = 0;
+              if (!writeHead(status, headers)) return;
+              responseBytes += rawError.length;
+              res.end(rawError);
+              finish();
+            })().catch((error) => { attempts.length = 0; finish(String(error)); res.destroy(error as Error); });
           });
           return;
         }
         attempts.length = 0;
-        attempt.body = null;
+        body = null;
+        fallbackBody = null;
         // The thinking the model makes now comes after what this attempt sent.
-        if (status >= 200 && status < 300 && claudeSession && attempt.prefix) rememberPrefix(claudeSession, attempt.prefix);
-        if (status >= 200 && status < 300 && thinking && claudeSession && attempt.history && attempt.sent && recordSent(thinking, attempt.history, attempt.sent, attempt.made ?? [])) {
+        if (status >= 200 && status < 300 && claudeSession && prefix) rememberPrefix(claudeSession, prefix);
+        if (status >= 200 && status < 300 && thinking && claudeSession && meta?.history && meta.sent && recordSent(thinking, meta.history, meta.sent, meta.made ?? [])) {
           try { writeThinkingRecord(claudeSession, thinking); } catch { /* kept in memory */ }
         }
         if (!writeHead(status, headers)) { answer.cancel(); return; }
@@ -503,8 +601,12 @@ async function main(): Promise<void> {
         stream.pipe(res);
         stream.on("end", () => {
           if (captured.length) {
-            const raw = Buffer.concat(captured);
-            try { writeFileSync(dumpName(".response.txt"), decodeBody(raw, headers["content-encoding"] as string | undefined) ?? raw); } catch { /* experiments only */ }
+            const rawResponse = Buffer.concat(captured);
+            void decodeBodyAsync(rawResponse, headers["content-encoding"] as string | undefined)
+              .then((decodedResponse) => { writeFileSync(dumpName(".response.txt"), decodedResponse ?? rawResponse); })
+              .catch(() => { /* experiments only */ })
+              .finally(() => finish());
+            return;
           }
           finish();
         });
@@ -516,6 +618,7 @@ async function main(): Promise<void> {
           finish(res.writableFinished ? undefined : "client closed before the response ended");
         });
       }, (error) => {
+        attempts.length = 0;
         if (!res.destroyed) {
           if (!res.headersSent) res.writeHead(502, { "content-type": "text/plain" });
           res.end(`codex-attachment-manager proxy: cannot reach ${upstream}`);
@@ -538,30 +641,67 @@ async function main(): Promise<void> {
       const original = chunks.length === 1 ? chunks[0] : Buffer.concat(chunks, requestBytes);
       chunks.length = 0;
       const encoding = req.headers["content-encoding"] as string | undefined;
-      const { decoded, parsed } = req.method === "POST" || rewrite || claudeRewrite || coreRewrite ? parseBody(original, encoding) : { decoded: null, parsed: null };
-      measure(decoded, parsed?.json ?? null);
+      const needsMeasure = req.method === "POST" && (
+        (platform === "codex" && (/\/responses$/.test(path) || /\/images\/(generations|edits)$/.test(path))) ||
+        (platform === "claude" && path === "/v1/messages")
+      );
+      const skipCoreRetiring = coreRewrite && (retiredAt !== null || previousWriterAlive());
+      const needsParse = rewrite || claudeRewrite || (coreRewrite && !skipCoreRetiring) || needsMeasure;
+      const { decoded, parsed } = needsParse ? await parseBodyAsync(original, encoding) : { decoded: null, parsed: null };
+      if (res.destroyed) return;
+      if (needsParse) measure(decoded, parsed?.json ?? null);
       if (!rewrite && !claudeRewrite && !coreRewrite) {
-        send([{ body: hasBody ? original : null, report: null, edited: false }]);
+        void send([{ kind: "plain", body: hasBody ? original : null, report: null, edited: false }], null);
         return;
       }
-      // Only the first try gets the parse: a try again (late images, below) works on a fresh one.
-      let pre: ParsedBody | undefined = parsed ?? undefined;
-      const rewriteNow = (): { body: Buffer; report: Json; attempts?: ClaudeAttempt[]; prefix?: SentPrefix } => {
-        const given = pre;
-        pre = undefined;
-        try { return coreRewrite ? rewritePlatformRequest(core!.name, path, original, encoding, coreSession, dataDir(), currentLang(), given) : claudeRewrite ? rewriteClaudeBody(original, encoding, claudeSession!, undefined, undefined, undefined, thinking, sentPrefixes.get(claudeSession!) ?? [], currentLang(), missedImages.get(claudeSession!), given) : rewriteBody(original, encoding, identity.threadId!, sessionsDir, selectionDir, identity.turnId, identity.forkedFrom, given); }
-        catch (error) { return { body: original, report: { skipped: `rewrite failed: ${String(error)}` } }; }
+      if (skipCoreRetiring) {
+        void send([{ kind: "plain", body: hasBody ? original : null, report: { skipped: "core index writer is retiring" }, edited: false }], null);
+        return;
+      }
+      if (!parsed) {
+        void send([{ kind: "plain", body: hasBody ? original : null, report: { skipped: decoded === null ? "undecodable body" : "unparsable body" }, edited: false }], null);
+        return;
+      }
+      // Reuse the already-decoded body on retries (late images, below), re-parsing a fresh JSON object without re-decompressing.
+      let pre: ParsedBody | undefined = parsed;
+      const nextParsed = (): ParsedBody => {
+        if (pre) { const given = pre; pre = undefined; return given; }
+        return { decoded: parsed.decoded, text: parsed.text, json: JSON.parse(parsed.text) };
+      };
+      const rewriteNow = (): { body: Buffer; raw?: Buffer; report: Json; attempts?: ClaudeAttempt[]; prefix?: SentPrefix } => {
+        const given = nextParsed();
+        // An open request can finish uploading after retire() has handed the listeners over. Only the
+        // current engine may publish an index. Older engines might still write until they exit.
+        if (coreRewrite && (retiredAt !== null || previousWriterAlive())) return { body: original, report: { skipped: "core index writer is retiring" } };
+        try {
+          if (coreRewrite) {
+            coreWriteGen++;
+            return rewritePlatformRequest(core!.name, path, original, encoding, coreSession, root, currentLang(), given, true);
+          }
+          if (claudeRewrite) {
+            return rewriteClaudeBody(original, encoding, claudeSession!, undefined, undefined, undefined, thinking, sentPrefixes.get(claudeSession!) ?? [], currentLang(), missedImages.get(claudeSession!), given, true);
+          }
+          return rewriteBody(original, encoding, identity.threadId!, sessionsDir, selectionDir, identity.turnId, identity.forkedFrom, given, true);
+        } catch (error) {
+          return { body: original, report: { skipped: `rewrite failed: ${String(error)}` } };
+        }
       };
       let out = rewriteNow();
       // v0.10: the newest images not in the transcript yet (core/plan.ts, late): read it again for a moment, so
       // they go out with their ids now and the model can note them in this reply.
       let waited = 0;
-      for (; claudeRewrite && out.report?.late && waited < LATE_WAIT_MS; waited += LATE_STEP_MS) { await sleep(LATE_STEP_MS); out = rewriteNow(); }
+      for (; claudeRewrite && out.report?.late && waited < LATE_WAIT_MS; waited += LATE_STEP_MS) {
+        await sleep(LATE_STEP_MS);
+        if (res.destroyed) return;
+        out = rewriteNow();
+      }
       // v0.12: still not there: they go out without ids, and the next turn sends them once more for their lines.
       if (claudeRewrite && Array.isArray(out.report?.lateContent) && out.report.lateContent.length) rememberMissed(claudeSession!, out.report.lateContent);
       const withWait = (report: Json) => (waited ? { ...report, waitedMs: waited } : report);
-      const attempts: Attempt[] = out.attempts?.length ? out.attempts.map((attempt) => ({ ...attempt, report: withWait(attempt.report), edited: attempt.body !== original })) : [{ body: out.body, report: withWait(out.report), edited: out.body !== original, prefix: out.prefix }];
-      send(attempts);
+      const attempts: Attempt[] = out.attempts?.length
+        ? out.attempts.map((attempt) => ({ kind: "claude", attempt, waited }))
+        : [{ kind: "plain", body: out.body, raw: out.raw, report: withWait(out.report), edited: out.body !== original || !!out.raw, prefix: out.prefix }];
+      void send(attempts, original);
     });
   };
 
@@ -584,6 +724,7 @@ async function main(): Promise<void> {
       client.end("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
       return;
     }
+    if (formatOf(path) !== null) lastClient = Date.now();
     if (/\/responses$/.test(path) && (forceHttp || needsRewrite(identity.threadId, selectionDir, sessionsDir, identity.forkedFrom))) {
       client.end("HTTP/1.1 426 Upgrade Required\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
       log({ at: new Date(started).toISOString(), id, transport: "websocket", path, declined: 426, reason: forceHttp ? "--force-http" : "thread needs its requests rewritten", ...identity });
@@ -592,7 +733,9 @@ async function main(): Promise<void> {
     let up = head.length;
     let down = 0;
     let upstreamStatus: string | null = null;
+    upgrading++;
     connectUpstream(viaOf(route.host), route.host, undefined, route.port, route.protocol !== "http:").then((socket) => {
+      upgrading--;
       // The client went away while the upstream connected: its close has passed, nothing would close this one.
       if (client.destroyed) { socket.destroy(); return; }
       const connection: Live = { client, socket, last: Date.now(), closedForSelection: false, activeWhileUnchecked: false, path, identity };
@@ -640,6 +783,7 @@ async function main(): Promise<void> {
       socket.on("error", close);
       client.on("error", close);
     }, (error) => {
+      upgrading--;
       client.end("HTTP/1.1 502 Bad Gateway\r\n\r\n");
       log({ at: new Date(started).toISOString(), id, transport: "websocket", path, error: String(error), ...requestIdentity(req.headers) });
     });
@@ -700,9 +844,15 @@ async function main(): Promise<void> {
   const sweepDisk = async () => {
     if (!ready || sweepingDisk) return;
     sweepingDisk = true;
-    try { await pruneDiskCaches(dataDir()); }
-    catch { /* a cache maintenance failure does not interrupt the proxy */ }
-    finally { sweepingDisk = false; }
+    try {
+      try { await pruneDiskCaches(root); } catch { /* a cache maintenance failure does not interrupt the proxy */ }
+      try {
+        await prunePlatformOrphans(root, {
+          canWrite: () => retiredAt === null && !previousWriterAlive(),
+          writeGeneration: () => coreWriteGen,
+        });
+      } catch { /* orphan sweep failure does not interrupt the proxy */ }
+    } finally { sweepingDisk = false; }
   };
   void sweepDisk();
   setInterval(sweepDisk, 60_000).unref();
@@ -749,7 +899,7 @@ async function main(): Promise<void> {
       checkPlugin(true);
       log({ at: new Date().toISOString(), event: "engine-exit", pid: process.pid, reason: "no Codex or Claude Code process left, and no plugin service checked in" });
       process.exit(0);
-    }, { lastClient: () => lastClient });
+    }, { lastClient: () => lastClient, isActive: hasWork });
   }
 }
 

@@ -15,7 +15,7 @@ Source, checked October 2026: https://developer.apple.com/help/app-store-connect
 - **Lead time:** Apple's help page asks for "a minimum lead time of 3 weeks"; its featuring overview page says two weeks. Plan for at least **3 weeks**, and up to three months ahead for wider consideration
 - **Supporting links:** up to **5 URLs** — documents, art assets, demo videos, and public TestFlight links
 - **Helpful Details:** a field that explicitly invites "details about accessibility, inclusivity, level of priority of your nomination, or any unique aspects of your app or team" — use it
-- **Other fields:** platforms, relevant countries or regions, localizations (pre-filled), related apps (up to 10 from the same account), and an approved In-App Event (iPhone and iPad only)
+- **Other fields:** platforms, relevant countries or regions, localizations (pre-filled), related apps (up to 10 from the same account), and an approved In-App Event (iPhone and iPad only; see `in-app-events.md`)
 - **After submitting:** the nomination type and related apps cannot be changed
 
 ## Timing

@@ -11,8 +11,8 @@ Built with: {{tool versions — renderer fills this in}}
 
 ---
 marp: true
-theme: {{course_theme_name}}        <!-- from decks/theme/course.css, per theme spec -->
-paginate: true                      <!-- page numbers on by default; title slide opts out -->
+theme: {{course_theme_name}}        # from decks/theme/course.css, per theme spec
+paginate: true                      # page numbers on by default; title slide opts out
 ---
 
 <!-- _class: title -->
@@ -26,7 +26,7 @@ paginate: true                      <!-- page numbers on by default; title slide
 
 <!--
 Speaker notes live in the HTML comment directly under a slide's content (Marp) —
-deck_architect also emits pandoc's ::: notes blocks when the render route is PPTX.
+deck_designer_agent also emits pandoc's ::: notes blocks when the render route is PPTX.
 Notes carry: what to say, timing pointer to the lesson plan segment, and any content
 that exists only inside a figure (R10 — notes are the screen-reader-reachable copy).
 -->

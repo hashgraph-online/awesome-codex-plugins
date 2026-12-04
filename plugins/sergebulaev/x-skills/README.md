@@ -247,6 +247,24 @@ Every skill follows these rules automatically:
 5. One idea per tweet. The first line carries everything (no "see more" fold on X).
 6. 280 chars per tweet on a standard account (emoji = 2 each). 0-1 hashtag, 0-1 emoji.
 
+**Where the rules live.** Claude Code loads each `skills/<name>/SKILL.md`, not the
+bundle's root `SKILL.md`, so every skill opens by reading
+[`references/voice-rules.md`](references/voice-rules.md) and
+[`references/operating-rules.md`](references/operating-rules.md) itself.
+`python3 evals/plugin_evals.py` runs the skills as an installed plugin with the
+root file removed and checks the rules still apply.
+
+## Your Voice Profile survives updates
+
+A plugin update replaces the bundle's whole folder, so the skills never write
+your filled profile or Story Bank into it. `x-humanizer --mode profile` and
+`x-humanizer --mode interview` write them to your memory folder instead:
+`./x-memory/` in your working folder if you made one, else the plugin's own data
+folder (`~/.claude/plugins/data/...`), which updates leave alone. Set
+`X_MEMORY_DIR` in your shell to choose the place. A profile or bank you already
+filled in `references/` keeps being read until the next refresh moves it.
+Details: [`references/memory.md`](references/memory.md).
+
 ## Troubleshooting
 
 | Problem | Fix |
@@ -264,6 +282,8 @@ Every skill follows these rules automatically:
 - [`references/hook-formulas.md`](references/hook-formulas.md) - the 11 X hook formulas with skeletons and goal tags
 - [`references/algorithm-heuristics.md`](references/algorithm-heuristics.md) - 2026 X ranking signals, timing, and limits
 - [`references/voice-rules.md`](references/voice-rules.md) - the canonical voice rules every skill inherits
+- [`references/operating-rules.md`](references/operating-rules.md) - the approval flow, runnable commands for `lib/`, URL shapes, known gotchas
+- [`references/memory.md`](references/memory.md) - where your filled Voice Profile and Story Bank live, so a plugin update never wipes them
 
 ---
 

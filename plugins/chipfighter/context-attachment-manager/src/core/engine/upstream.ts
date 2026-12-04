@@ -73,7 +73,10 @@ export async function sendUpstream(target: Target, out: Outgoing, signal: AbortS
 
 async function sendOnce(target: Target, out: Outgoing, signal: AbortSignal): Promise<Omit<Answer, "retries">> {
   const key = keyOf(target);
-  const h2 = H2_ENABLED && target.secure && (http1Until.get(key) ?? 0) < Date.now();
+  const now = Date.now();
+  const h1Until = http1Until.get(key) ?? 0;
+  if (h1Until > 0 && h1Until <= now) http1Until.delete(key);
+  const h2 = H2_ENABLED && target.secure && h1Until <= now;
   if (h2) {
     const pooled = pick(key);
     if (pooled) return onHttp2(pooled, target, out, signal, true, 0);
@@ -84,7 +87,14 @@ async function sendOnce(target: Target, out: Outgoing, signal: AbortSignal): Pro
   try { socket = await connectUpstream(target.via, target.host, signal, target.port, target.secure, h2 ? ["h2", "http/1.1"] : ["http/1.1"]); } catch (error) { throw retryable(error); }
   const connectMs = Date.now() - started;
   if (h2 && (socket as tls.TLSSocket).alpnProtocol === "h2") return onHttp2(adopt(key, target, socket), target, out, signal, false, connectMs);
-  if (h2) http1Until.set(key, Date.now() + 10 * 60_000);
+  if (h2) {
+    if (http1Until.size >= 64) {
+      const cutoff = Date.now();
+      for (const [entryKey, until] of http1Until) if (until <= cutoff) http1Until.delete(entryKey);
+      if (http1Until.size >= 64) http1Until.delete(http1Until.keys().next().value!);
+    }
+    http1Until.set(key, Date.now() + 10 * 60_000);
+  }
   return onHttp1(socket, target, out, signal, connectMs);
 }
 
@@ -92,8 +102,11 @@ const usable = (pooled: Pooled) => !pooled.closing && !pooled.session.closed && 
 
 function pick(key: string): Pooled | null {
   const pool = (pools.get(key) ?? []).filter(usable);
+  if (!pool.length) {
+    pools.delete(key);
+    return null;
+  }
   pools.set(key, pool);
-  if (!pool.length) return null;
   const best = pool.reduce((a, b) => (b.active < a.active ? b : a));
   const limit = Math.min(best.session.remoteSettings?.maxConcurrentStreams ?? 100, 100);
   if (best.active >= limit || (best.active >= SHARE_UP_TO && pool.length < MAX_CONNECTIONS)) return null;
@@ -124,7 +137,11 @@ function adopt(key: string, target: Target, socket: net.Socket): Pooled {
   session.once("close", () => {
     clearInterval(timer);
     const pool = pools.get(key);
-    if (pool) pools.set(key, pool.filter((other) => other !== pooled));
+    if (pool) {
+      const remaining = pool.filter((other) => other !== pooled && usable(other));
+      if (remaining.length) pools.set(key, remaining);
+      else pools.delete(key);
+    }
   });
   const pool = (pools.get(key) ?? []).filter(usable);
   if (pool.length >= MAX_CONNECTIONS) pooled.closing = true;

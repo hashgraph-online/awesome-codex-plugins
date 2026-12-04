@@ -1,6 +1,6 @@
 {
   "name": "sonnaru-human-help",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Connects Codex to Sonnaru, a service for the parts of AI work that need a person in Korea: native Korean review of AI-generated text, human judgment, experience and checks in Korea. Read-only public MCP tools; no orders, payments or stored data.",
   "author": {
     "name": "Sonnaru (사람조합 / Saram Johap)",

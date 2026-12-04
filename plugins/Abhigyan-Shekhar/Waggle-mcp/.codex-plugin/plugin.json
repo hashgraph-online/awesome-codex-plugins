@@ -31,6 +31,8 @@
       "LongMemEval-tested retrieval"
     ],
     "websiteURL": "https://wagglemcp.vercel.app",
+    "privacyPolicyURL": "https://wagglemcp.vercel.app/privacy",
+    "termsOfServiceURL": "https://wagglemcp.vercel.app/terms",
     "defaultPrompt": [
       "Remember: Magic Ball chose SQLite so demos work offline.",
       "Recall the Magic Ball privacy rule with provenance.",

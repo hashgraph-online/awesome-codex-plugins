@@ -87,11 +87,12 @@ roster and the mailboxes.
 amq launch
 ```
 
-The first launch asks you to trust the launch plan. With `tmux`, `cmux`, or
-`ghostty`, AMQ starts the agents in that terminal app. With the `commands`
-backend, it prints one command per agent and exits with code `6` (action
-required). Paste each complete command into a separate terminal; do not
-shorten or rebuild it.
+The first launch asks you to trust the launch plan; that interactive trust
+prompt requires a terminal (non-interactive or `--json` `amq launch` reconcile
+runs exit `6` until trusted). With `tmux`, `cmux`, `ghostty`, or `rex` (preview), AMQ starts the agents in that terminal app.
+With the `commands` backend, it prints one command per agent and exits with
+code `6` (action required). Paste each complete command into a separate
+terminal; do not shorten or rebuild it.
 
 By default the wake rings a plain doorbell (text and Enter) on every harness,
 so it always rings; a doorbell that lands on an open dialog can answer it.

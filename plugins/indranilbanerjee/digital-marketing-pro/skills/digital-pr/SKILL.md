@@ -1,6 +1,7 @@
 ---
 name: digital-pr
 description: "Plan digital PR: media lists, thought leadership, E-E-A-T authority. One pitch → pr-pitch. \"how do we build E-E-A-T authority\""
+effort: medium
 ---
 
 # Digital PR & Authority

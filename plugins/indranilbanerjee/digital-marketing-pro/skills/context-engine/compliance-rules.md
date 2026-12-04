@@ -14,7 +14,7 @@ Every date below was read at the source named, and each Section 1 entry carries 
 | 2026-08-02 | California | AI Transparency Act (SB 942 as amended by AB 853) operative | 1.3 | AB 853, Ch. 674 (leginfo) | in force |
 | 2026-11-13 | India | DPDP Rule 4: Consent Manager registration opens (one year after the 13 Nov 2025 notification) | 1.11 | DPDP Rules 2025, rule 1(3), G.S.R. 846(E) | in force |
 | 2026-11-25 | United States (FCC) | TCPA: a revocation may be treated as covering only the category of informational calls or texts it answered; callers may designate an exclusive means to revoke | 1.2 | 91 FR 67214 (FCC, 26 Oct 2026) | in force |
-| 2026-12-02 | European Union | Article 50(2) marking deadline for generative AI systems already on the market before 2 Aug 2026; new prohibition on AI that generates non-consensual sexual deepfakes or CSAM | 1.1b | AI Act Service Desk timeline; Commission guidelines C(2026) 5054 | upcoming |
+| 2026-12-02 | European Union | Article 50(2) marking deadline for generative AI systems already on the market before 2 Aug 2026; new prohibition on AI that generates non-consensual sexual deepfakes or CSAM | 1.1b | AI Act Service Desk timeline; Commission guidelines C(2026) 5054 | in force |
 | 2027-01-01 | California | AB 566 browser opt-out preference signal; AI Transparency Act duties for large online platforms; CPPA automated decision-making (ADMT) compliance | 1.3 | AB 566, Ch. 465; AB 853, Ch. 674; CPPA regulations | upcoming |
 | 2027-01-01 | Oklahoma | SB 546 consumer data privacy law takes effect | 1.4 | SB 546 enrolled text, section 22 | upcoming |
 | 2027-05-01 | Alabama | HB 351 consumer data privacy law takes effect | 1.4 | HB 351 enrolled text, section 12 | upcoming |

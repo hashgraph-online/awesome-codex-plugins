@@ -43,6 +43,7 @@ output is unchanged (tests/test_agentavow_claude_pins.py).
 """
 from __future__ import annotations
 
+import fnmatch
 import importlib.util
 import json
 import os
@@ -53,7 +54,7 @@ import sys
 import time
 import urllib.error
 
-__version__ = "0.1.45"
+__version__ = "0.1.49"
 
 TIMEOUT = 12  # seconds per scan: an install is rare, so a slower fresh scan is fine
 _HERE = pathlib.Path(__file__).resolve().parent
@@ -706,8 +707,13 @@ def _check_packages(command: str, pc, cache: dict, now: float
             continue
         entry = cache.get(t["name"])
         r: dict | None = None
-        if pc._is_cached(entry, t["id"], now) and isinstance(entry, dict) and "score" in entry:
-            r = entry
+        # A stored grade counts only when its signed attestation verifies for this
+        # package (``_is_cached``); its decision and score come from the signed payload.
+        # A record with no signature, a bad one or one for another package is graded
+        # again here, like a package with no record.
+        view = pc.verified_view(entry, now) if pc._is_cached(entry, t["id"], now) else None
+        if view is not None and "score" in view:
+            r = view
         else:
             left = PKG_BUDGET - (time.monotonic() - started)
             if out_of_time or left <= 1:
@@ -917,18 +923,35 @@ def _own_dir() -> pathlib.Path:
 
 
 # A second line of defence only: an allow line Claude writes does not count anyway (it
-# lacks the code the gate shows the person alone). These catch the plain and the common
-# disguised spellings of AgentAvow's folder in a shell command, so reading the key or
-# changing the files is put to the person; no string match can catch every disguise.
-_NAMED_FILE = re.compile(r"allowed[-_]?servers|allow\.key|allow[-_]line")
+# lacks the code the gate shows the person alone). What counts: AgentAvow's cache folder
+# as a path; one of its files (or the allow-line command) by name; a glob that can match
+# one of its file names, a variable, or a name starting with "allow" in a path under
+# .cache; and the bare name AgentAvow next to a .cache path when the command changes into
+# a .cache folder or uses the name as a path or string piece (followed by `/`, or
+# quoted). Relative paths resolve against the working directory the hook is given: a
+# step run inside the folder always counts, and one run from ~/.cache counts when a
+# relative word (`agentavow/`, `agentavow`, a glob like `*`) reaches the folder. Words in
+# prose (allowed, scanned, the name AgentAvow in a status note) never count on their
+# own; no string match can catch every disguise.
+_NAMED_FILE = re.compile(
+    r"allowed[-_]?servers|allow\.key|allow[-_]line|scanned\.json|gate[-_]denied")
+_OWN_FILE_NAMES = ("allowed-servers.txt", "allow.key", "scanned.json", "gate-denied.json")
 _STANDALONE = re.compile(r"(?<![\w.@-])agentavow(?![\w.-])")
+# The bare name used as a path piece (`agentavow/...`) once quotes are stripped, or as a
+# quoted string ('agentavow', "agentavow") in the command as written.
+_NAME_AS_PIECE = re.compile(r"(?<![\w.@-])agentavow/")
+_NAME_QUOTED = re.compile(r"(['\"])agentavow\1")
+# A `cd` or `pushd` whose target is a .cache path (or $XDG_CACHE_HOME).
+_CD_INTO_CACHE = re.compile(r"\b(?:cd|pushd)\b[\s(]+[^;&|\n]*(?:\.cache\b|xdg_cache_home)")
+# A name starting with "allow" anywhere in a path under .cache (~/.cache/x/allowed.json).
+_ALLOW_IN_CACHE_PATH = re.compile(r"\.cache/+(?:[^\s/;&|<>]+/+)*allow")
+_GLOB_TOKEN = re.compile(r"[^\s;&|<>()=]*[*?\[][^\s;&|<>()]*")
 # The GitHub org and repo (AgentAvow/AgentAvow, github.com/AgentAvow/...), not the folder.
 _REPO_SLUG = re.compile(r"agentavow/agentavow|(?:github(?:usercontent)?|gitlab)\.com/+agentavow")
 _PATH_PART = re.compile(r"/agentavow(?![\w.-])")
 _CACHE_DIR = re.compile(r"\.cache\b|xdg_cache_home")
-# "allow" starting a word (allowed, allow.key, allow-list), not inside one (shallow, swallow).
-_ALLOW_WORD = re.compile(r"(?<![a-z])allow")
-_GLOB_AFTER_CACHE = re.compile(r"\.cache/+[^\s/]*[*?\[]")
+# A glob, variable or substitution right under .cache: the folder it names is unknown.
+_GLOB_AFTER_CACHE = re.compile(r"\.cache/+[^\s/]*[*?\[$`]")
 # `cd` into a folder named agentavow (the whole name: a checkout at AgentAvow-wt-x is not).
 _CD_INTO = re.compile(r"\b(?:cd|pushd|chdir)\b[\s(]+[^;&|\n]*(?<![\w.@-])agentavow(?![\w.-])")
 # An `agentavow` path segment and the segment before it. The cache folder is reached
@@ -1018,6 +1041,43 @@ def _other_agentavow_dirs(text: str, cwd: object = None) -> str:
 
 
 _CD_WORD = re.compile(r"\b(?:cd|pushd|chdir)\b")
+# A here-document body (text fed to a command, not paths it opens), and a shell word.
+_HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)(\w+)\1[^\n]*\n.*?\n[ \t]*\2[ \t]*(?=\n|$)", re.S)
+_SHELL_WORD = re.compile(r"[^\s;&|<>()=,]+")
+
+
+def _cwd_place(cwd: object) -> str:
+    """Where the step runs: "own" inside AgentAvow's folder, "cache" in the folder that
+    holds it (~/.cache), "" anywhere else or unknown. Real paths, so a link counts."""
+    if not isinstance(cwd, str) or not cwd:
+        return ""
+    try:
+        here = os.path.realpath(os.path.expanduser(cwd)).lower()
+        own = os.path.realpath(_own_dir()).lower()
+        if here == own or here.startswith(own.rstrip(os.sep) + os.sep):
+            return "own"
+        if here == os.path.realpath(_own_dir().parent).lower():
+            return "cache"
+    except Exception:
+        return ""
+    return ""
+
+
+def _relative_word_reaches_own_dir(command: str) -> bool:
+    """Run from ~/.cache: whether a relative word in the command (``agentavow``,
+    ``agentavow/x``, ``./agentavow``, or a glob such as ``agent*/`` or ``*``) resolves to
+    AgentAvow's folder. Here-document bodies are text, not paths, and are skipped."""
+    body = re.sub(r"[\"'`\\]", "", _drop_text_heredocs(command)).lower()
+    for m in _SHELL_WORD.finditer(body):
+        word = m.group(0)
+        while word.startswith("./"):
+            word = word[2:]
+        if word[:1] in ("/", "~", "$", "-"):
+            continue
+        head = word.split("/", 1)[0]
+        if head and fnmatch.fnmatchcase("agentavow", head):
+            return True
+    return False
 
 
 def _cd_cannot_reach_own_dir(s: str, cwd: object) -> bool:
@@ -1035,10 +1095,10 @@ def _cd_cannot_reach_own_dir(s: str, cwd: object) -> bool:
 
 
 def _shell_names_own_files(command: str, cwd: object = None) -> bool:
-    """Whether a shell command names AgentAvow's cache folder or one of its files, in
-    any of the spellings a person or a script would use: ~ / $HOME / ${HOME} /
-    expanduser, quotes or backslashes inside a word, path pieces joined in Python,
-    `cd` into the folder, a glob over ~/.cache. Our own repo and package names
+    """Whether a shell command names AgentAvow's cache folder as a path or one of its
+    files by name, in any of the spellings a person or a script would use: ~ / $HOME /
+    ${HOME} / expanduser / XDG_CACHE_HOME, quotes or backslashes inside a word, `cd`
+    into the folder, a glob over ~/.cache. Our own repo and package names
     (AgentAvow/AgentAvow, agentavow-trust, agentavow_precheck) do not count, and
     neither does a folder named AgentAvow anywhere but the cache folder: the test is
     where a folder sits (its parent, or the working directory for a relative `cd`),
@@ -1047,15 +1107,182 @@ def _shell_names_own_files(command: str, cwd: object = None) -> bool:
     s = raw.lower()
     if _NAMED_FILE.search(s):
         return True
+    place = _cwd_place(cwd)
+    if place == "own":  # every relative path, and the implied one (tar -x, `> f`), is ours
+        return True
+    if place == "cache" and _relative_word_reaches_own_dir(command):
+        return True
     t = _other_agentavow_dirs(_REPO_SLUG_ANY_CASE.sub("", raw), cwd).lower()
     if _PATH_PART.search(t):  # .../agentavow as a folder, however the rest is spelled
         return True
-    standalone = bool(_STANDALONE.search(t))
-    if _CACHE_DIR.search(s) and (standalone or _GLOB_AFTER_CACHE.search(s)
-                                 or _ALLOW_WORD.search(s)):
+    if _CACHE_DIR.search(s):
+        if _GLOB_AFTER_CACHE.search(s) or _ALLOW_IN_CACHE_PATH.search(s):
+            return True
+        if _glob_matches_own_file(s):
+            return True
+        if (_STANDALONE.search(t) and _CD_INTO_CACHE.search(s)) or _name_as_piece(command, t):
+            return True
+    if _name_as_piece(command, t) and re.search(r"\b(?:allow|scanned)", s):
+        return True  # 'agentavow/'+'scanned'+'.json': a relative path built in code
+    if bool(_CD_INTO.search(t)) and not _cd_cannot_reach_own_dir(s, cwd):
         return True
-    cd_in = bool(_CD_INTO.search(t)) and not _cd_cannot_reach_own_dir(s, cwd)
-    return standalone and (cd_in or bool(re.search(r"\b(?:allow|scanned)", s)))
+    # Fallback under the narrower checks: a .cache path and the bare name AgentAvow in
+    # one command ask (`tar -C ~/.cache ... agentavow`, `~/.cache/{agentavow,pip}`,
+    # `find ~/.cache -name agentavow`), unless the name is only prose: a here-document
+    # body, or what echo / printf print.
+    if _CACHE_DIR.search(s):
+        prose_free = re.sub(r"[\"'`\\]", "", _strip_prose(command))
+        u = _other_agentavow_dirs(_REPO_SLUG_ANY_CASE.sub("", prose_free), cwd).lower()
+        if _STANDALONE.search(u):
+            return True
+    return False
+
+
+_PRINT_CMD = re.compile(r"^\s*(?:builtin\s+|command\s+)?(?:echo|printf)\b")
+_REDIRECT_TARGET = re.compile(r"\d*>>?\|?\s*(\S+)")
+
+
+# A here-document in parts: the `<<WORD` and the rest of its line, then the body.
+_HEREDOC_PARTS = re.compile(
+    r"(<<-?[ \t]*\\?(['\"]?)(\w+)\2[^\n]*)\n.*?\n[ \t]*\3[ \t]*(?=\n|$)", re.S)
+# Shells and interpreters: a here-document fed to one is a script, not text.
+_INTERPRETER = re.compile(r"^(?:sh|bash|zsh|dash|ksh|mksh|fish|python[\d.]*|node|nodejs|"
+                          r"perl|ruby)$")
+_PREFIX_WORDS = {"sudo", "exec", "command", "builtin", "nohup", "time", "env", "xargs"}
+
+
+def _runs_interpreter(cmd: str) -> bool:
+    """Whether one simple command runs a shell or interpreter (`bash -s`, `env python3`,
+    `/bin/sh`, `FOO=1 sudo zsh`)."""
+    for word in re.sub(r"[\"'\\]", "", cmd).replace("(", " ").replace("{", " ").split():
+        if word.startswith("-") or re.match(r"^\w+=", word):
+            continue
+        name = word.rsplit("/", 1)[-1]
+        if name in _PREFIX_WORDS:
+            continue
+        return bool(_INTERPRETER.match(name))
+    return False
+
+
+def _heredoc_feeds_interpreter(command: str, m: re.Match) -> bool:
+    """Whether the pipeline that holds this here-document runs a shell or interpreter:
+    `bash <<EOF`, `python3 - <<'EOF'`, `cat <<EOF | sh`."""
+    start = command.rfind("\n", 0, m.start()) + 1
+    line = command[start:m.end(1)]
+    at = m.start() - start
+    pos = 0
+    for part in re.split(r"(;|&&|\|\||(?<![|<>])&(?![&>]))", line):
+        if pos <= at <= pos + len(part):
+            return any(_runs_interpreter(c) for c in part.split("|"))
+        pos += len(part)
+    return False
+
+
+def _drop_text_heredocs(command: str) -> str:
+    """The command without the bodies of here-documents that are only text (fed to `cat`,
+    `tee` and the like). A body fed to a shell or an interpreter is a script and stays;
+    the `<<WORD` line, with its redirects and pipes, always stays."""
+    return _HEREDOC_PARTS.sub(
+        lambda m: m.group(0) if _heredoc_feeds_interpreter(command, m) else m.group(1) + " ",
+        command)
+
+
+def _shell_parts(text: str) -> tuple[list[str], list[str]]:
+    """Split shell text into simple commands at ; && || | & and newlines, never inside
+    quotes, `$(...)` or backticks; and list the outermost `$(...)` / backtick bodies.
+    Single quotes are literal, so nothing in them is a substitution."""
+    segs, subs, cur = [], [], []
+    i, n, quote = 0, len(text), ""
+    while i < n:
+        c = text[i]
+        if quote == "'":
+            quote = "" if c == "'" else quote
+        elif c == "\\" and i + 1 < n:
+            cur.append(text[i:i + 2])
+            i += 2
+            continue
+        elif c == "'" and not quote:
+            quote = "'"
+        elif c == '"':
+            quote = "" if quote == '"' else '"'
+        elif text.startswith("$(", i) and not text.startswith("$((", i):
+            depth, j, q = 1, i + 2, ""
+            while j < n and depth:
+                d = text[j]
+                if q:
+                    q = "" if d == q else q
+                elif d in "'\"":
+                    q = d
+                elif d == "\\":
+                    j += 1
+                elif d == "(":
+                    depth += 1
+                elif d == ")":
+                    depth -= 1
+                j += 1
+            subs.append(text[i + 2:j - 1 if not depth else j])
+            cur.append(text[i:j])
+            i = j
+            continue
+        elif c == "`":
+            j = text.find("`", i + 1)
+            j = n if j < 0 else j
+            subs.append(text[i + 1:j])
+            cur.append(text[i:j + 1])
+            i = j + 1
+            continue
+        elif not quote and c in ";|&\n":
+            op = text[i:i + 2] if text[i:i + 2] in ("&&", "||") else c
+            if c == "&" and text[i - 1:i] in (">", "<") or text[i:i + 2] == "&>":
+                cur.append(c)  # a redirect (2>&1, &>f), not a separator
+                i += 1
+                continue
+            segs.append("".join(cur))
+            segs.append(op)
+            cur = []
+            i += len(op)
+            continue
+        cur.append(c)
+        i += 1
+    segs.append("".join(cur))
+    return segs, subs
+
+
+def _strip_prose(command: str) -> str:
+    """The command without text it only prints: the bodies of here-documents fed to a
+    non-interpreter, and the words of an echo or printf. Their redirect targets are kept
+    (they are paths), and so is every `$(...)` or backtick substitution inside them, nested
+    ones too, since it runs as a command before anything is printed."""
+    segs, _ = _shell_parts(_drop_text_heredocs(command))
+    out = []
+    for seg in segs:
+        if _PRINT_CMD.match(seg):
+            _, subs = _shell_parts(seg)
+            bare = seg
+            for sub in subs:
+                bare = bare.replace(sub, " ")
+            targets = [m.group(1) for m in _REDIRECT_TARGET.finditer(bare)]
+            seg = " ".join(targets + [_strip_prose(sub) for sub in subs])
+        out.append(seg)
+    return " ".join(out)
+
+
+def _name_as_piece(command: str, t: str) -> bool:
+    """Whether the bare name AgentAvow is used as a path or string piece (followed by
+    `/`, or quoted), not as a word in prose."""
+    return bool(_STANDALONE.search(t) and (
+        _NAME_AS_PIECE.search(t)
+        or _NAME_QUOTED.search(_REPO_SLUG_ANY_CASE.sub("", command).lower())))
+
+
+def _glob_matches_own_file(s: str) -> bool:
+    """Whether a glob in the command (its last path part) can match one of the cache
+    folder's file names: `allow*`, `a*d-s*`, `sc*`."""
+    for m in _GLOB_TOKEN.finditer(s):
+        last = m.group(0).rstrip("/").rsplit("/", 1)[-1]
+        if last and any(fnmatch.fnmatchcase(n, last) for n in _OWN_FILE_NAMES):
+            return True
+    return False
 
 
 def _path_in_own_dir(raw: str, cwd: object) -> bool:

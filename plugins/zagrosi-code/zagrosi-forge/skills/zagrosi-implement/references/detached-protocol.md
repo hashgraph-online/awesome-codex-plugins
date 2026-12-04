@@ -296,7 +296,7 @@ selected root-owned gate runner.
 
 The protected target source observation is independent of the installed
 receipt. Forge uses only pinned Git
-`/usr/local/libexec/santander-unit12-prereqs/git-2.50.1-apple-155`, with exact
+`/usr/local/libexec/unit12-prereqs/git-2.50.1-apple-155`, with exact
 environment `LC_ALL=C,LANG=C,TZ=UTC,GIT_CONFIG_NOSYSTEM=1,
 GIT_CONFIG_GLOBAL=/dev/null,GIT_TERMINAL_PROMPT=0,GIT_OPTIONAL_LOCKS=0` and no
 PATH, HOME or other Git variables. It runs exactly `status --porcelain=v1 -z
@@ -333,7 +333,7 @@ complete publication store/transport test file. No Git blob hash, path
 normalisation or line conversion is allowed.
 
 The only privileged scripts are fixed root:wheel 0555 single-link runners
-under `/usr/local/libexec/santander-unit12-gates/`: the S26 and S28 files are
+under `/usr/local/libexec/unit12-gates/`: the S26 and S28 files are
 respectively `s26-privileged-darwin-apfs-gate-runner-v1.py` and
 `s28-privileged-darwin-apfs-gate-runner-v1.py`. Their ancestors are root-owned
 and non-writable. Immediately before each child and every final persistence or

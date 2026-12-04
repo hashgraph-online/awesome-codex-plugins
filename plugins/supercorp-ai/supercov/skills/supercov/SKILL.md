@@ -24,7 +24,7 @@ Coverage says code ran, not that a test would fail if it were wrong. Mutation te
 3. Write a test that fails on one surviving mutant, with an assertion on the value it changes. Change only tests.
 4. Run `npx supercov mutants` again and report which mutants are now killed and which still survive.
 
-Mutation testing is fully supported for JavaScript and TypeScript, and in preview for Python, Rust, Go and Ruby; Java and Kotlin have no mutants yet. Mutants under a runner Supercov has no strong driver for are `error`, never survivors.
+Mutation testing is fully supported for JavaScript, TypeScript, Rust, Java, Kotlin, Python, Go and Ruby. Mutants under a runner Supercov has no strong driver for are `error`, never survivors.
 
 Some mutants no test can tell apart from the original. Do not weaken code to kill them: say why, and the user can list them in `supercov.accepted.json`. Mutation testing reruns the tests, so prefer `--diff` on a large project.
 

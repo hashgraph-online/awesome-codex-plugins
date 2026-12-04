@@ -1,0 +1,15 @@
+[project]
+name = "nicodeen"
+version = "0.8.6"
+description = "Habit-forming project decomposition, planning and test-first implementation."
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Zagrosi" }]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-xdist>=3.8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Dump every thread's traceback when one test runs past five minutes.
+faulthandler_timeout = 300

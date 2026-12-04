@@ -38,8 +38,10 @@ suede-seo-audit Lane 5. Grade-drop rules and scoring live in SKILL.md.
 - [ ] `SoftwareApplication` schema includes: `name`, `applicationCategory`,
       `operatingSystem`; include `offers` only when visible price/currency facts
       are verified and the targeted Google feature calls for them
-- [ ] `Article` schema includes: `headline`, `author`, `datePublished`,
-      `dateModified`
+- [ ] For `Article`, recommend the applicable headline, author, representative
+      image and real publication date. Google lists no required Article properties.
+      Include `dateModified` only when a genuine modification date is known;
+      do not penalize its absence or synthesize one from the build date.
 
 When warranted schema is missing or existing markup is broken, provide the
 exact corrected JSON-LD block inline in the findings. Do not describe it only
@@ -98,8 +100,9 @@ Write findings inside that boundary:
 
 - Supported: "no documentation says this property reaches an answer; the visible
   prose is the part of this claim the audit can verify."
-- Supported: "`Article.dateModified` is a required property for the Article
-  feature": cite the search-gallery page that says so.
+- Supported: “The article shows a verified update date; `dateModified` can
+  communicate that date.” It is recommended when applicable, not required. See
+  [Article structured data](https://developers.google.com/search/docs/appearance/structured-data/article).
 - Unsupported, and never write it: "Google marks `acceptedAnswer` retrievable",
   or any sentence that names a flag as observed Google Search behavior.
 
@@ -233,6 +236,9 @@ for any site.
 ```
 
 ### Article
+
+Only include properties supported by the article. The example below is for a
+published article with a genuine, visible update date; otherwise omit `dateModified`.
 
 ```json
 {

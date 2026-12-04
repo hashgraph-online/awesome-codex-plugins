@@ -141,10 +141,10 @@ installer does not install them:
 apt-get update && apt-get install -y curl ca-certificates libaio1t64 libnuma1
 ```
 
-`curl` and `ca-certificates` are needed to fetch the script at all — without
-them the command below fails with `curl: command not found`. `libaio1t64` and
-`libnuma1` are needed by the prebuilt `mysqld` binary. A normal desktop
-usually has all four; a bare `ubuntu:24.04` has none of them.
+`curl` and `ca-certificates` are needed to download the installer and the
+server. `libaio1t64` and `libnuma1` are needed by the prebuilt `mysqld`
+binary. A normal desktop usually has all four; a bare `ubuntu:24.04` has none
+of them.
 
 The published one-liner is **interactive** and aborts under any
 non-interactive shell — which includes every agent, CI job, and
@@ -161,12 +161,12 @@ Re-run it from an interactive shell, or run non-interactively with:
 ```
 
 So always set both `VSQL_CODEBASE` and `INSTALL_METHOD` yourself. Setting only
-`INSTALL_METHOD` still aborts, at the codebase prompt:
+`INSTALL_METHOD` still aborts, at the codebase prompt. Get the install command
+from the "Option A: Shell Script" section of
+<https://villagesql.com/docs/en/8.4/stable/install-server>. Use the command
+for runs with no terminal, which sets both variables.
 
-```bash
-curl -fsSL https://install.villagesql.com | \
-  VSQL_CODEBASE=mysql-8.4 INSTALL_METHOD=prebuilt bash
-```
+Use `VSQL_CODEBASE=mysql-8.4` unless told otherwise.
 
 `prebuilt` downloads a binary release, `source` builds from source, `docker`
 delegates to the Docker path. Use `prebuilt` unless told otherwise.
@@ -502,63 +502,11 @@ ERROR 3219 (HY000): Extension '<name>' is already installed
 
 ## Step 6 — Building an extension in Docker
 
-Only relevant if the user chose Docker and wants to build their own
-extension.
-
-This **replaces** the container from Step 2 rather than adding to it. Docker
-cannot add a mount to a running container, so remove the old one and create a
-new one with the source mounted:
-
-```bash
-docker rm -f "$VSQL_CONTAINER"
-docker run -d --name "$VSQL_CONTAINER" -e MYSQL_ALLOW_EMPTY_PASSWORD=yes \
-  -v /path/to/my-extension:/src:ro villagesql/server:latest
-```
-
-The new container starts with an empty data directory, so the extension you
-installed in Step 5 is gone with the old one — redo that step here. If you
-know in advance that you will build an extension, add the `-v` mount in
-Step 2 and skip this replacement entirely.
-
-Wait for readiness again with the bounded loop from Step 3, then build:
-
-```bash
-docker exec "$VSQL_CONTAINER" bash -c 'cp -r /src /work && vsql-build-extension.sh /work'
-```
-
-The image ships the SDK at `/usr/include/villagesql/`, its CMake package at
-`/usr/lib/cmake/VillageSQLExtensionFramework/`, a C++ toolchain, and that
-helper, which runs cmake and make, installs the resulting `.veb` into
-`veb_dir`, and waits for the server. Then `INSTALL EXTENSION` it as in Step 5.
-
-Mount read-only and copy to `/work` as shown. The helper builds into
-`<source>/_docker_build`, which would otherwise write build output into your
-host checkout.
-
-### Testing in the container
-
-Be precise about what is and is not available. `mysqltest` (the test
-executor) and `perl` are both in the image. What is missing is
-`mysql-test-run.pl`, the orchestrator that stages suites, substitutes
-`$MYSQLTEST_VARDIR`, manages workers, and starts and stops servers.
-
-So a single test file can be run by hand against the already-running server:
-
-```bash
-docker exec "$VSQL_CONTAINER" mysqltest -u root \
-  --test-file=/work/mysql-test/t/<name>.test \
-  --result-file=/work/mysql-test/r/<name>.result
-```
-
-If the test file begins with `INSTALL EXTENSION`, run
-`UNINSTALL EXTENSION <name>;` first — the
-orchestrator normally provides the clean state that the file assumes, and
-without it the test fails with `already installed`.
-
-What you cannot do in this image is a normal `--suite=` run, anything relying
-on `$MYSQLTEST_VARDIR`, parallel workers, or multi-file suite management. For
-that, and for the `vsql-extension-builder` test phase, use an installer or
-source build.
+Read `references/docker-extension-build.md` in full before you build or
+test an extension inside the Docker container. If you fetched this skill
+from the web, fetch
+https://raw.githubusercontent.com/villagesql/villagesql-skills/main/skills/vsql-install-server/references/docker-extension-build.md
+instead.
 
 ## Step 7 — Report
 

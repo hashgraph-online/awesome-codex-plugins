@@ -22,7 +22,9 @@ the 0-100 score; " · Certified" rides beside the answer when the tool carries t
 AGENTAVOW_PRECHECK_DEPS=off turns the pass off. "This project" is the ``cwd`` Claude Code
 passes in the hook payload (the session's folder), so a session moved into a project
 and then cleared (/clear) is graded for that project. Covers both:
-  • Remote HTTP(S) MCP servers  -> scan_mcp_server (the live tool definitions).
+  • Remote HTTP(S) MCP servers  -> scan_mcp_server (the live tool definitions, and the
+    skills the server ships: a line that is not Safe, or whose skills have a finding,
+    says how many skills it ships and the top finding in them).
   • Local stdio servers run from an npm or PyPI package (npx / uvx / pipx / bunx)
     -> scan_package on the resolved package coordinate.
 Local servers that run a hand-written script (node foo.js, python foo.py) have no
@@ -34,7 +36,8 @@ The first time there is nothing to scan at all, the hook shows one line saying s
 (and how to scan a tool on demand), then never repeats it. That line makes no request.
 In a folder with nothing of its own whose servers were all graded before, it says
 once a day what they read ("your 3 tools are fine"), from the cache, no request.
-Each verdict (score, tier, grade, the signed per-tool digests) is kept in the cache
+Each verdict (score, tier, grade, the signed per-tool digests, and for a server that
+ships skills their count, findings and signed manifest digest) is kept in the cache
 file so the per-call gate (agentavow_pretool_gate.py) can act on it without a request.
 How the result reaches the person: Claude Code never displays a SessionStart hook's
 ``additionalContext`` (it goes to the model only), and ``systemMessage`` is not rendered
@@ -63,6 +66,9 @@ Install / test: https://agentavow.com/docs/auto-scan-claude-code
 """
 from __future__ import annotations
 
+import base64
+import datetime
+import hashlib
 import ipaddress
 import json
 import os
@@ -76,7 +82,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-__version__ = "0.1.45"
+__version__ = "0.1.49"
 
 API = "https://agentavow.com/api/v1/public/scan"
 WEB = "https://agentavow.com"
@@ -84,6 +90,15 @@ CACHE = pathlib.Path.home() / ".cache" / "agentavow" / "scanned.json"
 TIMEOUT = 8  # seconds per scan; short so startup is never held up
 BUDGET = 20  # seconds for the whole run; stays inside the hook's 30s timeout
 RETRY_UNSCANNABLE = 7 * 24 * 3600  # re-try a server the API refused after a week
+MARKER_SKEW = 300  # seconds of clock skew allowed on a marker's time (gate: the same)
+# The servers AgentAvow denied on a verified grade, kept across sessions beside the
+# grades (the gate's agentavow_pretool_gate.DENIED_FILE_NAME, same format). A marker over
+# a remembered id is not cached, so it is graded again; a newer verified grade that is
+# not Do not connect clears the id. Entries with no verified deny seen for
+# DENIED_MEMORY_MAX_AGE are dropped.
+DENIED_FILE_NAME = "gate-denied.json"
+DENIED_MEMORY_MAX_AGE = 30 * 24 * 3600
+DENIED_MEMORY_MAX_IDS = 500
 META_KEY = "_agentavow"  # cache entry holding hook state; never treated as a server name
 # Direct dependencies graded per session start; the rest follow next time. The public
 # scan routes allow 20 requests/min per IP, and the server pass runs first, so 8 keeps
@@ -1530,6 +1545,7 @@ def _verdict(data: dict) -> dict:
         "grade": str(data.get("grade") or ""),
         "tool_digests": digests if isinstance(digests, dict) else {},
         "tool_manifest_digest": data.get("tool_manifest_digest") or None,
+        **_skills_summary(data),
         "sandbox": _sandbox_summary(data.get("behavioral")),
         "deprecated": bool(data.get("deprecation")),
         # What the scan could not read (``coverage_gaps`` kinds: oversized_files,
@@ -1538,7 +1554,84 @@ def _verdict(data: dict) -> dict:
         "gaps": sorted(k for k, v in (data.get("coverage_gaps") or {}).items()
                        if v and k not in _GAP_METADATA)
         if isinstance(data.get("coverage_gaps"), dict) else [],
+        # The scan service's signed attestation, kept as served. The gate and the next
+        # session start trust a stored grade only when this verifies (``signed_scan``).
+        "jws": data.get("jws") if isinstance(data.get("jws"), str) else None,
     }
+
+
+def _with_signed_decision(verdict: dict, target: dict) -> dict:
+    """A fresh answer whose attestation verifies for this target answers with the
+    signed decision. One that does not verify is reported as served; it is stored
+    without a usable signature, so the gate treats it as not yet graded and the next
+    session start grades it again."""
+    scan = signed_scan({"id": target.get("id"), "jws": verdict.get("jws")})
+    if scan is None:
+        return verdict
+    decision = scan["decision"]
+    out = dict(verdict, decision=decision, decision_final=bool(scan.get("decisionFinal")),
+               verdict="safe" if decision == "safe" else "needs review")
+    if decision != verdict.get("decision"):
+        out["decision_reason"] = str(scan.get("decisionReason") or "")
+    return out
+
+
+def _skills_summary(data: dict) -> dict:
+    """What the scan says about the skills a live MCP server ships (MCP Skills
+    extension): how many (``skill_count``, None when the scan did not report skills),
+    how many findings sit in them (medium and above, located at ``skill:<name>/<path>``),
+    the top one, and the signed ``skill_manifest_digest`` (scan.skillManifestDigest)
+    the gate compares the served skills against before one loads."""
+    art = data.get("surface_detail") or data.get("artifact_scan") or {}
+    count = art.get("skill_count") if isinstance(art, dict) else None
+    count = count if isinstance(count, int) and not isinstance(count, bool) else None
+    items = (data.get("findings") or {}).get("items") or []
+    found = [i for i in items if isinstance(i, dict)
+             and str(i.get("file_path") or "").startswith("skill:")
+             and i.get("severity") in ("critical", "high", "medium")]
+    top = ""
+    if found:
+        f = min(found, key=lambda i: _SEV.get(str(i.get("severity")), 4))
+        top = f"{f.get('name') or 'a finding'} ({f.get('severity')}, {f.get('file_path')})"
+    digest = data.get("skill_manifest_digest")
+    return {
+        "skill_count": count,
+        "skill_findings": len(found),
+        "skill_top_finding": top[:200],
+        "skill_manifest_digest": digest if isinstance(digest, str) and digest else None,
+        "skills_state": _skills_state(data),
+    }
+
+
+def _skills_state(data: dict) -> str | None:
+    """What a live MCP scan says about the server's skills, for drift: its signed
+    scan.skillManifestDigest; "none" when the scan read the server and it ships no
+    skills; None when the scan could not read the skill list (nothing to compare).
+    The gate reads AgentAvow's current scan through this same function."""
+    digest = data.get("skill_manifest_digest")
+    if isinstance(digest, str) and digest.startswith("sha256:"):
+        return digest
+    gaps = data.get("coverage_gaps") if isinstance(data.get("coverage_gaps"), dict) else {}
+    if gaps.get("skill_list_unread") or gaps.get("tool_list_unread"):
+        return None
+    return "none"
+
+
+def _skills_clause(r: dict) -> str:
+    """'; ships 2 skills, 1 finding in them: <top>' for a server line. Empty when the
+    server ships no skills, or when its answer is Safe and its skills have no finding:
+    a Safe server's line stays as it was."""
+    n = r.get("skill_count")
+    if not isinstance(n, int) or n <= 0:
+        return ""
+    k = r.get("skill_findings") if isinstance(r.get("skill_findings"), int) else 0
+    if not k and _dval(r) == "safe":
+        return ""
+    clause = f"; ships {n} skill{'' if n == 1 else 's'}"
+    if k:
+        clause += (f", {k} finding{'' if k == 1 else 's'} in them"
+                   + (f": {r['skill_top_finding']}" if r.get("skill_top_finding") else ""))
+    return clause
 
 
 # Keys in ``coverage_gaps`` that describe a gap rather than being one (the file cap that
@@ -1654,12 +1747,17 @@ GRADE_MAX_AGE = 7 * 24 * 3600
 
 
 def _stale(entry: dict, now: float) -> bool:
+    """Due for a re-check: written under another epoch, older than GRADE_MAX_AGE, or
+    not a verified grade at all. The age is the attestation's signed ``issuedAt``, not
+    the local ``approved_at``, so it cannot be moved forward by editing the file. A
+    record without a signature (written by 0.1.48 or earlier), with one that does not
+    verify, or signed for another target is graded again."""
     if entry.get("epoch") != GRADE_EPOCH:
         return True
-    try:
-        return now - float(entry.get("approved_at") or 0) > GRADE_MAX_AGE
-    except (TypeError, ValueError):
+    view = verified_view(entry, now)
+    if view is None:
         return True
+    return now - view["signed_at"] > GRADE_MAX_AGE
 
 
 def _refresh_only(entry: object, target_id: str, now: float) -> bool:
@@ -1687,7 +1785,8 @@ def _record(target: dict, result: dict, now: float) -> dict:
         rec["report_url"] = _package_report_url(target)
         if target.get("version"):
             rec["version"] = target["version"]
-        result = dict(result, tool_digests={}, tool_manifest_digest=None)  # not live-served
+        result = dict(result, tool_digests={}, tool_manifest_digest=None,  # not live-served
+                      skill_manifest_digest=None, skills_state=None)
     rec.update(result)
     return rec
 
@@ -1702,7 +1801,10 @@ def _package_report_url(target: dict) -> str:
 
 def _drifted(entry: dict) -> bool:
     """True when the gate saw this server serve tool definitions that differ from
-    the ones its grade signed. Tools the gate could not hash are left out."""
+    the ones its grade signed, or skills whose signed manifest digest differs. Tools
+    the gate could not hash are left out."""
+    if _skills_drifted(entry):
+        return True
     seen = entry.get("last_seen")
     approved = entry.get("tool_digests")
     if not isinstance(seen, dict) or not isinstance(approved, dict) or not approved:
@@ -1713,6 +1815,13 @@ def _drifted(entry: dict) -> bool:
     skip = set(seen.get("unhashable") or [])
     return {k: v for k, v in approved.items() if k not in skip} != {
         k: v for k, v in live.items() if k not in skip}
+
+
+def _skills_drifted(entry: dict) -> bool:
+    """True when the gate found this server's skills changed since its grade (a skill
+    called from a server graded with none, or AgentAvow's current signed skill manifest
+    digest differing from the one on file)."""
+    return entry.get("skills_drift_seen") is True
 
 
 def _install_source() -> str:
@@ -1915,11 +2024,12 @@ def _scan(target: dict, force: bool = False, stored: bool = False) -> dict:
         params = {"endpoint": target["url"]}
         if force:
             params["force"] = "true"  # the definitions changed; a cached grade is stale
-        return _verdict(_fetch("/mcp", params))
+        return _with_signed_decision(_verdict(_fetch("/mcp", params)), target)
     params = {"stored": "true"} if stored else {}
     if target.get("version"):
         params["version"] = str(target["version"])  # the pinned release, not the latest
-    return _verdict(_fetch(f"/package/{target['registry']}/{target['pkg']}", params))
+    return _with_signed_decision(
+        _verdict(_fetch(f"/package/{target['registry']}/{target['pkg']}", params)), target)
 
 
 def _load_cache() -> dict:
@@ -1934,6 +2044,10 @@ def _save_cache(cache: dict) -> bool:
     """Write the whole file at once (temp file + rename) so a gate call running at
     the same moment never reads a half-written file."""
     try:
+        _sync_denied_memory(cache, time.time())
+    except Exception:
+        pass
+    try:
         CACHE.parent.mkdir(parents=True, exist_ok=True)
         tmp = CACHE.with_name(f"{CACHE.name}.{os.getpid()}.tmp")
         tmp.write_text(json.dumps(cache))
@@ -1941,6 +2055,261 @@ def _save_cache(cache: dict) -> bool:
         return True
     except Exception:
         return False
+
+
+# ── signed grades (begin) ───────────────────────────────────────────────────
+# This block is byte-identical in agentavow_precheck.py and agentavow_pretool_gate.py
+# (tests/test_agentavow_signed_grades.py checks it). A grade on file is trusted only
+# when it carries the scan service's signed attestation (``jws``: compact JWS, EdDSA,
+# RFC 7515) and that signature verifies offline against a public key pinned below. The
+# decision, score, tier and tool digests are read from the verified payload, never from
+# the plain fields beside it, and the payload's ``scan.targetId`` must name the record's
+# own id. A record that is missing, unsigned, tampered with or signed for another target
+# is not a grade. Verify-only Ed25519 (RFC 8032, section 5.1.7), standard library only,
+# so the hooks stay zero-install. No network: the key ships with the plugin.
+
+# kid -> raw 32-byte Ed25519 public key, as published at
+# https://agentgraph.co/.well-known/jwks.json. Tests replace this mapping in-process.
+_SIGNING_KEYS = {
+    "agentgraph-security-v1": "JwovTLVbpgk85zlMNruTiLzp85dAucsZWngs8NisBFg",
+}
+_ATTESTATION_TYPE = "SecurityPostureAttestation"
+_DECISIONS = ("safe", "review", "do_not_connect")
+_DEP_ID_PREFIX = "dep:"
+# A signed grade dated more than this far in the future is not trusted.
+_SIGNED_CLOCK_SKEW = 300
+
+_EP = 2 ** 255 - 19
+_EL = 2 ** 252 + 27742317777372353535851937790883648493
+_ED = -121665 * pow(121666, _EP - 2, _EP) % _EP
+_EI = pow(2, (_EP - 1) // 4, _EP)
+
+
+def _ed_recover_x(y: int, sign: int) -> int | None:
+    if y >= _EP:
+        return None
+    x2 = (y * y - 1) * pow(_ED * y * y + 1, _EP - 2, _EP) % _EP
+    if x2 == 0:
+        return None if sign else 0
+    x = pow(x2, (_EP + 3) // 8, _EP)
+    if (x * x - x2) % _EP:
+        x = x * _EI % _EP
+    if (x * x - x2) % _EP:
+        return None
+    if (x & 1) != sign:
+        x = _EP - x
+    return x
+
+
+_EBY = 4 * pow(5, _EP - 2, _EP) % _EP
+_EBX = _ed_recover_x(_EBY, 0) or 0
+_EB = (_EBX, _EBY, 1, _EBX * _EBY % _EP)  # extended coordinates (X, Y, Z, T)
+_EO = (0, 1, 1, 0)
+
+
+def _ed_add(p: tuple, q: tuple) -> tuple:
+    a = (p[1] - p[0]) * (q[1] - q[0]) % _EP
+    b = (p[1] + p[0]) * (q[1] + q[0]) % _EP
+    c = 2 * p[3] * q[3] * _ED % _EP
+    d = 2 * p[2] * q[2] % _EP
+    e, f, g, h = b - a, d - c, d + c, b + a
+    return (e * f % _EP, g * h % _EP, f * g % _EP, e * h % _EP)
+
+
+def _ed_mul(s: int, p: tuple) -> tuple:
+    q = _EO
+    while s > 0:
+        if s & 1:
+            q = _ed_add(q, p)
+        p = _ed_add(p, p)
+        s >>= 1
+    return q
+
+
+def _ed_encode(p: tuple) -> bytes:
+    zi = pow(p[2], _EP - 2, _EP)
+    x, y = p[0] * zi % _EP, p[1] * zi % _EP
+    return (y | ((x & 1) << 255)).to_bytes(32, "little")
+
+
+def _ed_decode(raw: bytes) -> tuple | None:
+    if len(raw) != 32:
+        return None
+    y = int.from_bytes(raw, "little")
+    sign = y >> 255
+    y &= (1 << 255) - 1
+    x = _ed_recover_x(y, sign)
+    if x is None:
+        return None
+    return (x, y, 1, x * y % _EP)
+
+
+def ed25519_verify(public: bytes, message: bytes, signature: bytes) -> bool:
+    """RFC 8032 Ed25519 verification: [S]B == R + [k]A. Verify only; no signing."""
+    try:
+        if len(public) != 32 or len(signature) != 64:
+            return False
+        a = _ed_decode(public)
+        r = _ed_decode(signature[:32])
+        if a is None or r is None:
+            return False
+        s = int.from_bytes(signature[32:], "little")
+        if s >= _EL:
+            return False
+        k = int.from_bytes(hashlib.sha512(signature[:32] + public + message).digest(),
+                           "little") % _EL
+        neg_a = (_EP - a[0], a[1], a[2], _EP - a[3])
+        return _ed_encode(_ed_add(_ed_mul(s, _EB), _ed_mul(k, neg_a))) == signature[:32]
+    except Exception:
+        return False
+
+
+def _b64url_decode(text: object) -> bytes | None:
+    if not isinstance(text, str) or not re.fullmatch(r"[A-Za-z0-9_-]*", text):
+        return None
+    try:
+        return base64.b64decode(text + "=" * (-len(text) % 4), altchars=b"-_", validate=True)
+    except Exception:
+        return None
+
+
+def verify_jws(jws: object) -> dict | None:
+    """The payload of a compact JWS signed by a pinned key, or None. The header must
+    be exactly ``alg: EdDSA`` and a pinned ``kid``."""
+    if not isinstance(jws, str) or jws.count(".") != 2:
+        return None
+    h64, p64, s64 = jws.split(".")
+    header_raw, payload_raw, sig = (_b64url_decode(h64), _b64url_decode(p64),
+                                    _b64url_decode(s64))
+    if header_raw is None or payload_raw is None or sig is None:
+        return None
+    try:
+        header = json.loads(header_raw)
+    except ValueError:
+        return None
+    if not isinstance(header, dict) or set(header) != {"alg", "kid"}:
+        return None
+    if header.get("alg") != "EdDSA" or header.get("kid") not in _SIGNING_KEYS:
+        return None
+    public = _b64url_decode(_SIGNING_KEYS[header["kid"]])
+    if public is None or not ed25519_verify(public, f"{h64}.{p64}".encode(), sig):
+        return None
+    try:
+        payload = json.loads(payload_raw)
+    except ValueError:
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def _signed_target_of(record_id: str) -> str:
+    """The ``scan.targetId`` a grade for this record id must carry: the MCP endpoint
+    URL as stored, or ``<registry>:<name>[==<version>]`` for a package (a dependency's
+    ``dep:`` prefix and unpinned ``@<spec>`` are not part of what was graded)."""
+    if record_id.startswith(_DEP_ID_PREFIX):
+        rest = record_id[len(_DEP_ID_PREFIX):]
+        registry, _, name = rest.partition(":")
+        if "==" not in name:
+            at = name.find("@", 1)  # index 0 is an npm scope ("@scope/pkg")
+            name = name if at < 0 else name[:at]
+        return f"{registry}:{name}"
+    return record_id
+
+
+def _same_target(signed: object, expected: str) -> bool:
+    if not isinstance(signed, str) or not signed:
+        return False
+    s_scheme, s_sep, s_rest = signed.partition("://")
+    e_scheme, e_sep, e_rest = expected.partition("://")
+    if s_sep and e_sep:  # an endpoint URL: the scheme compares case-insensitively
+        return s_scheme.lower() == e_scheme.lower() and s_rest == e_rest
+    return signed == expected
+
+
+def _signed_time(value: object) -> float | None:
+    """Seconds since the epoch for an RFC 3339 timestamp, or None."""
+    m = re.fullmatch(r"(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)(\.\d+)?(Z|[+-]\d\d:\d\d)",
+                     value if isinstance(value, str) else "")
+    if not m:
+        return None
+    try:
+        zone = datetime.timezone.utc
+        if m.group(8) != "Z":
+            sign = -1 if m.group(8)[0] == "-" else 1
+            hours, minutes = int(m.group(8)[1:3]), int(m.group(8)[4:6])
+            zone = datetime.timezone(sign * datetime.timedelta(hours=hours, minutes=minutes))
+        stamp = datetime.datetime(*(int(m.group(i)) for i in range(1, 7)), tzinfo=zone)
+        return stamp.timestamp() + float(m.group(7) or 0)
+    except (ValueError, OverflowError):
+        return None
+
+
+_VERIFIED: dict[tuple[str, str], dict | None] = {}
+
+
+def signed_scan(record: object) -> dict | None:
+    """The verified ``scan`` block for a stored grade, or None when the record has no
+    signature, the signature does not verify, the payload is not a scan attestation
+    with a decision, or it was signed for a different target than the record's id."""
+    if not isinstance(record, dict):
+        return None
+    jws, rid = record.get("jws"), record.get("id")
+    if not isinstance(jws, str) or not isinstance(rid, str):
+        return None
+    key = (jws, rid)
+    if key not in _VERIFIED:
+        payload = verify_jws(jws)
+        scan = payload.get("scan") if isinstance(payload, dict) else None
+        ok = (isinstance(scan, dict) and payload.get("type") == _ATTESTATION_TYPE
+              and scan.get("decision") in _DECISIONS
+              and _same_target(scan.get("targetId"), _signed_target_of(rid))
+              and _signed_time(scan.get("issuedAt")) is not None)
+        _VERIFIED[key] = scan if ok else None
+    return _VERIFIED[key]
+
+
+def verified_view(record: object, now: float | None = None) -> dict | None:
+    """The record with its decision, score, tier and (for an MCP server) tool digests
+    taken from the verified attestation, plus ``signed_at`` (when it was signed). None
+    when the grade does not verify or is dated in the future."""
+    scan = signed_scan(record)
+    if scan is None or not isinstance(record, dict):
+        return None
+    signed_at = _signed_time(scan.get("issuedAt"))
+    if signed_at is None or signed_at > (time.time() if now is None else now) + _SIGNED_CLOCK_SKEW:
+        return None
+    view = dict(record)
+    decision = scan["decision"]
+    view.update(decision=decision,
+                decision_reason=str(scan.get("decisionReason") or ""),
+                decision_final=bool(scan.get("decisionFinal")),
+                verdict="safe" if decision == "safe" else "needs review",
+                tier=str(scan.get("trustTier") or ""),
+                signed_at=signed_at)
+    try:
+        view["score"] = int(scan.get("trustScore"))
+    except (TypeError, ValueError):
+        view.pop("score", None)
+    if record.get("kind") == "mcp":
+        digests = scan.get("toolDigests")
+        view["tool_digests"] = digests if isinstance(digests, dict) else {}
+        view["skills_state"] = signed_skills_state(scan)
+    return view
+
+
+def signed_skills_state(scan: dict) -> str | None:
+    """The server's skills as the signed scan has them, in the pre-check's skills_state
+    form: scan.skillManifestDigest when the server ships skills (signed since the
+    server signs skill digests); None when the signed scan.coverageGaps says the skill
+    or tool list was not read (nothing to compare); "none" otherwise (the server signs
+    no skill digest when it lists no skills). Never the record's plain skills_state."""
+    digest = scan.get("skillManifestDigest")
+    if isinstance(digest, str) and digest.startswith("sha256:"):
+        return digest
+    gaps = scan.get("coverageGaps") if isinstance(scan.get("coverageGaps"), dict) else {}
+    if gaps.get("skill_list_unread") or gaps.get("tool_list_unread"):
+        return None
+    return "none"
+# ── signed grades (end) ─────────────────────────────────────────────────────
 
 
 def _intro_message() -> str:
@@ -2138,9 +2507,12 @@ def _summary(graded: list[tuple[str, dict]], elsewhere: int = 0, deps: str = "",
 
 
 def _is_cached(entry: object, target_id: str, now: float) -> bool:
-    """A graded target is cached as a record ({"id", "approved_at", verdict, ...})
-    and stays cached until the gate reports its definitions drifted. An unscannable
-    one is cached as {"id", "retry_after"} until that time passes. A withheld URL is
+    """A graded target is cached as a record ({"id", "approved_at", "jws", verdict, ...})
+    and stays cached while its signed grade verifies, is fresh, and the gate has not
+    reported its definitions drifted. An unscannable
+    one is cached as {"id", "retry_after"} until that time passes; a retry_after further
+    out than RETRY_UNSCANNABLE was not written by this hook and is graded again. A
+    withheld URL is
     cached as its id string. A bare id string for a graded target was written by a
     version before the gate existed and carries no verdict, so it is graded once more."""
     if isinstance(entry, str):
@@ -2149,10 +2521,86 @@ def _is_cached(entry: object, target_id: str, now: float) -> bool:
         return False
     if "approved_at" in entry:
         return not _drifted(entry) and not _stale(entry, now)
+    if target_id in _denied_memory(now):
+        # A marker over a server AgentAvow denied on a verified grade (this session or
+        # an earlier one) never stands in for a grade: graded again.
+        return False
     try:
-        return now < float(entry.get("retry_after") or 0)
+        until = float(entry.get("retry_after") or 0)
     except (TypeError, ValueError):
         return False
+    return now < until <= now + RETRY_UNSCANNABLE + MARKER_SKEW
+
+
+def _denied_file() -> pathlib.Path:
+    return CACHE.with_name(DENIED_FILE_NAME)
+
+
+def _denied_memory(now: float) -> dict:
+    """{id: details} for the ids denied on a verified grade, seen within
+    DENIED_MEMORY_MAX_AGE (and not dated in the future)."""
+    try:
+        data = json.loads(_denied_file().read_text())
+    except Exception:
+        return {}
+    ids = data.get("denied") if isinstance(data, dict) else None
+    if not isinstance(ids, dict):
+        return {}
+    kept = {}
+    for rid, entry in ids.items():
+        seen = entry.get("seen_at") if isinstance(entry, dict) else None
+        if isinstance(seen, bool) or not isinstance(seen, (int, float)):
+            continue
+        if isinstance(rid, str) and now - DENIED_MEMORY_MAX_AGE <= seen <= now + MARKER_SKEW:
+            kept[rid] = entry
+    return kept
+
+
+def _sync_denied_memory(cache: dict, now: float) -> None:
+    """Bring the denied-server memory up to date with the grades about to be saved: a
+    verified Do not connect is remembered; a verified grade signed after the remembered
+    deny that is not Do not connect clears it. Only records that claim Do not connect or
+    whose id is remembered are verified, so a save stays cheap."""
+    memory = _denied_memory(now)
+    changed = False
+    for entry in cache.values():
+        if not isinstance(entry, dict) or "approved_at" not in entry:
+            continue
+        rid = entry.get("id")
+        if not isinstance(rid, str):
+            continue
+        if entry.get("decision") != "do_not_connect" and rid not in memory:
+            continue
+        view = verified_view(entry, now)
+        if view is None:
+            continue
+        old = memory.get(rid)
+        if view["decision"] == "do_not_connect":
+            if (isinstance(old, dict) and old.get("signed_at") == view["signed_at"]
+                    and now - old.get("seen_at", 0) < 24 * 3600):
+                continue
+            memory[rid] = {k: view.get(k) for k in ("score", "tier", "report_url",
+                                                    "decision_reason")}
+            memory[rid].update(signed_at=view["signed_at"], seen_at=now)
+            changed = True
+        elif isinstance(old, dict):
+            remembered = old.get("signed_at")
+            if not isinstance(remembered, (int, float)) or view["signed_at"] > remembered:
+                del memory[rid]
+                changed = True
+    if not changed:
+        return
+    if len(memory) > DENIED_MEMORY_MAX_IDS:
+        newest = sorted(memory, key=lambda k: memory[k].get("seen_at", 0), reverse=True)
+        memory = {k: memory[k] for k in newest[:DENIED_MEMORY_MAX_IDS]}
+    try:
+        path = _denied_file()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+        tmp.write_text(json.dumps({"v": 1, "denied": memory}))
+        os.replace(tmp, path)
+    except Exception:
+        pass
 
 
 def _stored_fallback(t: dict, e: BaseException, started: float) -> dict | None:
@@ -2187,6 +2635,8 @@ def _pending(cache: dict, t: dict, entry: object, now: float, asked: bool,
         since = float(prior.get("pending_since") or now)
         tries = int(prior.get("tries") or 0)
     except (TypeError, ValueError):
+        since, tries = now, 0
+    if not since <= now + MARKER_SKEW:  # dated in the future (or NaN): start over
         since, tries = now, 0
     tries += 1 if asked else 0
     if tries >= PENDING_MAX_TRIES or now - since >= PENDING_MAX_AGE:
@@ -2282,6 +2732,11 @@ def _main() -> None:
                         state = _pending(cache, t, entry, now, asked=True, lines=lines)
                         pending += state == "pending"
                         timed_out += state == "timed_out"
+                    elif not (isinstance(entry, dict) and entry.get("id") == t["id"]
+                              and "approved_at" in entry):
+                        # AgentAvow unreachable: marked, so the gate knows it could not be
+                        # graded (fail-open with a note) rather than never configured.
+                        cache[t["name"]] = {"id": t["id"], "unreachable_at": now}
                     continue  # fail-open; no answer, so never cached as graded
                 results[t["id"]] = answer
         result = results[t["id"]]
@@ -2294,12 +2749,14 @@ def _main() -> None:
         if refresh and _dval(result) == _dval(entry):
             continue  # routine re-check, same answer: nothing to say
         graded.append((t["name"], result))
-        changed = ("its tool definitions changed since the last grade; re-checked: "
+        changed = ("its skills changed since the last grade; re-checked: "
+                   if regraded and _skills_drifted(entry) else
+                   "its tool definitions changed since the last grade; re-checked: "
                    if regraded else
                    f"updated grade (was: {_answer(entry)}): " if refresh else "")
         sandbox = f"; {result['sandbox']}" if result.get("sandbox") else ""
         lines.append(f"{_flag(result)} MCP '{t['name']}' ({coord}): {changed}"
-                     f"{_answer(result)}{sandbox}.")
+                     f"{_answer(result)}{_skills_clause(result)}{sandbox}.")
 
     server_lines = len(lines)
     dep_clause = ""

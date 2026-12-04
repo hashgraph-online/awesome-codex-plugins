@@ -7,7 +7,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "hermes-tweet"
-version = "0.1.16"
+version = "0.1.17"
 description = "Hermes Agent plugin for Twitter search, monitoring, follower exports & approved X actions. Not affiliated with X Corp."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -182,7 +182,7 @@ enable_error_code = [
 pythonpath = [".", "scripts"]
 
 [tool.coverage.run]
-source = ["hermes_tweet", "tests"]
+source = ["hermes_tweet", "tests", "scripts.limit_pypi_token"]
 
 [tool.coverage.report]
 fail_under = 100

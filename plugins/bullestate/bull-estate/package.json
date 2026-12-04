@@ -1,0 +1,19 @@
+{
+  "name": "@bullestate/plugin",
+  "version": "0.5.0",
+  "description": "Bull Estate plugin for Claude, Codex, Cursor, Hermes and compatible agents",
+  "type": "module",
+  "license": "Apache-2.0",
+  "homepage": "https://bullestate.co",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bullestate/bull-estate.git",
+    "directory": "plugins/bull-estate"
+  },
+  "keywords": [
+    "hermes-agent",
+    "mcp",
+    "real-estate",
+    "video"
+  ]
+}

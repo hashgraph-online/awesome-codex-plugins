@@ -2,6 +2,7 @@
 name: help
 description: "Show help with live plugin counts: getting started, which skill fits a goal, fixes. \"what can this plugin do\""
 argument-hint: "[--commands | --skills | --examples | --connectors | --troubleshoot | --brand | --intent \"<goal>\"]"
+effort: low
 ---
 
 # /digital-marketing-pro:help

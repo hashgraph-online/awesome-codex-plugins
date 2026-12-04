@@ -10,6 +10,14 @@ credits, and tasks are separate between regions.
 
 [Official Kling MCP and CLI guide](https://kling.ai/app/mcp/guide)
 
+[![Kling AI Global Plugin on Glama](https://glama.ai/mcp/connectors/io.github.klingai-dev/kling-ai/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.klingai-dev/kling-ai)
+
+For client-specific MCP setup steps across Claude, ChatGPT, Codex, Cursor, VS Code, Gemini CLI and other clients, see the [mcp.tc community listing](https://mcp.tc/i/kling-ai).
+
+For Agent Plugins-compatible clients, see the [Global plugin listing](https://agent-plugins.directory/klingai-tech/kling-ai-global-plugin) for install options and manifest details.
+
+[![Kling AI on mcp.tc](https://mcp.tc/i/kling-ai/badge.svg)](https://mcp.tc/i/kling-ai)
+
 ## Quick start
 
 Choose the instructions for the Claude interface you use.
@@ -41,15 +49,27 @@ then return to Claude Code and check that the server is connected.
 On Claude Code 2.1.292 or later, `claude plugin install kling-ai --marketplace klingai-tech/claude-plugin`
 adds the marketplace and installs the plugin in one command.
 
+### Qwen Code
+
+Qwen Code can install this Claude Code Marketplace plugin as an extension:
+
+```bash
+qwen extensions install klingai-tech/claude-plugin:kling-ai
+```
+
+Restart Qwen Code, open `/mcp`, and authenticate the `kling-ai` server with your Global Kling account. Qwen Code converts the plugin's HTTP MCP configuration and supports OAuth discovery for remote MCP servers. Generation uses Global Kling credits. See the [Qwen Code extension guide](https://qwenlm.github.io/qwen-code-docs/en/users/extension/introduction/) and [MCP OAuth guide](https://qwenlm.github.io/qwen-code-docs/en/users/features/mcp/).
+
 ### GitHub Copilot CLI and VS Code
 
 - **GitHub Copilot CLI** — Add this official marketplace with `copilot plugin marketplace add klingai-tech/claude-plugin`, then install with `copilot plugin install kling-ai@klingai`.
-- **VS Code with Copilot** — [Install the Global plugin in VS Code](https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3Dklingai-tech%252Fclaude-plugin%26plugin%3Dkling-ai). VS Code asks you to confirm before installing. The first connection uses OAuth with your Global Kling account.
+- **VS Code with Copilot** — [Install the Global plugin in VS Code](https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3Dklingai-tech%252Fclaude-plugin%26plugin%3Dkling-ai-global-plugin). VS Code asks you to confirm before installing. The first connection uses OAuth with your Global Kling account.
 - If the link does not open, run **Chat: Install Plugin from Source** in VS Code and enter `https://github.com/klingai-tech/claude-plugin`.
 
 ### Antigravity CLI
 
-Antigravity CLI can import plugins from an existing Claude Code installation. Install Kling AI for Claude Code, then import it into Antigravity:
+Kling AI is already available in the [Antigravity Partner Marketplace](https://antigravity.google/docs/marketplace/?plugin=kling-ai#browse-marketplace-plugins). In the Antigravity CLI, install the published plugin with `agy plugin install kling-ai@antigravity-plugins-partners`. Marketplace installation requires an active `agy` sign-in session; authenticate with your Global Kling account when prompted.
+
+You can also import plugins from an existing Claude Code installation. Install Kling AI for Claude Code, then import it into Antigravity:
 
 ```bash
 claude plugin marketplace add klingai-tech/claude-plugin
@@ -93,7 +113,8 @@ Start Gemini CLI, then run `/mcp auth kling-ai-global-plugin` to authorize your 
 Use one Kling integration per assistant. The plugin already registers
 `https://kling.ai/mcp/plugin` for you.
 
-- **Manual MCP** — In Claude web or desktop, open **Plugins** (or **Customize → Connectors**), add `https://kling.ai/mcp` as a custom connector, then select **Connect** and authorize your Global Kling account.
+- **Manual MCP in Claude** — For the manual setup shown in the Global guide, open **Plugins** (or **Customize → Connectors**) in Claude web or desktop. Add `https://kling.ai/mcp` as a custom connector, select **Connect**, and authorize your Global Kling account.
+- **ChatGPT** — For the desktop plugin in Work mode or a custom MCP connection on the web, follow the [Kling AI for ChatGPT installation instructions](https://github.com/klingai-dev/chatgpt-plugin#choose-how-to-connect).
 - **Standalone CLI** — To use Kling from the terminal, run `npm i -g @klingai/cli-global --registry=https://registry.npmjs.org`, then `kling login` and `kling --help`.
 
 [Official instructions for other MCP clients and CLI commands](https://kling.ai/app/mcp/guide)
@@ -125,7 +146,7 @@ This plugin contains:
 
 | Skill | Purpose |
 | --- | --- |
-| `kling-ai` | Request routing, Elements, motion-library browsing, uploads, credits, task status, and account switching |
+| `kling-ai` | Official workflow discovery and routing, Elements, motion-library browsing, uploads, credits, task status, and account switching |
 | `kling-ai-generate-image` | Text-to-image, image-to-image, reference handling, prompt construction, and image scene guidance |
 | `kling-ai-generate-video` | Text-to-video, image-to-video, omni reference, keyframes, supported audio inputs, motion control, and single-shot or multi-shot planning |
 
@@ -148,6 +169,51 @@ directories, pass the archive path to `claude --plugin-dir`.
 ## Use
 
 Ask Claude in natural language. You can name the model you want to use.
+
+### Official creative workflow Skills
+
+Ask “What official Kling Skills are available?” or “Use an official Kling Skill
+to make a product brand film.” When the connected MCP exposes `skill_catalog`,
+Claude lists the current workflows, selects a matching Skill, reads its entry
+and required package files, and follows that workflow. The catalog supplies the
+current names, descriptions, and versions; availability can vary by connection.
+The local Skill first routes each new creative objective, including prompt-only
+writing and standalone images/videos with complete prompts. If you explicitly ask
+to preserve a completed prompt/plan and skip creative workflows, it instead uses
+direct execution: it keeps your prompt and confirmed settings, checks only what
+execution requires, and submits the approved intent at most once. A complete prompt
+or “directly generate” alone does not skip routing. Otherwise it checks the remote
+catalog before applying bundled creative rules: a match hands off to the remote
+package; an absent catalog tool or no match uses the bundled workflow. An exact
+user-supplied ID is read directly when supported; other new objectives use a fresh
+catalog. Text-only requests still end with text, without preparing or submitting
+generation just because a workflow was selected.
+If you explicitly ask to execute a completed plan and skip creative workflows,
+the assistant preserves the original prompt and settings, skips both creative
+routes, and performs only necessary execution and authorization checks.
+Skill names, IDs, counts, and categories
+are not fixed in the plugin, so newly added Skills can be used without a plugin
+update.
+
+Selecting an official Skill hands the task over to that package. The three
+bundled Skills stop supplying workflow instructions for that task, including
+their image/video prompt rules and generation defaults. References inside the
+official package are read from that same package, even when their filenames
+match a bundled Skill. Follow-ups continue with the selected official workflow.
+User inputs, generated artifacts, and review evidence remain readable after handoff.
+
+For the same objective, follow-ups retain the selected `direct`, `bundled`, or
+`remote` route. A remote route retains its exact package ID/version and required
+file load progress. A newly available catalog does not switch an existing local
+route. Conversation and handoff summaries preserve the current step, decisions,
+confirmed settings, completed stages, task IDs and submission state. A failed
+required read or unexpected package version blocks execution with progress kept.
+
+If the catalog tool is absent or has no matching workflow, Claude uses the bundled route unless
+you explicitly requested an official Skill. A failed catalog request or missing
+file during an official workflow is reported without silently switching routes.
+Catalog discovery does not submit a generation; user authorization and live
+MCP requirements still apply.
 
 ### Suggested prompts
 
@@ -250,6 +316,14 @@ documentation. It does not submit paid generation tasks or prove account
 access to a model; live routing and generation still require an authorized
 Claude Code connection.
 
+`npm run test:routing` runs the agent against an isolated stdio MCP fixture.
+It checks actual tool-call order, successful workflow and reference reads,
+complete handoff, continuation, and failure handling. The fixture has no
+provider client and creates no media or paid Kling jobs. The host needs working
+model access. Use `npm run test:routing -- --host codex` for additional Codex
+evidence; this does not replace Claude Code host acceptance. Pass
+`--case complete-prompt` for one case or `--help` for source and output options.
+
 For Claude's component validation, inspect the per-file `contents` in
 `claude plugin validate skills --strict --json`. An empty `contents` array
 does not establish that the Skills were checked. Local validation also does
@@ -279,6 +353,7 @@ To install the full Agent Plugin with its bundled Skills, open **Powers** →
 **Add Custom Power** → **Import power from GitHub** and enter
 `https://github.com/klingai-tech/claude-plugin`. Kiro reads the root
 `plugin.json` and `mcp.json`; see the [Kiro install guide](https://kiro.dev/docs/powers/installation/).
+
 
 ## Privacy and support
 

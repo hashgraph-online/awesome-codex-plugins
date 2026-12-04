@@ -1,0 +1,61 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "bull-estate",
+  "version": "0.5.0",
+  "description": "Turn a sketch, a 2D floor plan or listing photos into a Blender 3D model, visualizations true to that model, and narrated listing films. Property tour videos, virtual staging with before/after, floor plan to walkthrough, launch films from architectural renders, twilight and luxury exteriors, on-camera presenters and voiceover in English and Hebrew, music, captions, branded price and agent overlays, and 9:16 reels for Instagram, TikTok and YouTube Shorts. Bull Estate works in Claude, Claude Code, ChatGPT and Codex. After adding, connect the Bull Estate server and sign in.",
+  "author": {
+    "name": "Bull Estate",
+    "url": "https://bullestate.co"
+  },
+  "homepage": "https://bullestate.co",
+  "repository": "https://github.com/bullestate/bull-estate",
+  "license": "Apache-2.0",
+  "keywords": [
+    "real-estate-video",
+    "listing-video",
+    "property-video",
+    "property-tour",
+    "house-tour-video",
+    "virtual-tour",
+    "virtual-staging",
+    "floor-plan-to-video",
+    "architectural-visualization",
+    "pre-construction-marketing",
+    "real-estate-marketing",
+    "realtor-tools",
+    "twilight-photos",
+    "sky-replacement",
+    "real-estate-reels",
+    "ai-video-generator",
+    "image-to-video",
+    "voiceover",
+    "hebrew-voiceover",
+    "ai-presenter",
+    "captions",
+    "motion-graphics",
+    "bullestate"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Bull Estate",
+        "shortDescription": "Real-estate 3D and video",
+        "longDescription": "Turn a sketch, a 2D floor plan or listing photos into a Blender 3D model, visualizations true to that model, and narrated listing films: property tours, virtual staging, floor plan walkthroughs, launch films from renders, twilight exteriors, presenters, voiceover in English and Hebrew, captions, branded overlays and 9:16 reels.",
+        "developerName": "Bull Estate",
+        "category": "Creativity",
+        "capabilities": [
+          "Interactive",
+          "Write"
+        ],
+        "websiteURL": "https://bullestate.co",
+        "privacyPolicyURL": "https://bullestate.co/privacy/",
+        "termsOfServiceURL": "https://bullestate.co/terms/",
+        "defaultPrompt": [
+          "Turn these listing photos into a 30-second property tour video.",
+          "Build a 3D model of this floor plan and show me a walkthrough.",
+          "Virtually stage this empty living room in a warm modern style."
+        ]
+      }
+    }
+  }
+}

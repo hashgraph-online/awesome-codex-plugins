@@ -1,0 +1,44 @@
+{
+  "name": "variantgate",
+  "version": "0.26.0",
+  "description": "Ask a person before Codex runs a shell command. Approve or deny from the VariantGate inbox, Slack, Teams, Telegram or email; rules answer routine commands. Adds a PreToolUse hook and two skills.",
+  "author": {
+    "name": "VariantGate",
+    "url": "https://variantgate.com"
+  },
+  "homepage": "https://variantgate.com/docs/integrations/codex",
+  "repository": "https://github.com/Clensh/variantgate-agent",
+  "license": "MIT",
+  "keywords": [
+    "approvals",
+    "human-in-the-loop",
+    "hooks",
+    "security",
+    "audit"
+  ],
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "VariantGate approvals",
+    "shortDescription": "Ask a person before Codex runs a shell command",
+    "longDescription": "Before Codex runs a shell command, the hook sends it to your VariantGate inbox and waits up to two minutes for a person or a rule to answer. A no, no answer, a missing key or an unreachable approvals service blocks the command and tells Codex why. Approve from the inbox, Slack, Teams, Telegram or email, and keep every answer on one record.",
+    "developerName": "VariantGate",
+    "category": "Security",
+    "capabilities": [
+      "Interactive"
+    ],
+    "websiteURL": "https://variantgate.com/docs/integrations/codex",
+    "privacyPolicyURL": "https://variantgate.com/privacy",
+    "termsOfServiceURL": "https://variantgate.com/terms",
+    "defaultPrompt": [
+      "Run git status, then tell me what changed.",
+      "Add an approval check before this agent sends email."
+    ],
+    "brandColor": "#007F43",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png",
+    "screenshots": [
+      "https://variantgate.com/product/inbox.webp"
+    ]
+  }
+}

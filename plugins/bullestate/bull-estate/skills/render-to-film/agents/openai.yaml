@@ -1,0 +1,13 @@
+interface:
+  display_name: "Bull Estate — Render to Film"
+  short_description: "Turn architectural renders into a launch film"
+  default_prompt: "Use $render-to-film for this."
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "bull-estate"
+      description: "Bull Estate 3D model, image, video, voice, asset and feedback tools"
+      transport: "streamable_http"
+      url: "https://app.bullestate.co/mcp"
+policy:
+  allow_implicit_invocation: true

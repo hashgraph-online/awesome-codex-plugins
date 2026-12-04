@@ -17,28 +17,29 @@ classifiers = [
   "Programming Language :: Python :: 3.13",
 ]
 dependencies = [
-  "anthropic>=0.75.0",
-  "anyio>=4.4.0",
-  # cryptography 46 requires OpenSSL symbols unavailable in the hosted macOS 15 Python 3.11 runtime.
-  "cryptography>=45.0.0,<46.0.0",
-  "google-api-python-client>=2.170.0",
-  "google-auth>=2.40.0",
-  "google-genai>=1.56.0",
-  "jsonschema>=4.23.0",
-  "mcp>=2.0.0,<3.0.0",
-  "networkx>=3.2.1",
-  "numpy>=1.26.0",
-  "openai>=2.14.0",
-  "portkey-ai>=2.1.0",
-  "pydantic>=2.7.0",
-  "python-dotenv>=1.2.1",
+  "anthropic>=2.16.0",
+  "anyio>=4.16.0",
+  "cryptography>=51.0.0",
+  "google-api-python-client>=2.202.0",
+  "google-auth>=2.63.1",
+  "google-genai>=3.6.1",
+  "jsonschema>=4.26.0",
+  "mcp>=2.3.0,<3.0.0",
+  "networkx>=3.6.1",
+  "numpy>=2.4.6",
+  "openai>=3.62.2",
+  "passlib[bcrypt]>=1.9.5,<2",
+  "portkey-ai>=2.3.4",
+  "pydantic>=2.14.4",
+  "python-dotenv>=1.2.4",
   "python-louvain>=0.16",
   "pyvis>=0.3.2",
-  "requests>=2.32.5",
-  "rich>=13.0.0",
-  "sentence-transformers>=2.6.0",
-  "starlette>=0.37.2",
-  "uvicorn>=0.30.0",
+  "requests>=2.34.2",
+  "rich>=15.0.0",
+  # PyTorch no longer ships current wheels for Intel macOS.
+  "sentence-transformers>=6.3.0; sys_platform != 'darwin' or platform_machine != 'x86_64'",
+  "starlette>=1.10.0",
+  "uvicorn>=0.55.0",
 ]
 
 [project.urls]
@@ -50,44 +51,46 @@ Issues = "https://github.com/Abhigyan-Shekhar/Waggle-mcp/issues"
 
 [project.optional-dependencies]
 dev = [
-  "httpx>=0.27.0",
-  "mypy>=1.10.0",
-  "pytest>=8.2.0",
-  "pytest-asyncio>=0.23.7",
-  "pyyaml>=6.0",
-  "ruff>=0.4.0",
+  "httpx>=0.28.1",
+  "mypy>=2.4.1",
+  "pytest>=9.2.0",
+  "pytest-asyncio>=1.5.0",
+  "pyyaml>=6.0.4",
+  "ruff>=0.17.6",
 ]
 vec = [
   "sqlite-vec>=0.1.9",
 ]
 neo4j = [
-  "neo4j>=5.20.0",
+  "neo4j>=6.4.1",
 ]
 code-analysis = [
-  "tree-sitter>=0.21.0",
-  "tree-sitter-language-pack>=0.2.0",
+  "tree-sitter>=0.27.0",
+  "tree-sitter-language-pack>=1.28.0",
 ]
 rlm-ipython = [
-  "dill>=0.3.7",
-  "ipykernel>=6.0.0",
-  "ipython>=8.0.0",
-  "jupyter_client>=8.0.0",
+  "dill>=0.4.1",
+  "ipykernel>=7.4.0",
+  "ipython>=9.19.1",
+  "jupyter_client>=8.10.0",
 ]
 rlm-modal = [
-  "dill>=0.3.7",
-  "modal>=0.73.0",
+  "dill>=0.4.1",
+  "modal>=1.7.0",
 ]
 rlm-e2b = [
-  "dill>=0.3.7",
-  "e2b-code-interpreter>=0.0.11",
+  "dill>=0.4.1",
+  "e2b-code-interpreter>=2.11.14",
 ]
 rlm-daytona = [
-  "daytona>=0.128.1",
-  "dill>=0.3.7",
+  # The v0 client supports existing self-hosted endpoints via DAYTONA_API_URL.
+  "daytona>=0.234.1,<1",
+  "dill>=0.4.1",
 ]
 rlm-prime = [
-  "dill>=0.3.7",
-  "prime-sandboxes>=0.2.0",
+  "dill>=0.4.1",
+  # Later SDKs removed the per-sandbox network switch or broker port forwarding.
+  "prime-sandboxes>=0.2.32,<0.2.33",
 ]
 
 [project.scripts]
@@ -95,7 +98,7 @@ waggle-mcp = "waggle.server:main"
 waggle = "waggle.server:main"
 
 [build-system]
-requires = ["setuptools>=69", "wheel"]
+requires = ["setuptools>=84.2.1", "wheel>=0.48.0"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
@@ -161,5 +164,5 @@ disallow_untyped_defs = false
 
 [dependency-groups]
 dev = [
-    "pytest>=9.1.1",
+    "pytest>=9.2.0",
 ]

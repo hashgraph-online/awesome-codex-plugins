@@ -256,6 +256,7 @@ async function main(): Promise<void> {
       : found.platform === "codex" ? "Follow the Codex section of INSTALL.md."
       : found.platform === "claude" ? "Follow the Claude Desktop section of INSTALL.md."
       : found.platform === "dsh" ? `dsh plugin --profile ${process.env.DSH_PROFILE || "<your profile>"} add "${join(import.meta.dirname, "adapters", "dsh")}"`
+      : found.platform === "hermes" ? `Copy "${join(import.meta.dirname, "adapters", "hermes")}" to "${join(process.env.HERMES_HOME || join(homedir(), ".hermes"), "plugins", "context-attachment-manager")}", then run: hermes plugins enable context-attachment-manager`
       : `node "${join(import.meta.dirname, "cam.ts")}" connect ${found.platform} --apply`;
     console.log(JSON.stringify({ command, platform: found.platform, matches: found.matches, next }, null, 2));
     return;
@@ -273,22 +274,26 @@ async function main(): Promise<void> {
     }
     const flag = (name: string) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] ?? null : null);
     const apply = process.argv.includes("--apply");
+    const root = resolve(dataDir());
     const plan = apply || platform.setup ? platform.setup?.({ home: homedir(), env: process.env, provider: flag("--provider") }) ?? null : null;
     // Connected before: the address stays where that route goes.
     const ours = plan?.current ? /^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/__cam\/routes\/([a-f0-9]{32})/.exec(plan.current) : null;
-    const baseUrl = flag("--base-url") ?? (ours ? readRoute(ours[1])?.baseUrl ?? null : plan?.current) ?? plan?.fallback ?? platform.upstream;
+    const baseUrl = flag("--base-url") ?? (ours ? readRoute(ours[1], root)?.baseUrl ?? null : plan?.current) ?? plan?.fallback ?? platform.upstream;
     if (!baseUrl) throw new Error(`${platform.title}: give the address its requests go to now, with --base-url (e.g. https://api.anthropic.com/v1)`);
     try { validateBaseUrl(baseUrl, port); } catch (error) { throw localized(error); }
-    const route = registerRoute({ platform: platform.name, baseUrl });
+    const route = registerRoute({ platform: platform.name, baseUrl }, root);
     const url = routeBaseUrl(port, route.id).replace("localhost", "127.0.0.1");
-    const mcp = { command: stableNode(), args: [join(import.meta.dirname, "plugin-server.ts")], env: { CAM_HOST: platform.name } };
+    const env: Record<string, string> = { CAM_HOST: platform.name };
+    if (port !== DEFAULT_PORT) env.CAM_ENGINE_PORT = String(port);
+    if (process.env.CAM_DATA_DIR?.trim() || !samePath(root, dataDir({}))) env.CAM_DATA_DIR = root;
+    const mcp = { command: stableNode(), args: [join(import.meta.dirname, "plugin-server.ts")], env };
     if (apply && plan?.manual) {
       console.log([`${platform.title}: ${plan.manual}.`, `${url} -> ${baseUrl}`, ...platform.connect({ url, mcp }).map((step, at) => `${at + 1}. ${step}`)].join("\n"));
       return;
     }
     if (apply) {
       if (!plan) throw new Error(`${platform.title}: its settings are not in a file this command writes; set them by hand: cam connect ${platform.name}`);
-      const files = applyEdits(platform.name, plan.edits({ url, mcp }), dataDir());
+      const files = applyEdits(platform.name, plan.edits({ url, mcp }), root);
       console.log([`${platform.title}: requests go through the engine to ${baseUrl}.`, `Changed: ${files.join(", ")}`, ...(plan.note ? [plan.note] : []), `Restart ${platform.title}. To undo: cam disconnect ${platform.name}`].join("\n"));
       return;
     }

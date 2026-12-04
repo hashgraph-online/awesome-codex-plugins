@@ -14,7 +14,7 @@ a constraint, a correction — and about not poisoning the store with guesses.
 
 Not this skill: a code question is `loom-code`; "is this already reported?",
 a duplicate or a bisect check is a direct `loom_search` or
-`loom_tracker_duplicate_check` call with nothing to read first; a Loom
+`tracker.duplicate_check` call with nothing to read first; a Loom
 defect is `improve-loom-for-my-repo`.
 
 Ops are named by their dotted name. A listed one is the tool `loom_<op>`

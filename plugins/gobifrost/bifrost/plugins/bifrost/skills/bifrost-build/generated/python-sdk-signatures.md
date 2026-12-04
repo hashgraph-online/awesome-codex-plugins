@@ -113,6 +113,8 @@ Event publishing operations (async).
 
 **`files.read_bytes(path: str, location: str = 'workspace', mode: Mode = 'cloud', scope: str | None = None) -> bytes`**
 
+**`files.read_versioned(path: str, location: str = 'workspace', mode: Mode = 'cloud', scope: str | None = None, solution: str | None = None) -> dict[str, str]`**
+
 **`files.search(query: str, is_regex: bool = False, case_sensitive: bool = False, include_pattern: str | None = None, source: str = 'all', solution_id: str | None = None, output_mode: str = 'content', context_lines: int = 1, limit: int = 25, cursor: str | None = None) -> dict`**
 
 **`files.stat(path: str, location: str = 'workspace', mode: Mode = 'cloud', scope: str | None = None) -> dict`**
@@ -159,7 +161,7 @@ Event publishing operations (async).
 
 **`knowledge.search(query: str, namespace: str | list[str] = 'default', limit: int = 5, min_score: float | None = None, metadata_filter: dict[str, Any] | None = None, scope: str | None = None, fallback: bool = True) -> list[KnowledgeDocument]`**
 
-**`knowledge.store(content: str, namespace: str = 'default', key: str | None = None, metadata: dict[str, Any] | None = None, scope: str | None = None) -> str`**
+**`knowledge.store(content: str, namespace: str = 'default', key: str | None = None, metadata: dict[str, Any] | None = None, scope: str | None = None, images: dict[str, KnowledgeImageUpload] | None = None) -> str`**
 
 **`knowledge.store_many(documents: list[dict[str, Any]], namespace: str = 'default', scope: str | None = None, timeout: float | None = 300.0) -> list[str]`**
 
@@ -189,11 +191,20 @@ Event publishing operations (async).
 
 **`roles.delete(role_id: str) -> None`**
 
+**`roles.exclude(role_id: str, included_role_id: str) -> None`**
+  Remove an included role from another role.
+
 **`roles.get(role_id: str) -> Role`**
+
+**`roles.include(role_id: str, included_role_id: str) -> None`**
+  Include a role in another role.
 
 **`roles.list() -> list[Role]`**
 
 **`roles.list_forms(role_id: str) -> list[str]`**
+
+**`roles.list_inclusions(role_id: str) -> dict[str, Any]`**
+  List direct, reverse, and effective role inclusions for a role.
 
 **`roles.list_users(role_id: str) -> list[str]`**
 

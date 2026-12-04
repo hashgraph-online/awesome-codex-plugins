@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
-  "last_updated": "2026-11-30",
-  "total": 490,
+  "last_updated": "2026-12-04",
+  "total": 509,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -208,6 +208,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/ghiaog123/ai-native-sdlc/HEAD/plugins/ai-sdlc/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "AIAPIPK Check",
+      "url": "https://github.com/yiios/llm-api-purity-check",
+      "owner": "yiios",
+      "repo": "llm-api-purity-check",
+      "description": "Three-tier LLM API relay audit plugin with a local zero-upload CLI for prompt injection, model substitution, silent downgrade, and fake Prompt Caching detection, plus zero-key 412+ provider benchmark lookup.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/yiios/llm-api-purity-check/HEAD/plugin.json"
     },
     {
       "name": "AIBoarding",
@@ -440,6 +450,16 @@
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/yeunlee1/chunsik-garage/main/.codex-plugin/plugin.json",
       "source_ref": "main"
+    },
+    {
+      "name": "Clamshell",
+      "url": "https://github.com/matyasrathonyi/clamshell-for-mac",
+      "owner": "matyasrathonyi",
+      "repo": "clamshell-for-mac",
+      "description": "Lets Codex check status, arm Clamshell before closing the lid for long local runs, explain refusals, and disarm when finished to keep a MacBook awake with no external display, sudo or admin rights; requires Clamshell for Mac, a paid app with a free 7-day trial for Apple Silicon MacBooks on macOS 14 or later.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/matyasrathonyi/clamshell-for-mac/HEAD/plugins/clamshell/.codex-plugin/plugin.json"
     },
     {
       "name": "Claude Code Codex Plugin",
@@ -1443,6 +1463,26 @@
       "install_url": "https://raw.githubusercontent.com/haabe/mycelium/HEAD/plugins/mycelium/plugin.json"
     },
     {
+      "name": "Nemus",
+      "url": "https://github.com/nemus-fyi/nemus-agent-kit",
+      "owner": "nemus-fyi",
+      "repo": "nemus-agent-kit",
+      "description": "The human-agent collaboration platform: plan, connect and ship work with your team and your agents in one shared workspace.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/nemus-fyi/nemus-agent-kit/HEAD/plugin.json"
+    },
+    {
+      "name": "nicodeen",
+      "url": "https://github.com/zagrosi-code/nicodeen",
+      "owner": "zagrosi-code",
+      "repo": "nicodeen",
+      "description": "Habit-forming project decomposition, planning and test-first implementation for Codex and Claude Code (formerly Zagrosi Forge).",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/zagrosi-code/nicodeen/HEAD/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Nightshift",
       "url": "https://github.com/orwa-mahmoud/nightshift",
       "owner": "orwa-mahmoud",
@@ -2064,6 +2104,16 @@
       "install_url": "https://raw.githubusercontent.com/Colin4k1024/tsp/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "Telbox AI",
+      "url": "https://github.com/TelboxAI/telbox-ai-plugins",
+      "owner": "TelboxAI",
+      "repo": "telbox-ai-plugins",
+      "description": "Send Codex check-ins and approval requests to the Telbox mobile app and reply to the coding session from your phone.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/TelboxAI/telbox-ai-plugins/HEAD/codex/telbox-ai/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Telegram Bot UI",
       "url": "https://github.com/hlibsuslov/telegram-bot-ui",
       "owner": "hlibsuslov",
@@ -2182,6 +2232,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/noamshorts22-prog/usage-engineer/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "VariantGate approvals",
+      "url": "https://github.com/Clensh/variantgate-agent",
+      "owner": "Clensh",
+      "repo": "variantgate-agent",
+      "description": "PreToolUse hook that sends each shell command Codex wants to run to a person for approval from an inbox, Slack, Teams, Telegram or email, blocks it on a no or no answer, and records every decision.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/Clensh/variantgate-agent/HEAD/integrations/codex/.codex-plugin/plugin.json"
     },
     {
       "name": "Velith",
@@ -2305,6 +2365,16 @@
       "source_ref": "codex-plugin"
     },
     {
+      "name": "XenoCI Box",
+      "url": "https://github.com/Xeno-CI/box-cli",
+      "owner": "Xeno-CI",
+      "repo": "box-cli",
+      "description": "Builds, tests and screenshots iOS and Android apps on a real Mac or Android machine from Codex on any computer, with an MCP server and a skill; results come back to the project folder.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/Xeno-CI/box-cli/HEAD/.codex-plugin/plugin.json"
+    },
+    {
       "name": "YYLO",
       "url": "https://github.com/yylo-dev/yylo",
       "owner": "yylo-dev",
@@ -2315,16 +2385,6 @@
       "install_url": "https://raw.githubusercontent.com/yylo-dev/yylo/HEAD/.codex-plugin/plugin.json"
     },
     {
-      "name": "Zagrosi Forge",
-      "url": "https://github.com/zagrosi-code/zagrosi-forge",
-      "owner": "zagrosi-code",
-      "repo": "zagrosi-forge",
-      "description": "Decompose broad project briefs into researched plans and implement sectioned work with TDD, quality gates, and traceability.",
-      "category": "Development & Workflow",
-      "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/zagrosi-code/zagrosi-forge/HEAD/.codex-plugin/plugin.json"
-    },
-    {
       "name": "ZCode Bridge",
       "url": "https://github.com/Sandyzzx/codex-zcode-bridge",
       "owner": "Sandyzzx",
@@ -2333,6 +2393,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/Sandyzzx/codex-zcode-bridge/HEAD/plugins/codex-zcode-bridge/plugin.json"
+    },
+    {
+      "name": "Aymu",
+      "url": "https://github.com/aymu-dev/aymu-agent-kit",
+      "owner": "aymu-dev",
+      "repo": "aymu-agent-kit",
+      "description": "Search Astro + Tailwind CSS website templates and sections through Aymu's hosted MCP server with OAuth sign-in, compare previews, and install the pick with a verified CLI that never overwrites files without approval.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/aymu-dev/aymu-agent-kit/HEAD/plugin.json"
     },
     {
       "name": "/call-me",
@@ -2459,7 +2529,7 @@
       "url": "https://github.com/marcello-pichini/ai-science-tracker",
       "owner": "marcello-pichini",
       "repo": "ai-science-tracker",
-      "description": "Search a curated catalog of AI-enabled scientific discoveries and AI-found vulnerabilities through a hosted, read-only MCP server.",
+      "description": "Search AI-enabled scientific discoveries, open research problems, AI math attack results and public vulnerabilities through a hosted, read-only MCP server.",
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/marcello-pichini/ai-science-tracker/HEAD/plugins/chatgpt-ai-science-tracker/plugin.json"
@@ -2545,6 +2615,16 @@
       "install_url": "https://raw.githubusercontent.com/matk0shub/apple-productivity-mcp/HEAD/plugins/apple-calendar/.codex-plugin/plugin.json"
     },
     {
+      "name": "ArchLang",
+      "url": "https://github.com/ChanMeng666/archlang",
+      "owner": "ChanMeng666",
+      "repo": "archlang",
+      "description": "Floor plans as code: Codex writes a plain-text `.arch` file and the compiler draws a dimensioned plan (SVG, DXF, PDF) and reports what is wrong, through agent skills and a hosted MCP server with no sign-in (MIT).",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/ChanMeng666/archlang/HEAD/plugins/archlang/plugin.json"
+    },
+    {
       "name": "Arcmira: YouTube Transcript Search",
       "url": "https://github.com/arcmira/mcp",
       "owner": "arcmira",
@@ -2563,6 +2643,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/ASOScan/aso-skills/HEAD/plugin.json"
+    },
+    {
+      "name": "AuditDeck",
+      "url": "https://github.com/danielneuron/auditdeck",
+      "owner": "danielneuron",
+      "repo": "auditdeck",
+      "description": "100% local-first 5-pillar Git repository auditor and handover PDF generator via zero-dependency stdio MCP server: masked secret scanning, lockfile hygiene, CI/test checks, Git bus-factor, and remediation exports.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/danielneuron/auditdeck/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "AutoCAD Tianzheng Tools",
@@ -2696,6 +2786,16 @@
       "install_url": "https://raw.githubusercontent.com/pratie/bulktranscripts-mcp/HEAD/plugin.json"
     },
     {
+      "name": "Bull Estate",
+      "url": "https://github.com/bullestate/bull-estate",
+      "owner": "bullestate",
+      "repo": "bull-estate",
+      "description": "Turn listing photos, floor plans and architectural renders into Blender 3D models, virtual staging and narrated real-estate tour videos through a hosted MCP server with OAuth sign-in.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/bullestate/bull-estate/HEAD/plugins/bull-estate/plugin.json"
+    },
+    {
       "name": "BurpSuite MCP Bridge",
       "url": "https://github.com/6jeffr3y/burpsuite-mcp-bridge",
       "owner": "6jeffr3y",
@@ -2764,6 +2864,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/zeyu-j/centricmem-skill/HEAD/plugin.json"
+    },
+    {
+      "name": "ChordSI",
+      "url": "https://github.com/tuantqse90/chordsi",
+      "owner": "tuantqse90",
+      "repo": "chordsi",
+      "description": "Web3 skills from Chord for token safety checks, wallet PnL, smart money, market maps and swaps that the user's own wallet signs, with a hosted MCP server to search and install them.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/tuantqse90/chordsi/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "Chrome DevTools",
@@ -3287,6 +3397,16 @@
       "install_url": "https://raw.githubusercontent.com/zlsbksdxl/codex-lark/HEAD/plugins/feishu2codex/.codex-plugin/plugin.json"
     },
     {
+      "name": "Fetchproof",
+      "url": "https://github.com/fetchproof/skill",
+      "owner": "fetchproof",
+      "repo": "skill",
+      "description": "Four skills on live public social data: creator teardowns for YouTube, TikTok, Instagram and X, outlier videos with their opening hooks, Meta Ad Library competitor research, and YouTube transcripts. Needs a Fetchproof API key (100 free credits at signup).",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/fetchproof/skill/HEAD/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Firecrawl",
       "url": "https://github.com/firecrawl/firecrawl-codex-plugin",
       "owner": "firecrawl",
@@ -3357,6 +3477,16 @@
       "install_url": "https://raw.githubusercontent.com/zfifteen/gh-project-plugin/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "Global Database",
+      "url": "https://github.com/global-database/mcp-server",
+      "owner": "global-database",
+      "repo": "mcp-server",
+      "description": "Company search and verification, KYB ownership (officers, shareholders, beneficial owners, group structure), filed financials and B2B prospecting from 400+ official company registries through the hosted Global Database MCP server with OAuth sign-in, plus due diligence, company snapshot and prospect list skills.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/global-database/mcp-server/HEAD/codex/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Groundsocial",
       "url": "https://github.com/shivanshmehendiratta/groundsocial-skills",
       "owner": "shivanshmehendiratta",
@@ -3395,6 +3525,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/host0-ai/skills/HEAD/plugin.json"
+    },
+    {
+      "name": "InstallTally",
+      "url": "https://github.com/InstallTally/installtally-ai-plugins",
+      "owner": "InstallTally",
+      "repo": "installtally-ai-plugins",
+      "description": "Set up free app install measurement from your app repo: one link per campaign and daily Google Play and App Store reports, with no SDK.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/InstallTally/installtally-ai-plugins/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "Jenkins CLI",
@@ -3605,6 +3745,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/colibird-ai/local-mcp-releases/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "LogBrew",
+      "url": "https://github.com/LogBrewCo/skills",
+      "owner": "LogBrewCo",
+      "repo": "skills",
+      "description": "Error tracking, logs, traces, and product analytics your agent can read through LogBrew's hosted MCP server, with skills to debug a production error, add error tracking to an app, read product analytics, and check whether a release is safe. Generous free tier, no card needed.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/LogBrewCo/skills/HEAD/plugins/logbrew/plugin.json"
     },
     {
       "name": "Long-form Distribution",
@@ -3848,6 +3998,16 @@
       "install_url": "https://raw.githubusercontent.com/okdataapi/skills/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "OmniFire",
+      "url": "https://github.com/EasyJoy-Technologies/omnifire-agent-plugin",
+      "owner": "EasyJoy-Technologies",
+      "repo": "omnifire-agent-plugin",
+      "description": "Draft, preview, schedule and publish social media posts, reply to comments and reviews, and track results through OmniFire's hosted MCP server and a bundled skill.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/EasyJoy-Technologies/omnifire-agent-plugin/HEAD/plugin.json"
+    },
+    {
       "name": "OpenProject Codex",
       "url": "https://github.com/varaprasadreddy9676/openproject-codex-plugin",
       "owner": "varaprasadreddy9676",
@@ -4006,6 +4166,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/MohamedAbdallah-14/prompt-to-asset/HEAD/plugins/prompt-to-asset/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "PromptBill",
+      "url": "https://github.com/danielneuron/promptbill",
+      "owner": "danielneuron",
+      "repo": "promptbill",
+      "description": "100% local-first AI coding token tracker and client invoice generator for Codex CLI, Claude Code, Gemini CLI, Cline, and Roo Code, with per-Git-repo attribution, zero-dependency stdio MCP server, and PDF/CSV export.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/danielneuron/promptbill/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "Pronounce",
@@ -4368,6 +4538,16 @@
       "install_url": "https://raw.githubusercontent.com/flreey/sfxmint-mcp/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "Shellway",
+      "url": "https://github.com/sandeepkumar466/shellway-agent",
+      "owner": "sandeepkumar466",
+      "repo": "shellway-agent",
+      "description": "Adds the hosted Shellway MCP server (`https://mcp.getshellway.com/mcp`, OAuth sign-in) and a skill to Codex, so the agent can run commands and work with files on your own Windows, Mac or Linux computers and servers, which connect outbound only with read-only mode, allowed folders and blocked commands enforced on the machine.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/sandeepkumar466/shellway-agent/HEAD/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Shopify AI SEO & Liquid",
       "url": "https://github.com/kuaai/shopify-liquid-ai-seo",
       "owner": "kuaai",
@@ -4626,6 +4806,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/hraness/product-skills/HEAD/plugins/textmock/plugin.json"
+    },
+    {
+      "name": "Thalius Hippocampus",
+      "url": "https://github.com/thalius-ai/hippocampus-plugin",
+      "owner": "thalius-ai",
+      "repo": "hippocampus-plugin",
+      "description": "Search, read and quote a team's documents with their page and link, and save notes back, through Thalius's hosted Hippocampus MCP server with OAuth sign-in and a free plan.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/thalius-ai/hippocampus-plugin/HEAD/plugin.json"
     },
     {
       "name": "Thermal-Fluid Research Workflow",

@@ -1,0 +1,45 @@
+{
+  "name": "telbox-ai",
+  "version": "0.1.9",
+  "description": "When Codex needs a decision, it can send a question to the Telbox app on your phone. Tap a choice to send your answer back to the session.",
+  "author": {
+    "name": "Telbox",
+    "url": "https://telbox.ai"
+  },
+  "homepage": "https://telbox.ai/integrations/coding-bridge/",
+  "repository": "https://github.com/TelboxAI/telbox-ai-plugins",
+  "license": "MIT",
+  "keywords": [
+    "telbox",
+    "mobile",
+    "approvals",
+    "check-in",
+    "notifications",
+    "voice"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Telbox AI",
+    "shortDescription": "Check-ins and phone approvals for Codex in the Telbox app",
+    "longDescription": "Ask Codex to check in when your tests finish. A card in the Telbox phone app shows the result and the next steps Codex offers. Tap one to send your choice back to the coding session. You can also ask Codex to check with you before a deploy.",
+    "developerName": "Telbox",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "websiteURL": "https://telbox.ai/integrations/coding-bridge/",
+    "privacyPolicyURL": "https://telbox.ai/privacy",
+    "termsOfServiceURL": "https://telbox.ai/terms",
+    "composerIcon": "./assets/logo.png",
+    "logo": "./assets/logo.png",
+    "brandColor": "#1E86FF",
+    "defaultPrompt": [
+      "@Telbox AI connect my Telbox account",
+      "@Telbox AI send me a check-in when the tests pass",
+      "@Telbox AI ask me on my phone before you deploy"
+    ],
+    "screenshots": []
+  }
+}

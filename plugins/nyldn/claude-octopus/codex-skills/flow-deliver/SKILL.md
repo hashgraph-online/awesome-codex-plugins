@@ -19,27 +19,33 @@ disable-model-invocation: true
 
 ## Pre-Delivery: State Check
 
-Before starting delivery:
-1. Read `.octo/STATE.md` to verify Develop phase complete
-2. Update STATE.md:
-   - current_phase: 4
-   - phase_position: "Delivery"
-   - status: "in_progress"
+If `.octo/STATE.md` exists at the project root, check Develop's status and
+mark phase 4 in progress. Stop if either operation fails or the saved phase
+is missing, invalid or past phase 4. Projects using only host state can
+continue without project Markdown. Projects that enable persistence or have
+a roadmap must restore missing project state before continuing.
 
 ```bash
-# Verify Develop phase is complete
+project_state_tool="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/octo-state.sh"
+project_dir=$("$project_state_tool" project_root) || exit 1
+cd -- "$project_dir" || exit 1
 if [[ -f ".octo/STATE.md" ]]; then
-  develop_status=$("${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/octo-state.sh" get_phase_status 3)
+  develop_status=$("$project_state_tool" get_phase_status 3) || exit 1
   if [[ "$develop_status" != "complete" ]]; then
     echo "⚠️ Warning: Develop phase not marked complete. Consider completing development first."
   fi
-fi
 
-# Update state for Delivery phase
-"${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/octo-state.sh" update_state \
-  --phase 4 \
-  --position "Delivery" \
-  --status "in_progress"
+  "$project_state_tool" update_state \
+    --max-current-phase 4 \
+    --phase 4 \
+    --position "Delivery" \
+    --status "in_progress" || exit 1
+elif [[ "${OCTOPUS_PROJECT_PERSISTENCE:-false}" == true ||
+        -e ".octo/STATE.md" || -L ".octo/STATE.md" ||
+        -e ".octo/ROADMAP.md" || -L ".octo/ROADMAP.md" ]]; then
+  printf '%s\n' 'Delivery project state is missing or is not a regular file: .octo/STATE.md' >&2
+  exit 1
+fi
 ```
 
 
@@ -147,9 +153,9 @@ Provider Availability:
 prior_decisions=$("${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" get_decisions "all")
 
 # Get context from all prior phases
-discover_context=$("${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" get_context "discover")
-define_context=$("${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" get_context "define")
-develop_context=$("${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" get_context "develop")
+discover_context=$("${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" get_context "discover") || exit 1
+define_context=$("${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" get_context "define") || exit 1
+develop_context=$("${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" get_context "develop") || exit 1
 
 # Display what you found (validation needs full context)
 echo "📋 Validation Context Summary:"
@@ -870,7 +876,7 @@ The doc-sync skill will:
 After delivery validation and doc-sync complete, route according to the user's explicit
 request:
 
-- **Ship requested:** update `.octo/STATE.md`, then read and follow
+- **Ship requested:** mark the recorded Deliver phase complete in `.octo/STATE.md`, then read and follow
   `codex-skills/skill-ship/SKILL.md` from the stable plugin root.
 - **Branch wrap-up requested:** read and follow
   `codex-skills/skill-finish-branch/SKILL.md` from the stable plugin root.
@@ -880,6 +886,7 @@ request:
 ```bash
 # Run this block only when the user explicitly requested shipping.
 "${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/octo-state.sh" update_state \
+  --require-current-phase 4 \
   --status "complete" \
   --history "All phases complete, ready to ship" || exit 1
 

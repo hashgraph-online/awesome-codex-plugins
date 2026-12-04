@@ -32,12 +32,12 @@ be able to {{objective verb phrase}}."}}
 {{one sentence — the single takeaway. Then what's next: "{{next_episode_or_activity}}"
 and the bridge retrieval question from the series map, if part of a series.}}
 
-## [VERIFY] register — professor must check before recording
+## Verification register — professor must check before recording
 
 | # | Location | Claim | Why uncertain |
 |---|----------|-------|---------------|
-{{every [VERIFY] marker in the script above, plus [NEW EXAMPLE — professor to vet]
-items; "none" only if the script truly carries no markers}}
+{{list every open verification item from the script above, plus new examples to vet;
+write "none" once all markers are resolved}}
 
 ## Caption & transcript notes
 
@@ -53,4 +53,4 @@ items; "none" only if the script truly carries no markers}}
 - [ ] Pre-staged materials: {{per-shot staging from storyboard — windows, files, demo state, or "slides only"}}
 - [ ] Camera (if talking-head shots): eye level, light on face
 - [ ] Script read aloud once, full speed, before recording — stumbles fixed in the script, not powered through
-- [ ] All [VERIFY] items above resolved or consciously accepted
+- [ ] All open verification items above resolved or consciously accepted

@@ -44,6 +44,7 @@
         "site-to-ios-app",
         "suede-agent-teams",
         "suede-ai-eval",
+        "suede-app-rea",
         "suede-campaign-in-a-box",
         "suede-ci-gate",
         "suede-code",
@@ -149,7 +150,7 @@
       "key": "ship",
       "label": "Ship",
       "summary": "Get the change built, reviewed, and merged.",
-      "count": 13,
+      "count": 14,
       "lanes": [
         {
           "label": "Orchestration & routing",
@@ -161,7 +162,7 @@
         },
         {
           "label": "Apps: iOS & Android",
-          "count": 3
+          "count": 4
         }
       ]
     },
@@ -357,6 +358,15 @@
       "description": "Suede Analytics Skills. Use when asked to \"fix our analytics events\" or set up GA4/GTM, key events, consent, UTMs and search/AI channels with readback proof. NOT FOR: experiment decisions (suede-ab-testing), campaign optimization (suede-ads), attribution reconciliation (suede-attribution), or revenue operations (suede-revops).",
       "useWhen": "The user is setting up or fixing analytics, conversion tracking, or attribution, or cannot tell whether a change moved anything.",
       "displayName": "Suede Analytics Skills"
+    },
+    {
+      "name": "suede-app-rea",
+      "area": "workflow",
+      "specialty": "ship",
+      "lane": "Apps: iOS & Android",
+      "description": "Inspect local Android APKs and iOS IPAs to identify packaged components, permissions and privacy declarations, and trace a feature to its owning code. Use when asked “Which Android split implements this screen?” or which iOS extension declares a capability. NOT FOR: building Android apps (use android-app-factory) or publishing a release (use suede-play-release).",
+      "useWhen": "Inspect a local Android APK or DEX, an iOS IPA, or a native Mach-O binary to explain the behavior of a mobile app from its compiled code.",
+      "displayName": "Suede App REA Skills"
     },
     {
       "name": "suede-aso",

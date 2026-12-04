@@ -42,6 +42,17 @@ fingerprints of the dbt project and of the semantic layer.
 - Past 50 objects, `explore map` profiles the top 25 by rank and enters the rest
   as metadata alone. The snapshot envelope reports `column_detail_count` against
   `dataset_count` plus a warning naming what it could not cover.
+- A cached profile the relation has moved past is never pinned as it was. Each
+  one is compared, for free, with the relation's table metadata and with its last
+  successful dbt build. Columns that no longer match (a build added or dropped
+  one) are `schema_changed`: pinned from the metadata, without the profile's
+  keys and distinct counts, so the next `check` reports no `column_added` for a
+  column a build shipped, and the grain and cardinality axes have no baseline for
+  it until `explore profile <relation> --refresh` and another snapshot. A profile
+  older than the relation's last successful build is `rebuilt_after_profile`:
+  pinned with row and byte counts refreshed. Both are listed under
+  `data.baseline.profile_check.stale`, with `schema` and `builds` each `checked`
+  or `unchecked` and a `reason`, and named in a warning.
 - The baseline records the engine release that wrote it (`tool_version`). Every
   axis that reads it warns when that release is not the running one, because
   drift measured across an engine change can reflect the engine as well as the
@@ -56,6 +67,20 @@ fingerprints of the dbt project and of the semantic layer.
 
 Sweeps every axis against the snapshot and returns one report ranked by blast
 radius. Read-only. `check` warns when the baseline looks stale.
+
+On a project that runs the Elementary dbt package, the package's own relations
+(`dbt_run_results`, `data_monitoring_metrics`, its `__tmp_` tables and the rest)
+are left out of the schema, volume and grain axes: every run grows their history
+and an upgrade adds a column, which is the package working, not the project's
+drift. They are recognised by the signature `explore map` uses, over the live
+warehouse and the baseline; the newest manifest on disk can only give a relation
+back to the project that builds it. Nothing is described, scanned or priced on
+them. `data.excluded` names them (always present, `count: 0` when nothing was
+left out) and a note says so. A project table in the package's schema named
+like none of its models is still checked, a relation named in `<objects>` is
+checked whatever it is, and `--include-elementary` checks them with the rest,
+on `check`, `schema`, `volume` and `grain` alike. Whether the package is running
+is `maintain incidents`'s answer, not drift's.
 
 ## `maintain schema [<objects>]`: structural drift
 
@@ -616,6 +641,21 @@ one coverage number.
   declare on one relation, spelled alike (a quoted part keeps its case, so
   `DB.SCHEMA.ORDERS` and `"DB"."SCHEMA"."ORDERS"` are two), is listed per source
   with `also_declared_by` and counted once.
+  A test Dex rendered for a grain, a reference or a `never` null rule carries
+  `claim`, the id of the fact it checks, on its entry in the resource's `tests`
+  list, and is matched to that fact by the claim, whatever its kind or column,
+  except that a single-column grain's `not_null` carries the grain's claim but
+  is never its check: only its `unique` is. A test with no claim (hand-written, or rendered before #1448) and a generated
+  test such as `dex_freshness` are matched by kind and column, and a generated
+  test is never listed as stale. A fact with tests says
+  which under `matched_by`: `claim` or `kind_and_column`. A test whose claim
+  names no fact the declaration states (a stale render, or a test of a model or
+  column renamed since, which keeps its claim) is listed apart under
+  `data.declarations.stale_claims`, and still counts where its kind and column
+  match. Where the declared fact changed, remove the test and declare the fact
+  again to render it with a current claim (#1498). A test of a renamed model or
+  column keeps its claim on purpose, so its history stays with it: leave it as
+  it is.
 
 ## `maintain reconcile [<class>]`
 

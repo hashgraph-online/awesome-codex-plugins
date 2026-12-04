@@ -3,6 +3,7 @@ name: story-mine
 description: "Mine a real story like a client win into 3-5 content angles with draft openings. \"is there a post in this\""
 argument-hint: "[brand-name] [--story <what happened>] [--client-safe]"
 user-invocable: true
+effort: medium
 ---
 
 # /digital-marketing-pro:story-mine

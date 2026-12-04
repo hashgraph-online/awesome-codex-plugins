@@ -1,6 +1,7 @@
 ---
 name: team-assign
 description: "Assign marketing tasks to team members by role fit and workload. \"who should write the Q2 email sequence\""
+effort: medium
 ---
 
 # /digital-marketing-pro:team-assign

@@ -23,6 +23,21 @@ and sentence structure (36%) as what gives AI text away, and X readers punish
 it with the ratio, the quote-dunk, and the scroll. This skill removes what
 those readers react to.
 
+## Before you start
+
+These files are part of this skill, not background. Read them before the
+first draft (paths are from this skill's folder; in a Claude Code plugin the
+bundle root is `${CLAUDE_PLUGIN_ROOT}`):
+
+- `../../references/voice-rules.md`: the voice rules every draft follows.
+- `../../references/operating-rules.md`: the approval flow, how to run the
+  bundle's code, known gotchas.
+- The author's memory folder, for `--mode profile` and `--mode interview`: run
+  `python3 "${CLAUDE_SKILL_DIR}/../../scripts/memory.py" where --plugin-data "${CLAUDE_PLUGIN_DATA}"`
+  from the user's working folder (never `cd` into the bundle first). The sub-skills
+  call these two paths `<bundle root>` and `<CLAUDE_PLUGIN_DATA path>`; outside a
+  Claude Code plugin drop `--plugin-data`. Rules: `../../references/memory.md`.
+
 ## What changed in V3
 
 Evidence tier in brackets: [strong] = replicated across 2+ independent
@@ -218,7 +233,7 @@ quota. When in doubt whether a pattern is the author or the model, leave it.
 
 ## Non-negotiable rules
 
-Global voice rules: see root `SKILL.md` Voice rules. Additional skill-specific
+Global voice rules: `../../references/voice-rules.md`. Additional skill-specific
 rules (V3):
 
 - **Scrubbing is always in scope.** When asked to humanize, de-AI, finalize, or
@@ -276,12 +291,12 @@ See `references/examples.md` for worked before/after rewrites.
 
 ## Voice profile mode (`--mode profile`)
 
-`x-humanizer --mode profile` builds or updates the user's Voice & Brand Profile at `../../references/voice-profile.md` from 3-6 of their real X (Twitter) posts pasted in (portable, no token) or, if a read token is set, from pulled activity. Once filled, every writing skill in this bundle drafts in the user's voice automatically. See `sub-skills/voice-profile.md`. Triggers: "build my voice profile", "learn my voice".
+`x-humanizer --mode profile` builds or updates the user's Voice & Brand Profile in the author's memory folder (`../../references/memory.md`; never inside the bundle, which an update replaces) from 3-6 of their real X (Twitter) posts pasted in (portable, no token) or, if a read token is set, from pulled activity. Once filled, every writing skill in this bundle drafts in the user's voice automatically. See `sub-skills/voice-profile.md`. Triggers: "build my voice profile", "learn my voice".
 
 ## Story Bank mode (`--mode interview`)
 
-`x-humanizer --mode interview` interviews the user and writes
-`../../references/story-bank.md`: the numbers, dated moments, turning points, scars
+`x-humanizer --mode interview` interviews the user and writes the Story Bank
+(**story-bank.md** in the author's memory folder, `../../references/memory.md`): the numbers, dated moments, turning points, scars
 and positions their posts are made of. The Voice Profile holds how they sound; the
 bank holds what they have to say, and an empty bank is the usual reason drafts come
 out generic. Budget 20 to 40 minutes, resumable across sessions.

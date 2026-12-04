@@ -27,27 +27,28 @@ Use live tool schemas, or the [API documentation index](https://docs.magichour.a
 
 ## Choose the workflow
 
-| User goal                                           | Creation tool                                              | Completion tool                |
-| --------------------------------------------------- | ---------------------------------------------------------- | ------------------------------ |
-| Original artwork, portrait, cover or product image  | `generate_image`                          | `wait_for_image_project`       |
-| Edit an existing image while preserving its content | `edit_image`                             | `wait_for_image_project`       |
-| Animate an approved supplied image directly         | `create_video_from_image`                              | `wait_for_video_project`       |
-| Put a supplied face into existing footage           | `swap_face_in_video`                                   | `wait_for_video_project`       |
-| Replace a whole character or transfer a performance | `replace_character_in_video`                           | `wait_for_video_project`       |
-| Generate video from a text description              | `create_video_from_text`                               | `wait_for_video_project`       |
-| Match existing video to supplied replacement audio  | `create_lip_sync_video`                                    | `wait_for_video_project`       |
-| Dub a clip’s original speech into a target language | `translate_video`                                          | `wait_for_video_project`       |
-| Animate a still portrait using supplied audio       | `create_talking_photo`                    | `wait_for_video_project`       |
-| Generate speech from text                           | Voice Generator MCP tool when exposed, otherwise API       | `wait_for_audio_project`       |
-| Read new text in an authorized sample voice         | Voice Cloner API or matching exposed MCP tool              | `wait_for_audio_project`       |
-| Create visuals from a supplied soundtrack           | `create_video_from_audio`                              | `wait_for_video_project`       |
+| User goal                                           | Creation tool                                        | Completion tool                |
+| --------------------------------------------------- | ---------------------------------------------------- | ------------------------------ |
+| Original artwork, portrait, cover or product image  | `generate_image`                                     | `wait_for_image_project`       |
+| Edit an existing image while preserving its content | `edit_image`                                         | `wait_for_image_project`       |
+| Animate an approved supplied image directly         | `create_video_from_image`                            | `wait_for_video_project`       |
+| Put a supplied face into existing footage           | `swap_face_in_video`                                 | `wait_for_video_project`       |
+| Replace a whole character or transfer a performance | `replace_character_in_video`                         | `wait_for_video_project`       |
+| Generate video from a text description              | `create_video_from_text`                             | `wait_for_video_project`       |
+| Match existing video to supplied replacement audio  | `create_lip_sync_video`                              | `wait_for_video_project`       |
+| Dub a clip’s original speech into a target language | `translate_video`                                    | `wait_for_video_project`       |
+| Animate a still portrait using supplied audio       | `create_talking_photo`                               | `wait_for_video_project`       |
+| Prepared presenter/product image speaks a script    | `create_spoken_ad_video`                             | `wait_for_video_project`       |
+| Generate speech from text                           | Voice Generator MCP tool when exposed, otherwise API | `wait_for_audio_project`       |
+| Read new text in an authorized sample voice         | Voice Cloner API or matching exposed MCP tool        | `wait_for_audio_project`       |
+| Create visuals from a supplied soundtrack           | `create_video_from_audio`                            | `wait_for_video_project`       |
 | Evolving visuals with audio-sync camera effects     | `create_animation`                                   | `wait_for_video_project`       |
-| Replace a face or body in a still photo             | `swap_face_in_photo` or `place_person_in_scene` | `wait_for_image_project`       |
-| Restyle existing footage                            | `edit_video`                             | `wait_for_video_project`       |
-| Reinterpret footage in an animation/art style       | `restyle_video`                              | `wait_for_video_project`       |
-| Caption the final picture and speech                | `add_subtitles_to_video`                     | `wait_for_video_project`       |
-| Exact headline, crop, trim or assembled layout      | Available local editor/compositor                          | Inspect the exported file      |
-| Retrieve a known project                            | No new creation call                                       | Matching wait or retrieve tool |
+| Replace a face or body in a still photo             | `swap_face_in_photo` or `place_person_in_scene`      | `wait_for_image_project`       |
+| Restyle existing footage                            | `edit_video`                                         | `wait_for_video_project`       |
+| Reinterpret footage in an animation/art style       | `restyle_video`                                      | `wait_for_video_project`       |
+| Caption the final picture and speech                | `add_subtitles_to_video`                             | `wait_for_video_project`       |
+| Exact headline, crop, trim or assembled layout      | Available local editor/compositor                    | Inspect the exported file      |
+| Retrieve a known project                            | No new creation call                                 | Matching wait or retrieve tool |
 
 Animate an approved product photo or other supplied image directly when it already meets the brief. Use Image Editor only for a requested visual change or a source problem that prevents the shot. Talking Photo requires `assets.image_file_path` and `assets.audio_file_path`; Lip Sync requires replacement `assets.audio_file_path`, `assets.video_source` and its matching video field. Both need a supported `start_seconds`/`end_seconds` interval. Text alone is not an audio input, and neither tool synthesizes speech.
 
@@ -63,7 +64,9 @@ When installed, use `ai-video-generation` for a broad video request, `creator-vi
 
 Use `translate_video` when the user supplies a clip with speech and asks for another language. Pass a native ChatGPT attachment in `video`. Otherwise pass the uploaded `file_path` or a direct video file URL with a supported extension in `assets.video_file_path`. For the REST fallback, use `assets.video_file_path` with [`POST /v1/ai-video-translator`](https://docs.magichour.ai/api-reference/video-projects/ai-video-translator).
 
-Set `target_language` to a supported language name such as `Spanish`. Supply the segment’s end time as `end_seconds`. `start_seconds` defaults to `0`. The selected segment must be 1–30 seconds long. Use the full clip if it fits and the user has given no other range. If it is too long, ask which segment to translate.
+This one operation translates the original speech, preserves the speaker's voice and synchronizes lip movements. Do not add separate voice cloning or lip-sync jobs for the same dub. If replacement audio is already supplied, use Lip Sync instead. Review translated meaning, voice likeness, lip timing and the complete final word in the finished video; preservation is not a guarantee of perfect fidelity.
+
+Set `target_language` to a supported language name such as `Spanish`. Supply the segment’s end time as `end_seconds`. Read the current creation schema for supported languages, duration, resolution and plan constraints. Use the full clip if it fits and the user has given no other range. If it is too long, ask which segment to translate.
 
 Keep the returned `id` and call `wait_for_video_project` with it, or poll `GET /v1/video-projects/{id}` in REST. If the wait times out, resume with the same ID. Once the status is `complete`, save the MP4 from the exact signed download URL and return the finished file or download link.
 

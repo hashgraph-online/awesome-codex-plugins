@@ -10,9 +10,11 @@ Read the original request, source, callers and tests. In the existing section
 Contract, separate behavior to preserve from intended changes. Use `required`
 for meaningful refactors or changes to existing interfaces, errors, ordering,
 state and side effects. Reuse adequate tests; add characterization only for gaps.
-For full compatibility, cover public names/signatures and re-exports as well as
-results, errors and caller behavior. Tests must exercise contracts, not private
-structure or the planned replacement.
+For full compatibility, cover public names/signatures and re-exported types and
+dependencies as well as results, errors and caller behavior. A plan, facade or
+`__all__` cannot narrow that promise; internal non-use does not prove external
+non-use. Tests must exercise contracts, not
+private structure or the planned replacement.
 
 Each new mutable section includes this heading and one fenced JSON object:
 
@@ -56,16 +58,29 @@ cannot claim a captured before/after pair.
 ## Derive checks honestly
 
 When delegation is available, have another agent derive missing preservation
-checks from original source/callers before seeing replacement code; in Claude Code,
-pass `run_in_background: false` when `Agent` offers it
-([delegated agents](../../zagrosi-forge/references/providers.md#delegated-agents))
-and use its result in the same turn. Record the
+checks from original source/callers before seeing replacement code, and wait for
+its checks ([delegated agents](../../zagrosi-forge/references/providers.md#delegated-agents))
+before capturing the baseline or editing the source they protect. Record the
 actual author and `check_provenance.source`: `existing`, `independent`, `writer`
 or `external`. Use `independent` only for separately derived checks; reviewing
 writer-authored checks or switching providers does not make them independent.
 If delegation is unavailable, derive the checks yourself and say `writer`.
 External reviews remain optional under existing authorization. Never add a
 provider requirement, routine interview or reviewer quorum.
+
+Choose only probes needed for changed or uncertain contracts:
+- **Resources:** in an isolated fixture, fail an operation after allocation and
+  before handoff; verify cleanup, complete relevant state and the original error.
+  Replacing an entire helper can miss failures inside it.
+- **Calls:** observe callback receiver/arguments, call order and input consumption;
+  a test double must expose the behavior being preserved.
+- **Boundaries:** compare full relevant metadata and inputs accepted by the
+  original. Reusing the implementation's mask or conversion in an assertion can
+  conceal the same bug.
+
+For an uncertain, high-risk check, demonstrate that it rejects the suspected
+mistake in an isolated scratch copy; never mutate user work or weaken checks to
+manufacture evidence.
 
 Authorship is an attestation. Capture binds the executed command, its outcome and
 declared inputs. Review must establish that the command exercises those checks;

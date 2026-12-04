@@ -3,8 +3,10 @@ name: yearly-planner
 description: "Produce the Part 8 yearly planner: quarterly themes and monthly initiatives. \"plan the whole year month by month\""
 user-invocable: true
 allowed-tools: Read Write Edit Glob Grep
-engagement-part: "8"
-view-preference: v2-primary
+metadata:
+  engagement-part: "8"
+  view-preference: v2-primary
+effort: high
 ---
 
 # /digital-marketing-pro:yearly-planner — Part 8 Operational Companion

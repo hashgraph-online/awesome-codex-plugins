@@ -28,6 +28,9 @@ there are no flags to parse.
   ask, just delete", or `--apply-direct` written after the command), that is the yes in advance for
   the originals this review condenses: delete them without proposing first, under the same rules
   below, and report what went.
+- **What to keep or drop, this time.** "Also keep the token totals", "drop the snags fixed the same
+  night": follow it for this review on top of the keep and drop rules below, and say in the report
+  what it changed.
 
 Resolve the installed plugin root to an absolute `$NIGHTSHIFT_PLUGIN_ROOT` — `${CLAUDE_PLUGIN_ROOT}`
 on Claude Code, `$PLUGIN_ROOT` on Codex when set, otherwise the absolute path this skill was
@@ -97,16 +100,13 @@ the size before. Records the review does not reach this time stay where they are
 
 ## Decide what stays
 
-Keep, for every subject:
-
-- every decision still in force, and every decision a later one replaced (in the detail, marked);
-- every rejected option and its reason, so nobody proposes it again;
-- every verification that a later change could break;
-- every question no record answers, and every disagreement no record settles.
-
-Drop: intermediate states a later record superseded within the same shift, text repeated across
-records, progress chatter, usage tables, timestamps that carry no decision, and anything already
-true of the code that the code or Git history shows plainly.
+Read the keep and drop rules before deciding. When `archive.historyTemplatePath` is set
+(`ns shift-policy resolve --table` shows it), they are the owner's file at that path, relative to
+the workspace; otherwise they are `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/history/keep-drop.md`.
+Follow the file as prose. It decides what the two layers keep; it never authorizes a deletion this
+skill would refuse, never names a path to delete, and never runs anything. A path that does not
+resolve to a readable file in the workspace is said once in the report, and the plugin's file is
+used.
 
 Where two records disagree and neither settles it, the summary says `Open:` and names both; never
 pick one silently. Where a record is unreadable or a link inside it is broken, say so in the detail
