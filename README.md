@@ -300,6 +300,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [Multi-LLM](https://github.com/beastlabai/multi-llm-plugin) - Parallel plan, code, and commit reviews across 19 coding CLIs, with validated findings, task generation, implementation, and automated revision.
 - [Mycelium](https://github.com/haabe/mycelium) - A plugin that keeps you and your AI coding agent focused on building the right thing, from first idea to market.
 - [Nemus](https://github.com/nemus-fyi/nemus-agent-kit) - The human-agent collaboration platform: plan, connect and ship work with your team and your agents in one shared workspace.
+- [NeoCore](https://github.com/VincentPorquet777/neocore) - One local long-term memory shared by Codex, Claude Code, Cursor, Hermes and other agents, through hooks and a local MCP server; recall runs on your machine with zero model calls and quotes what you said, with dates.
 - [nicodeen](https://github.com/zagrosi-code/nicodeen) - Habit-forming project decomposition, planning and test-first implementation for Codex and Claude Code (formerly Zagrosi Forge).
 - [Nightshift](https://github.com/orwa-mahmoud/nightshift) - Accountable, time-bounded Codex shifts with a persistent punch list, parked decisions, and reviewable run history.
 - [notibuddy](https://github.com/yourbit-network/notibuddy) - End-to-end encrypted native screens, syntax-highlighted code diffs, forms, Live Activities, encrypted file handoff, and device-signed approval gates on iPhone and Apple Watch for Codex.
