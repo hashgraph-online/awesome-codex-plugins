@@ -307,6 +307,69 @@ class NoticeEvidenceTests(unittest.TestCase):
             self.assertEqual(MODULE.parse_pr_diff_for_repos(), {"owner/new"})
 
 
+class DiffRepositoryTests(unittest.TestCase):
+    def parse_diff(self, lines):
+        diff = "\n".join(lines)
+        with patch.object(
+            MODULE.subprocess, "run", return_value=CompletedProcess([], 0, stdout=diff)
+        ) as run:
+            repos = MODULE.parse_pr_diff_for_repos()
+        run.assert_called_once()
+        return repos
+
+    def test_existing_repositories_survive_line_edits_without_becoming_new(self):
+        tool = "[Tool](https://github.com/acme/tool)"
+        other = "[Other](https://github.com/acme/other)"
+        cases = {
+            "remove sibling": ([f"-- {tool} and {other}", f"+- {tool}"], set()),
+            "add sibling": ([f"-- {tool}", f"+- {tool} and {other}"], {"acme/other"}),
+            "split line": ([f"-- {tool} and {other}", f"+- {tool}", f"+- {other}"], set()),
+            "combine lines": ([f"-- {tool}", f"-- {other}", f"+- {tool} and {other}"], set()),
+            "edit description": ([f"-- {tool} - Old description", f"+- {tool} - New description"], set()),
+        }
+        for name, (lines, expected) in cases.items():
+            with self.subTest(name=name):
+                self.assertEqual(self.parse_diff(["+++ b/README.md", *lines]), expected)
+
+    def test_an_additional_listing_for_the_same_repository_is_new(self):
+        self.assertEqual(self.parse_diff([
+            "+++ b/README.md",
+            "-- [First](https://github.com/acme/plugins) - First plugin",
+            "+- [First](https://github.com/acme/plugins) - First plugin",
+            "+- [Second](https://github.com/acme/plugins) - Second plugin",
+        ]), {"acme/plugins"})
+
+    def test_repeated_identical_added_lines_are_counted(self):
+        self.assertEqual(self.parse_diff([
+            "+++ b/README.md",
+            "-- [Tool](https://github.com/acme/tool)",
+            "+- [Tool](https://github.com/acme/tool)",
+            "+- [Tool](https://github.com/acme/tool)",
+        ]), {"acme/tool"})
+
+    def test_removals_from_another_file_do_not_cancel_a_new_listing(self):
+        self.assertEqual(self.parse_diff([
+            "diff --git a/notes.md b/notes.md",
+            "--- a/notes.md",
+            "+++ b/notes.md",
+            "-- [Tool](https://github.com/acme/tool)",
+            "diff --git a/README.md b/README.md",
+            "--- a/README.md",
+            "+++ b/README.md",
+            "+- [Tool](https://github.com/acme/tool)",
+        ]), {"acme/tool"})
+
+    def test_normalization_preserves_distinct_repository_identities(self):
+        self.assertEqual(self.parse_diff([
+            "+++ b/README.md",
+            "-- [Tool](https://GitHub.com/ACME/Tool.git/) - Old description",
+            "+- [Tool](https://github.com/acme/tool) - New description",
+            "-- [Dashed](https://github.com/acme/foo-bar)",
+            "+- [Plain](https://github.com/acme/foobar)",
+            "+- [Internal](https://github.com/hashgraph-online/internal)",
+        ]), {"acme/foobar"})
+
+
 class OwnerHandoffTests(unittest.TestCase):
     def setUp(self):
         patch.object(MODULE, "PR_AGENT_MARKED", False).start()
