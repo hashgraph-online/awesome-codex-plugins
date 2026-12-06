@@ -3895,7 +3895,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Tools & Integrations",
-      "description": "Complete App Store Optimization platform for the App Store and Google Play, in your AI assistant through skills and an MCP server and in a web dashboard: keyword research, daily ranks, competitor keywords, a listing audit and review replies for your own apps.",
+      "description": "Complete App Store Optimization platform for the App Store and Google Play, in your AI assistant through skills and an MCP server and in a web dashboard: keyword research, daily ranks, competitor keywords, a listing audit and review replies for your own apps. Website: https://asoscan.com",
       "icon": "./plugins/ASOScan/aso-skills/assets/composer-icon.png"
     },
     {
@@ -5012,6 +5012,21 @@
       "category": "Tools & Integrations",
       "description": "Connect Codex to Feishu/Lark workflows for Docs, Messenger, Drive, Sheets, Base, Calendar, Tasks, Meetings, Mail, approvals, and more through the official Lark CLI.",
       "icon": "./plugins/zlsbksdxl/codex-lark/assets/logo.svg"
+    },
+    {
+      "name": "feraterra",
+      "displayName": "FeraTerra",
+      "source": {
+        "source": "local",
+        "path": "./plugins/FeraTerra/quant-execution-skill"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Quantitative execution skill and hosted Streamable HTTP MCP server for deterministic C++23 L3 FIFO Polymarket and Hyperliquid order-book backtesting, Tardis/S3 replay, and cancel-latency markout auditing.",
+      "icon": "./plugins/FeraTerra/quant-execution-skill/assets/icon.svg"
     },
     {
       "name": "fetchproof",
@@ -6822,11 +6837,11 @@
       "icon": "./plugins/angelon000/sonnaru-mcp/assets/logo.svg"
     },
     {
-      "name": "sponge",
+      "name": "oh",
       "displayName": "Sponge",
       "source": {
         "source": "local",
-        "path": "./plugins/hraness/product-skills/plugins/sponge"
+        "path": "./plugins/hraness/product-skills/plugins/oh"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -6834,7 +6849,7 @@
       },
       "category": "Tools & Integrations",
       "description": "Search, cite and annotate the articles and PDFs in your own Sponge reading library through its local CLI and MCP server.",
-      "icon": "./plugins/hraness/product-skills/plugins/sponge/assets/icon.png"
+      "icon": "./plugins/hraness/product-skills/plugins/oh/assets/icon.png"
     },
     {
       "name": "stalkchain",

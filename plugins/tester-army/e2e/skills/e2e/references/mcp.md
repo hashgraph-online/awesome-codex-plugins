@@ -24,14 +24,15 @@ screen where it failed.
 ## Setup
 
 The server ships with the project's `e2e` dependency. The e2e plugin for
-Codex and Cursor registers it; the Claude Code plugin does not. Otherwise
-`e2e init` offers to register it for Claude Code, Cursor, and Codex. Reuse
+Claude Code, Codex, and Cursor registers it; a project registration beside
+the plugin's gives the agent every tool twice, so keep one. Without the
+plugin, `e2e init` offers to register it for Claude Code, Cursor, and Codex. Reuse
 an existing registration, and start the MCP client in the project so the
 command uses the installed e2e version. Use the project's package manager: `pnpm
 exec e2e mcp` in a pnpm project (`npx` fails there with `EBADDEVENGINES`
 when `devEngines` pins pnpm, and the client shows only `Connection
 closed`), `yarn exec e2e mcp` with Yarn (`yarn --silent exec -- e2e mcp` on Yarn 1), `bunx e2e mcp` with Bun.
-For Claude Code:
+By hand, without the plugin, for Claude Code:
 
 ```bash
 claude mcp add --scope project e2e -- npx e2e mcp

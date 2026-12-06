@@ -10,7 +10,7 @@ Open-source alternative to Arcads: AI UGC ads with an AI actor holding your real
 ```bash
 npx skills add vargHQ/skills --skill ai-ugc-ad-video                # Claude Code, Codex, Cursor, Grok, Gemini CLI, OpenCode…
 gh skill install vargHQ/skills ai-ugc-ad-video --agent github-copilot --scope user
-# or all 83 skills as a Claude Code plugin:
+# or all 84 skills as a Claude Code plugin:
 claude plugin marketplace add vargHQ/skills
 claude plugin install varg@varg
 ```
@@ -22,7 +22,7 @@ claude plugin install varg@varg
 | Typical cost | ~$1.20–6 per 15 s ad incl. retakes (estimate) |
 | Uses | varg API, Seedance 2.5, Kling 4, Creatify, GPT Image 2.5, Nano Banana 2.1, ElevenLabs v4, Sync v3 |
 | Works in | Claude Code, Codex, Grok, Cursor, Gemini CLI, Copilot, OpenCode and other Agent Skills tools |
-| Agent instructions | [SKILL.md](./SKILL.md) (v1.0.0) |
+| Agent instructions | [SKILL.md](./SKILL.md) (v1.0.1) |
 
 ## Ask your agent
 
@@ -49,4 +49,4 @@ claude plugin install varg@varg
 </tr>
 </table>
 
-More: [all 83 skills](../README.md#all-83-skills) · [this skill on varg how to](https://varg.ai/how-to/skills/ai-ugc-ad-video) · [varg.ai](https://varg.ai)
+More: [all 84 skills](../README.md#all-84-skills) · [this skill on varg how to](https://varg.ai/how-to/skills/ai-ugc-ad-video) · [varg.ai](https://varg.ai)

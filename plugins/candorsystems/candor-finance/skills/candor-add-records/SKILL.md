@@ -3,13 +3,13 @@ name: candor-add-records
 description: "Adds financial records to Candor by hand: statements, CSV exports, screenshots of balances or holdings, manual accounts such as cash or an account elsewhere, single transactions, card or loan terms, and property values; brings a large export or a history from another finance app in as an upload Candor reads whole; and keeps accounts with no bank connection current from each new statement. Checks each import against the source before and after it lands, and can undo it. Use when the person shares a statement, file, or screenshot, has dropped a file in Candor, says an account is missing or behind, is moving from Monarch, Copilot, YNAB, Mint, or Quicken, wants to add cash or a manual account, or wants to track a home or rental property."
 compatibility: Requires Candor CLI 0.3.165 or newer, or the Candor MCP server, and an authenticated Candor workspace.
 metadata:
-  candor-package-version: "1.3.13"
+  candor-package-version: "1.3.14"
   author: Candor
   version: "0.3.0"
   candor-domain-id: add-records
   candor-intents: import statement, upload statement, add a csv, screenshot of my portfolio, add an account, manual account, add cash, account is missing, add a transaction, import holdings, add my retirement account, card terms from statement, track my house, home value, rental property, property value, undo import, monthly statement, records are behind, move from monarch, copilot export, ynab export, mint export, quicken export, switch finance apps, large export, upload a file, finish my upload
   candor-introduced-in: "2026-10-22"
-  candor-updated-in: "2026-11-11"
+  candor-updated-in: "2026-11-18"
 ---
 
 > The calls below are Candor MCP tool calls. Replace placeholders such as `TRANSACTION_ID` with values from earlier responses; where an `input` names an operation instead of showing an object, `candor_schema` lists its fields.

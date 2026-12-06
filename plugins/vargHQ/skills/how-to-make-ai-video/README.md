@@ -10,7 +10,7 @@ How to make AI video skills for Claude Code and AI agents: one search over varg 
 ```bash
 npx skills add vargHQ/skills --skill how-to-make-ai-video                # Claude Code, Codex, Cursor, Grok, Gemini CLI, OpenCode…
 gh skill install vargHQ/skills how-to-make-ai-video --agent github-copilot --scope user
-# or all 83 skills as a Claude Code plugin:
+# or all 84 skills as a Claude Code plugin:
 claude plugin marketplace add vargHQ/skills
 claude plugin install varg@varg
 ```
@@ -21,7 +21,7 @@ claude plugin install varg@varg
 | Needs | no API key |
 | Uses | varg how to search, varg how to MCP, curl |
 | Works in | Claude Code, Codex, Grok, Cursor, Gemini CLI, Copilot, OpenCode and other Agent Skills tools |
-| Agent instructions | [SKILL.md](./SKILL.md) (v1.0.2) |
+| Agent instructions | [SKILL.md](./SKILL.md) (v1.0.3) |
 
 ## Ask your agent
 
@@ -43,4 +43,4 @@ claude plugin install varg@varg
 </tr>
 </table>
 
-More: [all 83 skills](../README.md#all-83-skills) · [varg.ai](https://varg.ai)
+More: [all 84 skills](../README.md#all-84-skills) · [varg.ai](https://varg.ai)

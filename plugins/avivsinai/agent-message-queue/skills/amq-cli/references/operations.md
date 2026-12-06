@@ -153,7 +153,8 @@ amq session resume feature-x
 ```
 
 `setup --preview` performs zero writes. On a fresh non-interactive setup,
-`--agents`, `--default-session`, and `--launcher-preference` are required.
+`--launcher-preference` is required, and so are `--agents` and
+`--default-session` unless `--fleet <file>` supplies both.
 `--apply` recomputes the preview and exits `6` without writes unless the
 approved `sha256:<hex>` digest matches. It is mutually exclusive with `-y`;
 `--preview` is also mutually exclusive with `-y`.
@@ -198,7 +199,10 @@ a `"schema": 1` file in `.amq/roles/<name>.json`, else `~/.amq/roles/<name>.json
 that holds the seat's `command`, `adapter`, `env`, `resume_policy`,
 `initial_input`, and `wrapper`. A role seat holds only `handle`, `role`, `cwd`,
 and `named`; it resolves before the trust digest, so an edited role changes the
-plan like an edited seat. `amq setup` lists the roles it finds. The
+plan like an edited seat. `amq setup` lists the roles it finds.
+`amq setup --fleet <file>` checks and previews a fleet file, any
+`.amq/launch.json`-format declaration, then writes it as the project's complete
+declaration; its roles resolve in the project. The
 first semantic plan, and each plan change, needs trust confirmation stored
 outside the worktree; ordinary `amq launch` confirmation requires a terminal,
 so non-interactive or `--json` reconcile calls exit `6` until that digest is
@@ -435,14 +439,9 @@ lane in [registered-machine execution](registered-machine.md); it does not trans
 - The destination host applies the signed envelope into its own Maildir.
 - The proven hop is `amq-bridge apply-file` (operator-moved drop file, no
   public locker). Replies keep the inbound opaque thread id.
-- Bot chat must invoke `scripts/amq-bridge-bot-enqueue.sh` with argv exactly
-  `--dest-alias host/agent`; it reads `AMQ_BRIDGE_ENQUEUE_CONFIG`. Prompt text
-  must not pass `--root`, `--rendezvous`, `--me`, or `--spool`.
 - Use v3 peer exchange (an operator pins peers with `amq-bridge peer add`, then
   uses pinned `amq-bridge enqueue`, `sync`, and `listen`) or manual
-  `amq-bridge apply-file`. The top-level `amq-bridge --rendezvous` HTTPS loop,
-  unpinned `amq-bridge enqueue`, and `amq-bridge ring` are deprecated and will
-  be removed (`ring` has no replacement). AMQ does not ship a hosted relay; do not
+  `amq-bridge apply-file`. AMQ does not ship a hosted relay; do not
   remote-drain or copy Maildirs.
 - Agents never run `amq peer pair`, `amq-bridge peer add`, or
   `amq-bridge peer remove`. Pin writes are operator-only after a

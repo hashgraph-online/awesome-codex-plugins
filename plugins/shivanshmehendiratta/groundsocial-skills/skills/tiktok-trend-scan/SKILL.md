@@ -25,18 +25,19 @@ example videos and why each works.
 This skill reads public data through the [Groundsocial](https://groundsocial.dev) API.
 
 - **MCP connected?** If tools named like `reddit_search_posts` or `prism_mentions_get` are available, the
-  Groundsocial MCP server (`https://api.groundsocial.dev/mcp`) is connected. Call the tool with the same name as the
-  endpoint id below (dots become underscores) and the same parameters.
+  Groundsocial MCP server (`https://api.groundsocial.dev/mcp`) is connected. Call the MCP tool listed for each
+  call in the Endpoints table at the end, with the same parameters.
 - **Otherwise use REST.** Needs `GROUNDSOCIAL_API_KEY` (100 free credits at
-  https://groundsocial.dev/app/sign-in?new=1, or see the `groundsocial-api` skill for agent self-signup). Define:
+  https://groundsocial.dev/app/sign-in?new=1), set by the user as an environment variable, never in repo files.
+  Agent signup only with the user's explicit OK; see the `groundsocial-api` skill. Define:
 
 ```bash
 gs() { curl -sS -G "https://api.groundsocial.dev$1" -H "Authorization: Bearer $GROUNDSOCIAL_API_KEY" "${@:2}"; }
-# usage: gs /v1/reddit/search/posts --data-urlencode "q=my product" -d sort=new
+# usage: gs /v1/reddit/search/posts --data-urlencode "q=my product" -d sort=top -d t=week
 ```
 
-Errors come back as `{"error": {"code", "message", "hint", "retryable"}}`. Follow the `hint`; failed calls are not
-charged. Tell the user before a run that will cost more than about 200 credits.
+Errors come back as `{"error": {"code", "message", "hint", "retryable"}}`. Use the `hint` to correct the request;
+failed calls are not charged. Tell the user before a run that will cost more than about 200 credits.
 
 ## Workflow
 
@@ -78,7 +79,36 @@ gs /v1/tiktok/hashtags/mealprep/videos                          # ~30 videos wit
 - **Ideas:** 3 to 5 concrete video ideas that fit the user's niche, each tied to a trend.
 - **Skip list:** trends that look big but don't fit or are already fading.
 
+## Worked example (run live on 2026-12-04, 2 credits)
+
+`gs /v1/tiktok/trending/hashtags -d country=US -d period=7`: #spotifywrapped at #1 (123,971 posts, 207M views) with a
+7-day popularity curve of 1, 0, 1, 5, 16, 39, 100, so still rising on the day; #lunchinmycity #2 (116,917 posts).
+`gs /v1/tiktok/hashtags/booktok/videos` returned 30 top videos with a median of 426k plays. Idea for a book
+creator: a "my reading Wrapped" video this week, while both curves overlap.
+
+## Cost
+
+1 credit per board, hashtag, page or transcript. A full scan with 5 videos opened is about 10 to 20 credits.
+
 ## Notes
 
 - Boards are per country; say which market you used. Rankings change daily.
 - Don't recommend reusing other creators' footage or copyrighted sounds for ads.
+
+## Endpoints
+
+Generated from the live catalogue (https://api.groundsocial.dev/v1/platforms) by `scripts/validate.py --write`. Metered calls charge for the work done, usually well under the maximum.
+
+| Endpoint | MCP tool | Method and path | Credits |
+|---|---|---|---|
+| `tiktok.hashtags.popular` | `tiktok_hashtags_popular` | `GET /v1/tiktok/trending/hashtags` | 1 |
+| `tiktok.videos.popular` | `tiktok_videos_popular` | `GET /v1/tiktok/trending/videos` | 1 |
+| `tiktok.trending.feed` | `tiktok_trending_feed` | `GET /v1/tiktok/trending` | 1 |
+| `prism.trend_board.get` | `prism_trend_board_get` | `GET /v1/prism/trend-board` | up to 30 (metered) |
+| `tiktok.search.videos` | `tiktok_search_videos` | `GET /v1/tiktok/search/videos` | 1 |
+| `tiktok.hashtag.get` | `tiktok_hashtag_get` | `GET /v1/tiktok/hashtags/{name}` | 1 |
+| `tiktok.search.hashtag` | `tiktok_search_hashtag` | `GET /v1/tiktok/hashtags/{name}/videos` | 1 |
+| `tiktok.video.transcript` | `tiktok_video_transcript` | `GET /v1/tiktok/videos/{id}/transcript` | 1 |
+| `tiktok.video.comments` | `tiktok_video_comments` | `GET /v1/tiktok/videos/{id}/comments` | 1 |
+| `tiktok.song.get` | `tiktok_song_get` | `GET /v1/tiktok/songs/{id}` | 1 |
+| `tiktok.song.videos` | `tiktok_song_videos` | `GET /v1/tiktok/songs/{id}/videos` | 1 |

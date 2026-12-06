@@ -32,6 +32,8 @@ Ask as many questions as needed. An unanswered, timed-out, skipped, dismissed, o
 
 Inspect existing/nested Git repositories, identity, instruction files, Codex home/version/settings, installed plugins, required tools, host compatibility, and authentication. Resolve discoverable facts before questioning the user. Preserve existing environments, user settings, and files.
 
+When Toolkit is available, mention [Watch](codex_watch.md) as an optional way to wait independently and continue approved work later. Review/trust its bundled hooks through `/hooks` before use; a non-mutating `doctor` check is sufficient during setup. Do not arm a watch or install startup automation merely to verify setup.
+
 Inventory any existing Codex ding helper, root `notify` command, lifecycle hooks, amplitude, and routing in the active Codex home. Ding setup is optional user-level setup once per machine, not a repository dependency. Preserve and verify an existing working setup and earlier explicit choices; do not ask for its coverage or volume again for each new repository. Ask before proposed repairs or changes, preserving unrelated notification handlers and settings.
 
 At the first authorized implementation step, create `docs/devel/plans/repository_setup.md`. Record checkpoints, completed/pending tasks, decisions/approvals, discoveries, blockers, commands/results, and exact next actions. Maintain a precise deferred-work table: item, reason, and condition for resuming. Update it after checkpoints and before every restart or turn end. Keep scientific/product backlogs separate from this operational journal.

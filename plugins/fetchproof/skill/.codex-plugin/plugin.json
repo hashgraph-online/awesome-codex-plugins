@@ -1,7 +1,7 @@
 {
   "name": "fetchproof",
-  "version": "0.3.0",
-  "description": "Agent Skills for live public data: creator teardowns, viral hook and outlier research for YouTube and TikTok, Meta Ad Library competitor research, and YouTube transcripts. For Claude Code, Codex, and Cursor.",
+  "version": "0.4.0",
+  "description": "Agent Skills for live public data: creator teardowns, viral hook and outlier research for YouTube and TikTok, Meta Ad Library competitor research, YouTube transcripts, and Reddit pain-point research. For Claude Code, Codex, and Cursor.",
   "homepage": "https://github.com/fetchproof/skill",
   "repository": "https://github.com/fetchproof/skill",
   "license": "MIT",
@@ -26,13 +26,17 @@
     "rag",
     "viral hooks",
     "outlier videos",
-    "content research"
+    "content research",
+    "reddit",
+    "customer research",
+    "pain points",
+    "product ideas"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "Fetchproof",
-    "shortDescription": "Creator teardowns, viral hooks, Meta ad research, and YouTube transcripts from live public data.",
-    "longDescription": "Four skills. creator-teardown breaks down a YouTube, TikTok, Instagram or X creator: stats, top posts, spoken hooks, engagement and cadence. viral-hooks finds outlier videos in a niche (views far above the creator's audience) and pulls their opening hooks. meta-ad-spy groups a brand's active Facebook and Instagram ads by format, CTA, landing page, hook and run length. youtube-transcript returns transcripts for a video or a channel's latest uploads as text, timestamped lines or RAG chunks. Data from Fetchproof.",
+    "shortDescription": "Creator teardowns, viral hooks, Meta ad research, YouTube transcripts, and Reddit pain points from live public data.",
+    "longDescription": "Five skills. creator-teardown breaks down a YouTube, TikTok, Instagram or X creator: stats, top posts, spoken hooks, engagement and cadence. viral-hooks finds outlier videos in a niche (views far above the creator's audience) and pulls their opening hooks. meta-ad-spy groups a brand's active Facebook and Instagram ads by format, CTA, landing page, hook and run length. youtube-transcript returns transcripts for a video or a channel's latest uploads as text, timestamped lines or RAG chunks. reddit-pain-points sorts a topic's posts and comments in chosen subreddits into complaints, requests, price talk and tool switching, with linked quotes. Data from Fetchproof.",
     "category": "Research",
     "capabilities": [
       "Interactive",

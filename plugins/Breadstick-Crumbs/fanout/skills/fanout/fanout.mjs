@@ -17,6 +17,7 @@ import { checkout, runRoot, validLaneName, laneHealth, dropWorktree, readLive, a
 import { createHash } from "node:crypto";
 import { claimsActive, claimsOn, branchOf, liveClaims, claimedByOther, editedByOthers, writeState, autoClaim, refusalText, taskFromTranscript, hookTranscript, recheckClaim, selfCheckText,
   notices, repoInfo, logEvent, readEvents, waitChecked, claimCmd, startCmd, showClaims, releaseCmd, initCmd, cleanTask, precheck, readState } from "./claims.mjs";
+import { linkedNotices, linkedClaims, linkedOverview, contractChecks, linkCmd, unlinkCmd, contractCmd, showLinks } from "./links.mjs";
 
 const SESSION_KEYS = ["owns", "after", "exposes", "uses", "done", "task", "check", "agent", "model"];
 const PLAN_KEYS = ["test", "regen", "prices"];
@@ -362,8 +363,9 @@ export function rehearse(order, { cwd, base = "main", baseLabel = base, test, re
   const blocked = drop();
   if (blocked) return { ok: false, log: [`Cannot clear ${wt}: ${blocked}`, `Logs: ${logs.folder}`], testRuns, logDir: logs.folder, checks: {} };
   git(["worktree", "add", "--detach", wt, base], root);
-  let ok = true, testPassed, probedFailure = false;
+  let ok = true, testPassed, ownershipFailed, probedFailure = false;
   const checkResults = Object.create(null);
+  const heads = new Map();
   try {
     const { copied, failed } = copyIncludes(source, wt);
     if (copied.length) log.push(`COPIED from your checkout (.worktreeinclude): ${listed(copied)}`);
@@ -371,15 +373,31 @@ export function rehearse(order, { cwd, base = "main", baseLabel = base, test, re
     const merged = [[baseLabel, g("rev-parse", "HEAD").trim()]]; // [name, commit]: merged[k] = state after k merges
     for (const name of order) {
       const branch = prefix + name; // fanout/<name>, or any branch with prefix ""
-      try { git(["rev-parse", "--verify", "--quiet", branch], root); }
+      let head;
+      try { head = git(["rev-parse", "--verify", "--quiet", `refs/heads/${branch}^{commit}`], root).trim(); }
       catch { log.push(`SKIP ${name}: no branch ${branch}`); continue; }
-      try { g("merge", "--no-ff", "--no-edit", branch); }
+      try { g("merge", "--no-ff", "--no-edit", head); }
       catch {
         const files = g("diff", "--name-only", "--diff-filter=U").split("\n").filter(Boolean);
         log.push(`CONFLICT merging ${name}: ${files.join(", ")}`);
         ok = false; break;
       }
-      merged.push([name, g("rev-parse", "HEAD").trim()]);
+      const result = g("rev-parse", "HEAD").trim();
+      const lane = checks.find((session) => session.name === name);
+      if (lane) {
+        // Earlier lanes are already in the scratch tree. Inspect what this merge
+        // adds, including changes introduced by a merge commit or a rename.
+        const paths = g("diff", "--name-only", "--no-renames", "-z", merged.at(-1)[1], result, "--").split("\0").filter(Boolean);
+        const denied = paths.map((path) => blockReason(checks, lane, regen, path)).filter(Boolean);
+        if (denied.length) {
+          log.push(`OWNERSHIP FAILED ${name}: committed changes exceed the plan`, ...denied);
+          ownershipFailed = name;
+          ok = false;
+          break;
+        }
+      }
+      heads.set(name, head);
+      merged.push([name, result]);
     }
     // State after the first k merges: rebuild generated files (as the real merge will), then test.
     const probe = (k) => {
@@ -438,7 +456,7 @@ export function rehearse(order, { cwd, base = "main", baseLabel = base, test, re
   }
   if (ok) log.push(test || checks.some((c) => c.check) ? "All branches merge and pass together." : "All branches merge cleanly (no test command: add `test:` to the plan).");
   log.push(`Logs: ${logs.folder}`);
-  return { ok, log, testRuns, logDir: logs.folder, checks: checkResults, testPassed };
+  return { ok, log, testRuns, logDir: logs.folder, checks: checkResults, testPassed, ownershipFailed, heads };
 }
 
 // The part of a failing run an agent needs. With TAP output (node --test when not on a terminal) the end is
@@ -619,6 +637,11 @@ export function checkoutOverlap(cwd, base, { activeHours = 24 } = {}) {
 }
 
 function showOverlap(cwd, base, all) {
+  const code = overlapHere(cwd, base, all), linked = linkedOverview(cwd);
+  if (linked.length) console.log(`\n${linked.join("\n")}`);
+  return code;
+}
+function overlapHere(cwd, base, all) {
   const { checkouts, pairs, idle } = checkoutOverlap(cwd, base, { activeHours: all ? null : 24 });
   const skipped = idle ? ` (${idle} older checkout(s) with no recent work skipped; --all shows them)` : "";
   const claims = liveClaims(cwd, base), on = claimsActive(cwd);
@@ -681,6 +704,10 @@ function main(argv) {
   if (cmd === "claims") return showClaims(cwd, arg(argv, "--base") ?? defaultBase(cwd), argv.includes("--all"));
   if (cmd === "release") return releaseCmd(cwd, argv.slice(1));
   if (cmd === "init") return initCmd(cwd, SCRIPT, installHook, argv);
+  if (cmd === "link") return linkCmd(cwd, argv.slice(1));
+  if (cmd === "unlink") return unlinkCmd(cwd, argv.slice(1));
+  if (cmd === "contract") return contractCmd(cwd, argv.slice(1));
+  if (cmd === "links") return showLinks(cwd);
   if (!["check", "verify", "rehearse"].includes(cmd)) {
     const help = cmd === "--help" || cmd === "-h" || cmd === "help";
     (help ? console.log : console.error)(`usage: fanout [command]
@@ -696,6 +723,10 @@ function main(argv) {
   claim <name> "<task>" [files...]        claim a task by name; the files named are locked for other sessions
   claims [--all]                          what every session has claimed
   release <name> [--to <branch>]          end a claim, or hand it over
+  link <name>=<path> [...]                link other repos to this one: their sessions, claims and contracts are seen from here
+  contract <name> --files a,b [--repo r] [--used-by r1,r2] [--check "<cmd>"]   files in one repo that linked repos depend on
+  links                                   linked repos and contracts (~/.fanout/links.json)
+  unlink <name>                           take a repo out of its group
   check [plan.md]                         is the plan safe? prints the merge order
   verify [--session name] [--base <b>]    anything outside a session's lane?
   rehearse [--base <branch>] [--test cmd] [--keep] merge every branch on a scratch copy, test once
@@ -732,7 +763,7 @@ function main(argv) {
     const { ok, log, testRuns } = rehearse(order, { cwd, base: baseForPlan, test: arg(argv, "--test") ?? planSetting(text, "test"), regen, checks: sessions, keep: argv.includes("--keep") });
     log.forEach((l) => console.log(l));
     appendLog(cwd, { kind: "rehearse", sessions: order.length, seconds: Math.round((Date.now() - t0) / 1000), testRuns,
-      result: ok ? "pass" : (log.find((l) => /^(BROKE|CONFLICT|REGEN FAILED|CHECK FAILED|FLAKY|BASE FAILS)/.test(l)) ?? "fail").split(":")[0] });
+      result: ok ? "pass" : (log.find((l) => /^(BROKE|CONFLICT|REGEN FAILED|CHECK FAILED|OWNERSHIP FAILED|FLAKY|BASE FAILS)/.test(l)) ?? "fail").split(":")[0] });
     return ok ? 0 : 1;
   });
   const name = arg(argv, "--session") ?? currentSession(cwd);
@@ -875,10 +906,11 @@ function sessionStart() {
   const cwd = input.cwd ?? process.cwd();
   let root;
   try { root = git(["rev-parse", "--show-toplevel"], cwd).trim(); } catch { return 0; }
-  if (loadSession(root) || !claimsActive(root)) return 0;
-  const branch = branchOf(root), others = liveClaims(root, defaultBase(root)).filter((c) => c.branch !== branch && !c.refusedAs);
+  if (loadSession(root)) return 0;
+  const branch = branchOf(root), on = claimsActive(root);
+  const others = [...(on ? liveClaims(root, defaultBase(root)).filter((c) => c.branch !== branch && !c.refusedAs) : []), ...linkedClaims(root)];
   if (!others.length) return 0;
-  const text = `fanout: other sessions are working in this repo right now:\n${others.slice(0, 12).map((c) => `- ${c.name} (branch ${c.branch}): ${c.task || "no task given"}${c.files?.length ? ` [claimed files: ${c.files.join(", ")}]` : ""}`).join("\n")}\n`
+  const text = `fanout: other sessions are working in this repo${others.some((c) => c.repo) ? " and the repos linked to it" : ""} right now:\n${others.slice(0, 12).map((c) => `- ${c.name} (${c.repo ? `repo ${c.repo}, ` : ""}branch ${c.branch}): ${c.task || "no task given"}${c.files?.length ? ` [claimed files: ${c.files.join(", ")}]` : ""}`).join("\n")}\n`
     + `Don't do their work. Your task is claimed for you on your first edit, and refused if another session already has the same work.`;
   console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: text } }));
   logEvent(root, { kind: "told", session: branch, others: others.slice(0, 12).map((c) => c.name), otherTasks: others.slice(0, 12).map((c) => c.task) });
@@ -915,7 +947,10 @@ function noticeHook() {
   let input = {};
   try { input = JSON.parse(readFileSync(0, "utf8")); } catch { return 0; }
   const cwd = input.cwd ?? process.cwd(), info = repoInfo(cwd);
-  if (!info?.branch || !info.claims || info.branch.startsWith(BRANCH_PREFIX) || process.env.FANOUT_NOTICES === "off") return 0;
+  if (!info?.branch || info.branch.startsWith(BRANCH_PREFIX) || process.env.FANOUT_NOTICES === "off") return 0;
+  // Changes to contracts this repo uses, committed in linked repos (links.mjs): with or without claims here.
+  const linked = info.notices ? linkedNotices(info) : "";
+  if (!info.claims && !linked) return 0;
   const { root, gitDir, common, branch } = info;
   const tool = input.tool_name ?? input.toolName ?? "", ti = input.tool_input ?? input.toolInput ?? {};
   const rel = (p) => hookRelative(root, isAbsolute(p) ? p : resolve(cwd, p));
@@ -927,14 +962,14 @@ function noticeHook() {
   // claim rules after the fact: the first claims the task, a duplicate or a locked file is reported back.
   let block = null;
   const extra = [];
-  if (/^(Bash|PowerShell)$/.test(tool)) {
+  if (info.claims && /^(Bash|PowerShell)$/.test(tool)) {
     const r = shellEdits(root, gitDir, base);
     if (r.length) {
       const c = claimReason(root, r, { transcript: () => hookTranscript(input), via: "shell" });
       block = c.block; extra.push(...c.notes); edited.push(...r);
     }
   }
-  const text = [...extra, info.notices ? notices(root, gitDir, branch, base, { read, edited, common }) : ""].filter(Boolean).join("\n\n");
+  const text = [...extra, info.notices && info.claims ? notices(root, gitDir, branch, base, { read, edited, common }) : "", linked].filter(Boolean).join("\n\n");
   if (block) console.log(JSON.stringify({ decision: "block", reason: `fanout: that command changed files, and ${block}\nUndo your change to these files.` + (text ? `\n\n${text}` : "") }));
   // As feedback the agent must answer, not as added context: with real Sonnet sessions, a notice sent as context
   // reached the session 4 times and was ignored every time; sent this way it was acted on 3 times out of 3.
@@ -976,7 +1011,7 @@ function inboxText(cwd) {
   const info = repoInfo(cwd);
   if (!info?.branch || info.branch.startsWith(BRANCH_PREFIX) || !info.notices || process.env.FANOUT_NOTICES === "off") return null;
   const base = mainBranch(info.common);
-  return notices(info.root, info.gitDir, info.branch, base, { edited: changedFiles(info.root, base), common: info.common, all: true });
+  return [notices(info.root, info.gitDir, info.branch, base, { edited: changedFiles(info.root, base), common: info.common, all: true }), linkedNotices(info)].filter(Boolean).join("\n\n");
 }
 function inboxCmd(cwd) {
   const t = inboxText(cwd);
@@ -1037,10 +1072,21 @@ function doneRun(cwd, argv) {
   const { ok, log } = rehearse([...others, branch], { cwd: root, base, test, prefix: "" });
   log.forEach((l) => console.log(l));
   const outcome = doneOutcome(ok, log, branch), who = outcome.culprit;
+  // Then the contracts with linked repos (links.mjs): this checkout with their bases, then with their branches.
+  const cc = ok ? contractChecks(cwd, { branch, base }) : null;
+  if (cc) {
+    cc.lines.forEach((l) => console.log(l));
+    if (cc.result !== "ok") {
+      console.log(cc.result === "broke" ? `fanout done: ${branch} works with this repo's sessions, but breaks a contract with a linked repo (above). Fix it on your branch.`
+        : cc.result === "broke_other" ? `fanout done: ${branch} works here, but a linked repo's branch (${cc.culprit}) breaks a contract with it (above); that session has been told.`
+        : "fanout done: a contract check already fails on the bases (above), before your branch.");
+      return res(cc.result, 1, { mergedWith: others, test: test || null, uncommitted, ...outcome, result: cc.result, culprit: cc.culprit, yours: cc.result === "broke", contracts: cc.lines, log });
+    }
+  }
   if (ok) console.log(`fanout done: ${branch} works with ${others.length ? others.join(", ") : "nothing else yet (no other session has commits)"} on ${base}${test ? ` (\`${test}\` passes)` : " (no test command: merges only; set one with git config fanout.test \"<cmd>\")"}.`);
   else if (who === branch) console.log(`fanout done: merging ${branch} after ${others.join(", ") || base} breaks (above). Fix it on your branch.`);
   else if (who) console.log(`fanout done: it already breaks at ${who}, before your branch is merged (above): that session's work, not yours.`);
-  return res(outcome.result, ok ? 0 : 1, { mergedWith: others, test: test || null, uncommitted, ...outcome, log });
+  return res(outcome.result, ok ? 0 : 1, { mergedWith: others, test: test || null, uncommitted, ...outcome, ...(cc ? { contracts: cc.lines } : {}), log });
 }
 
 // git pre-commit hook: the same rules on staged files, so agents outside Claude Code are held to the plan

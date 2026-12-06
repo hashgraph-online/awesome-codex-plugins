@@ -93,8 +93,8 @@ for their Windows user only and without administrator rights. Besides the files 
 `-NoStartup`), a Start Menu entry and a notification sender, an entry in Windows' Apps list and a link handler
 for its notification buttons, and this plugin with Codex.
 
-Nothing this project builds is code-signed, so Smart App Control may block its two small
-programs, and SmartScreen may warn about a downloaded `Install.cmd`. Say so plainly if it
+Nothing this project builds is code-signed, so Smart App Control may block its programs
+(the watcher among them), and SmartScreen may warn about a downloaded `Install.cmd`. Say so plainly if it
 happens, and do not suggest turning either off.
 
 If they would rather do it themselves, the same archive is on the project's GitHub
@@ -110,16 +110,18 @@ installation by hand.
 ## Running commands
 
 Everything below needs the product to be installed, because it runs through the
-interpreter the installer deploys:
+installation's own `runtime\python.exe`. Despite its name it is not Python: it is a small
+program of this product's that hands each of these commands to the installed core,
+`app\bin\codex-auto-resume.exe`, and refuses any command line it does not know:
 
 ```bash
 %USERPROFILE%\.codex-auto-resume\runtime\python.exe %USERPROFILE%\.codex-auto-resume\app\scripts\plugin_setup.py <command>
 ```
 
-If that interpreter is not there, the product is not installed: run the setup script
-above instead of looking for another Python. A system Python can run these files, but it
-would configure a *second*, lesser installation - a different interpreter, no settings
-window, no panel - which is why `setup` refuses to do it.
+If that program is not there, the product is not installed: run the setup script
+above instead of looking for a Python. A system Python cannot stand in for it: the
+installation's `plugin_setup.py` is only a placeholder that earlier versions' updaters
+look for, with nothing in it to run.
 
 Commands:
 
@@ -475,7 +477,7 @@ To remove everything, in this order:
    `codex plugin marketplace remove codex-auto-resume-windows`. If it points anywhere else,
    leave it and tell the user where it points.
 4. Tell the user to delete `%USERPROFILE%\.codex-auto-resume`, which still holds the
-   application, the bundled Python and the settings window. If Windows reports a file in use,
+   application's programs and the settings window. If Windows reports a file in use,
    Codex or the Dashboard still has it open: close both and try again. Do not delete it
    for them without asking - if they skipped `--purge` it also holds their pending recoveries.
 

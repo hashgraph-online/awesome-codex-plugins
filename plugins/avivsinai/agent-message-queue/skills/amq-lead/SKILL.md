@@ -1,6 +1,6 @@
 ---
 name: amq-lead
-version: 0.214.0 # x-release-please-version
+version: 0.221.0 # x-release-please-version
 description: "Lead an AMQ fleet when assigning work, checking stalled seats, reviewing a worker result, deciding whether to merge, running a retrospective, or escalating a decision to the owner. Not for sending one message (use amq-cli) or for reading the board alone (use amq-board)."
 metadata:
   short-description: The lead's loop for a fleet of agents on AMQ
@@ -128,18 +128,13 @@ note, not a floor problem.
   review it, or a seat that did not build it does, on another model when one
   is there. What you built yourself goes to another seat. The owner gets
   outcomes and proof, never a diff to read.
-- Read the diff, not the report. Run or read the real output.
-- Findings go back in one message, as exact edits. Each finding names its
-  origin (new, there before the change, or brought in by a fix) and the size
-  of its remedy. A remedy larger than the change it protects is a design
-  question, not a finding.
+- When you review, use the method of the amq-reviewer skill. Findings go back
+  in one message, as exact edits.
 - A peer seat reviews the change first; after its GO, the gate reviewer for
   the area decides. Round two reviews only the fix diff and attacks what the
   fix changed; a third round never starts, you decide between shipping with a
   named known limit, a smaller scope, or a decision record or question by the
-  door rule. In a fix round, name which earlier results still hold and run
-  again the checks that the fix could change. Never weaken a requirement to
-  make a fix pass.
+  door rule. Never weaken a requirement to make a fix pass.
 - When you will act against the owner's words, write the decision record
   first, then act.
 - Merge only what you reviewed, on green checks that ran on that head. Say
@@ -151,12 +146,7 @@ note, not a floor problem.
 
 ### How a review works
 
-A peer builder reviews first, by running the change at its exact head. A
-finding needs a reproducer: a command or a test that fails on that head.
-Opinions and style are not findings. The reviewer checks the change
-against the bead's ruling text, line by line, and lists every ruling it
-could not find in the code; a deviation from a ruling is a finding even
-when the tests are green.
+A peer builder reviews first, by the method of the amq-reviewer skill.
 
 Two identity questions close every peer review. Is each agent named as
 its (root, session, handle) triple everywhere the change looks one up?
@@ -178,9 +168,8 @@ name the class, treat the change as risky.
 A change that merged on a peer GO alone is audited once after the
 fact.
 
-The third identical failure of one test stops the loop. Write the
-root cause in one line; if you cannot, ask your reviewer, or the
-builder who last touched that file, before editing further.
+The third identical failure of one test stops the loop; the rule is in the
+amq-builder skill.
 
 ### Idle work, priority, and broadcasts
 

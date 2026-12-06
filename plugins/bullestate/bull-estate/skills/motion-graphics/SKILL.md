@@ -37,7 +37,7 @@ The cloud motion agent draws graphics in code (HyperFrames: HTML on a timeline) 
 ## 1. Gather
 
 1. The base video: the assembled cut from `get_video_project` (or a URL), its size, length and cut times (from the shots' lengths, or `extract_frames` timeline).
-2. The brand: the project's `brand`; ask once for what is missing. The logo as a transparent PNG or SVG; upload with `get_upload_url` + `confirm_upload` or `upload_asset`.
+2. The brand: the project's `property.agent` (name, phone, brokerage, logo, colours); ask once for what is missing. The logo as a transparent PNG or SVG; upload with `get_upload_url` + `confirm_upload` or `upload_asset`.
 3. The facts: address or neighbourhood, price (and currency), beds, baths, size, open-house date, the call to action. Only what the user gave.
 4. The elements, from `references/brief-templates.md`. With none named: opening title, room labels, spec callout, agent lower third, end card. A property or project ad (`property-film`) closes with the Closer, and may add fact cards and animated captions.
 

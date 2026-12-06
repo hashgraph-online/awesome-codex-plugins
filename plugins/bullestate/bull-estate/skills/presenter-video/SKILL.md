@@ -43,7 +43,7 @@ A saved Character (picture plus voice) presents the property. Their lines are sp
 Use the listing's video project (`get_video_project`) or `create_video_project` with `character_ids: [id]`, and lay out the shots: the presenter opens, tour shots carry voiceover, the presenter returns in one or two rooms, the presenter or the end card closes. Each presenter shot:
 
 ```text
-{ id: "p1", room: "living", source_asset_id: "<room photo>", description: "Maya welcomes us in the living room",
+{ id: "p1", description: "Living: Maya welcomes us",
   prompt: "<below>", inputs: { character_ids: [id], audio: [{ type: "dialogue", text: "<the line>", character_id: id }] } }
 ```
 
@@ -86,7 +86,7 @@ If the language is not documented for the model's native speech (Hebrew may not 
 - Words wrong: report it and offer, on the user's word, one redo of that shot or turning the line into voiceover over a tour shot.
 - Accepted: estimate, `render_video_shots({ id, what: "finals" })`.
 - Voiceover lines go on the timeline under the tour shots (`voiceover` skill). Captions are recommended (`captions`).
-- `assemble_video({ id })` cuts the chosen takes in order and lays the timeline audio; `check_job` gives the cut. Then add the disclosure label: `overlay_images({ video_url, overlays: [{ image_url: "https://media.estateoftheart.app/labels/ai-presenter.png", position: "top_left", width_percent: 12 }] })` ("AI-generated presenter"; Hebrew videos use `ai-presenter-he.png`). For the 9:16 version: shots made at 9:16 in the project assemble natively; otherwise `scale_video({ video_url, width: 1080, height: 1920, mode: "crop" })` and check nothing the shot was about falls outside the crop (that shot gets a native 9:16 render in `social-reel`). Then deliver the cuts, the script, and what was checked.
+- `assemble_video({ id })` cuts the chosen takes in order and lays the timeline audio; `check_job` gives the cut. Then the two versions, each labelled after its crop. The cut takes the first clip's shape: for the 16:9 master, `scale_video({ video_url, width: 1920, height: 1080, mode: "crop" })` unless it is already 16:9; for the 9:16 version, shots made at 9:16 in the project assemble natively, otherwise the same call at 1080 × 1920. Check nothing the shot was about falls outside a crop (that shot gets a native 9:16 render in `social-reel`). Label each version: `overlay_images({ video_url, overlays: [{ image_url: "https://media.estateoftheart.app/labels/ai-presenter.png", position: "top_left", width_percent: 12 }] })` ("AI-generated presenter"; Hebrew videos use `ai-presenter-he.png` at `top_right`). Then deliver the cuts, the script, and what was checked.
 
 ## When something goes wrong
 

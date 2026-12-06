@@ -43,6 +43,11 @@
 | PUT | `/api/admin/required-instructions/organizations/{organization_id}` |
 | GET | `/api/admin/roi/settings` |
 | POST | `/api/admin/roi/settings` |
+| GET | `/api/admin/workload-identities` |
+| POST | `/api/admin/workload-identities` |
+| GET | `/api/admin/workload-identities/discover` |
+| DELETE | `/api/admin/workload-identities/{source_id}` |
+| PATCH | `/api/admin/workload-identities/{source_id}` |
 | GET | `/api/agent-runs` |
 | GET | `/api/agent-runs/backfill-eligible` |
 | GET | `/api/agent-runs/backfill-jobs` |
@@ -85,8 +90,6 @@
 | POST | `/api/applications` |
 | POST | `/api/applications/sdk/update` |
 | POST | `/api/applications/swap-slugs` |
-| DELETE | `/api/applications/{app_id}` |
-| PATCH | `/api/applications/{app_id}` |
 | GET | `/api/applications/{app_id}/bundle-asset/{filename}` |
 | GET | `/api/applications/{app_id}/bundle-manifest` |
 | GET | `/api/applications/{app_id}/dependencies` |
@@ -115,7 +118,9 @@
 | POST | `/api/applications/{app_id}/sdk/update` |
 | GET | `/api/applications/{app_id}/source` |
 | POST | `/api/applications/{app_id}/validate` |
-| GET | `/api/applications/{slug}` |
+| DELETE | `/api/applications/{application_ref}` |
+| GET | `/api/applications/{application_ref}` |
+| PATCH | `/api/applications/{application_ref}` |
 | GET | `/api/audit` |
 | POST | `/api/audit/exports` |
 | GET | `/api/audit/exports/{job_id}/download` |
@@ -384,6 +389,7 @@
 | GET | `/api/maintenance/status` |
 | GET | `/api/mcp-connections` |
 | POST | `/api/mcp-connections` |
+| GET | `/api/mcp-connections/assertion-sources` |
 | DELETE | `/api/mcp-connections/{connection_id}` |
 | GET | `/api/mcp-connections/{connection_id}` |
 | PATCH | `/api/mcp-connections/{connection_id}` |
@@ -433,6 +439,7 @@
 | GET | `/api/notifications/locks/upload` |
 | DELETE | `/api/notifications/{notification_id}` |
 | GET | `/api/notifications/{notification_id}` |
+| GET | `/api/oauth/assertion-sources` |
 | POST | `/api/oauth/callback/{connection_name}` |
 | POST | `/api/oauth/connections` |
 | DELETE | `/api/oauth/connections/{connection_name}` |

@@ -391,8 +391,9 @@ one. After `create_website` for a project on disk, run `webly link
 **Workspaces.** `whoami` → `workspaces: "all"` means this connection works in
 every workspace your person belongs to. `list_workspaces` names them with their
 role in each. A site id works in any workspace, so site tools need nothing more.
-Tools that act on a whole workspace (`create_website`, `list_websites`,
-`get_billing`…) take its slug as `workspace`. If they have several, ask which
+Tools that act on a whole workspace (`create_website`, `get_billing`…) take its
+slug as `workspace`. On an all-workspaces connection, `list_websites` without
+it lists every workspace's sites: use that to find a site. If they have several, ask which
 one before creating a site, and on `400 workspace_required` ask; never guess.
 `workspaces: "one"` means the connection is limited to one workspace. If they
 need another (`list_workspaces` shows `canUse: false`), they reconnect: in
@@ -437,7 +438,15 @@ as the person. The token stays in the helper; never ask for it or print it.
    if needed, uploads it (up to 2000 files; images and video over 1 MiB go
    straight to storage, up to the plan's per-file limit), links
    the folder and prints the draft URL. Never put a bundle's bytes in a tool
-   call or an API key in a shell command. If it stops with **`would_revert`**,
+   call or an API key in a shell command. **If an upload fails** (a blocked host
+   answers `403`, often with `x-deny-reason: host_not_allowed`), retry once.
+   Then try in order, moving on if one fails or doesn't fit: a file already on
+   the public web → `import_assets` and the URL it returns; a small one (about
+   50 KB or less) → inside `deploy_files` with `encoding: "base64"`. If none
+   works, tell the person which file is missing before you publish. In a cloud session they can allow the host:
+   https://docs.webly.ai/cloud-sessions. **`missingFiles`** in a save or publish
+   means the site names files it doesn't have: add them or tell the person
+   before publishing. If it stops with **`would_revert`**,
    the deploy would undo changes made to the site since this folder last
    deployed it (the paths are listed): read them with `read_source_files`,
    merge them into the local project, rebuild, and deploy again with a new

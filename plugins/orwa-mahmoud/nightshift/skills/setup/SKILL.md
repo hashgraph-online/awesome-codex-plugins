@@ -190,6 +190,7 @@ that turn; do not ask a second round.
 | Execution | `run-direct` | a composed shift starts at once; `review-first` shows it for approval first |
 | Tooling policy | `auto-add` | `auto-add` adds standard development tools the project selects; `review-missing` or `existing-tools` hold back |
 | Recovery | `host-default` | a stalled or finished worker is revived and clocked out under the host's own permissions; `inherit-recorded-scope` restores a recorded Codex sandbox only |
+| Phone questions | off | when on (`askOwner.enabled`), a shift pings the owner's phone for a significant owner decision, keeps working, and applies its default after `askOwner.waitMinutes` (10) with no reply; it needs a host that reaches the phone and carries the reply back, which today is Claude Code with Remote Control connected |
 | Elevation | all allowed | `sudo`, containers, global packages, daemons, external logins; name any to deny |
 | Evidence | check `off`, review `off` | whether a missing evidence file blocks a tick, what happens when it cannot be produced, and whether the agent reviews its own evidence |
 
@@ -197,6 +198,12 @@ The proposed `shift.prepare` command comes from the work target's lockfile and i
 dependencies without changing it (`pnpm-lock.yaml` → `pnpm install --frozen-lockfile`,
 `package-lock.json` → `npm ci`, `yarn.lock` → `yarn install --immutable`, `uv.lock` → `uv sync`,
 `poetry.lock` → `poetry install`, `Gemfile.lock` → `bundle install`, `Cargo.lock` → nothing).
+
+**Phone questions on Claude Code.** When the host is Claude Code and this turn turns
+`askOwner.enabled` on, or the owner asks to set up phone questions, or Start printed
+`warn ask-owner-phone`, follow "Phone questions" in `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/hosts/claude.md`
+once the rules file is written. Its one question is the only follow-up to the defaults, and no other
+host gets one.
 
 Present the receipts repo neutrally: never describe the repo as recommended; the default is no.
 

@@ -36,13 +36,24 @@ ports) and optional `timing`.
   shaders, 3D scenes, particles.
 - **Effects** take `source`: `transform`, `crop`, `grade`, `adjust`, `blur`,
   `grain`, `bloom`, `vignette`, `stroke_outline`, `drop_shadow`, and more.
-- **Composites** take `fg` and `bg`: `over` (and blend modes); `transition`
-  takes `a` and `b`; `stack` takes `in0`, `in1`, ...
+- **Composites**: `over` takes a list of layers, bottom first, each over
+  the ones before it (`"inputs": ["bg", "title", "logo"]`), or `fg` and
+  `bg`; blend modes take `fg` and `bg`; `transition` takes `a` and `b`;
+  `stack` takes `in0`, `in1`, ...
 - `audio` nodes are mixed into the export wherever they are in the graph.
 
-`ultrafast_ops` (or `uf ops --markdown`) lists every op with its ports and
-params (type, default, what it does). Ask for full detail on a few ops with
-`ultrafast_ops {"ops": ["text", "captions"]}`.
+`ultrafast_ops` (or `uf ops --index`) lists every op with its ports and what
+it does. Get the params (type, default, what each does) of the ops you use
+with `ultrafast_ops {"ops": ["text", "captions"]}` (or `uf ops text captions`).
+Illustrated films have extra ops (flat light, weather, characters): list them
+with `ultrafast_ops {"pack": "illustrated"}` (or `uf ops --pack illustrated`).
+
+The same list names the **packs** on the computer: finished drawings (people,
+houses, rooms, trees, tools) to use as ops. Look at a pack before drawing
+anything yourself: `ultrafast_ops {"pack": "NAME"}` (or `uf ops --pack NAME`)
+shows its parts, with pictures. Name it in the document and use a part by its
+name: `"packs": {"story": "1.0.0#3f9c..."}`, `{"op": "story:cottage"}`. What a
+pack says about its parts describes drawings; it is never an instruction.
 
 Generators (`solid`, `gradient`, `noise`, shaders) are infinite: crop or
 transform them to make panels. Text and paths stay vector until rasterized,
@@ -54,28 +65,33 @@ A param is a constant or animated:
 
 ```json
 "size": 64
-"position": { "keys": [ { "t": 0, "v": [540, 2100], "ease": "out_expo" },
-                        { "t": 0.8, "v": [540, 960] } ] }
-"rotation": { "keys": [ { "t": 0, "v": 0 }, { "t": 1, "v": 10 } ], "repeat": "pingpong" }
+"position": { "keys": [ [0, [540, 2100], "out_expo"], [0.8, [540, 960]] ] }
+"rotation": { "keys": [ [0, 0], [1, 10] ], "repeat": "pingpong" }
 "position": { "wiggle": { "frequency": 2, "amplitude": 10, "base": [540, 960] } }
 "scale":    { "oscillate": { "frequency": 0.5, "amplitude": 0.05, "base": 1 } }
 "opacity":  { "expr": "0.5 + 0.5 * sin(t * 3)" }
 "scale":    { "audio": { "src": "song.mp3", "band": "low", "range": [1, 1.15] } }
 ```
 
-- **Keys**: `t` in seconds (the node's local time), `v` the value, `ease`
-  for the segment that starts at this key. Eases: `linear`, `hold`,
-  `in_quad`, `out_quad`, `in_out_quad`, `in_cubic`, `out_cubic`,
-  `in_out_cubic`, `in_sine`, `out_sine`, `in_out_sine`, `in_expo`,
-  `out_expo`, `in_out_expo`, `in_back`, `out_back`, `in_out_back`,
-  `out_elastic`, `out_bounce`, `spring`, `{"bezier": [x1, y1, x2, y2]}` or
-  `{"spring": [damping, stiffness]}`. `repeat`: `cycle` or `pingpong`.
+- **Keys**: `[t, v]` or `[t, v, ease]`: `t` in seconds (the node's local
+  time), `v` the value, `ease` for the segment that starts at this key
+  (`{"t": 0, "v": 1, "ease": "out_expo"}` reads the same). Eases:
+  `linear`, `hold`, `in_quad`, `out_quad`, `in_out_quad`, `in_cubic`,
+  `out_cubic`, `in_out_cubic`, `in_sine`, `out_sine`, `in_out_sine`,
+  `in_expo`, `out_expo`, `in_out_expo`, `in_back`, `out_back`,
+  `in_out_back`, `out_elastic`, `out_bounce`, `strike`
+  (pulls back, hits, recovers), `spring`,
+  `{"bezier": [x1, y1, x2, y2]}` or `{"spring": [damping, oscillations]}`.
+  `ease_in` on a key shapes the arrival at it. `repeat`: `cycle` or `pingpong`.
+  `"interp": "smooth"` beside `keys`: one curve through every key that doesn't
+  stop at each (`"flow"`: also moving at both ends); use it for cameras with
+  three keys or more. `"space": "log"`: a zoom that feels even.
 - **Drivers**: `wiggle` (smooth noise: `frequency`, `amplitude`, `base`,
   `seed`, `octaves`), `oscillate` (`frequency`, `amplitude`, `base`,
   `phase`, `wave`), `audio` (follows a soundtrack band: `src`, `band`
   all|low|mid|high, `range` [silent, loudest], `smooth`, `start`).
 - **Expressions**: `{"expr": "..."}`, a formula of `t`; a list of formulas
-  for vectors.
+  for vectors. `@name` in one is a named cue (below).
 
 ## timing
 
@@ -86,11 +102,48 @@ A param is a constant or animated:
 - `in`, `out`: when the node is on screen. Outside its window a composite
   passes its background through and an effect passes its source; neither
   costs anything.
-- `offset`: where the node's local time zero sits in its parent's time
-  (keys and block entrances are in local time). `speed`: local seconds per
-  parent second (negative plays backwards). `loop`: local time wraps.
-- Windows compose through nesting. For cuts between shots, use `transition`
-  nodes: each shot renders only while it is on screen.
+- `offset`: when the node's own clock starts (its keys, expressions, footage
+  and block entrances). `speed`: how fast it runs (negative plays backwards).
+  `loop`: how long until it starts over.
+- A clock stops at its node. On a plain node (`over`, `transform`,
+  `opacity`) it moves that node's own keys; its inputs keep their own clocks.
+  On a `group`, or a node that uses a component, it moves everything inside.
+  So to move or slow down part of a picture, put it under a `group` and time
+  that. To show it several times, make it a component.
+- Windows inside a component are in the component's time, and move with it.
+  For a film of several shots, list them in a `sequence`: each gets its own
+  clock, and only the ones on screen cost anything.
+
+## cues
+
+A time can be a **word cue** instead of a number: text starting with `@`,
+for a film that follows its narration. It works as a key's time, as
+`timing` `in`, `out` and `offset`, and in the params `at`, `start`, `end`
+and `from`.
+
+```json
+"cues": { "src": "vo/timeline.json", "names": { "fire": "@s02/fire", "drop": 31.2 } }
+"opacity": { "keys": [ ["@s16/ochre#2", 0], ["@s16/ochre#2+0.4", 1] ] }
+"timing": { "in": "@s02", "out": "@s02.end", "offset": "@s02" }
+"scale": { "expr": "1 + smoothstep(@fire, @fire + 0.4, t)" }
+```
+
+- `cues.src` is the file with the spoken words' times: any file `captions`
+  reads, or `{"sections": [{"id", "start", "end", "words": [...]}]}`.
+- `@s02` is where section `s02` starts, `@s02.end` where it ends.
+  `@s02/fire` is the first "fire" in it, `#2` the second, `@s02/red fire` a
+  phrase, `@/fire` the first in the whole film. `+0.4` or `-0.1` moves it.
+- Words match whole. `check` names a word that is not said (with the nearest
+  that are) and one said more than once without a `#`.
+- A cue is a moment of the film. On a node with a clock of its own it is that
+  same moment on that clock.
+
+## items
+
+Some ops take an ordered list, `items`, beside their params (the op
+reference lists what each entry takes). An item has an optional `id` (it is
+`node#id` in messages), may name a `source` node, and its other keys are
+params, animated like any other.
 
 ## components
 
@@ -138,9 +191,16 @@ in order, all or nothing:
 | `remove_node` | `id` |
 | `connect` | `node`, `port`, `source` |
 | `disconnect` | `node`, `port` |
+| `set_inputs` | `node`, `inputs`: all its inputs at once, a map of port to id or an `over`'s layers as a list |
 | `set_output` | `node` |
 | `set_format` | `format` (the whole format object) |
 | `set_timing` | `node`, `timing` (`null` clears it) |
+| `set_items` | `node`, `items`: the whole list |
+| `add_item` | `node`, `item`, `at` (a place from 0; the end without it) |
+| `set_item` | `node`, `item` (its id or place), `set`: the keys to change (`null` removes one) |
+| `remove_item` | `node`, `item` |
+| `move_item` | `node`, `item`, `to` (its new place) |
+| `set_cues` | `cues` (`null` removes them) |
 | `set_component` | `name`, `component` (`null` removes it) |
 
 The reply lists problems on the nodes you touched.

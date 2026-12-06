@@ -30,18 +30,35 @@ Persist design documents from brainstorming and planning sessions with branch tr
 
 ## Storage Location
 
-All design documents are stored under:
-
-```
-~/.claude-octopus/designs/<project-slug>/
-```
-
-The project slug is derived from the current git repository name or working directory basename:
+Designs are stored under `~/.claude-octopus/designs/by-project/<project-key>/`.
+The key comes from the physical Git checkout root, or the current directory
+outside Git. Two checkouts with the same directory name have separate stores.
+Run the path helper from the checkout to find its store.
 
 ```bash
-SLUG=$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")
-DESIGNS_DIR="${HOME}/.claude-octopus/designs/${SLUG}"
-mkdir -p "$DESIGNS_DIR"
+OCTO_ROOT="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
+DESIGNS_DIR=$(bash "$OCTO_ROOT/scripts/helpers/design-storage-path.sh") || exit 1
+printf '%s\n' "$DESIGNS_DIR"
+```
+
+Older designs remain in `~/.claude-octopus/designs/<checkout-basename>/`.
+That directory may contain files from several projects. To bring existing
+designs into a new or empty store, pause design workflows for this checkout and
+have the user identify the complete revision chains that belong to it. Create a
+private temporary `MIGRATION_DIR` next to `DESIGNS_DIR`, outside the live store.
+Copy each selected file with `cp -p` to keep modification times and filenames.
+Verify that every selected file is present before publishing. Publication checks
+all predecessor links in staging, including branch agreement when both designs
+name a branch. Keep the original files.
+
+Publish the validated directory in one rename. If either staging or publication
+fails, keep staging outside the live store. A store with existing files,
+including hidden lock or draft files, requires manual reconciliation. Report
+the existing store and staging paths so the user can inspect them.
+
+```bash
+OCTO_ROOT="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
+python3 -I "$OCTO_ROOT/scripts/helpers/design-revisions.py" "${MIGRATION_DIR:?}" --publish-to "${DESIGNS_DIR:?}" || exit 1
 ```
 
 
@@ -127,13 +144,17 @@ Fields:
 
 ## Step 1: Save Design
 
-After a brainstorm, planning, or define workflow produces design output, save it to the standard location with metadata.
+After a brainstorm, planning, or define workflow produces design output, save it to the standard location with metadata. If the selected predecessor has an invalid history, report the problem and keep existing revisions intact.
 
 ```bash
-SLUG=$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")
-DESIGNS_DIR="${HOME}/.claude-octopus/designs/${SLUG}"
+OCTO_ROOT="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
+DESIGNS_DIR=$(bash "$OCTO_ROOT/scripts/helpers/design-storage-path.sh") || exit 1
 
 BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null) || BRANCH=no-branch
+if [[ -n "${SUPERSEDES:-}" ]]; then
+    python3 -I "$OCTO_ROOT/scripts/helpers/design-revisions.py" "$DESIGNS_DIR" \
+        --history-from="$SUPERSEDES" --branch="$BRANCH" >/dev/null || exit 1
+fi
 BRANCH_SLUG=${BRANCH//\//-}
 timestamps=$(date -u "+%Y%m%d-%H%M%S %Y-%m-%dT%H:%M:%SZ") || exit 1
 IFS=' ' read -r DATETIME CREATED <<< "$timestamps"
@@ -198,8 +219,8 @@ Design docs are **read-only after creation**. To revise a design, create a new d
 Before writing a new design, search for related prior designs using keyword matching.
 
 ```bash
-SLUG=$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")
-DESIGNS_DIR="${HOME}/.claude-octopus/designs/${SLUG}"
+OCTO_ROOT="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
+DESIGNS_DIR=$(bash "$OCTO_ROOT/scripts/helpers/design-storage-path.sh") || exit 1
 
 # Search for designs matching keywords (case-insensitive)
 KEYWORDS="auth refactor"
@@ -209,7 +230,7 @@ grep -li "$KEYWORDS" "${DESIGNS_DIR}"/*.md 2>/dev/null | head -10
 Constraints:
 - Keyword search is limited to **10 results** to avoid overwhelming context
 - Search is case-insensitive via `grep -li`
-- Only searches within the current project slug's directory
+- Only searches within the current checkout's design store
 
 When prior designs are found, present them to the user:
 
@@ -230,8 +251,8 @@ the frontmatter because different branch names can share a filename slug.
 Existing designs keep their original filenames.
 
 ```bash
-SLUG=$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")
-DESIGNS_DIR="${HOME}/.claude-octopus/designs/${SLUG}"
+OCTO_ROOT="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
+DESIGNS_DIR=$(bash "$OCTO_ROOT/scripts/helpers/design-storage-path.sh") || exit 1
 BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null) || BRANCH=no-branch
 
 BRANCH_DESIGNS=$(python3 -I - "$DESIGNS_DIR" "$BRANCH" <<'PY_DESIGNS'
@@ -276,49 +297,13 @@ To walk the full revision history, start with the design just saved. In a fresh
 shell, set `FILENAME` to the basename of the printed path and `DESIGNS_DIR` to
 the design directory from Step 1. Follow `supersedes` only in the frontmatter.
 If a revision is missing, unreadable, or part of a cycle, report the history as
-incomplete.
+incomplete. Also stop if a chain names different branches, even if the
+revisions between them have no branch metadata. Older designs without branch
+metadata can still be read.
 
 ```bash
-python3 -I - "${DESIGNS_DIR:?}" "${FILENAME:?}" <<'PY_HISTORY'
-from pathlib import Path
-import stat
-import sys
-
-root, current = Path(sys.argv[1]), sys.argv[2]
-history = []
-while current:
-    if current in history:
-        sys.exit(f"Revision history incomplete: cycle at {current!r}")
-    name = Path(current)
-    if name.name != current or not name.match("*-design-*.md") or "\n" in current:
-        sys.exit(f"Revision history incomplete: invalid filename {current!r}")
-
-    design = root / name
-    try:
-        if not stat.S_ISREG(design.lstat().st_mode):
-            raise ValueError("expected a regular design file")
-        with design.open("rb") as document:
-            if document.readline().rstrip(b"\r\n") != b"---":
-                raise ValueError("missing frontmatter")
-            predecessors = []
-            for raw_line in document:
-                line = raw_line.decode("utf-8").rstrip("\r\n")
-                if line == "---":
-                    break
-                if line.startswith("supersedes:"):
-                    predecessors.append(line.split(":", 1)[1].strip())
-            else:
-                raise ValueError("unclosed frontmatter")
-        if len(predecessors) > 1:
-            raise ValueError("multiple supersedes fields")
-    except (OSError, ValueError) as error:
-        sys.exit(f"Revision history incomplete: {current!r}: {error}")
-
-    history.append(current)
-    current = predecessors[0] if predecessors else ""
-
-print("\n".join(history))
-PY_HISTORY
+OCTO_ROOT="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
+python3 -I "$OCTO_ROOT/scripts/helpers/design-revisions.py" "${DESIGNS_DIR:?}" --history-from="${FILENAME:?}"
 ```
 
 
@@ -352,83 +337,18 @@ check is read-only: never edit code or designs while running it.
 
 List the current design of each revision chain, newest first. A design named
 in another design's `supersedes` field is history and is skipped. At most ten
-designs are checked per run. Incomplete revision chains stop selection before
-any designs are compared.
+designs are checked per run. A chain that is incomplete or names different
+branches stops selection before any designs are compared.
 
-The store is keyed by directory basename. Before comparing or writing a report,
-confirm that the selected designs belong to the current checkout. If their
-ownership is unclear, ask the user to confirm the design paths. If ownership
-cannot be confirmed, stop and report the affected paths as incomplete.
+If the requested designs are still in the legacy store, report the comparison
+as incomplete. Use the Storage Location migration procedure as a separate step
+before rerunning the read-only comparison.
 
 ```bash
-SLUG=$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")
-DESIGNS_DIR="${HOME}/.claude-octopus/designs/${SLUG}"
+OCTO_ROOT="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
+DESIGNS_DIR=$(bash "$OCTO_ROOT/scripts/helpers/design-storage-path.sh") || exit 1
 
-DRIFT_DESIGNS=$(python3 -I - "$DESIGNS_DIR" <<'PY_DRIFT'
-from pathlib import Path
-import stat
-import sys
-
-root = Path(sys.argv[1])
-designs, predecessors, incomplete = [], {}, []
-try:
-    candidates = sorted(path for path in root.iterdir() if path.match("*-design-*.md"))
-except FileNotFoundError:
-    candidates = []
-except OSError:
-    sys.exit(f"Revision chain selection incomplete: cannot list {str(root)!r}")
-
-for design in candidates:
-    try:
-        metadata = design.lstat()
-        if not stat.S_ISREG(metadata.st_mode) or "\n" in design.name:
-            raise ValueError("invalid design file")
-        # Decode one line at a time so unreadable body text does not hide
-        # otherwise readable revision links.
-        with design.open("rb") as document:
-            if document.readline().rstrip(b"\r\n") != b"---":
-                raise ValueError("missing frontmatter")
-            previous = []
-            for raw_line in document:
-                line = raw_line.decode("utf-8").rstrip("\r\n")
-                if line == "---":
-                    break
-                if line.startswith("supersedes:"):
-                    previous.append(line.split(":", 1)[1].strip())
-            else:
-                raise ValueError("unclosed frontmatter")
-        if len(previous) > 1:
-            sys.exit(f"Revision chain selection incomplete: {design.name!r} has multiple supersedes fields.")
-        predecessors[design.name] = previous[0] if previous else ""
-        designs.append((metadata.st_mtime_ns, design.name))
-    except (OSError, ValueError):
-        incomplete.append(design.name)
-
-if incomplete:
-    for name in incomplete:
-        print(f"Incomplete: cannot read design metadata for {name!r}", file=sys.stderr)
-    sys.exit("Revision chain selection incomplete; no designs compared.")
-
-checked = set()
-for name in predecessors:
-    revision, chain = name, set()
-    while revision and revision not in checked:
-        if revision in chain:
-            sys.exit(f"Revision chain selection incomplete: cycle at {revision!r}.")
-        if revision not in predecessors:
-            sys.exit(f"Revision chain selection incomplete: missing predecessor {revision!r} in the chain for {name!r}.")
-        chain.add(revision)
-        revision = predecessors[revision]
-    checked.update(chain)
-
-superseded = set(predecessors.values())
-current = [name for _, name in sorted(designs, reverse=True) if name not in superseded]
-for name in current[:10]:
-    print(name)
-if len(current) > 10:
-    print(f"Drift check skipped {len(current) - 10} older designs", file=sys.stderr)
-PY_DRIFT
-) || exit 1
+DRIFT_DESIGNS=$(python3 -I "$OCTO_ROOT/scripts/helpers/design-revisions.py" "$DESIGNS_DIR") || exit 1
 printf '%s\n' "$DRIFT_DESIGNS"
 ```
 
@@ -466,7 +386,7 @@ changes as new revisions.
 
 ## Caps and Limits
 
-- **Max 50 design docs per project slug** -- when the limit is reached, warn the user and suggest archiving old designs
+- **Max 50 design docs per checkout** -- when the limit is reached, warn the user and suggest archiving old designs
 - **Keyword search limited to 10 results** -- prevents context overload
 - **Drift check limited to 10 designs per run** -- the newest of each revision chain
 - **Design doc template max 500 lines** -- encourages concise, actionable designs

@@ -64,12 +64,18 @@ naming the critical codes — both point at `/loom-optimize`.
 
 ## Reading what Loom hands back
 
-- **Persisted means the response says so.** A `memory.set` reply carries a
-  `memory_id` and `version`. If you did not get one, the fact is not saved —
-  say so; never tell the user something was remembered when the call failed
-  or you skipped it.
-- **`conflict` / `status: conflicted`.** Your write semantically collides
-  with an existing fact. Tell the user both values in one sentence and ask
+- **Persisted means the response says so.** A `memory.set` reply wrote a
+  row unless its `noop` is true. If you did not get one, the fact is not
+  saved — say so; never tell the user something was remembered when the
+  call failed or you skipped it.
+- **`conflict_verdict: merge` with `noop: true`.** The store already held
+  the fact, under `merged_into_key` when that is set, and nothing was
+  written at your key.
+- **`status: duplicate`.** `duplicate_of` already holds the fact; leave
+  both rows.
+- **`conflict_verdict: conflict`.** Your write semantically collides
+  with an existing fact: `peers` lists the rows, `next` names the op to
+  revise with. Tell the user both values in one sentence and ask
   which is current; do not silently overwrite and do not pick for them.
   `409 PINNED_CONFLICT` means a human protected the existing fact: report it,
   do not retry with a new key.
@@ -121,7 +127,7 @@ A claim about memory is only as good as the check behind it. Before you tell
 the user something *is* remembered, verified, or clean, run the check that
 proves it — the same way a compiler gate is not optional:
 
-- "Saved" → the `memory.set` reply carried `memory_id` + `version`.
+- "Saved" → the `memory.set` reply came back and its `noop` is not true.
 - "Verified" → `verification` on the read-back row says `human` or `process`
   and is not `stale` (you do not verify your own writes).
 - "The namespace is clean" → `namespace.validate` ran and returned no finding

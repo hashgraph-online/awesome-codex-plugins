@@ -8,7 +8,7 @@ The varg API at `api.varg.ai/v2` is a unified REST API for generating images, vi
 Authorization: Bearer varg_xxx
 ```
 
-Get your API key at https://varg.ai/dashboard/api. Only `GET /v2/pricing` is public.
+Get your API key at https://varg.ai/dashboard/api, or sign in through the browser with `npx -y @vargai/mcp login` and send the token `VARG_API_KEY= npx -y @vargai/mcp token` prints (it lasts about an hour; run it again for a fresh one, with `VARG_API_KEY=` empty as shown, or a set value is printed back unchanged). Only `GET /v2/pricing` is public.
 
 ## Base URL
 
@@ -375,7 +375,7 @@ All errors use one envelope:
 |--------|------|---------|
 | 400 | `invalid_request`, `invalid_json` | Malformed body |
 | 401 | `unauthorized` | Invalid or missing API key |
-| 402 | `insufficient_balance` | Balance too low to reserve estimated cost |
+| 402 | `insufficient_balance` | Balance too low to reserve estimated cost; nothing charged. `details.top_up_url` is the link where the user adds the shortfall; `details.alternatives` lists up to three lower-cost models that fit this request (image, video, music) |
 | 404 | `model_not_found`, `tool_not_found`, `job_not_found`, `file_not_found` | Unknown resource |
 | 409 | — | Job already terminal (cancel/refresh) |
 | 413 | `file_too_large` | Upload over 200MB |

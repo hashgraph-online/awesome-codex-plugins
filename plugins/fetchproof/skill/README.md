@@ -1,9 +1,9 @@
-# Fetchproof skills: creator teardowns, viral hooks, Meta ad research, YouTube transcripts
+# Fetchproof skills: creator teardowns, viral hooks, Meta ad research, YouTube transcripts, Reddit pain points
 
 [![License: MIT](https://img.shields.io/github/license/fetchproof/skill)](LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/fetchproof/skill)](https://github.com/fetchproof/skill/stargazers)
 
-Four Agent Skills for Claude Code, Codex, and Cursor. They pull live public data that your model can't fetch on its own.
+Five Agent Skills for Claude Code, Codex, and Cursor. They pull live public data that your model can't fetch on its own.
 
 | Skill | Give it | You get | Credits |
 |---|---|---|---|
@@ -11,6 +11,7 @@ Four Agent Skills for Claude Code, Codex, and Cursor. They pull live public data
 | [`viral-hooks`](skills/viral-hooks/SKILL.md) | a niche or keyword | YouTube or TikTok videos ranked by views ÷ audience size, with the spoken hook from the first 15 seconds of the top outliers | 4 to 10 |
 | [`meta-ad-spy`](skills/meta-ad-spy/SKILL.md) | a brand or Facebook page name | its active Facebook and Instagram ads grouped by format, CTA, landing page, reused hook, and how long each ad has run | about 3 |
 | [`youtube-transcript`](skills/youtube-transcript/SKILL.md) | a video URL or a channel `@handle` | the transcript as plain text, timestamped lines, or JSON chunks for RAG | 1 per video |
+| [`reddit-pain-points`](skills/reddit-pain-points/SKILL.md) | a topic and 1 to 5 subreddits | what people complain about, ask for, say about price, and which tools they switch between, as linked quotes | 2 per subreddit |
 
 ```
 npx skills add fetchproof/skill
@@ -25,7 +26,7 @@ Claude Code plugin:
 
 Works with Claude Code, Cursor, Codex, and other [Agent Skills](https://agentskills.io) hosts. Add `-g` for all projects, or `-a claude-code` / `-a cursor` / `-a codex` to target one. To install by hand, copy a folder from `skills/` into your agent's skills folder (for example `~/.claude/skills/`).
 
-All four use one key (`FETCHPROOF_API_KEY`) and Python 3.8+ with no dependencies.
+All five use one key (`FETCHPROOF_API_KEY`) and Python 3.8+ with no dependencies.
 
 ## creator-teardown
 
@@ -135,6 +136,27 @@ It accepts watch links, `youtu.be` links, Shorts, bare video ids, `@handles`, an
 
 Each transcript costs 1 credit. A video with no captions costs 0, and the script skips it and says so. `--meta` adds 1 credit per video. A channel's video list costs 1.
 
+## reddit-pain-points
+
+Ask your agent:
+
+> what do freelancers complain about with invoicing? check r/freelance and r/smallbusiness
+> find product ideas in r/MealPrepSunday around meal prep
+
+Or run it:
+
+```
+cd skills/reddit-pain-points
+python3 scripts/reddit_pain_points.py invoicing --sub freelance --sub smallbusiness
+python3 scripts/reddit_pain_points.py "meal prep" --sub MealPrepSunday --timeframe month
+python3 scripts/reddit_pain_points.py invoicing --sub freelance --comments-only   # 1 credit per subreddit
+python3 scripts/reddit_pain_points.py invoicing --sub freelance --json
+```
+
+It searches comments and posts in each subreddit for the topic, drops obvious self-promo ("I built…", founders pitching their app), and sorts what's left into complaints, requests for a tool or fix, price talk, and people switching tools. Each quote keeps its score, date and link, so you can go read the thread. It also lists the tools people name and the recent threads asking about the topic.
+
+Each subreddit costs 2 credits (comments and posts), or 1 with `--comments-only`. Empty pages and errors cost nothing. Real run on r/freelance and r/smallbusiness: [examples/reddit-invoicing.md](examples/reddit-invoicing.md).
+
 ## Get an API key
 
 1. Sign up at [app.fetchproof.com](https://app.fetchproof.com/?utm_source=fetchproof-skill&utm_medium=skill&utm_content=result) and copy your API key.
@@ -187,6 +209,9 @@ Use `viral-hooks` with a keyword, for example "find outlier videos about home es
 
 **How do I see a competitor's Facebook and Instagram ads?**
 Use `meta-ad-spy` with the brand name, for example "what ads is Gymshark running?". It reads the brand's active ads from the Meta Ad Library and groups them by format, CTA, landing page, and run length.
+
+**How do I find product ideas or customer pain points on Reddit?**
+Use `reddit-pain-points` with a topic and the subreddits where your customers post, for example "what do freelancers hate about invoicing? use r/freelance and r/smallbusiness". You get linked quotes grouped into complaints, requests, price, and switching.
 
 **What if a YouTube transcript or another call is blocked?**
 The run continues. Misses show on a `Gaps:` line. A free account may see `requires_paid_pack` on some transcript calls; those calls are not charged.

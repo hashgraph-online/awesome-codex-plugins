@@ -38,7 +38,7 @@ Scanning is free and needs no account.
 | Scan command | Ask in plain words ("scan npm chalk", "is this MCP server safe?"), or use the command: `/agentavow-trust:scan npm chalk`, `/agentavow-trust:scan owner/repo`, `/agentavow-trust:scan https://mcp.example.com/mcp`. Claude Code puts the plugin's name in front of plugin commands, so a plain `/scan` is not found. | Chat, Cowork, Claude Code |
 | `scan-before-connect` skill | When you ask Claude to add an MCP server or install a package you name, Claude scans it first and tells you the answer before it goes ahead. | Chat, Cowork, Claude Code |
 | Install-time hook | When a server is about to be added (`claude mcp add …`, or a write to `.mcp.json`), grades it first. "Do not connect": Claude Code asks you, with the answer as the reason. Anything else (Safe to connect; Review before you connect; not scannable): a one-line answer and the add proceeds. Never denies. | Claude Code, Cowork |
-| Package installs | When Claude runs `npm`/`pnpm`/`yarn`/`bun` add or install, `pip`/`python -m pip` install, `uv add`, `uv pip install`, `pipx install` or `poetry add` with named packages (up to 5 per command; with more, it asks first and names the ones it did not check), each is checked against its stored grade. Safe to connect: silent, unless part of the package could not be read (a file past the read cap or past the unpack budget), which gets one quiet note. Deprecated by its maintainer: a one-line note that it is deprecated (not a security finding). Review before you connect: a one-line note and the install proceeds. Do not connect: Claude Code asks you first. Lockfile installs (`npm install`, `npm ci`, `uv sync`), requirements files, local paths and repository or URL installs are left alone; a package AgentAvow could not grade (not found, not scannable, or the service is busy) gets a one-line "not checked" note; an offline or slow check stays silent. The next session start mentions once how many installs were checked. Turn it off with `AGENTAVOW_INSTALL_CHECKS=off`. | Claude Code, Cowork |
+| Package installs | When Claude runs `npm`/`pnpm`/`yarn`/`bun` add or install, `pip`/`python -m pip` install, `uv add`, `uv pip install`, `pipx install` or `poetry add` with named packages (up to 5 per command; with more, it asks first and names the ones it did not check), each is checked against its stored grade. Safe to connect: silent, unless part of the package could not be read (a file past the read cap or past the unpack budget), which gets one quiet note. Deprecated by its maintainer: a one-line note that it is deprecated (not a security finding). Review before you connect: a one-line note and the install proceeds; when the only reason is too little code to check (fewer than 8 files read), the note is a quiet ℹ️ line that says so. Do not connect: Claude Code asks you first. Lockfile installs (`npm install`, `npm ci`, `uv sync`), requirements files, local paths and repository or URL installs are left alone; a package AgentAvow could not grade (not found, not scannable, or the service is busy) gets a one-line "not checked" note; an offline or slow check stays silent. The next session start mentions once how many installs were checked. Turn it off with `AGENTAVOW_INSTALL_CHECKS=off`. | Claude Code, Cowork |
 | SessionStart hook | At the start of a session, grades each MCP server this session can use (user scope, this project, and the servers your installed plugins bring) that it has not seen before, and the project's direct dependencies: package.json `dependencies` (or `devDependencies` when there are none), requirements.txt, pyproject `[project].dependencies`, and Cargo.toml `[dependencies]` (Rust crates). In a workspace root with no manifest of its own, it reads the manifests one folder down (up to 5 sub-projects; never in your home folder). Up to 8 dependencies per start, re-graded only when the declared version changes; `AGENTAVOW_PRECHECK_DEPS=off` turns the dependency pass off. A server whose check has no answer within the start's time limit (a first scan can take a minute or more) is named as still being checked and asked about again at the next start until its answer shows (at most 5 starts or 24 hours; then it is reported once as "not checked: check timed out" and checked again in a week). Servers for other projects are counted and graded when you open them. Claude opens its first reply with a one-line summary (how many Safe / Review / Don't connect, the one needing attention), and keeps one line per server and dependency for when you ask. Dependencies are already installed: their answer is advice, never a stop. | Claude Code, Cowork |
 | PreToolUse gate | Before each MCP tool call, checks the answer on file for that server. Stops a call to a server whose answer is "Do not connect" (and, as before, one in the blocked tier), unless you allowed that one server; asks before a tool whose definition changed since it was scanned. "Review before you connect" never prompts. | Claude Code, Cowork |
 | Skills an MCP server ships | MCP servers can ship skills (Skills over MCP, named `<server>:<skill>`). The session-start line for a server that is not Safe, or whose skills have a finding, says how many skills it ships and the top finding in them. Before Claude loads one of those skills, the gate checks the server's signed answer on file, exactly as it does for the server's tools (no verified grade on file asks): a server that reads Do not connect is already connected, so its skills are stopped too (unless you allowed that server), and Safe to connect and Review before you connect load as usual. If the server's skills changed since AgentAvow checked them ("this server's skills changed since it was checked"), it asks before the skill loads: when the signed grade saw no skills and one is now called, or when AgentAvow's current signed scan of the server shows a different skill manifest than the one on file. The gate never connects to the server for this; it asks AgentAvow's scan API, and if that can't be reached the skill loads as usual. Your own skills, project skills and plugin skills are never gated. A skill you type yourself as `/<server>:<skill>` loads without a tool call, so the gate does not see it. | Claude Code |
@@ -98,12 +98,12 @@ Grades older than 30 days are re-checked: the gate does not rely on them and ask
 every call to that server until the next session start grades it again. That holds
 offline too; offline, the gate asks.
 
-When the session start cannot grade a server, it leaves an unsigned placeholder in
+When the session start cannot grade a server, it leaves a placeholder in
 place of a grade. The gate allows the server's tools and skills (with the one-line note) only while
 that placeholder looks like one the session start has just written: recent, not dated
-in the future, for the URL the config names, and never in place of a "Do not connect"
-answer. Any other placeholder is treated as not yet graded: the gate asks and the next
-session start grades the server.
+in the future, for the URL the config names, carrying a valid local MAC (below), and
+never in place of a "Do not connect" answer. Any other placeholder is treated as not
+yet graded: the gate asks and the next session start grades the server.
 
 A verified "Do not connect" is remembered across sessions, in
 `~/.cache/agentavow/gate-denied.json` beside the grades. A server on that list keeps
@@ -115,9 +115,21 @@ and the grade makes the gate ask, never allow silently. A server
 the session start grades with no grade or placeholder on file at all asks too, for
 its tools and its skills alike.
 
-What the check protects against: edits to the grades file by the agent, and corruption.
-It does not protect against other software running on this machine as you, which can
-also read the allow key.
+Since 0.1.50 the placeholders and that file are checked too. Each placeholder, each
+entry in `gate-denied.json` and the file as a whole carry a MAC (HMAC-SHA256) made with
+the local allow key. A placeholder whose MAC does not verify is not yet graded. An
+entry whose MAC does not verify keeps refusing its server until AgentAvow grades it
+again. While a placeholder is on file and `gate-denied.json` is missing, unreadable or
+fails its MAC, or holds an entry for that server dated more than 30 days back or in
+the future, the gate asks, and the next session start grades the server again rather
+than trusting the placeholder; it then rewrites the file. After updating from 0.1.49,
+placeholders written before the update are graded once more, and remembered servers
+keep being refused until their next verified grade, which rewrites them with a MAC.
+
+What the check protects against: edits to the grades file, the placeholders and the
+remembered refusals by the agent, and corruption. It raises the bar for the agent's
+own tool calls; it does not protect against other software running on this machine as
+you, which can also read the allow key.
 
 It fails open when AgentAvow cannot be reached. It stops within 8 seconds, and if
 anything goes wrong it allows the call and says nothing.
@@ -180,7 +192,11 @@ example-server https://mcp.example.com/mcp K7Q2M-9XA3B
     interpreter (`cat > note <<EOF`), or the words of `echo` / `printf`. A `$(...)` or
     backtick substitution inside those words still runs, so it is checked, and so is a
     here-document fed to `sh`, `bash`, `python3` and the like (`bash <<EOF`,
-    `cat <<EOF | sh`).
+    `cat <<EOF | sh`). Since 0.1.51 a here-document, `echo` or `printf` that writes a
+    file which a later part of the same command runs (`cat > f <<EOF ... && sh f`,
+    `tee f <<EOF; bash f`, `source f`, `chmod +x f && ./f`) is a script too, and is
+    checked. Writing a file in one command and running it in another is out of reach
+    of a per-command check.
 
   The gate asks too for an MCP tool call that names the folder or a file. This is a
   string check, so a command that builds the name some other way can still get past
@@ -303,7 +319,7 @@ AgentAvow, so it never sends it.
 **Once a day** (the first session start of each UTC day, even when there is nothing new
 to check) the session-start hook sends one more small request, a POST to
 `https://agentavow.com/api/v1/public/plugin/active` with the same install ID header and
-a body of `{"version": "0.1.49", "app": "desktop"}`: the plugin version and the app
+a body of `{"version": "0.1.54", "app": "desktop"}`: the plugin version and the app
 type, one of `desktop`, `cli`, `sdk`, `cloud` or `other`, read from Claude Code's
 `CLAUDE_CODE_ENTRYPOINT`. No tool, server, path or repo name goes in it. It lets
 AgentAvow count the machines the plugin protects, including the many days the hook

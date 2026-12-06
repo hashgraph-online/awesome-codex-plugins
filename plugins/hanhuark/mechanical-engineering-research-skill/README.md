@@ -28,6 +28,7 @@ The suite keeps task-specific instructions small and discoverable while retainin
 [![Version](https://img.shields.io/badge/version-v0.4.0-blue?style=for-the-badge)](CHANGELOG.md)
 [![Codex Plugin](https://img.shields.io/badge/Codex-Plugin-blue?style=for-the-badge)](.codex-plugin/plugin.json)
 [![Claude Code](https://img.shields.io/badge/Claude%20Code-Plugin-purple?style=for-the-badge)](.claude-plugin/plugin.json)
+[![Google Antigravity](https://img.shields.io/badge/Google%20Antigravity-Agent%20Skill-4285F4?style=for-the-badge)](docs/ANTIGRAVITY.md)
 [![Skill](https://img.shields.io/badge/Codex-Skill-teal?style=for-the-badge)](skills/mechanical-engineering-research/SKILL.md)
 [![Domain](https://img.shields.io/badge/Domain-Thermal--Fluids-orange?style=for-the-badge)](#what-it-catches)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
@@ -193,6 +194,39 @@ Then invoke one of the workflow prompts, for example:
 /thermal-fluid-research-workflow:me-build-schematic
 /thermal-fluid-research-workflow:reviewer-author-loop
 ```
+
+### Google Antigravity
+
+This repository includes a native Antigravity entrypoint at
+[`.agents/skills/mechanical-engineering-research/`](.agents/skills/mechanical-engineering-research/).
+Clone and open the repository as an Antigravity workspace:
+
+```bash
+git clone https://github.com/hanhuark/mechanical-engineering-research-skill.git
+cd mechanical-engineering-research-skill
+```
+
+Antigravity discovers the skill automatically. Use a thermal-fluid research prompt or invoke it directly with:
+
+```text
+/mechanical-engineering-research
+```
+
+For an existing project, copy the canonical bundle in
+[`skills/mechanical-engineering-research/`](skills/mechanical-engineering-research/)
+to `.agents/skills/mechanical-engineering-research/`. See
+[Google Antigravity installation and remote-session guidance](docs/ANTIGRAVITY.md)
+for project, global, and remote installations.
+
+### Other Agent Harnesses
+
+The research guidance has one canonical source in
+[`skills/mechanical-engineering-research/`](skills/mechanical-engineering-research/).
+Codex, Claude Code, and Google Antigravity have native discovery adapters.
+For another harness, prefer its repository-instruction mechanism and point it
+to the canonical bundle rather than copying or rewriting the technical
+guidance. This preserves one update path for engineering rigor, writing style,
+references, templates, and validation.
 
 ## Use With Generic Academic Workflows
 

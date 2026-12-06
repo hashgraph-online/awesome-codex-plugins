@@ -1,7 +1,7 @@
 {
   "name": "ru-marketplace-mcp",
-  "version": "2.12.0",
-  "description": "Двенадцать площадок РФ и Китая (Wildberries, Ozon, Яндекс Маркет, Авито, Циан, AliExpress, Taobao, Детский мир, Мегамаркет, Lamoda, DNS, Ситилинк) как MCP-серверы и 14 навыков. Сравнение цен без ключей API.",
+  "version": "3.0.1",
+  "description": "51 площадка РФ и Китая (маркетплейсы, ПК-железо, 12 продуктовых сетей, 6 DIY, 4 аптеки, 5 цифровых площадок, книги, косметика, объявления и Циан) — 122 MCP-инструмента, 6 промптов и 53 навыка без ключей API по умолчанию.",
   "author": {
     "name": "Vladimir-Human",
     "url": "https://github.com/Vladimir-Human"
@@ -11,22 +11,28 @@
   "license": "MIT",
   "keywords": [
     "mcp",
+    "mcp-server",
+    "price-comparison",
+    "agent-skills",
     "wildberries",
     "ozon",
     "yandex-market",
     "avito",
+    "dns",
     "cian",
     "aliexpress",
     "taobao",
-    "price-comparison",
+    "grocery",
+    "diy",
+    "pharmacy",
     "russia"
   ],
   "skills": "./skills",
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "ru-marketplace-mcp",
-    "shortDescription": "12 маркетплейсов РФ/Китая и Циан без ключей API",
-    "longDescription": "Поиск товаров, карточек, отзывов и недвижимости на Wildberries, Ozon, Яндекс Маркете, Авито, Циане, AliExpress, Taobao, Детском мире, Мегамаркете, Lamoda, DNS и Ситилинке, плюс сравнение цен одним вызовом.",
+    "shortDescription": "51 магазин РФ/Китая, 122 MCP-инструмента и 53 навыка без ключей API",
+    "longDescription": "Read-only MCP-серверы и сравнение цен по 51 площадке РФ и Китая: маркетплейсы, ПК-железо, 12 продуктовых сетей (₽/кг, ₽/л), 6 DIY, 4 аптеки, 5 цифровых площадок, книги, косметика, объявления и недвижимость Циана. Корзина, поиск по URL, расчёт пошлин РФ 2026/2027, история цен и watchlist.",
     "developerName": "Vladimir-Human",
     "category": "Productivity",
     "capabilities": [
@@ -40,7 +46,7 @@
     "brandColor": "#2D2A7A",
     "screenshots": [],
     "defaultPrompt": [
-      "Сравни цены на AirPods Pro 2 по всем маркетплейсам"
+      "Сравни цены на Ryzen 5 7500F OEM по магазинам @hardware и проверь наличие"
     ]
   }
 }

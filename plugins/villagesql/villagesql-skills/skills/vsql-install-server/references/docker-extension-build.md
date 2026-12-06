@@ -7,13 +7,9 @@ extension.
 
 This **replaces** the container from Step 2 rather than adding to it. Docker
 cannot add a mount to a running container, so remove the old one and create a
-new one with the source mounted:
-
-```bash
-docker rm -f "$VSQL_CONTAINER"
-docker run -d --name "$VSQL_CONTAINER" -e MYSQL_ALLOW_EMPTY_PASSWORD=yes \
-  -v /path/to/my-extension:/src:ro villagesql/server:latest
-```
+new one with the source mounted. Remove the old container with
+`docker rm -f "$VSQL_CONTAINER"`. Then create the container again as in
+Step 2, and add `-v /path/to/my-extension:/src:ro` before the image name.
 
 The new container starts with an empty data directory, so the extension you
 installed in Step 5 is gone with the old one — redo that step here. If you

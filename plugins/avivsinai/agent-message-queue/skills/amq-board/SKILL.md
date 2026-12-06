@@ -1,6 +1,6 @@
 ---
 name: amq-board
-version: 0.214.0 # x-release-please-version
+version: 0.221.0 # x-release-please-version
 description: "Read the AMQ fleet board when asked for current work, check the floor for stalled seats, or measure request history in a retrospective."
 metadata:
   short-description: Fleet board
@@ -33,6 +33,8 @@ initialization run `amq-board sync --init`. When a fresh view is
 requested, or the last source read is over ten minutes old, run
 `amq-board sync` in this project and read the published view again.
 A STALE first line means sync before acting.
+
+To feed Claude plan quotas in your own status-line script, pipe the hook JSON with `amq-board statusline` (silent exit 0, no transcripts or credentials read).
 
 A pull request joins its bead with one body line that is exactly
 `Bead: <id>` at column 0 (no leading spaces; two `Bead:` lines join

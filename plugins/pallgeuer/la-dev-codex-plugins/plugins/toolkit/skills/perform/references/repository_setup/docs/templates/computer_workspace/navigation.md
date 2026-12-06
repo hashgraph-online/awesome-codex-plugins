@@ -1,6 +1,6 @@
 # Navigation and important paths
 
-Copy only applicable blocks to the named workspace destinations. Replace placeholders with confirmed facts or explicit unknown/pending state. These are templates, not authorization to execute commands.
+Copy only applicable blocks to the named workspace destinations. Replace placeholders with confirmed facts or explicit unknown/pending state. In paths.md retain rows for actual locations, remove inapplicable optional rows and repair links to match the adopted layout. A row is not a request to create its destination. These are templates, not authorization to execute commands.
 
 ## README.md
 
@@ -21,13 +21,31 @@ installation.md is {{REGULAR_FILE_OR_ABSOLUTE_SYMLINK_AND_AVAILABILITY}}. An ext
 ```markdown
 # Important system paths
 
-Maintain important locations when installation, removal, relocation or management/sync/backup behavior changes. This is not an exhaustive inventory.
+Location, purpose, ownership/activation and sync/backup boundaries. Current settings, validation history and reusable procedures belong in the linked authoritative notes. Native application stores and credentials remain with their existing owners.
 
-| Path | Purpose / manager | Sync, backup and lifecycle | Details |
+Use a directory entry when its contents share management and lifecycle rules. Give a file its own entry when its ownership, activation or sync/backup boundary needs separate explanation. Ordinary READMEs and topic files belong in their directory's reading map, not separate rows here. Add only verified locations and keep this inventory current when their purpose or management changes.
+
+AGENTS.md, README.md, paths.md and .gitignore are covered by the workspace entry. Topic/index files inherit their containing directory's policy unless a real exception warrants its own row. Git publication covers successful approved pushes only, not uncommitted changes or independent backup.
+
+Retain only adopted locations that actually exist. Toolkit configuration requires the available maintenance integration; source folders require real approved work; upstream/ requires explicit maintainer opt-in. Track maintained sources and definitions, not credentials or generated runtime state. Record actual live destinations separately when their ownership or activation differs from the source directory.
+
+| Path | Purpose | Management, sync and backup | Reference |
 | --- | --- | --- | --- |
-| {{WORKSPACE_PATH}} | Administration knowledgebase | {{GIT_REMOTE_BRANCH_AND_MANUAL_PUSH_STATE}} | [Workspace](system/workspace.md) |
-| {{WORKSPACE_PATH}}/installation.md | {{REGULAR_FILE_OR_ABSOLUTE_TARGET}} | {{DOCUMENT_AVAILABILITY_MANAGEMENT_AND_BACKUP}} | [Local entry](installation.md) |
-| {{WORKSPACE_PATH}}/local | Evidence and rollback snapshots | Root README versioned; all other contents ignored, no independent backup assumed | [Conventions](local/README.md) |
+| {{WORKSPACE_PATH}} | Independent administration knowledgebase, operating instructions and main navigation | {{GIT_REMOTE_BRANCH_AND_MANUAL_PUSH_STATE}} | [Workspace](system/workspace.md), [instructions](AGENTS.md), [navigation](README.md) |
+| {{WORKSPACE_PATH}}/installation.md | Standard installation-instructions entry; {{REGULAR_FILE_OR_ABSOLUTE_TARGET}} | {{DOCUMENT_AVAILABILITY_MANAGEMENT_AND_BACKUP}}; an external target is restored and managed separately from the tracked symlink | [Local entry](installation.md) |
+| {{WORKSPACE_PATH}}/system/ | Current host facts, operational constraints and workspace provenance | Tracked references; recheck changeable facts and distinguish adopted revision from source-checkout revision | [System](system/README.md), [host overview](system/overview.md), [workspace](system/workspace.md) |
+| {{WORKSPACE_PATH}}/software/ | Current configuration/preferences for deliberately managed applications | Tracked references; native configuration, data and credentials stay with their existing owners | [Software](software/README.md) |
+| {{WORKSPACE_PATH}}/automation/ | Owned-source conventions and actual deployment records | Tracked references; distinguish maintained sources, live links/copies and activation state | [Automation](automation/README.md) |
+| {{WORKSPACE_PATH}}/history/ | Dated decisions, completed work and verification | Tracked records grouped into populated year folders; current state belongs in topic references | [History](history/README.md) |
+| {{WORKSPACE_PATH}}/tasks/ | Active work, blockers and precise resumption conditions | Tracked records; close resolved tasks after preserving useful results | [Tasks](tasks/README.md) |
+| {{WORKSPACE_PATH}}/local/ | Task evidence and rollback artifacts | Root README belongs in Git; all other contents ignored, with no independent backup assumed; retain for concrete needs/checkpoints | [Conventions](local/README.md) |
+| {{WORKSPACE_PATH}}/.codex/ | Repository-local configuration and Perform actions, including Plan-only documentation maintenance | Tracked project configuration/definitions; separate from user-level Codex authentication/runtime state; preserve unrelated settings | [Configuration](.codex/config.toml), [maintenance action](.codex/toolkit_perform_actions/spring-clean-docs.json) |
+| {{WORKSPACE_PATH}}/scripts/ | Small owned helper sources | Tracked sources; live symlinks or reviewed deployed copies documented separately | [Source/deployment conventions](automation/README.md) |
+| {{WORKSPACE_PATH}}/launchers/ | Owned launcher sources | Tracked sources; platform-specific content only when needed; source edits do not imply deployment | [Source/deployment conventions](automation/README.md) |
+| {{WORKSPACE_PATH}}/services/ | Owned service/schedule definitions | Tracked sources; deployment, reload and activation separately controlled | [Source/deployment conventions](automation/README.md) |
+| {{WORKSPACE_PATH}}/tests/ | Meaningful isolated helper checks | Tracked tests; generated output excluded | [Helper conventions](automation/README.md) |
+| {{WORKSPACE_PATH}}/upstream/ | Explicitly enabled maintainer proposals and their status | Tracked records; patch preparation, publication and adoption are separate scopes | [Maintainer guidance](upstream/README.md) |
 
-Documentation root/instructions: {{ACTUAL_DOCUMENTATION_ROOT_AND_INSTRUCTIONS_OR_PENDING}}. Add relevant executable, configuration, data and backup locations only after verification; date changeable facts.
+Documentation root/instructions: {{ACTUAL_DOCUMENTATION_ROOT_AND_INSTRUCTIONS_OR_PENDING}}. Add relevant executable, configuration, data and backup locations only after verification; date changeable facts. Group locations with shared ownership/lifecycle when that makes their relationship clearer, while retaining distinct entries for meaningful exceptions. Do not copy another machine's path inventory or infer sync/backup coverage.
+
 ```

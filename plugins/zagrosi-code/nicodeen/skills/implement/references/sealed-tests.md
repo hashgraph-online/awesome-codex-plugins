@@ -40,10 +40,26 @@ After the contract review and before plan postflight:
 python3 "{plugin_root}/scripts/zagrosi_skills.py" sealed-tests seal --planning-dir "{planning_dir}" --target-dir "{target_dir}" --from "{staging}" --author "{provider}:{model}" -- {command naming the sealed folder}
 ```
 
-Sealing removes the staged files; the plan records only a commitment and counts
-per requirement. `--mutation-threshold` sets the mutation score (default 0.6).
-Keep sealed folders out of formatters and rewriting hooks. Teams share seals with
-`git push origin 'refs/nicodeen/sealed/*'`; teammates fetch them with
+Seal reads `python -m unittest` discovery, also under `coverage run -m`, in the
+sealed run and in PROJECT_CONFIG `test_command`. It adds a canary-marked
+`__init__.py` to each folder inside a sealed folder that discovery must import,
+never outside one, so both commands run the revealed tests; other runners get
+nothing. A sealed run that would skip a sealed test file is refused
+(`sealed-run-uncovered`): start it at the sealed folder, with a pattern the file
+names match. When the project's command would skip one, seal warns with a count
+and the reason: discovery starts elsewhere, a folder above the sealed folder has
+no `__init__.py`, the file name is not a module name or the pattern skips it,
+`-k` may skip its tests, or a sealed file imports a module beside it by its
+top-level name, which fails in a package, so seal leaves that folder out. Fix
+the command or plan the project's `__init__.py`, or have a fresh author write
+replacements and reseal; otherwise the integration capture runs without them.
+
+Sealing removes the staging folder and prints `tests`, one per marker comment
+naming a requirement, and `tests_per_requirement`, where a test naming two
+requirements counts for each; the plan records only a commitment and those
+counts per requirement. `--mutation-threshold` sets the mutation score (default
+0.6). Keep sealed folders out of formatters and rewriting hooks. Teams share
+seals with `git push origin 'refs/nicodeen/sealed/*'`; teammates fetch them with
 `git fetch origin 'refs/nicodeen/sealed/*:refs/nicodeen/sealed/*'`.
 Forge-era seals live under `refs/forge/sealed/*`.
 
@@ -73,6 +89,31 @@ and the mutation gate, in that order; the review is not repeated.
    of the command. The copy holds no virtual environment, so run Python through
    the target's interpreter (`.venv/bin/python -m pytest`), and drops variables
    named like secrets unless `--keep-env NAME` passes one.
+   The built-in gate mutates Python: operators, constants, conditions and
+   returns first, then statements. It drops a call whose result goes unused,
+   deletes an assignment, `del`, `raise`, `break`, `await` or `yield`, empties a
+   `for` loop's iterable, and swaps two adjacent statements, neither binding a
+   name the other uses, when one may fail and the other records lasting state,
+   such as journaling before a send. Logging calls, `return`, `continue`, `assert`, imports and
+   docstrings get no statement mutant.
+   It runs at most 100 built-in mutants; statement mutants fill only the slots
+   the others leave, so earlier mutants keep their ids.
+   To test what no operator writes, save wrong versions: make the mistake in a
+   copy of one changed non-test file, on lines the change touches, and from the
+   target folder save `diff -u FILE COPY`, naming FILE with `/`, as
+   `{planning_dir}/implementation/verification/wrong-versions/NAME.diff`; keep
+   nothing else in that folder. The gate places each edit by the diff's own line
+   numbers: lines it only adds count for the line just before them, or the line
+   after when only that one is changed. Up to 20 run in name order after the
+   built-in mutants as `H001` onward, with origin `hand-written`; survivors name
+   their origin. They run beside the 100 built-in mutants, under their own cap,
+   and never change which built-in mutants run. A file other than Python gets a
+   comment line in the no-op control, so tests that read its bytes are caught.
+   Wrong versions count like built-in mutants, but never lift built-in mutants
+   that fail the threshold on their own, and a
+   change with unmutated files stays `untested` until a built-in mutant scores.
+   The final gate reads the folder again, so rerun the gate after editing it;
+   `--report` runs refuse wrong versions.
    For other languages, or after `mutation-untested`, pass the project's tool and
    its report, for example
    `--report reports/mutation/mutation.json -- npx stryker run --reporters json --mutate={changed_ranges}`
@@ -90,6 +131,17 @@ A wrong sealed test is never edited: a fresh author writes its replacement from
 the requirement and the failing assertion, you reseal with `--reseal-reason`,
 which the plan keeps, and the Finish summary names each reseal.
 
+A sealed test that the project's command reaches and that starts that command
+again must skip itself in the nested run, or each run starts another. For a
+`python -m unittest` command, seal warns, with a count, when a file it reaches
+holds every word of that command and calls no skip: a match by text that can
+miss a loop or flag a nested run narrowed to other files. On a warning, have the
+author make any such nested run skip and seal again. The test-integrity scan flags that guard, like any skip inside
+a sealed test, since it cannot tell one from a skip that hides a check. Never
+edit or revert the sealed test: once the sealed run shows every sealed test ran,
+justify the flag with `integrity-scan --justify ID REASON` in your own words, or
+have a fresh author write a replacement and reseal.
+
 ## Threat model
 
 The seal is tamper-evident and leak-detecting, not secret: an agent with your
@@ -106,5 +158,5 @@ ran on the current change; their statuses are local evidence, like other receipt
 ## Cost
 
 One author run at Plan: about 15,000-50,000 tokens and 2-6 minutes. At Finish:
-one sealed run, then two baselines, two controls, up to 100 mutants and a final
-run, each about one test-suite run.
+one sealed run, then two baselines, two controls, up to 100 built-in mutants,
+up to 20 wrong versions and a final run, each about one test-suite run.

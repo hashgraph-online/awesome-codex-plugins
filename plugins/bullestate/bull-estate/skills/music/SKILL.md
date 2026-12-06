@@ -51,7 +51,7 @@ Purpose and length, genre and tempo, a small instrument palette, the arrangement
 | Tool | `generate_music` |
 | `model` | `music/elevenlabs-music-v2.5` |
 | `music_length_ms` | the video's length in milliseconds |
-| `film_track` | with a video project: `{ film_id, label: "Music", volume: 0.6, fade_out: 2, duck: true }`. When the narration is split into several tracks with gaps, `volume: 0.3` and no `duck`: ducking pumps the music up in every gap |
+| `film_track` | with a video project: `{ film_id, label: "Music", volume: 0.6, fade_out: 2, duck: true }`. The duck lowers it 6 dB under the voice, easing in and out; it stays down through pauses under 1.5 s and rises in longer breaks, also when the narration is split into several tracks |
 
 With `film_track` the finished track lands on the timeline by itself. Without it, after `check_job`: `update_video_project({ id, add_tracks: [{ kind: "music", label: "Music", url, start: 0, volume: 0.6, fade_out: 2, duck: true }] })`. Then `assemble_video` mixes it, lowered under narration.
 

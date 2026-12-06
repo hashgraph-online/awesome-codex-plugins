@@ -1,6 +1,6 @@
 ---
 name: x-humanizer
-description: "Remove the AI tells human readers react to in a tweet or thread: 2026 vocabulary by density, reveal bridges, staccato stacks, stacked triads, performed sincerity. Also --mode audit (280-char fit and format), --mode profile (learns how you write) and --mode interview (fills your Story Bank: the numbers, turning points and positions posts are made of). Not for writing from scratch (use x-post-writer). Keywords: humanize, de-AI tweet, AI slop, interview me, audit before posting."
+description: "Remove the AI tells human readers react to in a tweet or thread: 2026 vocabulary by density, reveal bridges, staccato stacks, stacked triads, performed sincerity. Modes: `audit` (280-char fit, format), `profile` (your voice), `interview` (your Story Bank), `rubric-setup` (your rules), `judge` (clean-context check), `learn` (rules from your edits). Not for writing from scratch (use x-post-writer). Keywords: humanize, de-AI tweet, AI slop, interview me, audit before posting, judge my draft."
 ---
 
 # X Humanizer V3
@@ -32,11 +32,14 @@ bundle root is `${CLAUDE_PLUGIN_ROOT}`):
 - `../../references/voice-rules.md`: the voice rules every draft follows.
 - `../../references/operating-rules.md`: the approval flow, how to run the
   bundle's code, known gotchas.
-- The author's memory folder, for `--mode profile` and `--mode interview`: run
+- The author's memory folder, for `--mode profile`, `interview`, `rubric-setup`, `judge` and `learn`: run
   `python3 "${CLAUDE_SKILL_DIR}/../../scripts/memory.py" where --plugin-data "${CLAUDE_PLUGIN_DATA}"`
-  from the user's working folder (never `cd` into the bundle first). The sub-skills
-  call these two paths `<bundle root>` and `<CLAUDE_PLUGIN_DATA path>`; outside a
-  Claude Code plugin drop `--plugin-data`. Rules: `../../references/memory.md`.
+  from the user's working folder (never `cd` into the bundle first). The folder
+  it prints is the `root` every `lib.memory` call takes. The default rewrite reads
+  the active **rubric.md** there too, when one exists. The sub-skills call
+  these two paths `<bundle root>` (`${CLAUDE_SKILL_DIR}/../..`) and
+  `<CLAUDE_PLUGIN_DATA path>`; pass the latter to `scripts/judge.py --plugin-data`.
+  Outside a Claude Code plugin drop `--plugin-data`. Rules: `../../references/memory.md`.
 
 ## What changed in V3
 
@@ -124,6 +127,21 @@ x-humanizer --mode profile
 # Interview - fill the Story Bank: what you have to say, not how you say it.
 # 20-40 minutes, resumable, or --mode interview post for one focused topic.
 x-humanizer --mode interview
+
+# Rubric setup - build your rules (rubric.md in your memory folder) from your
+# edits to past drafts, or from 2-3 posts you wrote by hand plus their sources.
+# Proposes; writes only on your yes. See sub-skills/rubric-setup.md.
+x-humanizer --mode rubric-setup
+
+# Judge - check a draft against your rubric and your gold posts in a clean
+# context (fresh subagent / separate process / new chat). Pass: 0 severe, at
+# most 5 mild. At most 3 revise-and-judge rounds. See sub-skills/judge.md.
+x-humanizer --mode judge <text>
+
+# Learn - after you publish, diff the approved draft against what went out,
+# save the final as a gold post, propose dated rubric amendments (written only
+# on your yes). See sub-skills/learn-from-edits.md.
+x-humanizer --mode learn
 ```
 
 ## The four passes
@@ -286,6 +304,9 @@ See `references/examples.md` for worked before/after rewrites.
 - `references/audit-checklist.md` - the pre-publish checklist with thresholds
 - `sub-skills/post-audit.md` - pre-publish audit workflow (detection-only, no rewrite)
 - `sub-skills/voice-profile.md` - build/update the user's Voice & Brand Profile (`--mode profile`)
+- `sub-skills/rubric-setup.md` - build the author's rubric (`--mode rubric-setup`)
+- `sub-skills/judge.md` - clean-context check against rubric and gold (`--mode judge`)
+- `sub-skills/learn-from-edits.md` - rules from what the author changed (`--mode learn`)
 - `sub-skills/story-bank-interview.md` - interview the user and fill the Story Bank (`--mode interview`)
 - `sub-skills/illustration.md` - optional Pixfaro image workflow
 
@@ -308,6 +329,31 @@ ending in a five-line spine (Moment, Number, Correction, Opposition, Ask) handed
 Never invents an answer: a line with nothing real in it stays empty and the section
 is marked thin. See `sub-skills/story-bank-interview.md`. Triggers: "interview me",
 "ask me questions", "help me work out what to post about".
+
+## Your rules, the judge and learning (`--mode rubric-setup`, `judge`, `learn`)
+
+These three modes read and write the author's memory folder: **rubric.md**
+(their rules, each `severe` or `mild`), `gold/` (approved finals), **choices.md**
+and **profile.md** (pass threshold, gold size, round cap). Where the folder
+lives, what each file holds and the rule that **rubric.md** changes only on the
+author's explicit yes: `../../references/memory.md`.
+
+- `x-humanizer --mode rubric-setup` builds the first rubric from the author's edits
+  to past drafts, or from 2-3 posts they wrote by hand with their sources:
+  `sub-skills/rubric-setup.md`.
+- `x-humanizer --mode judge` checks a draft against the rubric and the gold posts in
+  a context that did not write it, at most 3 revise-and-judge rounds:
+  `sub-skills/judge.md`. The writing skills in this bundle hand their drafts here
+  before the approval card.
+- `x-humanizer --mode learn` compares an approved draft with what the author actually
+  published, saves the final to `gold/` and proposes rubric amendments:
+  `sub-skills/learn-from-edits.md`.
+
+When a rubric exists, the rewrite modes respect it too: a scrub never
+reintroduces what a severe rule forbids.
+
+Triggers: "build my rules", "judge my draft", "check this against my rubric",
+"learn from what I posted".
 
 ## Related skills
 

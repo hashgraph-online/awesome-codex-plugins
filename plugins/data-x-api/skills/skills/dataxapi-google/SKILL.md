@@ -1,14 +1,14 @@
 ---
 name: dataxapi-google
-description: "Public Google Ads data through DataXAPI: ad library, advertisers. 3 endpoints, $0.0020 a call, a failed call is free. Use when the user asks about Google Ads content, accounts, comments or trends, or gives a Google Ads link, ID or account name. 通过 DataXAPI 取Google 广告的公开数据：广告库、广告主。3 个接口，一次 $0.0020，失败不收费。用户问到Google 广告的内容、账号、评论或热点，或给出Google 广告的链接、编号、账号名时使用。"
+description: "Public Google Ads data through DataXAPI: ad library, advertisers, domains. 4 endpoints, $0.0020 a call, a failed call is free. Use when the user asks about Google Ads content, accounts, comments or trends, or gives a Google Ads link, ID or account name. 通过 DataXAPI 取Google 广告的公开数据：广告库、广告主、domains。4 个接口，一次 $0.0020，失败不收费。用户问到Google 广告的内容、账号、评论或热点，或给出Google 广告的链接、编号、账号名时使用。"
 metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAXAPI_API_KEY","required":false,"description":"DataXAPI API key. Needed to make calls; finding endpoints and reading prices work without it."}],"requires":{"anyBins":["dataxapi","npx"]},"homepage":"https://dataxapi.com"}}
 ---
 
 # Google 广告数据 API · Google Ads data API · DataXAPI
 
-**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 3 Google Ads endpoints, $0.0020 a call, each at its own price (listed below). No Google Ads account, cookie or login: one DataXAPI key.
+**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 4 Google Ads endpoints, $0.0020 a call, each at its own price (listed below). No Google Ads account, cookie or login: one DataXAPI key.
 
-DataXAPI returns public Google Ads data (Google 广告的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 3 Google Ads endpoints with their prices and the questions each one answers. It was generated from catalog revision dc959672dd18e2d0.
+DataXAPI returns public Google Ads data (Google 广告的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 4 Google Ads endpoints with their prices and the questions each one answers. It was generated from catalog revision f70618362eb41fe9.
 
 What one call returns: `google.advertisers.ads.list` with `id=AR16735076323512287233`, a recorded answer (40 items came back, the first shown; names, text, IDs and links are stand-ins, the figures are as recorded).
 
@@ -90,6 +90,7 @@ curl -G "https://api.dataxapi.com/v1/google/advertisers/ads/list" \
 | --- | --- | --- | --- | --- |
 | `google.ads.get` | Google ad detail (Google 广告详情) | Get one ad of the Google Ads Transparency Center by its ID or link: format, headline, description, landing page, images and videos, when it was first and last shown, the countries or regions it was shown in, and the range of total impressions where the center publishes it. | $0.002 per call | one object |
 | `google.advertisers.ads.list` | Google advertiser's ads (Google 广告主的广告) | Get an advertiser's ads from the Google Ads Transparency Center, by the advertiser's ID: format (text, image, video), when each was first and last shown, and a picture of it; can be limited to a country and to one format. 40 ads a page; what an ad says and where it leads come from the Google ad capability. | $0.002 per call | up to 40 |
+| `google.domains.ads.list` | Google ads by website domain (Google 官网域名广告查询) | Find ads in the Google Ads Transparency Center that lead to a website domain. Each ad names its advertiser, including affiliates that send traffic to the site. Filter by country and get up to 40 ads per page. | $0.002 per call | up to 40 |
 | `google.advertisers.search` | Google advertiser search (Google 广告主搜索) | Find advertisers in the Google Ads Transparency Center by name: ID, name, the country or region they are registered in, and the center's estimate of how many ads they have. The ID is what the advertiser's ads are asked for by. | $0.002 per call | up to 10 |
 
 Each endpoint's whole contract (parameters, fields, a recorded response) is its page: https://dataxapi.com/apis/google/?ref=skills-dataxapi-google, one link per endpoint. To read it here, take its Markdown version, https://dataxapi.com/apis/google.md, which links each endpoint's.

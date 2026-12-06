@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "taisly": {
+      "type": "http",
+      "url": "https://app.taisly.com/mcp"
+    }
+  }
+}

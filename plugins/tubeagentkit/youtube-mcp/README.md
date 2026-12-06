@@ -8,7 +8,7 @@
 
 <p align="center">
   A remote MCP server for YouTube: transcripts and translation, video and channel search, video details and comments, channel browsing, in-channel search, and playlist extraction.<br/>
-  API key <b>or</b> OAuth 2.1 sign-in. Free tier, no card required.
+  API key <b>or</b> OAuth 2.1 sign-in. See <a href="https://getyoutubetranscript.com/pricing?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp">pricing</a> for plans and credits.
 </p>
 
 <p align="center">
@@ -99,7 +99,7 @@ The same `plugin.json` carries the ChatGPT/Codex plugin directory listing under 
 
 ## Quick Install
 
-> **Requirements:** a free [getyoutubetranscript.com](https://getyoutubetranscript.com/?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp) account ([sign up](https://getyoutubetranscript.com/?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp) — 100 credits, no card) and an API key from your [dashboard](https://getyoutubetranscript.com/dashboard?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp) — **or** just connect via OAuth and skip the key entirely (see [Authentication](#authentication) below).
+> **Requirements:** a [getyoutubetranscript.com](https://getyoutubetranscript.com/?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp) account ([sign up](https://getyoutubetranscript.com/?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp); see [pricing](https://getyoutubetranscript.com/pricing?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp) for plans and credits) and an API key from your [dashboard](https://getyoutubetranscript.com/dashboard?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp) — **or** just connect via OAuth and skip the key entirely (see [Authentication](#authentication) below).
 
 > **Tip:** clients that support MCP OAuth can skip the `headers` block in the snippets below and sign in through the browser instead.
 
@@ -338,7 +338,7 @@ Live integration test (uses only free tools): `GYT_API_KEY=sk_live_... npm test 
 
 ### API Key
 
-Universal, works with every MCP client. Get one free (100 credits, no card) at the [dashboard](https://getyoutubetranscript.com/dashboard?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp), then send it as a Bearer token:
+Universal, works with every MCP client. Get one at the [dashboard](https://getyoutubetranscript.com/dashboard?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp) (see [pricing](https://getyoutubetranscript.com/pricing?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp) for plans and credits), then send it as a Bearer token:
 
 ```json
 "headers": { "Authorization": "Bearer sk_live_your_key_here" }
@@ -559,14 +559,7 @@ Check the remaining credit balance for your key/account. No parameters.
 
 ## Pricing & Rate Limits
 
-| Plan | Price | Credits | Rate Limit |
-|---|---|---|---|
-| **Free** | $0 | 100 credits on signup | 60 req/min |
-| **Monthly** | $5/month | 1,000 credits/month | 200 req/min |
-| **Annual** | $4.50/mo ($54/yr) | 1,000 credits/month | 300 req/min |
-| **Starter** | $19/month | 7,500 credits/month | 300 req/min |
-| **Pro** | $49/month | 25,000 credits/month | 400 req/min |
-| **Scale** | $99/month | 60,000 credits/month | 600 req/min |
+Plans, prices and credits are on the [pricing page](https://getyoutubetranscript.com/pricing?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp). Rate limits per plan are in the [API docs](https://getyoutubetranscript.com/docs?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp).
 
 - **1 credit** = 1 successful request. Failed/rate-limited requests don't consume credits.
 - **AI transcripts** (mode `auto` on a video with no captions, or mode `generate`) cost 3 credits per minute of video, rounded up, minimum 3.

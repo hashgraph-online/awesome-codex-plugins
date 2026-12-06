@@ -10,7 +10,7 @@ Turn your agent skill into a varg how to listing: reads a skill folder or repo, 
 ```bash
 npx skills add vargHQ/skills --skill varg-publish-skill                # Claude Code, Codex, Cursor, Grok, Gemini CLI, OpenCode…
 gh skill install vargHQ/skills varg-publish-skill --agent github-copilot --scope user
-# or all 83 skills as a Claude Code plugin:
+# or all 84 skills as a Claude Code plugin:
 claude plugin marketplace add vargHQ/skills
 claude plugin install varg@varg
 ```
@@ -22,7 +22,7 @@ claude plugin install varg@varg
 | Typical cost | free |
 | Uses | varg MCP, varg API |
 | Works in | Claude Code, Codex, Grok, Cursor, Gemini CLI, Copilot, OpenCode and other Agent Skills tools |
-| Agent instructions | [SKILL.md](./SKILL.md) (v1.0.0) |
+| Agent instructions | [SKILL.md](./SKILL.md) (v1.0.1) |
 
 ## Ask your agent
 
@@ -44,4 +44,4 @@ claude plugin install varg@varg
 </tr>
 </table>
 
-More: [all 83 skills](../README.md#all-83-skills) · [this skill on varg how to](https://varg.ai/how-to/skills/varg-publish-skill) · [varg.ai](https://varg.ai)
+More: [all 84 skills](../README.md#all-84-skills) · [this skill on varg how to](https://varg.ai/how-to/skills/varg-publish-skill) · [varg.ai](https://varg.ai)

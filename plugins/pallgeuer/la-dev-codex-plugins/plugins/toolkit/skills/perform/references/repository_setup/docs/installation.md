@@ -137,7 +137,7 @@ Perform the applicable non-destructive check inside the new session:
 - For `la-review`, type `$la-review:loupe` and confirm that skill autocomplete recognizes it, but do not submit the invocation merely as an installation check because that would launch external reviewers.
 - For `toolkit`, submit `$toolkit:perform` with no arguments. It should list the effective actions and stop without executing one.
 
-The plugin is ready when both the command-line listing and its applicable in-session check succeed. Both skills disable implicit invocation: for example, use `$la-review:loupe` explicitly rather than expecting a request such as "review my changes" to select Loupe automatically. Absence from an implicit skill list is therefore normal.
+The plugin is ready when both the command-line listing and its applicable in-session check succeed. Loupe and Perform disable implicit invocation: for example, use `$la-review:loupe` explicitly rather than expecting a request such as "review my changes" to select Loupe automatically. Absence from an implicit skill list is therefore normal. Watch supports normal implicit selection. To enable it, review/trust Toolkit's bundled hooks through `/hooks`, activate the intended chat, submit a new ordinary prompt, then ask for `$toolkit:watch` prerequisite diagnostics (`doctor`) without arming a timer. See [Watch setup](codex_watch.md).
 
 ## Requirements by plugin
 
@@ -146,7 +146,9 @@ The plugin is ready when both the command-line listing and its applicable in-ses
 | `la-review` / Loupe | Stable Codex CLI 0.137.0+; Python 3.6+; Bash; Git; `jq`; and at least one authenticated `codex` or `claude` executable | Install and authenticate both reviewer CLIs for provider diversity; Loupe still runs when only one is available              |
 | `toolkit` / Perform | Stable Codex CLI 0.137.0+ and Python 3.6+ with the standard library                                                    | Git improves repository-root discovery but has a marker-walk fallback; individual actions can require project-specific tools |
 
-The in-chat Perform skill does not require the `la-dev-codex-plugins` Python package. Install that package only when you want the standalone `codex-perform` launcher or the repository's reusable Python tools.
+Watch additionally requires queue/resume and plugin-hook support (checked against Codex CLI 0.174.0), trusted Toolkit hooks, and an existing systemd user manager on Ubuntu or launchd on macOS. Desktop notifications use `gdbus` or `osascript` when available. It installs no boot/login automation.
+
+The in-chat Perform and Watch skills do not require the `la-dev-codex-plugins` Python package. Install that package only when you want the standalone `codex-perform` launcher or the repository's reusable Python tools.
 
 Codex CLI prerelease builds are supported only on a best-effort basis. If the active `codex` executable is older than `0.137.0` or does not expose the `plugin` subcommand, update or switch the Codex installation before following this guide.
 

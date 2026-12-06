@@ -204,7 +204,7 @@ and run only those; the order holds only the lines the owner keeps. A yes to shi
 goes into tonight's policy under `receipts.evidence`. Evidence shows the work. check off leaves the tick alone, report names a missing file, and block keeps the stop open.
 
 In **run directly**, do not ask again: write the order and immediately cut it into the active
-shift. Record significant discovery and selection decisions in `$NS/inbox/parking-lot.md`.
+shift. Record significant discovery and selection decisions as decision files.
 
 On approval, run `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" scaffold work-orders`, which creates
 `$NS/staging/work-orders.md` from its template the first time and keeps it after, then append to it —
@@ -253,7 +253,7 @@ do not leave an empty order heading behind), put only the item under `## Items` 
   begin item work unless it reports the watchman armed.
 
 An empty `## Items` section still keeps the Shift contract and Gates; they bind the cut item.
-Record leftover campaign rules in `$NS/inbox/parking-lot.md` when they are not this order's.
+Record leftover campaign rules as decision files when they are not this order's.
 
 On **later** — the order stays parked in `$NS/staging/work-orders.md` with its hours, costing nothing. It
 arms nothing and the gate stays inert. Start (`/nightshift:start` on Claude Code, or ask Nightshift

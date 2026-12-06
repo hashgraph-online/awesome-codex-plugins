@@ -1,7 +1,7 @@
 {
   "name": "ai-science-tracker",
-  "version": "1.6.1",
-  "description": "Search a curated catalog of AI-enabled scientific discoveries, open research questions, open math problems solved by AI agents and the global vulnerability dataset, each linked to its original source.",
+  "version": "1.6.3",
+  "description": "Search a curated catalog of AI-enabled scientific discoveries, open research questions, open math problems attacked by AI agents and the global vulnerability dataset, each linked to its original source.",
   "author": {
     "name": "AI Science Tracker",
     "url": "https://aisciencetracker.org"
@@ -34,7 +34,7 @@
     "termsOfServiceURL": "https://github.com/marcello-pichini/ai-science-tracker/blob/main/LICENSE",
     "defaultPrompt": [
       "Which AI-enabled discoveries in antibiotics were published since 2023?",
-      "Which open math problems have AI agents solved recently?"
+      "Which open math problems have AI agents attempted recently?"
     ],
     "brandColor": "#12367E",
     "composerIcon": "./assets/icon.png",

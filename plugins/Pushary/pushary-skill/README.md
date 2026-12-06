@@ -43,7 +43,7 @@
 
 Claude Code is writing a fix when you step away. It needs to know which test to run. Pushary sends the question to your phone. With calls enabled, a missed push can turn into a phone call. Say “run the checkout test” and Claude gets your answer in the same session.
 
-[Pair your phone](#personal-setup-phone-first) to try this with your agent. Already paired? [Try it with three agents](examples/which-agent-is-waiting.md) and see which session gets your answer. You can also [try a browser simulation](https://pushary.com/try?utm_source=github&utm_medium=oss-skill&utm_campaign=pushary-skill&utm_content=demo) without signing up.
+[Pair your phone](#personal-setup-phone-first) to try this with your agent. Already paired? [Try it with three agents](examples/which-agent-is-waiting.md) and see which session gets your answer, or [review a draft estimate with an always-on assistant](examples/always-on-estimate.md). You can also [try a browser simulation](https://pushary.com/try?utm_source=github&utm_medium=oss-skill&utm_campaign=pushary-skill&utm_content=demo) without signing up.
 
 | What you want to build | Start with |
 | --- | --- |

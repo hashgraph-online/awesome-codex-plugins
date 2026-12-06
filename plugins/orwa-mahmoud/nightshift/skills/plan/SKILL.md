@@ -71,9 +71,11 @@ through them, one at a time, in this order:
 - `review morning` and `review receipts` — the morning page (under `ns path receipts`) and the
   receipts index (`ns path receipts-index`). Read them first and give the owner the outcome in a few
   lines: what shipped, what did not, what needs a decision.
-- `review parked` — each open decision in the parking lot (`ns path parking-lot`). Show the default
-  the shift chose and why, and ask whether it stands. Record the answer by appending
-  ` · answered by <name>: <the owner's decision>` to that entry, with the name of whoever answered.
+- `review parked` — each open decision (`ns path parking-lot` lists them). Show the default
+  the shift chose and why, and ask whether it stands. Record the answer in that decision's file
+  (`status`, `by` and the text), or with
+  `ns decide <id> approve|reject|follow-up|ignore [--by NAME] [--note TEXT] [--plan PLAN]`,
+  then run `ns pages`.
 - `review snag` — each snag with no disposition in the snag log (`ns path snag-log`). Ask what to do:
   the owner's decision becomes its disposition (` · rejected-because: <why>` or
   ` · accepted-tradeoff: <why>`), and a snag to fix becomes an item drafted for the next shift (section
@@ -82,9 +84,24 @@ through them, one at a time, in this order:
   in the punch list (`ns path punch-list`). Ask for each: keep it for the next shift as it is, rework
   it (draft the new version, section 6), or drop it. The punch list is the owner's to edit: a box to
   reopen, reword or remove is theirs to change, and the room cannot write it.
+- **Open items back to a plan, once.** When this room is reading one run that is not armed and that
+  run still has open items, unanswered decisions or open snags, offer this once before walking
+  those items: "This run has N open items, N unanswered decisions and N open snags. Carry them
+  forward?" An armed run is never offered — the armed marker is present and the shift has not
+  ended. Ask once in this sitting; do not ask a second time. On a yes, run
 
-Nothing is written without the owner's answer to that entry. The parking lot, the snag log, the
-drafting table, the plan files and the plan record are the only files the room writes; an archived shift reads the
+  ```bash
+  "$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" plan-new --from-run <run>
+  ```
+
+  then file the rest as usual with `archive-receipts --carry-forward`, so the open decisions and
+  snags move to the project inbox. `plan-new` refuses an armed run and writes nothing. A plan that
+  already has the key is kept. On a no, do not run `plan-new`. Filing goes on as usual, and
+  the review continues.
+
+Nothing is written without the owner's answer to that entry. The decision files, the snag log, the
+drafting table, the plan files and the plan record are the only files the room writes, apart from a
+yes that sends open items back to a plan and then files the run. An archived shift reads the
 same way, from what Archive left live.
 
 ## 3. Choose the plan, and how deep — once
@@ -97,7 +114,12 @@ want to brainstorm it (an edge-case pass, a pre-mortem, an ordering and risk che
 whether to suggest evidence lines for each item, and if so whether a missing evidence file is
 hard-checked (`block`), only reported (`report`) or not checked (`off`); and whether each finished
 item gets a review before it is ticked, and if so by whom (another host or model, or the same model in
-a separate session) and whether after the evidence or without it. The default is none of them. For a new plan, create its file:
+a separate session) and whether after the evidence or without it. The default is none of them.
+When a choice names a host or a model — who reviews, who builds, what it falls back to — run
+`ns hosts` first and offer only what it shows. A host that reads `not installed` is not offered.
+Offer a model only when that host lists it. A host whose only model line is `model default` is
+offered with no model name, so the CLI keeps its own default. Sign-in `unknown` means the CLI
+cannot say; say so when you offer that host. For a new plan, create its file:
 
 ```bash
 "$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" plan-new --name "<the owner's name for it>"
@@ -111,9 +133,19 @@ punch list only when the owner asks to reuse a decision from it. Everything this
 goes into that one file, so plans never mix. When `plan-new` says the workspace keeps plans in its
 drafting table, write the plan there under a `## Plan: <title>` heading instead.
 
+That same question also asks who builds an item, who reviews it, and what takes over when that
+worker gets stuck, errors or runs out of usage. Offer only a host `ns hosts` shows as installed.
+A host that reads `not installed` is not offered, and a model is offered only when that host lists
+it. On a yes, write three lines into the contract: `Worker: <host> model <name> effort <level>`,
+leaving model and effort off when they named none; `Review: none`, or the same shape; `Fallback:
+<entry>; <entry>`. Write those lines only when the owner says yes. On a no, write no such line.
+An item's own lines, later, only when the owner asks for them on that item.
+
 Take one answer and do not follow up. Record it in the plan record as
-`Decided: planning depth — none` or one `Decided:` line per option picked. Skip the question when
-resuming an open plan whose record already holds that line.
+`Decided: planning depth — none` or one `Decided:` line per option picked, and
+`Decided: workers — <the lines, or none>`. Skip the question when resuming an open plan whose
+record already holds the planning-depth line. Skip the workers part when the record already holds
+`Decided: workers`.
 
 With none, never raise these options again for that plan; the owner may still ask for any of them
 at any time. With some picked, read
@@ -122,9 +154,10 @@ takes shape: evidence and edge-case lines on each item as it is drafted, researc
 question needs it, the ordering and risk check once there are several items, and the pre-mortem when
 the item list is nearly complete. The owner keeps, edits or drops every line they propose. Evidence
 shows the work. check off leaves the tick alone, report names a missing file, and block keeps the
-stop open. A review the owner picks becomes one contract line, for example "Review each finished
-item with Codex, after its evidence, before ticking it"; the shift starts the reviewer, reads what it
-finds, and still decides the tick itself.
+stop open. A review the owner picks becomes the `Review:` line, and still one contract sentence when they
+asked for evidence before the tick, for example "Review each finished item with Codex, after its
+evidence, before ticking it"; the shift starts the reviewer, reads what it finds, and still
+decides the tick itself.
 
 ## 4. Think with the owner
 

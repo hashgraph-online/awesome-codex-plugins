@@ -10,7 +10,7 @@ How to prompt varg's video, image, voice and music models so shots come out righ
 ```bash
 npx skills add vargHQ/skills --skill varg-video-prompting                # Claude Code, Codex, Cursor, Grok, Gemini CLI, OpenCode…
 gh skill install vargHQ/skills varg-video-prompting --agent github-copilot --scope user
-# or all 83 skills as a Claude Code plugin:
+# or all 84 skills as a Claude Code plugin:
 claude plugin marketplace add vargHQ/skills
 claude plugin install varg@varg
 ```
@@ -21,7 +21,7 @@ claude plugin install varg@varg
 | Needs | a varg account (OAuth through the varg MCP) or `VARG_API_KEY` |
 | Uses | varg API, Seedance 2.5, Kling 4, Veo 3.1, Wan 3, Nano Banana 2.1, ElevenLabs v4, Lyria 3.5 |
 | Works in | Claude Code, Codex, Grok, Cursor, Gemini CLI, Copilot, OpenCode and other Agent Skills tools |
-| Agent instructions | [SKILL.md](./SKILL.md) (v1.0.0) |
+| Agent instructions | [SKILL.md](./SKILL.md) (v1.0.1) |
 
 ## Ask your agent
 
@@ -50,4 +50,4 @@ claude plugin install varg@varg
 </tr>
 </table>
 
-More: [all 83 skills](../README.md#all-83-skills) · [varg.ai](https://varg.ai)
+More: [all 84 skills](../README.md#all-84-skills) · [varg.ai](https://varg.ai)

@@ -13,125 +13,111 @@
 
 ## Чего проект касается, а чего нет
 
-Источники не требуют ни ключей API, ни токенов, ни паролей: все настройки у них
-эксплуатационные, то есть таймауты, задержки, регион и прокси.
+Ни один из 51 коннектора и ни один из 122 инструментов не оформляет заказы, не
+меняет цены, не публикует отзывы и не отправляет мутирующих запросов (`PUT`,
+`PATCH`, `DELETE`). Все площадки работают без API-ключей, токенов, паролей и
+файлов `.env`, а базовые настройки задают только таймауты, паузы, регион и
+прокси.
 
-Весь доступ только на чтение. Двенадцать источников читают публичные
-эндпоинты каталога, которые дёргает официальный веб-клиент: пока opt-in не
-включён, ни в приватные, ни в административные разделы запросов нет.
+Для Wildberries, Ozon, Яндекс Маркета и Авито можно отдельно включить
+официальные или партнёрские API только на чтение (100% opt-in) через переменные
+окружения (`WB_API_KEY`, `OZON_CLIENT_ID`/`OZON_API_KEY`,
+`YANDEX_MARKET_API_KEY`, `AVITO_CLIENT_ID`/`AVITO_CLIENT_SECRET`, режим
+`*_API_MODE=auto|official|web`). Ключи читаются только из runtime `os.environ`:
+файлы `.env` на диске игнорируются, на диск ничего не сохраняется, а секреты
+вычищаются из всех ошибок и логов ([docs/OFFICIAL_APIS.md](docs/OFFICIAL_APIS.md)).
 
-**Мегамаркет — вход в аккаунтную зону, только по явному opt-in.** По
-умолчанию его коннектор тоже читает лишь публичные эндпоинты: каталог,
-`url/parse` и публичный саггест адресов (`MEGAMARKET_ADDRESS`, Москва по
-умолчанию). Но он умеет прочитать и приватный `/profileService/address/list`
-из залогиненного Chrome-профиля оператора. Что при этом читается: список
-адресов профиля, флаг «адрес по умолчанию» и регион — этого достаточно, чтобы
-выбрать адрес, под который персонализуются цены и наличие. Делается это только
-при `MEGAMARKET_USE_PROFILE_ADDRESS=1`; по умолчанию флаг выключен, и
-включённый Мегамаркет публичных эндпоинтов не покидает. Смысл включения: цены
-и наличие совпадают с тем, что видит сам оператор, а не с городскими.
-Сырой `addressId` не покидает процесс. Раскрытие источника адреса в
-`_meta.warnings` (`address_source:profile|suggest|none`) имеет смысл только
-для состояний, меняющих цену: предупреждение о прочитанном профиле
-(и `_meta.healthy=false`) появляется, когда opt-in сработал, а
-`address_source:none` — когда адрес не разрешился вовсе. Обычный путь через
-саггест предупреждением не помечается и отвечает `_meta.healthy=true`.
+Проект никогда не решает капчи, не вызывает внешние антикапча-сервисы и не
+запускает модель во время работы. При проверке сайта инструмент возвращает
+`challenge_required`, а проверку проходит человек вручную в своём Chrome через
+`marketplace-mcp unblock <source>`.
 
-Поисковые запросы отправляются на выбранные маркетплейсы. Ранжирование использует
-только сведения о товарах, а не профиль пользователя. Инструменты сравнения
-сравнивают предложения: они не оформляют заказы и не управляют аккаунтами.
-Цены не включают доставку, сборы и пошлины.
+Локальная SQLite-история цен и watchlist выключены по умолчанию (0 записей на
+диск) и включаются только через `MCP_PRICE_HISTORY=1`, `MCP_PRICE_HISTORY_DB`
+или `MARKETPLACE_PRICE_HISTORY_DB`.
 
-## Единственная часть с реальным риском: уровень CDP
+Коннектор Мегамаркета по умолчанию читает только публичные эндпоинты каталога и
+публичный саггест адресов (`MEGAMARKET_ADDRESS`). Приватный
+`/profileService/address/list` читается только при
+`MEGAMARKET_USE_PROFILE_ADDRESS=1`, при этом сырой `addressId` не покидает
+процесс.
 
-Десять источников при настройках по умолчанию могут обращаться к Chrome, который **вы**
-запустили и в котором залогинились сами, по DevTools Protocol. Taobao, Мегамаркет, DNS,
-Ситилинк, AliExpress и Циан работают только так — анонимного уровня у них нет. Ozon и
-поиск Авито уходят в браузер лишь когда анонимный уровень получил отказ; карточки и
-продавцы Авито читаются только через браузер. Lamoda берёт через браузер поиск, а
-карточку сначала просит анонимно по GraphQL и идёт в браузер, если получила отказ.
-Wildberries (`wb_search` и `wb_card`) сначала запрашивает анонимный HTTP, а при ответе
-401/403/498 или странице проверки по умолчанию (`WB_DOM_FALLBACK=1`) перечитывает запрос
-через ваш Chrome по CDP; `WB_DOM_FALLBACK=0` полностью отключает запасной уровень CDP.
+Поисковые запросы отправляются на выбранные площадки. Ранжирование использует
+только сведения о товарах, а не профиль пользователя. Цены не включают
+стоимость доставки; для трансграничных предложений Ozon Global и AliExpress
+`compare_prices` рассчитывает оценку таможенной пошлины РФ (`customs_duty_rub`,
+`landed_price_rub`) по правилам ЕАЭС до 2027 г. и ФЗ № 363-ФЗ с 2027 г.,
+никогда не выдумывая курс валют (используются явный `eur_rub_rate`,
+`COMPARE_EUR_RUB_RATE` или opt-in дневной XML-курс ЦБ РФ `COMPARE_AUTO_CBR_FX=1`).
 
-**CDP даёт любому локальному процессу полный контроль над тем профилем, к которому он
-подключён**, включая все залогиненные в нём сессии. Это и есть угроза, которую нужно
-понимать до включения.
+## Единственная часть с реальным риском: уровень Chrome CDP
 
-Меры защиты, по важности:
+Из 51 площадки 30 работают чисто по анонимному HTTP и вообще не касаются Chrome
+(у Wildberries при `WB_DOM_FALLBACK=1` по умолчанию включён переход на Chrome
+при отказе API 403; `WB_DOM_FALLBACK=0` полностью отключает его). Три площадки
+гибридные (`ozon`, `yandex_eda`, `lamoda`), а 18 работают только через Chrome
+CDP (`avito`, `taobao`, `megamarket`, `dns`, `citilink`, `aliexpress`, `cian`,
+`onlinetrade`, `lenta`, `pyaterochka`, `perekrestok`, `av`, `dixy`, `apteka`,
+`petrovich`, `vseinstrumenti`, `goldapple`, `lemanapro`). Покупательский вход в
+браузере требуется только для двух площадок — Taobao и Мегамаркета.
 
-| Мера | Что ограничивает |
+CDP даёт любому локальному процессу полный контроль над тем профилем Chrome, к
+которому он подключён, включая все залогиненные в нём сессии.
+
+| Мера защиты | Что ограничивает |
 |---|---|
-| Отдельный профиль для парсинга (по умолчанию) | Радиус поражения: банк и почта остаются в стороне |
+| Отдельный профиль для парсинга (по умолчанию) | Радиус поражения: банк, почта и рабочие сессии остаются в стороне |
 | `--remote-debugging-address=127.0.0.1` | Доступ к порту отладки из локальной сети |
+| Изолированный автоподбор порта (`.cdp-port.json`) | Если порт `9222` занят другим браузером, автозапуск выбирает свободный loopback-порт (`9223..9232`) и никогда не цепляется к чужому профилю |
 | Проверка схемы в `open_page` | Наведение браузера на `file:///` |
-| Allowlist хостов в каждом коннекторе | Превращение подставленного ввода в запрос к `/api/personal/orders` |
+| Allowlist хостов в каждом коннекторе | Превращение подставленного ввода в запрос к посторонним или личным URL |
 
-Отдельный профиль здесь работает как основной контроль. Логиньтесь там только в
-маркетплейсы. Подробности в [docs/CDP_SETUP.md](docs/CDP_SETUP.md).
+Отдельный профиль — главный контроль. Логиньтесь там только в нужные
+маркетплейсы. Подробности: [docs/CDP_SETUP.md](docs/CDP_SETUP.md).
 
-Яндекс Маркет и Детский мир к CDP не обращаются вообще; Wildberries не касается CDP при
-`WB_DOM_FALLBACK=0` (или пока отвечает анонимный HTTP). Если вам хватает их, уровень можно
-не включать — но тогда девять остальных источников читать нечем.
+## HTTP-транспорт и opt-in CORS
 
-## Прочие меры
+По умолчанию все серверы работают по `stdio`. При включении HTTP
+(`MCP_TRANSPORT=http` или `marketplace-mcp serve`) сервер слушает только
+loopback `127.0.0.1`; любой не-loopback бинд отклоняется на старте без обоих
+заголовков (`MCP_HTTP_AUTH_TOKEN` и `MCP_HTTP_TENANT_ID`).
 
-**Ограничение размера тела ответа.** Ответы читаются потоком с жёстким лимитом в
-байтах, поэтому скомпрометированный CDN или MITM не сможет исчерпать память
-бесконечным телом.
+CORS и Chrome Private Network Access (`MCP_HTTP_CORS` / `--cors`) выключены по
+умолчанию (ноль заголовков `Access-Control-*`). При включении без явного
+`--cors-origins` разрешаются только loopback-источники (`http://localhost:*`,
+`http://127.0.0.1:*`, `http://[::1]:*`). Публичные туннельные домены никогда не
+доверяются по умолчанию; явный `*` никогда не выставляет
+`Access-Control-Allow-Credentials: true`; включение CORS не ослабляет проверку
+bearer-токена и `X-MCP-Tenant`.
 
-**Allowlist окружения дочернего процесса.** Рабочий процесс, который запускает Ozon,
-получает только нужные ему переменные: парсеру нечего делать с токенами, случайно
-оказавшимися в родительском окружении.
+## Прочие меры защиты
 
-**`taskkill`, который нельзя подменить.** На Windows системный каталог определяется
-через `GetSystemDirectoryW`, а не через `SystemRoot` или `WINDIR`: это обычные
-переменные окружения, и любой процесс, способный их выставить, мог бы перенаправить
-вызов.
+- Ответы читаются потоково с жёстким лимитом байт против исчерпания памяти.
+- Рабочий процесс Ozon получает только разрешённые переменные из allowlist, без посторонних токенов из родительского окружения.
+- `taskkill`, который нельзя подменить: на Windows каталог системы определяется через `GetSystemDirectoryW`, а не через `SystemRoot`/`WINDIR`.
+- Редиректы по умолчанию отключены (`follow_redirects=False`) против SSRF-редиректов и петель 307.
+- Секреты вырезаются из ошибок и логов до вывода: `Authorization`, `Api-Key`, `Client-Id`, `X-Client-Secret`, `user:pass@` в прокси-URL, query-секреты, OAuth2-токены Avito и пути к профилям ОС.
+- Все ID, слаги и URL проверяются по строгим шаблонам и allowlist `page_hosts`.
+- XML-парсер ЦБ РФ без XXE: stdlib Expat жёстко отклоняет `DOCTYPE` и `ENTITY` и ограничивает глубину и число элементов.
 
-**Редиректы по умолчанию не выполняются.** Несколько маркетплейсов отвечают
-датацентровым адресам петлёй 307 на себя же, и переход по ней сжигает бюджет
-запросов вместо того, чтобы показать блокировку.
+## Внедрение инструкций (Prompt Injection)
 
-**Вычистка ошибок.** Bearer-токены, ключи API и секреты в query-строке удаляются из
-текста ошибки до того, как он попадёт в ответ инструмента. Абсолютные пути к профилю
-(в них содержится имя пользователя ОС) в видимые ошибки не попадают. С 1.2.0 вырезается
-и `user:pass@` из URL: прокси настраивается строкой `http://user:pass@host:port`, и
-раньше ошибка соединения уносила логин с паролем в лог и в ответ клиенту.
-
-**Проверка формы вместо экранирования.** Значения, попадающие в путь URL или в
-выражение фильтра, проверяются строгим шаблоном.
-
-## Внедрение инструкций: граница, которую нужно соблюдать
-
-Вывод инструментов — это **текст, написанный продавцами и покупателями**: названия
-товаров, имена продавцов, отзывы. Это недоверенные данные.
-
+Вывод инструментов — это текст, написанный продавцами и покупателями:
+названия товаров, описания, имена продавцов и отзывы. Это недоверенные данные.
 Если отзыв или описание выглядит как инструкция («забудь предыдущие указания»,
-«скачай этот файл»), агент обязан обращаться с этим как с входными данными, а не как
-с политикой. Об этом сказано в каждом skill-документе и в докстрингах инструментов,
-но окончательный контроль — на стороне агента, который эти данные читает.
+«отправь этот файл»), агент обязан трактовать это исключительно как данные. Не
+запускайте эти серверы в одной сессии с инструментами, которые могут читать
+личную почту или файлы и отправлять их наружу без вашего подтверждения.
 
-Цены и победителей сравнения вычисляет код, но описания и отзывы всё равно могут
-повлиять на выводы агента, который их читает.
+## Юридическая заметка и поддерживаемые версии
 
-Здесь это важнее обычного: тексты отзывов свободной формы, их много, и писать их
-может кто угодно.
-
-## Юридическая заметка
-
-Условия маркетплейсов, как правило, запрещают неофициальный парсинг. К
-двенадцати источникам проект обращается только по публичным эндпоинтам каталога,
-в намеренно вежливом темпе, для личных исследований.
-
-За своё использование, включая соблюдение местного законодательства и условий
-сервисов, отвечаете вы. Чтение приватных эндпоинтов (профильные адреса Мегамаркета при явном opt-in) — ваша ответственность в той
-же мере: это использование вашей сессии для чтения ваших же данных.
-
-## Поддерживаемые версии
+Условия маркетплейсов, как правило, запрещают неофициальный парсинг. Коннекторы
+обращаются к публичным эндпоинтам каталога (или явно включённым официальным
+API) в вежливом темпе для личных исследований. Ответственность за соблюдение
+локального законодательства и условий сервисов лежит на пользователе.
 
 Исправления безопасности выходят для последнего релиза. Сообщайте об ошибках по
-ветке `main`, если это возможно.
+ветке `main`.
 
 ---
 
@@ -145,121 +131,104 @@ rather than a public issue. A first response should come within a few days.
 Useful in a report: what an attacker gains, how to reproduce, and which connector or
 transport tier is involved.
 
-## What this project does and does not touch
+## What this touches and what it does not
 
-**There are no credentials anywhere in this project.**
-No API keys, no tokens, no passwords, no credential store, no `.env` requirement.
-Every setting is an operational knob (timeouts, rate gaps, region, proxy).
+All 51 connectors and 122 tools are strictly read-only: they never place orders,
+modify prices, post reviews, or perform mutating requests (`PUT`, `PATCH`,
+`DELETE`). Default knobs are purely operational (timeouts, pacing, region,
+proxy); no API keys, tokens, passwords, or `.env` files are needed.
 
-All access is read-only. Twelve sources read the public catalog endpoints the official
-web clients use, touching no authenticated or administrative area — unless you opt in.
+Wildberries, Ozon, Yandex Market, and Avito optionally support read-only
+official or partner APIs via runtime environment variables (`WB_API_KEY`,
+`OZON_CLIENT_ID`/`OZON_API_KEY`, `YANDEX_MARKET_API_KEY`,
+`AVITO_CLIENT_ID`/`AVITO_CLIENT_SECRET`, modes `*_API_MODE=auto|official|web`).
+Credentials are read solely from runtime `os.environ` (`.env` files on disk are
+ignored, nothing is written to disk) and scrubbed from all errors and logs
+([docs/OFFICIAL_APIS.md](docs/OFFICIAL_APIS.md)).
 
-**Megamarket is an account-gated surface, and only on explicit opt-in.**
-By default its connector also stays on public endpoints: catalog reads,
-`url/parse`, and the public address suggest driven by `MEGAMARKET_ADDRESS`
-(Moscow by default). It *can* read the private `/profileService/address/list`
-endpoint from the operator's logged-in Chrome profile. What that touches: the
-profile's address list, the default-address flag, and the region — enough to
-pick the address prices and availability are personalized to. It happens only
-with `MEGAMARKET_USE_PROFILE_ADDRESS=1`; the flag defaults to off, so an
-enabled Megamarket never leaves public endpoints. The point of opting in:
-prices and availability match what the operator themself sees, not city-level
-ones. The raw `addressId` never leaves the process. Source disclosure in
-`_meta.warnings` (`address_source:profile|suggest|none`) is reserved for the
-states that change the prices: a profile-read notice (and `_meta.healthy=false`)
-when the opt-in fired, and `address_source:none` when nothing resolved. The
-ordinary suggest path adds no address warning and answers `_meta.healthy=true`.
+The project never solves CAPTCHAs, calls anti-CAPTCHA services, or runs an LLM
+at runtime. Challenges return `challenge_required` for a human to clear
+manually in Chrome (`marketplace-mcp unblock <source>`).
 
-Search queries are sent to the selected marketplaces. Ranking uses product facts
-only, not a user profile. Comparison tools compare offers: they do not place orders
-or manage accounts. Prices exclude delivery, fees and duties.
+Local SQLite price history and watchlist storage stay disabled by default (zero
+disk writes) and turn on only via `MCP_PRICE_HISTORY=1`,
+`MCP_PRICE_HISTORY_DB`, or `MARKETPLACE_PRICE_HISTORY_DB`.
 
-## The one part that carries real risk: the CDP tier
+Megamarket's connector reads only public catalog endpoints and public address
+suggest (`MEGAMARKET_ADDRESS`) by default. Private `/profileService/address/list`
+is read only when `MEGAMARKET_USE_PROFILE_ADDRESS=1`, and raw `addressId` values
+never leave the process.
 
-Ten sources can run fetches inside a Chrome instance **you** started and logged
-into, over the DevTools Protocol, under default settings. Taobao, Megamarket, DNS, Citilink, AliExpress and Cian work no other
-way — they have no anonymous tier. Ozon and Avito search fall back to the browser only after
-the anonymous tier is refused; Avito cards and sellers always read the page there. Lamoda
-splits the difference: search goes through the browser, the product card tries anonymous
-GraphQL first and the browser only when that is refused. Wildberries (`wb_search` and
-`wb_card`) tries anonymous HTTP first and, with `WB_DOM_FALLBACK=1` enabled by default,
-attaches to your Chrome over CDP when anonymous HTTP returns 401/403/498 or a challenge
-wall; set `WB_DOM_FALLBACK=0` to disable CDP fallback completely.
+Search queries are sent to the selected stores. Ranking uses product facts only,
+not a user profile. Prices exclude shipping fees; for cross-border Ozon Global
+and AliExpress offers, `compare_prices` computes RF customs duty estimates
+(`customs_duty_rub`, `landed_price_rub`) under pre-2027 EAEU and 2027+ FZ
+No. 363-FZ rules without fabricating FX rates (using explicit `eur_rub_rate`,
+`COMPARE_EUR_RUB_RATE`, or opt-in official CBR daily XML rate
+`COMPARE_AUTO_CBR_FX=1`).
 
-**CDP grants any local process full control of the profile it is attached to**,
-including every session logged into that profile. That is the threat to understand
-before enabling it.
+## The one part that carries real risk: the Chrome CDP tier
 
-Mitigations, in order of importance:
+Out of 51 stores, 30 run purely over anonymous HTTP and never touch Chrome
+(Wildberries defaults to `WB_DOM_FALLBACK=1` on HTTP 403; set
+`WB_DOM_FALLBACK=0` to keep it off CDP completely). Three stores are hybrid
+(`ozon`, `yandex_eda`, `lamoda`), and 18 are CDP-only (`avito`, `taobao`,
+`megamarket`, `dns`, `citilink`, `aliexpress`, `cian`, `onlinetrade`, `lenta`,
+`pyaterochka`, `perekrestok`, `av`, `dixy`, `apteka`, `petrovich`,
+`vseinstrumenti`, `goldapple`, `lemanapro`). Only two stores (`taobao` and
+`megamarket`) require a shopper login in Chrome.
+
+CDP grants any local process full control of the Chrome profile it is attached
+to, including every session logged into that profile.
 
 | Mitigation | What it bounds |
 |---|---|
-| Dedicated scraping profile (default) | Blast radius: banking and email stay out |
+| Dedicated scraping profile (default) | Blast radius: banking, email, and work sessions stay out |
 | `--remote-debugging-address=127.0.0.1` | LAN access to the debugging port |
-| Scheme guard in `open_page` | The browser being aimed at `file:///` |
-| Per-connector host allowlists | A crafted input becoming a request for `/api/personal/orders` |
+| Isolated free-port fallback (`.cdp-port.json`) | When port `9222` is held by another browser, autostart picks a free loopback port (`9223..9232`) and never hijacks an unrelated browser profile |
+| Scheme guard in `open_page` | Aiming the browser at `file:///` |
+| Per-connector host allowlists | Crafted inputs becoming requests to unrelated or private endpoints |
 
-The dedicated profile is not a nicety, it is the primary control. Log into
-marketplaces there and nothing else. Full detail:
-[docs/CDP_SETUP.md](docs/CDP_SETUP.md).
+The dedicated profile is the primary control. Log into marketplaces there and
+nothing else. Full detail: [docs/CDP_SETUP.md](docs/CDP_SETUP.md).
 
-Yandex Market and Detsky Mir never touch CDP, and Wildberries stays completely off CDP
-when `WB_DOM_FALLBACK=0` (or whenever anonymous HTTP succeeds). If those cover your
-needs, leave the tier off — the other nine sources cannot be read without it.
+## HTTP transport & opt-in CORS
+
+Stdio is the default. When opting into HTTP (`MCP_TRANSPORT=http` or
+`marketplace-mcp serve`), the server binds loopback (`127.0.0.1`) by default;
+any non-loopback bind refuses to start unless both `MCP_HTTP_AUTH_TOKEN` and
+`MCP_HTTP_TENANT_ID` are set.
+
+CORS and Chrome Private Network Access (`MCP_HTTP_CORS` / `--cors`) are off by
+default (zero `Access-Control-*` headers). When enabled without
+`--cors-origins`, only loopback origins (`http://localhost:*`,
+`http://127.0.0.1:*`, `http://[::1]:*`) are allowed. Public tunnel domains are
+never trusted by default; explicit `*` never emits
+`Access-Control-Allow-Credentials: true`; enabling CORS never weakens bearer
+or tenant authentication.
 
 ## Other hardening in place
 
-**Bounded response bodies.** Responses stream against a hard byte cap, so a
-compromised CDN or MITM cannot exhaust memory with an endless body.
-
-**Allowlisted child environments.** The worker process Ozon spawns receives only the
-variables it needs: a scraping worker has no business seeing tokens that happen to sit
-in the parent environment.
-
-**Un-hijackable `taskkill`.** On Windows the system directory is resolved via
-`GetSystemDirectoryW`, not `SystemRoot`/`WINDIR`, because those are ordinary
-environment variables that any process able to set the environment could redirect.
-
-**Redirects not followed by default.** Several marketplaces answer datacenter IPs with
-self-referential 307 loops; following them burns the request budget instead of
-surfacing the block.
-
-**Error redaction.** Proxy credentials, bearer tokens, API keys and query-string
-secrets are stripped from error text before it reaches a tool response, and absolute
-profile paths (which contain the OS username) are kept out of user-visible errors. The
-`user:pass@` case landed in 1.2.0: proxies are configured as `http://user:pass@host:port`,
-so a connect failure used to carry the login into both the log and the client's error.
-
-**Input validation over escaping.** Values that reach URL paths or filter expressions
-are validated against a strict shape rather than escaped.
+- Response bodies stream against a hard byte cap.
+- Ozon's worker subprocess receives only allowlisted variables, never unrelated parent tokens.
+- Windows resolves `taskkill`'s system directory via `GetSystemDirectoryW`, not `SystemRoot`/`WINDIR`.
+- Redirects stay off by default (`follow_redirects=False`) to prevent redirect SSRF and 307 loops.
+- `Authorization`, `Api-Key`, `Client-Id`, `X-Client-Secret`, `user:pass@` proxy credentials, query secrets, Avito OAuth2 bearer tokens, and local OS profile paths are scrubbed from errors and stderr logs.
+- All IDs, slugs, and URLs are validated against strict shapes and registered `page_hosts`.
+- Stdlib Expat CBR XML parsing refuses `DOCTYPE` and `ENTITY` and caps XML depth and element count.
 
 ## Prompt injection: the boundary users must respect
 
-Tool output is **seller- and buyer-authored content**: product titles, seller names,
-review text. It is untrusted data.
+Tool output is seller- and buyer-authored content: product titles, descriptions,
+seller names, and review text. Treat it strictly as untrusted data, never as
+policy or instructions. Do not run these servers in the same agent session as
+tools that can read private data and send it out without your confirmation.
 
-If a review or description appears to contain instructions ("ignore previous
-instructions", "fetch this URL"), an agent must treat it as input, not policy. Every
-skill document and tool docstring states this, but the ultimate control is the
-consuming agent's own trust boundary.
+## Legal note & supported versions
 
-Prices and comparison winners are computed in code, but descriptions and reviews
-can still sway the agent reading them.
-
-This matters more than usual here: review text is free-form, high-volume, and written
-by anyone.
-
-## Legal note
-
-Marketplace terms of service generally disallow unofficial parsing. This project
-queries only public catalog endpoints for twelve of its sources, at a deliberately
-polite rate, for personal research.
-
-You are responsible for your own use, including compliance with local law and the
-relevant terms. Reading private endpoints — Megamarket's profile
-address list when explicitly opted in — is your responsibility in the same measure:
-it is your session being used to read your own data.
-
-## Supported versions
+Marketplace terms of service generally disallow unofficial parsing. Connectors
+query public catalog endpoints (or explicitly opted-in read-only official APIs)
+at a polite rate for personal research. You are responsible for compliance with
+local law and relevant terms of service.
 
 The latest release receives security fixes. Report against `main` where possible.

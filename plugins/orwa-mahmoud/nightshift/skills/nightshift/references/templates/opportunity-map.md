@@ -21,7 +21,7 @@ Differentiation: <why this belongs in this product>
 Effort: <small / medium / substantial>
 Reversibility: <rollback boundary>
 Risk: <regression and product risks>
-Reference: <commit, spec, or parking-lot entry when applicable>
+Reference: <commit, spec, or decision when applicable>
 
 The single active entry additionally carries:
 

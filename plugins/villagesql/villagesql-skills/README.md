@@ -38,20 +38,12 @@ re-running it updates in place. To override locations, set
 `VILLAGESQL_SKILLS_SRC` (the skills checkout) and `CLAUDE_SKILLS_DIR` (the
 Claude Code skills directory) before you run it.
 
-### Claude Code plugin
+### Claude plugin
 
-From the official Claude Code plugin marketplace:
-
-```
-/plugin install vsql-extension-builder@claude-plugins-official
-```
-
-Or add this repo as a marketplace:
-
-```
-/plugin marketplace add villagesql/villagesql-skills
-/plugin install villagesql@villagesql
-```
+Add **VillageSQL Skills** from the plugin directory in Claude. This repo is
+also a Claude Code plugin marketplace named `villagesql`, with one plugin,
+`villagesql`. To add it, follow the Claude Code instructions for adding a
+marketplace from a GitHub repository, and use `villagesql/villagesql-skills`.
 
 ### Manual install (recommended for contributors)
 
@@ -68,13 +60,10 @@ should appear in the slash command list.
 
 #### agy
 
-```bash
-agy plugin install https://github.com/villagesql/villagesql-skills
-```
-
-agy reads `plugin.json`, discovers skills from the `skills/` subdirectory, and
-adds the VillageSQL docs MCP server from `mcp_config.json`. Check it with
-`agy plugin list`.
+Install this repo as an agy plugin, following the agy instructions for
+installing a plugin from a GitHub URL. agy reads `plugin.json`, discovers
+skills from the `skills/` subdirectory, and adds the VillageSQL docs MCP
+server from `mcp_config.json`. Check it with `agy plugin list`.
 
 #### OpenCode
 

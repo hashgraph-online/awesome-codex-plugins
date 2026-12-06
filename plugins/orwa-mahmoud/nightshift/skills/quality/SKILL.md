@@ -181,7 +181,7 @@ or beginning item work, and arm the watchman exactly as the Start skill requires
 
 Implement and verify the selected entry contracts, and continue
 until the finite work is clear or the shared deadline ends. Record significant decisions and
-rollback instructions in `$NS/inbox/parking-lot.md`; never create a second
+rollback instructions as decision files; never create a second
 shift per quality area.
 
 If the stack no longer matches the current `## Gates` block, say so in one line and point to

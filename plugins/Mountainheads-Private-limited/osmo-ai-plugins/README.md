@@ -63,12 +63,55 @@ the same answers as text. *Screenshots use sample data.*
 </table>
 
 **New users get 50 free credits** at [getosmo.app/login](https://getosmo.app/login), in the US, Canada,
-the UK and Australia. An answered call uses 3 credits, however long it is. A call nobody answers is
-free. With free credits, OsmO calls businesses and toll-free numbers; calling your contacts and scheduling calls need an OsmO app plan.
+the UK and Australia. With signed-in web credits, a connected call to a listed business or toll-free number costs 3 credits. An eligible domestic personal number costs 6 credits when connected. Unanswered calls are free.
+
+## OsmO on iPhone and Android
+
+The companion mobile app screens calls to your own number. These are the US store screenshots. Tap a store link for current availability and trial terms.
+
+**[iPhone on the App Store](https://apps.apple.com/us/app/osmo-ai-phone-assistant/id6761623744)**
+
+<table>
+  <tr>
+    <td width="25%"><img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/8c/b2/c3/8cb2c3d8-21e4-0ae3-d7e5-dc7f2af4b417/store-1-spam-screening-1320x2868.png/320x480bb.jpg" width="160" alt="Screen unknown calls"></td>
+    <td width="25%"><img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/2e/15/35/2e153595-c309-02d2-3561-569282442c78/store-2-ask-popup-1320x2868.png/320x480bb.jpg" width="160" alt="Answer a question during a call"></td>
+    <td width="25%"><img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/0d/65/8e/0d658ecd-540b-8138-d524-c2b453210f0e/store-3-call-transfer-1320x2868.png/320x480bb.jpg" width="160" alt="Receive an important call"></td>
+    <td width="25%"><img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/33/df/8f/33df8f33-a782-1912-2160-7cfa50c09e93/store-5-voices-1320x2868.png/320x480bb.jpg" width="160" alt="Choose the voice that answers"></td>
+  </tr>
+  <tr>
+    <td width="25%"><img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/30/f1/e7/30f1e7af-8ef5-9af9-8a01-a118fa98db5b/store-6-clone-voice-1320x2868.png/320x480bb.jpg" width="160" alt="Use your own voice"></td>
+    <td width="25%"><img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/ce/c9/e0/cec9e0ff-f980-4404-6b4d-848b2b850c52/store-7-rules-1320x2868.png/320x480bb.jpg" width="160" alt="Set call screening rules"></td>
+    <td width="25%"><img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/83/ff/46/83ff464d-6682-fe11-25d1-abdc360fc230/store-8-knowledge-1320x2868.png/320x480bb.jpg" width="160" alt="Answer with business information"></td>
+    <td width="25%"><img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/a1/d3/82/a1d3823a-77dc-3b37-662d-cfac8d0fc434/store-10-free-trial-1320x2868.png/320x480bb.jpg" width="160" alt="Mobile app trial"></td>
+  </tr>
+</table>
+
+<details>
+<summary>View the eight Google Play phone screenshots</summary>
+
+<table>
+  <tr>
+    <td width="25%"><img src="https://play-lh.googleusercontent.com/ICzgwpn27ZUfOfzjS-myj3Fz9N9B_IpasVAXw5e6g3z1ntYWjlBopRnZYcTmZtkE1aJIQMiwMnGyJLq6WQs8Ig=w1080" width="160" alt="Screen unknown calls"></td>
+    <td width="25%"><img src="https://play-lh.googleusercontent.com/Wb8uvdjerEg-y5fUwiK5VHleQWRkx16hy_y6REzP1dZvqu2abjVM29XYeaDTSqCnD1q5xKIa-Yn9ZWteCfE43A=w1080" width="160" alt="Answer a question during a call"></td>
+    <td width="25%"><img src="https://play-lh.googleusercontent.com/oajiBFVyXPOH1TVUcPxBQuhUxO138HAiBYGZa9a1wxC9mtKho7Yz93y7y7S6X0oimeV66-oC1WeK87_TZfFV1Q=w1080" width="160" alt="Receive an important call"></td>
+    <td width="25%"><img src="https://play-lh.googleusercontent.com/aAOtN4ovpehzFTl1M2haSzR5R5x5IIzuYBZvpsZgcHehq0j1NtzZoC3_jYcTMKQf7RioMRAKP5pjM3ZTDjyVUg=w1080" width="160" alt="Choose the voice that answers"></td>
+  </tr>
+  <tr>
+    <td width="25%"><img src="https://play-lh.googleusercontent.com/9nK_HfThJ23lhMfmplCa5n33bx7OIWaHbFhCL9J0LlDKHFT4-nmB3CViZYUW0A90Yj5w5s9YAUb_kLpOl9yKhw=w1080" width="160" alt="Use your own voice"></td>
+    <td width="25%"><img src="https://play-lh.googleusercontent.com/MCGCPS0XdstoN7SU4ENU4XGv84S5IOwo8kMYUX7XgK5APeXlmkFnSamS1v2wpEag98Pa93Rv7z3iKmJBL4T45w=w1080" width="160" alt="Set call screening rules"></td>
+    <td width="25%"><img src="https://play-lh.googleusercontent.com/SyJ9j7Uypf7UWoWBcY6umo8EhtW22Vxx7IHpEyn6KdR_VJI57qd76bhDmYF_bsHm2jYRBg92_H806HzLLh7jwuc=w1080" width="160" alt="Answer with business information"></td>
+    <td width="25%"><img src="https://play-lh.googleusercontent.com/4GqkfjZYtY-hbwJnTRs2omXXWcV7yZI9djThAg2DpxdNvgq_lmL8nWztD08TStgfYjlfE8DWXpRhIAu9db_czGU=w1080" width="160" alt="Mobile app trial"></td>
+  </tr>
+</table>
+
+</details>
+
+[View OsmO on Google Play](https://play.google.com/store/apps/details?id=com.osmo.aicallassistant&hl=en_US&gl=US)
 
 ## Contents
 
 - [What it looks like](#what-it-looks-like)
+- [OsmO on iPhone and Android](#osmo-on-iphone-and-android)
 - [How it works](#how-it-works)
 - [Connect your AI](#connect-your-ai)
 - [Example prompts](#example-prompts)
@@ -81,6 +124,8 @@ free. With free credits, OsmO calls businesses and toll-free numbers; calling yo
 - [Support, security and license](#support-security-and-license)
 
 ## How it works
+
+This diagram shows the guest confirmation flow. Signed-in clients can dial immediately.
 
 ```mermaid
 sequenceDiagram
@@ -126,9 +171,10 @@ The "Guide" column links to OsmO's own step-by-step page for that app.
 | **Perplexity** (Pro, Max, Enterprise) | Plugins → Add custom → Add MCP connector → Remote → URL `https://api.getosmo.app/mcp` | [guide](https://getosmo.app/ai-calls/perplexity-phone-calls-setup) |
 | **OpenClaw** | `openclaw skills install @getosmo/osmo-phone-calls`, then the two commands [below](#openclaw) | [ClawHub](https://clawhub.ai/getosmo/osmo-phone-calls) |
 | **Hermes** | add the YAML [below](#hermes), then `hermes mcp login osmo` | — |
-| **Cline, Windsurf, OpenCode, any MCP client** | add a remote (Streamable HTTP) server with the URL above and OAuth sign-in. Cline: see [`llms-install.md`](llms-install.md) | — |
+| **Cline CLI** | Add OsmO, authorize a guest or sign in, then run `osmo_help`. | [Cline setup](llms-install.md) |
+| **Windsurf, OpenCode, any MCP client** | Add a remote (Streamable HTTP) server with the URL above and sign in with OAuth. | — |
 
-We have not tested the rows with no guide (OpenClaw, Hermes, Cline, Windsurf, OpenCode) end to end
+We have not tested the rows with no guide (OpenClaw, Hermes, Windsurf, OpenCode) end to end
 ourselves. Those rows follow each client's own documented syntax. If a command is out of date for
 your version, please [open an issue](https://github.com/getosmo/osmo-ai-plugins/issues).
 
@@ -233,9 +279,11 @@ mcp_servers:
 
 ## What it can and can't do
 
-> With free credits, OsmO calls businesses and toll-free numbers; calling your contacts and scheduling calls need an OsmO app plan.
+> With signed-in web credits, a connected call to a listed business or toll-free number costs 3 credits. An eligible domestic personal number costs 6 credits when connected. Unanswered calls are free.
 
-**With any account, including free credits:**
+Guests can call a listed business or customer-care number found by OsmO, up to twice a day. A personal number requires phone sign-in.
+
+**With a signed-in account:**
 
 - Book, reschedule or cancel an appointment or a table.
 - Ask a shop, clinic or restaurant about opening hours, prices, stock or an order.
@@ -272,7 +320,6 @@ mcp_servers:
 - Call personal numbers found on the web.
 - Need card numbers, bank PINs, passwords or sign-in codes typed into the chat. None of its tools
   take them, the skill tells your AI never to ask for them, and the sign-in code goes on OsmO's own page.
-- Dial anything before you say yes.
 
 Calls come from the OsmO number for your country. The voice AI speaks English, Spanish and Hindi.
 
@@ -280,10 +327,11 @@ Calls come from the OsmO number for your country. The voice AI speaks English, S
 
 | | |
 |---|---|
-| New users (US, Canada, UK, Australia) | 50 free credits when you sign in at [getosmo.app/login](https://getosmo.app/login). No card. Calls businesses and toll-free numbers. |
-| An answered call | 3 credits, however long it is |
+| New users (US, Canada, UK, Australia) | 50 free credits when you sign in at [getosmo.app/login](https://getosmo.app/login). No card. |
+| Listed business or toll-free call | 3 web credits when connected |
+| Eligible domestic personal call | 6 web credits when connected. Up to 5 distinct non-business numbers in 24 hours. |
 | A call nobody answers | free |
-| Contacts, scheduled calls, screening | need an OsmO app plan. Signing in to the app ends any free credits you have left. |
+| App contact sync and inbound screening | need an OsmO app plan. Signing in to the app ends any free credits you have left. |
 | After the free credits | keep calling with a plan in the OsmO app ([iOS](https://apps.apple.com/us/app/osmo-ai-phone-assistant/id6761623744), [Android](https://play.google.com/store/apps/details?id=com.osmo.aicallassistant)) |
 
 If your free credits run out, the tools say so and point you to the OsmO app
@@ -291,8 +339,7 @@ If your free credits run out, the tools say so and point you to the OsmO app
 
 ## Safety and privacy
 
-- **You confirm every call.** `place_call` first returns a preview: who will be called, the number,
-  what will be said and when. Nothing is dialled until your AI sends it back with your approval.
+- **Calling can dial immediately.** A signed-in request in clients such as Claude can place a real call immediately. Guests confirm the preview. Follow the active tool’s instructions when it asks for confirmation.
   Changing or deleting a setting or rule works the same way.
 - **Sign-in happens on OsmO's page,** not in the chat. Never paste the one-time code into a chat. No
   API key or password is stored in this repo or in your AI app's config.
@@ -315,7 +362,7 @@ directory review approved, so its tool text can differ slightly.
 
 | Tool | What it does | Changes something? |
 |---|---|---|
-| `place_call` | Call one number, or up to 5. Returns a preview first. Calling contacts and booking for later need an OsmO app plan. | yes, after you confirm |
+| `place_call` | Call one number, or up to 5. A signed-in user can supply an eligible domestic personal number. Guests confirm a listed business call. Follow the tool instructions for the connected client. | yes, places a real call |
 | `get_call_status` | Progress and result of a call OsmO placed | no |
 | `cancel_scheduled_call` | Cancel a call booked for later (OsmO app plan) | yes, after you confirm |
 | `list_scheduled_calls` | Calls booked for later (OsmO app plan) | no |

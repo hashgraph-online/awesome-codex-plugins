@@ -29,7 +29,10 @@ and no other. Not before a verdict names it.
 
 **With work in the selected punch list, this command asks nothing.** It reads the list, arms
 the site and works. A scheduled start or revival already selects its run. When no run is
-selected and named runs have open work, preflight reports their state and open item counts.
+selected and one run has open work, preflight resumes that run, the only one it could mean: it
+prints one `ok run` line naming it, and every later verdict in that preflight is for that run. Set
+`NIGHTSHIFT_RUN` to that name for every command after it (native Windows: `$env:NIGHTSHIFT_RUN`).
+When several runs have open work, preflight lists only those. Finished runs are never listed.
 When there is no open work, Start looks at waiting plans, staged drafts and pending Hunt orders
 and asks which to promote.
 
@@ -50,10 +53,11 @@ Exit status 0 means the shift may arm; non-zero is a refusal; 2 is a usage error
 just made. An `explain` line says what the verdict means and a `repair` line is the exact action —
 relay them, do not restate them, and never invent an explanation the helper did not print.
 
-On `refuse run-selection`, show each `ok run` line and ask which available run with open work to
-resume. If all runs with open work are armed, report that and stop. Once the owner names a run,
-rerun preflight and all subsequent commands with `NIGHTSHIFT_RUN=<name>` set. On native Windows,
-set `$env:NIGHTSHIFT_RUN` to the name. The usual preflight checks decide whether that run can arm.
+On `refuse run-selection`, show each `ok run` line and ask once which of those runs to resume.
+If every listed run is armed, report that and stop. Once the owner names a run, rerun preflight
+and all subsequent commands with `NIGHTSHIFT_RUN=<name>` set. On native Windows, set
+`$env:NIGHTSHIFT_RUN` to the name. The usual preflight checks decide whether that run can arm.
+A run the caller already named stays the run this Start checks.
 
 Two rules are policy rather than mechanics, so they are yours to hold whatever a verdict says:
 never kill a live watchman and never start a second shift beside one; and never clear `STOP` or
@@ -68,8 +72,8 @@ only; no detector is required.
 **Permission gaps are parked, never asked.** Run
 `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" preflight-needs` against every item now in
 `## Items`. For each item with a gap, run
-`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" park-needs` to add its entry to
-`$NS/inbox/parking-lot.md` naming the missing category, then append one `$NS/run/shift-log.md` line listing
+`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" park-needs` to record the missing category as a decision,
+then append one `$NS/run/shift-log.md` line listing
 every gapped item. Work everything else. If either helper exits because no JSON parser is
 installed, park the gaps in the skill and continue; neither is on the armed path.
 
@@ -186,8 +190,10 @@ a shift with `shift.isolation` set to `worktree` its own worktree:
 
 `ok worktree <path> branch <branch>` names where this shift works: do every item there, with
 commands run inside that path and files edited under it, never in the owner's checkout. `ok worktree
-none`, `host` or `not-applicable` means the shift works in the work target as usual. A `refuse` arms
-nothing: relay its lines and stop. Then create the marker:
+none`, `host` or `not-applicable` means the shift works in the work target as usual. A `refuse` whose
+detail says `prepare exited` left the worktree and its branch in place: read that output, fix the
+failure in the worktree, and run this phase again. Any other `refuse` arms nothing: relay its lines
+and stop. Then create the marker:
 
 ```bash
 touch "$("$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" path armed)"
@@ -265,14 +271,22 @@ that does not request an unattended shift remains unaffected.
 
 ## 5. Heads-up
 
-Surface any still-unanswered entries in `$NS/inbox/parking-lot.md` (read-only) so the owner sees what the
-last shift parked — printed, never waited on. Append a `shift started` line to `$NS/run/shift-log.md`.
+Surface any open decisions on the parking lot and in the project inbox at
+`.nightshift/inbox/decisions/` (read-only) so the owner sees what the last shift parked and what
+a finished run carried forward — printed, never waited on. Append a `shift started` line to `$NS/run/shift-log.md`.
 The preflight rotates that journal itself when it grows past ~500 KB, into the last ended shift's
 archive folder at `run/shift-log.md`, beside anything Archive already filed there, or into a folder
 claimed for today (`date +%Y-%m-%d` on POSIX, `Get-Date -Format yyyy-MM-dd` on native Windows)
 when no shift is on record. Only the
 mechanical journal auto-rotates — `snag-log.md` and `parking-lot.md`
 are the owner's review material, and Archive files those on the owner's order.
+
+When the preflight printed an `ask-owner` verdict, tell the owner what it means in one line.
+`ok ask-owner on`: significant owner decisions are sent to their phone, and the default is applied
+after the stated minutes without a reply. `warn ask-owner`: this host cannot carry a reply back, so
+decisions are parked as usual. `warn ask-owner-phone`: say in one line what is not in place, that
+`/remote-control` connects this session now, and that Customize sets up the rest. Start writes
+neither setting and asks nothing about it.
 
 ## 6. Arm the night watchman
 

@@ -1,13 +1,13 @@
 ---
 name: listing-video
-description: "Turn real listing photos of a home into a cinematic property tour video, a 16:9 master plus a 9:16 cut, with slow dolly, push-in, reveal and parallax moves that keep every room exactly as photographed. Use for a listing video, house tour, property tour or 'animate my listing photos'; staging empty rooms is virtual-staging, a floor plan (with or without photos) is continuous-tour."
+description: "Turn real listing photos of a home into a cinematic property tour video, a 16:9 master plus a 9:16 cut, with slow dolly, push-in, reveal and parallax moves that keep every room exactly as photographed. Use for a listing video, house tour, property tour or 'animate my listing photos'; staging empty rooms is virtual-staging, a floor plan (with or without photos) is continuous-tour; a first video, or 'make me a video' from fewer than 6 photos, is get-started."
 ---
 
 # Listing video from real photos
 
 The user's photos are the keyframes. Each photo becomes one short clip with one gentle camera move that stays inside what the photo shows; the clips are cut in walking order, narrated if wanted, labelled, and exported as a 16:9 master and a 9:16 cut.
 
-**The user provides:** 6 to 25 listing photos (exterior, rooms, view), optional floor plan, property facts (address, beds, baths, size, price, highlights), optional brand kit and narration wishes.
+**The user provides:** 6 to 25 listing photos (exterior, rooms, view), optional floor plan, property facts (address, beds, baths, size, price, highlights), optional brand kit and narration wishes. Fewer than 6 photos, or a first video with no format named: follow `get-started`, which makes a 15-second video from what they have.
 **They get:** a 30 to 60 second 16:9 tour and its 9:16 version, both labelled, with the original photos' URLs; optional voiceover, captions and overlays from the other skills.
 
 ## House rules
@@ -33,7 +33,7 @@ The user's photos are the keyframes. Each photo becomes one short clip with one 
 
 ## 1. Gather the photos
 
-1. Get the photos in (`import_media`, or `get_upload_url` then `confirm_upload`, or `upload_asset` for links) and the facts. Reuse the room tags from the upload card; otherwise name each room only from what the photo shows. Several photos of one room are angles of the same space: keep them together.
+1. Get the photos in (`import_media`, or `get_upload_url` then `confirm_upload`, or `upload_asset` for links). Ask for the facts in one message, only those the narration or titles need; without them, narrate what the photos show. Reuse the room tags from the upload card; otherwise name each room only from what the photo shows. Several photos of one room are angles of the same space: keep them together.
 2. Skip photos that are blurry, dark, duplicates or show people, personal items or licence plates; say which and why.
 
 ## 2. Plan the shots
@@ -46,7 +46,7 @@ Walking order: arrival exterior, entry, living, kitchen, dining, bedrooms (main 
 |---|---|
 | Standard tour | 9 to 12 shots, 45 to 60 s, 16:9 master plus a 9:16 cut |
 | Short tour | 6 or 7 shots, 30 s |
-| Clip shape | `aspect_ratio: "auto"`: each clip keeps its photo's shape; assembly crops to 16:9 and 9:16, never stretches or invents edges |
+| Clip shape | `aspect_ratio: "auto"`: each clip keeps its photo's shape, so nothing is stretched or invented. The assembled cut takes the first clip's shape; step 6 crops it to 16:9 and 9:16 |
 | Sound | Silent clips; narration and music go on the timeline later |
 
 ## 3. Save the plan and stop
@@ -56,11 +56,11 @@ Read `get_model_params({ model: "video/seedance-2.5" })`, then one `create_video
 ```text
 create_video_project({
   name: "<address> listing tour",
-  property: { address, type, beds, baths, sqft, price, highlights },
-  brand: { agent_name, phone, logo_asset_id, colors },
+  property: { address, property_type, bedrooms, bathrooms, area: "120 m²", price, highlights, language,
+              agent: { name, phone, brokerage, logo_url, colors } },
   target_duration_s: 45,
   defaults: { model: "video/seedance-2.5", aspect_ratio: "auto", resolution: "480p", clip_muted: true },
-  shots: [{ id: "s1", room: "exterior", source_asset_id, description: "Front facade", durationS: 5,
+  shots: [{ id: "s1", description: "Exterior: front facade", durationS: 5,
             prompt: "<from the template below>", inputs: { start_frame: "<photo URL>" } }, ...]
 })
 ```
@@ -71,7 +71,7 @@ Shot prompt template (fill the room and the move's sentence from the reference):
 Animate only what is visible in this photo of the {room}. {Move sentence}, slow and steady, at eye level, for {n} seconds. Keep every wall, window, door, floor, ceiling and fixture exactly as photographed, and the view through the windows unchanged. Vertical lines stay vertical. No new rooms, openings, furniture or decorations. No people. The light stays as photographed. Silent clip: no music, no speech, no sound effects.
 ```
 
-Show the video project (it opens a view; `get_video_project` after edits) with the shot list: room, photo, move, length. Give `estimate_generation` for the draft batch and the balance. **Stop until the user approves the shot list.**
+Show the video project (it opens a view; `get_video_project` after edits) with the shot list: room, photo, move, length. Give `estimate_generation` for the draft batch and the balance, and in the same line what the 1080p finals of those shots will cost, so the draft is approved knowing both. **Stop until the user approves the shot list.**
 
 ## 4. Drafts, check, finals
 
@@ -85,7 +85,7 @@ Offer once, in one message: a voiceover (`voiceover`), an on-camera presenter (`
 
 ## 6. Assemble and deliver
 
-`assemble_video({ id })` cuts the chosen takes in order and lays the timeline audio; `check_job` gives the cut. Then add the disclosure label: `overlay_images({ video_url, overlays: [{ image_url: "https://media.estateoftheart.app/labels/ai-enhanced.png", position: "top_left", width_percent: 12 }] })` ("AI-enhanced"; Hebrew videos use `ai-enhanced-he.png`). For the 9:16 version: shots made at 9:16 in the project assemble natively; otherwise `scale_video({ video_url, width: 1080, height: 1920, mode: "crop" })` and check nothing the shot was about falls outside the crop (that shot gets a native 9:16 render in `social-reel`). Use `virtually-staged` when any shot is staged. Captions go on last, over the labelled cut (`captions`).
+`assemble_video({ id })` cuts the chosen takes in order and lays the timeline audio; `check_job` gives the cut. Then the two versions, each labelled after its crop. The cut takes the first clip's shape: for the 16:9 master, `scale_video({ video_url, width: 1920, height: 1080, mode: "crop" })` unless it is already 16:9; for the 9:16 version, shots made at 9:16 in the project assemble natively, otherwise the same call at 1080 × 1920. Check nothing the shot was about falls outside a crop (that shot gets a native 9:16 render in `social-reel`). Label each version: `overlay_images({ video_url, overlays: [{ image_url: "https://media.estateoftheart.app/labels/ai-enhanced.png", position: "top_left", width_percent: 12 }] })` ("AI-enhanced"; `virtually-staged` when any shot is staged; Hebrew videos use `ai-enhanced-he.png` at `top_right`). Captions go on last, over the labelled cut (`captions`).
 
 Check every cut: timeline frames show every shot in order, nothing cropped out of the 9:16 cut that the shot was about (a shot whose feature falls outside the vertical crop gets a native 9:16 render in `social-reel`), the label shows, the length is right, and narration is intact (`transcribe`).
 

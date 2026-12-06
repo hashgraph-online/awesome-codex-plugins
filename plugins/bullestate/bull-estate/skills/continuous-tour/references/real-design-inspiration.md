@@ -9,7 +9,7 @@ Inspiration pages are not evidence of the property's actual views. Do not store 
 
 ## Reference hierarchy and design bible
 1. Exact current Blender camera frame = geometry, perspective, openings, footprints, spatial relationships and camera authority. Do not copy different layouts from inspiration sources.
-2. User-approved style master = palette, lighting, material and shared identity. Avoid independently reinventing each room.
+2. User-approved style master = palette, lighting, material and shared identity. Since V1.62 the style master is the approved designed plan: a furnished, photoreal version of the floor plan itself, made before Blender is furnished. Avoid independently reinventing each room.
 3. Authorized real-world reference(s) or text-derived traits = physically plausible details, material behavior, furniture craftsmanship, plant species, object finish. No architecture changes. For each input describe its role explicitly.
 4. Repeat exact decor/material inventory (ID, location, visible range, dimensions/approximate footprint, material, color, plant species/form, support) across stills and Seedance; distinguish fixed property features from movable design options. Preserve walking clearance and real world scale.
 

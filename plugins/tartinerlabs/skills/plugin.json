@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "design",
-  "version": "2.19.0",
-  "description": "Design skills — UX psychology, visual design, accessibility, Apple featuring readiness, and App Store regional pricing for web, SaaS, and mobile apps",
+  "version": "2.20.1",
+  "description": "Design skills — UX psychology, visual design, logo design, accessibility, Apple featuring readiness, and App Store regional pricing for web, SaaS, and mobile apps",
   "author": {
     "name": "Tartiner Labs",
     "url": "https://github.com/tartinerlabs"
@@ -15,6 +15,7 @@
     "ui",
     "usability",
     "psychology",
-    "design"
+    "design",
+    "logo"
   ]
 }

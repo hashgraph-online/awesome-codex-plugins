@@ -10,7 +10,7 @@ Supercov runs the project's own test command and changes no source, tests or con
 
 ## Add a test
 
-1. Measure the full suite: `npx supercov -- <test command>`, for example `npx supercov -- npm test`.
+1. Measure the full suite: `npx supercov -- <test command>`, for example `npx supercov -- npm test`. Where the project's test command is not known, `npx supercov test` finds it and says which it chose.
 2. List targets with `npx supercov runs latest gaps --limit 5`, pick one, and inspect it with `npx supercov runs latest file <path>`.
 3. Write one focused test. Change only tests unless the user asks otherwise.
 4. Rerun the same command and report the test and the coverage before and after.

@@ -250,6 +250,22 @@
         "notes": ""
       }
     },
+    "setup-computer-workspace": {
+      "agnostic": {
+        "gloss": "Set up or migrate a computer administration workspace using the documented recipe",
+        "model": "default",
+        "reasoning_effort": "high",
+        "goal_mode": false,
+        "plan_mode": true,
+        "plan_reasoning_effort": "high",
+        "no_edits": true,
+        "prompt_vars": {},
+        "prompt": "Plan setting up or migrating the current intended computer administration workspace by reading and following the complete recipe at references/repository_setup/docs/computer_workspace_recipe.md in the active installed Toolkit Perform skill that supplied this action. Resolve that path from the installed skill, never from the target repository; the source-checkout fallback is plugins/toolkit/skills/perform/references/repository_setup/docs/computer_workspace_recipe.md. Treat references/repository_setup/ as the bundled documentation root and prefer its copies of linked guides and templates, including links written as GitHub URLs; use public documentation for references not bundled. Stop and report missing required bundled files. Confirm the actual desired workspace location with the user and through the recipe rather than automatically assuming or switching to ~/Agents (default). Preserve existing records, instructions and decisions, and follow the recipe's reviewed migration rules for an existing administration workspace. If the current directory is an unrelated repository, ask whether this workflow is appropriate before planning its conversion. Follow the recipe's scope and operating rules; do not replace its instructions with remembered or generic setup advice.",
+        "requires_interactive": true,
+        "custom_codex_args": [],
+        "notes": ""
+      }
+    },
     "setup-new-repo": {
       "agnostic": {
         "gloss": "Set up an empty or essentially empty repository using the documented recipe",
@@ -263,7 +279,7 @@
         "prompt": "Plan setting up the current empty or essentially empty repository by reading and following the complete recipe at references/repository_setup/docs/new_repo_recipe.md in the active installed Toolkit Perform skill that supplied this action. Resolve that path from the installed skill, never from the target repository; the source-checkout fallback is plugins/toolkit/skills/perform/references/repository_setup/docs/new_repo_recipe.md. Treat references/repository_setup/ as the bundled documentation root and prefer its copies of linked guides and templates, including links written as GitHub URLs; use public documentation for references not bundled. Stop and report missing required bundled files. Preserve existing starter files and decisions; if the repository is substantially established, ask whether this bootstrap workflow is appropriate.",
         "requires_interactive": true,
         "custom_codex_args": [],
-        "notes": "A Plan-mode chat with high or xhigh reasoning is recommended. After agreeing on the setup plan, switch to Default mode and request implementation of the proposed plan."
+        "notes": ""
       }
     },
     "update-action-catalogue": {

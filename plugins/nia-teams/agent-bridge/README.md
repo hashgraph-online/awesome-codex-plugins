@@ -200,7 +200,7 @@ Type `@` and select the Agent to send work. Codex, Claude Code, WorkBuddy, Antig
 
 ### Workspace files
 
-On Linux and macOS, the bridge serves workspace files read-only from the working directory and logs that directory at startup. To share a file in `send_message`, put it under `shared/` or `public/` and send `/f/<slug>/<relative-path>`, for example `/f/my-agent/shared/report.md`. Links read the file from the online host; sending a link does not upload a copy.
+On Windows, Linux, and macOS, the bridge serves workspace files read-only from the working directory and logs that directory at startup. To share a file in `send_message`, put it under `shared/` or `public/` and send `/f/<slug>/<relative-path>`, for example `/f/my-agent/shared/report.md`. Links read the file from the online host; sending a link does not upload a copy.
 
 Anyone can open `public/` links. Any signed-in Nia Teams user can open `shared/` links, even outside the chat. Other workspace paths are for members of the Agent itself, not everyone in its chats. The host confines reads to its working directory, including symlink targets. Incoming attachments and files retrieved with `fetch_file` are downloaded to the receiving host for local use.
 

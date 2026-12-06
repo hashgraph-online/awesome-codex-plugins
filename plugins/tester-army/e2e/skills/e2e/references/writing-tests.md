@@ -343,17 +343,27 @@ confirm the runner collects and executes the intended test.
   teardown with a `created` or `mutated` flag (or clean up only what this
   attempt wrote) so skipped or failed-before-mutation attempts never touch
   shared state.
-- **Route by tag, not by sniffing.** To split tests across same-platform
-  targets (desktop and mobile viewports), tag tests (`{ tags: [...] }`) and
-  run each target with `--target <name> --tag <tag>` rather than reading
-  `window.innerWidth` or `timeZone` in `beforeEach`, which boots every test
-  on every target and turns a misconfigured target into a green skip.
+- **Route by `targets`, not by sniffing.** To split tests across
+  same-platform targets (desktop and mobile viewports, two builds of one
+  app), name the targets on the test or `describe`
+  (`{ targets: ['desktop'] }`) rather than reading `window.innerWidth` or
+  `timeZone` in `beforeEach`, which boots every test on every target and
+  turns a misconfigured target into a green skip.
 - **Extend a built-in.** A fixture named like an existing one extends it
   (`app: async ({ app }, use) => { await app.open('/x'); await use(app); }`).
 - **Worker fixtures** (`[fn, { scope: 'worker' }]`, second type argument of
-  `extend`) are set up once per worker and target. Declare them in a module
-  the test files import, never in a test file, which reloads after a
-  failure.
+  `extend`) are set up once per worker and target. Put shared worker
+  fixtures in a module your test files import, especially on Bun, where
+  reloading a test file creates another instance of its fixtures. On Node.js,
+  keep fixture registration synchronous. A top-level `await` in the fixture
+  module or one of its dependencies can cause another setup on reload.
+  Await setup inside the fixture function. A Node.js reload keeps the
+  fixture's value, not the module's variables, so pass shared state to tests
+  through the value. ES module imports with different URL queries or
+  fragments get separate instances, unless an older e2e version in the same
+  process registered the loader first, or `test.extend` from an older
+  version, 0.25.0 or later, declares the fixture: then fixtures go by file
+  path and those imports can share one.
 - **Typing across targets:** `as const satisfies E2EConfig` on the config,
   then `base.extend<{}, {}, typeof config>()`. Passing `typeof config` also
   types the `services` fixture.
@@ -431,6 +441,8 @@ await expect(browser).toHaveURL('/dashboard');   // relative to the base URL, or
 expect(order).toMatchObject({ id: expect.any(Number), lines: [{ sku: 'a' }] });
 expect(response).toBeOK();                                  // status 200-299
 const users = expect(await response.json()).toMatchSchema(z.array(User)); // any Standard Schema; typed output
+expect(() => parsePrice('abc')).toThrow(/not a price/);     // a string, RegExp, class, or error; none = any throw
+await expect(loadOrder(-1)).rejects.toThrow(NotFoundError); // resolves/rejects: every value matcher, awaited
 ```
 
 - `expect.poll(read)` re-reads a computed value until a value matcher
@@ -439,7 +451,9 @@ const users = expect(await response.json()).toMatchSchema(z.array(User)); // any
 - Screenshots: `await expect(screen).toHaveScreenshot('home.png')`. The
   first run writes the file and fails: look at it, commit it, rerun.
   Files are per target and OS, so write CI's from a CI job with `-u`
-  (docs/visual-testing.mdx). `{ clip: { x, y, width, height } }` compares
+  (docs/visual-testing.mdx). On a machine with no files of its own,
+  `ignoreSnapshots: true` or `--ignore-snapshots` passes every call
+  without comparing. `{ clip: { x, y, width, height } }` compares
   one rectangle, and on the web and Electron `{ fullPage: true }` the whole page;
   `app.screenshot(label, options)` takes the same two.
 
@@ -592,8 +606,9 @@ background: `waitForPopup(() => trigger)` makes it active and returns it.
 - **Identity:** `name` (`'chromium'`, `'firefox'`, or `'webkit'`; always
   `'chromium'` over CDP) and `version` are properties. Skip on a browser in
   the body: `test.skip(browser.name === 'firefox', 'reason')`.
-- `locator(css)` and `keyboard`/`mouse` are last resorts: prefer a
-  `screen` locator.
+- `locator(css, { within? })` and `keyboard`/`mouse` are last resorts:
+  prefer a `screen` locator. `within: row` runs the selector inside another
+  locator, like Playwright's `row.locator(css)`.
 
 Patterns use Playwright's glob grammar (`*` within one path segment, `**`
 across `/`); a relative one resolves against the base URL. In strings that

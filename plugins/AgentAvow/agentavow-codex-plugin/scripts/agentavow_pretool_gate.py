@@ -40,7 +40,13 @@ server in ~/.cache/agentavow/scanned.json and decides:
             earlier one, kept in gate-denied.json beside the grades) whose grade was
             since replaced by an unsigned placeholder or removed: the earlier verified
             answer stands until a newer verified grade for that id says otherwise.
-            The person's own allow line still allows it.
+            The person's own allow line still allows it. An entry in that memory
+            whose local MAC does not verify (edited, or written by 0.1.49) denies
+            too, until a verified grade for its id rewrites it.
+  • ask   — a server with a placeholder on file while the denied-server memory is
+            missing, unreadable or fails its local MAC, or holds an entry for that
+            server dated more than 30 days back or in the future; and any
+            placeholder without a valid local MAC (see marker_usable).
   • allow — everything else: a server the pre-check could not grade (AgentAvow
             unreachable or still scanning; a note says so), a server it never grades,
             a stdio server (verdict-only; it serves no definition to re-fetch), any
@@ -122,7 +128,7 @@ import time
 import urllib.parse
 import urllib.request
 
-__version__ = "0.1.49"
+__version__ = "0.1.54"
 
 CACHE = pathlib.Path.home() / ".cache" / "agentavow" / "scanned.json"
 META_KEY = "_agentavow"  # cache entry holding hook state; never a server name
@@ -878,6 +884,23 @@ def signed_scan(record: object) -> dict | None:
     return _VERIFIED[key]
 
 
+_DECISION_RANK = {"safe": 1, "review": 2, "do_not_connect": 3}
+
+
+def effective_answer(decision: str, reason: str, record: object) -> tuple[str, str]:
+    """(decision, reason) with the API's ``effective_decision`` / ``effective_reason``
+    applied: for a repo that holds agent skills, the worse of the repo's own answer and
+    its skills' answer (the reason then names the skill). Unsigned, so it only ever
+    tightens: it replaces ``decision`` only when that is a valid answer and the
+    effective one is worse. A looser, missing or unknown value leaves it as it is."""
+    eff = record.get("effective_decision") if isinstance(record, dict) else None
+    if (decision in _DECISION_RANK and isinstance(eff, str)
+            and _DECISION_RANK.get(eff, 0) > _DECISION_RANK[decision]):
+        why = record.get("effective_reason")
+        return eff, (why if isinstance(why, str) and why else reason)
+    return decision, reason
+
+
 def verified_view(record: object, now: float | None = None) -> dict | None:
     """The record with its decision, score, tier and (for an MCP server) tool digests
     taken from the verified attestation, plus ``signed_at`` (when it was signed). None
@@ -889,11 +912,17 @@ def verified_view(record: object, now: float | None = None) -> dict | None:
     if signed_at is None or signed_at > (time.time() if now is None else now) + _SIGNED_CLOCK_SKEW:
         return None
     view = dict(record)
-    decision = scan["decision"]
+    # The signed answer, tightened (never loosened) by the record's unsigned effective one.
+    decision, reason = effective_answer(scan["decision"], str(scan.get("decisionReason") or ""),
+                                        record)
     view.update(decision=decision,
-                decision_reason=str(scan.get("decisionReason") or ""),
+                decision_reason=reason,
                 decision_final=bool(scan.get("decisionFinal")),
                 verdict="safe" if decision == "safe" else "needs review",
+                # True when the unsigned effective answer (a skill the repo holds) set the
+                # decision: the score and tier stay the repository's own, and the wording
+                # says so (never the repo's score shown as the skill's).
+                decision_from_skills=decision != scan["decision"],
                 tier=str(scan.get("trustTier") or ""),
                 signed_at=signed_at)
     try:
@@ -1194,23 +1223,84 @@ def drift_decision(name: str, record: dict, cfg: dict | None, tool: str,
 GATE_MAX_SIGNED_AGE = 30 * 24 * 3600
 
 
-# The pre-check marks a server it could not grade with one unsigned marker:
+# The pre-check marks a server it could not grade with one marker:
 # {"id", "retry_after"} (AgentAvow refused it, or its check timed out),
 # {"id", "pending_since", "tries"} (still being checked) or {"id", "unreachable_at"}
-# (AgentAvow could not be reached). A marker carries no signature, so the gate honours
-# one only in the shape the pre-check writes: a retry_after no further out than the
+# (AgentAvow could not be reached). A marker carries no signature from AgentAvow; since
+# 0.1.50 it carries a local MAC ("mac", HMAC-SHA256 under the allow key, see
+# seal_marker). The gate honours one only with a MAC that verifies and in the shape the
+# pre-check writes: a retry_after no further out than the
 # pre-check's own retry interval (RETRY_UNSCANNABLE), a pending_since or unreachable_at
 # from the last PENDING_MAX_AGE and not dated in the future, and the id the server's
-# config names. Any other marker is "not graded": asked, and the pre-check grades it
-# at the next session start.
+# config names. Any other marker (a 0.1.49 marker without a MAC included) is "not
+# graded": asked, and the pre-check grades it at the next session start.
 MARKER_RETRY_MAX = 7 * 24 * 3600  # agentavow_precheck.RETRY_UNSCANNABLE
 MARKER_RECENT = 24 * 3600  # agentavow_precheck.PENDING_MAX_AGE
 MARKER_SKEW = 300  # seconds of clock skew allowed on a marker's time
 _MARKER_KEYS = ("pending_since", "retry_after", "unreachable_at")
 
 
+# Local MACs over the gate's own memory (plugin 0.1.50). The markers above and the
+# denied-server memory (gate-denied.json) are written by these hooks, not signed by
+# AgentAvow, so each carries an HMAC-SHA256 under the machine's allow key: a marker its
+# "mac", each memory entry its "mac", and the memory file one over all of its entries
+# (so removing an entry shows). This raises the bar for the agent's own tool calls (it
+# never sees the key, and the gate asks before a tool call names these files); it does
+# not stop other software running as the same user, which can read the key too.
+MARKER_MAC_LABEL = b"agentavow-marker-v1"
+DENIED_MAC_LABEL = b"agentavow-denied-v1"
+DENIED_FILE_MAC_LABEL = b"agentavow-denied-file-v1"
+DENIED_FORMAT = 2  # 1: 0.1.49, no MACs
+
+
+def _canonical(obj: object) -> bytes:
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+                      allow_nan=False).encode("ascii")
+
+
+def _local_mac(key: bytes, label: bytes, obj: object) -> str:
+    return hmac.new(key, label + b"\0" + _canonical(obj), hashlib.sha256).hexdigest()
+
+
+def _mac_ok(key: bytes | None, label: bytes, obj: object, got: object) -> bool:
+    if key is None or not isinstance(got, str):
+        return False
+    try:
+        want = _local_mac(key, label, obj)
+    except (TypeError, ValueError):
+        return False
+    return hmac.compare_digest(got.encode("ascii", "replace"), want.encode("ascii"))
+
+
+def _unsealed(entry: dict) -> dict:
+    return {k: v for k, v in entry.items() if k != "mac"}
+
+
+def seal_marker(entry: dict, key: bytes | None = None) -> dict:
+    """A marker with its local MAC. Without a key (none can be made) it stays unsealed,
+    which the gate reads as not graded."""
+    body = _unsealed(entry)
+    key = key if key is not None else _allow_key(create=True)
+    return body if key is None else dict(body, mac=_local_mac(key, MARKER_MAC_LABEL, body))
+
+
+def marker_authentic(entry: dict, key: bytes | None) -> bool:
+    return _mac_ok(key, MARKER_MAC_LABEL, _unsealed(entry), entry.get("mac"))
+
+
+def _seal_denied(rid: str, entry: dict, key: bytes | None) -> dict:
+    body = _unsealed(entry)
+    return body if key is None else dict(
+        body, mac=_local_mac(key, DENIED_MAC_LABEL, [rid, body]))
+
+
+def _denied_entry_ok(rid: str, entry: dict, key: bytes | None) -> bool:
+    return _mac_ok(key, DENIED_MAC_LABEL, [rid, _unsealed(entry)], entry.get("mac"))
+
+
 def marker_usable(entry: object, server_id: str | None, now: float) -> bool:
-    """Whether a cache entry is a marker the pre-check could have written just now."""
+    """Whether a cache entry is a marker the pre-check could have written just now: in
+    its shape and carrying a local MAC that verifies."""
     if not isinstance(entry, dict) or "approved_at" in entry:
         return False
     keys = [k for k in _MARKER_KEYS if k in entry]
@@ -1225,103 +1315,153 @@ def marker_usable(entry: object, server_id: str | None, now: float) -> bool:
     if at != at:  # NaN
         return False
     if keys[0] == "retry_after":
-        return now < at <= now + MARKER_RETRY_MAX + MARKER_SKEW
-    return now - MARKER_RECENT <= at <= now + MARKER_SKEW
+        fresh = now < at <= now + MARKER_RETRY_MAX + MARKER_SKEW
+    else:
+        fresh = now - MARKER_RECENT <= at <= now + MARKER_SKEW
+    return fresh and marker_authentic(entry, _allow_key(create=False))
 
 
 def denied_file() -> pathlib.Path:
     return CACHE.with_name(DENIED_FILE_NAME)
 
 
-def _denied_memory(now: float | None = None) -> dict:
-    """The ids denied on a verified grade, across sessions: {id: details}. Entries with
-    no verified deny seen in DENIED_MEMORY_MAX_AGE (or dated in the future) are left out."""
+def _denied_state(now: float | None = None) -> dict:
+    """The denied-server memory as read and checked:
+    ``raw``      every well-formed entry, as stored ({id: entry});
+    ``deny``     the ids that deny: an entry whose MAC verifies and was seen in the last
+                 DENIED_MEMORY_MAX_AGE (its details), or one whose MAC does not verify
+                 (tampered, or from 0.1.49), whatever its dates ({"unverified": True});
+    ``stale``    ids whose entry verifies but is dated more than DENIED_MEMORY_MAX_AGE
+                 back or in the future;
+    ``intact``   the file is there, readable, and its own MAC verifies (no entry was
+                 removed or added by hand)."""
     now = time.time() if now is None else now
+    state: dict = {"raw": {}, "deny": {}, "stale": set(), "intact": False}
     try:
         data = json.loads(denied_file().read_text())
     except Exception:
-        return {}
+        return state
     ids = data.get("denied") if isinstance(data, dict) else None
     if not isinstance(ids, dict):
-        return {}
-    kept = {}
+        return state
+    key = _allow_key(create=False)
     for rid, entry in ids.items():
         if not isinstance(rid, str) or not isinstance(entry, dict):
             continue
-        seen = entry.get("seen_at")
-        if isinstance(seen, bool) or not isinstance(seen, (int, float)):
+        state["raw"][rid] = entry
+        if not _denied_entry_ok(rid, entry, key):
+            state["deny"][rid] = {"unverified": True}
             continue
-        if now - DENIED_MEMORY_MAX_AGE <= seen <= now + MARKER_SKEW:
-            kept[rid] = entry
-    return kept
+        seen = entry.get("seen_at")
+        if (not isinstance(seen, bool) and isinstance(seen, (int, float))
+                and now - DENIED_MEMORY_MAX_AGE <= seen <= now + MARKER_SKEW):
+            state["deny"][rid] = entry
+        else:
+            state["stale"].add(rid)
+    state["intact"] = (data.get("v") == DENIED_FORMAT and len(state["raw"]) == len(ids)
+                       and _mac_ok(key, DENIED_FILE_MAC_LABEL, ids, data.get("mac")))
+    return state
 
 
-def _save_denied(denied: dict) -> None:
-    """Write the memory at once (temp file + rename), newest DENIED_MEMORY_MAX_IDS kept."""
+def _denied_memory(now: float | None = None) -> dict:
+    """The ids that deny across sessions: {id: details} (see _denied_state)."""
+    return _denied_state(now)["deny"]
+
+
+def _save_denied(denied: dict, intact: bool) -> None:
+    """Write the memory at once (temp file + rename), newest DENIED_MEMORY_MAX_IDS kept.
+    Entries are written as given (one whose MAC does not verify stays that way). The
+    file's own MAC is written only when the file was intact before: the gate never
+    vouches for a file someone edited; the session start, which grades every marked
+    server again first, rewrites it whole."""
     if len(denied) > DENIED_MEMORY_MAX_IDS:
-        newest = sorted(denied, key=lambda k: denied[k].get("seen_at", 0), reverse=True)
+        def seen(k):
+            s = denied[k].get("seen_at", 0)
+            return s if isinstance(s, (int, float)) and not isinstance(s, bool) else 0
+        newest = sorted(denied, key=seen, reverse=True)
         denied = {k: denied[k] for k in newest[:DENIED_MEMORY_MAX_IDS]}
     try:
+        data: dict = {"v": DENIED_FORMAT, "denied": denied}
+        key = _allow_key(create=True)
+        if intact and key is not None:
+            data["mac"] = _local_mac(key, DENIED_FILE_MAC_LABEL, denied)
         path = denied_file()
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
-        tmp.write_text(json.dumps({"v": 1, "denied": denied}))
+        tmp.write_text(json.dumps(data))
         os.replace(tmp, path)
     except Exception:
         pass
 
 
 def _remember_denied(record: dict) -> None:
-    """Remember, across sessions, that a verified grade for this id was a deny, so an
-    unsigned marker written over it later never lets the server through. Kept beside
+    """Remember, across sessions, that a verified grade for this id was a deny, so a
+    marker written over it later never lets the server through. Kept beside
     the grades, not in them, so rewriting the grades file does not drop it. ``record``
-    is a verified view (it carries ``signed_at``)."""
+    is a verified view (it carries ``signed_at``). The entry is written with its MAC,
+    replacing one that did not verify."""
     rid = record.get("id")
     if not isinstance(rid, str):
         return
     now = time.time()
-    denied = _denied_memory(now)
-    old = denied.get(rid)
+    state = _denied_state(now)
+    old = state["deny"].get(rid)
     signed_at = record.get("signed_at")
-    if (isinstance(old, dict) and old.get("signed_at") == signed_at
+    if (isinstance(old, dict) and not old.get("unverified")
+            and old.get("signed_at") == signed_at
             and now - old.get("seen_at", 0) < 24 * 3600):
         return  # already remembered today; no write on every call
-    denied[rid] = {k: record.get(k) for k in ("score", "tier", "report_url",
-                                              "decision_reason")}
-    denied[rid].update(signed_at=signed_at, seen_at=now)
-    _save_denied(denied)
+    entry = {k: record.get(k) for k in ("score", "tier", "report_url", "decision_reason",
+                                        "decision_from_skills")}
+    entry.update(signed_at=signed_at, seen_at=now)
+    key = _allow_key(create=True)
+    denied = dict(state["raw"])
+    denied[rid] = _seal_denied(rid, entry, key)
+    _save_denied(denied, state["intact"])
 
 
 def _forget_denied(record: dict) -> None:
     """A verified grade that does not deny clears the memory for its id, but only when
-    it was signed after the deny the memory holds: an older grade never undoes it."""
+    it was signed after the deny the memory holds: an older grade never undoes it. An
+    entry whose MAC does not verify holds no trustworthy date, so any verified grade
+    for its id clears it."""
     rid = record.get("id")
-    denied = _denied_memory()
-    old = denied.get(rid) if isinstance(rid, str) else None
-    if not isinstance(old, dict):
+    if not isinstance(rid, str):
         return
+    state = _denied_state()
+    if rid not in state["raw"]:
+        return
+    old = state["deny"].get(rid)
     signed_at = record.get("signed_at")
-    remembered = old.get("signed_at")
     if not isinstance(signed_at, (int, float)):
         return
-    if isinstance(remembered, (int, float)) and signed_at <= remembered:
-        return
+    if isinstance(old, dict) and not old.get("unverified"):
+        remembered = old.get("signed_at")
+        if isinstance(remembered, (int, float)) and signed_at <= remembered:
+            return
+    denied = dict(state["raw"])
     del denied[rid]
-    _save_denied(denied)
+    _save_denied(denied, state["intact"])
 
 
-def _remembered_deny(server: str, tool: str, ids: set, stopped: str | None) -> tuple | None:
+def _remembered_deny(server: str, tool: str, ids: set, stopped: str | None,
+                     memory: dict | None = None) -> tuple | None:
     """The deny for a server with no usable verified grade whose id AgentAvow denied
-    earlier on a verified grade (in this session or an earlier one), or None. The
-    person's own allow line still allows it."""
+    earlier on a verified grade (in this session or an earlier one), or whose memory
+    entry fails its MAC, or None. The person's own allow line still allows it."""
     if _setting("AGENTAVOW_GATE_DENY_BELOW") in ("off", "none", "never"):
         return None
-    memory = _denied_memory()
+    memory = _denied_memory() if memory is None else memory
     for rid in sorted(ids - {None}):
         seen = memory.get(rid)
         if isinstance(seen, dict):
             if is_allowed(server, {"id": rid}):
                 return ("allow-line",)
+            if seen.get("unverified"):
+                return _deny_reason(server, tool, {"id": rid, "score": "?", "tier": "unverified"}, (
+                    " AgentAvow's record of an earlier Do not connect for it could not be "
+                    "verified, so it stands until AgentAvow grades the server again."),
+                    stopped=stopped)
             return _deny_reason(server, tool, seen, (
                 " Its grade is no longer on file as signed (a placeholder or nothing "
                 "replaced it); the earlier verified answer stands until AgentAvow "
@@ -1337,10 +1477,16 @@ def _deny_reason(name: str, tool: str, record: dict, extra: str = "",
     tier = record.get("tier") or "blocked"
     why = f" — {record['decision_reason']}" if record.get("decision_reason") else ""
     stopped = stopped or f"'{tool}' was not run."
+    if record.get("decision_from_skills"):
+        # The answer is a skill's (the unsigned effective answer); the signed score and
+        # tier are the repository's own, so they are never shown as the skill's.
+        scored = (f"MCP '{name}': that answer is for a skill it holds; its own "
+                  f"score is {record.get('score')}/100 (tier {tier}); ")
+    else:
+        scored = f"MCP '{name}' scored {record.get('score')}/100 (tier {tier}); "
     # Never " · Certified" here: the mark only ever sits beside Safe to connect.
     return ("deny", (f"AgentAvow: {DECISION_PHRASES['do_not_connect']}{why}. "
-                     f"MCP '{name}' scored {record.get('score')}/100 (tier {tier}); "
-                     f"{stopped}{extra} Report: {report}\n"
+                     f"{scored}{stopped}{extra} Report: {report}\n"
                      + allow_instructions(name)),
             allow_message(name, record))
 
@@ -1648,13 +1794,27 @@ def no_record_decision(server: str, tool: str, payload: dict, cache: dict,
     # Nor when AgentAvow denied this id on a verified grade earlier, in this session or
     # an earlier one: a marker (or a removed record) does not undo a verified deny; only
     # a newer verified grade does.
+    now = time.time()
+    memory = _denied_state(now)
     ids = {server_id}
     if isinstance(entry, dict):
         ids.add(entry.get("id") if isinstance(entry.get("id"), str) else None)
-    remembered = _remembered_deny(server, tool, ids, stopped)
+    remembered = _remembered_deny(server, tool, ids, stopped, memory["deny"])
     if remembered is not None:
         return None if remembered == ("allow-line",) else remembered
-    if marker_usable(entry, server_id, time.time()):
+    has_marker = isinstance(entry, dict) and any(k in entry for k in _MARKER_KEYS)
+    if has_marker and not memory["intact"]:
+        # The memory that would show an earlier deny is missing, unreadable or was
+        # edited: a marker cannot be told apart from one written over a deny, so it is
+        # not relied on. The session start grades every marked server again.
+        return "ask", not_graded_reason(server, tool, "has a placeholder on file, and "
+                                        "AgentAvow's record of servers it refused is "
+                                        "missing or could not be verified")
+    if has_marker and ids & memory["stale"]:
+        return "ask", not_graded_reason(server, tool, "has a placeholder on file, and "
+                                        "AgentAvow's record of an earlier answer for it "
+                                        "is out of date")
+    if marker_usable(entry, server_id, now):
         # The pre-check could not get an answer (AgentAvow unreachable or still
         # scanning, or the server could not be read): fail-open, said once.
         checking = "pending_since" in entry

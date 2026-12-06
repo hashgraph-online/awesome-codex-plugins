@@ -23,15 +23,18 @@ In Claude Code run `/mcp`, choose `bull-estate` and sign in. In Claude desktop o
 
 | Skill | Use it for |
 |---|---|
-| `bull-estate` | Getting started, account and credits, uploads, mixed requests |
+| `get-started` | A first conversation: what Bull Estate makes, a few questions about you and your property, then the right workflow through to a finished video (the first one free) |
+| `bull-estate` | Account and credits, uploads, mixed requests |
 | `listing-video` | Real listing photos into a cinematic tour, 16:9 and 9:16 |
 | `virtual-staging` | Empty rooms staged as stills and video, with before/after |
+| `continuous-tour` | Floor plan or PDF plan to a measured Blender model, a camera route and a continuous video tour |
 | `floorplan-to-video` | Entry point for a plan: hands the job to `continuous-tour` |
 | `render-to-film` | Architectural visualizations and pre-construction launch films |
 | `property-film` | A researched, scripted film from any mix of renders, photos and documents, cut from multi-shot Seedance sequences |
 | `3d-model` | A Blender 3D model built from plans, with a viewer, plan checks and GPU tour videos |
+| `walkthrough` | Walk through the home in the browser, measure rooms, share a link |
 | `presenter-video` | An on-camera presenter, stock or your own Character |
-| `voiceover` | Narration in English (ElevenLabs) and Hebrew (Deepdub) |
+| `voiceover` | Narration in English (ElevenLabs), Hebrew (Deepdub) and directed delivery in many languages (Gemini) |
 | `music` | Music beds and stings with ElevenLabs Music, timed to the video and ducked under narration |
 | `characters` | Browse stock presenters and narrators, or create your own |
 | `social-reel` | 9:16 reels of 15 to 30 seconds, hook first |

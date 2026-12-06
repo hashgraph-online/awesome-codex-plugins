@@ -31,7 +31,7 @@ Full examples: [references/python.md](references/python.md) and [references/type
 
 - **Model:** default to `sync-3`, the most capable: it handles close-ups, profile angles, occlusion and still images. `lipsync-2-pro` and `lipsync-2` cost less per second. Take current model names from `GET /v2/models` rather than hard-coding a list. Get prices from `POST /v2/generations/estimate` (`{"model", "duration"}`), not from constants in code, because pricing differs by plan.
 - **`sync_mode`**, for when the audio and video lengths differ: `bounce` (the default), `loop`, `cut_off`, `silence` or `remap`. Expose it to users when they upload mismatched clips.
-- **Several faces:** set `options.active_speaker_detection`, for example `{"auto_detect": true}`, or point at the speaker with `frame_number` and `coordinates`.
+- **Several faces:** set `options.active_speaker_detection`, for example `{"auto_detect": true}`, or point at the speaker with `frame_number` and `coordinates`. Don't estimate the pixels: where `GET /v2/account` lists `face_validation` in `features`, `POST /v2/assets/{id}/faces` starts face detection on a video asset (usually one to a few minutes), and `GET /v2/assets/{id}/faces?frame=N` then returns each face's `center` on that frame, ready to send as `coordinates`. On a sync-3 still image, send `frame_number: 0` and a point in the middle of the face to animate; the other faces stay still.
 - **Dubbing:** one video input and `dubParams: {"providerName": "elevenlabs", "targetLang": "es"}`, with no audio input.
 - **Different audio on different parts of one video:** use `segments`. See https://sync.so/docs/developer-guides/segments.
 

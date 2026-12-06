@@ -61,8 +61,8 @@ Code; in Codex, the newest `~/.codex/plugins/cache/loom/loom/*/` directory.
    shows the `loom` server connected. A missing entry is the cause even when
    every check above passed.
 4. **Stranded captures.** The client check's `flush` line (WARN only).
-5. **Instruction block.** The `instructions` line (WARN only): without the
-   block the agent rarely searches Loom's code index. It names the command.
+5. **Instruction block.** The `instructions` line (WARN only): the block is
+   missing, outdated or not needed here. It names the command.
 
 ## Report
 

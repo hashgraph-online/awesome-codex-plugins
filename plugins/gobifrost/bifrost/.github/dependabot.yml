@@ -47,12 +47,6 @@ updates:
     labels:
       - dependencies
       - javascript
-    ignore:
-      # TypeScript 6: blocked on openapi-typescript widening its peer to TS 6
-      # (tracked upstream at openapi-ts/openapi-typescript#2774). Re-enable
-      # once openapi-typescript ships TS 6 support.
-      - dependency-name: "typescript"
-        update-types: ["version-update:semver-major"]
 
   # Docker base images — api/
   - package-ecosystem: docker

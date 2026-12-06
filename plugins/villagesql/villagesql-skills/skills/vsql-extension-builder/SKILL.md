@@ -88,16 +88,15 @@ Gather through plain-text conversational questions (no UI selectors):
    `references/rust-workflow.md` for Rust-specific steps in Phases 1–3
    and 6; all other phases and gates apply unchanged.
 
-   **If Rust — pre-flight check:** Before proceeding, run:
-   ```bash
-   cargo --version                  # must be 1.87 or higher
-   cargo install --force cargo-vsql # install or replace with the current release
-   ```
-   Always reinstall: `cargo-vsql` has no `--version`, so an old copy
-   cannot be detected.
-   If `cargo` is missing: "Install Rust via https://rustup.rs (stable
-   toolchain, 1.87+), then re-run."
-   Do not continue until both commands succeed.
+   **If Rust — pre-flight check:** Before proceeding, run
+   `cargo --version`; it must report 1.87 or higher. If `cargo` is
+   missing: "Install the stable Rust toolchain (1.87+) as https://rustup.rs
+   describes, then re-run."
+   Then install `cargo-vsql` as the "Developing your extension" section of
+   https://github.com/villagesql/vsql-extension-template-rust describes.
+   Always reinstall, with `--force` if a copy exists: `cargo-vsql` has no
+   `--version`, so an old copy cannot be detected.
+   Do not continue until `cargo vsql --help` succeeds.
 
    **PostgreSQL port detection.** If the description references an
    existing PostgreSQL extension (e.g. "port pgcrypto", "like hstore",

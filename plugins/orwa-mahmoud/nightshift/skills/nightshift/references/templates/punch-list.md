@@ -5,17 +5,17 @@
 > the contract — binding for the duration of the shift. Only the Items list changes: tick boxes to
 > `- [x]` as work finishes.
 > Owner-approved active work belongs here. The owner stages known later work in
-> `drafting-table.md`; findings go to `snag-log.md`; unresolved owner decisions belong in
-> `parking-lot.md`; timed Hunt orders belong in `work-orders.md`.
+> `drafting-table.md`; findings go to `snag-log.md`; unresolved owner decisions are decision
+> files; timed Hunt orders belong in `work-orders.md`.
 
 ## Never idle, never ask, never wait
 
 - During a shift, asking the user is denied — park, don't ask. A decision that is genuinely the
-  owner's goes in `parking-lot.md` in plain language, with the most sensible production-grade
+  owner's is a decision file, in plain language, with the most sensible production-grade
   default chosen so work continues. Never block the run waiting for an answer.
 - A bug found while working is fixed on this shift and recorded in `snag-log.md` with the fix as its
   disposition — never staged for later, never left for the owner to decide. Only a fix that would
-  change behaviour users rely on is the owner's: park it in `parking-lot.md` with the default
+  change behaviour users rely on is the owner's: park it as a decision file, with the default
   chosen, apply that default, and keep working. The drafting table is the owner's; write it only
   when the owner asks.
 - There is always a next concrete edit. A walkthrough cycle that finds nothing new is success, not
@@ -46,13 +46,7 @@
 - Run the item gate (the `## Gates` block below) right before each commit or artifact receipt; it must be green to tick.
 - No suppression — fix root causes. No lint disables without a written reason next to them.
 - One conventional commit per item in repository mode; one artifact receipt per item in artifact mode under `$RUN/receipts/`. Local only. Never fake a tick.
-<!-- Helpers: work alone unless a line here allows helpers. To let the shift hand independent items
-     to a helper worker, each in a worktree of its own, replace this comment with a line such as:
-     - Use at most one helper.
-     A helper runs on the shift's own host unless a line names others, for example:
-     - Helpers may use Codex or Cursor.
-     A finished item can get a review by a separate worker before it is ticked, for example:
-     - Review each finished item with Codex, after its evidence, before ticking it. -->
+- Work alone, unless a line here names other workers.
 
 ## Site discipline
 

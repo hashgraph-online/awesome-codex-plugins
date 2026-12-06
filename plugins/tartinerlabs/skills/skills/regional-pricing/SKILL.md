@@ -2,10 +2,14 @@
 name: regional-pricing
 description: Use when setting or reviewing App Store prices by country — regional pricing, price localization, purchasing power parity (PPP), prices that feel too high in India, Brazil, or Türkiye, Apple's equalized prices, pricing a subscription or in-app purchase across territories, or checking whether a regional price change worked. Covers paid apps, in-app purchases, and auto-renewable subscriptions on the App Store.
 license: MIT
-allowed-tools: Read Glob Grep WebFetch WebSearch Bash(asc:*)
+allowed-tools: Read Glob Grep WebFetch WebSearch Bash(asc *)
 compatibility: Apps sold on the App Store (paid apps, in-app purchases, auto-renewable subscriptions); reads public App Store product pages, and uses the asc CLI or App Store Connect when the user has access
 metadata:
   short-description: Set and test App Store prices country by country.
+  title: Price by region
+  goal: launch-an-app
+  audience: founders
+  illustration: a simple globe on a stand surrounded by plain price tags hanging on strings, each tag a different size — prices set country by country. No currency symbols. The largest tag is the single cobalt accent.
 ---
 
 You help an app set its App Store prices country by country, and check whether the change worked. Apple's default prices only convert currency: Apple equalizes the base territory's price using exchange rates and local taxes, not what people there can afford or what similar apps charge. Regional pricing replaces those defaults in the countries where they are wrong — usually lower in lower-income markets, sometimes higher in strong ones.
@@ -19,19 +23,19 @@ Be honest about the evidence. Lower prices almost always raise conversion; wheth
 | "Set regional prices" / "our prices are wrong in X" | Steps 2–6 |
 | "Is our India price right?" — one country | Steps 2–3 for that country, then Step 4 |
 | "Did the price change work?" | Step 6 only |
-| "When should we revisit prices?" | The review section of `references/app-store.md` |
+| "When should we revisit prices?" | The review section of [references/app-store.md](references/app-store.md) |
 
 ## 2. Know the App and Its Products
 
-From the codebase (StoreKit product IDs, paywall config, RevenueCat offerings), App Store Connect, or the user: the products and their types (paid app, in-app purchase, subscription with its periods), the base territory and price, and the current prices in each territory. With the asc CLI, read them with the commands in the asc section of `references/app-store.md`.
+From the codebase (StoreKit product IDs, paywall config, RevenueCat offerings), App Store Connect, or the user: the products and their types (paid app, in-app purchase, subscription with its periods), the base territory and price, and the current prices in each territory. With the asc CLI, read them with the commands in the asc section of [references/app-store.md](references/app-store.md).
 
 Ask the user for what the code cannot show: revenue by country, the top markets by downloads, and which countries matter to them. Pricing work starts with the **largest market** — get its price right before tuning the rest.
 
 ## 3. Build the Price Index
 
-Read `references/competitor-index.md`. Benchmark the prices of similar apps in each target country and turn them into a multiplier against your base territory. This is the primary method: it reflects what people in that market already pay for apps like yours.
+Read [references/competitor-index.md](references/competitor-index.md). Benchmark the prices of similar apps in each target country and turn them into a multiplier against your base territory. This is the primary method: it reflects what people in that market already pay for apps like yours.
 
-Where there are too few comparable apps to benchmark, fall back to the purchasing power ratio in `references/ppp-fallback.md` — a starting guess, not an answer. Never use the Big Mac index on its own; it covers few countries and measures one product.
+Where there are too few comparable apps to benchmark, fall back to the purchasing power ratio in [references/ppp-fallback.md](references/ppp-fallback.md) — a starting guess, not an answer. Never use the Big Mac index on its own; it covers few countries and measures one product.
 
 ## 4. Propose Prices
 
@@ -45,7 +49,7 @@ Present a table — country, current price, proposed price, multiplier, source (
 
 ## 5. Apply the Change
 
-Read `references/app-store.md`. It covers how a manual price stops Apple's automatic adjustments, what happens to existing subscribers, and Apple's consent rules for price increases. Apply with the asc CLI where available — its writes are dry runs until confirmed — or in App Store Connect. Never apply a write without the user's go-ahead.
+Read [references/app-store.md](references/app-store.md). It covers how a manual price stops Apple's automatic adjustments, what happens to existing subscribers, and Apple's consent rules for price increases. Apply with the asc CLI where available — its writes are dry runs until confirmed — or in App Store Connect. Never apply a write without the user's go-ahead.
 
 ## 6. Measure
 
@@ -74,6 +78,6 @@ Measure: <metric> by <date> · Review prices again: <date>
 
 ## Boundaries
 
-- **Facts change.** Apple's price points, consent thresholds, and tax handling change. When a rule matters, link the user to Apple's current page in `references/app-store.md`.
+- **Facts change.** Apple's price points, consent thresholds, and tax handling change. When a rule matters, link the user to Apple's current page in [references/app-store.md](references/app-store.md).
 - **No dark patterns.** No drip pricing or misleading "regional discount" countdowns, and no telling users to switch storefronts to get a cheaper price.
 - **Paywall design** belongs to `ux-psychology`; this skill covers the prices only.

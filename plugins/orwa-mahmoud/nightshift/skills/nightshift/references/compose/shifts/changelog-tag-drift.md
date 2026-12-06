@@ -49,7 +49,7 @@ link, path, or command drift to documentation-drift.
     existing entry only when the history clearly shows the claim is wrong. Do not retitle a
     versioned section, pick a next version, or move Unreleased work into a versioned heading.
     Run the item gate, commit.
-  - Park in parking-lot.md, with the reason, any `extra` claim whose history is inconclusive, any
+  - Park as a decision file, with the reason, any `extra` claim whose history is inconclusive, any
     commit or entry whose meaning is unclear, any tag-to-file mapping that cannot be proved from
     the tree, embargoed or security-sensitive wording, and any notes that live only on a hosting
     site. Never delete a notes entry unattended. The default this shift keeps: those passages
@@ -62,7 +62,7 @@ link, path, or command drift to documentation-drift.
     or CI so the notes become true.
   - Never add a changelog tool, a CI check, or a notes file the repository does not already keep.
   - Ends when every commit in the scoped ranges and every entry in the matching sections has a
-    disposition, no `missing` remains, and every parked item is covered by a parking-lot entry
+    disposition, no `missing` remains, and every parked item is covered by a decision file
     with its reason.
   - Verify: the item gate is green at every commit; a second comparison of the same tag ranges
     against the notes agrees with the receipt; `git diff --check` is clean.

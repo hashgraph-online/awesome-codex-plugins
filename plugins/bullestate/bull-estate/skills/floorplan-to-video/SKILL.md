@@ -11,6 +11,7 @@ A plan is produced by **`continuous-tour`**, not here. Load `continuous-tour` no
 
 - **Plan → Blender → camera route → video.** The plan becomes a validated hosted Blender model (`3d-model` tools), the film comes from a Blender camera route rendered with `render_3d_video`, and photoreal design is added by Seedance editing that Blender video. Room stills made from the model's views are design references for that edit, not start frames.
 - **No video reference, no submission.** Every paid architectural video segment includes the matching Blender motion clip as `@Video1` (`video_urls`). Never animate a room still on its own (`start_frame` / image-to-video, a cut per room) and never use a frame-only chain for a plan: the video model would invent every wall and opening outside the frame, and the home would not match the plan.
+- **Design the plan before Blender.** Once the plan is read and its scale is known, make a designed, furnished version of the plan itself (same framing, style from the user or proposed by us), get it approved, and furnish the Blender model from it (`continuous-tour`, V1.62).
 - **Plan accuracy.** Walls, openings, room sizes and adjacency come from the drawings. A room in the wrong place, a duplicated room or an invented opening is a critical failure.
 
 ## Only on explicit request

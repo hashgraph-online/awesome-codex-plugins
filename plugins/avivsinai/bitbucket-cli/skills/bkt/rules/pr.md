@@ -360,8 +360,10 @@ bkt pr checks <id> [flags]
 
 Add a comment to a pull request. Comments can be general (activity-level),
 threaded replies (via --parent), or inline on a specific file and line in the
-diff (via --file with --from-line or --to-line). Use --pending to create a
-draft review comment that is not visible until submitted.
+diff (via --file with --from-line or --to-line). Add --start-line to cover a
+range of lines on the same side of the diff; --from-line or --to-line is then
+the last line of the range. Data Center needs 9.2 or later for ranges. Use
+--pending to create a draft review comment that is not visible until submitted.
 
 Works on both Data Center and Cloud.
 
@@ -381,6 +383,7 @@ bkt pr comment <id> --text <message> [flags]
 | `--pending` |  | Create the comment as pending (draft review feedback) |
 | `--project` |  | Bitbucket project key override |
 | `--repo` |  | Repository slug override |
+| `--start-line` |  | First line of a multi-line range on the same side; --from-line or --to-line is the last line (Data Center 9.2+) |
 | `--text` |  | Comment text |
 | `--to-line` |  | Line in the new file (added/destination side) |
 | `--workspace` |  | Bitbucket Cloud workspace override |
@@ -407,6 +410,9 @@ bkt pr comment <id> --text <message> [flags]
 
   # Add an inline comment on a specific line in the new file
   bkt pr comment 42 --text "Nit: rename this variable" --file src/main.go --to-line 55
+
+  # Add an inline comment on lines 50-55 of the new file
+  bkt pr comment 42 --text "Extract this block" --file src/main.go --start-line 50 --to-line 55
 
   # Add a pending (draft) inline comment
   bkt pr comment 42 --text "Consider error handling here" --file api.go --to-line 30 --pending
@@ -1535,6 +1541,8 @@ bkt pr task complete 42 99
 
 Create a task on a pull request. To anchor it to a line in the diff, use
 --file with exactly one of --from-line (source side) or --to-line (destination side).
+Add --start-line to anchor it to a range of lines on the same side; the
+line flag is then the last line of the range (Data Center 9.2 or later).
 
 Data Center creates an anchored blocker comment in one request. Cloud creates
 an inline comment with the task text, then attaches the task to it. If the
@@ -1558,6 +1566,7 @@ bkt pr task create <id> [flags]
 | `--from-line` |  | Line in the old file (removed/source side) |
 | `--project` |  | Bitbucket project key override (DC) |
 | `--repo` |  | Repository slug override |
+| `--start-line` |  | First line of a multi-line range on the same side; --from-line or --to-line is the last line (Data Center 9.2+) |
 | `--text` |  | Task text |
 | `--to-line` |  | Line in the new file (added/destination side) |
 | `--workspace` |  | Bitbucket Cloud workspace override |
@@ -1579,6 +1588,8 @@ bkt pr task create <id> [flags]
 bkt pr task create 42 --text "Add unit tests"
 
   bkt pr task create 42 --text "Add a nil check here" --file src/main.go --to-line 55
+
+  bkt pr task create 42 --text "Split this function" --file src/main.go --start-line 50 --to-line 55
 ```
 
 ## bkt pr task list
@@ -1697,4 +1708,3 @@ bkt pr view <id> [flags]
   # View a pull request in a different repository
   bkt pr view 10 --repo my-other-repo
 ```
-

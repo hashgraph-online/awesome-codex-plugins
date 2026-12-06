@@ -1,7 +1,7 @@
 [project]
 name = "ru-marketplace-mcp"
-version = "2.12.0"
-description = "Read-only MCP servers and cross-marketplace price comparison for 12 Russian and Chinese platforms: Wildberries, Ozon, Yandex Market, Avito, AliExpress, Taobao, DNS, Citilink, Megamarket, Lamoda, Detsky Mir, and Cian real estate"
+version = "3.0.1"
+description = "Read-only MCP servers and price comparison across 51 RU/CN stores: general marketplaces, PC hardware, 12 grocery chains, 6 DIY chains, 4 pharmacies, 5 digital/gaming stores, books, beauty, classifieds, and Cian real estate (122 tools, 6 prompts, keyless by default)"
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "MIT" }
@@ -10,24 +10,31 @@ keywords = [
     "mcp",
     "mcp-server",
     "model-context-protocol",
+    "price-comparison",
+    "shopping-assistant",
+    "price-tracker",
+    "agent-skills",
     "wildberries",
     "ozon",
     "yandex-market",
     "avito",
-    "aliexpress",
-    "taobao",
     "dns",
     "citilink",
+    "aliexpress",
+    "taobao",
     "lamoda",
     "megamarket",
     "detsky-mir",
     "cian",
-    "price-comparison",
+    "grocery",
+    "diy",
+    "pharmacy",
+    "digital-goods",
+    "pc-hardware",
     "marketplace",
     "russia",
     "ecommerce",
     "real-estate",
-    "agent-skills",
 ]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
@@ -38,6 +45,8 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
     "Programming Language :: Python :: 3.15",
     "Topic :: Internet :: WWW/HTTP :: Indexing/Search",
+    "Topic :: Office/Business :: Financial",
+    "Topic :: Software Development :: Libraries :: Python Modules",
     "Typing :: Typed",
 ]
 dependencies = [
@@ -55,12 +64,52 @@ dependencies = [
     "citilink-connector",
     "aliexpress-connector",
     "cian-connector",
+    "regard-connector",
+    "compday-connector",
+    "bit28-connector",
+    "mvideo-connector",
+    "eldorado-connector",
+    "priceru-connector",
+    "youla-connector",
+    "kns-connector",
+    "nix-connector",
+    "onlinetrade-connector",
+    "vkusvill-connector",
+    "globus-connector",
+    "magnit-connector",
+    "lenta-connector",
+    "auchan-connector",
+    "metro-connector",
+    "pyaterochka-connector",
+    "perekrestok-connector",
+    "av-connector",
+    "dixy-connector",
+    "lavka-connector",
+    "yandex-eda-connector",
+    "uteka-connector",
+    "zdravcity-connector",
+    "eapteka-connector",
+    "apteka-connector",
+    "chitaigorod-connector",
+    "petrovich-connector",
+    "vseinstrumenti-connector",
+    "goldapple-connector",
+    "domlenta-connector",
+    "baucenter-connector",
+    "maxidom-connector",
+    "lemanapro-connector",
+    "plati-connector",
+    "ggsel-connector",
+    "wmcentre-connector",
+    "funpay-connector",
+    "playerok-connector",
     "marketplace-connector",
 ]
 
 [project.urls]
 Homepage = "https://github.com/Vladimir-Human/ru-marketplace-mcp"
 Repository = "https://github.com/Vladimir-Human/ru-marketplace-mcp"
+Documentation = "https://github.com/Vladimir-Human/ru-marketplace-mcp/blob/main/docs/TOOLS.md"
 Issues = "https://github.com/Vladimir-Human/ru-marketplace-mcp/issues"
 Changelog = "https://github.com/Vladimir-Human/ru-marketplace-mcp/blob/main/CHANGELOG.md"
 
@@ -82,6 +131,45 @@ dns-connector = { workspace = true }
 citilink-connector = { workspace = true }
 aliexpress-connector = { workspace = true }
 cian-connector = { workspace = true }
+regard-connector = { workspace = true }
+compday-connector = { workspace = true }
+bit28-connector = { workspace = true }
+mvideo-connector = { workspace = true }
+eldorado-connector = { workspace = true }
+priceru-connector = { workspace = true }
+youla-connector = { workspace = true }
+kns-connector = { workspace = true }
+nix-connector = { workspace = true }
+onlinetrade-connector = { workspace = true }
+vkusvill-connector = { workspace = true }
+globus-connector = { workspace = true }
+magnit-connector = { workspace = true }
+lenta-connector = { workspace = true }
+auchan-connector = { workspace = true }
+metro-connector = { workspace = true }
+pyaterochka-connector = { workspace = true }
+perekrestok-connector = { workspace = true }
+av-connector = { workspace = true }
+dixy-connector = { workspace = true }
+lavka-connector = { workspace = true }
+yandex-eda-connector = { workspace = true }
+uteka-connector = { workspace = true }
+zdravcity-connector = { workspace = true }
+eapteka-connector = { workspace = true }
+apteka-connector = { workspace = true }
+chitaigorod-connector = { workspace = true }
+petrovich-connector = { workspace = true }
+vseinstrumenti-connector = { workspace = true }
+goldapple-connector = { workspace = true }
+domlenta-connector = { workspace = true }
+baucenter-connector = { workspace = true }
+maxidom-connector = { workspace = true }
+lemanapro-connector = { workspace = true }
+plati-connector = { workspace = true }
+ggsel-connector = { workspace = true }
+wmcentre-connector = { workspace = true }
+funpay-connector = { workspace = true }
+playerok-connector = { workspace = true }
 marketplace-connector = { workspace = true }
 
 [dependency-groups]
@@ -161,6 +249,45 @@ testpaths = [
     "packages/citilink-connector/tests",
     "packages/aliexpress-connector/tests",
     "packages/cian-connector/tests",
+    "packages/regard-connector/tests",
+    "packages/compday-connector/tests",
+    "packages/bit28-connector/tests",
+    "packages/mvideo-connector/tests",
+    "packages/eldorado-connector/tests",
+    "packages/priceru-connector/tests",
+    "packages/youla-connector/tests",
+    "packages/kns-connector/tests",
+    "packages/nix-connector/tests",
+    "packages/onlinetrade-connector/tests",
+    "packages/vkusvill-connector/tests",
+    "packages/globus-connector/tests",
+    "packages/magnit-connector/tests",
+    "packages/lenta-connector/tests",
+    "packages/auchan-connector/tests",
+    "packages/metro-connector/tests",
+    "packages/pyaterochka-connector/tests",
+    "packages/perekrestok-connector/tests",
+    "packages/av-connector/tests",
+    "packages/dixy-connector/tests",
+    "packages/lavka-connector/tests",
+    "packages/yandex-eda-connector/tests",
+    "packages/uteka-connector/tests",
+    "packages/zdravcity-connector/tests",
+    "packages/eapteka-connector/tests",
+    "packages/apteka-connector/tests",
+    "packages/chitaigorod-connector/tests",
+    "packages/petrovich-connector/tests",
+    "packages/vseinstrumenti-connector/tests",
+    "packages/goldapple-connector/tests",
+    "packages/domlenta-connector/tests",
+    "packages/baucenter-connector/tests",
+    "packages/maxidom-connector/tests",
+    "packages/lemanapro-connector/tests",
+    "packages/plati-connector/tests",
+    "packages/ggsel-connector/tests",
+    "packages/wmcentre-connector/tests",
+    "packages/funpay-connector/tests",
+    "packages/playerok-connector/tests",
     "packages/marketplace-connector/tests",
 ]
 asyncio_mode = "auto"
@@ -174,7 +301,7 @@ markers = [
 filterwarnings = ["ignore::DeprecationWarning"]
 
 [tool.coverage.run]
-# Measure the fifteen workspace packages' source, not their tests. This is what the
+# Measure the fifty-four workspace packages' source, not their tests. This is what the
 # `--cov` invocation in the CI coverage job reports against; the enforcing
 # --cov-fail-under floor is passed on that job's command line, not baked in here,
 # so the rest of the test matrix runs exactly as before.
@@ -194,6 +321,45 @@ source = [
     "packages/citilink-connector/src/citilink_connector",
     "packages/aliexpress-connector/src/aliexpress_connector",
     "packages/cian-connector/src/cian_connector",
+    "packages/regard-connector/src/regard_connector",
+    "packages/compday-connector/src/compday_connector",
+    "packages/bit28-connector/src/bit28_connector",
+    "packages/mvideo-connector/src/mvideo_connector",
+    "packages/eldorado-connector/src/eldorado_connector",
+    "packages/priceru-connector/src/priceru_connector",
+    "packages/youla-connector/src/youla_connector",
+    "packages/kns-connector/src/kns_connector",
+    "packages/nix-connector/src/nix_connector",
+    "packages/onlinetrade-connector/src/onlinetrade_connector",
+    "packages/vkusvill-connector/src/vkusvill_connector",
+    "packages/globus-connector/src/globus_connector",
+    "packages/magnit-connector/src/magnit_connector",
+    "packages/lenta-connector/src/lenta_connector",
+    "packages/auchan-connector/src/auchan_connector",
+    "packages/metro-connector/src/metro_connector",
+    "packages/pyaterochka-connector/src/pyaterochka_connector",
+    "packages/perekrestok-connector/src/perekrestok_connector",
+    "packages/av-connector/src/av_connector",
+    "packages/dixy-connector/src/dixy_connector",
+    "packages/lavka-connector/src/lavka_connector",
+    "packages/yandex-eda-connector/src/yandex_eda_connector",
+    "packages/uteka-connector/src/uteka_connector",
+    "packages/zdravcity-connector/src/zdravcity_connector",
+    "packages/eapteka-connector/src/eapteka_connector",
+    "packages/apteka-connector/src/apteka_connector",
+    "packages/chitaigorod-connector/src/chitaigorod_connector",
+    "packages/petrovich-connector/src/petrovich_connector",
+    "packages/vseinstrumenti-connector/src/vseinstrumenti_connector",
+    "packages/goldapple-connector/src/goldapple_connector",
+    "packages/domlenta-connector/src/domlenta_connector",
+    "packages/baucenter-connector/src/baucenter_connector",
+    "packages/maxidom-connector/src/maxidom_connector",
+    "packages/lemanapro-connector/src/lemanapro_connector",
+    "packages/plati-connector/src/plati_connector",
+    "packages/ggsel-connector/src/ggsel_connector",
+    "packages/wmcentre-connector/src/wmcentre_connector",
+    "packages/funpay-connector/src/funpay_connector",
+    "packages/playerok-connector/src/playerok_connector",
     "packages/marketplace-connector/src/marketplace_connector",
 ]
 omit = [

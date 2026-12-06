@@ -1,0 +1,8 @@
+interface:
+  display_name: "Reddit Pain Points"
+  short_description: "What people in a niche complain about, ask for, and pay for on Reddit, with linked quotes."
+  default_prompt: "Find the recurring complaints and requests about this topic in these subreddits."
+  brand_color: "#111111"
+
+policy:
+  allow_implicit_invocation: true

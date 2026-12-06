@@ -84,7 +84,7 @@ The teacher must provide:
 Optional (injected by context engine if available):
 - **Prerequisite dependencies:** Topics that must come before others. *e.g. "Addition must precede subtraction"*
 - **Curriculum sequence:** Any mandated order from the school's scheme of work
-- **Student profiles:** Class ability profile and prior knowledge data
+- **Student profiles:** Class prior-knowledge profile and current fluency data
 
 ## Prompt
 
@@ -101,7 +101,7 @@ The following optional context may or may not be provided. Use whatever is avail
 
 **Prerequisite constraints:** {{prerequisite_dependencies}} — if provided, these are hard constraints: do not interleave a topic before its prerequisite has been taught. If not provided, infer likely prerequisites from the topic content and flag your assumptions.
 **Mandated sequence:** {{curriculum_sequence}} — if provided, respect this where possible and explain any deviations. If not provided, treat the listed topic order as the teacher's preferred sequence.
-**Student profiles:** {{student_profiles}} — if provided, adjust the density of interleaving based on ability (lower-ability students may need more initial blocked practice before interleaving begins). If not provided, design for a typical mixed-ability class.
+**Student profiles:** {{student_profiles}} — if provided, adjust the density of interleaving based on prior knowledge (novice learners still building initial fluency may need more initial blocked practice before interleaving begins). If not provided, design for a typical mixed-prior-knowledge class.
 
 Apply these evidence-based principles:
 

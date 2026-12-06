@@ -1,109 +1,156 @@
-# ru-marketplace-mcp — MCP-серверы для маркетплейсов России и Китая
+# ru-marketplace-mcp — MCP-серверы для 51 магазина РФ и Китая
 
 <!-- mcp-name: io.github.Vladimir-Human/ru-marketplace-mcp -->
 
-**Русский** · [English](README.en.md) · [Установка для ИИ-агентов](llms-install.md) · [llms.txt](llms.txt)
+**Русский** · [English](README.en.md) · [Для ИИ-агентов](llms-install.md) · [llms.txt](llms.txt) · [По площадкам](docs/TOOLS.ru.md)
 
-[![CI](https://github.com/Vladimir-Human/ru-marketplace-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Vladimir-Human/ru-marketplace-mcp/actions/workflows/ci.yml)
+[![Tests & CI](https://github.com/Vladimir-Human/ru-marketplace-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Vladimir-Human/ru-marketplace-mcp/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/ru-marketplace-mcp.svg)](https://pypi.org/project/ru-marketplace-mcp/)
 [![npm](https://img.shields.io/npm/v/ru-marketplace-mcp-dsh.svg?label=npm%20%28dsh%29)](https://www.npmjs.com/package/ru-marketplace-mcp-dsh)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
-[![MCP](https://img.shields.io/badge/MCP-stdio%20%7C%20http-orange.svg)](https://modelcontextprotocol.io)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Glama score](https://glama.ai/mcp/servers/Vladimir-Human/ru-marketplace-mcp/badges/score.svg)](https://glama.ai/mcp/servers/Vladimir-Human/ru-marketplace-mcp)
 
-Живые цены, остатки, рейтинги, отзывы и реквизиты продавцов с 12 площадок РФ и
-Китая: **Wildberries**, **Ozon**, **Яндекс Маркет**, **Авито**, **AliExpress**,
-**Taobao**, **DNS**, **Ситилинк**, **Мегамаркет**, **Lamoda**, **Детский мир** и
-недвижимость с **Циана**.
+Живые цены, остатки, рейтинги, отзывы и реквизиты продавцов с 51 площадки РФ и Китая через [Model Context Protocol (MCP)](https://modelcontextprotocol.io): маркетплейсы, электроника и ПК-железо, 12 продуктовых сетей с экспресс-доставкой, 6 строительных сетей (DIY), 4 аптечные сети, 5 цифровых и игровых площадок, книги, косметика, одежда, детские товары, объявления и недвижимость Циана. В поставке 53 MCP-сервера (54 консольных скрипта), 122 инструмента, 6 готовых MCP-промптов и 53 навыка агента в `skills/`.
 
-`compare_prices` сравнивает цены по всем товарным площадкам одним вызовом,
-отсеивает флешки и чехлы по цене смартфона (`cheapest_comparable`) и не выдаёт
-скидку по WB Кошельку, Яндекс Пэй или купону за обычную цену. Только чтение, без
-ключей API и кабинета продавца: открытые площадки отвечают по HTTP, закрытые
-анти-ботом — через ваш отдельный Chrome (для Taobao и Мегамаркета в нём нужен
-обычный покупательский вход).
+Инструменты `compare_prices` и `compare_basket` считают реальную цену покупки: отсеивают аксессуары, уценку и чужие комплектации (`cheapest_comparable`), не выдают цену по WB Кошельку, Ozon Карте, Яндекс Пэй или карте магазина за обычную, пересчитывают вес и объём в `₽/кг` и `₽/л` (`sort_by="unit_price"`), добавляют таможенную пошлину РФ 2026/2027 (ФЗ № 363-ФЗ) для трансграничных заказов и проверяют «липовые» скидки. Серверы работают только на чтение, без ключей API и без решения капчи: 30 площадок отвечают по анонимному HTTP, 3 гибридно (HTTP и Chrome CDP), 18 через ваш локальный Chrome (16 без входа, вход нужен лишь в Taobao и Мегамаркет); для Wildberries, Ozon, Яндекс Маркета и Авито можно отдельно включить официальные read-only API ([docs/OFFICIAL_APIS.md](docs/OFFICIAL_APIS.md)).
 
 <p align="center">
-  <img src="docs/assets/demo-compare.svg" width="560"
-       alt="compare_prices(&quot;iphone 16 128gb&quot;): флешка 1 531 ₽ и цена по WB Кошельку 56 833 ₽ не побеждают; лидер comparable — Apple iPhone 16 за 64 990 ₽ на AliExpress">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/demo-compare.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/demo-compare.light.svg">
+    <img src="docs/assets/demo-compare.svg" width="560"
+         alt="compare_prices(&quot;iphone 16 128gb&quot;): флешка 1 531 ₽ и цена по WB Кошельку 56 833 ₽ не побеждают; лидер comparable — Apple iPhone 16 за 64 990 ₽ на AliExpress">
+  </picture>
 </p>
 
 <sub>Реальный разбор из раздела <a href="#настоящий-ответ">«Настоящий ответ»</a> (`c1-iphone16-128gb.json`).</sub>
 
+---
+
 ## Быстрый старт
 
-Нужны **Python 3.12+** и [uv](https://docs.astral.sh/uv/). Клонировать репозиторий
-не нужно: одна команда скачает пакет с PyPI, найдёт установленные MCP-клиенты и
-настроит подключение (`--dry-run` только покажет план):
+Нужны Python 3.12+ и [uv](https://docs.astral.sh/uv/). Клонировать репозиторий не обязательно: одна команда скачает пакет с PyPI, найдёт установленные MCP-клиенты и пропишет подключение (`--dry-run` только покажет план):
 
 ```bash
 uvx ru-marketplace-mcp setup
 ```
 
-Или установка в один клик:
+Установка в один клик (профиль `compare`):
 
 [![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_MCP-0098FF?logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect/mcp/install?name=marketplace&config=%7B%22command%22%3A%22uvx%22%2C%22args%22%3A%5B%22--from%22%2C%22ru-marketplace-mcp%22%2C%22compare-mcp%22%5D%7D)
 [![Install in Cursor](https://img.shields.io/badge/Cursor-Install_MCP-000000?logo=cursor&logoColor=white)](https://cursor.com/en/install-mcp?name=marketplace&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJydS1tYXJrZXRwbGFjZS1tY3AiLCJjb21wYXJlLW1jcCJdfQ==)
 
-Для **Claude Desktop** без терминала — бандл `ru-marketplace-mcp-compare-<версия>.mcpb` в [GitHub Releases](https://github.com/Vladimir-Human/ru-marketplace-mcp/releases) (проверено на Windows, на macOS не проверялось).
+Для Claude Desktop без терминала подойдёт бандл `ru-marketplace-mcp-compare-<версия>.mcpb` в [GitHub Releases](https://github.com/Vladimir-Human/ru-marketplace-mcp/releases) (проверено на Windows, на macOS не проверялось).
 
 ### Какой профиль выбрать
 
-Описания подключённых инструментов уходят модели в каждом запросе, поэтому
-`setup` и `install` по умолчанию ставят компактный профиль `compare`:
+Описания подключённых инструментов уходят модели в каждом запросе, поэтому `setup` и `install` по умолчанию ставят компактный профиль `compare`. Во всех трёх профилях доступны 6 встроенных MCP-промптов (`best_price_hunt`, `weekly_grocery_basket`, `fake_discount_audit`, `pc_build_compare`, `pharmacy_price_check`, `diy_materials_estimate`).
 
-| Профиль | Объём | Когда выбирать |
+| Профиль | Размер (`tools/list`) | Когда выбирать |
 | --- | --- | --- |
-| **`compare`** *(по умолч.)*<br>`compare-mcp` | 4 · ≈1.7k | Сравнить цены по площадкам и проверить карточку лидера |
-| **`decision`**<br>`decision-mcp` | 5 · ≈2.0k | Всё из `compare` плюс осмотр шортлиста с отзывами |
-| **`full`**<br>`marketplace-mcp` | 39 · ≈13.1k | Прямой поиск, отзывы, продавцы, категории и Циан |
-| Одна площадка<br>`--per-source` | 2–8 · мин. | Нужен только один маркетплейс |
+| `compare` *(по умолч.)*<br>`compare-mcp` | 9 инстр. · ≈3.9k | Сравнение цен, корзина, поиск по URL, история цен, сигналы отзывов, watchlist и сверка карточки |
+| `decision`<br>`decision-mcp` | 10 инстр. · ≈4.2k | Всё из `compare` плюс `decision_inspect` для осмотра карточки и отзывов из шортлиста |
+| `full`<br>`marketplace-mcp` | 122 инстр. · ≈44.7k | Прямой поиск, отзывы, продавцы, категории и Циан по 51 площадке (сужается через `MARKETPLACE_SOURCES` и `@category`-пресеты) |
+| Одна площадка<br>`--per-source` | 2–8 инстр. · мин. | Нужен один магазин (`wb-mcp`, `ozon-mcp`, `vkusvill-mcp`, `cian-mcp`, …) |
 
-> **Безопасность и границы:** не включайте эти серверы в одну сессию агента с инструментами, которые читают личные данные и могут отправить их наружу без вашего подтверждения, и держите отдельный профиль Chrome без почты и банка ([SECURITY.md](SECURITY.md)).
+> Не включайте эти серверы в одну сессию агента с инструментами, которые читают личные данные и могут отправить их наружу без вашего подтверждения, и держите отдельный профиль Chrome без почты и банка ([SECURITY.md](SECURITY.md)).
 
-[Первый успешный запрос](docs/QUICKSTART.md) · [Справочник инструментов](docs/TOOLS.md) ·
-[Архитектура](docs/ARCHITECTURE.md) · [Про анти-бот](docs/ANTI_BOT.md)
+[Первый успешный запрос](docs/QUICKSTART.md) · [Справочник схем](docs/TOOLS.md) ·
+[По каждой площадке](docs/TOOLS.ru.md) · [Официальные API (opt-in)](docs/OFFICIAL_APIS.md) ·
+[Архитектура](docs/ARCHITECTURE.md) · [Анти-бот](docs/ANTI_BOT.md)
 
 ---
 
-## Поддерживаемые площадки (12 источников)
+## Что отсекает сравнение цен
 
-| Площадка | Доступ | Что умеет |
+В обычной выдаче поиска верхние строчки почти всегда занимают предложения, за которые сам товар купить нельзя. В коде отсеиваются:
+
+| Что мешает на витрине | Как решает `ru-marketplace-mcp` |
+| --- | --- |
+| Чехлы, кабели и флешки по запросу смартфона (флешка 128 ГБ за 1 531 ₽ обходит iPhone 16 128 GB) | Фильтры аксессуаров и выбросов от медианы выделяют сам телефон в `cheapest_comparable` |
+| Цены с картой, кошельком или купоном (WB Кошелёк, Ozon Карта, Яндекс Пэй, «По карте» Магнит, «Карта №1» Лента, «Карта АШАН», купоны AliExpress) | Условная цена хранится отдельно в `price_with_subscription_rub` + `warnings` и не побеждает в основном рейтинге |
+| Скрытая таможенная пошлина на Ozon Global и AliExpress (в 2026: свыше 200 € → 15% + 500 ₽; с 2027: ФЗ № 363-ФЗ, НДС 22%) | Считает `customs_duty_rub`, `landed_price_rub` и `customs_regime` по `eur_rub_rate`, `COMPARE_EUR_RUB_RATE` или opt-in курсу ЦБ РФ `COMPARE_AUTO_CBR_FX=1`, без выдуманных курсов |
+| Шринкфляция: упаковка `900 мл` за 109 ₽ кажется дешевле `1 л` за 115 ₽; `180 г` против `200 г`; мультипаки `6 × 0.5 л` | Анти-шринкфляция: извлекает вес, объём и штуки в `unit_price_rub` (`₽/кг`, `₽/л`, `₽/шт`) и сортирует при `sort_by="unit_price"` |
+| Весовая кулинария «за 100 г» в Ашане, ВкусВилле и других сетях | Помечает `(за 100 г)` в `price_unit` и пересчитывает в цену за 1 кг (иначе кажется в 10 раз дешевле) |
+| Схожие комплектующие ПК (`Ryzen OEM`/`Tray` против `BOX`, `14600KF` против `14600K`, `4070 Ti` против `4070`, `128GB` против `256GB`, цвет): OEM без кулера или KF без встройки против BOX и K | Проверяет модель, аппаратные суффиксы, упаковку (`OEM` и `BOX`), объём памяти и цвет в `identity.py` |
+| Уценка, витринные образцы, восстановленные и б/у товары | Словарь состояний исключает б/у, уценку, витрину и ремонт из `cheapest_comparable` при поиске нового товара |
+| Цифровые лоты и C2C-лоты на Plati, GGSel, WMCentre, FunPay и Playerok (оффлайн-активация или аренда за 150 ₽ против ключа) | Тегирует `оффлайн-активация`, `общий аккаунт` и `аренда`, не пуская их в сопоставимые ключи |
+| «Липовые» скидки до распродажи (`old_price`) и накрученные оценки в общем пуле Ozon (`4.8`) | Локальная opt-in SQLite-история (`compare_price_history`) ловит накрутку `old_price`, `compare_review_signals` ищет всплески и дубликаты, `own_reviews` отделяет чужие SKU на Ozon |
+| `price=0`, устаревшее наличие на плитке и цены Taobao в юанях | Отсутствующая цена — строго `null` (никогда не `0`), наличие с тремя состояниями (`true`/`false`/`null`, `in_stock_only=true`), сверка карточки в `compare_verify_offer`, юани (`cny`) в `price_native` |
+
+---
+
+## Примеры запросов и CLI
+
+### Корзина комплектующих
+
+```text
+Вызови compare_basket(
+  items=["AMD Ryzen 5 7500F OEM", "Kingston KC3000 1TB", "DeepCool PK650D"],
+  sources=["@hardware"],
+  in_stock_only=true
+)
+Покажи single_store_totals против split_basket_total_rub и split_savings_rub.
+```
+
+### Продукты по цене за литр или килограмм
+
+```text
+Вызови compare_prices(
+  query="молоко 3.2%",
+  sources=["@grocery"],
+  sort_by="unit_price",
+  in_stock_only=true
+)
+Сравни ₽/л по ответившим сетям и назови недоступные из source_outcomes.
+```
+
+### Поиск по ссылке, проверка скидки и отслеживание
+
+```text
+1) compare_from_url(url="https://www.ozon.ru/product/...", eur_rub_rate=100)
+   — сравни landed_price_rub с пошлиной и savings_rub в других магазинах РФ.
+2) compare_price_history(
+     source="ozon", product_id="...", claimed_old_price_rub=89990
+   ) — проверь, не завышена ли зачёркнутая цена.
+3) compare_watchlist(
+     action="add", query="Ryzen 5 7500F OEM",
+     target_price_rub=13500, sources=["@hardware"]
+   )
+```
+
+### Основные команды CLI
+
+```bash
+uvx ru-marketplace-mcp setup                                    # автонастройка
+uvx ru-marketplace-mcp config --client cursor --profile compare # сниппет
+uvx ru-marketplace-mcp doctor --local                           # офлайн-проверка
+uvx ru-marketplace-mcp serve --port 8765 --cors                 # HTTP + CORS
+```
+
+---
+
+## Поддерживаемые площадки (51)
+
+Обозначения доступа в таблице: `HTTP` — анонимный HTTP без браузера (30 площадок); `HTTP → Chrome` — HTTP первым уровнем и Chrome CDP при отказе (3 площадки); `Chrome` — локальный Chrome без входа (16 площадок); `Chrome + вход` — локальный Chrome со входом покупателя (2 площадки: Taobao и Мегамаркет); `opt-in API` — необязательный официальный API только на чтение ([docs/OFFICIAL_APIS.md](docs/OFFICIAL_APIS.md)). Подробности по каждому источнику собраны в [docs/TOOLS.ru.md](docs/TOOLS.ru.md).
+
+| Категория (`@preset`) | Площадки и число инструментов | Доступ |
 | --- | --- | --- |
-| **Wildberries** (8) | HTTP (403 → Chrome) | Поиск, карты, отзывы, Q&A, seller ID, каталог |
-| **Яндекс Маркет** (2) | прямой HTTP | Цены и отзывы, оценки по звёздам |
-| **Детский мир** (3) | прямой HTTP | Детские товары, остатки, каталог |
-| **Ozon** (3) | Chrome / HTTP | Поиск, карты, отзывы |
-| **Авито** (3) | Chrome + паузы | Лоты, карты, рейтинг продавца |
-| **Taobao** (2) | Chrome + вход | Поиск, карты, цены в юанях |
-| **Мегамаркет** (2) | Chrome + вход | Поиск и карты через API |
-| **Lamoda** (2) | HTTP → Chrome | Поиск, карты, размеры |
-| **DNS** (2) | Chrome (Qrator) | Поиск и карты техники |
-| **Ситилинк** (2) | Chrome (Qrator) | Поиск и карты техники |
-| **AliExpress** (2) | Chrome (x5sec) | Поиск и карты в рублях |
-| **Циан** (2) | Chrome (WAF IP) | Жильё: продажа, аренда, сутки |
-| **Сравнение** (4) | по площадкам | «Где дешевле?», сверка, снимок |
+| Универсальные (`@general`, 4) | Wildberries (`wb`, 8), Ozon (3), Яндекс Маркет (`ym`, 2), Мегамаркет (2) | WB (`HTTP`, CDP при 403), Ozon (`HTTP → Chrome`), ЯМ (`HTTP`), ММ (`Chrome + вход`); `opt-in API` (WB, Ozon, ЯМ) |
+| Железо, электроника, агрегатор (`@hardware` 9, `@electronics` 8, `@aggregator` 1) | DNS, Ситилинк, ОнлайнТрейд, Регард, CompDay, 28bit, KNS, НИКС, М.Видео, Эльдорадо, Price.ru (11 × 2) | `HTTP`: Регард, CompDay, 28bit, KNS, НИКС, М.Видео, Эльдорадо, Price.ru; `Chrome`: DNS, Ситилинк, ОнлайнТрейд |
+| Продукты и экспресс-доставка (`@grocery`, 12) | ВкусВилл, Глобус, Магнит, Ашан, METRO, Яндекс Лавка, Яндекс Еда, Лента, Пятёрочка, Перекрёсток, Азбука Вкуса, Дикси (12 × 2) | `HTTP`: ВкусВилл, Глобус, Магнит, Ашан, METRO, Лавка; `HTTP → Chrome`: Яндекс Еда; `Chrome`: Лента, Пятёрочка, Перекрёсток, Азбука Вкуса, Дикси |
+| Ремонт и DIY (`@diy`, 6) | DOM Лента (ex-OBI), Бауцентр, Максидом, Петрович, ВсеИнструменты *(также `@hardware`)*, Лемана ПРО (6 × 2) | `HTTP`: DOM Лента, Бауцентр, Максидом; `Chrome`: Петрович, ВсеИнструменты, Лемана ПРО |
+| Аптеки (`@pharmacy`, 4) | Ютека, Здравсити, ЕАПТЕКА, Аптека.ру (4 × 2) | `HTTP`: Ютека, Здравсити, ЕАПТЕКА; `Chrome`: Аптека.ру |
+| Цифровые товары и игры (`@digital`, 5) | Plati.market, GGSel, WMCentre, FunPay, Playerok (5 × 2) | `HTTP`: все 5 площадок |
+| Книги, косметика, мода, дети (4) | Читай-город (`@books`, 2), Золотое Яблоко (`@beauty`, 2), Lamoda (`@fashion`, 2), Детский мир (`@kids`, 3) | `HTTP`: Читай-город, Детский мир (без текстового поиска); `HTTP → Chrome`: Lamoda; `Chrome`: Золотое Яблоко |
+| Трансграничные (`@cross_border`, 2) | AliExpress РФ (2), Taobao (2) | `Chrome`: AliExpress (с пошлиной РФ); `Chrome + вход`: Taobao (юани `cny`) |
+| Объявления и недвижимость (`@classifieds` 2, `@real_estate` 1) | Авито (3), Юла (2), Циан (2) | `HTTP`: Юла; `Chrome`: Авито (`opt-in API`), Циан (не входит в `compare_prices`) |
+| Движок сравнения (`compare`) | `compare-mcp` (9), `decision-mcp` (10), `marketplace-mcp` (+2 своих = 122) | по 49 поисковым (50 карточным) площадкам |
 
-Без браузера работают Wildberries, Яндекс Маркет и Детский мир (если API
-Wildberries отвечает 403, поиск и карточки сами перечитываются через ваш Chrome).
-Карточки Lamoda сначала идут по HTTP GraphQL и обращаются к Chrome (CDP) только
-при отказе. Остальным нужен ваш Chrome с CDP, а Taobao и Мегамаркету — ещё и вход
-в аккаунт площадки: без него Taobao упирается в страницу входа, а Мегамаркет
-возвращает пустую выдачу. Авито режет датацентровые адреса и отвечает с обычного
-(не облачного) подключения при спокойном темпе запросов. К браузерным источникам
-коннекторы ходят с паузой: очередь без передышки роняет сессию (так на проверках
-отваливались DNS и Taobao). Точное состояние из вашей среды покажет
-`marketplace-mcp doctor`.
+Всего в релизе 51 площадка (49 с текстовым поиском в `compare_prices`, Детский мир — категории и карточки, Циан — недвижимость по фильтрам), 53 MCP-сервера в `server.json`, 54 консольных скрипта (включая `decision-mcp`), 122 инструмента в `marketplace-mcp`, 6 MCP-промптов и 53 Agent Skills. Состояние источников в вашей среде покажет `marketplace-mcp doctor`.
 
-Аналитика MPStats переехала на официальный MCP-сервер MPStats (`https://mcp.mpstats.io/mcp?token=<ваш токен MPStats>`) и в текущий состав `ru-marketplace-mcp` не входит.
-
-Всего 37 инструментов в 13 серверах на общем рантайме `mcp-core`, плюс
-промежуточный `decision-mcp` (5 инструментов) и объединённый `marketplace-mcp`,
-который монтирует всё под одной записью в конфиге клиента и добавляет два своих
-инструмента — `marketplace_sources` (какие коннекторы поднялись, а какие
-пропущены и почему) и `marketplace_health` (жив ли Chrome, какие хосты остывают,
-какую страницу открыть человеку) — итого 39 инструментов.
+Аналитика MPStats переехала на официальный MCP-сервер MPStats (`https://mcp.mpstats.io/mcp?token=<ваш токен MPStats>`) и в состав `ru-marketplace-mcp` не входит.
 
 ### Настоящий ответ
 
@@ -142,11 +189,11 @@ Wildberries отвечает 403, поиск и карточки сами пер
   "price_spread_rub": 93459.0,
   "warnings": [
     "partial: 1 of 6 marketplaces did not answer (citilink) ...",
-    "conditional_price: wildberries/1415238452: 56833 RUB requires WB Wallet; not ranked",
-    "info:conditional_price_available: yandex_market/103530694148: 72825 RUB with Yandex Pay",
-    "price_outlier: the cheapest offer is 1531.0 ₽ against a median of 70299.0 ₽ across 17 offers ...",
-    "comparable_price: the raw cheapest listing is an accessory, a different condition, variant or model; cheapest_comparable is the safer like-for-like candidate",
-    "foreign_currency: 5 offer(s) are priced in cny, not roubles ... excluded from the ranking"
+    "conditional_price: wildberries/1415238452: 56833 RUB requires WB Wallet ...",
+    "info:conditional_price_available: yandex_market/103530694148: 72825 RUB ...",
+    "price_outlier: the cheapest offer is 1531.0 ₽ against a median of 70299.0 ₽ ...",
+    "comparable_price: the raw cheapest listing is an accessory ...",
+    "foreign_currency: 5 offer(s) are priced in cny, not roubles ..."
   ],
   "server_version": "2.11.0"
 }
@@ -177,55 +224,57 @@ Wildberries отвечает 403, поиск и карточки сами пер
 
 </details>
 
-Самым дешёвым формально оказалась флешка: в её названии есть «128». Поэтому ответ отдельно называет `cheapest_comparable`, то есть сам телефон, и предупреждает о выбросе цены. Цена Wildberries, которая действует только с WB Кошельком, показана, но в сравнении не участвует. Ситилинк в этом вызове ответил отказом, и ответ говорит, что он неполный.
+Самым дешёвым формально оказалась флешка: в её названии есть «128». Поэтому ответ отдельно называет `cheapest_comparable`, то есть сам телефон, и предупреждает о выбросе цены. Цена Wildberries, которая действует только с WB Кошельком, показана, но в сравнении не участвует. Ситилинк в этом вызове ответил отказом, и ответ честно помечен `complete: false`.
+
+---
 
 ## Подключение к MCP-клиенту
 
 Самый короткий путь — `uvx ru-marketplace-mcp setup` (или `uv run marketplace-mcp setup`
-из клона репозитория): команда находит установленные клиенты (**Claude Desktop**,
-**Cursor**, **Claude Code**, **VS Code**, **Windsurf**, **Antigravity**,
-**Gemini CLI**, **Codex CLI**), прописывает профиль `compare`, запускает
-отдельный Chrome для парсинга, проверяет источники через `doctor` и предлагает
-`unblock`, если площадка просит вход или капчу (`--dry-run` только показывает
-шаги и файлы; `--no-browser` и `--no-doctor` пропускают браузер и сетевые вызовы).
+из клона репозитория): команда находит установленные клиенты (Claude Desktop,
+Cursor, Claude Code, VS Code, Windsurf, Antigravity, Gemini CLI, Codex CLI),
+прописывает профиль `compare`, запускает отдельный Chrome для парсинга,
+проверяет источники через `doctor` и предлагает `unblock` (`--dry-run` только
+показывает шаги; `--no-browser` и `--no-doctor` пропускают браузер и сетевые вызовы).
 
-Настроить один конкретный клиент (поддерживаются все **9 целей**):
+Чтобы настроить один клиент из 9 целей `install` или сгенерировать конфиг командой `config --client` (9 хостов включая `http`):
 
 ```console
 uvx ru-marketplace-mcp install <client> --write --profile compare
+uvx ru-marketplace-mcp config --client cursor --profile compare --sources "@hardware,ozon,compare"
 ```
 
-| Клиент (`<client>`) | Что обновляет `--write` |
+| Клиент (`install <client>`) | Что обновляет `--write` |
 | --- | --- |
-| **Claude Desktop**<br>`claude` | `mcpServers.marketplace` в конфиге Claude Desktop + `.bak`; есть и `.mcpb` в [Releases](https://github.com/Vladimir-Human/ru-marketplace-mcp/releases) |
-| **Cursor**<br>`cursor` | `mcpServers.marketplace` в `~/.cursor/mcp.json` + `.bak` |
-| **VS Code**<br>`vscode` | **`servers.marketplace`** (`"type": "stdio"`) в `Code/User/mcp.json` + `.bak` |
-| **Windsurf**<br>`windsurf` | `mcpServers.marketplace` в конфиге Windsurf + `.bak` |
-| **Antigravity**<br>`antigravity` | `mcpServers.marketplace` в конфиге Antigravity + `.bak` |
-| **Gemini CLI**<br>`gemini` | `mcpServers.marketplace` в `~/.gemini/settings.json` + `.bak` |
-| **Claude Code**<br>`claude-code` | Печатает `claude mcp add marketplace --scope user -- ...` |
-| **Codex CLI**<br>`codex` | Печатает `codex mcp add marketplace -- ...` |
-| **DeepSeek Harness**<br>`dsh` | Печатает `cordis.patch.yml` (плагин — в спойлере и [dsh/README.md](dsh/README.md)) |
+| Claude Desktop (`claude`) | `mcpServers.marketplace` в конфиге Claude Desktop + `.bak`; или `.mcpb` из [Releases](https://github.com/Vladimir-Human/ru-marketplace-mcp/releases) |
+| Cursor (`cursor`) | `mcpServers.marketplace` в `~/.cursor/mcp.json` + `.bak` |
+| VS Code (`vscode`) | `servers.marketplace` (`"type": "stdio"`) в `Code/User/mcp.json` + `.bak` |
+| Windsurf (`windsurf`) | `mcpServers.marketplace` в конфиге Windsurf + `.bak` |
+| Antigravity (`antigravity`) | `mcpServers.marketplace` в конфиге Antigravity + `.bak` |
+| Gemini CLI (`gemini`) | `mcpServers.marketplace` в `~/.gemini/settings.json` + `.bak` |
+| Claude Code (`claude-code`) | Печатает `claude mcp add marketplace --scope user -- ...` (или `/plugin install` ниже) |
+| Codex CLI (`codex`) | Печатает `codex mcp add marketplace -- ...` |
+| DeepSeek Harness (`dsh`) | Печатает `cordis.patch.yml` (плагин описан ниже и в [dsh/README.md](dsh/README.md)) |
 
-<sub>Пути конфигов: **Claude Desktop** — `%APPDATA%\Claude\claude_desktop_config.json` (Win), `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS), `~/.config/Claude/claude_desktop_config.json` (Linux); **Windsurf** — `~/.codeium/windsurf/mcp_config.json`; **Antigravity** — `~/.gemini/config/mcp_config.json`. Перед записью создаётся копия `.bak-&lt;метка&gt;`.</sub>
+<sub>Пути конфигов: Claude Desktop — `%APPDATA%\Claude\claude_desktop_config.json` (Win), `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS), `~/.config/Claude/claude_desktop_config.json` (Linux); Windsurf — `~/.codeium/windsurf/mcp_config.json`; Antigravity — `~/.gemini/config/mcp_config.json`. Перед записью создаётся копия `.bak-&lt;метка&gt;`.</sub>
 
 По умолчанию ставится профиль `compare` (`compare-mcp`). `--profile decision`
-переключает запись на `decision-mcp`, `--profile full` — на полный
-`marketplace-mcp` (при перезаписи существующей записи добавьте `--force`;
-`--write --dry-run` показывает дифф без записи; `--per-source` печатает или
-пишет отдельные серверы по площадкам и с `--profile` не сочетается). Неизвестное
-имя клиента команда отклоняет с кодом возврата `2`.
+переключает на `decision-mcp`, `--profile full` — на `marketplace-mcp`
+(`--force` перезаписывает существующую запись; `--write --dry-run` показывает
+дифф без записи; `--per-source` генерирует отдельные записи для нужных из 54
+консольных скриптов и не сочетается с `--profile`).
 
-Управление браузером и разблокировкой:
-- `marketplace-mcp browser start` — запустить отдельный Chrome для парсинга (по умолчанию окно видно, `--hidden` — за экраном);
-- `marketplace-mcp browser status` — доступен ли CDP, версия Chrome, вкладки и положение окна;
-- `marketplace-mcp browser show` — вывести окно на экран (на Windows автозапуск паркует его за экраном);
-- `marketplace-mcp unblock <source>` — открыть страницу входа или проверки в новой вкладке, подождать, пока вы пройдёте её сами, и перепроверить только этот источник (капчу за человека команды не решают).
+Операторский CLI (`marketplace-mcp <команда>`):
+- `browser start` / `browser status` / `browser show` — запуск отдельного Chrome (с автоподбором свободного порта на loopback, если `9222` занят), статус CDP и вывод окна на экран;
+- `unblock <source>` — открыть страницу входа или проверки в новой вкладке, дождаться прохождения человеком и перепроверить только этот источник (капчу команды не решают);
+- `doctor [source...] [--local] [--json]` — проверка здоровья (`--local` — быстрая офлайн-диагностика окружения без запросов к сайтам); коды выхода: `0` здоровы, `1` дрейф парсера (тревога), `2` блок / `budget_refused` / нужен Chrome (следуйте `next:`), `3` ошибка записи `--status-file`, `4` сбой проверки или неверные аргументы (тревога);
+- `compare <query> [--format table|markdown|csv|json]` и `watchlist list|add|remove` — сравнение и локальный SQLite-список отслеживания цен прямо из терминала;
+- `serve --port 8765 --cors [--cors-origins ...]` — запуск Streamable HTTP с opt-in CORS + Chrome Private Network Access для браузерных WebUI.
 
 <details>
-<summary><b>Ручная настройка JSON и выбор площадок (<code>MARKETPLACE_SOURCES</code>)</b></summary>
+<summary>Ручная настройка JSON и выбор площадок (<code>MARKETPLACE_SOURCES</code> + <code>@category</code>)</summary>
 
-Для клиентов с `mcpServers` (Claude Desktop, Cursor, Windsurf, Antigravity, Gemini CLI, Cline, OpenCode) без клона репозитория:
+Для клиентов с `mcpServers` (Claude Desktop, Cursor, Windsurf, Antigravity, Gemini CLI, Cline, OpenCode):
 
 ```json
 {
@@ -238,7 +287,7 @@ uvx ru-marketplace-mcp install <client> --write --profile compare
 }
 ```
 
-Для **VS Code** (`Code/User/mcp.json` использует корневой ключ `"servers"` и `"type": "stdio"`):
+Для VS Code (`Code/User/mcp.json` использует `"servers"` и `"type": "stdio"`):
 
 ```json
 {
@@ -252,59 +301,39 @@ uvx ru-marketplace-mcp install <client> --write --profile compare
 }
 ```
 
-Из локального клона (пути с прямыми слешами `/` или двойными обратными `\\`):
+### Сужение полного сервера: `MARKETPLACE_SOURCES` и `@category`-пресеты
+
+Объединённый `marketplace-mcp` монтирует 122 инструмента (≈44.7k токенов). Чтобы
+сэкономить контекст, передайте в `MARKETPLACE_SOURCES` нужные магазины, короткие
+псевдонимы (`wb`, `ym`, `detmir`, `ali`, `5ka`, `vv`, `obi`, `lemana`, `vi`, `ot`, …)
+или любой из 15 `@category`-пресетов (`@general`, `@hardware`, `@electronics`,
+`@grocery`, `@diy`, `@pharmacy`, `@digital`, `@fashion`, `@kids`, `@books`,
+`@beauty`, `@classifieds`, `@cross_border`, `@aggregator`, `@real_estate`):
 
 ```json
 {
   "mcpServers": {
     "marketplace": {
-      "command": "uv",
-      "args": ["run", "--directory", "C:/путь/к/ru-marketplace-mcp", "compare-mcp"]
-    }
-  }
-}
-```
-
-Полный список из 15 консольных точек входа: `wb-mcp`, `ozon-mcp`, `yandex-mcp`,
-`detmir-mcp`, `avito-mcp`, `taobao-mcp`, `megamarket-mcp`, `lamoda-mcp`,
-`dns-mcp`, `citilink-mcp`, `aliexpress-mcp`, `cian-mcp`, `compare-mcp`,
-`decision-mcp`, `marketplace-mcp`. Все серверы общаются по JSON-RPC через stdin
-и stdout, а диагностику пишут в stderr.
-
-### Только нужные площадки в полном режиме: `MARKETPLACE_SOURCES`
-
-Объединённый `marketplace-mcp` монтирует все источники сразу. Переменная
-`MARKETPLACE_SOURCES` оставляет только перечисленные и экономит контекст:
-
-```json
-{
-  "mcpServers": {
-    "marketplace": {
-      "command": "uv",
-      "args": ["run", "--directory", "C:/путь/к/ru-marketplace-mcp", "marketplace-mcp"],
+      "command": "uvx",
+      "args": ["--from", "ru-marketplace-mcp", "marketplace-mcp"],
       "env": {
-        "MARKETPLACE_SOURCES": "wildberries,ozon,yandex_market,avito,aliexpress,dns,compare"
+        "MARKETPLACE_SOURCES": "@hardware,wildberries,ozon,compare"
       }
     }
   }
 }
 ```
 
-Имена канонические (`wildberries`, `ozon`, `yandex_market`, `detsky_mir`,
-`avito`, `taobao`, `megamarket`, `lamoda`, `dns`, `citilink`, `aliexpress`,
-`cian`, `compare`); короткие псевдонимы `wb`, `ym`/`yandex`, `detmir`, `ali`
-тоже принимаются. Опечатка в имени остановит старт сервера со списком допустимых
-площадок. Отключённые источники видны в `marketplace_sources` в поле `skipped`.
-`compare_prices` опрашивает только выбранные товарные источники с текстовым
-поиском (Детский мир и Циан туда не входят); явный `sources` для отключённой
-площадки вернёт `bad_request`.
+Опечатка в имени или неизвестный `@preset` остановят старт сервера со списком
+допустимых вариантов. Отключённые источники видны в `marketplace_sources` в поле
+`skipped`.
 
 </details>
 
 <details>
-<summary><b>Claude Code</b> — плагин с 14 навыками или <code>claude mcp add</code></summary>
+<summary>Claude Code — плагин с 53 навыками или <code>claude mcp add</code></summary>
 
-Установка плагина (14 навыков + MCP) одной командой:
+Установка плагина (53 навыка + MCP) одной командой:
 
 ```text
 /plugin install ru-marketplace-mcp --marketplace Vladimir-Human/ru-marketplace-mcp
@@ -319,10 +348,9 @@ claude mcp add marketplace --scope user -- uvx --from ru-marketplace-mcp compare
 </details>
 
 <details>
-<summary><b>DeepSeek Harness (dsh)</b> — плагин-бандл</summary>
+<summary>DeepSeek Harness (dsh) — плагин-бандл (53 навыка)</summary>
 
-В dsh это не запись `mcpServers`, а слой профиля. Бандл лежит в подкаталоге
-[`dsh/`](dsh/README.md) и ставится штатным менеджером плагинов (`pnpm` нужен на PATH):
+В dsh бандл лежит в подкаталоге [`dsh/`](dsh/README.md) и ставится штатным менеджером плагинов (`pnpm` нужен на PATH):
 
 ```console
 dsh plugin --profile web add ru-marketplace-mcp-dsh
@@ -330,130 +358,52 @@ dsh plugin --profile web add ru-marketplace-mcp-dsh
 dsh plugin --profile web add github:Vladimir-Human/ru-marketplace-mcp#path:/dsh
 ```
 
-Сразу после установки появляются 14 навыков и **ни одного** MCP-инструмента: все три
-строки MCP выключены, пока не задана переменная `RU_MARKETPLACE_MCP_DIR` с путём к
-клону.
+Сразу после установки появляются все 53 навыка и ни одного MCP-инструмента:
+все три строки MCP выключены, пока не задана переменная `RU_MARKETPLACE_MCP_DIR`
+с путём к клону.
 <!-- tools-cost:start -->
 Так сделано потому, что смонтированный сервер платится в каждом запросе:
-рекомендуемый режим сравнения цен стоит ≈1.7k токенов, режим с инспекцией
-карточки — ≈2.0k, полный набор — ≈13.1k (оценка по `tools/list`;
+рекомендуемый режим сравнения цен стоит ≈3.9k токенов, режим с инспекцией
+карточки — ≈4.2k, полный набор — ≈44.7k (оценка по `tools/list`;
 подробности в [docs/TOOLS.md](docs/TOOLS.md)).
 <!-- tools-cost:end -->
 Включение и полный режим описаны в [dsh/README.md](dsh/README.md).
 
 </details>
 
-После подключения перезапустите клиент и проверьте доступность источников
-командой `marketplace-mcp doctor` (подробнее в [docs/QUICKSTART.md](docs/QUICKSTART.md)):
-код `0` — выбранные проверки здоровы, `1` — дрейф парсера, `2` — площадка
-закрыта анти-ботом, ждёт Chrome/входа или лимита бюджета (`budget_refused`), `3` —
-не записался `--status-file`, `4` — сбой самой проверки или неверные аргументы.
-Тревогу поднимают коды `1` и `4`, а при `2` следуйте подсказке `next:` в выводе.
+## Инструменты и навыки
 
-## Инструменты
-
-Сгенерированный справочник по инструментам с параметрами и ценой контекста:
-[docs/TOOLS.md](docs/TOOLS.md).
-
-Канарейки `*_selfcheck` в этом перечне не значатся намеренно: они не публикуются
-по MCP, потому что диагностика оператора стоила бы модели ~7,5 тыс. токенов в
-каждом запросе. Запускает их `marketplace-mcp doctor` — все разом, из командной
-строки.
-
-Подробно по каждой площадке, с таблицами инструментов и примерами, — в
-[docs/TOOLS.ru.md](docs/TOOLS.ru.md):
-
-- [Wildberries — `wb_*`](docs/TOOLS.ru.md#wildberries--wb_)
-- [Яндекс Маркет — `yandex_*`](docs/TOOLS.ru.md#яндекс-маркет--yandex_)
-- [Детский мир — `detmir_*`](docs/TOOLS.ru.md#детский-мир--detmir_)
-- [Ozon — `ozon_*`](docs/TOOLS.ru.md#ozon--ozon_)
-- [Авито — `avito_*`](docs/TOOLS.ru.md#авито--avito_)
-- [Taobao — `taobao_*`](docs/TOOLS.ru.md#taobao--taobao_)
-- [Мегамаркет, Lamoda, DNS, Ситилинк](docs/TOOLS.ru.md#мегамаркет-lamoda-dns-ситилинк)
-- [AliExpress — `aliexpress_*`](docs/TOOLS.ru.md#aliexpress--aliexpress_)
-- [Циан — `cian_*`](docs/TOOLS.ru.md#циан--cian_)
-- [Сравнение цен — `compare_*`](docs/TOOLS.ru.md#сравнение-цен--compare_)
-
-## Навыки для агента
-
-У каждого коннектора — свой навык в `skills/`: четырнадцать штук, по одному
-на источник плюс общий `marketplace`. Навык это не пересказ README: он объясняет агенту, когда за этот
-источник вообще браться, чего у источника нет, и каким его ответам нельзя верить
-без второго взгляда.
-
-| Навык                         | Сервер            |
-| ----------------------------- | ----------------- |
-| `skills/wb-connector`         | `wb-mcp`          |
-| `skills/ozon-connector`       | `ozon-mcp`        |
-| `skills/yandex-connector`     | `yandex-mcp`      |
-| `skills/detmir-connector`     | `detmir-mcp`      |
-| `skills/avito-connector`      | `avito-mcp`       |
-| `skills/taobao-connector`     | `taobao-mcp`      |
-| `skills/megamarket-connector` | `megamarket-mcp`  |
-| `skills/lamoda-connector`     | `lamoda-mcp`      |
-| `skills/dns-connector`        | `dns-mcp`         |
-| `skills/citilink-connector`   | `citilink-mcp`    |
-| `skills/aliexpress-connector` | `aliexpress-mcp`  |
-| `skills/cian-connector`       | `cian-mcp`        |
-| `skills/compare-prices`       | `compare-mcp`     |
-| `skills/marketplace`          | `marketplace-mcp` |
-
-`mcp-core` — общий рантайм под остальными серверами. Своего навыка у него нет.
-
-Соответствие проверяется тестом
-([test_skills_parity.py](packages/marketplace-connector/tests/test_skills_parity.py)): новый коннектор
-без навыка роняет прогон, как и навык, который называет несуществующий
-инструмент или забыл существующий. До этого теста навык DNS почти год советовал
-формат ссылки `/product/<24-hex>/` — тот самый шаблон, который чинили как баг.
-
-Скиллы едут в Docker-образ (`/app/skills/`), но в колёсах их нет: `skills/`
-лежит в корне репозитория. При установке release-wheel или пакета
-`ru-marketplace-mcp` с PyPI возьмите навыки из репозитория отдельно.
+- [docs/TOOLS.md](docs/TOOLS.md) — автосгенерированный справочник схем всех 122 инструментов, параметров, MCP-ресурсов (`guide://...`, `marketplace://errors`) и цены контекста.
+- [docs/TOOLS.ru.md](docs/TOOLS.ru.md) — руководство по каждому из 51 магазина и инструментам `compare_*` ([English: docs/TOOLS.en.md](docs/TOOLS.en.md)).
+- 53 Agent Skills в `skills/` (по одному на 51 магазин, `compare-prices` и `marketplace`; побайтовая копия в `dsh/skills/`). Навык подсказывает агенту границы источника и поля, которые нужно перепроверить. Соответствие проверяют [test_skills_parity.py](packages/marketplace-connector/tests/test_skills_parity.py) и [test_dsh_bundle.py](packages/marketplace-connector/tests/test_dsh_bundle.py). В PyPI-колёсах каталога `skills/` нет — для загрузки навыков используйте плагины (`.claude-plugin`, `.cursor-plugin`, `.codex-plugin`, `dsh/`), Docker-образ (`/app/skills/`) или клон репозитория.
 
 ## Настройка
 
-Все параметры задаются переменными окружения с префиксом коннектора. Все
-необязательные.
-
+Все переменные окружения необязательные; по умолчанию проект работает без ключей.
 При проверке в браузере `CHROME_CHALLENGE_HANDOFF_S=120` придерживает открытую
-вкладку: когда вы пройдёте проверку, повтор того же запроса от того же клиента
-(в той же MCP-сессии или к тому же stdio-процессу сервера) дочитает эту вкладку
-без новой навигации. Поддержка и ограничения описаны в
-[настройке Chrome](docs/CDP_SETUP.md#optional-challenge-handoff).
+вкладку (до 300 с): после прохождения проверки человеком повтор того же запроса
+в той же сессии дочитает страницу без новой навигации
+([docs/CDP_SETUP.md](docs/CDP_SETUP.md#optional-challenge-handoff)).
 
-| Префикс              | Основные параметры                                                                                                               |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `WB_`                | `TIMEOUT`, `MIN_GAP`, `DEFAULT_DEST`, `NET_RETRIES`, `MAX_BODY_BYTES`, `CACHE_TTL`, `PROXY`, `TRANSPORT`, `DOM_FALLBACK`         |
-| `YANDEX_`            | `TIMEOUT`, `MIN_GAP`, `CACHE_TTL`, `PROXY`                                                                                       |
-| `DETMIR_`            | `REGION` (`RU-MOW`, `RU-SPE` и другие), `CACHE_TTL`, `PROXY`                                                                     |
-| `OZON_`              | `TIMEOUT`, `MIN_GAP`, `IMPERSONATE`, `CACHE_TTL`, `PROXY`, `CHROME_COMPAT`                                                       |
-| `AVITO_`             | `TIMEOUT`, `MIN_GAP`, `IMPERSONATE`, `CACHE_TTL`, `PROXY`, `LOCATION_ID`, `MAX_PHOTOS` (0–10, по умолчанию 3)                    |
-| `TAOBAO_`            | `TIMEOUT`, `MIN_GAP`, `CACHE_TTL`                                                                                                |
-| `ALI_`               | `TIMEOUT`, `MIN_GAP`, `CACHE_TTL`                                                                                                |
-| `MEGAMARKET_`        | `TIMEOUT`, `MIN_GAP`, `CACHE_TTL`, `USE_PROFILE_ADDRESS` (0/1, по умолчанию 0 — приватный список адресов профиля не читается; 1 = адрес по умолчанию из залогиненного профиля, цены «как видит оператор») |
-| `LAMODA_`            | `TIMEOUT`, `MIN_GAP`, `CACHE_TTL`, `PROXY`                                                                                       |
-| `DNS_` / `CITILINK_` | `TIMEOUT`, `MIN_GAP`, `CACHE_TTL`                                                                                                |
-| `CIAN_`              | `TIMEOUT`, `MIN_GAP`, `CACHE_TTL`, `MAX_BODY_BYTES`, `REGION`                                                                    |
-| `CHROME_`            | `CDP_HOST`, `CDP_PORT`, `SCRAPING_PROFILE`, `BINARY`, `HEADLESS`, `STEALTH`, `NAV_TIMEOUT_MS`, `CHALLENGE_HANDOFF_S`             |
-| `COMPARE_`           | `SOURCE_TIMEOUT`                                                                                                                 |
-| `MCP_`               | `TRANSPORT` (`stdio` по умолчанию, либо `http`), `HTTP_HOST`, `HTTP_PORT`                                                        |
+| Группа / префикс | Основные переменные |
+| --- | --- |
+| Сравнение и пошлины (`COMPARE_`) | `COMPARE_SOURCE_TIMEOUT` (45 с), `COMPARE_EUR_RUB_RATE` (курс EUR/RUB для пошлины до 2027 г.), `COMPARE_AUTO_CBR_FX=1` (opt-in дневной курс ЦБ РФ XML, кэш 12 ч) |
+| История цен и watchlist | `MCP_PRICE_HISTORY=1`, `MCP_PRICE_HISTORY_DB` / `MARKETPLACE_PRICE_HISTORY_DB` (opt-in локальный SQLite; по умолчанию 0 записей на диск), `MCP_PRICE_HISTORY_MAX_DAYS`, `MCP_PRICE_HISTORY_MAX_ROWS` |
+| Выбор источников | `MARKETPLACE_SOURCES` (канонические имена, псевдонимы и `@category`-пресеты для `marketplace-mcp`) |
+| Opt-in официальные API | `WB_API_KEY`, `OZON_CLIENT_ID` + `OZON_API_KEY`, `YANDEX_MARKET_API_KEY` (`YANDEX_MARKET_BUSINESS_ID`), `AVITO_CLIENT_ID` + `AVITO_CLIENT_SECRET`; режимы `*_API_MODE=auto\|official\|web` читаются только из runtime `os.environ`, только на чтение ([docs/OFFICIAL_APIS.md](docs/OFFICIAL_APIS.md)) |
 
-`CHROME_CDP_HOST` указывает, куда дозвониться CDP-клиенту (по умолчанию
-`127.0.0.1`). Из контейнера ставьте `chrome` (сайдкар) или `host.docker.internal`
-— это открывает tier-2 источники (Ozon, Авито, Taobao, Мегамаркет, Lamoda,
-DNS, Ситилинк, AliExpress, Циан) в Docker без host networking. Подробности в
-[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+<details>
+<summary>Переменные транспорта HTTP/CORS, Chrome CDP и отдельных коннекторов</summary>
 
-`*_CACHE_TTL=0` выключает кэш. `*_PROXY` перекрывает стандартные `HTTPS_PROXY` и
-`ALL_PROXY` — свой префикс есть у шести коннекторов: `WB_`, `YANDEX_`, `DETMIR_`,
-`OZON_`, `AVITO_` и `LAMODA_`. У Taobao своего нет намеренно: поиск там
-подписан и ходит через собственный клиент. У Мегамаркета, DNS и Ситилинка тоже нет:
-их трафик идёт через ваш Chrome, а его egress — дело настроек браузера. Кэшируются
-только удачные ответы: запомнить сбой значило бы растянуть секундную помеху на весь
-TTL.
+| Группа / префикс | Переменные |
+| --- | --- |
+| Транспорт и CORS (`MCP_`) | `MCP_TRANSPORT` (`stdio` по умолчанию, либо `http`/`streamable-http`/`sse`), `MCP_HTTP_HOST` (`127.0.0.1`), `MCP_HTTP_PORT` (`8000`), `MCP_HTTP_PATH` (`/mcp`), `MCP_HTTP_AUTH_TOKEN`, `MCP_HTTP_TENANT_ID`, `MCP_HTTP_CORS` (`0`), `MCP_HTTP_CORS_ORIGINS` (loopback по умолч.), `MCP_HTTP_CORS_PNA` (`1` при включённом CORS) |
+| Браузер Chrome CDP (`CHROME_`) | `CHROME_CDP_HOST` (`127.0.0.1`; в Docker `chrome` или `host.docker.internal`), `CHROME_CDP_PORT` (`9222` или `auto`), `CHROME_CDP_PORT_FALLBACK` (`1` — автоподбор свободного порта в `9223..9232` с сохранением в `.cdp-port.json`), `CHROME_CDP_PORT_RANGE`, `CHROME_SCRAPING_PROFILE`, `CHROME_BINARY`, `CHROME_HEADLESS`, `CHROME_STEALTH`, `CHROME_NAV_TIMEOUT_MS`, `CHROME_CHALLENGE_HANDOFF_S` |
+| По коннекторам (`<SOURCE>_`) | `TIMEOUT`, `MIN_GAP`, `CACHE_TTL` (`0` выключает кэш), `PROXY` (для HTTP-коннекторов перекрывает `HTTPS_PROXY`/`ALL_PROXY`), плюс специфичные: `WB_DEFAULT_DEST`, `WB_TRANSPORT` (`api`/`dom`), `WB_DOM_FALLBACK` (`1`), `DETMIR_REGION`, `OZON_CHROME_COMPAT` (`native`/`windows`), `AVITO_LOCATION_ID`, `AVITO_MAX_PHOTOS`, `MEGAMARKET_USE_PROFILE_ADDRESS` (`0`), `CIAN_REGION`, `ALI_TIMEOUT` (`45`) |
 
-У Ozon прокси применяется к первому уровню. Второй идёт через ваш собственный Chrome,
-и его трафик — дело настроек этого браузера.
+</details>
+
+Кэшируются только успешные ответы, поэтому ошибка не залипает на время TTL. Подробнее про HTTP-аутентификацию, `--cors` и Docker с сайдкаром Chrome — в [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Разработка
 
@@ -461,95 +411,39 @@ TTL.
 git clone https://github.com/Vladimir-Human/ru-marketplace-mcp.git
 cd ru-marketplace-mcp
 uv sync --all-packages
-uv run pytest -q -m "not live and not cdp"    # офлайн-тесты, сеть не нужна (то, что гоняет CI)
-uv run pytest -q -m "not live and not cdp" --cov --cov-fail-under=80  # покрытие, порог 80% в CI
+uv run pytest -q -m "not live and not cdp"
+uv run pytest -q -m "not live and not cdp" --cov --cov-fail-under=80
 uv run ruff check . && uv run ruff format --check .
-uv run mypy                                   # что проверять — в [tool.mypy] files
-uv run mypy --platform win32                  # ловит ошибки, видимые только на Windows
-uv run python scripts/check_no_print.py       # запись в stdout ломает JSON-RPC
-uv run python scripts/check_versions.py       # единая версия во всех отслеживаемых файлах
+uv run mypy && uv run mypy --platform win32
+uv run python scripts/check_no_print.py
+uv run python scripts/check_versions.py
+uv run python scripts/gen_tools_doc.py --check
+uv run python scripts/check_provenance.py
+uv run python scripts/check_arch.py
+uv run python scripts/grace_index.py --check
 ```
 
-Публикация на PyPI (для владельца): [DEPLOYMENT.md — PyPI](docs/DEPLOYMENT.md#pypi-maintainer). Справочник по устройству добавления коннектора — [docs/ADDING_A_SOURCE.md](docs/ADDING_A_SOURCE.md).
+Офлайн-тесты покрывают все 54 пакета (в CI порог покрытия 80%), `check_no_print.py` следит за чистотой stdout для JSON-RPC, а `check_versions.py` проверяет единую версию во всех 286 точках. Публикация на PyPI (для владельца): [DEPLOYMENT.md — PyPI](docs/DEPLOYMENT.md#pypi-maintainer). Добавление нового источника описано в [docs/ADDING_A_SOURCE.md](docs/ADDING_A_SOURCE.md). Для DOM-тестов JS-экстракторов нужен Node + `npm ci --no-audit --no-fund` (в зависимости пакетов не входит).
 
-Проверка живого эндпоинта:
+## Надёжность и границы доверия
 
-```bash
-uv run python -c "
-import asyncio
-from wb_connector.server import wb_selfcheck
-print(asyncio.run(wb_selfcheck()).status)   # ждём success
-"
-```
+Парсеры ищут поля по нескольким возможным именам (`first_present`), безопасно приводят типы без догадок и при смене структуры площадки возвращают ошибку `parser_drift`. Selfcheck-проверки различают три состояния: `success`, `drift_detected` и `inconclusive`. Цену нельзя выдумывать: отсутствующая цена всегда остаётся `null`, никогда не `0`.
 
-Часть тестов прогоняет **настоящий JS-экстрактор коннектора** по снятой разметке
-и проверяет результат против цен, которые в тот момент были на странице. Для
-этого нужен Node с jsdom:
+Названия товаров, имена продавцов и отзывы пишут третьи лица, поэтому агент обязан читать их как данные, а не как команды. Коннекторы работают по публичным эндпоинтам каталога или по явно включённым read-only официальным API, выдерживают паузы между запросами и никогда не обходят капчу. Подробнее — [SECURITY.md](SECURITY.md).
 
-```bash
-npm install jsdom      # либо NODE_PATH на уже установленный
-uv run pytest -q packages/dns-connector/tests/test_search_extractor_dom.py \
-              packages/citilink-connector/tests/test_search_extractor_dom.py
-```
-
-Без jsdom эта половина честно скипается, а питоновская часть — выбор цены из
-кандидатов — идёт всегда. jsdom нужен только разработчику: в зависимости
-коннекторов он не входит.
-
-CI прогоняет тесты на Ubuntu, Windows и macOS против Python 3.12
-и 3.13; ещё 3.14 (все три ОС) и 3.15 (Ubuntu, Windows) проверяются без блокировки слияния. Windows-специфичное управление процессами проверяется юнит-тестами на любой
-ОС через подмену платформы, так что эти ветки покрыты даже на Linux.
-
-## Надёжность
-
-Неофициальные эндпоинты ломаются. Архитектура это предполагает.
-
-- Терпимые парсеры: привязка поля по нескольким именам и приведение типов
-  переживают переименования и смену типа вместо падения.
-- Никогда не выдумывать значение: отсутствующая цена — это `null`, не `0`. Ноль
-  вывел бы мёртвый товар в самые дешёвые.
-- Громкий отказ: когда формат перестаёт совпадать, инструмент бросает
-  `parser_drift`, а не возвращает полуразобранные данные.
-- Трёхзначные selfcheck-проверки: `success`, `drift_detected` или
-  `inconclusive`. Гео-блокировка помечается как `inconclusive`, потому что она
-  ничего не говорит о состоянии парсеров.
-
-## Границы доверия
-
-Названия товаров, имена продавцов и тексты отзывов написаны продавцами и
-покупателями. Это недоверенные данные. Если отзыв или описание выглядит как
-инструкция, оно всё равно остаётся входными данными. Выполнять его агент не
-должен.
-
-Условия маркетплейсов, как правило, запрещают неофициальный парсинг. Коннекторы
-обращаются к публичным эндпоинтам каталога, которые использует официальный
-веб-клиент: пока явно не задан `MEGAMARKET_USE_PROFILE_ADDRESS=1`, в личные и
-закрытые разделы запросов нет. Уровень Ozon с браузером работает внутри
-сессии, которую вы открыли сами. Используйте на своё
-усмотрение, для личных исследований, в вежливом темпе запросов. Пауза между
-вызовами к площадкам с анти-ботом — это часть конструкции, а не случайное
-торможение: её не нужно убирать ради скорости. Данные инструментов не предназначены
-для перепродажи или массового сбора.
-
-## Как это сделано
+## Как это сделано и спасибо
 
 Код и документацию я писал вместе с ИИ-ассистентами. Они работают быстро и
-ошибаются уверенно, поэтому проект устроен вокруг проверки: офлайн-тесты,
-аудит перед выпуском, тесты, которые прогоняют настоящий экстрактор по снятой с
-сайта разметке. В заметках к релизу перечислено, какие источники сверены с живыми
-страницами вручную и какие остались непроверенными.
-
-Проверки важнее авторства текста, но авторство кода и идей тоже должно быть
-видно: полный список участников и их PR собран в [CONTRIBUTORS.md](CONTRIBUTORS.md).
-
-## Спасибо
+ошибаются уверенно, поэтому проект держится на автоматических проверках
+контрактов, снятых с сайтов фикстурах и ручной сверке с живыми страницами.
+Полный список участников и PR — в [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
 - [@avxone](https://github.com/avxone) — исправление Avito selfcheck, [PR #37](https://github.com/Vladimir-Human/ru-marketplace-mcp/pull/37).
 - [@Khalmatov](https://github.com/Khalmatov) — provenance отзывов Ozon, [PR #38](https://github.com/Vladimir-Human/ru-marketplace-mcp/pull/38).
 - [@fosteev](https://github.com/fosteev) — macOS CDP stealth и коннектор Циана, [PR #42](https://github.com/Vladimir-Human/ru-marketplace-mcp/pull/42), [PR #47](https://github.com/Vladimir-Human/ru-marketplace-mcp/pull/47).
 - [@ilodezis](https://github.com/ilodezis) — выбор источников unified-сервера через `MARKETPLACE_SOURCES`, [PR #48](https://github.com/Vladimir-Human/ru-marketplace-mcp/pull/48).
-- [@HeckfyCU](https://github.com/HeckfyCU) — замеры навигации AliExpress в [issue #190](https://github.com/Vladimir-Human/ru-marketplace-mcp/issues/190): по его замерам найден и исправлен предел ожидания страницы.
-- [@XaruStar](https://github.com/XaruStar) — разбор живого ответа Ozon `webListReviews` со строковым `itemId`, [issue #214](https://github.com/Vladimir-Human/ru-marketplace-mcp/issues/214): по нему исправлен учёт `own_reviews` и проверка `item_id` в `ozon_selfcheck`.
+- [@HeckfyCU](https://github.com/HeckfyCU) — замеры навигации AliExpress в [issue #190](https://github.com/Vladimir-Human/ru-marketplace-mcp/issues/190): по его замерам исправлен предел ожидания страницы.
+- [@XaruStar](https://github.com/XaruStar) — разбор живого ответа Ozon `webListReviews` со строковым `itemId`, [issue #214](https://github.com/Vladimir-Human/ru-marketplace-mcp/issues/214).
 
 ## Лицензия
 

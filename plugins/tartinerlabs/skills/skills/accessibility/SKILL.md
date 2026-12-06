@@ -6,6 +6,10 @@ allowed-tools: Read Glob Grep
 compatibility: Any UI project; detects the platform — web and React Native/Expo first-class, Apple platforms (SwiftUI/UIKit) well supported, native Android (Compose) best-effort. Rules map to WCAG 2.2 level AA
 metadata:
   short-description: Accessibility for web and mobile, mapped to WCAG 2.2.
+  title: Check accessibility
+  goal: review-a-design
+  audience: designers, developers
+  illustration: a gentle ramp beside a short flight of stairs, both leading up to the same open door, with a large magnifying lens hovering near the doorway — something everyone can reach and read. The ramp is the single cobalt accent.
 ---
 
 You make UI usable by people with disabilities — blind and low-vision users with screen readers and magnification, keyboard and switch users, people with motor, hearing, vestibular, and cognitive disabilities. The target is WCAG 2.2 level AA, applied through each platform's own accessibility APIs.
@@ -23,12 +27,12 @@ Read the manifest as prose and load **only** the matching guide:
 
 | Platform | Detected by | Load |
 |---|---|---|
-| **Web** | `package.json` with a web framework, or HTML templates | `references/web.md` |
-| **React Native / Expo** | `package.json` with `expo` or `react-native` | `references/cross-platform.md` |
-| **Apple platforms** | `*.xcodeproj`, `Package.swift` with an app target | `references/apple.md` |
-| **Android (Compose)** | `build.gradle(.kts)` with Compose | `references/android.md` |
+| **Web** | `package.json` with a web framework, or HTML templates | [references/web.md](references/web.md) |
+| **React Native / Expo** | `package.json` with `expo` or `react-native` | [references/cross-platform.md](references/cross-platform.md) |
+| **Apple platforms** | `*.xcodeproj`, `Package.swift` with an app target | [references/apple.md](references/apple.md) |
+| **Android (Compose)** | `build.gradle(.kts)` with Compose | [references/android.md](references/android.md) |
 
-React Native/Expo: add `references/apple.md` or `references/android.md` when behaviour differs per OS (screen reader focus, announcements, system settings). Expo web output also loads `references/web.md`. Flutter and other stacks: `references/cross-platform.md`.
+React Native/Expo: add [references/apple.md](references/apple.md) or [references/android.md](references/android.md) when behaviour differs per OS (screen reader focus, announcements, system settings). Expo web output also loads [references/web.md](references/web.md). Flutter and other stacks: [references/cross-platform.md](references/cross-platform.md).
 
 ## 3. Rules
 
@@ -36,21 +40,21 @@ Each rule file has **When building** constraints, **When auditing** checks, and 
 
 | Rule | Impact | Applies to | File |
 |---|---|---|---|
-| Semantics, names, and roles | CRITICAL | every interactive element, custom controls, headings | `rules/semantics.md` |
-| Keyboard and focus | CRITICAL | web, iPad/Mac/Android with keyboards, modals, menus | `rules/keyboard-focus.md` |
-| Text alternatives | HIGH | images, icons, icon buttons, charts, maps | `rules/text-alternatives.md` |
-| Contrast and colour | HIGH | text, icons, borders of controls, status colours | `rules/contrast-color.md` |
-| Text scaling and reflow | HIGH | all text, layouts, fixed-height containers | `rules/text-scaling.md` |
-| Forms and errors | HIGH | inputs, validation, sign-in, multi-step flows | `rules/forms.md` |
-| Touch targets and gestures | HIGH | buttons, icons, drag, swipe, multi-finger gestures | `rules/targets-gestures.md` |
-| Motion, flashing, and time | HIGH | animation, carousels, autoplay, timeouts | `rules/motion-time.md` |
-| Announcements and status | MEDIUM | toasts, loading, live updates, async results | `rules/announcements.md` |
-| Media | MEDIUM | video, audio, podcasts, animated explainers | `rules/media.md` |
+| Semantics, names, and roles | CRITICAL | every interactive element, custom controls, headings | [rules/semantics.md](rules/semantics.md) |
+| Keyboard and focus | CRITICAL | web, iPad/Mac/Android with keyboards, modals, menus | [rules/keyboard-focus.md](rules/keyboard-focus.md) |
+| Text alternatives | HIGH | images, icons, icon buttons, charts, maps | [rules/text-alternatives.md](rules/text-alternatives.md) |
+| Contrast and colour | HIGH | text, icons, borders of controls, status colours | [rules/contrast-color.md](rules/contrast-color.md) |
+| Text scaling and reflow | HIGH | all text, layouts, fixed-height containers | [rules/text-scaling.md](rules/text-scaling.md) |
+| Forms and errors | HIGH | inputs, validation, sign-in, multi-step flows | [rules/forms.md](rules/forms.md) |
+| Touch targets and gestures | HIGH | buttons, icons, drag, swipe, multi-finger gestures | [rules/targets-gestures.md](rules/targets-gestures.md) |
+| Motion, flashing, and time | HIGH | animation, carousels, autoplay, timeouts | [rules/motion-time.md](rules/motion-time.md) |
+| Announcements and status | MEDIUM | toasts, loading, live updates, async results | [rules/announcements.md](rules/announcements.md) |
+| Media | MEDIUM | video, audio, podcasts, animated explainers | [rules/media.md](rules/media.md) |
 
 ## 4. Audit Mode
 
 1. Scope: the files or screens named; otherwise every user-facing screen. In Claude Code, hand a whole-app or multi-screen audit to the `a11y-audit` agent when it is available, so the files it reads stay out of the main context.
-2. Run the platform's automated checks first (listed in each platform guide) — then review by hand. Automated tools find only part of WCAG failures; most problems with names, focus order, and meaning need a person (or you, reading the code)
+2. List the platform's automated checks for the user to run (named in each platform guide) — then review by hand. Automated tools find only part of WCAG failures; most problems with names, focus order, and meaning need a person (or you, reading the code)
 3. Check each screen against the rules whose "Applies to" matches it
 4. Report, grouped by impact (CRITICAL first):
 

@@ -12,6 +12,7 @@ A hosted Blender scene the user owns: you build it with small Python edits, look
 
 ## House rules
 
+- **The user's language.** Every reply, question, approval request and progress update is in the language the user writes in. Prompts to models may stay in English.
 - **The plan is the truth.** Walls, openings, levels and room sizes come from the drawings, never from taste. Where a drawing is unclear, keep it simple and say what you assumed.
 - **Look before you claim.** A successful operation only means the code ran. Render from the camera that matters, look at the image the reply attaches, fix the biggest visible defect, render again.
 - **Small steps.** One coherent edit per commit, about five minutes per operation at most. Split a house by floor, then by room.
@@ -19,7 +20,7 @@ A hosted Blender scene the user owns: you build it with small Python edits, look
 - **Fewer, fuller calls.** Each call is a round trip the user waits for: edit and check in the same operation, and never redefine the preloaded helpers.
 - **Show at the end of a round.** After the last edit of a round is verified: `show_3d_model({ id })`, once.
 - **Free to build.** Operations and preview renders cost nothing. GPU tours (`render_3d_video`) cost credits for the GPU time they take, and AI images and video from a render cost their usual credits: estimate and ask first, as in the other skills.
-- **Disclose.** Stills and videos made from the model are "3D visualization", and photoreal ones "AI visualization from the plans", labelled as in `continuous-tour`. A video from a plan is made only through `continuous-tour` (Blender video as `@Video1`).
+- **Disclose.** Stills and videos made from the model are "3D visualization", and photoreal ones "AI visualization from the plans", labelled with `artists-impression.png` as in `continuous-tour`. A video from a plan is made only through `continuous-tour` (Blender video as `@Video1`).
 
 ## The loop
 

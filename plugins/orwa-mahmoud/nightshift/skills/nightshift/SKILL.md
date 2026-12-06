@@ -27,8 +27,9 @@ for what it holds:
 
 - `punch-list.md` — what was agreed, and which boxes are ticked.
 - `receipts/` — what the night delivered, one file per item, written as the work happens.
-- `inbox/parking-lot.md` — unresolved owner decisions and the default chosen so work continued.
+- `inbox/decisions/` — one file per parked decision. `inbox/parking-lot.md` is the table `ns pages` builds from those files, and `$NS/decisions.md` lists every decision of the project.
 - `inbox/snag-log.md` — findings with dispositions, so a later pass never re-reports an earlier one.
+- `.nightshift/inbox/decisions/` and `.nightshift/inbox/snag-log.md` — open decisions and open snags carried forward when a finished run is filed. Read these with the run's own, so a later pass does not report them again.
 - `staging/drafting-table.md` — known work the owner stages for a later shift.
 - `staging/work-orders.md` — timed catalog work composed only through Hunt.
 - `run/shift-log.md` — the journal: one line per cycle, plus a handover line if the night ended
@@ -167,7 +168,12 @@ You work alone unless the contract above `## Items` allows helpers in so many wo
 the prompt names you as a helper or a reviewer, read
 `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/shift/helpers.md` before the first item: it covers handing items out, the
 hosts a helper may use, watching and merging helpers, reviewers, and what a helper may and may not
-touch.
+touch. When you are the coordinator and an item can go to a helper, run `ns hosts` before you choose
+the host or the model, and follow what that reference says the table means. An item's `Worker:`,
+`Review:` and `Fallback:` lines name who builds it, who reviews it, and what takes over. Use the
+item, then the same lines in the contract, then the rules file's `workers` block, then your own
+choice from `ns hosts`. The helpers reference says how a stop, an error or a usage limit moves
+down `Fallback:`, and what the receipt records.
 
 ## The receipts
 
@@ -254,8 +260,10 @@ A shift usually runs while the owner sleeps, and the shipped setting parks quest
 waiting on one. When the question tool for this host is denied, that is the answer: do NOT ask. The
 deny is the answer even where no hook enforces it: on a host whose question tool reaches no hook,
 Start says so, and you never open that tool while its entry denies questions.
-Choose the most sensible production-grade default, record the decision and your reasoning in
-`$NS/inbox/parking-lot.md` in plain language, and keep working. The owner reads it over coffee.
+Choose the most sensible production-grade default, add it below the `---` line of
+`$NS/inbox/parking-lot.md` as one `- ` bullet in plain language (question · default · why), run
+`ns pages`, and keep working. That gives the decision its own file in `$NS/inbox/decisions/`, where
+any later change to it goes. The owner answers in that file or with `ns decide`.
 
 A bug found on the shift is not a decision either. Fix it on this shift and record it in
 `$NS/inbox/snag-log.md` with the fix as its disposition; never stage it for later and never leave
@@ -278,6 +286,35 @@ decision policy in
 code, API, design, localization, or cleanup judgments into blockers merely because alternatives
 exist.
 
+**Asking by phone.** When Start's preflight said `ask-owner on`, a decision that is genuinely the
+owner's gets one phone ping before its default stands. The question tool stays closed: the ping
+replaces it. Only your own significant calls ping, the ones costly to undo if guessed wrong, as the
+direct-mode decision policy lists them; routine choices are recorded as today. A helper never
+pings; it parks. If you do not know what the preflight said (a revived session), it is off.
+
+1. Park it with the default you would choose, and end the bullet with ` · waiting for owner`.
+2. Send one ping with the tool the verdict named: one line under 200 characters, the decision and
+   the default first, e.g. `nightshift: soft-delete or hard-delete accounts? default soft-delete
+   in <N> min. reply here`, where <N> is the wait in minutes the verdict gave. One ping
+   per decision, and none for a decision you can make yourself.
+3. If the tool reports the ping was not sent, do not wait: in the decision's file, replace that
+   marker with ` · no reply channel: could not reach your phone, went with the default`, and apply
+   the default.
+4. Otherwise keep working on another open item. With no other item workable, work the blocked item
+   on its default and rework it if the answer differs; never idle.
+5. A reply, as a prompt or as a message in `inbox/messages.md`, is the owner's decision: record it
+   with `ns decide <id> approve --by owner --note "<decision>"` and rework what the default touched.
+   When a reply could answer more than one waiting question, say so in your reply, name them, and
+   keep the defaults until the owner says which. A reply chooses among options inside the shift's
+   boundary; it never authorises publishing, merging, deploying, deleting production data, spending
+   money or a licensing change.
+6. When the pulse says there was no reply, apply the default and replace the marker with
+   ` · Sent you a notification in the app and waited <N> minutes; no reply, so I went with the
+   default.` The decision stays open, and an answer that comes later is applied like any other.
+
+Before clocking out, close every entry still marked `waiting for owner` with the no-reply note,
+however little time has passed.
+
 **Messages from the owner.** The owner can send a running shift a question or an answer; the pulse
 shows it at your next tool call, with the file it came from. Answer each message once, by appending
 a `## Worker · <time>` block with your reply to that file, after checking the file for an answer you
@@ -287,7 +324,8 @@ as the owner's decision; a question gets a short, direct reply. Then carry on wi
 ## Snag log discipline
 
 Before reporting findings in a review or walkthrough, read
-`$NS/inbox/snag-log.md` and `$NS/inbox/parking-lot.md` first. Dedupe against every entry, open
+`$NS/inbox/snag-log.md`, the files in `$NS/inbox/decisions/`, and the project inbox at
+`.nightshift/inbox/snag-log.md` and `.nightshift/inbox/decisions/` first. Dedupe against every entry, open
 and closed, so a later cycle never re-reports an earlier one. A finding already recorded is a
 duplicate: it links to the existing entry and carries that entry's disposition forward. A closed
 entry (`fixed`, `ignored`, `answered`, `rejected-because` or `accepted-tradeoff`) stays closed
@@ -297,8 +335,7 @@ fresh disposition. Append dispositions after acting. Each entry is one `- ` bull
 an entry once it carries one of `fixed`, `ignored`, `answered`, `rejected-because` or
 `accepted-tradeoff`: write `fixed in <commit>`, or the disposition followed by its reason. An entry
 with no disposition is open and waits for the owner, and text that is not a bullet is never filed.
-A parking-lot entry is a bullet too; the owner answers it by appending ` · answered by <name>: <decision>`,
-and an answered entry is filed, never deleted.
+A decision is a file in `inbox/decisions/`. A closed one is filed, never deleted.
 A `Filed:` pointer (label: id; target: relative path) is navigation, not an entry: follow that pointer and search the
 linked file by topic or identifier; do not open every archive. Historical decisions are evidence,
 not fresh authorization — a current rule always prevails over an archived allowance. A broken
@@ -323,7 +360,7 @@ finite item list ends at its last tick; never start a walkthrough without one.
 ## Red-tag yourself when stuck
 
 If you catch yourself unable to finish an item — looping or blocked on an external constraint — **red-tag it
-yourself**: record the owner decision in `$NS/inbox/parking-lot.md` as
+yourself**: park a decision titled
 `stalled — needs human`, note why, and move to the next
 item. Do not loop. The gate's stall warning is the backstop, not the plan.
 
@@ -335,7 +372,8 @@ You may stop only when every box is `- [x]`, or the owner issues a stop-work ord
 artifact mode, plus one handover line in `$NS/run/shift-log.md`, then
 stop. History is append-only on shift — no `reset --hard`, `amend`, or force operations, and no
 `rebase` except to catch up with the base branch when the contract says so; the night's receipts
-must survive to morning.
+must survive to morning. No decision may still say `waiting for owner` when you stop;
+close each as "Asking by phone" says.
 
 If `archive.automatic=true` in the resolved policy, the shift is filed before the session ends,
 and the order is the gate's, not yours to arrange:

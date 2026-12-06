@@ -20,6 +20,8 @@ not connect" — then the 0-100 score (" · Certified" when the tool carries the
                        any, still runs). Review is a note, never a prompt: a legitimate
                        server with little to inspect must not get the prompt a poisoned
                        one gets.
+                       A Review whose only reason is too little code to check (the
+                       API's review_kind "thin_coverage") reads as a quiet ℹ️ note.
   • anything else   -> silent, exit 0 (fail-open). A hook bug can never block a command.
 
 A command that names AgentAvow's own folder (~/.cache/agentavow: the grades, the
@@ -54,7 +56,7 @@ import sys
 import time
 import urllib.error
 
-__version__ = "0.1.49"
+__version__ = "0.1.54"
 
 TIMEOUT = 12  # seconds per scan: an install is rare, so a slower fresh scan is fine
 _HERE = pathlib.Path(__file__).resolve().parent
@@ -646,6 +648,9 @@ def _package_line(t: dict, r: dict, pc) -> str | None:
     if _is_deprecation_only(r):
         return (f"📦 {coord}: deprecated by its maintainer — not a security finding, but "
                 f"consider a maintained alternative. {url}")
+    if _thin_coverage_only(r, pc):
+        return (f"ℹ️ {coord}: {pc._answer(r)}. That is about how much code there was to "
+                f"read, not a finding. The install goes ahead. Report: {url}")
     if d == "review":
         return f"⚠️ {coord}: {pc._answer(r)}. The install goes ahead. Report: {url}"
     return f"⛔ {coord}: {pc._answer(r)}. Report: {url}"
@@ -898,6 +903,21 @@ DECISION_PHRASES = {
 }
 
 
+THIN_REASON_PREFIX = "too little code to check"  # verdict.THIN_REASON_PREFIX
+
+
+def _thin_coverage_only(r: dict | None, pc) -> bool:
+    """Review only because too little code was read (the API's ``review_kind``
+    "thin_coverage", Kenne 2026-12-04): a quiet note at install time, never a prompt.
+    Any other Review keeps its warning line."""
+    # The unsigned class counts only beside the signed reason the API builds for that
+    # Review (src/scanner/verdict.py THIN_REASON_PREFIX, "too little code to check: …"),
+    # so a Review with any other reason can never read as a quiet note.
+    return (r is not None and pc._dval(r) == "review"
+            and r.get("review_kind") == "thin_coverage"
+            and str(r.get("decision_reason") or "").startswith(THIN_REASON_PREFIX + ":"))
+
+
 def _needs_decision(r: dict | None) -> bool:
     """Ask the person only on "Do not connect". Review before you connect (a high
     finding, an advisory, …) and an unscannable target are reported, not prompted."""
@@ -910,7 +930,8 @@ def _line(t: dict, r: dict | None, pc) -> str:
         return (f"➖ MCP '{t['name']}' ({coord}): not scanned — AgentAvow couldn't read it "
                 "(it may need sign-in). That is neither safe nor unsafe.")
     sandbox = f"; {r['sandbox']}" if r.get("sandbox") else ""
-    return (f"{pc._flag(r)} MCP '{t['name']}' ({coord}): {pc._answer(r)}{sandbox}. "
+    flag = "ℹ️" if _thin_coverage_only(r, pc) else pc._flag(r)
+    return (f"{flag} MCP '{t['name']}' ({coord}): {pc._answer(r)}{sandbox}. "
             f"Report: {_report_url(t, pc)}")
 
 
@@ -1178,12 +1199,87 @@ def _heredoc_feeds_interpreter(command: str, m: re.Match) -> bool:
     return False
 
 
+_WRITE_TARGET = re.compile(r"(?<![<>])\d*>>?\|?[ \t]*([^\s<>|;&()]+)")
+_SOURCE_WORDS = {"source", "."}
+
+
+def _norm_path(word: str) -> str:
+    """A path word compared loosely: quotes and backslashes gone, leading `./` dropped."""
+    word = re.sub(r"[\"'\\]", "", word)
+    while word.startswith("./"):
+        word = word[2:]
+    return word
+
+
+def _written_paths(part: str) -> set[str]:
+    """The files one pipeline writes: its `>` / `>>` redirect targets (not `>&2` or
+    /dev/...), and the file arguments of a `tee` in it."""
+    out = set()
+    for m in _WRITE_TARGET.finditer(part):
+        target = _norm_path(m.group(1))
+        if target and not target.startswith(("&", "/dev/")):
+            out.add(target)
+    for cmd in part.split("|"):
+        words = [w for w in re.sub(r"[\"'\\]", "", cmd).split()
+                 if not re.match(r"^\w+=", w)]
+        while words and words[0] in _PREFIX_WORDS:
+            words = words[1:]
+        if words and words[0].rsplit("/", 1)[-1] == "tee":
+            out.update(_norm_path(w) for w in words[1:]
+                       if not w.startswith("-") and "<" not in w and ">" not in w)
+    return {p for p in out if p}
+
+
+def _paths_run(text: str) -> set[str]:
+    """The files a command runs: what a shell, an interpreter, `source` or `.` is given
+    (`sh f`, `env X=1 python3 f`), and a file run by its path (`./f`)."""
+    segs, _ = _shell_parts(text)
+    out = set()
+    for seg in segs:
+        words = re.sub(r"[\"'\\]", "", seg).replace("(", " ").replace("{", " ").split()
+        words = [w for w in words if not re.match(r"^\w+=", w)]
+        while words and (words[0] in _PREFIX_WORDS or words[0].startswith("-")):
+            words = words[1:]
+        if not words:
+            continue
+        name = words[0].rsplit("/", 1)[-1]
+        if _INTERPRETER.match(name) or words[0] in _SOURCE_WORDS:
+            out.update(_norm_path(w) for w in words[1:] if not w.startswith("-"))
+        else:
+            out.add(_norm_path(words[0]))
+    return out
+
+
+def _bodies_dropped(command: str) -> str:
+    """The command with every here-document body removed (the `<<WORD` lines stay)."""
+    return _HEREDOC_PARTS.sub(lambda m: m.group(1) + " ", command)
+
+
+def _heredoc_written_then_run(command: str, m: re.Match) -> bool:
+    """Whether the pipeline that holds this here-document writes a file (`cat > f`,
+    `cat <<EOF >> f`, `tee f`) that another part of the same command runs (`sh f`,
+    `source f`, `./f`): the body is then a script, not text."""
+    start = command.rfind("\n", 0, m.start()) + 1
+    line = command[start:m.end(1)]
+    at = m.start() - start
+    pos = 0
+    for part in re.split(r"(;|&&|\|\||(?<![|<>])&(?![&>]))", line):
+        if pos <= at <= pos + len(part):
+            written = _written_paths(part)
+            return bool(written and written & _paths_run(_bodies_dropped(command)))
+        pos += len(part)
+    return False
+
+
 def _drop_text_heredocs(command: str) -> str:
     """The command without the bodies of here-documents that are only text (fed to `cat`,
-    `tee` and the like). A body fed to a shell or an interpreter is a script and stays;
-    the `<<WORD` line, with its redirects and pipes, always stays."""
+    `tee` and the like). A body fed to a shell or an interpreter, or written to a file
+    that the same command then runs, is a script and stays; the `<<WORD` line, with its
+    redirects and pipes, always stays."""
     return _HEREDOC_PARTS.sub(
-        lambda m: m.group(0) if _heredoc_feeds_interpreter(command, m) else m.group(1) + " ",
+        lambda m: m.group(0) if (_heredoc_feeds_interpreter(command, m)
+                                 or _heredoc_written_then_run(command, m))
+        else m.group(1) + " ",
         command)
 
 
@@ -1250,10 +1346,12 @@ def _shell_parts(text: str) -> tuple[list[str], list[str]]:
 
 def _strip_prose(command: str) -> str:
     """The command without text it only prints: the bodies of here-documents fed to a
-    non-interpreter, and the words of an echo or printf. Their redirect targets are kept
+    non-interpreter, and the words of an echo or printf (unless printed into a file the
+    same command runs). Their redirect targets are kept
     (they are paths), and so is every `$(...)` or backtick substitution inside them, nested
     ones too, since it runs as a command before anything is printed."""
     segs, _ = _shell_parts(_drop_text_heredocs(command))
+    ran = None
     out = []
     for seg in segs:
         if _PRINT_CMD.match(seg):
@@ -1262,6 +1360,11 @@ def _strip_prose(command: str) -> str:
             for sub in subs:
                 bare = bare.replace(sub, " ")
             targets = [m.group(1) for m in _REDIRECT_TARGET.finditer(bare)]
+            if targets:
+                ran = _paths_run(_bodies_dropped(command)) if ran is None else ran
+                if any(_norm_path(t) in ran for t in targets):
+                    out.append(seg)  # printed into a file this command runs: a script
+                    continue
             seg = " ".join(targets + [_strip_prose(sub) for sub in subs])
         out.append(seg)
     return " ".join(out)
@@ -1415,7 +1518,8 @@ def main() -> None:
             continue  # transient: say nothing about this one (fail-open)
         lines.append(_line(t, r, pc))
         if r is None:
-            cache[t["name"]] = {"id": t["id"], "retry_after": now + pc.RETRY_UNSCANNABLE}
+            cache[t["name"]] = pc.seal_marker({"id": t["id"],
+                                               "retry_after": now + pc.RETRY_UNSCANNABLE})
         else:
             cache[t["name"]] = pc._record(t, r, now)
         needs_decision = needs_decision or _needs_decision(r)

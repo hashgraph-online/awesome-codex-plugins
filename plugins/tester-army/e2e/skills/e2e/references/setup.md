@@ -57,8 +57,8 @@ line in `AGENTS.md` and `CLAUDE.md`, MCP registration, no dependency install),
 then install the dependencies. A flag per question overrides one default
 (`--engine web,mobile`, `--gateway`, `--endpoint`, `--skills`, `--mcp`,
 `--ci`, `--install`); `npx e2e init --help` lists the values. When the client
-already has the e2e plugin, pass `--skills none`, and in Codex and Cursor
-`--mcp none` too, since the plugin gives both.
+already has the e2e plugin, pass `--skills none --mcp none`, since the
+plugin gives both.
 
 Init adds dependencies and a `test:e2e` script to `package.json`, writes
 `e2e.config.ts` and `tests/example.e2e.ts`, updates `.gitignore`, and leaves

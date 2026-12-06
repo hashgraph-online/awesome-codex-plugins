@@ -91,12 +91,10 @@ model: an AI SDK provider key, or a ChatGPT subscription through
 
 ## MCP server
 
-In Codex, Cursor, GitHub Copilot, and Devin, the plugin registers the e2e MCP
-server as `npx -y e2e@<version> mcp` (from `mcp.json`, or Devin's manifest),
-pinned to the e2e release the plugin version matches. The Claude Code plugin,
-which Grok Build also reads, has no MCP server: register it in the project
-with `npx e2e init` (see [MCP server](https://e2e.com/docs/coding-agents#register-the-server)).
-Codex starts the plugin's server in the plugin's own directory, not the
+In Claude Code, Codex, Cursor, GitHub Copilot, Devin, and Grok Build, the
+plugin registers the e2e MCP server as `npx -y e2e@<version> mcp` (from
+`mcp.json`, or Devin's manifest), pinned to the e2e release the plugin version
+matches. Codex starts the plugin's server in the plugin's own directory, not the
 project's, so the server finds no project config on its own. The agent opens
 a session by passing the config's absolute path,
 `open_session {config: "/path/to/project/e2e.config.ts"}`, or, in a project
@@ -130,10 +128,9 @@ GitHub Copilot reads (the [Agent Plugins](https://agent-plugins.org)
 format), and `.devin-plugin/plugin.json`, the card and MCP server Devin's
 [marketplace](https://github.com/CognitionAI/devin-marketplace) reads, and
 copies the root license. It also generates `mcp.json`, pinned to the runner
-version, which Copilot finds by convention and the Codex and Cursor manifests
-name; a root `plugin.json` cannot name MCP servers, so Copilot loses the
-server without `mcp.json`. The Claude manifest names no MCP server, and the
-plugin keeps no `.mcp.json`, which Claude Code would load anyway. The skill copies leave out `metadata.openclaw`, which ClawHub
+version, which Copilot finds by convention and the Claude, Codex, and Cursor
+manifests name; a root `plugin.json` cannot name MCP servers, so Copilot loses
+the server without `mcp.json`. The skill copies leave out `metadata.openclaw`, which ClawHub
 reads from `skills/`: the Agent Skills spec takes string metadata values only. Skill UI metadata in
 `skills/*/agents/openai.yaml` and the plugin's assets are maintained here.
 Keep every referenced file inside this plugin directory so cached installs

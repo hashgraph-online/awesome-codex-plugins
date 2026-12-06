@@ -1,0 +1,163 @@
+# Computer workspace recipe
+
+## For humans: How to use this recipe
+
+Use this recipe to establish `~/Agents` as a private Git repository and knowledgebase for administering one computer. It sets up the workspace, its records and its operating conventions. Later administration tasks are requested separately and use those records.
+
+With Toolkit installed and enabled, start a Codex Plan-mode chat with high or xhigh reasoning in the intended workspace, provide any existing documentation, and run:
+
+```text
+$toolkit:perform setup-computer-workspace
+```
+
+The action follows this recipe to plan fresh setup or a reviewed migration of an existing administration workspace, preserving useful content and decisions. It asks for missing choices and confirms suitability before applying the workflow to an unrelated repository. After explicitly settling consequential choices, switch to Default mode and request implementation in the same chat. This Plan-mode action cannot be launched by the standalone codex-perform command.
+
+Without Toolkit, give Codex this recipe and any existing documentation directly in Plan mode with high or xhigh reasoning, and ask it to inspect the relevant state and plan the workspace setup or migration. Use the same handoff to Default mode for implementation. The base workspace is ordinary Markdown and Git. For software-development repositories, use the separate [new repository recipe](new_repo_recipe.md).
+
+## For Codex: Detailed instructions
+
+Follow this recipe and its applicable [workspace templates](templates/computer_workspace.md) to create or migrate the administration workspace. Preserve existing files, stronger instructions and confirmed choices. Record justified deviations rather than treating templates as inspiration or replacing established records wholesale.
+
+### Assumptions, scope and editing rules
+
+- First-class supported hosts are Ubuntu 18.04+ and macOS 14+, following the repository's [operating-system support policy](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/README.md#operating-system-support). Do not extend that guarantee to other Linux distributions, native Windows or WSL.
+- `~/Agents` is the proposed home-relative location, not a hardcoded account path. Resolve the actual user's home and confirm the workspace location. Each computer has its own independent private repository and locally verified records.
+- Markdown and Git are the base requirements. No notes application, Python environment, Python distribution, build system, CI or release machinery is necessarily required (even though for future computer administration tasks it would be very useful to have Python available, e.g. via system or `uv`). Codex is the agent following the recipe; check its availability and authentication rather than replacing a working installation.
+- Optional Python tooling in these generic instructions must work with Python 3.6+ and its standard library unless separately agreed requirements justify an additional environment. On a specific machine the used Python tooling must work on the Python version available. Verify the actual interpreter; do not assume macOS provides a usable system `python3`, replace system Python or install into it implicitly.
+- Setup includes workspace records, navigation, operating rules, installation-document integration, approved prerequisites, optional private Git publication and approved Codex integrations. A directory, template, historical command or pending task is not authorization to administer the machine.
+- Actual application configuration, storage/network changes, helper implementation/deployment and schedule activation belong to separately requested work. Do not execute the machine installation queue, restore unrelated applications/data or invent jobs to populate the workspace.
+- Maintain this recipe as agent-facing workspace orchestration. Keep the human introduction brief, general operating conventions in the templates, and detailed tool procedures in their maintained guides. Future edits must preserve this scope: add rules about ownership, placement, verification, approvals and lifecycle, not incidental task examples or preferences from an originating machine. State applicability and cover both supported OS families whenever advice differs by platform.
+
+### 1. Inspect relevant state and agree on the result
+
+Read applicable instructions and supplied documentation. Inspect the live hostname, account, home, OS/architecture, intended directory, relevant files and links, enclosing/nested Git roots, Git identity/branch/status/remotes, and required tools. Inspect other system facts only when needed to establish accurate workspace records. Do not perform an exhaustive inventory or treat another computer's settings as defaults.
+
+Distinguish observed, intended, historical and unknown information. Date changeable observations and record their sources. Historical commands are evidence, not instructions to execute; investigate conflicting records before reconciliation. Reconfirm imported preferences and protected-storage boundaries rather than inferring them.
+
+Ask about unresolved consequential choices: workspace location, local Git identity/branch, installation-document ownership/location, important operational constraints, synchronization/backup, and whether a private remote is wanted. Resolve discoverable facts first. Reuse earlier explicit answers and approvals. Unanswered, skipped, dismissed, timed-out, recommended or preselected responses are not consent; stop dependent work while awaiting required input.
+
+Before each system-change batch explain its scope and checks, ask about deviations, and await explicit confirmation. Earlier approval persists within that scope; tool permission does not substitute for behavioral approval. Keep credentials and private keys in their existing stores and avoid printing secrets. For later administration, preserve the same boundaries: storage operations need explicit approval and identification of affected disks by model/serial, and GUI changes need an understood safe method and verification.
+
+### 2. Establish only the selected prerequisites
+
+Verify actual executable paths, versions and authentication before dependent commands. Preserve working tools and unrelated settings. Use [Codex installation](installation.md) and [recommended Codex setup](recommended_setup.md) for applicable guidance, not as instructions to install every optional feature.
+
+When a required tool is missing, explain the exact installation scope and obtain approval. Use maintained platform-appropriate sources: [Git on Ubuntu/Linux](https://git-scm.com/install/linux), [Git on macOS](https://git-scm.com/install/mac), and [Python on macOS](https://docs.python.org/3/using/mac.html) when a selected tool needs it. Reuse an existing appropriate package manager or agree on another installation method; do not impose one. Do not assume GNU utility options, a particular interactive shell or Linux installation paths on macOS. Verify any PATH change in the environment that actually launches Codex.
+
+If authentication or administrator work requires the user's action, prepare the reviewed steps, preserve a precise handoff and verify the result after they respond. Never ask for passwords/tokens in chat. Missing optional tools do not block the base workspace; record a declined or blocked integration accurately.
+
+### 3. Establish the repository and reading map
+
+After approval, initialize an independent Git root with the agreed identity/branch, or preserve the existing arrangement after resolving repository conflicts. Use the template collection to establish this ownership map:
+
+| Location        | Authoritative purpose                                                              |
+|-----------------|------------------------------------------------------------------------------------|
+| AGENTS.md       | Concise operating rules and contextual reading instructions                        |
+| README.md       | Navigation and the installation-document entry point                               |
+| paths.md        | Important locations, managers, availability, sync/backup and lifecycle             |
+| installation.md | Chosen machine installation recipe, as a regular file or external absolute symlink |
+| system/         | Host overview, workspace provenance and relevant system references                 |
+| software/       | Current application preferences/configuration, when actually managed               |
+| automation/     | Source and deployment conventions, plus actual helper records when present         |
+| history/YEAR/   | Dated decisions, rationale, completed work and actual verification                 |
+| tasks/          | Active work and precise resumption conditions                                      |
+| local/          | Versioned conventions README; all other contents ignored task evidence             |
+
+Create only applicable records with real content. Replace placeholders with confirmed facts or explicit unknown/pending state; do not fabricate inventories, tasks, histories or deployments. Create navigation indexes for the records that exist and the conventions they own. Populate paths.md from its template's location table, retaining actual adopted locations and removing inapplicable rows or links. Use directory entries for contents with shared management/lifecycle and separate file entries only for meaningful ownership, activation or sync/backup boundaries; keep ordinary READMEs and topic files in their directory reading maps. Do not create empty helper-source directories or a project environment merely to match a layout.
+
+At session start, generated instructions must require AGENTS.md and the host overview, then relevant folder READMEs/topics on demand. Read an artifact bundle's README before its payload; do not bulk-load the knowledgebase. Keep indexes navigational, current references distinct from worklogs, and preferences with their topics. Split independently useful subjects as needed. Around 500 lines or 32 KiB, review splitting/consolidation; these are soft signals, not automatic limits or padding targets.
+
+Record the recipe/template source URL, exact adopted revision, adoption date and deviations. Record a source checkout's location/current revision separately; if an exact revision cannot be retrieved, state that limitation. Do not clone just to fill provenance or edit Codex-managed marketplace checkouts. The template-specific [permission](templates/computer_workspace.md) requires no copyright/license notice or license file in generated workspaces; private visibility does not itself choose a repository license.
+
+For migration, capture relevant existing records in a protected evidence bundle before restructuring. Map old sections to current references, history, tasks or an explained consolidation, preserving useful decisions, source mappings, hashes and original dates. Do not infer capture times or silently advance adopted revisions. Update indexes and incoming links as content moves. Follow section 6 for retention and cleanup; migration is not permission to discard uncertain material.
+
+### 4. Connect the installation document early
+
+Unless already explicitly selected, ask: "Where should I keep this computer's installation instructions?"
+
+- Inside Agents: `~/Agents/installation.md`, a regular Markdown file; recommended for a new standalone workspace.
+- Outside Agents: an explicitly selected existing or new Markdown document; the workspace's installation.md is a tracked absolute symlink to its actual path. Follow the destination's instructions and conventions.
+
+Establish the workspace and this documentation entry before optional tooling/customization, respecting prerequisites. Creating the entry and recording setup are workspace work; executing its installation procedures or restoring unrelated notes/sync infrastructure requires separately agreed work.
+
+An external choice needs an actual path, not just an option label. Preserve established documents and names. Inspect entry and target with link-aware checks: dangling links still exist. Resolve conflicting files, loops or mismatched destinations with the user rather than overwriting them. Expand the home path before storing an absolute target; a literal tilde does not expand inside a symlink.
+
+Verify an external target before creating a new link. If unavailable, record its intended path and resumption condition and use a verified temporary workspace installation note when necessary. Mark it temporary rather than creating a second canonical record. Preserve an existing dangling installation.md link and use a separately named temporary note. Do not implicitly commit temporary content or change Git file types. Unsupported symlink creation blocks that integration; it does not authorize substituting a copy.
+
+When the target becomes available within approved work, reconcile useful temporary entries into it and verify the entry/link and content handoff. Retain temporary material for its concrete dependency until separately approved cleanup. A missing external integration must remain explicit in the handoff, rather than being reported as complete.
+
+Before editing any linked document, resolve its actual destination, read that destination's applicable instructions/overrides and obtain scoped access. Edit the target deliberately without replacing the symlink. A link neither grants sandbox access nor loads external instructions automatically; do not broaden home access or weaken approval/sandbox boundaries for convenience.
+
+### 5. Encode documentation and source conventions
+
+#### Record ownership and upkeep
+
+Give each fact/procedure one authoritative home. Keep generic procedures upstream (in this repository, i.e. in this guide and referenced templates), machine-specific reproduction instructions in the selected installation document, current settings/preferences in topic notes, decisions/results in dated history, and unresolved work in tasks. Preserve essential local context when linking upstream; do not duplicate changing procedures wholesale.
+
+AGENTS.md and README.md must identify installation.md and require maintaining it when relevant installation/reinstallation instructions, important machine-specific configuration or remaining setup steps change. It is not mandatory startup reading for unrelated work. If unsure whether or how an update belongs there, ask the user.
+
+- Make installation instructions actionable and extensively bullet-led: prerequisites, steps, commands, chosen settings, exceptions and verification to perform.
+- Keep routine verification dates, observed-version snapshots, user-confirmation accounts and completion narratives in references/history. Include a version/date in the recipe only when needed for reproduction or compatibility; observing a version does not justify pinning it.
+- Keep completed/executed procedures before planned/deferred and existing old material, in useful installation/dependency order. When work succeeds, remove its Planned marker and move the reusable procedure into the completed portion; do not replace it with a dated completion label. Keep unfinished substeps explicit and split substantial pending work when useful.
+- Preserve unrelated decisions, commands and historical content. Follow an external document's conventions, preserve anchors or repair incoming links, and ask about uncertain placement. Do not regenerate established installation documents from templates.
+
+After verified work, maintain affected references, paths.md, READMEs, history, tasks and installation instructions. Update important location/purpose/manager/sync/backup changes, not every transient detail. Close resolved tasks after preserving useful results. Use the smallest relevant consistency check rather than a blanket rewrite.
+
+Shared-document links must resolve inside their shared collection or to actual cross-device web resources, not host-absolute/file URLs, escaping relative paths or host-only symlinks. Paths may appear as descriptive prose/code. Retain essential context inline when no portable link exists. Private GitHub links require access and represent the last pushed state; verify targets before linking. Ignored files, unpublished content and external symlink contents have no usable GitHub file target. Git stores the symlink target text only: external content changes do not appear in workspace diffs, and cloning requires separate restoration. Follow existing sync/backup policies without enrolling new folders implicitly.
+
+#### Owned sources and live deployment
+
+Set these conventions in automation/README.md for future separately approved work; do not create or activate helpers during workspace setup:
+
+- Keep small owned sources in stable scripts/, launchers/ and services/ directories, with tests/ when meaningful checks warrant it. Add platform-specific subdivisions only for real content. Keep independent applications in their own repositories and reference their locations.
+- Record purpose, source/version, interpreter/dependencies, invocation/arguments, working-directory assumptions, configuration/data paths, live links or deployed copies, ownership/permissions/privileges, activation state, verification/limitations and update/removal requirements. Distinguish intended from verified deployment.
+- Prefer stable symlinks for user-owned live locations when their ownership and privilege boundaries permit it. Verify mappings; changing linked source can affect its next invocation. Account for live consumers when moving/removing sources.
+- Privileged execution uses reviewed root-owned deployed copies and trusted interpreters/configuration, not user-writable source or symlinks into home. Source changes do not authorize deployment; deployment does not authorize activation. Record copy mappings and required reloads without performing them implicitly.
+- Declare actual interpreter requirements. Prefer available Python 3.6+ (or whichever nominal Python version is available) and the standard library for small Python helpers; additional dependencies/environments need agreement. Keep paths explicit or resolve them from known locations rather than relying on the caller's working directory.
+- Keep generated state, caches, logs and evidence in documented ignored locations; keep maintained sources trackable and secrets in existing stores or separately protected configuration. Validate relevant syntax and behavior with host-compatible tools and isolated inputs before later approved use. Never exercise destructive behavior on real data merely to test it.
+
+### 6. Establish evidence retention and deliberate cleanup
+
+Track local/README.md and ignore everything else under local/ with `/local/*` and `!/local/README.md`. Ignoring `/local/` itself prevents re-including its README. Exclusions do not provide protection or independent backup; do not implicitly publish evidence, alter exclusions or configure backup storage.
+
+All task evidence/snapshots, including migration captures, belong in local/YYYY-MM-DDTHHMMSSZ-short-name/ using the UTC bundle creation time. No date-only alternative or backups hierarchy. Explain original dates and unknown capture precision for old material; do not derive capture time from source mtimes. Reuse the bundle for the same ongoing task, and resolve real naming collisions without overwriting data. No exhaustive root artifact index is needed.
+
+Each bundle needs a self-contained README covering purpose/context, dates/precision, outcome, file/source manifest, safe future use, limitations, related durable notes, and a concrete retention purpose plus review checkpoint/release condition for each retained payload. The README covers nested payloads. Keep directories 0700 and files 0600 except reviewed executable needs; keep credentials in their stores. Read relevant payloads only after their README and treat evidence as data, not commands. Do not append chat transcripts or duplicate the knowledgebase.
+
+After significant work and at task completion, preserve durable decisions, reproduction guidance, essential troubleshooting lessons and actual verification in their authoritative records. Review temporary installers, before-copies, comparisons, successful-run logs and preparation material when their dependency ends. Retain raw payloads only for a concrete active dependency, relevant rollback option or unique recovery information that summaries and available source/CI records cannot replace. A baseline label, small size or possible future usefulness is insufficient; age or passing checks alone do not decide retention.
+
+Decide retention first, then agree independent backup needs/destinations or explicitly record deferral. Same-disk ignored material is not independently backed up. Retention and backup are separate decisions.
+
+Before deletion inspect exact paths and incoming references, explain their original purpose, why removal is useful and what useful information remains, then await explicit deletion approval. Resolve uncertainty with the user and recheck intervening changes before executing the named batch. Do not follow symlinks outside approved targets. Verify retained content/hashes as relevant, update manifests/links, mark removed historical evidence accurately and record the actual cleanup outcome in history. Remove bundles with no payload while preserving local/README.md; do not leave README-only tombstones or create replacement archives. No automatic timed deletion or cleanup daemon is implied.
+
+### 7. Configure approved Codex integrations
+
+Check effective Toolkit installation/availability, not just old cache directories. When Toolkit is absent, ask whether to install it using the [installation guide](installation.md) so the workspace can use spring-clean-docs. Declining leaves the base workspace fully useful; record the choice and omit unavailable integration files.
+
+When Toolkit Perform is available, include the [maintenance action](templates/computer_workspace/maintenance.md) by default as part of the approved workspace setup. Merge existing definitions/configuration, creating the comment-only .codex/config.toml discovery marker only when needed and preserving unrelated/stronger settings. Verify action listing/inspection and the template's valid JSON: Plan mode, no edits, high execution/planning reasoning, inherited model and empty notes. Do not run cleanup as a setup test. The action proposes substantive pruning while preserving active constraints, durable rationale/recovery information and any explicitly enabled maintainer records; external documents and ignored payloads remain outside its default scope.
+
+Recommend [Toolkit Watch](codex_watch.md) for independent background waits and [attention sounds](codex_notifications.md) for completion, approval and question alerts. Both require explicit user approval before new configuration/activation; neither is a workspace prerequisite. Preserve existing working setups, handlers, model choices and prior explicit preferences. Follow the dedicated guides for prerequisites, exact diffs, choices, hook trust, restart and verification. Watch uses an existing systemd user manager on Ubuntu or launchd on macOS; sounds use platform-specific playback tools. Do not arm a watch or manufacture approval events just to test setup. Record declined/deferred setup and concrete outstanding checks without silently downgrading requested coverage.
+
+Generated instructions may recommend Watch only when available, within approved work, with a concrete deadline/topic and trusted hooks. Reuse saved conditions with rearm and keep next steps in chat history; automatic continuation grants no new approval.
+
+For users who explicitly want to maintain upstream improvements (i.e. have push permissions on this repository, which will be very few people in general), point to the separate [maintainer extension](computer_workspace_maintainer.md). Ordinary workspaces omit its directories and obligations. Do not infer opt-in from installed plugins or account identity, or make it a routine setup question.
+
+### 8. Publish the private workspace only when requested
+
+Inspect root/branch/history/identity/remotes/status and present the intended publication contents, including private machine metadata. Ask before commits, remote creation or pushes and preserve unrelated changes and existing history/remotes. Review staged paths/diffs and likely credentials without printing values; scans do not prove absence. Include root artifact guidance and the installation file or symlink metadata, not dereferenced external contents, authentication state or ignored snapshots. No force-push or blanket ignore bypass.
+
+For GitHub, verify authenticated account, agreed owner/name and actual private visibility before transmitting records. Prefer sufficient connected tools; otherwise agree installation/authentication of [GitHub CLI](https://github.com/cli/cli#installation). HTTPS authentication with `gh auth login --hostname github.com --git-protocol https --web` requires no SSH key; a device URL/code can be used on another trusted device. Do not install a browser or create/upload keys implicitly. Review SSH key creation/storage/registration separately if that protocol is chosen.
+
+Preserve working credential managers and review helper changes. Verify authentication with `gh auth status` and check secure storage without exposing tokens. Credential-store availability and configuration locations differ by host; follow the [authentication guidance](https://cli.github.com/manual/gh_auth_login). If checking hosts.yml for plaintext fallback, check only the presence of `oauth_token`, never its value. Stop and agree a remedy when secure storage fails. Do not put tokens/device codes in durable notes, captures or command arguments.
+
+Create an explicitly private empty remote without a competing generated README/license/commit, verify its destination and add the agreed origin. Commit the reviewed tree and push with tracking only within authorization. Verify actual local/remote branch commit IDs, default branch, visibility, tracking and clean status. Preserve unexpected existing repositories/remotes and ask before changes. If blocked, retain local work and record the precise pending stage.
+
+Record verified publication results in references/history, close resolved tasks and put reusable publication instructions in installation.md rather than a dated delivery report. If a follow-up documentation commit records the first push, verify it is pushed too. Publication does not authorize automatic future pushes, external-document publication or upstream changes. No repository-wide license is required merely to establish this private workspace.
+
+### 9. Verify the workspace and hand off
+
+Check the independent root, identity/branch, actual reading paths, replaced placeholders/explicit unknowns, source provenance and documentation ownership. Verify evidence exclusions and local/README.md eligibility for Git, the installation entry's type/target/availability, and portable links. Review symlink metadata without treating external contents as repository-owned text.
+
+Verify maintenance discovery only when applicable and publication state only when configured. For approved integration changes, distinguish file/CLI checks from checks requiring the restarted Codex UI or actual platform behavior. Do not claim unrun checks. Walk through navigation and relevant rules: records, generic-procedure links, approval boundaries and future resumption steps must be understandable without chat history.
+
+Record actual setup/migration outcomes in history and update installation instructions where relevant. Summarize checks, deviations, intentionally skipped integrations, blockers and exact resumption conditions in the final response. Review any setup/migration evidence under section 6, offer exact disposable paths only after preserving useful conclusions, and retain necessary handoff/recovery material until its dependency ends and deletion is approved. State when no deferred work remains.

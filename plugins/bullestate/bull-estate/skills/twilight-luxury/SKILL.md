@@ -66,7 +66,7 @@ Estimate the batch, then render: shots in the listing's video project (`update_v
 
 `extract_frames({ video_url, mode: "timeline" })` beside the still: the building does not wobble or breathe, window lights do not flicker, clouds move one way, no birds or planes appeared. Accepted drafts: estimate, then finals (`render_video_shots({ id, what: "finals" })`, or `extras.draft_job_id` on single calls).
 
-Deliver each still with its original, each clip, and the label used. Offer the before/after wipe from `motion-graphics` (both stills, exact pixels) for the listing's social posts. If a clip reads as drone footage, say that none was captured.
+Label each accepted clip: `overlay_images({ video_url, overlays: [{ image_url: "https://media.estateoftheart.app/labels/ai-enhanced.png", position: "top_left", width_percent: 12 }] })` (Hebrew: `ai-enhanced-he.png` at `top_right`). Deliver each still with its original, each clip, and the label used. Offer the before/after wipe from `motion-graphics` (both stills, exact pixels) for the listing's social posts. If a clip reads as drone footage, say that none was captured.
 
 ## When something goes wrong
 

@@ -6,6 +6,8 @@ For a new empty or essentially empty repository, follow the [New repository setu
 
 Replace every `YOUR_*` placeholder before running the copied configuration. The versions below are a reproducible snapshot based on [pydocformatter](https://github.com/pallgeuer/pydocformatter); research and pin current compatible releases when adopting the recipe.
 
+With Toolkit installed and enabled, run `$toolkit:perform audit-project-setup[python]` to audit an existing repository against both this guide and the language-agnostic guide without editing files. The action reports actionable findings and distinguishes required, conditional, and optional setup.
+
 ## 1. Choose the package and compatibility identities
 
 Write down these values before editing configuration (choose the appropriate Python version(s) to support):

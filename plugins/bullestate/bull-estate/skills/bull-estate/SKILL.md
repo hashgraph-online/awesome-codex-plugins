@@ -1,11 +1,11 @@
 ---
 name: bull-estate
-description: "Route general, mixed or account requests for Bull Estate, the real-estate video studio. Use for a first run or 'what can you do', credits and past charges, uploading or organizing listing photos, plans and renders, checking a job, or a request that spans several deliverables; prefer a focused skill for one clear outcome."
+description: "Route general, mixed or account requests for Bull Estate, the real-estate video studio. Use for credits and past charges, uploading or organizing listing photos, plans and renders, checking a job, or a request that spans several deliverables; prefer a focused skill for one clear outcome."
 ---
 
 # Bull Estate
 
-Bull Estate turns listing photos, floor plans and architectural renders into cinematic property videos with narration (a voiceover or an on-camera presenter), captions and branded motion graphics. This skill routes the request, runs the first session, and handles the account, uploads and jobs. The focused skills hold the production steps.
+Bull Estate turns listing photos, floor plans and architectural renders into cinematic property videos with narration (a voiceover or an on-camera presenter), captions and branded motion graphics. This skill routes the request and handles the account, uploads and jobs; `get-started` runs the first session. The focused skills hold the production steps.
 
 **Not connected yet?** If no Bull Estate tools (such as `list_models` or `generate_video`) are available, the plugin is installed but the server is not connected. In Claude Code the user runs `/mcp`, picks `bull-estate` and signs in; in Claude desktop or web they open the plugin's Connectors tab and press Connect. Then they ask again. Do not substitute other tools or describe a result that was not generated.
 
@@ -15,6 +15,7 @@ Media links use `media.estateoftheart.app`, Bull Estate's media host.
 
 | The user wants | Skill |
 |---|---|
+| A first conversation, "what can you do", a demo, or a video whose format or material is not clear yet: what Bull Estate makes, who the user is and what they want, then the right workflow through to a finished video | `get-started` |
 | A tour video from real listing photos | `listing-video` |
 | Empty rooms furnished, a before/after | `virtual-staging` |
 | Any video from a floor plan, PDF/CAD plan or design sketch: a walkthrough, a tour, a cinematic one-shot, a sales film (always a hosted Blender model, a camera route and Seedance guided by the Blender video; never clips animated from stills) | `continuous-tour` |
@@ -39,7 +40,7 @@ A request with several parts runs one focused skill per part, in this order: the
 
 - **The user's language.** Every reply, question, approval request and progress update is in the language the user writes in. Prompts to models may stay in English.
 - **Galleries one by one.** Show generated stills with `show_media`, each job as its own item, never as one collage.
-- **Credits for the next step only.** Before each paid step say what it makes and its credits, then wait for a yes. Never ask for a budget ceiling and never list the prices of later steps.
+- **Credits for the next step only.** Before each paid step say what it makes and its credits, then wait for a yes. Never ask for a budget ceiling and never list the prices of later steps, with one exception: a draft that leads to a dearer final is quoted with that final's price.
 - **Read the model first.** Call `get_model_params({ model })` before the first use of each model in the conversation. It returns settings, limits, reference tokens and the directing guide, and it wins over any skill.
 - **Real stays real.** In photos of a real property never change structure, walls, windows, doors, floors, ceilings, built-in fixtures, the view out of a window or the street. Only what the user asked for changes.
 - **Disclose.** Staged, generated or enhanced media carries a "Virtually staged" or "AI-enhanced" label, on by default (California AB 723 and most MLS rules). Keep the original photos and give their URLs with the delivery. The label comes off only when the user asks.
@@ -53,16 +54,9 @@ A request with several parts runs one focused skill per part, in this order: the
 
 ## First run
 
-One message, no tool calls, in the user's language: Bull Estate makes property videos from photos, plans or renders, with a narrator or presenter, captions and the agent's branding. Ask what they have (photos of a listing, a plan, renders), the property's address and highlights, the language, and whether a presenter should appear on camera.
+A new user, "what can you do", or "make me a video" without a clear format: `get-started`. It says in a few lines what Bull Estate makes, asks who they are, what they want and what they have, hands over to the workflow that makes it and stays until the video is finished. Brand kit (agent or agency name, phone, licence number where their market requires it, logo, two colours; never invented, saved on the video project's `property.agent`), voice and longer pieces are offered after that video.
 
-Then, one step per message and each optional:
-
-1. **Media in.** Upload their files (below).
-2. **Brand kit.** Agent or agency name, phone, licence number where their market requires it, logo file, two colours. Never invent brand values; it is saved on the video project's `brand`.
-3. **Voice.** A stock narrator or presenter (`characters`), or their own.
-4. **First piece.** Usually a 30-second `listing-video` in 16:9 with a 9:16 cut. Say in one line what it will make and what it costs before making it.
-
-Reuse before creating: check `search_assets`, `search_characters` and existing video projects first, and skip what already exists.
+Reuse before creating: check `search_assets`, `search_characters` and `list_video_projects` first, and skip what already exists.
 
 ## Uploads and the library
 
@@ -79,7 +73,7 @@ Name rooms only from what the photo shows, never from file names or upload order
 ## Account and credits
 
 - Balance: `get_credits_balance`. Plan, history and charges: `manage_account` (its activity section lists each job's charge and refund; its settings section shows Review or Auto).
-- Credits are granted to the account; there is no checkout in the product. When a tool says the balance is short, relay its message as given and stop that step. Never promise credits or refunds.
+- Credits are bought on the account page (packs or the monthly plan). When a tool says the balance is short, relay its message as given (it carries the link) and stop that step. Never promise credits or refunds.
 - Prices: `estimate_generation` with the real model, duration, resolution and count. An estimate-only question generates nothing.
 - Failed jobs are refunded by the server; check `manage_account` rather than guessing from a status.
 
@@ -89,4 +83,4 @@ Name rooms only from what the photo shows, never from file names or upload order
 
 ## Finish
 
-Say what was made, where it is (URLs, the video project), what was checked, and the label used. Offer the next focused step once. Offer `submit-feedback` for a concrete product or quality problem, and send it only on a yes.
+Say what was made, where it is (URLs, the video project), what was checked, and the label used. Offer the next focused step once. Offer `submit-feedback` for a concrete product or quality problem, and send the user's feedback only on a yes; your own reports of a skill or tool defect follow `submit-feedback`.

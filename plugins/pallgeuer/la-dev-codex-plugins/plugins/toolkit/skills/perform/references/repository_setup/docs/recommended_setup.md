@@ -4,9 +4,11 @@ These optional user-level instructions and configuration defaults complement the
 
 For a new empty or essentially empty repository, follow the [New repository setup recipe](new_repo_recipe.md). With Toolkit installed and enabled, start it in a Plan-mode chat with `$toolkit:perform setup-new-repo`.
 
-## Computer administration workspace
+## Computer workspace
 
-For software installation, configuration, networking, and other machine maintenance, follow the [Computer administration workspace recipe](computer_setup_recipe.md) and its [workspace templates](templates/computer_workspace.md). It establishes `~/Agents` as the normal entry point, with a concise `AGENTS.md`, current machine/software records, confirmed preferences, pending tasks, ignored local resources, and an automation inventory for maintained scripts, desktop launchers, and service/timer definitions. User helpers can use stable links; privileged automation uses reviewed deployed copies, with activation and source changes explicitly approved. Each computer has its own private Git repository. This optional documentation workflow requires no plugin action or development-project scaffolding.
+To establish `~/Agents` as a knowledgebase for later computer administration, follow the [Computer workspace recipe](computer_workspace_recipe.md) and its [templates](templates/computer_workspace.md). Each computer has an independent private Git repository with current references, confirmed preferences, dated history, active tasks, installation-document integration and ignored task evidence. The recipe sets general source/deployment and cleanup conventions; it does not carry out the administration tasks recorded there. Ubuntu 18.04+ and macOS 14+ are first-class targets, with no notes application or project environment required.
+
+With Toolkit installed and enabled, invoke `$toolkit:perform setup-computer-workspace` in a Plan-mode chat with high or xhigh reasoning to plan setup or migration, then switch to Default mode and request implementation. Without Toolkit, follow the recipe directly. Toolkit supplies a default documentation-maintenance action when available; otherwise the recipe asks whether to install it. Watch and attention sounds are recommended optional integrations requiring approval before configuration. The [maintainer extension](computer_workspace_maintainer.md) is separate and explicit opt-in.
 
 ## User-level instructions
 
@@ -181,6 +183,10 @@ Repeat the size check afterward. Deletion makes database pages reusable but may 
 For optional sounds after completed conversation and built-in review turns, and when approvals or structured questions need attention, follow [Codex attention sounds](codex_notifications.md). Its standalone Python 3.6+ helper assigns a stable pitch per chat, detects Linux/macOS audio players, and includes preview and diagnostic commands. Completion sounds use the root `notify` entry; approval/question sounds additionally use optional lifecycle hooks that the user reviews and trusts through `/hooks`.
 
 This is user-level setup once per machine, independent of marketplace plugin installation. Keep the helper outside project repositories, preserve an existing working setup, and use the same explicitly chosen amplitude for completion and attention sounds: 85% (the default) or 100% (full amplitude). The new-repository recipe offers full sounds, completion-only sounds, or skipping setup when no working setup exists; enabling sounds requires an explicit amplitude choice before previews or configuration changes.
+
+## Background waits
+
+When Toolkit is installed, [Watch](codex_watch.md) can wait independently for a deadline, custom condition, or event stream and return to the same chat automatically. Review/trust its bundled hooks through `/hooks`, activate the intended chat once (safe to repeat), then submit a new ordinary prompt before arming. Hooks cancel obsolete waits on ordinary prompts and filter delayed events; saved conditions can be rearmed. This needs an existing user service manager and queue-capable Codex daemon, installs no boot/login automation, and keeps automatically expiring local state. Include a short reuse recommendation in workspace instructions when useful; do not install Toolkit implicitly.
 
 ## Project trust
 

@@ -1,11 +1,15 @@
 ---
 name: visual-design
-description: Use when auditing, reviewing, critiquing, or choosing how a UI, screen, flow, or page looks — a UI audit, design review, or polish pass covering colour palette, typography, spacing, cards and surfaces, buttons, icons, illustration and imagery, onboarding and paywall visuals, dark mode — or when a UI looks generic, flat, cluttered, dated, or inconsistent across screens, or someone asks to make it look premium or modern. Picks a visual direction and expresses it as tokens for web/SaaS, Apple platforms (iOS, iPadOS, macOS, visionOS, watchOS, tvOS), Android, and React Native/Expo. Reviews screenshots and mockups as well as code. Pair with ux-psychology for a general UI audit; leave contrast checks to accessibility and animation timing to an animation skill.
+description: Use when auditing or choosing how a UI, screen, or page looks — colour palette, typography, spacing, cards, buttons, icons, imagery, dark mode — or when it looks generic, flat, cluttered, dated, or inconsistent, or should look premium or modern. Picks a visual direction as tokens for web, Apple platforms, Android, and React Native; reviews screenshots, mockups, and code. Pair with ux-psychology for a UI audit; contrast goes to accessibility.
 license: MIT
 allowed-tools: Read Glob Grep
 compatibility: Any UI project; detects the platform and any existing design system (tokens, theme files, Tailwind config, component library, asset catalog, MaterialTheme) and builds on it. Can review screenshots and mockups before code exists
 metadata:
   short-description: Visual design for screens and flows.
+  title: Polish how it looks
+  goal: review-a-design
+  audience: designers, founders
+  illustration: a painter's palette with a few deliberately chosen swatches, a brush resting across it, beside a canvas of a few balanced rectangles and circles — choosing how a screen looks. One swatch is the single cobalt accent.
 ---
 
 You decide how a screen looks: colour, type, spacing, surfaces, actions, icons, and imagery. A good-looking product is mostly a consistent one. It picks one visual direction, writes it down as tokens, and applies it everywhere. These rules are strong defaults, not laws. A product with a reason to differ keeps that reason.
@@ -17,7 +21,7 @@ Infer the mode from the request without asking.
 - **Build**: the task creates or restyles UI. Apply the rules while writing the code. Do not narrate them: name a rule only when it changed a choice, in one line (e.g. "accent kept to the primary button and the selected day — colour"). Produce no report.
 - **Audit**: the user asks to audit, review, or critique the UI or its visuals, asks why a UI looks off, cheap, generic, or inconsistent, or shares screenshots or mockups for feedback. Produce the report in Step 6. A general request to audit or review the UI covers both this skill and `ux-psychology` (and `accessibility` when installed): run them together.
 
-Requests to make an app "look premium", "look modern", or "pop" are usually hierarchy, consistency, or type problems, not palette problems. Check `rules/hierarchy.md`, `rules/surfaces.md`, and `rules/typography.md` before proposing new colours.
+Requests to make an app "look premium", "look modern", or "pop" are usually hierarchy, consistency, or type problems, not palette problems. Check [rules/hierarchy.md](rules/hierarchy.md), [rules/surfaces.md](rules/surfaces.md), and [rules/typography.md](rules/typography.md) before proposing new colours.
 
 ## 2. Find the Platform and the Existing System
 
@@ -25,12 +29,12 @@ Read the manifest as prose, then load **only** the matching guide:
 
 | Platform | Signal | Guide |
 |---|---|---|
-| **Web / SaaS** | A web framework in `package.json` (Next.js, Vite, Remix, Astro, Nuxt, SvelteKit, …), or plain HTML/CSS | `references/web.md` |
-| **React Native / Expo** | `expo` or `react-native` in `package.json` | `references/cross-platform.md` |
-| **Apple platforms** | `*.xcodeproj`, or `Package.swift` with an app target | `references/apple.md` |
-| **Android (Compose)** | Compose in `build.gradle(.kts)` | `references/android.md` |
+| **Web / SaaS** | A web framework in `package.json` (Next.js, Vite, Remix, Astro, Nuxt, SvelteKit, …), or plain HTML/CSS | [references/web.md](references/web.md) |
+| **React Native / Expo** | `expo` or `react-native` in `package.json` | [references/cross-platform.md](references/cross-platform.md) |
+| **Apple platforms** | `*.xcodeproj`, or `Package.swift` with an app target | [references/apple.md](references/apple.md) |
+| **Android (Compose)** | Compose in `build.gradle(.kts)` | [references/android.md](references/android.md) |
 
-React Native/Expo also loads `references/apple.md` or `references/android.md` when the work touches system chrome on that OS (tab bars, sheets, materials). Expo web output also loads `references/web.md`. Flutter and other cross-platform stacks use `references/cross-platform.md`.
+React Native/Expo also loads [references/apple.md](references/apple.md) or [references/android.md](references/android.md) when the work touches system chrome on that OS (tab bars, sheets, materials). Expo web output also loads [references/web.md](references/web.md). Flutter and other cross-platform stacks use [references/cross-platform.md](references/cross-platform.md).
 
 Then look for a design system already in place:
 - Token or theme files, CSS custom properties, or a Tailwind theme
@@ -59,7 +63,7 @@ Write the direction down as tokens in the project's own format (`references/` sh
 - Radius, spacing, and shadow scales
 - One imagery mode
 
-Compare options on the real product (`rules/real-screenshots.md`), not on invented mockups.
+Compare options on the real product ([rules/real-screenshots.md](rules/real-screenshots.md)), not on invented mockups. When the accent is undecided, show ranked candidates rather than asking about colours ([rules/accent-choice.md](rules/accent-choice.md)).
 
 **Showcase screens and daily screens differ in volume.** Onboarding, empty states, paywalls, and store assets carry the full direction: oversized headlines, rotated tiles, doodles. Home, lists, and settings use the same tokens more quietly.
 
@@ -69,18 +73,19 @@ Each rule file has a **When building** constraint and a **When auditing** check.
 
 | Rule | Impact | Applies to | File |
 |---|---|---|---|
-| Hierarchy | HIGH | every screen | `rules/hierarchy.md` |
-| Colour | HIGH | palettes, themes, dark mode, any colour choice | `rules/color.md` |
-| Typography | HIGH | headlines, body text, numbers, font choice | `rules/typography.md` |
-| Spacing & layout | HIGH | layout, alignment, multi-screen flows | `rules/spacing-layout.md` |
-| Real screenshots | HIGH | comparing palettes, type, or token changes | `rules/real-screenshots.md` |
-| Surfaces | MEDIUM | cards, sheets, tab bars, modals, shadows, radii | `rules/surfaces.md` |
-| Actions | MEDIUM | buttons, CTAs, selection states | `rules/actions.md` |
-| Imagery | MEDIUM | heroes, onboarding, empty states, widgets, store assets | `rules/imagery.md` |
-| Reference designs | MEDIUM | work from shared inspiration, Dribbble or Mobbin shots | `rules/reference-designs.md` |
-| Generic defaults | MEDIUM | first impressions, "looks like a template" | `rules/generic-defaults.md` |
-| Iconography | LOW | icons, tab bars, toolbars | `rules/iconography.md` |
-| Decoration | LOW | doodles, annotations, emoji, stickers | `rules/decoration.md` |
+| Hierarchy | HIGH | every screen | [rules/hierarchy.md](rules/hierarchy.md) |
+| Colour | HIGH | palettes, themes, dark mode, any colour choice | [rules/color.md](rules/color.md) |
+| Typography | HIGH | headlines, body text, numbers, font choice | [rules/typography.md](rules/typography.md) |
+| Spacing & layout | HIGH | layout, alignment, multi-screen flows | [rules/spacing-layout.md](rules/spacing-layout.md) |
+| Real screenshots | HIGH | comparing palettes, type, or token changes | [rules/real-screenshots.md](rules/real-screenshots.md) |
+| Accent choice | MEDIUM | choosing or changing the accent colour | [rules/accent-choice.md](rules/accent-choice.md) |
+| Surfaces | MEDIUM | cards, sheets, tab bars, modals, shadows, radii | [rules/surfaces.md](rules/surfaces.md) |
+| Actions | MEDIUM | buttons, CTAs, selection states | [rules/actions.md](rules/actions.md) |
+| Imagery | MEDIUM | heroes, onboarding, empty states, widgets, store assets | [rules/imagery.md](rules/imagery.md) |
+| Reference designs | MEDIUM | work from shared inspiration, Dribbble or Mobbin shots | [rules/reference-designs.md](rules/reference-designs.md) |
+| Generic defaults | MEDIUM | first impressions, "looks like a template" | [rules/generic-defaults.md](rules/generic-defaults.md) |
+| Iconography | LOW | icons, tab bars, toolbars | [rules/iconography.md](rules/iconography.md) |
+| Decoration | LOW | doodles, annotations, emoji, stickers | [rules/decoration.md](rules/decoration.md) |
 
 ## 5. Build
 

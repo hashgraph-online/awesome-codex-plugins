@@ -25,9 +25,9 @@ substitutes it when loading this skill: `${CLAUDE_PLUGIN_ROOT}`. Literal text th
 means the file was read directly: derive the path; no such shell variable exists.
 Without `scripts/zagrosi_skills.py` there, stop; ask the user to install nicodeen:
 https://github.com/zagrosi-code/nicodeen#install.
-Run every helper command, including returned argv arrays, with the exact prefix
-`python3 "{plugin_root}/scripts/zagrosi_skills.py"` (Python 3.11+; `python` or
-`py -3` on Windows); host pre-approvals match that text.
+Prefix helper calls and returned argv with `python3 "{plugin_root}/scripts/zagrosi_skills.py"`
+(Python 3.11+, `python` or `py -3` on Windows) for host pre-approvals.
+Under `run_workflow.py`, use its supplied Python.
 
 No fix without a proven root cause. Take this route when a failure's cause is
 unknown; a known cause goes straight to [Plan](../plan/SKILL.md), then
@@ -65,8 +65,8 @@ python3 "{plugin_root}/scripts/zagrosi_skills.py" debug-record --planning-dir "{
    a setup error; nicodeen refuses one that passes, cannot run or times out. A
    symptom may be corrected while it is the case's only entry; after that, only
    after `--escalation` with `--route user`.
-3. When a plan section owns the failing behavior, also save its red checkpoint
-   with `implement-progress --stage red`.
+3. When a plan section owns the failing behavior, activate it, then capture its
+   red run with `implement-verify --section` (state-first: `implement-progress --stage red`).
 4. Without a reproduction, gather evidence (logs, versions, inputs, environment)
    or ask the user; never fix blind.
 

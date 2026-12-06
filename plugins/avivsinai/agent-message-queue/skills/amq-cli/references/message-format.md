@@ -105,7 +105,7 @@ deadline as `News by:` in its drain.
 
 ## Integration metadata
 
-Messages emitted by `amq integration ...` commands carry orchestrator metadata
+Messages emitted by external orchestrators carry orchestrator metadata
 under `context.orchestrator`; the shape and labels are in
 [integrations](integrations.md#message-shape).
 

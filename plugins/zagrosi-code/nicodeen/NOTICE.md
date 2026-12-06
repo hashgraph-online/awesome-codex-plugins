@@ -2,8 +2,8 @@
 
 ## Attribution
 
-nicodeen provides shared workflows for Codex and Claude Code, inspired by
-Pierce Lamb's MIT-licensed Deep Trilogy Claude Code plugins:
+nicodeen provides shared workflows for Codex, Claude Code and other coding
+CLIs, inspired by Pierce Lamb's MIT-licensed Deep Trilogy Claude Code plugins:
 
 | Upstream Project | Repository |
 |------------------|------------|

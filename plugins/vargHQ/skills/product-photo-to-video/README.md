@@ -10,7 +10,7 @@ Turn a product photo into a product video ad that keeps the real product. Builds
 ```bash
 npx skills add vargHQ/skills --skill product-photo-to-video                # Claude Code, Codex, Cursor, Grok, Gemini CLI, OpenCode…
 gh skill install vargHQ/skills product-photo-to-video --agent github-copilot --scope user
-# or all 83 skills as a Claude Code plugin:
+# or all 84 skills as a Claude Code plugin:
 claude plugin marketplace add vargHQ/skills
 claude plugin install varg@varg
 ```
@@ -33,6 +33,7 @@ claude plugin install varg@varg
 ## Guides that use it
 
 - [Product photo to video with AI: product ads that keep your real label](../how-to/product-photo-to-video/README.md)
+- [How to use FLUX 3.1 Image: edits, 10 references and prompts](../how-to/use-flux-3-1-image/README.md)
 - [How to make an AI virtual try-on video from a flat-lay clothing photo](../how-to/ai-virtual-try-on-video/README.md)
 
 ## Works well with
@@ -44,10 +45,10 @@ claude plugin install varg@varg
 <td width="33%" valign="top"><a href="../varg-product-hook/README.md"><img src="https://s3.varg.ai/files/194b94d0-58ff-4e8b-91de-4f1959d04013/file_49236bae5f94.webp" alt="A phone-style close-up hook: a hand trims a ginger cat's claw with a glowing LED nail clipper on a fluffy blanket." width="100%"></a><br><a href="../varg-product-hook/README.md"><b>Viral product hook</b></a><br><sub>Product photos become a 5–15 s hook that looks like phone footage: backyard-camera fail, torture test, problem then fix.</sub></td>
 </tr>
 <tr>
-<td width="33%" valign="top"><a href="../varg-tryon-video/README.md"><img src="https://s3.varg.ai/files/194b94d0-58ff-4e8b-91de-4f1959d04013/file_b7847d18f90a.webp" alt="A model in a cream striped cardigan, white tee and light jeans does a fit-check turn in a bright bedroom." width="100%"></a><br><a href="../varg-tryon-video/README.md"><b>Try-on video</b></a><br><sub>A flat-lay clothing photo becomes a model wearing it and 5 s fit-check clips (turn, walk, mirror selfie) with size captions.</sub></td>
+<td width="33%" valign="top"><a href="../flux-3-1-image/README.md"><img src="https://s3.varg.ai/files/194b94d0-58ff-4e8b-91de-4f1959d04013/file_2c48cd0dcbb4.webp" alt="FLUX 3.1 Image outputs crossfade: a grey sofa turned emerald velvet with the room unchanged, a sleeping cat added, five pets on one holiday card, a coconut milk landing page, a nebula knitted into a blanket and a street turned to night." width="100%"></a><br><a href="../flux-3-1-image/README.md"><b>FLUX 3.1 Image guide</b></a><br><sub>A photo or prompt becomes an edit that leaves the rest untouched, one scene from up to 10 references, or a laid-out poster, at 2-3 credits an image.</sub></td>
+<td width="33%" valign="top"><a href="../varg-ai/README.md"><img src="https://s3.varg.ai/files/194b94d0-58ff-4e8b-91de-4f1959d04013/file_d85558840d5b.webp" alt="A quick reel of varg generations: a cat pilot grinning in a vintage plane above golden clouds, an elephant carrying a glowing observatory under the aurora, a white sneaker in an orange dust burst and a claymation supplement jar." width="100%"></a><br><a href="../varg-ai/README.md"><b>AI video generation</b></a><br><sub>A prompt or photo becomes a video, image, voiceover, song or lip-synced clip through one varg API key.</sub></td>
 <td width="33%" valign="top"><a href="../varg-character-design/README.md"><img src="https://s3.varg.ai/files/194b94d0-58ff-4e8b-91de-4f1959d04013/file_6baed9973414.webp" alt="A grid of eight memorable AI characters, from a grandma in leopard print to a sheep accountant in glasses, then the grandma speeds toward the camera on a red scooter." width="100%"></a><br><a href="../varg-character-design/README.md"><b>AI character design</b></a><br><sub>A premise, written details and one outfit become a character card and sheet you reuse in later images and videos.</sub></td>
-<td width="33%" valign="top"><a href="../ai-ad-compliance-check/README.md"><img src="https://s3.varg.ai/files/194b94d0-58ff-4e8b-91de-4f1959d04013/file_813fb3b7dd72.webp" alt="An AI dropshipping reel plays beside its compliance report: a verdict of &quot;fix first&quot; and a table of FIX, WARN and PASS findings with timestamps, rules and fixes." width="100%"></a><br><a href="../ai-ad-compliance-check/README.md"><b>AI ad compliance</b></a><br><sub>A finished AI video ad becomes a pass / fix / block report with the rule, source, a rewrite for each fix and the AI labels to set.</sub></td>
 </tr>
 </table>
 
-More: [all 83 skills](../README.md#all-83-skills) · [this skill on varg how to](https://varg.ai/how-to/skills/product-photo-to-video) · [varg.ai](https://varg.ai)
+More: [all 84 skills](../README.md#all-84-skills) · [this skill on varg how to](https://varg.ai/how-to/skills/product-photo-to-video) · [varg.ai](https://varg.ai)

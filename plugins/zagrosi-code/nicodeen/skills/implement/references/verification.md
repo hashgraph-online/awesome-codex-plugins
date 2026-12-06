@@ -57,13 +57,61 @@ resolves to.
 State-first plans declare no suite. Manual evidence stays labeled as attestation
 or inspection.
 
+## Red runs
+
+A section that changes behavior shows its check failing before the change:
+before source edits, capture it with `implement-verify --section`, failing for
+the missing behavior rather than a setup or collection error. Only the check's
+own failure counts: not exit 125, 126, 127 or 130, not a run whose inputs
+changed while it ran. An `implement-progress --stage red` note only helps
+resume. After the change, rerun the same argv, with its `--journey` if any. A
+last section's full-suite `--integration` run pairs only with a full-suite red:
+after a targeted red, rerun the targeted check last and record that receipt.
+Recording pairs the green with the latest earlier red of that argv on another
+source tree, saved as `red_run`; a manual green pairs with the latest captured
+red that ended by the second it was saved. It refuses `missing-red-run` without
+one, and `unchanged-since-red` when the check also failed earlier on the green's
+own tree: the check is flaky or reads something outside the tree, and only a
+changed tree lifts it. Completion and postflight
+refuse a saved red run or waiver that contradicts its green as
+`invalid-red-evidence`.
+
+When no captured check can fail first, record a waiver instead:
+`implement-record-section ... --red-waiver KIND "REASON"`, saved as `red_waiver`,
+where REASON is one line that says why, not a placeholder such as `N/A`. One
+that cannot stand is refused as `invalid-red-waiver`, naming the fix. A waiver
+never excuses `unchanged-since-red`.
+
+- `docs`: every `--file` and `--test-file`, at least one, is prose, such as
+  Markdown or a README; files build tools read, such as `requirements.txt`,
+  `constraints.txt` or `CMakeLists.txt`, are not, nor are files in folders
+  tests read data from, inside the checkout: one named `spec` or `e2e`, or one
+  whose name, split at case changes, digits and punctuation, holds a word that
+  starts with test or ends in tests, as in `tests/`, `testdata/`, `testsuite/`,
+  `unittests/` or `MyLib.Tests/`, a singular compound such as `unittest/` or
+  `smoketest/`, or the word fixture, snapshot, mock or golden, or its plural,
+  as in `__snapshots__/`. Prose there takes an inspection green and a `manual`
+  waiver.
+- `config`: configuration only, taken on trust.
+- `refactor`: behavior-preserving, with the green's argv captured passing by
+  plain `implement-verify --section` before the change (a baseline;
+  compatibility `--stage baseline` runs do not count), or probes in
+  `{planning_dir}/differential-probes.json` for the
+  [differential check](../../cleanup/references/differential.md).
+- `manual`: an attestation or inspection green.
+
+Records saved before this gate have neither field. They stay complete, and
+[attestations](../../../docs/attestations.md) label them pre-gate.
+
 ## Receipt history
 
 Ordinary verification preserves superseded receipt bytes under
 `implementation/verification/history/<receipt-stem>/<sha256>.json`, including
 bounded output tails. Identical bytes are stored once per scope; archives cannot
 establish run counts or cumulative execution time. Only current receipts determine
-completion. Archives are never pruned automatically.
+completion, but a [re-anchored](compatibility.md#re-anchor-after-review)
+compatibility pair is refused once a receipt it superseded leaves its history.
+Archives are never pruned automatically.
 
 ## Blocked or disputed
 
@@ -75,10 +123,10 @@ python3 "{plugin_root}/scripts/zagrosi_skills.py" implement-progress --planning-
 ```
 
 Use `blocked` when something the section needs is missing and `disputed` when
-its contract is wrong. `--reason` is one printable line. Cite `--receipt`, this
-section's current `implement-verify --section` capture that failed with the
-check's own nonzero exit or timed out against current inputs; `--requirement`, a
-`REQ-*` the section names; or both. Activate a required
+its contract is wrong. `--reason` is one printable line, not a placeholder. Cite
+`--receipt`, this section's current `implement-verify --section` capture that
+failed with the check's own nonzero exit or timed out against current inputs;
+`--requirement`, a `REQ-*` the section names; or both. Activate a required
 [compatibility](compatibility.md) section first.
 
 The outcome stands, even after inputs change, until `--stage started` reopens

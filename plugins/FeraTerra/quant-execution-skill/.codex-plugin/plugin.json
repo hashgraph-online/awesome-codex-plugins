@@ -1,0 +1,30 @@
+{
+  "name": "feraterra",
+  "version": "1.0.3",
+  "description": "Deterministic C++23 L3 FIFO order-book and prediction-market backtester for Polymarket and Hyperliquid with hosted Streamable HTTP MCP gateway.",
+  "author": {
+    "name": "FeraTerra",
+    "url": "https://github.com/FeraTerra"
+  },
+  "homepage": "https://feraterra.app",
+  "repository": "https://github.com/FeraTerra/quant-execution-skill",
+  "license": "MIT",
+  "keywords": [
+    "feraterra",
+    "polymarket",
+    "hyperliquid",
+    "backtesting",
+    "orderbook",
+    "mcp",
+    "quant",
+    "trading",
+    "simulation"
+  ],
+  "interface": {
+    "displayName": "FeraTerra",
+    "shortDescription": "C++23 L3 FIFO Polymarket and Hyperliquid order-book backtester and MCP server.",
+    "composerIcon": "./assets/icon.svg"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

@@ -77,9 +77,28 @@ contract/Acceptance sections remain supported; detached plans use their physical
 
 Bind `REQ-*` to observable acceptance and tests: path/case, expected RED, command.
 Any language can use `Case:`/`Behavior:`, `Expected:`, and `Command:` labels.
-Start each case on its own `Case:`/`Behavior:` line with its own `Expected:`
-(other labels, such as `Expected failure now:`, are not read) and a `Command:`
-unless the text names one. Gate findings name the missing label.
+Each `Case:` or `Behavior:` line starts a case, so a requirement's `Behavior:`
+is its first case: give every case its own `Expected:` (other labels, such as
+`Expected failure now:`, are not read) and its own `Command:`. Another case's
+lines do not count, but a `Command:` before the first case, or a test command
+in backticks on an unlabeled line or in a fence tagged with its shell, such as
+`bash`, covers every case. Where a gate reads the whole
+section, `Expected:` and `Command:` lines belong to the case above them even
+under a later heading, so give a later requirement its own `Behavior:` and
+write notes such as an Evidence test command without the label. Gate findings
+name the case, the label that started it and the missing or repeated label.
+
+```markdown
+### REQ-002
+Source: spec.md#L4
+Behavior: `normalize(None)` raises `TypeError`.
+Expected: test_none_rejected fails now; passes after the change.
+Command: uv run pytest tests/test_labels.py
+Case: `test_bytes_rejected` passes `b" Ada "`.
+Expected: test_bytes_rejected fails now; raises `TypeError` after the change.
+Command: uv run pytest tests/test_labels.py
+```
+
 For documentation/cosmetic-only changes, use `verification_mode: inspection`,
 `Inspection: <actual check>`, `Expected: <observable result>`, and
 `test_rationale: <documentation-only/cosmetic-only/formatting-only reason>`.

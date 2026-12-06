@@ -1,17 +1,18 @@
 ---
 name: render-to-film
-description: "Turn architectural visualizations and CGI renders of a development into a cinematic launch film: aerial and facade moves, lobby and amenity sequences, unit interiors, views, narration and a developer end card, labelled as an artist's impression. Use for pre-construction, off-plan or new-development marketing videos from renders; real photos are listing-video, a floor plan is continuous-tour."
+description: "Turn architectural visualizations and CGI renders of a development into a cinematic launch film: aerial and facade moves, lobby and amenity sequences, unit interiors, views, narration and a developer end card, labelled as an artist's impression. Use for pre-construction, off-plan or new-development marketing videos from renders; real photos are listing-video, a floor plan is continuous-tour; a first video, or 'make me a video' from fewer than 6 renders, is get-started."
 ---
 
 # Renders to a launch film
 
 The renders are the approved design. Each one becomes a shot with a bigger, more cinematic move than a real listing allows, the shots follow a launch story, and the film ends on the developer's card. Everything is labelled as an artist's impression.
 
-**The user provides:** exterior, aerial, amenity and interior renders, project facts (name, developer, location, completion, unit mix, amenities, starting price, sales contact), brand assets, narration language.
+**The user provides:** exterior, aerial, amenity and interior renders, project facts (name, developer, location, completion, unit mix, amenities, starting price, sales contact), brand assets, narration language. Fewer than 6 renders, or a first video with no format named: follow `get-started`, which makes a 15-second video from what they have.
 **They get:** a 60 second 16:9 launch film, a 30 second cutdown and a 9:16 reel, with narration, titles and end card, labelled "Artist's impression".
 
 ## House rules
 
+- **The user's language.** Every reply, question, approval request and progress update is in the language the user writes in. Prompts to models may stay in English.
 - **Read the model first.** Call `get_model_params({ model })` before the first use of each model in the conversation. It wins over this page.
 - **The design stays true.** Keep the massing, floor count, facade grid, balcony lines, materials, landscaping and surroundings exactly as rendered. No extra floors, towers, beaches or views. Sales claims (dates, amenities, prices) come only from the user.
 - **Disclose.** "Artist's impression. Computer-generated images; the final design may differ." is on by default, on screen and in the end card. The label comes off only when the user asks.
@@ -65,7 +66,7 @@ Show them all, **stop for approval.**
 
 ## 4. Plan, estimate, render
 
-Read `get_model_params({ model: "video/seedance-2.5" })`. One `create_video_project` with `property` (the project facts), `brand`, `target_duration_s: 60`, `defaults: { model: "video/seedance-2.5", aspect_ratio: "16:9", resolution: "480p", clip_muted: true }`, and one shot per beat with `room`, `source_asset_id` and `inputs.start_frame` the render (plus `inputs.end_frame` where a shot ends on a set frame). Prompt per shot:
+Read `get_model_params({ model: "video/seedance-2.5" })`. One `create_video_project` with `property` (the project facts, the sales contact and brand in `property.agent`), `target_duration_s: 60`, `defaults: { model: "video/seedance-2.5", aspect_ratio: "16:9", resolution: "480p", clip_muted: true }`, and one shot per beat with a short `description` and `inputs.start_frame` the render (plus `inputs.end_frame` where a shot ends on a set frame). Prompt per shot:
 
 ```text
 Animate this architectural render. {Move}, smooth and slow like a stabilized drone or crane, for {n} seconds. The building's shape, floor count, facade pattern, balconies, materials, landscaping and surroundings stay exactly as rendered. {Water moves gently in the pool. Clouds drift slowly.} No new buildings, no text, no people unless already in the frame. {Cars and people already in the frame: "the silver car drives forward, nose first, toward the left; parked cars stay parked".} Silent clip.

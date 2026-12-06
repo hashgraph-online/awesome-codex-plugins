@@ -5,12 +5,12 @@
 
 <p><img src="https://s3.varg.ai/files/194b94d0-58ff-4e8b-91de-4f1959d04013/file_d85558840d5b.webp" alt="A quick reel of varg generations: a cat pilot grinning in a vintage plane above golden clouds, an elephant carrying a glowing observatory under the aurora, a white sneaker in an orange dust burst and a claymation supplement jar." width="480"></p>
 
-Generate AI videos, images, voiceovers and music with one varg API key. Text- and image-to-video on Seedance 2.5, Kling 4, Veo 3.1 and Wan 3; images and edits on Nano Banana 2.1, GPT Image 2.6 and Flux 3; lip sync and talking avatars; ElevenLabs v4 voices; Lyria and Mureka music; captions and multi-scene renders to MP4. Use when someone asks to make or render a video, animate a photo, generate an image, create a UGC ad, product video, slideshow or talking head, add voiceover (text to speech), music, lip sync or captions, or mentions varg. Cloud mode needs only curl; local mode runs on bun + ffmpeg.
+Generate AI videos, images, voiceovers and music with one varg API key. Text- and image-to-video on Seedance 2.5, Kling 4, Veo 3.1 and Wan 3; images and edits on Nano Banana 2.1, GPT Image 2.6 and FLUX 3.1; lip sync and talking avatars; ElevenLabs v4 voices; Lyria and Mureka music; captions and multi-scene renders to MP4. Use when someone asks to make or render a video, animate a photo, generate an image, create a UGC ad, product video, slideshow or talking head, add voiceover (text to speech), music, lip sync or captions, or mentions varg. Cloud mode needs only curl; local mode runs on bun + ffmpeg.
 
 ```bash
 npx skills add vargHQ/skills --skill varg-ai                # Claude Code, Codex, Cursor, Grok, Gemini CLI, OpenCode…
 gh skill install vargHQ/skills varg-ai --agent github-copilot --scope user
-# or all 83 skills as a Claude Code plugin:
+# or all 84 skills as a Claude Code plugin:
 claude plugin marketplace add vargHQ/skills
 claude plugin install varg@varg
 ```
@@ -19,10 +19,10 @@ claude plugin install varg@varg
 |---|---|
 | Makes | MP4 clips, images, speech and music files |
 | Needs | a varg account (OAuth through the varg MCP) or `VARG_API_KEY` |
-| Typical cost | ~$2–5 per typical short video |
+| Typical cost | ~$1.80 per 15 s video on Wan 3 (a new account gets $2 free), ~$7 on Seedance 2.5 |
 | Uses | varg API, Seedance 2.5, Kling 4, Veo 3.1, Nano Banana 2.1, GPT Image 2.6, ElevenLabs v4, Lyria 3.5 |
 | Works in | Claude Code, Codex, Grok, Cursor, Gemini CLI, Copilot, OpenCode and other Agent Skills tools |
-| Agent instructions | [SKILL.md](./SKILL.md) (v2.2.5) |
+| Agent instructions | [SKILL.md](./SKILL.md) (v2.2.13) |
 
 ## Ask your agent
 
@@ -36,6 +36,7 @@ claude plugin install varg@varg
 - [Image to video AI: how to turn a photo into a video with Seedance or Kling](../how-to/image-to-video-ai/README.md)
 - [How to make a faceless YouTube video with AI and Claude Code](../how-to/make-a-faceless-youtube-video/README.md)
 - [How to add an AI voiceover that doesn't sound fake (plus music and SFX)](../how-to/add-ai-voiceover-to-video/README.md)
+- [How to use FLUX 3.1 Image: edits, 10 references and prompts](../how-to/use-flux-3-1-image/README.md)
 - [Claude Code video skills: find the right one, or publish your own](../how-to/claude-code-video-skills/README.md)
 
 ## Works well with
@@ -53,4 +54,4 @@ claude plugin install varg@varg
 </tr>
 </table>
 
-More: [all 83 skills](../README.md#all-83-skills) · [this skill on varg how to](https://varg.ai/how-to/skills/varg-ai) · [varg.ai](https://varg.ai)
+More: [all 84 skills](../README.md#all-84-skills) · [this skill on varg how to](https://varg.ai/how-to/skills/varg-ai) · [varg.ai](https://varg.ai)

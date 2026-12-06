@@ -169,7 +169,7 @@ On failure, the `error` field describes what went wrong:
 }
 ```
 
-Retry a failed render with `POST /v2/jobs/JOB_ID/retry` — cached sub-generations are reused for free.
+Retry a failed render with `POST /v2/jobs/JOB_ID/retry` — cached sub-generations are reused for free. A render that failed with `insufficient_balance` has no top-up link (that comes only with a 402 at submission): the steps that ran are charged and kept, so have the user top up at https://varg.ai/devs/billing, then retry.
 
 ### Alternative: webhook instead of polling
 

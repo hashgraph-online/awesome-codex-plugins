@@ -25,6 +25,7 @@ import { existsSync, statSync, readdirSync, readFileSync, writeFileSync, rmSync,
 import { join, resolve, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { matches } from "./fanout.mjs";
+import { linkedClaims } from "./links.mjs";
 
 export const REF = "refs/fanout/state";
 const IDLE_HOURS = 24;
@@ -264,15 +265,17 @@ export function wordOverlap(a, b) {
 // The model reasons about each session before it decides: asked for the decision first, it flagged pairs its
 // own reason called different (5 of 8 false alarms in the first validation run).
 export function judgePrompt(task, others) {
-  return `Coding sessions are working in parallel on one repository. A new session wants to start the task below. Compare it with each existing session.
+  const linked = others.some((c) => c.repo);
+  return `Coding sessions are working in parallel on one repository${linked ? " and on repositories linked to it" : ""}. A new session wants to start the task below. Compare it with each existing session.
 
 SAME work means: once either task is done, most of the other one is already done too, so doing both would duplicate effort or produce two competing implementations of one thing. This includes the same change described in different words or detail, one task containing the other, and a bug described by its symptom in one and by its fix in the other.
 DIFFERENT work means: each task delivers something the other doesn't, so both are needed. Sharing a feature area, a file, a command, or a kind of work (both add tests, both add a flag, both improve search) does not make them the same.
-
+${linked ? `Sessions marked with a repository work in another repository, linked to this one (one produces data the other reads). Work there is the SAME only if both tasks would make the same change in the same repository, for example both change that repository's code to do it. The two halves of one change across repositories (one repository produces a new field, the other accepts it) are DIFFERENT work: both are needed.
+` : ""}
 New task: ${task}
 
 Existing sessions:
-${others.map((c) => `- ${c.name}: ${c.task || "(no task given)"}${c.files?.length ? ` [files: ${c.files.slice(0, 8).join(", ")}]` : ""}`).join("\n")}
+${others.map((c) => `- ${c.name}${c.repo ? ` (repository ${c.repo})` : ""}: ${c.task || "(no task given)"}${c.files?.length ? ` [files: ${c.files.slice(0, 8).join(", ")}]` : ""}`).join("\n")}
 
 For each existing session, first say what each task delivers, then decide. Reply with only JSON:
 {"sessions": [{"name": "<session>", "reason": "<what each delivers, one sentence>", "same": true|false}]}`;
@@ -458,11 +461,11 @@ export function claimCmd(cwd, argv, base, script) {
     if (rc.unchecked.length) console.log(selfCheckText(rc.unchecked, name, script));
   }
   if (!distinct && !(mine && mine.task === task && !mine.refusedAs)) {
-    const o = taskOverlap(task, others, cwd);
+    const o = taskOverlap(task, [...others, ...linkedClaims(cwd)], cwd);
     by = o.by;
     if (o.same.length) logEvent(cwd, { kind: "refused", via: "cli", session: name, branch, task, as: o.same.map((c) => c.name), asTasks: o.same.map((c) => c.task), why: o.why, by: o.by, costUsd: o.costUsd });
     if (o.same.length) {
-      console.error(`fanout claim: this looks like the same work as:\n${o.same.map((c) => `  ${c.name} (branch ${c.branch}, ${ago(c.updated ?? c.at)} ago): ${c.task}`).join("\n")}${o.why ? `\n  (${o.why})` : ""}\n`
+      console.error(`fanout claim: this looks like the same work as:\n${o.same.map((c) => `  ${c.name} (${c.repo ? `repo ${c.repo}, ` : ""}branch ${c.branch}, ${ago(c.updated ?? c.at)} ago): ${c.task}`).join("\n")}${o.why ? `\n  (${o.why})` : ""}\n`
         + `Don't do it twice: pick other work, or coordinate with that session. If it really is different, run again with --distinct "<how it differs>".`);
       return 1;
     }
@@ -476,7 +479,7 @@ export function claimCmd(cwd, argv, base, script) {
     // A fresh claim clears an earlier refusal (refusedAs) for this session. unchecked: no model compared it.
     claims[name] = { name, task, branch, path, files: [...new Set([...(cur?.files ?? []), ...files])], exposes: [...new Set([...(cur?.exposes ?? []), ...exposes])],
       edits: cur?.edits ?? [], start: cur?.start ?? start, at: cur?.at ?? now, updated: now, ...(distinct ? { distinct } : {}), ...(by === "unchecked" ? { unchecked: true } : {}),
-      comparedWith: [...new Set([...(cur?.comparedWith ?? []), ...(by !== "none" ? others.map((c) => c.name) : [])])] };
+      comparedWith: [...new Set([...(cur?.comparedWith ?? []), ...(by !== "none" ? [...others, ...linkedClaims(cwd)].map((c) => c.name) : [])])] };
   }, `fanout: claim ${name}`);
   if (!w.ok) { console.error("fanout claim: couldn't write the claim (the state ref kept changing); try again."); return 1; }
   logEvent(cwd, { kind: "claim", via: "cli", session: name, branch, task, files, by, ...(distinct ? { distinct } : {}) });
@@ -508,7 +511,7 @@ export function startCmd(cwd, argv, base, script) {
 // hasn't been compared with yet; the newer one yields. Each pair is judged at most once (comparedWith).
 // Returns { refused: claims it's the same work as, unchecked: older claims no model could compare, why }.
 export function recheckClaim(cwd, mine, live, via = "cli") {
-  const older = live.filter((c) => c.branch !== mine.branch && !c.refusedAs && !(mine.comparedWith ?? []).includes(c.name)
+  const older = [...live, ...linkedClaims(cwd)].filter((c) => (c.repo || c.branch !== mine.branch) && !c.refusedAs && !(mine.comparedWith ?? []).includes(c.name)
     && (Date.parse(c.at) < Date.parse(mine.at) || (c.at === mine.at && c.name < mine.name)));
   if (!older.length || !mine.task || mine.distinct) return { refused: [], unchecked: [] };
   const o = taskOverlap(mine.task, older, cwd);
@@ -533,7 +536,7 @@ export function recheckClaim(cwd, mine, live, via = "cli") {
 // files at once) waits for the check rather than going ahead (waitChecked); one of them got through that way.
 export const claimsAt = (a, b) => Date.parse(a.at) < Date.parse(b.at) || (a.at === b.at && a.name < b.name); // a is older
 export function autoClaim(cwd, branch, task, base, live, via = "edit") {
-  const others = live.filter((c) => c.branch !== branch);
+  const others = [...live.filter((c) => c.branch !== branch), ...linkedClaims(cwd)];
   const name = slugName(branch), now = new Date().toISOString();
   const claim = { name, task: task.slice(0, 600), branch, path: git(cwd, ["rev-parse", "--show-toplevel"]).out.trim(), files: [], exposes: [], edits: [],
     start: git(cwd, ["rev-parse", "HEAD"]).out.trim(), at: now, updated: now, auto: true, comparedWith: others.map((c) => c.name), checking: true }; // tried once, whatever the outcome
@@ -555,7 +558,7 @@ export function autoClaim(cwd, branch, task, base, live, via = "edit") {
 const PRECHECK = "fanout-precheck.json", sig = (c) => `${c.name}\n${c.task}`;
 const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 export function precheck(cwd, branch, task, base) {
-  const gitDir = repoInfo(cwd)?.gitDir, others = liveClaims(cwd, base).filter((c) => c.branch !== branch);
+  const gitDir = repoInfo(cwd)?.gitDir, others = [...liveClaims(cwd, base).filter((c) => c.branch !== branch), ...linkedClaims(cwd)];
   if (!gitDir || !task || !others.length) return;
   // Two messages sent in a row start two of these: the same task is checked once.
   let was; try { was = JSON.parse(readFileSync(join(gitDir, PRECHECK), "utf8")); } catch { was = null; }
@@ -598,8 +601,9 @@ export function waitChecked(cwd, claim, timeoutMs = 120000) {
   return c ?? claim;
 }
 export const refusalText = (c, live, script) => {
-  const same = live.filter((x) => (c.refusedAs ?? []).includes(x.name));
-  return `this session's task looks like the same work as another session's:\n${same.map((x) => `  ${x.name} (branch ${x.branch}): ${x.task}`).join("\n") || `  ${c.refusedAs.join(", ")}`}${c.why ? `\n  (${c.why})` : ""}\n`
+  const pool = (c.refusedAs ?? []).some((n) => n.includes(":")) && c.path ? [...live, ...linkedClaims(c.path)] : live;
+  const same = pool.filter((x) => (c.refusedAs ?? []).includes(x.name));
+  return `this session's task looks like the same work as another session's:\n${same.map((x) => `  ${x.name} (${x.repo ? `repo ${x.repo}, ` : ""}branch ${x.branch}): ${x.task}`).join("\n") || `  ${c.refusedAs.join(", ")}`}${c.why ? `\n  (${c.why})` : ""}\n`
     + `Don't do it twice: tell the user which session already has it. If the user wants a different part, claim that: node "${script}" start "<what you'll do instead>". If it really is different work: node "${script}" start "${c.task.slice(0, 80).replace(/"/g, "'")}" --distinct "<how it differs>"`;
 };
 
