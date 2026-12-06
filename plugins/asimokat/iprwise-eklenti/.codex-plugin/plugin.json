@@ -1,0 +1,61 @@
+{
+  "name": "iprwise",
+  "version": "1.2.3",
+  "description": "IPRwise global IP & WIPO intelligence (25 read-only tools): country IP facts for 191 jurisdictions with official sources, filing routes, statutory deadlines, official fees, Madrid/Hague/PCT data, 25,000+ IP attorneys and open tasks.",
+  "author": {
+    "name": "IPRwise",
+    "email": "info@iprwise.com",
+    "url": "https://www.iprwise.com"
+  },
+  "license": "MIT",
+  "homepage": "https://www.iprwise.com/ai",
+  "repository": "https://github.com/asimokat/iprwise-eklenti",
+  "keywords": [
+    "intellectual-property",
+    "trademark",
+    "patent",
+    "industrial-design",
+    "wipo",
+    "madrid-protocol",
+    "hague-system",
+    "pct",
+    "ip-attorney",
+    "foreign-associate",
+    "nice-classification",
+    "mcp"
+  ],
+  "interface": {
+    "displayName": "IPRwise",
+    "shortDescription": "Sourced IP rules and attorneys",
+    "longDescription": "IPRwise is a global network of trademark and patent attorneys. This plugin answers international IP questions from checked, sourced data across 25 read-only tools.\n\n- Country IP facts for 191 jurisdictions: IP office, main law, trademark term, opposition period, non-use cancellation, patent and utility model terms, design protection, local agent requirement for foreign applicants, power of attorney formalities and filing language. Every fact carries the official source link and a short verbatim quote from that source.\n- International filing routes: Paris Convention, PCT, Madrid Protocol and Hague Agreement membership with effective dates, plus EUIPO, Benelux, EPO (member, extension and validation states), EAPO, OAPI and ARIPO, from WIPO Lex and the official member lists. Up to 25 countries in one call.\n- Deadlines and official fees: the last day of a statutory period at 12 offices (USPTO, EPO, EUIPO, TÜRKPATENT, WIPO, UKIPO, DPMA, JPO, CNIPA, KIPO, CIPO and IP Australia), with weekends and official closure days skipped and the legal rule cited; official trademark filing fees of 13 offices and the Madrid route total in Swiss francs, each with its source page and tariff date.\n- Madrid, Hague and PCT data from WIPO: single Madrid registration lookup by IRN or mark name with refusal history, open provisional refusals with response deadlines, office scorecards and refusal rates by class, goods and services wording that offices cut, the most active representatives, competitor filings, brands adding countries, marks old enough for a non-use action, Hague designs (new, expiring, without a representative, refused), PCT applications nearing the national phase and applicant portfolios.\n- IP attorney directory and open requests: more than 25,000 attorneys and firms from public sources, with IPRwise members whose identity and professional registration IPRwise checked listed first and individual profiles by slug; plus NDA-safe public summaries of open cross-border IP work requests on IPRwise.\n- IP Radar and Nice 2027: official IP office announcements with effective dates and source links; checks of whether goods and services terms were added, deleted, reworded or moved in NCL 13-2027.\n- Member tools: newly designated Madrid brands whose local country domain appears unregistered, renewals due, six daily lists for the member's own office (lapsed marks, transformation and priority leads, use declarations, owner and representative changes, foreign firms filing into the office), a representative's Madrid portfolio and matches for the member's saved similar-mark watch list, scoped by the member's profile office and verification status.\n\nFour workflow skills come with the plugin: planning international filings, choosing and instructing a foreign associate, triaging a provisional refusal or office action, and running an IP portfolio audit or practice digest.\n\nAll 25 tools are read-only: they cannot change the profile or watch list, send messages, or see private messages, private task files or payment details. Sign-in uses an IPRwise account (Google, LinkedIn, Microsoft or e-mail). The text of questions and tool arguments is not stored. Answers are reference information, not legal advice.",
+    "developerName": "Asım Okat",
+    "category": "Education & Research",
+    "capabilities": [
+      "Country IP facts, routes",
+      "Deadlines and official fees",
+      "Madrid, Hague and PCT data",
+      "IP attorneys and open tasks",
+      "Refusal triage and IP watch"
+    ],
+    "websiteURL": "https://www.iprwise.com",
+    "supportURL": "https://www.iprwise.com/legal?doc=faq",
+    "privacyPolicyURL": "https://www.iprwise.com/privacy",
+    "termsOfServiceURL": "https://www.iprwise.com/terms",
+    "defaultPrompt": [
+      "What is the trademark opposition period in Viet Nam? Cite the official source.",
+      "Which of Viet Nam, Thailand and Indonesia can we reach through the Madrid Protocol?",
+      "Find trademark attorneys in Istanbul."
+    ],
+    "composerIcon": "./assets/icon.png",
+    "composerIconDark": "./assets/icon-dark.png",
+    "logo": "./assets/logo.png",
+    "logoDark": "./assets/logo-dark.png"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json",
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/get-started/SKILL.md"
+    }
+  }
+}

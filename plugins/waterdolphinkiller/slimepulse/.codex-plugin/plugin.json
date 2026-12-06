@@ -1,0 +1,14 @@
+{
+  "name": "slimepulse",
+  "version": "6.5.0",
+  "description": "3D WebGL2 desktop pet & visual lie-detector for Codex CLI, Claude Code, Cursor, and Gemini CLI with 4-color Truth Core, hunk-only secret & shortcut firewall, destructive-command guard, and 5-tool stdio MCP server.",
+  "repository": "https://github.com/waterdolphinkiller/slimepulse",
+  "homepage": "https://waterdolphinkiller.github.io/slimepulse/",
+  "license": "MIT",
+  "interface": {
+    "displayName": "SlimePulse",
+    "shortDescription": "3D desktop pet & truth-core guard for AI coding agents",
+    "composerIcon": "./assets/icon.svg"
+  },
+  "mcpServers": "./.mcp.json"
+}

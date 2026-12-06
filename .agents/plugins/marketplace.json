@@ -2170,6 +2170,20 @@
       "description": "The human-agent collaboration platform: plan, connect and ship work with your team and your agents in one shared workspace."
     },
     {
+      "name": "neocore",
+      "displayName": "NeoCore",
+      "source": {
+        "source": "local",
+        "path": "./plugins/VincentPorquet777/neocore"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "One local long-term memory shared by Codex, Claude Code, Cursor, Hermes and other agents, through hooks and a local MCP server; recall runs on your machine with zero model calls and quotes what you said, with dates."
+    },
+    {
       "name": "nicodeen",
       "displayName": "nicodeen",
       "source": {
@@ -2659,6 +2673,20 @@
       "description": "Generate reviewable HTML documents, serve previews, collect inline review comments, and feed review outcomes back into agent workflows."
     },
     {
+      "name": "rhost",
+      "displayName": "rhost",
+      "source": {
+        "source": "local",
+        "path": "./plugins/starfield17/rhost"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Operate SSH-reachable Linux hosts over standard OpenSSH with recoverable background runs, SHA-256 compare-and-swap file edits with rollback, bounded reads, and persistent tmux sessions (zero remote daemon or Python)."
+    },
+    {
       "name": "river-review",
       "displayName": "River Review",
       "source": {
@@ -2821,6 +2849,21 @@
       "icon": "./plugins/liuyewang/skill-sync-publisher/assets/skill-sync-publisher.svg"
     },
     {
+      "name": "slimepulse",
+      "displayName": "SlimePulse",
+      "source": {
+        "source": "local",
+        "path": "./plugins/waterdolphinkiller/slimepulse"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "3D WebGL2 desktop pet and visual lie-detector for Codex CLI, Claude Code, Cursor, and Gemini CLI with 4-color Truth Core, dangerous-command guard, and 5-tool stdio MCP server.",
+      "icon": "./plugins/waterdolphinkiller/slimepulse/assets/icon.svg"
+    },
+    {
       "name": "smart-glasses-skills",
       "displayName": "Smart Glasses Skills",
       "source": {
@@ -2849,6 +2892,21 @@
       "category": "Development & Workflow",
       "description": "Peer review, delegation, handoff and self-improvement skills that give Codex and Claude Code the working habits of a real team.",
       "icon": "./plugins/sno-ai/sno-station-skills/.claude-plugin/icon.png"
+    },
+    {
+      "name": "somnia",
+      "displayName": "Somnia",
+      "source": {
+        "source": "local",
+        "path": "./plugins/Cliping2077/somnia"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Sleep-stage long-term memory for Codex and other agents that consolidates idle sessions into scoped, quote-verified memories with a cited Dream Journal and restorable snapshots.",
+      "icon": "./plugins/Cliping2077/somnia/assets/somnia-icon.png"
     },
     {
       "name": "spec-driven",
@@ -4999,6 +5057,21 @@
       "icon": "./plugins/krmisystems/fantasy-football-manager/plugins/fantasy-football-manager/assets/icon.svg"
     },
     {
+      "name": "feedmcp",
+      "displayName": "FeedMCP",
+      "source": {
+        "source": "local",
+        "path": "./plugins/FeedMCP/codex-feedmcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Query public posts, comments, creators, ad libraries, trends, and transcripts across 21 global and Chinese social platforms (Xiaohongshu, Douyin, WeChat, Weibo, Bilibili, Zhihu, TikTok, YouTube, X, Instagram, Reddit) from Codex via a hosted Streamable HTTP MCP server and price-aware skill; pay per call from $0.0003, failed calls free.",
+      "icon": "./plugins/FeedMCP/codex-feedmcp/assets/logo.png"
+    },
+    {
       "name": "feishu2codex",
       "displayName": "Feishu to Codex",
       "source": {
@@ -5219,6 +5292,21 @@
       "icon": "./plugins/host0-ai/skills/assets/icon.png"
     },
     {
+      "name": "imzala",
+      "displayName": "imzala",
+      "source": {
+        "source": "local",
+        "path": "./plugins/asimokat/imzala-eklenti"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Search 11.6M+ daily-updated Turkish court and regulatory decisions, verify verbatim quotes and citations, traverse bidirectional citation graphs, run a 19-mode deterministic legal/tax calculator, and export offline UYAP `.udf` petitions through the hosted imzala.net MCP server (OAuth 2.1 or API key) and 3 skills.",
+      "icon": "./plugins/asimokat/imzala-eklenti/assets/icon.png"
+    },
+    {
       "name": "installtally",
       "displayName": "InstallTally",
       "source": {
@@ -5232,6 +5320,21 @@
       "category": "Tools & Integrations",
       "description": "Set up free app install measurement from your app repo: one link per campaign and daily Google Play and App Store reports, with no SDK.",
       "icon": "./plugins/InstallTally/installtally-ai-plugins/assets/icon.png"
+    },
+    {
+      "name": "iprwise",
+      "displayName": "IPRwise",
+      "source": {
+        "source": "local",
+        "path": "./plugins/asimokat/iprwise-eklenti"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Verify IP statutes and Paris/PCT/Madrid/Hague treaties across 191 jurisdictions, compute holiday-aware deadlines (12 IP offices), quote official trademark & Madrid CHF fees (13 offices), audit Nice 2027 terms, and search 25,000+ IP attorneys through the hosted read-only IPRwise MCP server (OAuth 2.1 or API key) and 5 skills.",
+      "icon": "./plugins/asimokat/iprwise-eklenti/assets/icon.png"
     },
     {
       "name": "jk",
@@ -5740,6 +5843,21 @@
       "category": "Tools & Integrations",
       "description": "Hosted AI agent memory that learns from outcomes, over remote MCP with OAuth sign-in: tell it a recalled memory helped or misled and it re-ranks what comes back next, with shared rooms for multi-agent work.",
       "icon": "./plugins/mnemoverse/claude-plugin/assets/logo-400.png"
+    },
+    {
+      "name": "mimikflow",
+      "displayName": "MimikFlow",
+      "source": {
+        "source": "local",
+        "path": "./plugins/mohamedalani/mimikflow-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Work your hot leads (dated buying signals, post engagers, profile visitors) across LinkedIn, email and WhatsApp (plus a call list of found phone numbers) through MimikFlow's hosted MCP server with OAuth sign-in and two skills, a daily hot-leads rundown and a follow-up that confirms before anything is sent; MimikFlow is a paid service with a 14-day free trial.",
+      "icon": "./plugins/mohamedalani/mimikflow-mcp/assets/icon.png"
     },
     {
       "name": "mobazha",
@@ -6837,6 +6955,21 @@
       "icon": "./plugins/angelon000/sonnaru-mcp/assets/logo.svg"
     },
     {
+      "name": "spellwarden",
+      "displayName": "Spellwarden scanner",
+      "source": {
+        "source": "local",
+        "path": "./plugins/spellwarden-ai/agent-plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Skills that run the open-source Spellwarden scanner on your machine to check an agent skill, plugin, marketplace or MCP server before you install it, judge whether its findings are real, review an update before you take it, check your own content before you publish it and set up the scan in CI.",
+      "icon": "./plugins/spellwarden-ai/agent-plugin/assets/icon.png"
+    },
+    {
       "name": "oh",
       "displayName": "Sponge",
       "source": {
@@ -7443,6 +7576,21 @@
       "category": "Tools & Integrations",
       "description": "Search 7.5M+ jobs from company career pages by role, place, pay, remote and visa sponsorship, and apply to them for the user through the hosted Worklittle MCP server (no sign-in to search, OAuth to apply).",
       "icon": "./plugins/worklittle/jobs-mcp/assets/logo.png"
+    },
+    {
+      "name": "workouter",
+      "displayName": "Workouter",
+      "source": {
+        "source": "local",
+        "path": "./plugins/workouter-co/agent-plugins"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Connects Codex to the hosted Workouter MCP server with OAuth sign-in to build structured workouts and training plans and send them to Apple Watch.",
+      "icon": "./plugins/workouter-co/agent-plugins/assets/icon.svg"
     },
     {
       "name": "worktable",

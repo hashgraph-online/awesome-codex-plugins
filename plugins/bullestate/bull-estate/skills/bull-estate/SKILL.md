@@ -54,7 +54,7 @@ A request with several parts runs one focused skill per part, in this order: the
 
 ## First run
 
-A new user, "what can you do", or "make me a video" without a clear format: `get-started`. It says in a few lines what Bull Estate makes, asks who they are, what they want and what they have, hands over to the workflow that makes it and stays until the video is finished. Brand kit (agent or agency name, phone, licence number where their market requires it, logo, two colours; never invented, saved on the video project's `property.agent`), voice and longer pieces are offered after that video.
+A new user, "what can you do", or "make me a video" without a clear format: `get-started`. It shows the Studio where the app has one (`open_studio` in ChatGPT), asks for everything the user has about the property and offers the four paths (a cinematic tour from a floor plan, a narrated or a music-driven film from renders, a home to walk through and measure), hands over to the workflow that makes it and stays until the video is finished. Brand kit (agent or agency name, phone, licence number where their market requires it, logo, two colours; never invented, saved on the video project's `property.agent`), voice and longer pieces are offered after that video.
 
 Reuse before creating: check `search_assets`, `search_characters` and `list_video_projects` first, and skip what already exists.
 

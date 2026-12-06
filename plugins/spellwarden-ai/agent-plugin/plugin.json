@@ -1,0 +1,30 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "spellwarden",
+  "version": "1.14.0",
+  "description": "Scans agent skills, plugins, marketplaces and MCP servers with the open-source Spellwarden scanner on your machine before you install them. Also judges whether findings are real, checks updates and your own content before you publish, and sets up the scan in CI.",
+  "author": {
+    "name": "Spellwarden",
+    "url": "https://spellwarden.ai?utm_source=agent-plugins&utm_medium=listing&utm_campaign=agent-plugin-2026-12&utm_content=author"
+  },
+  "homepage": "https://spellwarden.ai/docs/agent-plugin?utm_source=agent-plugins&utm_medium=listing&utm_campaign=agent-plugin-2026-12&utm_content=homepage",
+  "repository": "https://github.com/spellwarden-ai/agent-plugin",
+  "license": "Apache-2.0",
+  "keywords": [
+    "security",
+    "skills",
+    "mcp",
+    "plugins",
+    "scanner",
+    "supply-chain"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Spellwarden scanner",
+        "shortDescription": "Scan agent skills, plugins and MCP servers on your machine before you install them.",
+        "composerIcon": "./assets/icon.png"
+      }
+    }
+  }
+}

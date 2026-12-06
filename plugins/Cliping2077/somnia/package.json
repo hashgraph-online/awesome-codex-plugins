@@ -1,0 +1,32 @@
+{
+  "name": "somnia",
+  "version": "1.3.3",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "type": "module",
+  "description": "Long-term memory for AI coding agents; \"sleep\" means consolidating while the agent is idle",
+  "license": "MPL-2.0 AND MIT",
+  "bin": {
+    "somnia": "./bin/somnia.mjs"
+  },
+  "scripts": {
+    "test": "node scripts/sync-core.mjs --check && node packages/core/test/smoke.mjs && node packages/core/test/units.mjs && node --test packages/core/test/stability.mjs packages/core/test/continuation.mjs packages/core/test/niche-and-hosts.test.mjs packages/core/test/bound-access.test.mjs packages/core/test/journal-fixes.test.mjs packages/core/test/bench-improve.test.mjs packages/core/test/semantic.test.mjs packages/core/test/consolidation-budget.test.mjs packages/core/test/id-redaction.test.mjs packages/core/test/legacy-dsh-migration.test.mjs packages/dsh-memory/test-adapter.mjs packages/dsh-memory/test-client.mjs packages/dsh-memory/test-install.mjs packages/mcp/test-mcp.mjs packages/claude-memory/test-claude.mjs lib/installer-and-ui.test.mjs lib/ui-journal.test.mjs lib/installer-regression.test.mjs lib/setup.test.mjs scripts/publish-safety.test.mjs eval/deepseek-pilot.test.mjs eval/locomo-evidence.test.mjs && npm run test:integration",
+    "test:integration": "node eval/integration-eval.mjs && node eval/file-sync-eval.mjs && node eval/abilities-eval.mjs && node eval/memory-eval.mjs && node eval/adoption-eval.mjs && node eval/sleep-compute-eval.mjs && node eval/safety-eval.mjs && node examples/quickstart.mjs",
+    "eval": "node eval/safety-eval.mjs",
+    "review": "node bin/somnia.mjs",
+    "sync-core": "node scripts/sync-core.mjs",
+    "install-hosts": "node bin/somnia.mjs install",
+    "ui": "node bin/somnia.mjs ui"
+  },
+  "author": {
+    "name": "Cliping2077",
+    "url": "https://github.com/Cliping2077"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Cliping2077/somnia.git"
+  },
+  "homepage": "https://cliping2077.github.io/somnia/"
+}

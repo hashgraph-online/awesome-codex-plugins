@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-12-06",
-  "total": 510,
+  "total": 520,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -1473,6 +1473,16 @@
       "install_url": "https://raw.githubusercontent.com/nemus-fyi/nemus-agent-kit/HEAD/plugin.json"
     },
     {
+      "name": "NeoCore",
+      "url": "https://github.com/VincentPorquet777/neocore",
+      "owner": "VincentPorquet777",
+      "repo": "neocore",
+      "description": "One local long-term memory shared by Codex, Claude Code, Cursor, Hermes and other agents, through hooks and a local MCP server; recall runs on your machine with zero model calls and quotes what you said, with dates.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/VincentPorquet777/neocore/HEAD/integrations/codex/.codex-plugin/plugin.json"
+    },
+    {
       "name": "nicodeen",
       "url": "https://github.com/zagrosi-code/nicodeen",
       "owner": "zagrosi-code",
@@ -1804,6 +1814,16 @@
       "install_url": "https://raw.githubusercontent.com/u-ichi/reviewable-html-workbench/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "rhost",
+      "url": "https://github.com/starfield17/rhost",
+      "owner": "starfield17",
+      "repo": "rhost",
+      "description": "Operate SSH-reachable Linux hosts over standard OpenSSH with recoverable background runs, SHA-256 compare-and-swap file edits with rollback, bounded reads, and persistent tmux sessions (zero remote daemon or Python).",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/starfield17/rhost/HEAD/plugin.json"
+    },
+    {
       "name": "River Review",
       "url": "https://github.com/s977043/river-review",
       "owner": "s977043",
@@ -1914,6 +1934,16 @@
       "install_url": "https://raw.githubusercontent.com/liuyewang/skill-sync-publisher/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "SlimePulse",
+      "url": "https://github.com/waterdolphinkiller/slimepulse",
+      "owner": "waterdolphinkiller",
+      "repo": "slimepulse",
+      "description": "3D WebGL2 desktop pet and visual lie-detector for Codex CLI, Claude Code, Cursor, and Gemini CLI with 4-color Truth Core, dangerous-command guard, and 5-tool stdio MCP server.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/waterdolphinkiller/slimepulse/HEAD/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Smart Glasses Skills",
       "url": "https://github.com/hinty-eu/smart-glasses-skills",
       "owner": "hinty-eu",
@@ -1932,6 +1962,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/sno-ai/sno-station-skills/HEAD/plugins/sno-station-standalone/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Somnia",
+      "url": "https://github.com/Cliping2077/somnia",
+      "owner": "Cliping2077",
+      "repo": "somnia",
+      "description": "Sleep-stage long-term memory for Codex and other agents that consolidates idle sessions into scoped, quote-verified memories with a cited Dream Journal and restorable snapshots.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/Cliping2077/somnia/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "Spec-Driven Development",
@@ -3387,6 +3427,16 @@
       "install_url": "https://raw.githubusercontent.com/krmisystems/fantasy-football-manager/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "FeedMCP",
+      "url": "https://github.com/FeedMCP/codex-feedmcp",
+      "owner": "FeedMCP",
+      "repo": "codex-feedmcp",
+      "description": "Query public posts, comments, creators, ad libraries, trends, and transcripts across 21 global and Chinese social platforms (Xiaohongshu, Douyin, WeChat, Weibo, Bilibili, Zhihu, TikTok, YouTube, X, Instagram, Reddit) from Codex via a hosted Streamable HTTP MCP server and price-aware skill; pay per call from $0.0003, failed calls free.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/FeedMCP/codex-feedmcp/HEAD/plugins/feedmcp/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Feishu to Codex",
       "url": "https://github.com/zlsbksdxl/codex-lark",
       "owner": "zlsbksdxl",
@@ -3537,6 +3587,16 @@
       "install_url": "https://raw.githubusercontent.com/host0-ai/skills/HEAD/plugin.json"
     },
     {
+      "name": "imzala",
+      "url": "https://github.com/asimokat/imzala-eklenti",
+      "owner": "asimokat",
+      "repo": "imzala-eklenti",
+      "description": "Search 11.6M+ daily-updated Turkish court and regulatory decisions, verify verbatim quotes and citations, traverse bidirectional citation graphs, run a 19-mode deterministic legal/tax calculator, and export offline UYAP `.udf` petitions through the hosted imzala.net MCP server (OAuth 2.1 or API key) and 3 skills.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/asimokat/imzala-eklenti/HEAD/plugin.json"
+    },
+    {
       "name": "InstallTally",
       "url": "https://github.com/InstallTally/installtally-ai-plugins",
       "owner": "InstallTally",
@@ -3545,6 +3605,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/InstallTally/installtally-ai-plugins/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "IPRwise",
+      "url": "https://github.com/asimokat/iprwise-eklenti",
+      "owner": "asimokat",
+      "repo": "iprwise-eklenti",
+      "description": "Verify IP statutes and Paris/PCT/Madrid/Hague treaties across 191 jurisdictions, compute holiday-aware deadlines (12 IP offices), quote official trademark & Madrid CHF fees (13 offices), audit Nice 2027 terms, and search 25,000+ IP attorneys through the hosted read-only IPRwise MCP server (OAuth 2.1 or API key) and 5 skills.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/asimokat/iprwise-eklenti/HEAD/plugin.json"
     },
     {
       "name": "Jenkins CLI",
@@ -3885,6 +3955,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/mnemoverse/claude-plugin/HEAD/plugin.json"
+    },
+    {
+      "name": "MimikFlow",
+      "url": "https://github.com/mohamedalani/mimikflow-mcp",
+      "owner": "mohamedalani",
+      "repo": "mimikflow-mcp",
+      "description": "Work your hot leads (dated buying signals, post engagers, profile visitors) across LinkedIn, email and WhatsApp (plus a call list of found phone numbers) through MimikFlow's hosted MCP server with OAuth sign-in and two skills, a daily hot-leads rundown and a follow-up that confirms before anything is sent; MimikFlow is a paid service with a 14-day free trial.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/mohamedalani/mimikflow-mcp/HEAD/plugin.json"
     },
     {
       "name": "Mobazha",
@@ -4628,6 +4708,16 @@
       "install_url": "https://raw.githubusercontent.com/angelon000/sonnaru-mcp/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "Spellwarden scanner",
+      "url": "https://github.com/spellwarden-ai/agent-plugin",
+      "owner": "spellwarden-ai",
+      "repo": "agent-plugin",
+      "description": "Skills that run the open-source Spellwarden scanner on your machine to check an agent skill, plugin, marketplace or MCP server before you install it, judge whether its findings are real, review an update before you take it, check your own content before you publish it and set up the scan in CI.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/spellwarden-ai/agent-plugin/HEAD/plugins/spellwarden-portable/plugin.json"
+    },
+    {
       "name": "Sponge",
       "url": "https://github.com/hraness/product-skills",
       "owner": "hraness",
@@ -5036,6 +5126,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/worklittle/jobs-mcp/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Workouter",
+      "url": "https://github.com/workouter-co/agent-plugins",
+      "owner": "workouter-co",
+      "repo": "agent-plugins",
+      "description": "Connects Codex to the hosted Workouter MCP server with OAuth sign-in to build structured workouts and training plans and send them to Apple Watch.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/workouter-co/agent-plugins/HEAD/plugins/codex/plugin.json"
     },
     {
       "name": "Worktable",

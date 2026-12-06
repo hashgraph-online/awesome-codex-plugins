@@ -5,9 +5,15 @@ description: "Produce a plan-accurate film of a home from a validated hosted Ble
 
 # Continuous tour film
 
-Version 1.62 | 2026-12-06 | Design the plan before Blender: once the plan is read and its scale is known, make a designed, furnished version of the plan itself and furnish the Blender model from it.
+Version 1.63 | 2026-12-06 | Design the plan only when it is not designed: a plan without realistic furniture and finishes gets a designed version before Blender is furnished; a plan that is already designed is used as it is.
 
 ## V1.62 — Design the plan before Blender (ACTIVE; highest precedence for the design stage)
+
+**V1.63 condition (2026-12-06): only a plan that is not designed is designed.** Everything else in the runbook keeps its order; this adds one step to it.
+
+- **Designed plan:** a top view that is already realistic: real floor colours and materials, furniture drawn in its colours and materials, and where shown wall, door, terrace-deck, rug and plant finishes (for example a developer's marketing plan with wood or stone floors, coloured sofas, a made bed and a decked terrace). Use it as the designed plan: do not regenerate it. Show it back as the design the film will follow, and still check its furniture against walking clearance and door swings.
+- **Not designed:** a plain or technical plan, or one with line-drawn furniture symbols and a few accent colours on a white or flat ground (no floor materials, no realistic finishes). Furniture symbols do not make a plan designed. Make the designed plan as below.
+- **Mixed plan sets:** decide per page; one designed page of the same layout is enough.
 
 Pilot finding (2026-12-06): when the floor plan itself was designed first, as a furnished image seen from above, and that image was taken into Blender, the model knew where every piece of furniture stands and what the home's design character is, and everything made from the model afterwards read as more real. One image decides the furniture layout, palette, floors and materials for all rooms at once.
 

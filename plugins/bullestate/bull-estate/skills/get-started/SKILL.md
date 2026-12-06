@@ -1,6 +1,6 @@
 ---
 name: get-started
-description: "Start a new or unsure Bull Estate user: say in a few lines what Bull Estate makes, ask who they are, what they want to make and what they have, then hand over to the skill that makes it (continuous-tour, property-film, listing-video, render-to-film, virtual-staging, social-reel and the others) and see it through to a finished video in the same conversation. Use for a first conversation, 'what can you do', 'help me start', a demo, or 'make me a video' when the format or the material is not clear yet; a clear request with its material goes straight to its focused skill."
+description: "Start a new or unsure Bull Estate user: show the Studio where the app has one, ask for everything they have about the property and offer the main paths (a cinematic tour from a floor plan, a narrated or a music-driven film from renders, a home to walk through and measure), then hand over to the skill that makes it (continuous-tour, property-film, listing-video, render-to-film, virtual-staging, social-reel and the others) and see it through to a finished video in the same conversation. Use for a first conversation, 'what can you do', 'help me start', a demo, or 'make me a video' when the format or the material is not clear yet; a clear request with its material goes straight to its focused skill."
 ---
 
 # Get started: from hello to a finished video
@@ -17,21 +17,24 @@ Bull Estate's producer meets a new client. The user knows their property and the
 - **Credits as the tools say.** When a tool answers that a model needs a first purchase, offer what it offers (its ready alternative, or the purchase link) and let the user choose; never switch a model silently.
 - **Real stays real, and disclose.** In photos of a real home never change structure, windows, views or fixed fixtures. Generated or enhanced media carries its label, the last step of every video: `overlay_images` with `https://media.estateoftheart.app/labels/ai-enhanced.png` for real photos or `artists-impression.png` for renders, a plan, a 3D model or a made-up home (`-he` versions in Hebrew), `top_left` (`top_right` in Hebrew), `width_percent: 12`. Never draw a label of your own.
 
-## 1. Say what Bull Estate makes, and ask
+## 1. Show the Studio, and ask about the property
 
-If the opening message already says who they are, what they want and what they have, go to step 2. Otherwise one message, no tool calls, in their language:
+**Show the UI first.** Where the app has `open_studio` (ChatGPT), call it with no page in a first conversation, and whenever the user has not said what they want, so they see what Bull Estate makes: its Home holds the main paths with examples, and anything they pick there arrives as their next message. Call it once; never while it is already open. Where there is no `open_studio` (Claude, Cursor, Codex), the message below is the whole first step.
 
-> Bull Estate is a video studio for real estate. From listing photos, renders or a floor plan it makes:
-> - property tours, launch films and ads, with narration and music
-> - a measured 3D model of a home from its plan, a walkable tour of it, and a cinematic camera take through it
-> - virtual staging, twilight exteriors, reels, an on-camera presenter, and voiceover in 90+ languages
+If the opening message already says what they want and what they have, go to step 2. Otherwise one message, in their language (translate it; keep its meaning and its four paths):
+
+> Tell me everything you have about the property, both content and visuals: the project and its location, the apartment, what makes it special, and any floor plan, renders, photos, brochure or logo.
 >
-> Your first video is free. Tell me a little:
-> 1. Who are you: an agent, a developer, an architect or designer, a stager or photographer, an owner?
-> 2. What would you like to make, and for which property?
-> 3. What do you have: photos, renders, a floor plan or sketch, a brochure or logo, or nothing yet?
+> What would you like us to make?
+> - **A floor plan into a stunning cinematic tour** of the home.
+> - **Your renders into a video with a script and narration**, or **a video of mood and music**.
+> - If you like, you can also **walk through the apartment, measure any part of it** and get a feel for it from inside.
+>
+> Your first video is free.
 
-Short answers are enough: take what is given and default the rest.
+Short answers are enough: take what is given and default the rest. Who they are (agent, developer, architect, owner) is read from what they say; ask it only when the choice in step 2 depends on it. Other services (staging, twilight, reels, a presenter, voiceover in other languages) are offered after the first video, not in this message.
+
+**The four paths, in order:** a floor plan into a cinematic tour → `continuous-tour`; renders into a scripted, narrated video → `property-film`; renders into a mood and music video → `render-to-film` without narration, its music carrying the cut; walk through and measure → `3d-model`, then `walkthrough`.
 
 ## 2. Choose the workflow
 

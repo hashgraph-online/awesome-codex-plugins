@@ -1,0 +1,56 @@
+{
+  "name": "slimepulse",
+  "version": "6.5.0",
+  "private": true,
+  "description": "Pure-code 60 FPS optical translucent jelly slime AI companion (~2 MB) with 4-Color Truth Core, hunk-only secret & vibe firewall, cost circuit-breaker, BUSTED cards, 8s GIF clips, and PR receipts.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "bin": {
+    "slimepulse": "./bin/slimepulse.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/waterdolphinkiller/slimepulse.git"
+  },
+  "homepage": "https://waterdolphinkiller.github.io/slimepulse/",
+  "files": [
+    "bin/",
+    "hooks/",
+    "mcp-server/",
+    "scripts/slimepulse-doctor.mjs",
+    "scripts/slimepulse-sessions.mjs",
+    "README.md",
+    "README_ZH.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "slimepulse": "node bin/slimepulse.mjs",
+    "test": "node scripts/test-slimepulse.mjs && node scripts/test-guard.mjs && node scripts/test-multi-agent.mjs && node scripts/test-body-sync.mjs && node scripts/test-lazy-check.mjs && node scripts/test-pet-size.mjs && node scripts/test-connect.mjs && node scripts/test-slime-lab.mjs && node scripts/test-care.mjs && node scripts/test-v6-features.mjs && node scripts/test-truth-core.mjs && node scripts/test-tier1-fx.mjs && node scripts/test-tier1-funnel.mjs && node scripts/test-tier2-cards-clip.mjs && node scripts/test-tier2-guard-pr.mjs && node scripts/test-tier3-dist.mjs",
+    "sessions": "node scripts/slimepulse-sessions.mjs",
+    "lazy-report": "node hooks/lazy-check.mjs --report",
+    "hooks:install": "node hooks/install.mjs",
+    "test:v2": "node scripts/test-v2-functional.mjs",
+    "test:v3": "node scripts/test-v3-suite.mjs",
+    "doctor": "node scripts/slimepulse-doctor.mjs",
+    "test:v4": "node scripts/test-v4-suite.mjs",
+    "test:v5": "node scripts/test-v5-webgl.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.10.0",
+    "@tauri-apps/api": "^2.2.0",
+    "@tauri-apps/plugin-clipboard-manager": "^2.2.0",
+    "@tauri-apps/plugin-shell": "^2.2.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.2.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7"
+  }
+}

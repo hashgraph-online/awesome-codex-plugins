@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+from collections.abc import Callable
 import copy
 import json
 import os
@@ -1076,7 +1077,16 @@ def revoke_oauth_token(
         return False
 
 
-def clear_account_runtime_state(config_path: Path | None = None) -> None:
+def save_account_change(cfg: BridgeConfig, config_path: Path | None = None) -> Path:
+    """Publish changed credentials after removing the previous Codex account's routing."""
+    path = config_path or default_config_path()
+    clear_account_runtime_state(path, persist_credentials=lambda: save_config(cfg, path))
+    return path
+
+
+def clear_account_runtime_state(
+    config_path: Path | None = None, *, persist_credentials: Callable[[], None] | None = None,
+) -> None:
     """Purge per-account routing, cursors, held replies and activity on sign-out/switch.
 
     Routing state names conversations and message ids of the previous account; a held
@@ -1084,20 +1094,25 @@ def clear_account_runtime_state(config_path: Path | None = None) -> None:
     """
     import shutil
 
+    from telbox_coding_bridge.routing import clear_account_routing
+
     base_dir = (config_path or default_config_path()).parent
     if not base_dir.is_dir():
-        return
+        if persist_credentials is None:
+            return
+        base_dir.mkdir(parents=True, exist_ok=True)
     legacy = {INBOUND_STATE_FILENAME, "target_conversation.json", "active_wait_lease.json"}
-    prefixes = ("live_activity", "routing.", "queued_replies.", "inbound_queue")
+    prefixes = ("live_activity", "inbound_queue")
     try:
         for entry in base_dir.iterdir():
             name = entry.name
             try:
                 if entry.is_dir() and name.startswith("mailbox."):
                     shutil.rmtree(entry, ignore_errors=True)
-                elif entry.is_file() and (name in legacy or name.startswith(prefixes)):
+                elif entry.is_file() and not name.endswith(".lock") and (name in legacy or name.startswith(prefixes)):
                     entry.unlink()
             except OSError:
                 pass
     except OSError:
         pass
+    clear_account_routing(config_path, persist_credentials=persist_credentials)

@@ -1,0 +1,51 @@
+{
+  "name": "mimikflow",
+  "version": "1.2.1",
+  "description": "Work your hot leads from your AI assistant: buying signals, multichannel follow-up (LinkedIn, email, WhatsApp), who to call first, replies to approve and booked meetings.",
+  "author": {
+    "name": "DanMind SASU",
+    "email": "hello@mimikflow.com",
+    "url": "https://mimikflow.com"
+  },
+  "homepage": "https://mimikflow.com/features/mcp",
+  "repository": "https://github.com/mohamedalani/mimikflow-mcp",
+  "license": "MIT",
+  "keywords": [
+    "hot-leads",
+    "buying-signals",
+    "multichannel",
+    "ai-sdr",
+    "lead-generation",
+    "sales",
+    "email",
+    "whatsapp",
+    "linkedin",
+    "mcp",
+    "skills"
+  ],
+  "interface": {
+    "displayName": "MimikFlow",
+    "shortDescription": "Work your hot leads",
+    "longDescription": "MimikFlow is an AI SDR that finds hot leads (dated buying signals such as fundraising, hiring or a new role, people engaging with your posts or your competitors' posts, profile visitors) and works them across LinkedIn, email and WhatsApp, finds their phone numbers for a call list, and books the meetings. This plugin connects the MimikFlow remote MCP server (OAuth) and adds two skills: a daily hot-leads rundown and a multichannel follow-up that asks for confirmation before anything is sent. Requires a MimikFlow account (paid plans, 14-day free trial).",
+    "developerName": "DanMind SASU",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://mimikflow.com/features/mcp",
+    "supportURL": "https://mimikflow.com/contact",
+    "privacyPolicyURL": "https://mimikflow.com/privacy",
+    "termsOfServiceURL": "https://mimikflow.com/terms",
+    "defaultPrompt": [
+      "Who are my hot leads today and why?",
+      "Show the MimikFlow drafts waiting for my approval.",
+      "Which conversations need my answer?"
+    ],
+    "brandColor": "#14B8A6",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/logo.png"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

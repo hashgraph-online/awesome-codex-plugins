@@ -385,7 +385,10 @@ class CheckinCoordinator:
         host = self.brand.key
         cfg_path = self.client.config_path
         bootstrapped = False
+        account_generation = routing.codex_account_generation(cfg_path) if host == "codex" else None
         while True:
+            if account_generation is not None and account_generation != routing.codex_account_generation(cfg_path):
+                return None
             got = routing.take_mailbox(host, waiter_id, config_path=cfg_path)
             if got:
                 return got[0]
@@ -406,6 +409,7 @@ class CheckinCoordinator:
                         cfg=self.client.config,
                         config_path=cfg_path,
                         workspace_dir=None,
+                        account_generation=account_generation,
                     )
                     bootstrapped = True
                     continue
@@ -442,6 +446,7 @@ class CheckinCoordinator:
                         cfg=self.client.config,
                         config_path=cfg_path,
                         workspace_dir=None,
+                        account_generation=account_generation,
                     )
 
     def _send_bot_message_compat(
