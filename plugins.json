@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-12-06",
-  "total": 520,
+  "total": 522,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -4568,6 +4568,16 @@
       "install_url": "https://raw.githubusercontent.com/seltz-ai/seltz-codex-plugin/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "Sendbird Client Plugin",
+      "url": "https://github.com/sendbird/sendbird-client-plugin",
+      "owner": "sendbird",
+      "repo": "sendbird-client-plugin",
+      "description": "Adds Sendbird Chat, UIKit, and Calls to iOS, Android, React, and React Native apps from Codex, writing code from Sendbird documentation and the SDK installed in the project.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/sendbird/sendbird-client-plugin/HEAD/plugins/sendbird-client/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Sendpaper",
       "url": "https://github.com/ryan-tish/sendpaper-plugin",
       "owner": "ryan-tish",
@@ -4666,6 +4676,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/phnx-labs/svatlas-mcp/HEAD/plugin.json"
+    },
+    {
+      "name": "Slatebox",
+      "url": "https://github.com/Slatebox/slatebox-plugin",
+      "owner": "Slatebox",
+      "repo": "slatebox-plugin",
+      "description": "Free, open-source team canvas for people and agents: draw mind maps, flowcharts, project plans, smart boards and presentations as slates your team edits live, then read them back and comment, through the hosted Slatebox MCP server with OAuth sign-in and seven skills.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/Slatebox/slatebox-plugin/HEAD/plugin/.codex-plugin/plugin.json"
     },
     {
       "name": "Sofya",
