@@ -6803,7 +6803,7 @@
       },
       "category": "Tools & Integrations",
       "description": "Send real postcards and letters to US addresses from Codex, with an exact print preview, payment only with your approval, and USPS First-Class mailing via a hosted MCP server.",
-      "icon": "./plugins/ryan-tish/sendpaper-plugin/assets/icon.png"
+      "icon": "./plugins/ryan-tish/sendpaper-plugin/.claude-plugin/icon.png"
     },
     {
       "name": "sendsets",

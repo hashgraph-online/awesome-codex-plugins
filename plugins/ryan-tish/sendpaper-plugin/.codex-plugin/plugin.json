@@ -1,6 +1,6 @@
 {
   "name": "sendpaper",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "description": "Print and mail real postcards and letters to US addresses via USPS First-Class. The agent drafts the mail and shows an exact print preview; you pay on Sendpaper's checkout page, or approve a one-time Stripe Link payment.",
   "author": {
     "name": "Sendpaper",
@@ -34,8 +34,8 @@
     ],
     "brandColor": "#0F7A52",
     "brandColorDark": "#4FD1A1",
-    "logo": "./assets/icon.png",
-    "composerIcon": "./assets/icon.png",
+    "logo": "./.claude-plugin/icon.png",
+    "composerIcon": "./.claude-plugin/icon.png",
     "defaultPrompt": [
       "Mail my mom a birthday postcard that says I'll call her Sunday.",
       "Write a thank-you note to my contractor and mail it.",
