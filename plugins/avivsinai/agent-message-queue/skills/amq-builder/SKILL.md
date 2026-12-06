@@ -1,6 +1,6 @@
 ---
 name: amq-builder
-version: 0.221.0 # x-release-please-version
+version: 0.222.0 # x-release-please-version
 description: "Work as the builder seat of an AMQ fleet. Use when a seat is told to act as the builder or receives a brief to build: do the work in the brief's scope, hand the candidate to the named reviewer, and report the result. Not for leading a fleet (use amq-lead) or for AMQ command mechanics (use amq-cli)."
 metadata:
   short-description: The builder seat of an AMQ fleet
