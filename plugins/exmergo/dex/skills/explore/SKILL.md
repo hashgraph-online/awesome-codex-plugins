@@ -468,15 +468,21 @@ fetches the engine's dependencies from PyPI or your configured index.
    none). **Never redraw or tidy it by hand.** The glyphs are claims derived from
    evidence, and a cardinality you supplied is exactly the overclaim this
    command exists to prevent. Read `notes` before presenting it.
-7. `explore query "<SELECT ...>" ["<SELECT ...>" ...]` answers questions the
+7. `explore lineage [--select <selector>] [--upstream|--downstream [N]]`
+   returns the dbt graph (sources, models, seeds, snapshots, semantic models,
+   metrics) from the manifest, free and connectionless. Add `--for-plan <id>` to
+   see which nodes a plan edited and reached and what checked each one. Relay
+   every `unchecked` node with its `reason_code`; never call it verified. Use
+   `diagram` for joins and `transform references` for code sites.
+8. `explore query "<SELECT ...>" ["<SELECT ...>" ...]` answers questions the
    fixed commands do not. Read `${CLAUDE_SKILL_DIR}/references/probe-playbook.md`
    before writing a probe, and follow the query rules below.
-8. `explore cluster <object> [--features a,b] [-k N]` finds segments. Run `map`
+9. `explore cluster <object> [--features a,b] [-k N]` finds segments. Run `map`
    first, so the inferred joins keep foreign keys out of the features. Read the
    notes before trusting a result: a cluster under 1% of the sample is an outlier
    pocket, so report it as outlier detection or re-run with `-k`, and when
    `sample_repeatable` is false, never compare one run with another.
-9. `explore semantic list|values|query` reads the semantic layer. Read
+10. `explore semantic list|values|query` reads the semantic layer. Read
    `${CLAUDE_SKILL_DIR}/references/semantic-playbook.md` before running a metric
    query, because a metric's `time_axis`, `filter`, and measures decide what the
    number is. Narrow `list` with `--metric` or `--for-dimension`; use `--search`

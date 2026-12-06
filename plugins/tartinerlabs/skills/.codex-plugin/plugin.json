@@ -1,7 +1,7 @@
 {
   "name": "design",
   "version": "2.20.1",
-  "description": "Design skills — UX psychology, visual design, logo design, accessibility, Apple featuring readiness, and App Store regional pricing for web, SaaS, and mobile apps",
+  "description": "Design skills — UX psychology, visual design, logo design, link previews, accessibility, Apple featuring readiness, and App Store regional pricing for web, SaaS, and mobile apps",
   "author": {
     "name": "Tartiner Labs",
     "url": "https://github.com/tartinerlabs"
@@ -19,10 +19,16 @@
   ],
   "interface": {
     "displayName": "Design",
-    "shortDescription": "UX and visual design for web and mobile apps.",
+    "shortDescription": "UX and visual design skills",
+    "longDescription": "Design skills — UX psychology, visual design, logo design, accessibility, Apple featuring readiness, and App Store regional pricing for web, SaaS, and mobile apps.\n\nIncludes 6 skills: accessibility, apple-featuring, logo-design, regional-pricing, ux-psychology, visual-design.",
     "developerName": "Tartiner Labs",
-    "category": "Design",
+    "category": "Developer Tools",
     "websiteURL": "https://github.com/tartinerlabs/skills",
+    "capabilities": [
+      "Review UI code and screenshots",
+      "Edit files"
+    ],
+    "logo": "./assets/icon.svg",
     "composerIcon": "./assets/icon.svg"
   },
   "skills": "./skills/"

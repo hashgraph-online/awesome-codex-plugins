@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-12-06",
-  "total": 522,
+  "total": 525,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -1573,6 +1573,16 @@
       "install_url": "https://raw.githubusercontent.com/Suraj1235/open-dynamic-workflows/HEAD/packages/codex-adapter/.codex-plugin/plugin.json"
     },
     {
+      "name": "Ordewell",
+      "url": "https://github.com/ordewell/ordewell-codex-plugin",
+      "owner": "ordewell",
+      "repo": "ordewell-codex-plugin",
+      "description": "Plan a goal into an editable task graph and run it on your coding agents, with each command approved by you.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/ordewell/ordewell-codex-plugin/HEAD/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Perform Action Toolkit",
       "url": "https://github.com/pallgeuer/la-dev-codex-plugins/tree/main",
       "owner": "pallgeuer",
@@ -2362,6 +2372,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/wavegrain/wavegrain-mcp/HEAD/plugin.json"
+    },
+    {
+      "name": "whydone",
+      "url": "https://github.com/chevgan/whydone",
+      "owner": "chevgan",
+      "repo": "whydone",
+      "description": "Decision log in your repo: a Stop hook asks to log finished work, the log skill writes what changed and why to `.whydone/`, and the recall skill loads relevant past entries before new work.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/chevgan/whydone/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "Wingman",
@@ -5066,6 +5086,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/CarrotGamesStudios/vidseeds-mcp/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Viewlify TikTok data",
+      "url": "https://github.com/benjaminb10/viewlify-mcp",
+      "owner": "benjaminb10",
+      "repo": "viewlify-mcp",
+      "description": "Hosted MCP server and three skills for public TikTok data: videos beating their creator's usual views, trending hashtags and sounds by niche, and video ideas built from them.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/benjaminb10/viewlify-mcp/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "VoiceMoat Skills",

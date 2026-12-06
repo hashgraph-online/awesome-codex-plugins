@@ -442,7 +442,9 @@ fetches the engine's dependencies from PyPI or your configured index.
    `data.indeterminate` and decide yourself rather than treating the resolved
    list as exhaustive. Before writing a filter, `CASE` or aggregation on a
    column, ask how the project already treats it:
-   `transform references <model.column> --usage`.
+   `transform references <model.column> --usage`. That index reads the files;
+   when what you derive from it must hold in the graph dbt or an orchestrator
+   runs, `transform graph-check` compares the two edge for edge.
 3. **Author and plan.** Write the content into an edits file and run
    `transform plan "<intent>" --edits-file <path|->`
    (`--scaffold <table>` drafts a staging model from the `.dex/` cache). The

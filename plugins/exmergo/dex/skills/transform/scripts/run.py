@@ -85,7 +85,7 @@ from pathlib import Path
 # Rewritten by scripts/prepare_release.sh to the tagged version. The connector
 # extra is deliberately NOT part of this pin: it is chosen at runtime (see
 # _resolve_connector), so a release artifact is connector-neutral.
-DEX_CORE_VERSION = "1.19.3"
+DEX_CORE_VERSION = "1.19.4"
 
 # Connector id -> packaging extra. The engine's connector ids and the pyproject
 # extras share names, so this is the identity set today. An unknown or unset
@@ -149,20 +149,23 @@ def _connector_from_config(config_path: Path) -> str | None:
     return None
 
 
-def _semantic_vendor_from_config(config_path: Path) -> str | None:
-    """Read `semantic.vendor` from .dex/config.yml, stdlib only.
+def _nested_scalar(config_path: Path, block: str, key: str) -> str | None:
+    """Read the scalar `<block>.<key>` from .dex/config.yml, stdlib only, lowered.
 
-    The one nested key this bootstrap reads, because it is the one that decides an
-    extra too heavy to install on a guess (see `_SLAYER_COMMANDS`). Block style
-    only: the first-level child `vendor:` under an unindented `semantic:` line.
-    Anything else, a flow mapping included, reads as unset, which installs no
-    SLayer and lets the engine refuse by name with the install line.
+    The nested keys this bootstrap reads are the ones that decide an extra too
+    heavy to install on a guess: `semantic.vendor` (see `_SLAYER_COMMANDS`) and
+    `orchestration.vendor` (see `_DAGSTER_VENDOR`). Block style only: the
+    first-level child `<key>:` under an unindented `<block>:` line. Anything else,
+    a flow mapping included, reads as unset, which installs nothing for it and
+    lets the engine refuse by name with the install line.
     """
 
     try:
         text = config_path.read_text(encoding="utf-8")
     except OSError:
         return None
+    header = f"{block}:"
+    entry = f"{key}:"
     inside = False
     child_indent = None
     for line in text.splitlines():
@@ -171,17 +174,29 @@ def _semantic_vendor_from_config(config_path: Path) -> str | None:
             continue
         indent = len(body) - len(body.lstrip(" "))
         if indent == 0:
-            inside = body == "semantic:"
+            inside = body == header
             child_indent = None
             continue
         if not inside:
             continue
         if child_indent is None:
             child_indent = indent
-        if indent == child_indent and body.lstrip().startswith("vendor:"):
+        if indent == child_indent and body.lstrip().startswith(entry):
             value = body.split(":", 1)[1].strip().strip("'\"").lower()
             return value or None
     return None
+
+
+def _semantic_vendor_from_config(config_path: Path) -> str | None:
+    """Read `semantic.vendor` from .dex/config.yml (see `_nested_scalar`)."""
+
+    return _nested_scalar(config_path, "semantic", "vendor")
+
+
+def _orchestration_vendor_from_config(config_path: Path) -> str | None:
+    """Read `orchestration.vendor` from .dex/config.yml (see `_nested_scalar`)."""
+
+    return _nested_scalar(config_path, "orchestration", "vendor")
 
 
 def _find_config(start: Path) -> Path | None:
@@ -224,17 +239,34 @@ def _resolve_connector(argv: list[str], cwd: Path) -> str:
     return connector if connector in _KNOWN_CONNECTORS else _DEFAULT_CONNECTOR
 
 
-def _resolve_semantic_vendor(argv: list[str], cwd: Path) -> str | None:
-    """The configured `semantic.vendor`, from the same walked-up .dex/config.yml
-    the connector comes from, or None where nothing says."""
+def _config_for(argv: list[str], cwd: Path) -> Path | None:
+    """The walked-up .dex/config.yml the connector comes from, honouring
+    --repo-root, or None where there is none."""
 
     parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
     parser.add_argument("--repo-root", default=".")
     known, _ = parser.parse_known_args(argv)
-    config_path = _find_config(cwd / known.repo_root)
+    return _find_config(cwd / known.repo_root)
+
+
+def _resolve_semantic_vendor(argv: list[str], cwd: Path) -> str | None:
+    """The configured `semantic.vendor`, from the same walked-up .dex/config.yml
+    the connector comes from, or None where nothing says."""
+
+    config_path = _config_for(argv, cwd)
     if config_path is None:
         return None
     return _semantic_vendor_from_config(config_path)
+
+
+def _resolve_orchestration_vendor(argv: list[str], cwd: Path) -> str | None:
+    """The configured `orchestration.vendor`, read the way `semantic.vendor` is,
+    or None where nothing says."""
+
+    config_path = _config_for(argv, cwd)
+    if config_path is None:
+        return None
+    return _orchestration_vendor_from_config(config_path)
 
 
 # Every value-taking flag this peek has to consume, so a flag's *value* is never
@@ -360,6 +392,15 @@ _SEMANTIC_VIEWS_VENDOR = "snowflake"
 _HOSTED_LAYER_FLAG = "--use-hosted-semantic-layer"
 _READ_FROM_THE_WAREHOUSE = (_METRIC_VIEWS_VENDOR, _SEMANTIC_VIEWS_VENDOR)
 
+# Dagster (#1718) follows the config alone, and on every command. Its extra is
+# heavy (gRPC, SQLAlchemy, a GraphQL stack and dagster-dbt's own dbt-core), so it
+# is never taken on a guess: only where `orchestration.vendor` is `dagster`. There
+# it is taken whatever the command, so every run in an orchestrated project
+# resolves one environment and `--warm` pays for the one the next command uses.
+# No command reads the orchestration layer yet; the commands that will add their
+# own triggers as they land.
+_DAGSTER_VENDOR = "dagster"
+
 # The vendors that render a metric query without MetricFlow.
 _RENDERS_WITHOUT_METRICFLOW = (
     _SLAYER_VENDOR,
@@ -383,8 +424,23 @@ def _positionals(argv: list[str]) -> list[str]:
     return [tok for tok in remaining if not tok.startswith("-")]
 
 
-def _feature_extras(argv: list[str], vendor: str | None = None) -> list[str]:
-    """The extras this invocation needs on top of the connector's.
+def _feature_extras(
+    argv: list[str], vendor: str | None = None, orchestration: str | None = None
+) -> list[str]:
+    """The extras this invocation needs on top of the connector's: what the command
+    needs (see `_command_extras`), plus `dagster` where the configured
+    `orchestration.vendor` is `dagster` (see `_DAGSTER_VENDOR`). With any other
+    orchestration vendor, or none, the answer is exactly the command's own.
+    """
+
+    extras = _command_extras(argv, vendor)
+    if orchestration == _DAGSTER_VENDOR:
+        extras.append("dagster")
+    return extras
+
+
+def _command_extras(argv: list[str], vendor: str | None = None) -> list[str]:
+    """The extras the command and the configured `semantic.vendor` need.
 
     Three commands need more than a warehouse client, and each is resolved from
     the command rather than installed always, so a repo that never clusters,
@@ -491,7 +547,11 @@ def _extras(argv: list[str]) -> list[str]:
     cwd = Path.cwd()
     return [
         _resolve_connector(argv, cwd),
-        *_feature_extras(argv, _resolve_semantic_vendor(argv, cwd)),
+        *_feature_extras(
+            argv,
+            _resolve_semantic_vendor(argv, cwd),
+            _resolve_orchestration_vendor(argv, cwd),
+        ),
     ]
 
 

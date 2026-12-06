@@ -475,7 +475,9 @@ reads Elementary's tables over the newest 20 invocations (`--invocations <n>`
 widens it) and dbt's last run results, and folds them into incidents. Read
 `data.sources` first: each source is `read`, `missing` or `refused` with a
 reason code, and an empty `incidents` list means no failure only where a source
-reads `read`. Relay `first_observed: unknown` as an unknown start, never as
+reads `read`, and only where no note names a test a failed parent left
+unobserved; relay such a note's failed node and run. Relay
+`first_observed: unknown` as an unknown start, never as
 the first run read. A source `refused` for `outside_allowlist` names the
 `dex config set` that would add the schema; that change is the person's, under
 the same rules as any config change. On a metered connector the read is priced
@@ -493,8 +495,11 @@ retyped source column, or rows that landed after the run read them,
 start), the project (a model the range changed, judged by `maintain verify`), a
 package (a version `package-lock.yml` moved), a seed (its file hash) and the
 schedule (a parent model built after its child, from Elementary's build times);
-relay each `not_checked` reason, such as `unpinned`, `no_measured_before` or
-`no_capture_time`, as what the evidence could not show. A late source's repair
+relay each `not_checked` reason, such as `unpinned`, `no_measured_before`,
+`no_capture_time` or `skipped_by_failed_parent` (kind `parent_build_failed`:
+the latest build skipped the test, with the failed node under
+`evidence.caused_by` and the run under `evidence.run`), as what the evidence
+could not show. A late source's repair
 is a rebuild once the rows have landed, and the incident read again; where the
 delay recurs, suggest a declared `freshness.deadline` or a later schedule,
 which is the orchestrator's change and not a project file. `snapshots.series: none` means no baseline was committed, so a

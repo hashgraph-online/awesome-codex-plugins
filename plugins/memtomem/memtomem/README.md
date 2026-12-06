@@ -122,7 +122,9 @@ falls back to `unicode61` and keeps indexing. One keyword index then holds two t
 forms, and a Korean query with a particle or an ending, such as `예산을` or `결정했다`,
 misses the notes that were indexed the other way. A bare stem such as `예산` still finds
 both, so a quick test can look fine. Ask Hermes for memtomem status: a
-`tokenizer_fallback` warning means this server is affected.
+`tokenizer_fallback` warning means this server is affected, and so does a
+`tokenizer_switch_pending` warning whose detail says kiwipiepy has fallen back or its module
+cannot be found.
 
 The steps below are for a store that is already set to `kiwipiepy`: memtomem status shows
 `search.tokenizer:    kiwipiepy`. They do not switch a `unicode61` store, and the rebuild
@@ -158,7 +160,8 @@ Then repair the index, in this order:
    and `mm web` re-indexes the files it sees change. That means this entry, your other
    agents' memtomem plugins, which leave the `korean` extra out as well, and any `mm`
    install you use with this store. Then restart the servers, Hermes included. Ask for
-   memtomem status: the `tokenizer_fallback` warning should be gone. It does not report
+   memtomem status: it should show `search.tokenizer` as `kiwipiepy`, with neither a
+   `tokenizer_fallback` nor a `tokenizer_switch_pending` warning. It does not report
    notes that were indexed during the fallback, which is why the next step is needed.
 2. Ask Hermes to rebuild the keyword index through the server, so that it is the store
    and the tokenizer the server uses:

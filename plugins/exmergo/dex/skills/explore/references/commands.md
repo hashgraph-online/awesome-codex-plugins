@@ -260,6 +260,62 @@ write drops them), so a lone package table profiled by hand into it is drawn by
 `--full` until `explore map` writes the rest. `data.excluded` names them as on
 `map`, and a note says so. Pass `--include-elementary` to draw them.
 
+## `explore lineage [--select <selector>...] [--upstream [N]] [--downstream [N]] [--for-plan <id>|--for-plan-file <f>] [--full]`
+
+Returns the project graph from the dbt manifest on disk: `data.nodes` (sources,
+models, seeds, snapshots, semantic models, metrics) and `data.edges`, each typed
+`ref`, `source`, `semantic_model` or `metric_input`. It reads the manifest, the
+`.dex/` cache and the plan store, never parses the project and never opens a
+connection, so it is free everywhere. With no manifest it refuses and names
+`dbt parse`; with project files newer than the manifest it warns.
+
+Each node carries `id` (the manifest unique id), `label` (`<name>.v<N>` for a
+model version), `kind`, `package`, `path`, `materialization`, the declared
+`grain`, the declared `population` as a shape (`form`, `filter_columns`,
+`parent`), its `pii` flags and its `tests` (kind, test, column). Nothing in it is
+a value: no population rule, no filter value, no test argument.
+
+`--select` reads dbt selection syntax in-process: names with `*` globs (a source
+as `source_name.table`), `source:`, `metric:`, `semantic_model:`, `tag:`,
+`path:`, `package:`, `resource_type:`, `fqn:`, the operators `+x`, `x+`, `N+x`,
+`x+N` and `@x`, a space for a union and a comma for an intersection. Any other
+method (`state:`, `config:`, `result:`, ...) is refused by name: only dbt
+evaluates it. `--upstream` and `--downstream` add ancestors or descendants of the
+selection, all of them or within N hops. `--select metric:revenue --upstream` is
+the metric's lineage alone.
+
+`--for-plan <id>` marks each node `edited`, `reached` or `outside`. Each edited
+and reached node lists one `evidence` entry per check that applies to it:
+
+| `check` | `state` | When |
+|---|---|---|
+| `comparison` | `compared` | `transform compare` recorded a verdict (`equivalent`, `as_expected`, `different`, `unexpected`) |
+| `comparison` | `refused` | the compare returned `not_checked`; `reason_code` is its code |
+| `comparison` | `unchecked` | a rewritten model nobody compared: `not_compared` |
+| `build` | `built` | in the latest dated run that attempted it, the node's own execution (dbt's `execute` timing) finished strictly after the plan was applied, with `success`, `pass` or `warn`; `verified_for_plan` is true where a `--verify --for-plan` sweep judged it |
+| `build` | `unchecked` | `plan_unapplied`, `no_build_after_apply`, `never_built`, `execution_time_unknown` (no node timing, so nothing shows it ran after the apply), `skipped`, `build_failed` (with dbt's `result`), `ephemeral`, or `not_built_by_dbt` (a semantic model or metric) |
+
+A node nothing checked reads `unchecked` with its reason. Never report it as
+verified. A macro, project, semantic-YAML or delete edit makes
+`data.plan.reach.bounded` false, and every node is then `reached`. A model the
+plan creates has no node until the manifest is parsed again, so it is listed
+under `data.plan.unplaced`. An edited test or analysis is no graph node: it is
+listed under `data.plan.not_drawn`. Only files of the project that owns the plan
+are matched, so a package file at the same path is not edited. A plan made for
+another dbt project than the configured one is refused. `--for-plan-file` takes
+an exported plan document, which carries edits and no evidence: each check that
+applies reads `evidence_not_in_document`, while a semantic model, a metric or an
+ephemeral model keeps its own reason (`not_built_by_dbt`, `ephemeral`).
+
+Use `lineage` for "what is above or below this node, and what did the change
+reach". Use `explore diagram` for how tables join, and `transform references` for
+where a name is used in the code. Caps: 200 nodes, 400 edges, 12 tests and 12 PII
+flags per node, each cut counted in `elided_*` and `notes`; `--full` lifts them.
+The payload validates against the JSON schema
+`exmergo_dex_core/schemas/explore-lineage.v1.json` (`schema`,
+`schema_version`). `data.schedule` stays `read: false` until orchestration
+derives a schedule.
+
 ## `explore query`
 
 Pass one statement per argument, or `--sql-file <path>` for a longer list (one

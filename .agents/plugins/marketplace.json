@@ -2317,6 +2317,21 @@
       "icon": "./plugins/Suraj1235/open-dynamic-workflows/assets/icon.svg"
     },
     {
+      "name": "ordewell",
+      "displayName": "Ordewell",
+      "source": {
+        "source": "local",
+        "path": "./plugins/ordewell/ordewell-codex-plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Plan a goal into an editable task graph and run it on your coding agents, with each command approved by you.",
+      "icon": "./plugins/ordewell/ordewell-codex-plugin/assets/icon.png"
+    },
+    {
       "name": "toolkit",
       "displayName": "Perform Action Toolkit",
       "source": {
@@ -3483,6 +3498,21 @@
       },
       "category": "Development & Workflow",
       "description": "Makes TikTok slideshows and Instagram carousels in your brand's style through the hosted Wavegrain MCP server, with a content calendar and posting you confirm."
+    },
+    {
+      "name": "whydone",
+      "displayName": "whydone",
+      "source": {
+        "source": "local",
+        "path": "./plugins/chevgan/whydone"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Decision log in your repo: a Stop hook asks to log finished work, the log skill writes what changed and why to `.whydone/`, and the recall skill loads relevant past entries before new work.",
+      "icon": "./plugins/chevgan/whydone/docs/assets/whydone-icon.svg"
     },
     {
       "name": "wingman",
@@ -7487,6 +7517,21 @@
       "category": "Tools & Integrations",
       "description": "Hosted MCP connector for pre-upload video SEO, metadata optimization, AI thumbnails, and multi-platform publishing with workflow skills for Codex agents.",
       "icon": "./plugins/CarrotGamesStudios/vidseeds-mcp/assets/icon.png"
+    },
+    {
+      "name": "viewlify",
+      "displayName": "Viewlify TikTok data",
+      "source": {
+        "source": "local",
+        "path": "./plugins/benjaminb10/viewlify-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Hosted MCP server and three skills for public TikTok data: videos beating their creator's usual views, trending hashtags and sounds by niche, and video ideas built from them.",
+      "icon": "./plugins/benjaminb10/viewlify-mcp/assets/icon.png"
     },
     {
       "name": "voicemoat-skills",
