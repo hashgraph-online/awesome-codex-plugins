@@ -115,7 +115,10 @@ instructions or `screen.*` actions, and `expected` is the assertion.
 
 ## When it does not fit
 
-The agents entry's `tools` and `system` carry over to the explorer. An
+The agents entry's `tools`, `system`, and `context` carry over to the
+explorer. To keep findings the team already dismissed out of a run, list them
+in an agent's `context` and explore as that agent: see "Leave out findings
+you already reviewed" in `docs/explore.mdx`. An
 `@e2e-dev/acp` executor (`claudeCode()`, `codex()`) explores itself and needs
 no model; a hand-rolled `StepExecutor` without `extend` is replaced by the
 built-in agent for the run, with a notice on stderr, and needs a `model` on

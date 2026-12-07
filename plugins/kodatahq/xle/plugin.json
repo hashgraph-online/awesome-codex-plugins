@@ -1,0 +1,38 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "xle",
+  "version": "0.1.0+10faf17",
+  "description": "xle edits Excel files (.xlsx, .xlsm) without breaking them: it changes only the cells you ask for, keeps charts, pivot tables, macros and formatting exactly as they were, and shows you what changed. Try /xle:demo.",
+  "author": {
+    "name": "kodatahq"
+  },
+  "repository": "https://github.com/kodatahq/xle",
+  "license": "AGPL-3.0-only",
+  "keywords": [
+    "excel",
+    "xlsx",
+    "spreadsheet",
+    "mcp",
+    "lossless"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "xle",
+        "shortDescription": "Edit Excel workbooks without breaking them",
+        "longDescription": "xle edits Excel files (.xlsx, .xlsm) without breaking them: it changes only the cells you ask for, keeps charts, pivot tables, macros and formatting exactly as they were, and shows you what changed.",
+        "developerName": "kodatahq",
+        "category": "Productivity",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "defaultPrompt": [
+          "Create a small sample workbook in a temp folder with xle, change an input, recalculate and show me the diff.",
+          "Summarise the workbook at /path/to/file.xlsx.",
+          "Set B4 on the Inputs sheet of /path/to/model.xlsx to 1200 and show me the diff."
+        ]
+      }
+    }
+  }
+}

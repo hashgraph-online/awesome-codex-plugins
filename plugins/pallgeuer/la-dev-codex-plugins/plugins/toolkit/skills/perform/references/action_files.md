@@ -155,20 +155,20 @@ Root-level errors discard one file but do not make otherwise knowable precedence
 
 A complete variant contains every field below. An `agnostic` definition must always be complete. A language-specific definition may omit inherited fields as described in [Action variants and inheritance](#action-variants-and-inheritance).
 
-| Field                   | Meaning and valid value                                                                                                                                                                                              |
-|-------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `gloss`                 | A concise, nonempty single-line description without control or line-separator characters, used when listing and selecting the action.                                                                                |
-| `model`                 | `"default"` or a model identifier matching `^[A-Za-z0-9][A-Za-z0-9._:+/-]*$`. A nondefault value is consumed by the standalone launcher.                                                                             |
-| `reasoning_effort`      | The requested effort outside Plan mode. Use a lowercase identifier matching `^[a-z][a-z0-9_-]*$`.                                                                                                                    |
-| `goal_mode`             | Boolean. When true, launchers create or request a goal whose objective is the final rendered prompt.                                                                                                                 |
-| `plan_mode`             | Boolean. When true, the action requires an existing interactive Plan-mode chat and cannot be launched by the standalone CLI.                                                                                         |
-| `plan_reasoning_effort` | The requested Plan-mode effort, using the same format as `reasoning_effort`.                                                                                                                                         |
-| `no_edits`              | Boolean. When true, rendering prefixes the prompt with the exact text `No edits. `.                                                                                                                                  |
-| `prompt_vars`           | An object mapping bare variable names such as `Area` to concise, nonempty single-line descriptions. Use `{}` when no variables are needed. Use variables in the prompt via `%...%` syntax, like `%Area%`.            |
-| `prompt`                | The nonempty prompt template. Newlines are preserved; NUL and Unicode surrogate characters are rejected.                                                                                                             |
-| `requires_interactive`  | Boolean. When true, the standalone launcher rejects `--non-interactive` and `--json`; when false, either explicit noninteractive mode is permitted. The standalone launcher otherwise defaults to interactive Codex. |
-| `custom_codex_args`     | Reviewed flag-only global Codex options inserted by the standalone launcher. Use `[]` when none are needed.                                                                                                          |
-| `notes`                 | User-facing text displayed before interactive, verbose, and JSONL execution, or when a final-response-only launch fails; it is never included in the prompt. Use `""` when no note is needed.                        |
+| Field                   | Meaning and valid value                                                                                                                                                                                                                     |
+|-------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `gloss`                 | A concise, nonempty single-line description without control or line-separator characters, used when listing and selecting the action.                                                                                                       |
+| `model`                 | `"default"` or a model identifier matching `^[A-Za-z0-9][A-Za-z0-9._:+/-]*$`. A nondefault value is consumed by the standalone launcher.                                                                                                    |
+| `reasoning_effort`      | The requested effort outside Plan mode. Use a lowercase identifier matching `^[a-z][a-z0-9_-]*$`.                                                                                                                                           |
+| `goal_mode`             | Boolean. When true, launchers create or request a goal whose objective is the final rendered prompt.                                                                                                                                        |
+| `plan_mode`             | Boolean. When true, the action requires an existing interactive Plan-mode chat and cannot be launched by the standalone CLI.                                                                                                                |
+| `plan_reasoning_effort` | The requested Plan-mode effort, using the same format as `reasoning_effort`.                                                                                                                                                                |
+| `no_edits`              | Boolean. When true, rendering prefixes the prompt with the exact text `No edits. `.                                                                                                                                                         |
+| `prompt_vars`           | An object mapping bare variable names such as `Area` to concise, nonempty single-line descriptions. Use `{}` when no variables are needed. Use variables in the prompt via `%...%` syntax, like `%Area%`.                                   |
+| `prompt`                | The nonempty prompt template. Newlines are preserved; NUL and Unicode surrogate characters are rejected.                                                                                                                                    |
+| `requires_interactive`  | Boolean. When true, the standalone launcher rejects `--non-interactive` and `--json`; when false, either explicit noninteractive mode is permitted. The standalone launcher otherwise defaults to interactive Codex.                        |
+| `custom_codex_args`     | Reviewed flag-only global Codex options inserted by the standalone launcher. Use `[]` when none are needed.                                                                                                                                 |
+| `notes`                 | Optional notices for the user as the selected action starts executing. Normally use `""`; include only extra information the user needs then that the prompt and Codex's execution do not already cover. See [Action notes](#action-notes). |
 
 Some guidance on and rules related to the fields:
 
@@ -179,6 +179,14 @@ Some guidance on and rules related to the fields:
 - Set `requires_interactive` to true whenever the action might interrupt its ordinary workflow to ask a question, request a decision, or require other user interaction. Do not set it merely because an exceptional external failure or fundamentally broken precondition would require user intervention.
 - The in-chat skill does not apply `model`, `reasoning_effort`, `plan_reasoning_effort`, `requires_interactive`, or `custom_codex_args`; the standalone CLI launcher consumes them.
 - The exact supported `custom_codex_args` entries are `--search`, `--no-alt-screen`, and `--strict-config`. They are flag-only global options. Toolkit rejects values, aliases, and every unknown current or future option until it is explicitly reviewed. Action files cannot request `--ephemeral`; an explicit standalone caller can request it only for a noninteractive, non-Goal launch. See [Standalone Perform CLI](standalone_cli.md#render-and-override-an-action) for caller argument rules and placement.
+
+### Action notes
+
+`notes` is text to print for the user when the selected action starts executing. By then, selection and input preparation are complete. Include a note only when the user specifically needs information at that point that is not already covered by the prompt and Codex's execution of it. Most actions need no note: use `""` by default, rather than adding text merely to populate the field.
+
+Put advice about when or why to select an action in its `gloss`, input guidance in `prompt_vars` descriptions, and instructions for Codex in `prompt`. Notes never guide Codex's selection or execution. Avoid repeating the prompt, describing routine behavior, or telling the user how to invoke an action that is already starting. For example, do not repeat exclusions already specified in the prompt or remind the user to supply an input that must already have been bound.
+
+Nonempty notes are displayed at startup for in-chat, interactive CLI, verbose noninteractive, and JSONL execution. A successful final-response-only CLI launch suppresses notes; a failed launch displays them. Notes never enter the prompt or Goal objective.
 
 ## Action variants and inheritance
 
@@ -352,7 +360,7 @@ Save this in `$CODEX_HOME/toolkit_perform_actions/50-personal.json` or the defau
         "prompt": "Scan the repository for unfinished, temporary, obsolete, or cleanup-related work. Exclude vendor/ and generated/.",
         "requires_interactive": false,
         "custom_codex_args": [],
-        "notes": "This user override excludes vendor/ and generated/."
+        "notes": ""
       },
       "python": {
         "gloss": "Enumerate unfinished Python work",
@@ -392,7 +400,7 @@ At the resolved repository root, create `.codex/config.toml`, then save this as 
         "prompt": "Audit %Area% against all applicable project rules and report exact file and line references.",
         "requires_interactive": false,
         "custom_codex_args": [],
-        "notes": "Specify the area to audit when invoking this action."
+        "notes": ""
       }
     }
   }

@@ -1,6 +1,6 @@
 ---
 name: okdata-youtube
-description: "Public YouTube data through okdata: videos, comment replies, channels, posts. 10 endpoints, $0.002–$0.004 a call. Use when a task needs YouTube data. 通过 okdata 取YouTube公开数据：视频、评论回复、channels、帖子。10 个接口，每次 $0.002–$0.004。"
+description: "Public YouTube data through okdata: videos, comment replies, channels, posts. 15 endpoints, $0.002–$0.004 a call. Use when a task needs YouTube data. 通过 okdata 取YouTube公开数据：视频、评论回复、channels、帖子。15 个接口，每次 $0.002–$0.004。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Videos, comments and transcripts. (YouTube：视频、评论和字幕。)
 
-10 endpoints, $0.002–$0.004 a call. Nothing here needs a YouTube account, cookie or QR login.
+15 endpoints, $0.002–$0.004 a call. Nothing here needs a YouTube account, cookie or QR login.
 
 ## Which endpoint answers which question
 

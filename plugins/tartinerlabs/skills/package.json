@@ -1,8 +1,8 @@
 {
-  "name": "tartinerlabs-design",
-  "version": "2.20.1",
+  "name": "tartinerlabs-business",
+  "version": "2.21.0",
   "private": true,
-  "description": "Design skills — UX psychology, visual design, logo design, link previews, accessibility, Apple featuring readiness, and App Store regional pricing for web, SaaS, and mobile apps",
+  "description": "Business skills — monetisation, pricing, idea validation, reporting, fact-checking, and proposals",
   "license": "MIT",
   "type": "module",
   "exports": {

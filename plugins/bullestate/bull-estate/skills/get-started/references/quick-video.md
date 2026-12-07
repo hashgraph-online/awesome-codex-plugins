@@ -1,6 +1,6 @@
 # The quick first video
 
-A 15-second narrated video from 3 to 5 of the user's photos or renders, or from a home made up for them. `get-started` uses it when the user has a few images and no format, has nothing yet, or has not bought credits and the chosen skill's full film needs them. It takes a few minutes.
+A 15-second narrated video from 3 to 5 of the user's photos or renders, or from a home made up for them. `get-started` uses it when the user has a few images and no format, or has nothing yet. It takes a few minutes.
 
 ## Defaults
 
@@ -16,11 +16,11 @@ A 15-second narrated video from 3 to 5 of the user's photos or renders, or from 
 
 **Their photos or renders.** Get them in (`import_media` opens the upload card; local files and links as in `bull-estate`). Pick the 3 to 5 strongest in walking order: an exterior or the hero room first, the best view or exterior last. Skip blurry, dark or duplicate photos and ones with people or licence plates; say which. Photos that look like different homes: ask which home this is before anything else. Ask the address or name and one or two highlights only if the narration needs them; otherwise narrate what the images show.
 
-**Nothing (a made-up home).** At most one question: what kind of property and where ("a modern villa near the sea", "a city apartment"). With no answer, pick one. Read `get_model_params({ model: "image/seedream-5.5" })` and make four stills at 1.5K in the video's shape, one call each: the exterior at golden hour, the living room, the kitchen, the best view or the main bedroom. Same architecture, materials and light in every prompt, so they read as one home. Show them with `show_media`, one item each, about 4 credits a still. A made-up home is never presented as a real listing.
+**Nothing (a made-up home).** At most one question: what kind of property and where ("a modern villa near the sea", "a city apartment"). With no answer, pick one. Read `get_model_params({ model: "image/seedream-5.5" })` and make four stills at 1.5K in the video's shape, one call each: the exterior at golden hour, the living room, the kitchen, the best view or the main bedroom. Same architecture, materials and light in every prompt, so they read as one home. Show them with `show_media`, one item each. A made-up home is never presented as a real listing.
 
 ## One message, one yes
 
-Show, in one message: the shots in order (which image, and the move), the narration script, the voice and music in a line, the label, and the price: `estimate_generation` for the clip plus about 5 credits of narration and 8 of music, beside `get_credits_balance`. For a made-up home, the four stills come first: their price goes in this message, and the yes makes the stills; the video's yes is "go" after the user sees them. **Stop until the user says go.**
+Show, in one message: the shots in order (which image, and the move), the narration script, the voice and music in a line, the label, and the price as `estimate_generation` gives it for the clip, the narration and the music. For a made-up home, the four stills come first: their price goes in this message, and the yes makes the stills; the video's yes is "go" after the user sees them. **Stop until the user says go.**
 
 ## Make it
 
@@ -44,16 +44,16 @@ Vertical lines stay vertical. No people, no text, no new rooms or openings. Sile
 
 When the clip is done: `extract_frames({ video_url, mode: "timeline" })` and compare each shot with its image (a changed window, wall or view, a room that grew, bent verticals, a person or text). A shot that drifted is named in the delivery; a redo needs the user's word. Then the narration: the approved lines in the order the shots actually play (the model sometimes reorders or retimes them), `generate_speech({ model: "speech/gemini-3.8-flash-tts", text, extras: { style }, film_track: { film_id, label: "Narration", start: 1 } })`; when `check_job` has it, `assemble_video({ id })`, `check_job` for the cut, and the label: `overlay_images({ video_url, overlays: [{ image_url: "https://media.estateoftheart.app/labels/<label>", position: "top_left", width_percent: 12 }] })` (`top_right` for Hebrew).
 
-Deliver the video URL, the original images' URLs, what is AI-made, and the credits left. A made-up home: say it is a concept, not a real home, and keep its label.
+Deliver the video URL, the original images' URLs and what is AI-made. A made-up home: say it is a concept, not a real home, and keep its label.
 
 ## When something goes wrong
 
 | What happened | What to do |
 |---|---|
-| A tool says the clip needs a purchase | Relay its message and link and ask; never switch model or length silently |
-| Not enough credits for the stills or narration | Nothing started. Relay the message; make the video without that part only on the user's word |
+| A tool says the clip cannot run as asked | Relay its message and the option it gives, and ask; never switch model or length silently |
+| A tool refuses the stills or narration | Nothing started. Relay its message; make the video without that part only on the user's word |
 | The shots play in another order or length | The narration follows what is on screen; a redo of the clip needs the user's word |
-| The narration runs past 14 s | Cut a line and record it again (about 4 credits); never speed up the voice |
+| The narration runs past 14 s | Cut a line and record it again; never speed up the voice |
 | The clip plays as one long move instead of cutting | Fewer shots, at least 4 s each, every block starting "Cut to"; a redo needs the user's word |
 | Two photos merge into one invented room | Those photos don't share a place: keep one, or cut them apart in the full `listing-video` |
 | A response is lost | `get_video_project` or `check_job`; send nothing again until known |

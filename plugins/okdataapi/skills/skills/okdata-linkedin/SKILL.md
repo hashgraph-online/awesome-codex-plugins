@@ -1,6 +1,6 @@
 ---
 name: okdata-linkedin
-description: "Public LinkedIn data through okdata: jobs, companies. 4 endpoints, $0.043 a call. Use when a task needs LinkedIn data. 通过 okdata 取LinkedIn公开数据：jobs、companies。4 个接口，每次 $0.043。"
+description: "Public LinkedIn data through okdata: jobs, companies. 8 endpoints, $0.043 a call. Use when a task needs LinkedIn data. 通过 okdata 取LinkedIn公开数据：jobs、companies。8 个接口，每次 $0.043。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Job postings by keyword or company, and company pages. (LinkedIn：按关键词或公司查招聘职位，以及公司主页。)
 
-4 endpoints, $0.043 a call. Nothing here needs a LinkedIn account, cookie or QR login.
+8 endpoints, $0.043 a call. Nothing here needs a LinkedIn account, cookie or QR login.
 
 ## Which endpoint answers which question
 

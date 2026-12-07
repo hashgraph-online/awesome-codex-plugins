@@ -1,6 +1,6 @@
 ---
 name: amq-lead
-version: 0.224.0 # x-release-please-version
+version: 0.230.0 # x-release-please-version
 description: "Lead an AMQ fleet when assigning work, checking stalled seats, reviewing a worker result, deciding whether to merge, running a retrospective, or escalating a decision to the owner. Not for sending one message (use amq-cli) or for reading the board alone (use amq-board)."
 metadata:
   short-description: The lead's loop for a fleet of agents on AMQ
@@ -187,11 +187,6 @@ full turn.
   needed before work can go on, and `low` for a finished result (carrying the
   answer, commit, evidence, limits, and next actor so the receiver acts in one
   step) or an informational copy.
-- Configure `hold_normal` and `hold_low` on the lead's wake (`amq wake config
-  --me lead --hold-normal 2m --hold-low 10m`; see
-  [Hold by priority](https://github.com/avivsinai/agent-message-queue/blob/main/docs/wake-operations.md#hold-by-priority))
-  so routine results can share a turn. Urgent mail bypasses these priority
-  holds.
 - Send broadcasts that need no action as passive mail (`--notify passive`),
   not wake-eligible (`--notify wake`). Wake mail is for a task, a question,
   a refusal, or a blocker.

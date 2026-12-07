@@ -14,7 +14,9 @@ npx skills add FeraTerra/quant-execution-skill
 
 ### Pair with the Local C++23 MCP Server
 ```bash
-claude mcp add feraterra -- uvx --from git+https://github.com/FeraTerra/mcp-server-feraterra.git mcp-server-feraterra
+# Remote zero-install HTTP MCP or local npx / uvx stdio:
+claude mcp add --transport http feraterra https://mcp.feraterra.app/mcp
+claude mcp add feraterra -- npx -y mcp-server-feraterra
 ```
 
 ### Cursor Project Rule
@@ -22,5 +24,6 @@ Copy `.cursor/rules/quant-orderbook-backtesting.mdc` into your trading repositor
 
 ## Links
 - **Fera Terra C++23 Shadow-CLOB:** [https://feraterra.app](https://feraterra.app)
+- **Live `0x` Wallet & Polymarket CSV Execution Audit:** [https://feraterra.app/audit](https://feraterra.app/audit)
 - **Free Polymarket & Hyperliquid Fee / Queue Calculators:** [https://feraterra.app/tools](https://feraterra.app/tools)
 - **Engineering Guides:** [https://feraterra.app/guides](https://feraterra.app/guides)

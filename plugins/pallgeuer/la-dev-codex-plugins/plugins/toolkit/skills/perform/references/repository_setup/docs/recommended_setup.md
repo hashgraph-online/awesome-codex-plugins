@@ -27,7 +27,7 @@ The following generic defaults are a practical starting point for `~/.codex/conf
 ```toml
 approval_policy = "on-request"
 sandbox_mode = "workspace-write"
-model_reasoning_effort = "medium"
+model_reasoning_effort = "high"
 plan_mode_reasoning_effort = "high"
 
 [history]
@@ -46,7 +46,7 @@ network_access = true
 
 Command network access allows package managers such as `pip`, `uv`, `npm`, and `cargo` to query registries and download dependencies. Live web search and command network access both increase exposure to untrusted external content, so enable them deliberately.
 
-Use `/model` within Codex to choose a model available to your signed-in account and set its reasoning effort. To pin a preferred model across sessions, save the selection when offered or add a top-level `model` setting using the exact available identifier. Revisit `/model` when switching to a newer model rather than copying an aging model name from a setup example. Keep default-mode reasoning at `medium` and Plan-mode reasoning at `high` as shown above.
+Use `/model` within Codex to choose a model available to your signed-in account and set its reasoning effort. To pin a preferred model across sessions, save the selection when offered or add a top-level `model` setting using the exact available identifier. Revisit `/model` when switching to a newer model rather than copying an aging model name from a setup example. Recommend `high` reasoning in both Default and Plan modes when the selected model supports it; higher effort can increase latency and token use. Check supported levels in the [configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference). Preserve existing explicit choices unless the user approves changing them; new defaults do not change an active conversation's selected effort.
 
 For projects using pre-commit, include its normal cache root. For Python development, add these writable roots to the same `[sandbox_workspace_write]` table to let `pip` and `uv` reuse their caches and let `uv` manage downloaded tools and Python installations:
 
@@ -64,13 +64,15 @@ The following is one possible TUI setup for a detailed status line and informati
 
 ```toml
 [tui]
-status_line = ["project-name", "git-branch", "model-with-reasoning", "run-state", "task-progress", "context-used", "total-input-tokens", "total-output-tokens", "five-hour-limit", "weekly-limit", "thread-title", "session-id"]
+status_line = ["project-name", "git-branch", "model-with-reasoning", "permissions", "approval-mode", "run-state", "task-progress", "context-used", "five-hour-limit", "weekly-limit", "total-input-tokens", "total-output-tokens", "thread-title", "session-id"]
 terminal_title = ["activity", "project-name"]
 theme = "catppuccin-mocha"
 show_tooltips = false
 copy_on_select = "auto"
 right_click_paste = "off"
 ```
+
+The status line shows project and branch, model and reasoning, permissions and command approval mode, run state and task progress, context used, five-hour and weekly allowances remaining, input/output token totals, then chat title and ID. `permissions` shows the active permission profile or sandbox mode; `approval-mode` shows how command approvals are handled.
 
 These are optional personal preferences. Use `/theme` to preview and save another theme; `show_tooltips = false` hides welcome-screen onboarding tips. `copy_on_select = "auto"` copies mouse selections on release where Codex's terminal detection enables it. `right_click_paste = "off"` disables Codex's fullscreen right-click paste fallback, while the terminal's own paste binding remains available. Both mouse settings are current settings defined in [Codex's TUI configuration](https://github.com/openai/codex/blob/main/codex-rs/config/src/types.rs). Newer optional TUI settings may require a CLI newer than the marketplace's minimum supported version; update the CLI or omit an unsupported preference. See [CLI customization](https://learn.chatgpt.com/docs/cli-customization).
 
@@ -186,7 +188,7 @@ This is user-level setup once per machine, independent of marketplace plugin ins
 
 ## Background waits
 
-When Toolkit is installed, [Watch](codex_watch.md) can wait independently for a deadline, custom condition, or event stream and return to the same chat automatically. Review/trust its bundled hooks through `/hooks`, activate the intended chat once (safe to repeat), then submit a new ordinary prompt before arming. Hooks cancel obsolete waits on ordinary prompts and filter delayed events; saved conditions can be rearmed. This needs an existing user service manager and queue-capable Codex daemon, installs no boot/login automation, and keeps automatically expiring local state. Include a short reuse recommendation in workspace instructions when useful; do not install Toolkit implicitly.
+When Toolkit is installed, [Watch](codex_watch.md) can wait independently for a deadline, custom condition, or event stream and return to the same chat automatically. Review/trust its bundled hooks through `/hooks`, then ask for a watch directly. Starts and rearms enroll automatically when needed and reuse existing enrollment. Verified first-use evidence allows arming during the original turn; another ordinary prompt is needed only if the helper reports `send-prompt`. Hooks cancel obsolete waits on ordinary prompts and filter delayed events; saved conditions can be rearmed. This needs an existing user service manager and queue-capable Codex daemon, installs no boot/login automation, and keeps automatically expiring local state. Include a short reuse recommendation in workspace instructions when useful; do not install Toolkit implicitly.
 
 ## Project trust
 

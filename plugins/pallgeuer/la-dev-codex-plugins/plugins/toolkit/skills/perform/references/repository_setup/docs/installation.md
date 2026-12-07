@@ -79,7 +79,7 @@ Open a new interactive Bash shell, type `codex `, and press Tab to check complet
 
 ## Install and verify
 
-These workflows require a stable Codex CLI release at version `0.137.0` or newer. Check the active executable before installation:
+Plugin installation requires stable Codex CLI 0.137.0+; individual skills can require a newer release as listed under [Requirements by skill](#requirements-by-skill). Check the active executable before installation:
 
 ```bash
 codex --version
@@ -137,16 +137,15 @@ Perform the applicable non-destructive check inside the new session:
 - For `la-review`, type `$la-review:loupe` and confirm that skill autocomplete recognizes it, but do not submit the invocation merely as an installation check because that would launch external reviewers.
 - For `toolkit`, submit `$toolkit:perform` with no arguments. It should list the effective actions and stop without executing one.
 
-The plugin is ready when both the command-line listing and its applicable in-session check succeed. Loupe and Perform disable implicit invocation: for example, use `$la-review:loupe` explicitly rather than expecting a request such as "review my changes" to select Loupe automatically. Absence from an implicit skill list is therefore normal. Watch supports normal implicit selection. To enable it, review/trust Toolkit's bundled hooks through `/hooks`, activate the intended chat, submit a new ordinary prompt, then ask for `$toolkit:watch` prerequisite diagnostics (`doctor`) without arming a timer. See [Watch setup](codex_watch.md).
+The plugin is ready when both the command-line listing and its applicable in-session check succeed. Loupe and Perform disable implicit invocation: for example, use `$la-review:loupe` explicitly rather than expecting a request such as "review my changes" to select Loupe automatically. Absence from an implicit skill list is therefore normal. Watch supports normal implicit selection. For a read-only check, review/trust Toolkit's bundled hooks through `/hooks`, then ask for `$toolkit:watch` prerequisite diagnostics (`doctor`) without arming a timer. Normal `start` and `rearm` commands enroll automatically; another prompt is needed only if the helper reports `send-prompt`. See [Watch setup](codex_watch.md#setup) for readiness and updated-hook review recovery.
 
-## Requirements by plugin
+## Requirements by skill
 
-| Plugin              | Required                                                                                                               | Optional or conditional                                                                                                      |
-|---------------------|------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
-| `la-review` / Loupe | Stable Codex CLI 0.137.0+; Python 3.6+; Bash; Git; `jq`; and at least one authenticated `codex` or `claude` executable | Install and authenticate both reviewer CLIs for provider diversity; Loupe still runs when only one is available              |
-| `toolkit` / Perform | Stable Codex CLI 0.137.0+ and Python 3.6+ with the standard library                                                    | Git improves repository-root discovery but has a marker-walk fallback; individual actions can require project-specific tools |
-
-Watch additionally requires queue/resume and plugin-hook support (checked against Codex CLI 0.174.0), trusted Toolkit hooks, and an existing systemd user manager on Ubuntu or launchd on macOS. Desktop notifications use `gdbus` or `osascript` when available. It installs no boot/login automation.
+| Skill               | Required                                                                                                                                                           | Optional or conditional                                                                                                      |
+|---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
+| `la-review` / Loupe | Stable Codex CLI 0.137.0+; Python 3.6+; Bash; Git; `jq`; and at least one authenticated `codex` or `claude` executable                                             | Install and authenticate both reviewer CLIs for provider diversity; Loupe still runs when only one is available              |
+| `toolkit` / Perform | Stable Codex CLI 0.137.0+ and Python 3.6+ with the standard library                                                                                                | Git improves repository-root discovery but has a marker-walk fallback; individual actions can require project-specific tools |
+| `toolkit` / Watch   | Stable Codex CLI 0.166.0+; Python 3.6+ with the standard library; trusted Toolkit hooks; an existing systemd user manager on Ubuntu 18.04+ or launchd on macOS 14+ | An existing Codex daemon for automatic chat continuation; `gdbus` on Linux or `osascript` on macOS for desktop notifications |
 
 The in-chat Perform and Watch skills do not require the `la-dev-codex-plugins` Python package. Install that package only when you want the standalone `codex-perform` launcher or the repository's reusable Python tools.
 
@@ -175,6 +174,22 @@ prefix_rule(pattern=["/home/YOUR_USER/.codex/plugins/cache/la-dev-codex-plugins/
 ```
 
 See [Loupe's data and trust boundary](loupe.md#data-and-trust-boundary) before deciding whether this persistent permission is suitable for your environment.
+
+## Optional: Auto-allow the Watch helper
+
+The Watch skill calls a bundled Python script that starts independent OS-managed watchers and custom conditions with your normal user permissions. Codex may ask for escalated sandbox permission before invoking it.
+
+To avoid approving that exact script on every Watch command, add the following line to `~/.codex/rules/default.rules`, replacing `YOUR_USER` with your user name and `X.Y.Z` with the installed `toolkit` plugin version:
+
+```text
+prefix_rule(pattern=["/home/YOUR_USER/.codex/plugins/cache/la-dev-codex-plugins/toolkit/X.Y.Z/skills/watch/scripts/watch.py"], decision="allow")
+```
+
+See [Watch's execution boundary](codex_watch.md#lifecycle-and-delivery) before deciding whether this persistent permission is suitable for your environment. It covers custom conditions as well as helper commands; hook trust through `/hooks` remains separate.
+
+Both allow-rule examples use the default Linux installation path. Substitute the actual installed path on macOS or with a custom `CODEX_HOME`, preserve existing rules, and restart Codex after editing.
+
+After an observed or user-reported manually approved helper run, either skill can offer to replace a clearly obsolete helper rule or add a missing one. Explicit requests are also supported. Existing correct rules are not duplicated. Changes require your acceptance, and declined offers are not repeated in that chat. Neither script monitors approvals or manages rules automatically.
 
 ## Troubleshooting
 
@@ -218,7 +233,7 @@ codex plugin add la-review@la-dev-codex-plugins
 codex plugin add toolkit@la-dev-codex-plugins
 ```
 
-After updating `la-review`, also update any version-specific Loupe allow rule you chose to maintain.
+After updating either plugin, update any version-specific [Loupe](#optional-auto-allow-the-loupe-review-script) or [Watch](#optional-auto-allow-the-watch-helper) allow rule whose installed helper path changed. Replace the old helper rule while preserving unrelated rules, verify the replacement, and restart Codex.
 
 ## Uninstall
 
@@ -235,7 +250,7 @@ Keep the marketplace when another installed plugin still uses it. After removing
 codex plugin marketplace remove la-dev-codex-plugins
 ```
 
-Run `codex plugin list` and `codex plugin marketplace list` to verify the resulting state. Plugin removal does not delete user-maintained Toolkit action catalogs or a Loupe allow rule manually added to `~/.codex/rules/default.rules`.
+Run `codex plugin list` and `codex plugin marketplace list` to verify the resulting state. Plugin removal does not delete user-maintained Toolkit action catalogs or Loupe/Watch allow rules manually added to the active Codex home's `rules/default.rules`; remove the corresponding rule when you no longer want that persistent permission.
 
 The separately installed Python package has an independent lifecycle. Remove it from the environment where it was installed with:
 

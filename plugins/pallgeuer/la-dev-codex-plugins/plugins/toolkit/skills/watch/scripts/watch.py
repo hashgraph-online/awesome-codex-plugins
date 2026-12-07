@@ -17,8 +17,10 @@ import re
 import selectors
 import shutil
 import signal
+import socket
 import sqlite3
 import stat
+import struct
 import subprocess
 import sys
 import time
@@ -32,6 +34,9 @@ LIVE = ("starting", "waiting", "firing")
 TERMINAL = ("queued", "submission-failed", "submission-uncertain", "cancelled", "failed", "interrupted", "condition-finished")
 CANCEL_POLL = 5
 SCHEMA_REVISION = 2
+BOOTSTRAP_RETENTION = 86400
+BOOTSTRAP_CAPACITY = 256
+BOOTSTRAP_LIMIT = 256 * 1024
 SCRIPT_REVISION = hashlib.sha256(pathlib.Path(__file__).read_bytes()).hexdigest()
 ENVIRONMENT = ("PATH", "LANG", "LC_ALL", "DISPLAY", "WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "XDG_RUNTIME_DIR", "XDG_DATA_DIRS")
 GUARD_CODE = r"""
@@ -160,29 +165,51 @@ def state_root(home):
     return root
 
 
-def atomic_json(path, value):
-    """Publish private JSON durably; callers serialize writers to each destination."""
+def atomic_json(path, value, durable=True):
+    """Publish private JSON atomically, optionally syncing durable state; callers serialize writers."""
     temporary = path.with_name(".pending-" + path.name)
     fd = os.open(str(temporary), os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    owned = False
     try:
         private(temporary)
+        owned = True
         os.ftruncate(fd, 0)
         with os.fdopen(fd, "w", encoding="utf-8") as output:
             fd = -1
             output.write(compact(value))
             output.flush()
-            os.fsync(output.fileno())
+            if durable:
+                os.fsync(output.fileno())
         temporary.replace(str(path))
-        parent = os.open(str(path.parent), os.O_RDONLY)
-        try:
-            os.fsync(parent)
-        finally:
-            os.close(parent)
+        if durable:
+            parent = os.open(str(path.parent), os.O_RDONLY)
+            try:
+                os.fsync(parent)
+            finally:
+                os.close(parent)
     finally:
         if fd != -1:
             os.close(fd)
-        with contextlib.suppress(FileNotFoundError):
-            temporary.unlink()
+        if owned:
+            with contextlib.suppress(FileNotFoundError):
+                temporary.unlink()
+
+
+@contextlib.contextmanager
+def private_lock(path, budget, poll):
+    """Hold an owned private flock within a monotonic acquisition budget."""
+    fd = os.open(str(path), os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    try:
+        private(path)
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                time.sleep(budget.remaining(poll))
+        yield
+    finally:
+        os.close(fd)
 
 
 class Invalidations:
@@ -193,22 +220,9 @@ class Invalidations:
         if create:
             directory(self.root)
 
-    @contextlib.contextmanager
     def locked(self, budget=None):
         """Serialize epoch replacement and expiry without acquiring a database lock."""
-        fd = os.open(str(self.root.parent / "epochs.lock"), os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
-        try:
-            private(self.root.parent / "epochs.lock")
-            budget = budget or Budget(1)
-            while True:
-                try:
-                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    break
-                except BlockingIOError:
-                    time.sleep(budget.remaining(0.01))
-            yield
-        finally:
-            os.close(fd)
+        return private_lock(self.root.parent / "epochs.lock", budget or Budget(1), 0.01)
 
     def read(self, thread):
         """Read an atomic epoch; absence never validates a saved generation."""
@@ -247,6 +261,116 @@ class Invalidations:
             value = self.read(thread)
             if value and value.get("generation") == generation:
                 atomic_json(self.root / identifier(thread), dict(value, token=str(uuid.uuid4()), generation=None, updated=time.time()))
+
+
+class CorruptBootstrap(ValueError):
+    """Malformed disposable cache bytes that may be rebuilt under the cache lock."""
+
+
+class Bootstrap:
+    """Bounded, disposable evidence from genuine prompts before chat enrollment."""
+
+    def __init__(self, home):
+        self.root = pathlib.Path(home).expanduser().resolve() / "toolkit" / "watchers"
+        self.path = self.root / "bootstrap.json"
+
+    def locked(self, budget=None):
+        """Serialize the shared cache without taking a database or epoch lock."""
+        state_root(self.root.parent.parent)
+        return private_lock(self.root / "bootstrap.lock", budget or Budget(0.05), 0.005)
+
+    def read(self):
+        """Read a bounded private cache, distinguishing repairable corruption from protected formats and paths."""
+        try:
+            private(self.root.parent, directory=True)
+            private(self.root, directory=True)
+            private(self.path)
+            with self.path.open("rb") as source:
+                raw = source.read(BOOTSTRAP_LIMIT + 1)
+        except FileNotFoundError:
+            return {}
+        if len(raw) > BOOTSTRAP_LIMIT:
+            raise ValueError("first-use cache exceeds its size limit")
+        try:
+            value = json.loads(raw.decode("utf-8"))
+        except (ValueError, RecursionError) as exc:
+            raise CorruptBootstrap("malformed first-use cache JSON") from exc
+        if isinstance(value, dict) and type(value.get("version")) is int and value["version"] != 1:
+            raise ValueError("unsupported first-use cache version")
+        try:
+            if (
+                not isinstance(value, dict)
+                or type(value.get("version")) is not int
+                or value["version"] != 1
+                or not isinstance(value.get("receipts"), dict)
+                or len(value["receipts"]) > BOOTSTRAP_CAPACITY
+            ):
+                raise ValueError("unsupported or malformed first-use cache")
+            for thread, receipt in value["receipts"].items():
+                identifier(thread)
+                if not isinstance(receipt, dict) or set(receipt) != {"turn", "revision", "nonce", "observed", "consumed"}:
+                    raise ValueError("invalid first-use receipt")
+                identifier(receipt["turn"])
+                identifier(receipt["nonce"])
+                if (
+                    not isinstance(receipt["revision"], str)
+                    or re.fullmatch("[0-9a-f]{64}", receipt["revision"]) is None
+                    or type(receipt["observed"]) not in (int, float)
+                    or abs(receipt["observed"]) > 1e20
+                    or not math.isfinite(receipt["observed"])
+                    or type(receipt["consumed"]) is not bool
+                ):
+                    raise ValueError("invalid first-use receipt revision or time")
+            return value["receipts"]
+        except (ValueError, TypeError, KeyError, AttributeError, OverflowError, RecursionError) as exc:
+            raise CorruptBootstrap("malformed first-use receipt data") from exc
+
+    def candidate(self, thread):
+        """Return current-revision evidence without writing or cleaning the cache."""
+        receipt = self.read().get(identifier(thread))
+        now = time.time()
+        return receipt if receipt and not receipt["consumed"] and receipt["revision"] == revision() and 0 <= now - receipt["observed"] < BOOTSTRAP_RETENTION else None
+
+    def write(self, receipts):
+        """Expire old evidence and atomically replace a fixed-size cache under its lock."""
+        now = time.time()
+        entries = [(thread, receipt) for thread, receipt in receipts.items() if 0 <= now - receipt["observed"] < BOOTSTRAP_RETENTION]
+        entries.sort(key=lambda item: (item[1]["observed"], item[0]))
+        value = {"version": 1, "receipts": dict(entries[-BOOTSTRAP_CAPACITY:])}
+        if len(compact(value).encode("utf-8")) > BOOTSTRAP_LIMIT:
+            raise ValueError("first-use cache exceeds its size limit")
+        atomic_json(self.path, value, durable=False)
+
+    def record(self, thread, turn):
+        """Record one genuine main-chat prompt while the caller owns the epoch lock."""
+        identifier(thread)
+        identifier(turn)
+        with self.locked():
+            try:
+                receipts = self.read()
+            except CorruptBootstrap:
+                receipts = {}
+            receipts[thread] = {"turn": turn, "revision": revision(), "nonce": str(uuid.uuid4()), "observed": time.time(), "consumed": False}
+            self.write(receipts)
+
+    def consume(self, thread, receipt):
+        """Remove only the adopted receipt, preserving concurrent replacement evidence."""
+        with self.locked():
+            receipts = self.read()
+            if receipts.get(thread) == dict(receipt, consumed=True):
+                del receipts[thread]
+            self.write(receipts)
+
+    def collect(self):
+        """Prune existing evidence and fixed pending bytes without creating an unused cache."""
+        if not self.path.exists() and not self.path.with_name(".pending-" + self.path.name).exists():
+            return
+        with self.locked():
+            try:
+                receipts = self.read()
+            except CorruptBootstrap:
+                receipts = {}
+            self.write(receipts)
 
 
 class Store:
@@ -312,8 +436,8 @@ class Store:
         """Register indexed cleanup ownership before creating its filesystem payload."""
         self.execute("INSERT OR REPLACE INTO ownership VALUES (?,?)", (key, due))
 
-    def activate(self, thread):
-        """Enroll idempotently without changing an existing generation or readiness."""
+    def activate(self, thread, snapshot=None):
+        """Enroll idempotently; optionally capture its epoch under lock before external verification."""
         identifier(thread)
         with self.transaction():
             self.execute("INSERT OR IGNORE INTO chats(thread,used) VALUES (?,?)", (thread, time.time()))
@@ -321,13 +445,40 @@ class Store:
             chat = self.chat(thread)
             receipt = json.loads(chat["receipt"]) if chat and chat["receipt"] else {}
             self.schedule("c:" + thread, time.time() + (CANCEL_POLL if receipt.get("notification") or receipt.get("previous_notification") else RETENTION))
-        with self.epochs.locked(self.budget):
-            marker = self.epochs.read(thread)
-            existed = marker is not None
-            if marker is None:
-                atomic_json(self.epochs.root / thread, {"token": str(uuid.uuid4()), "updated": time.time(), "prompt": None, "generation": None})
+            with self.epochs.locked(self.budget):
+                marker = self.epochs.read(thread)
+                existed = marker is not None
+                if marker is None:
+                    marker = {"token": str(uuid.uuid4()), "updated": time.time(), "prompt": None, "generation": None}
+                    atomic_json(self.epochs.root / thread, marker)
+                if snapshot is not None:
+                    snapshot.append(dict(marker))
         ready = self.ready(thread)
         return {"phase": "already-active" if existed else "activated", "thread": thread, "hook_ready": ready, "needs_prompt": not ready}
+
+    def publish_observation(self, thread, prompt, observed):
+        """Publish one revision-bound prompt observation inside the caller's transaction."""
+        self.execute("UPDATE chats SET hook_revision=?,hook_seen=? WHERE thread=?", (revision(), observed, thread))
+        self.execute("INSERT OR REPLACE INTO maintenance VALUES (?,?)", ("prompt:" + thread, prompt))
+
+    def adopt_bootstrap(self, thread, evidence):
+        """Adopt verified evidence only while its enrolled epoch and cached nonce remain unchanged."""
+        if not isinstance(evidence, VerifiedBootstrap):
+            raise TypeError("verified first-use evidence is required")
+        cache = Bootstrap(self.home)
+        adopted = False
+        with self.transaction(), self.epochs.locked(self.budget), cache.locked():
+            if self.epochs.read(thread) == evidence.marker and cache.candidate(thread) == evidence.receipt:
+                receipts = cache.read()
+                receipts[thread] = dict(evidence.receipt, consumed=True)
+                cache.write(receipts)
+                self.publish_observation(thread, evidence.receipt["nonce"], evidence.receipt["observed"])
+                atomic_json(self.epochs.root / thread, dict(evidence.marker, prompt=evidence.receipt["nonce"]))
+                adopted = True
+        if adopted:
+            with contextlib.suppress(OSError, ValueError, TypeError, RecursionError):
+                cache.consume(thread, evidence.receipt)
+        return adopted
 
     def deactivate(self, thread, invalidate=True):
         """Forget enrollment, optionally invalidating before SQL when the CLI has not already done so."""
@@ -515,9 +666,8 @@ class Store:
                 return
             self.execute("INSERT OR IGNORE INTO chats(thread,used) VALUES (?,?)", (thread, time.time()))
             if event == "UserPromptSubmit":
-                self.execute("UPDATE chats SET hook_revision=?,hook_seen=? WHERE thread=?", (revision(), time.time(), thread))
                 marker = self.epochs.read(thread)
-                self.execute("INSERT OR REPLACE INTO maintenance VALUES (?,?)", ("prompt:" + thread, marker.get("prompt") if marker else ""))
+                self.publish_observation(thread, marker.get("prompt") if marker else "", time.time())
                 self.execute("UPDATE chats SET used=? WHERE thread=?", (time.time(), thread))
                 self.schedule("c:" + thread, time.time() + RETENTION)
 
@@ -1396,6 +1546,363 @@ def queue_supported(executable):
     return all(option in help_text for option in ("--thread", "--message", "--resume"))
 
 
+class HookConnection:
+    """Bounded read-only JSON-RPC over the existing local daemon's WebSocket."""
+
+    def __init__(self, path, budget):
+        self.budget = budget
+        self.received = 0
+        self.sequence = 0
+        self.socket = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        try:
+            self.socket.settimeout(budget.remaining(4))
+            self.socket.connect(str(path))
+            key = base64.b64encode(os.urandom(16)).decode("ascii")
+            self.send_bytes(
+                ("GET / HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {}\r\nSec-WebSocket-Version: 13\r\n\r\n".format(key)).encode("ascii")
+            )
+            header = bytearray()
+            while not header.endswith(b"\r\n\r\n"):
+                header.extend(self.read(1))
+                if len(header) > 8192:
+                    raise ValueError("oversized daemon WebSocket handshake")
+            lines = header.decode("ascii").split("\r\n")
+            fields = {name.lower(): value.strip() for name, value in (line.split(":", 1) for line in lines[1:] if ":" in line)}
+            expected = base64.b64encode(hashlib.sha1((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode("ascii")).digest()).decode("ascii")
+            if (
+                lines[0].split()[1] != "101"
+                or fields.get("sec-websocket-accept") != expected
+                or fields.get("upgrade", "").lower() != "websocket"
+                or "upgrade" not in fields.get("connection", "").lower()
+            ):
+                raise ValueError("invalid daemon WebSocket handshake")
+        except BaseException:
+            self.close()
+            raise
+
+    def close(self):
+        """Disconnect without changing the daemon or thread subscriptions."""
+        self.socket.close()
+
+    def send_bytes(self, data):
+        """Send within the connection's single overall deadline."""
+        self.socket.settimeout(self.budget.remaining(4))
+        self.socket.sendall(data)
+
+    def read(self, size):
+        """Read exact bytes with a shared one-MiB receive ceiling."""
+        if self.received + size > 1024 * 1024:
+            raise ValueError("oversized hook inventory response")
+        data = bytearray()
+        while len(data) < size:
+            self.socket.settimeout(self.budget.remaining(4))
+            chunk = self.socket.recv(size - len(data))
+            if not chunk:
+                raise ValueError("daemon closed the hook inventory connection")
+            self.received += len(chunk)
+            data.extend(chunk)
+        return bytes(data)
+
+    def send(self, opcode, data):
+        """Mask client frames as required by the WebSocket protocol."""
+        mask = os.urandom(4)
+        length = len(data)
+        header = bytes((0x80 | opcode, 0x80 | (length if length < 126 else 126)))
+        if length >= 126:
+            header += struct.pack("!H", length)
+        self.send_bytes(header + mask + bytes(value ^ mask[index % 4] for index, value in enumerate(data)))
+
+    def message(self):
+        """Read a bounded UTF-8 message, including fragments and control frames."""
+        message = bytearray()
+        started = False
+        while True:
+            first, second = self.read(2)
+            opcode, final = first & 15, bool(first & 128)
+            if first & 112 or second & 128:
+                raise ValueError("unsupported daemon WebSocket frame")
+            length = second & 127
+            if length == 126:
+                length = struct.unpack("!H", self.read(2))[0]
+            elif length == 127:
+                length = struct.unpack("!Q", self.read(8))[0]
+            if opcode >= 8:
+                if not final or length > 125:
+                    raise ValueError("invalid daemon WebSocket control frame")
+                payload = self.read(length)
+                if opcode == 9:
+                    self.send(10, payload)
+                elif opcode != 10:
+                    raise ValueError("daemon closed or rejected the hook inventory connection")
+                continue
+            if opcode != (0 if started else 1):
+                raise ValueError("unexpected daemon WebSocket message")
+            message.extend(self.read(length))
+            started = True
+            if final:
+                value = json.loads(message.decode("utf-8"))
+                if not isinstance(value, dict):
+                    raise ValueError("invalid hook inventory RPC response")
+                return value
+
+    def request(self, method, params):
+        """Issue the read-only initialization, hook-list, and turn-metadata methods used by readiness."""
+        if method not in ("initialize", "hooks/list", "thread/turns/list"):
+            raise ValueError("unsupported Watch diagnostic method")
+        self.sequence += 1
+        self.send(1, compact({"id": self.sequence, "method": method, "params": params}).encode("utf-8"))
+        while True:
+            value = self.message()
+            if value.get("id") == self.sequence:
+                if "error" in value:
+                    raise ValueError("hook inventory RPC failed: " + compact(value["error"])[:240])
+                return value["result"]
+
+
+def hook_entry(response):
+    """Require one unambiguous directory inventory without discovery failures."""
+    data = response["data"]
+    if not isinstance(data, list) or len(data) != 1 or data[0].get("errors") or data[0].get("warnings"):
+        raise ValueError("hook discovery returned errors, warnings, or ambiguous inventory")
+    entry = data[0]
+    if not pathlib.Path(entry["cwd"]).is_absolute() or not isinstance(entry["hooks"], list):
+        raise ValueError("invalid hook inventory")
+    return entry
+
+
+def watch_hooks(entry):
+    """Select this exact installed Toolkit's local hook declarations."""
+    source = pathlib.Path(__file__).resolve().parents[3] / "hooks" / "hooks.json"
+    result = {}
+    for event in ("sessionStart", "userPromptSubmit"):
+        matches = [item for item in entry["hooks"] if item.get("source") == "plugin" and item.get("sourcePath") == str(source) and item.get("eventName") == event and not item.get("environmentId")]
+        if len(matches) > 1:
+            raise ValueError("ambiguous Watch hook declarations")
+        if matches:
+            item = matches[0]
+            if item.get("handlerType") != "command" or item.get("async") is not False or item.get("matcher") or not isinstance(item["enabled"], bool) or not item["currentHash"] or not item["key"]:
+                raise ValueError("unexpected Watch hook declaration")
+            result[event] = {field: item[field] for field in ("key", "currentHash", "trustStatus", "enabled")}
+    return result
+
+
+class SessionInspection:
+    """Separate hook configuration facts from optional current-turn verification."""
+
+    def __init__(self, hooks, turn=None):
+        self.hooks = hooks
+        self.turn = turn
+        self.turn_diagnostic = ""
+
+
+def inspect_session(home, thread, executable=None, need_turn=False):
+    """Inspect loaded and fresh hooks, optionally checking one current turn within the same budget."""
+    if not thread:
+        return SessionInspection({"state": "unknown", "diagnostic": "No chat was selected."})
+    connection = None
+    try:
+        budget = Budget(6)
+        executable = executable or executable_path("codex", pathlib.Path.cwd())
+        environment = dict(os.environ, CODEX_HOME=str(home))
+        result = command([executable, "app-server", "daemon", "version"], timeout=budget.remaining(3), env=environment)
+        if result["returncode"] != 0 or result["stop"]:
+            raise ValueError("the existing local daemon could not be queried")
+        version = json.loads(result["stdout"])
+        if version.get("status") != "running":
+            raise ValueError("no existing local daemon is running")
+        path = pathlib.Path(version["socketPath"])
+        if not path.is_absolute():
+            raise ValueError("relative local daemon control socket")
+        private(path.parent, directory=True)
+        # Codex advertises a stable symlink to a short socket in a private directory.
+        path = path.resolve()
+        private(path.parent, directory=True)
+        info = path.lstat()
+        if not stat.S_ISSOCK(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+            raise ValueError("unsafe local daemon control socket")
+        connection = HookConnection(path, budget)
+        connection.request("initialize", {"clientInfo": {"name": "toolkit_watch", "version": "1"}})
+        connection.send(1, compact({"method": "initialized"}).encode("utf-8"))
+        loaded = hook_entry(connection.request("hooks/list", {"threadId": identifier(thread)}))
+        fresh = hook_entry(connection.request("hooks/list", {"cwds": [loaded["cwd"]]}))
+        if fresh["cwd"] != loaded["cwd"]:
+            raise ValueError("hook discovery returned a different working directory")
+        current, disk = watch_hooks(loaded), watch_hooks(fresh)
+        if len(current) != 2 or len(disk) != 2:
+            return SessionInspection({"state": "missing"})
+        if any(not item["enabled"] for item in current.values()) or any(not item["enabled"] for item in disk.values()):
+            return SessionInspection({"state": "disabled"})
+        trusts = {item["trustStatus"] for item in disk.values()}
+        if (trusts | {item["trustStatus"] for item in current.values()}) - {"trusted", "managed", "untrusted", "modified"}:
+            raise ValueError("unknown hook trust status")
+        if trusts & {"untrusted", "modified"}:
+            return SessionInspection({"state": "needs-review"})
+        # Loaded runtime declarations omit the plugin-content suffix used by fresh listing.
+        comparable = {event: dict(item, currentHash=item["currentHash"].split("/", 1)[0]) for event, item in disk.items()}
+        if current != comparable and current != disk:
+            return SessionInspection({"state": "changed"})
+        result = SessionInspection({"state": "trusted"})
+        if need_turn:
+            try:
+                turns = connection.request("thread/turns/list", {"threadId": thread, "limit": 1, "sortDirection": "desc", "itemsView": "notLoaded"})["data"]
+                if not isinstance(turns, list) or len(turns) != 1 or turns[0].get("itemsView") != "notLoaded" or turns[0].get("items") != []:
+                    raise ValueError("current-turn inspection returned ambiguous or unexpected history")
+                if turns[0].get("status") == "inProgress":
+                    result.turn = identifier(turns[0]["id"])
+            except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError, RuntimeError, struct.error) as exc:
+                result.turn_diagnostic = str(exc)[:240]
+        return result
+    except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError, RuntimeError, struct.error) as exc:
+        return SessionInspection({"state": "unknown", "diagnostic": str(exc)[:240]})
+    finally:
+        if connection is not None:
+            connection.close()
+
+
+def hook_inventory(home, thread, executable=None):
+    """Read hook configuration facts without inspecting conversation history."""
+    return inspect_session(home, thread, executable).hooks
+
+
+def readiness(store, thread, executable=None, inspection=None):
+    """Give the next action, optionally reusing activation's bounded session inspection."""
+    inventory = inspection if inspection is not None else hook_inventory(store.home, thread, executable) if thread else {"state": "unknown"}
+    state = inventory["state"]
+    activated = bool(thread and store.epochs.read(thread) is not None)
+    resume = "codex resume {}".format(thread)
+    if not thread:
+        code, action, message = "no-chat", "select-thread", "Select a chat with CODEX_THREAD_ID or --thread UUID."
+    elif state == "needs-review":
+        code, action, message = (
+            "hooks-need-review",
+            "review-hooks",
+            "Ask the user to review and trust Toolkit hooks in /hooks. If review is not offered, ask them to close this chat and run `{}`, then complete the startup review.".format(resume),
+        )
+    elif state == "disabled":
+        code, action, message = "hooks-disabled", "enable-hooks", "Ask the user to enable the Toolkit hooks in /hooks, then check readiness again."
+    elif state == "missing":
+        code, action, message = (
+            "hooks-missing",
+            "inspect-hooks",
+            "Toolkit hooks for this installed helper are missing from the chat or directory inventory. Check the active Toolkit installation and hook configuration.",
+        )
+    elif state == "changed":
+        code, action, message = (
+            "hooks-changed",
+            "resume-chat",
+            "The loaded hook inventory differs from the current directory configuration. Ask the user to close this chat and run `{}`, completing hook review if prompted, then check readiness again.".format(
+                resume
+            ),
+        )
+    elif not activated:
+        code, action, message = "not-activated", "start", "Start a watch directly. The helper enrolls this chat automatically and checks readiness before launching."
+    elif not store.ready(thread):
+        code, action, message = (
+            "needs-prompt",
+            "send-prompt",
+            "End the turn and ask the user to send a new ordinary prompt. If readiness still fails after that prompt, inspect /hooks and hook failures.",
+        )
+    else:
+        code, action, message = "ready", "start", "The current helper revision observed a genuine prompt for this chat. A watch can be started."
+    if state == "unknown" and thread:
+        message += " Hook approval could not be checked. This does not mean hooks are untrusted."
+    if thread and not activated and action != "start":
+        message += " After resolving the hook issue, retry the intended start. The helper enrolls this chat automatically."
+    return {"code": code, "next_action": action, "message": message, "activated": activated, "hooks": inventory}
+
+
+class VerifiedBootstrap:
+    """Current-turn evidence tied to the enrollment epoch established before inspection."""
+
+    def __init__(self, receipt, marker, inspection):
+        if inspection.hooks["state"] != "trusted" or inspection.turn != receipt["turn"] or marker.get("prompt") is not None or receipt["revision"] != revision():
+            raise ValueError("first-use evidence does not match the running turn and enrollment")
+        self.receipt = dict(receipt)
+        self.marker = dict(marker)
+
+
+class Enrollment:
+    """Public activation fields paired with the private epoch verified for reservation."""
+
+    def __init__(self, result, marker):
+        self.result = result
+        self.marker = dict(marker)
+
+
+def activate_chat(store, thread, executable=None):
+    """Return enrollment fields and their verified epoch without exposing it in CLI output."""
+    receipt = None
+    issue = ""
+    if store.epochs.read(thread) is None:
+        issue = "No current first-use receipt is available."
+        try:
+            receipt = Bootstrap(store.home).candidate(thread)
+        except (OSError, ValueError, TypeError, RecursionError) as exc:
+            issue = "First-use evidence is unavailable: " + str(exc)[:160]
+    snapshots = []
+    result = store.activate(thread, snapshot=snapshots)
+    marker = snapshots[0]
+    eligible = receipt is not None and result["phase"] == "activated" and marker is not None and marker.get("prompt") is None
+    inspection = inspect_session(store.home, thread, executable, need_turn=eligible)
+    if store.epochs.read(thread) != marker:
+        raise ValueError("Watch enrollment changed during preparation. Continue from the current prompt before starting a watch.")
+    if eligible:
+        if inspection.hooks["state"] != "trusted":
+            issue = "First-use evidence requires successful trusted-hook inspection."
+        elif inspection.turn != receipt["turn"]:
+            issue = "First-use evidence could not be verified against this chat's running turn."
+        else:
+            issue = "First-use evidence changed or became unavailable during activation."
+            try:
+                if store.adopt_bootstrap(thread, VerifiedBootstrap(receipt, marker, inspection)):
+                    marker = dict(marker, prompt=receipt["nonce"])
+            except (OSError, ValueError, TypeError, RecursionError):
+                pass
+    if store.epochs.read(thread) != marker:
+        raise ValueError("Watch enrollment changed during preparation. Continue from the current prompt before starting a watch.")
+    result["hook_ready"] = store.ready(thread)
+    result["needs_prompt"] = not result["hook_ready"]
+    guidance = readiness(store, thread, executable, inspection=inspection.hooks)
+    if guidance["next_action"] == "send-prompt" and issue:
+        guidance["message"] += " " + issue
+    result["readiness"] = guidance
+    return Enrollment(result, marker)
+
+
+def unenrolled_prompt(home, payload, marker_path=None):
+    """Record optional evidence, rechecking enrollment using the caller's optional marker path."""
+    thread = identifier(payload["session_id"])
+    try:
+        identifier(payload.get("turn_id"))
+    except (ValueError, TypeError, AttributeError):
+        return True
+    if payload.get("agent_id") or payload.get("agent_type"):
+        return True
+    try:
+        epochs = Invalidations(home)
+        with epochs.locked(Budget(0.1)):
+            if epochs.read(thread) is not None:
+                return False
+            with contextlib.suppress(OSError, ValueError, TypeError, RecursionError):
+                Bootstrap(home).record(thread, payload["turn_id"])
+            return True
+    except (OSError, ValueError, TypeError, RecursionError):
+        marker = marker_path or pathlib.Path(home).expanduser() / "toolkit" / "watchers" / "epochs" / thread
+        try:
+            marker.lstat()
+        except FileNotFoundError:
+            return True
+        return False
+
+
+class ReadinessError(ValueError):
+    """An arm refusal carrying the same structured guidance as diagnostics."""
+
+    def __init__(self, result):
+        self.readiness = result
+        super().__init__(result["message"])
+
+
 def build_spec(args, saved=None):
     """Validate a new or reused definition before replacing an active watch."""
     spec = dict(saved or {})
@@ -1441,13 +1948,25 @@ def build_spec(args, saved=None):
 
 
 def arm(store, native, thread, spec):
-    """Reserve, launch, and await acknowledgement of a new watch generation."""
+    """Enroll if needed, reserve its verified epoch, and await a managed watch's acknowledgement."""
+    marker = store.epochs.read(thread)
     chat = store.chat(thread)
-    if chat is None or not store.ready(thread):
-        raise ValueError("activate this chat first, review/trust Toolkit hooks in /hooks, then submit a new ordinary prompt; activation is safe to repeat")
     native.available()
     if not queue_supported(spec["codex"]):
         raise ValueError("Codex CLI lacks the required queue interface")
+    if store.epochs.read(thread) != marker:
+        raise ValueError("Watch enrollment changed during prerequisite checks. Arm from the current turn.")
+    if marker is None or chat is None:
+        enrollment = activate_chat(store, thread, spec["codex"])
+        guidance = enrollment.result["readiness"]
+        marker = enrollment.marker
+    else:
+        guidance = readiness(store, thread, spec["codex"])
+    chat = store.chat(thread)
+    if store.epochs.read(thread) != marker:
+        raise ValueError("Watch enrollment changed during preparation. Arm from the current turn.")
+    if chat is None or guidance["code"] != "ready":
+        raise ReadinessError(guidance)
     generation = str(uuid.uuid4())
     now = time.time()
     deadline = now + spec["deadline"]["after"] if "after" in spec["deadline"] else spec["deadline"]["at"]
@@ -1463,7 +1982,7 @@ def arm(store, native, thread, spec):
         "domain": native.domain,
         "service": native.service(generation),
         "spec": spec,
-        "epoch": (store.epochs.read(thread) or {}).get("token"),
+        "epoch": marker["token"],
     }
     store.reserve(record, chat)
     folder = store.root / "runs" / generation
@@ -1881,7 +2400,7 @@ def parser():
 
 
 def main(argv=None):
-    """Dispatch helper requests and bounded hooks, leaving unenrolled chats untouched."""
+    """Dispatch helper requests and bounded hooks with optional first-use evidence."""
     entered = time.monotonic()
     args = parser().parse_args(argv)
     home = base64.urlsafe_b64decode(args.home_b64).decode("utf-8") if args.home_b64 else os.environ.get("CODEX_HOME") or str(pathlib.Path.home() / ".codex")
@@ -1912,7 +2431,9 @@ def main(argv=None):
             except FileNotFoundError:
                 if envelope is not None:
                     print(compact({"decision": "block", "reason": "Watch is not activated in this chat"}))
-                return 0
+                    return 0
+                if not marker_required or unenrolled_prompt(home, payload, marker_path):
+                    return 0
             if marker_required:
                 Invalidations(home).advance(thread, prompt=True, budget=hook_budget)
                 epoch_advanced = True
@@ -1954,7 +2475,7 @@ def main(argv=None):
         if args.action in ("activate", "start", "rearm", "status"):
             store.expire_chat(thread, time.time())
         if args.action == "activate":
-            output = store.activate(thread)
+            output = activate_chat(store, thread, args.codex).result
         elif args.action == "deactivate":
             output = store.deactivate(thread, invalidate=False)
         elif args.action in ("start", "rearm"):
@@ -1989,6 +2510,14 @@ def main(argv=None):
             output = store.status(thread)
         elif args.action == "list":
             output = {"watches": [store.status(row[0]) for row in store.execute("SELECT thread FROM chats").fetchall()]}
+        if args.action in ("status", "doctor"):
+            selected = identifier(args.thread) if args.thread else None
+            output["readiness"] = readiness(store, selected, args.codex)
+        if args.action == "gc":
+            try:
+                Bootstrap(home).collect()
+            except (OSError, ValueError, TypeError, RecursionError) as exc:
+                maintenance["diagnostics"].append("First-use cache cleanup: " + str(exc)[:160])
         if maintenance["interrupted"] or maintenance["diagnostics"]:
             output = dict(output, maintenance=maintenance)
         print(compact(output))
@@ -2003,7 +2532,10 @@ def main(argv=None):
             else:
                 print(compact({"systemMessage": "Toolkit Watch unavailable: " + str(exc)[:240]}))
             return 0
-        print(compact({"error": str(exc)[:512]}))
+        diagnostic = {"error": str(exc)[:512]}
+        if isinstance(exc, ReadinessError):
+            diagnostic["readiness"] = exc.readiness
+        print(compact(diagnostic))
         return 1
     finally:
         if store is not None:

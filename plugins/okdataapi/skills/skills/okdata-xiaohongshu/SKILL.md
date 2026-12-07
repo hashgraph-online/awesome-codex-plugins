@@ -1,6 +1,6 @@
 ---
 name: okdata-xiaohongshu
-description: "Public Xiaohongshu (RedNote) data through okdata: notes, accounts, trending board, Pugongying creators, shop products and reviews, images, comment replies, topics, keywords, videos. 30 endpoints, $0.02–$0.04 a call. Use when a task needs Xiaohongshu (RedNote) data. 通过 okdata 取小红书公开数据：笔记、账号、热榜、蒲公英达人、店铺商品和评价、images、评论回复、topics、keywords、视频。30 个接口，每次 $0.02–$0.04。"
+description: "Public Xiaohongshu (RedNote) data through okdata: notes, accounts, trending board, Pugongying creators, shop products and reviews, images, comment replies, topics, keywords, videos. 35 endpoints, $0.02–$0.04 a call. Use when a task needs Xiaohongshu (RedNote) data. 通过 okdata 取小红书公开数据：笔记、账号、热榜、蒲公英达人、店铺商品和评价、images、评论回复、topics、keywords、视频。35 个接口，每次 $0.02–$0.04。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Lifestyle notes, creators and what people search for. (小红书：笔记、博主和大家在搜什么。)
 
-30 endpoints, $0.02–$0.04 a call. Nothing here needs a Xiaohongshu (RedNote) account, cookie or QR login.
+35 endpoints, $0.02–$0.04 a call. Nothing here needs a Xiaohongshu (RedNote) account, cookie or QR login.
 
 ## Which endpoint answers which question
 

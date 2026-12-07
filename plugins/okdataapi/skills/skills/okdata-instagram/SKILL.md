@@ -1,6 +1,6 @@
 ---
 name: okdata-instagram
-description: "Public Instagram data through okdata: accounts, posts, comment replies, hashtags. 8 endpoints, $0.002–$0.004 a call. Use when a task needs Instagram data. 通过 okdata 取Instagram公开数据：账号、帖子、评论回复、话题。8 个接口，每次 $0.002–$0.004。"
+description: "Public Instagram data through okdata: accounts, posts, comment replies, hashtags. 12 endpoints, $0.002–$0.004 a call. Use when a task needs Instagram data. 通过 okdata 取Instagram公开数据：账号、帖子、评论回复、话题。12 个接口，每次 $0.002–$0.004。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Profiles, posts and reels, comments, hashtags and what a reel says. (Instagram：账号、帖子和 Reels、评论、话题，以及 Reel 里说了什么。)
 
-8 endpoints, $0.002–$0.004 a call. Nothing here needs an Instagram account, cookie or QR login.
+12 endpoints, $0.002–$0.004 a call. Nothing here needs an Instagram account, cookie or QR login.
 
 ## Which endpoint answers which question
 

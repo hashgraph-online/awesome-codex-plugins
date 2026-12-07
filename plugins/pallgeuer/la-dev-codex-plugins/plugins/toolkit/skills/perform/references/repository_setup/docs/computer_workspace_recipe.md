@@ -116,6 +116,10 @@ Set these conventions in automation/README.md for future separately approved wor
 - Declare actual interpreter requirements. Prefer available Python 3.6+ (or whichever nominal Python version is available) and the standard library for small Python helpers; additional dependencies/environments need agreement. Keep paths explicit or resolve them from known locations rather than relying on the caller's working directory.
 - Keep generated state, caches, logs and evidence in documented ignored locations; keep maintained sources trackable and secrets in existing stores or separately protected configuration. Validate relevant syntax and behavior with host-compatible tools and isolated inputs before later approved use. Never exercise destructive behavior on real data merely to test it.
 
+#### Privileged command authentication
+
+Carry the [instruction template's](templates/computer_workspace/instructions.md) authentication rule into generated operating instructions. For an independently approved Linux administrative batch, inspect the graphical session, `pkexec` availability and registered polkit agent without triggering authentication. Use an exact trusted executable and arguments with `--disable-internal-agent` so an absent graphical agent cannot fall back to captured textual authentication. A running agent alone does not prove that the calling process is associated with its session. Follow the [polkit manual](https://www.freedesktop.org/software/polkit/docs/latest/pkexec.1.html); preserve the approved operation when presenting a terminal fallback, and verify the actual command result. Do not run a privileged test merely to demonstrate a dialog. macOS keeps its native terminal flow; no polkit installation or policy change is implied.
+
 ### 6. Establish evidence retention and deliberate cleanup
 
 Track local/README.md and ignore everything else under local/ with `/local/*` and `!/local/README.md`. Ignoring `/local/` itself prevents re-including its README. Exclusions do not provide protection or independent backup; do not implicitly publish evidence, alter exclusions or configure backup storage.
@@ -132,11 +136,61 @@ Before deletion inspect exact paths and incoming references, explain their origi
 
 ### 7. Configure approved Codex integrations
 
+Present the applicable settings and proposed changes before installation, reuse prior explicit selections and wait for an explicit answer. Preserve unrelated configuration, stronger rules and platform differences. The following workspace integrations are independent of Toolkit availability. Record selected locations, effective scope, verification, rollback and declined/pending choices in the appropriate workspace references and installation instructions.
+
+#### Project Git command allowances
+
+Recommend these project-local allowances as part of the proposed setup baseline, requiring explicit acceptance before creating or merging `.codex/rules/git.rules` and adding the [conditional operating-rule exception](templates/computer_workspace/instructions.md#optional-agentsmd-operating-rule-git-command-allowances):
+
+```python
+prefix_rule(pattern=["git", "add"], decision="allow")
+prefix_rule(pattern=["git", "fetch"], decision="allow")
+```
+
+Inspect existing project/user rules first. Preserve duplicates/conflicts for deliberate reconciliation; do not broaden the prefix to `git`, add commit/push allowances or weaken more restrictive rules. These entries allow matching commands outside the sandbox without a tool prompt. Project scope controls where rules load, not which repository Git may target; task authorization and destination instructions still apply. The TUI's persistent allow-list shortcut normally writes user-level rules, so do not use it to create these project-scoped entries.
+
+Follow the current [Codex rules documentation](https://learn.chatgpt.com/docs/agent-configuration/rules). Trusted projects load `.codex/rules/` at startup. Exact prefixes accept trailing arguments, including `git add -p` and `git fetch origin --prune`, but do not cover `git -C ...`, aliases or arbitrary shell wrappers. Simple compound commands are evaluated individually when supported; an allowed first command does not allow a subsequent commit/push. Complex shell invocations may be evaluated as a single wrapper.
+
+Check matching without running the Git commands, using the workspace as the working directory:
+
+```bash
+codex execpolicy check --pretty --rules .codex/rules/git.rules -- git fetch origin --prune
+```
+
+Also check add/fetch variants and nonmatches for commit, push, pull, remote creation and `git -C ... add/fetch`; compare combined effective rules using additional `--rules` arguments for existing rule files. Distinguish parser/matching checks from actual loading in a fresh trusted Codex session. Rollback removes only the accepted entries and matching operating-rule exception, preserving unrelated rules, then restarts Codex.
+
+#### KDE configuration commands
+
+When KDE is actually used on the target machine, offer this repository-scoped setting to suppress KConfig's startup writability warning during configuration commands. Establish the desktop from the actual session; installed KDE/Qt libraries or a remote process's missing desktop variables are insufficient. Ask about unknown or mixed environments before applying a static workspace setting. Non-KDE hosts, including ordinary macOS sessions, receive no setting.
+
+```toml
+[shell_environment_policy.set]
+KDE_HOME_READONLY = "1"
+```
+
+After explicit acceptance, merge into `.codex/config.toml`, preserving existing tables, environment entries, permissions and writable roots. Despite its name, the variable suppresses the automatic warning; it neither makes configuration read-only nor grants write access or suppresses every application dialog. See the [KConfig startup check](https://github.com/KDE/kconfig/blob/v6.24.0/src/core/ksharedconfig.cpp) and [Codex shell environment configuration](https://learn.chatgpt.com/docs/config-file/config-advanced#shell-environment-policy).
+
+Start a fresh trusted Codex session to check inheritance. Existing sessions can prefix relevant commands with `KDE_HOME_READONLY=1`. Verify an actual bounded configuration read and, only within approved write scope, an isolated permitted write/read. Do not broaden home access, redirect configuration to another profile or change shell/desktop startup environments to silence a dialog. Rollback removes only this entry and starts a fresh session; the warning can then recur.
+
+#### Optional Bash workspace shortcut
+
+Once the selected workspace exists and Codex is on PATH, offer this optional interactive Bash alias, adapting the quoted path when the workspace differs:
+
+```bash
+alias agent='codex --cd "$HOME/Agents"'
+```
+
+Check the actual shell and existing `agent` aliases, functions and executables first. For Bash, inspect the real startup path: merge the alias into `~/.bash_aliases` only when it is sourced, or agree the appropriate existing startup file. Preserve unrelated content and resolve conflicting definitions; repeated setup must not duplicate the alias. Do not install Bash configuration for zsh or another shell implicitly; agree a shell-specific equivalent separately.
+
+Fresh interactive Bash terminals load the definition; an existing Bash shell can source its selected alias file once. `agent resume` forwards arguments, and exiting Codex leaves the caller's directory unchanged. Verify with an isolated argument-printing stub, including arguments/pathnames containing spaces, then `agent --help`; do not launch a model conversation merely to test forwarding. Aliases are not executables for scripts or other shells. Remove only this definition and run `unalias agent` in existing shells to undo it.
+
+#### Toolkit integrations
+
 Check effective Toolkit installation/availability, not just old cache directories. When Toolkit is absent, ask whether to install it using the [installation guide](installation.md) so the workspace can use spring-clean-docs. Declining leaves the base workspace fully useful; record the choice and omit unavailable integration files.
 
 When Toolkit Perform is available, include the [maintenance action](templates/computer_workspace/maintenance.md) by default as part of the approved workspace setup. Merge existing definitions/configuration, creating the comment-only .codex/config.toml discovery marker only when needed and preserving unrelated/stronger settings. Verify action listing/inspection and the template's valid JSON: Plan mode, no edits, high execution/planning reasoning, inherited model and empty notes. Do not run cleanup as a setup test. The action proposes substantive pruning while preserving active constraints, durable rationale/recovery information and any explicitly enabled maintainer records; external documents and ignored payloads remain outside its default scope.
 
-Recommend [Toolkit Watch](codex_watch.md) for independent background waits and [attention sounds](codex_notifications.md) for completion, approval and question alerts. Both require explicit user approval before new configuration/activation; neither is a workspace prerequisite. Preserve existing working setups, handlers, model choices and prior explicit preferences. Follow the dedicated guides for prerequisites, exact diffs, choices, hook trust, restart and verification. Watch uses an existing systemd user manager on Ubuntu or launchd on macOS; sounds use platform-specific playback tools. Do not arm a watch or manufacture approval events just to test setup. Record declined/deferred setup and concrete outstanding checks without silently downgrading requested coverage.
+Recommend [Toolkit Watch](codex_watch.md) for independent background waits and [attention sounds](codex_notifications.md) for completion, approval and question alerts. New integration configuration and sound activation require explicit user approval; neither integration is a workspace prerequisite. Within approved Watch use, starting enrolls the chat automatically without a separate activation step. Preserve existing working setups, handlers, model choices and prior explicit preferences. Follow the dedicated guides for prerequisites, exact diffs, choices, hook trust, restart and verification. Watch uses an existing systemd user manager on Ubuntu or launchd on macOS; sounds use platform-specific playback tools. Do not arm a watch or manufacture approval events just to test setup. Record declined/deferred setup and concrete outstanding checks without silently downgrading requested coverage.
 
 Generated instructions may recommend Watch only when available, within approved work, with a concrete deadline/topic and trusted hooks. Reuse saved conditions with rearm and keep next steps in chat history; automatic continuation grants no new approval.
 

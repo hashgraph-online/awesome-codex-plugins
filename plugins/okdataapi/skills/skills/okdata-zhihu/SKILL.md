@@ -1,6 +1,6 @@
 ---
 name: okdata-zhihu
-description: "Public Zhihu data through okdata: posts, questions, answers, comment replies, articles, columns, pins, trending board, accounts. 16 endpoints, $0.002 a call. Use when a task needs Zhihu data. 通过 okdata 取知乎公开数据：帖子、questions、answers、评论回复、文章、columns、pins、热榜、账号。16 个接口，每次 $0.002。"
+description: "Public Zhihu data through okdata: posts, questions, answers, comment replies, articles, columns, pins, trending board, accounts. 14 endpoints, $0.002 a call. Use when a task needs Zhihu data. 通过 okdata 取知乎公开数据：帖子、questions、answers、评论回复、文章、columns、pins、热榜、账号。14 个接口，每次 $0.002。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Questions and answers, articles, columns, people and the hot list. (知乎：问题和回答、文章、专栏、用户和热榜。)
 
-16 endpoints, $0.002 a call. Nothing here needs a Zhihu account, cookie or QR login.
+14 endpoints, $0.002 a call. Nothing here needs a Zhihu account, cookie or QR login.
 
 ## Which endpoint answers which question
 

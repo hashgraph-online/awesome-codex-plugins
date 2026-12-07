@@ -54,6 +54,11 @@ Sessions run on the project's config. In a directory without one, plain
 instead: `open_session {engine: "@e2e-dev/web", app: {url: "http://localhost:3000"}}`,
 or `{engine: {package: "@e2e-dev/mobile", options: {platform: "ios"}}, app: {bundleId: "<app>"}}`.
 That session has no credentials, secrets, or project tools.
+To work in a macOS app the user already has open (their documents and
+signed-in accounts), attach to it:
+`{engine: {package: "@e2e-dev/desktop", options: {attach: true}}, app: {bundleId: "com.apple.Notes"}}`.
+Closing the session leaves that copy open; with no copy running, the session
+launches one and quits it at the end. `e2e run` refuses `attach`.
 `ENGINE_NOT_INSTALLED` names the install command: run it, or ask the user to
 when the sandbox cannot, then open again. `e2e run` and
 `open_session {test}` still need a config, so set the project up before
@@ -84,9 +89,10 @@ Everything a session does is a catalog tool run through
   ids from the newest observation; an older id works only when exactly one
   node on the newest screen reads like its node. A large screen is folded:
   hidden nodes and long runs of like nodes (rows, cells) become one line
-  that starts with `…` and counts them, though a folded run keeps a focused
-  or selected node in it listed (unless more than three nodes carry that
-  state). Read those nodes with `locate` or `run_code`
+  that starts with `…` and counts them. Focused or selected nodes survive a
+  fold when at most three visible nodes carry that state, but the final
+  250-line or 24,000-character cap can still omit them. Read omitted nodes with
+  `locate` or `run_code`
   (`allTextContents()`, `count()`, `screen.tree()`); they keep their ids,
   and action results still report their changes.
 - The grammar verbs (`tap`, `type`, `press`, `select`, `check`, `scroll`,

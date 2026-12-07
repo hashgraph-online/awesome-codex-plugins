@@ -114,8 +114,10 @@ The plugin's Stop hook (`loom-validate-gate`) runs that call
 for you, scoped to the keys this session wrote, and blocks your first stop
 with any error or warning finding that names them — read the block as a
 compiler error: fix the named key (same key, `memory.set`; a conflict between two rows is
-resolved by the owner in the dashboard's Review queue, since
-`conflicts.resolve` is not on MCP), or say in your report why you left it. The second stop
+settled by the namespace's owner: in a namespace you own or administer, call
+`conflicts.resolve`; in any other, or where the call is refused (`OP_NOT_ON_MCP` from a
+server that does not serve it over MCP), leave it to the owner's Review queue in the
+dashboard), or say in your report why you left it. The second stop
 passes; `info` findings never block. A sibling hook (`loom-namespace-health`) audits the namespace's usage once per session and blocks
 the first stop with one line only when a finding is critical; it is not
 about your keys but about how the namespace is being used — answer it by

@@ -12,6 +12,8 @@
 
 [![Kling AI (China) on mcp.tc](https://mcp.tc/i/kling-ai-china/badge.svg)](https://mcp.tc/i/kling-ai-china)
 [![可灵 AI 中国区连接器在 Glama 的评分](https://glama.ai/mcp/connectors/io.github.klingai-dev/kling-ai-cn/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.klingai-dev/kling-ai-cn)
+[![可灵 AI 中国区连接器在 musedirectory.ai 的状态](https://musedirectory.ai/badge/kling-ai-china.svg)](https://musedirectory.ai/connector/kling-ai-china)
+[![EveryAI 上的可灵 AI 国内版插件](https://api.every-ai.com/badge/fha7spw14fsawjk50noakvk4pgcbewd6.svg?style=live)](https://every-ai.com/tool/kling-ai-china-plugin-fha7spw1/)
 
 ## 快速开始
 

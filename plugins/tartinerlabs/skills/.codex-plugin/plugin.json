@@ -1,7 +1,7 @@
 {
-  "name": "design",
-  "version": "2.20.1",
-  "description": "Design skills — UX psychology, visual design, logo design, link previews, accessibility, Apple featuring readiness, and App Store regional pricing for web, SaaS, and mobile apps",
+  "name": "business",
+  "version": "2.21.0",
+  "description": "Business skills — monetisation, pricing, idea validation, reporting, fact-checking, and proposals",
   "author": {
     "name": "Tartiner Labs",
     "url": "https://github.com/tartinerlabs"
@@ -10,23 +10,23 @@
   "repository": "https://github.com/tartinerlabs/skills",
   "license": "MIT",
   "keywords": [
-    "ux",
-    "ui",
-    "usability",
-    "psychology",
-    "design",
-    "logo"
+    "monetisation",
+    "monetization",
+    "business-model",
+    "pricing",
+    "revenue",
+    "validation"
   ],
   "interface": {
-    "displayName": "Design",
-    "shortDescription": "UX and visual design skills",
-    "longDescription": "Design skills — UX psychology, visual design, logo design, accessibility, Apple featuring readiness, and App Store regional pricing for web, SaaS, and mobile apps.\n\nIncludes 6 skills: accessibility, apple-featuring, logo-design, regional-pricing, ux-psychology, visual-design.",
+    "displayName": "Business",
+    "shortDescription": "Business and pricing skills",
+    "longDescription": "Business skills — monetisation, pricing, idea validation, reporting, fact-checking, and proposals.\n\nIncludes 6 skills: monetisation, pricing, idea-validation, business-report, fact-check, proposal.",
     "developerName": "Tartiner Labs",
-    "category": "Developer Tools",
+    "category": "Business & Operations",
     "websiteURL": "https://github.com/tartinerlabs/skills",
     "capabilities": [
-      "Review UI code and screenshots",
-      "Edit files"
+      "Read project files",
+      "Research prices and fees on the web"
     ],
     "logo": "./assets/icon.svg",
     "composerIcon": "./assets/icon.svg"

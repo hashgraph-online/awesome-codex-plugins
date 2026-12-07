@@ -117,6 +117,8 @@ expect(data.titles).toContain('Buy milk');
 - `assert` does not poll. False is `ASSERTION_FAILED` with the model's
   explanation; too little on screen is `ASSERTION_INCONCLUSIVE`, also a
   failure, so reach the right screen first and ask about what is visible.
+- An instruction that is not a string, or is empty or only whitespace, is
+  `INVALID_ARGUMENT` before any model call.
 - Judgments see the assertion, its params, the agent's context, the test
   title, and the current screen, never prior steps. `assert` and `waitFor`
   take `params` like `act`; the judge sees a `Secret` by name only, so check
@@ -130,7 +132,9 @@ expect(data.titles).toContain('Buy milk');
   then `STEP_TIMEOUT`. It needs a model even under a custom executor, is
   never cached, and spends judgments every run; raise `interval` for a
   screen that keeps changing.
-- `extract` takes any Standard Schema (zod). Data the screen does not show
+- `extract` takes any Standard Schema (zod). When its JSON Schema shape
+  is sent, secret values in plain-data `.describe()` texts are masked.
+  Data the screen does not show
   is `ASSERTION_INCONCLUSIVE`, never `""` or `0`; to accept absence, ask for
   it (`'the phone, or null when none is shown'` with `.nullable()`).
 - `explore: true` on `assert` lets it scroll the current screen and combine
@@ -285,7 +289,13 @@ flow. Full reference: docs/debugging.mdx.
 4. **Tools.** A test API the agent may call mid-flow (seed a cart) through
    `tools` with `defineTool(tool({ ... }), { mutates: true })` from
    `e2e/agent`, on the agent or for one step:
-   `agent.act(goal, { tools: { seedCart } })`.
+   `agent.act(goal, { tools: { seedCart } })`. Keep secret values out of a
+   tool's definition: only its description and the `description`, `title`
+   and `$comment` texts of a plain-data input schema are masked, and under
+   the ACP executor only the tool's own description. To call a configured
+   service, make an agent's entry a function `({ services }) => defineTool(...)`
+   in `defineConfig`. In a separate file, type the parameter with
+   `ServiceValues<...>` from `e2e`.
 5. **The model.** `providerOptions` for reasoning effort, or another model
    for one persona.
 

@@ -1,6 +1,6 @@
 ---
 name: okdata-facebook
-description: "Public Facebook data through okdata: posts, pages, comment replies. 5 endpoints, $0.043 a call. Use when a task needs Facebook data. 通过 okdata 取Facebook公开数据：帖子、pages、评论回复。5 个接口，每次 $0.043。"
+description: "Public Facebook data through okdata: posts, pages, comment replies. 4 endpoints, $0.043 a call. Use when a task needs Facebook data. 通过 okdata 取Facebook公开数据：帖子、pages、评论回复。4 个接口，每次 $0.043。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Public posts by keyword, a page's posts, and the comments and replies under a post. (Facebook：按关键词搜公开帖子、主页帖子，以及帖子下的评论和回复。)
 
-5 endpoints, $0.043 a call. Nothing here needs a Facebook account, cookie or QR login.
+4 endpoints, $0.043 a call. Nothing here needs a Facebook account, cookie or QR login.
 
 ## Which endpoint answers which question
 

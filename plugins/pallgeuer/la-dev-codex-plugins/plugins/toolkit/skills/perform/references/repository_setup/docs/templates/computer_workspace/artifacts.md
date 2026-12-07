@@ -36,6 +36,7 @@ Retention and independent backup are separate decisions. Decide what needs retai
 __pycache__/
 *.py[cod]
 .DS_Store
+.idea/
 *.swp
 *.swo
 ```

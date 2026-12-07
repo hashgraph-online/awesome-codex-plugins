@@ -1,6 +1,6 @@
 interface:
   display_name: "Bull Estate — Get Started"
-  short_description: "Your first property video, free, in minutes"
+  short_description: "Your first property video, in minutes"
   default_prompt: "Use $get-started for this."
 dependencies:
   tools:

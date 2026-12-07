@@ -1,6 +1,6 @@
 ---
 name: okdata-toutiao
-description: "Public Toutiao data through okdata: articles, videos, posts, accounts, trending board. 5 endpoints, $0.002 a call. Use when a task needs Toutiao data. 通过 okdata 取今日头条公开数据：文章、视频、帖子、账号、热榜。5 个接口，每次 $0.002。"
+description: "Public Toutiao data through okdata: articles, videos, posts, accounts, trending board. 6 endpoints, $0.002 a call. Use when a task needs Toutiao data. 通过 okdata 取今日头条公开数据：文章、视频、帖子、账号、热榜。6 个接口，每次 $0.002。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > China’s news-feed app: full article text, videos, comments and creator accounts. (今日头条：头条文章全文、视频、评论和头条号资料。)
 
-5 endpoints, $0.002 a call. Nothing here needs a Toutiao account, cookie or QR login.
+6 endpoints, $0.002 a call. Nothing here needs a Toutiao account, cookie or QR login.
 
 ## Which endpoint answers which question
 

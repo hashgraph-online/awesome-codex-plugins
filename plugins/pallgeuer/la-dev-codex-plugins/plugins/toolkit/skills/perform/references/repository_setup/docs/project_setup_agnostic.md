@@ -188,7 +188,7 @@ Create `.codex/config.toml`:
 
 ```toml
 approval_policy = "on-request"
-model_reasoning_effort = "medium"
+model_reasoning_effort = "high"
 plan_mode_reasoning_effort = "high"
 sandbox_mode = "workspace-write"
 web_search = "live"
@@ -201,7 +201,7 @@ writable_roots = [
 ]
 ```
 
-The file records project defaults and enables repository-local Perform actions. Its writable_roots list replaces the user/system list, so include every external cache the project needs. Project configuration loads only for trusted projects; see [Project trust](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/recommended_setup.md#project-trust). Disable search/network access if your security requirements prohibit it.
+The file records project defaults and enables repository-local Perform actions. Use the [recommended reasoning defaults](recommended_setup.md#user-level-configuration) only when supported by the selected model, preserving existing explicit choices during migration. Its writable_roots list replaces the user/system list, so include every external cache the project needs. Project configuration loads only for trusted projects; see [Project trust](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/recommended_setup.md#project-trust). Disable search/network access if your security requirements prohibit it.
 
 ## 5. Create a concise `AGENTS.md`
 
@@ -347,10 +347,10 @@ When a contextual task recurs, or a project convention cannot be enforced reliab
       "agnostic": {
         "gloss": "Audit the project-specific convention",
         "model": "default",
-        "reasoning_effort": "medium",
+        "reasoning_effort": "high",
         "goal_mode": false,
         "plan_mode": false,
-        "plan_reasoning_effort": "medium",
+        "plan_reasoning_effort": "high",
         "no_edits": true,
         "prompt_vars": {},
         "prompt": "Audit the repository against docs/devel/project_convention.md. Produce an enumerated findings list with exact evidence and concrete corrections.",

@@ -19,6 +19,8 @@ Your agent just announced *"All 48 tests pass! Everything is verified."*—right
 [![Listed in Awesome MCP Servers](https://sagargupta.online/awesome-mcp-servers/badge.svg)](https://github.com/Sagargupta16/awesome-mcp-servers)
 &nbsp;
 [![TensorBlock Awesome MCP Servers](https://img.shields.io/badge/Listed%20in-TensorBlock%20Awesome%20MCP%20Servers-10B981?style=flat-square&logo=github)](https://github.com/TensorBlock/awesome-mcp-servers)
+&nbsp;
+[![HOL Guard](https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Dwaterdolphinkiller%252Fslimepulse%26metric%3Drelease)](https://hol.org/registry/plugins/waterdolphinkiller%2Fslimepulse?utm_source=hol_marketplace&utm_medium=plugins_badge&utm_campaign=plugins&utm_content=waterdolphinkiller%2Fslimepulse)
 
 </div>
 

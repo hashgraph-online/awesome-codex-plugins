@@ -116,7 +116,7 @@ git clone https://github.com/grotyx/Academic_writing_c_claudecode my-paper
 
 ```sh
 uv tool install manuwright
-# or: pip install manuwright  |  a pinned tag: uv tool install git+https://github.com/grotyx/Academic_writing_c_claudecode@v1.11.3
+# or: pip install manuwright  |  a pinned tag: uv tool install git+https://github.com/grotyx/Academic_writing_c_claudecode@v1.11.7
 manuwright agents install --dry-run     # preview, then run without --dry-run
 manuwright setup                        # picks the main model and reviewers for you; updates, Obsidian
 manuwright init my-paper
@@ -162,13 +162,13 @@ manuwright target                      # inside the paper: target journal + Word
 | `manuwright search "<query>"` | Search PubMed and print evidence entries |
 | `manuwright packet` / `build` | Local review packet / gated DOCX build |
 | `manuwright update`, `agents install\|update`, `config` | Releases, agent adapters, auto-update, main model and reviewer models |
-| `manuwright obsidian status\|connect`, `evidence import-obsidian <citekey>` | Optional, recommended: connect the Obsidian "[Academic Paper Citation Manager](https://github.com/grotyx/rag-obsidian)" library to every agent; bring a vault reference into `evidence.md` |
+| `manuwright obsidian status\|connect`, `evidence import-obsidian <citekey>` | Optional, recommended: connect the Obsidian "[RefWright](https://github.com/grotyx/rag-obsidian)" library to every agent; bring a vault reference into `evidence.md` |
 
 In Claude Code the template also ships slash commands: `/verify`, `/search-evidence`, `/import-doi`, `/style-pass`, `/verify-claims`, `/suggest-citation`, `/cite-stance`, `/evidence-table`, `/paper-debate`, `/critical-review`, `/editor-review`.
 
 ## Your Obsidian library (optional, recommended)
 
-Keep your references in Obsidian with **[Academic Paper Citation Manager](https://github.com/grotyx/rag-obsidian)**, a plugin by the same author ([Obsidian Community plugins](https://community.obsidian.md/plugins/academic-paper-citation-manager)): PubMed import, AI summaries, MeSH tags and `[@citekey]` citations, with your notes as the database. Its MCP server lets every agent search that library while it writes.
+Keep your references in Obsidian with **[RefWright](https://github.com/grotyx/rag-obsidian)**, a plugin by the same author, formerly "Academic Paper Citation Manager" ([Obsidian Community plugins](https://community.obsidian.md/plugins/academic-paper-citation-manager)): PubMed import, AI summaries, MeSH tags and `[@citekey]` citations, with your notes as the database. Its MCP server lets every agent search that library while it writes.
 
 ```sh
 manuwright obsidian install          # plugin into a vault, offers MCP access (skip if installed)

@@ -17,6 +17,8 @@ For client-specific MCP setup steps across Claude, ChatGPT, Codex, Cursor, VS Co
 For Agent Plugins-compatible clients, see the [Global plugin listing](https://agent-plugins.directory/klingai-tech/kling-ai-global-plugin) for install options and manifest details.
 
 [![Kling AI on mcp.tc](https://mcp.tc/i/kling-ai/badge.svg)](https://mcp.tc/i/kling-ai)
+[![Kling AI Global connector status on musedirectory.ai](https://musedirectory.ai/badge/kling-ai.svg)](https://musedirectory.ai/connector/kling-ai)
+[![Kling AI Global MCP Plugin on EveryAI](https://api.every-ai.com/badge/iog2ofk44nwv97meyc65ban5mqn8an4b.svg?style=live)](https://every-ai.com/tool/kling-ai-mcp-plugin-iog2ofk4/)
 
 ## Quick start
 

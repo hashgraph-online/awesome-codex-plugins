@@ -60,7 +60,7 @@ This skill runs the DataXAPI task `competitors` with the `dataxapi` command line
 dataxapi run competitors platform=tiktok accounts=nasa,natgeo --plan
 ```
 
-With these inputs the plan is 2 calls, at most $0.004, about $0.004 when every call returns a typical page (price book 69, catalog revision adf9688ec7740a9a). Other inputs and other platforms come to other amounts: the plan says. No run of this task is opened above 10 calls or $0.3.
+With these inputs the plan is 2 calls, at most $0.004, about $0.004 when every call returns a typical page (price book 70, catalog revision 13f11d869e64208f). Other inputs and other platforms come to other amounts: the plan says. No run of this task is opened above 10 calls or $0.3.
 
 2. **Tell the user** what the plan says it can cost at most, then run it, capped at that amount, with the table written to a file:
 

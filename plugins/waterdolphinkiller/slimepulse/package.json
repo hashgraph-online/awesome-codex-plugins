@@ -16,6 +16,18 @@
     "url": "https://github.com/waterdolphinkiller/slimepulse.git"
   },
   "homepage": "https://waterdolphinkiller.github.io/slimepulse/",
+  "keywords": [
+    "ai-agents",
+    "claude-code",
+    "codex-cli",
+    "cursor",
+    "desktop-pet",
+    "truth-core",
+    "guardrails",
+    "secret-scanner",
+    "mcp",
+    "webgl2"
+  ],
   "files": [
     "bin/",
     "hooks/",

@@ -1,9 +1,9 @@
-# Fetchproof skills: creator teardowns, viral hooks, Meta ad research, YouTube transcripts, Reddit pain points
+# Fetchproof skills: creator teardowns, viral hooks, Meta ad research, YouTube transcripts, Reddit pain points, sponsor discovery
 
 [![License: MIT](https://img.shields.io/github/license/fetchproof/skill)](LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/fetchproof/skill)](https://github.com/fetchproof/skill/stargazers)
 
-Five Agent Skills for Claude Code, Codex, and Cursor. They pull live public data that your model can't fetch on its own.
+Six Agent Skills for Claude Code, Codex, and Cursor. They pull live public data that your model can't fetch on its own.
 
 | Skill | Give it | You get | Credits |
 |---|---|---|---|
@@ -12,6 +12,7 @@ Five Agent Skills for Claude Code, Codex, and Cursor. They pull live public data
 | [`meta-ad-spy`](skills/meta-ad-spy/SKILL.md) | a brand or Facebook page name | its active Facebook and Instagram ads grouped by format, CTA, landing page, reused hook, and how long each ad has run | about 3 |
 | [`youtube-transcript`](skills/youtube-transcript/SKILL.md) | a video URL or a channel `@handle` | the transcript as plain text, timestamped lines, or JSON chunks for RAG | 1 per video |
 | [`reddit-pain-points`](skills/reddit-pain-points/SKILL.md) | a topic and 1 to 5 subreddits | what people complain about, ask for, say about price, and which tools they switch between, as linked quotes | 2 per subreddit |
+| [`sponsor-discovery`](skills/sponsor-discovery/SKILL.md) | a channel `@handle`, a video URL, or a niche | who most likely paid to sponsor each recent video, aggregated into a ranked sponsor list | about 3 to 10, capped |
 
 ```
 npx skills add fetchproof/skill
@@ -26,7 +27,7 @@ Claude Code plugin:
 
 Works with Claude Code, Cursor, Codex, and other [Agent Skills](https://agentskills.io) hosts. Add `-g` for all projects, or `-a claude-code` / `-a cursor` / `-a codex` to target one. To install by hand, copy a folder from `skills/` into your agent's skills folder (for example `~/.claude/skills/`).
 
-All five use one key (`FETCHPROOF_API_KEY`) and Python 3.8+ with no dependencies.
+All six use one key (`FETCHPROOF_API_KEY`) and Python 3.8+ with no dependencies.
 
 ## creator-teardown
 
@@ -157,6 +158,31 @@ It searches comments and posts in each subreddit for the topic, drops obvious se
 
 Each subreddit costs 2 credits (comments and posts), or 1 with `--comments-only`. Empty pages and errors cost nothing. Real run on r/freelance and r/smallbusiness: [examples/reddit-invoicing.md](examples/reddit-invoicing.md).
 
+## sponsor-discovery
+
+Ask your agent:
+
+> who sponsors @mkbhd's last 15 videos?
+> find brands buying ads in the home espresso niche
+> who sponsored https://www.youtube.com/watch?v=dQw4w9WgXcQ?
+
+Or run it:
+
+```
+cd skills/sponsor-discovery
+python3 scripts/sponsor_discovery.py @mkbhd --last 15                 # channel scan, newest videos first
+python3 scripts/sponsor_discovery.py "https://www.youtube.com/watch?v=dQw4w9WgXcQ"   # one video, full evidence
+python3 scripts/sponsor_discovery.py "home espresso" --search         # popular videos in a niche this month
+python3 scripts/sponsor_discovery.py @mkbhd --last 15 --plan          # calls + worst-case credits, spends nothing
+python3 scripts/sponsor_discovery.py @mkbhd --last 15 --max-credits 16 --json
+```
+
+It reads each video's paid-promotion flag, description and transcript, then groups the brands it finds by how many videos they appear in. The report has a ranked sponsor table, the evidence behind each brand, and a `Gaps:` line for videos it couldn't check.
+
+Sponsors are inferred from public evidence (paid-promotion flag, description, transcript), not official YouTube data. Treat the list as "most likely", and open the linked videos to confirm anything that matters. The paid-promotion flag is set by creators and is often missing.
+
+A channel scan costs 1 credit for the video list plus 1 per video. A single video costs 1, even when no sponsor evidence turns up. The default cap is 8 credits (`--max-credits`), which scans the newest 7 videos; raise it to scan more. Want to try one video first without a key? [fetchproof.com/tools/sponsor-discovery](https://fetchproof.com/tools/sponsor-discovery) is a free web version.
+
 ## Get an API key
 
 1. Sign up at [app.fetchproof.com](https://app.fetchproof.com/?utm_source=fetchproof-skill&utm_medium=skill&utm_content=result) and copy your API key.
@@ -212,6 +238,9 @@ Use `meta-ad-spy` with the brand name, for example "what ads is Gymshark running
 
 **How do I find product ideas or customer pain points on Reddit?**
 Use `reddit-pain-points` with a topic and the subreddits where your customers post, for example "what do freelancers hate about invoicing? use r/freelance and r/smallbusiness". You get linked quotes grouped into complaints, requests, price, and switching.
+
+**How do I find out who sponsors a YouTube creator?**
+Use `sponsor-discovery` with the channel handle, for example "who sponsors @mkbhd's last 15 videos?". It checks each video's paid-promotion flag, description and transcript and ranks the brands that most likely paid to appear. The results are inferred, not official. To check a single video without a key, use the free tool at [fetchproof.com/tools/sponsor-discovery](https://fetchproof.com/tools/sponsor-discovery).
 
 **What if a YouTube transcript or another call is blocked?**
 The run continues. Misses show on a `Gaps:` line. A free account may see `requires_paid_pack` on some transcript calls; those calls are not charged.

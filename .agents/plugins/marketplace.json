@@ -600,6 +600,21 @@
       "icon": "./plugins/dooly6276/claude-bulkhead/.claude-plugin/icon.png"
     },
     {
+      "name": "cachescope",
+      "displayName": "cachescope",
+      "source": {
+        "source": "local",
+        "path": "./plugins/TranHoaiPhu/cachescope"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Offline prompt cache analyzer, root-cause waste debugger (`ttl_expired`, `prefix_mutation`, `uncached_tail`, `model_switch`), and 5m vs 1h TTL break-even simulator for Claude Code, Pi, and Codex CLI transcripts.",
+      "icon": "./plugins/TranHoaiPhu/cachescope/assets/icon.svg"
+    },
+    {
       "name": "casefile",
       "displayName": "Casefile",
       "source": {
@@ -1876,6 +1891,21 @@
       "icon": "./plugins/goul4rt/lgpd-skills/assets/icon.png"
     },
     {
+      "name": "lgui",
+      "displayName": "LGUI",
+      "source": {
+        "source": "local",
+        "path": "./plugins/LumioGames/LGUI"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Engine-agnostic, browser-first FairyGUI game UI framework for AI agents with TypeScript MVC workflows, browser verification, and Unity 6 + PuerTS export (source-available).",
+      "icon": "./plugins/LumioGames/LGUI/assets/icon.svg"
+    },
+    {
       "name": "lightkeeper",
       "displayName": "Lightkeeper",
       "source": {
@@ -1934,6 +1964,21 @@
       "category": "Development & Workflow",
       "description": "Runs independent Codex code reviews, optionally adds configured Claude reviewers, then verifies and consolidates evidence for working trees, commits, and pull requests.",
       "icon": "./plugins/pallgeuer/la-dev-codex-plugins/plugins/la-review/assets/composer-icon.svg"
+    },
+    {
+      "name": "lumio",
+      "displayName": "LumioAgentSpec",
+      "source": {
+        "source": "local",
+        "path": "./plugins/LumioGames/LumioAgentSpec"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Spec-driven multi-agent development and adversarial review framework for Codex and Claude Code with structured knowledge management, methodology skills, and lint gates.",
+      "icon": "./plugins/LumioGames/LumioAgentSpec/assets/icon.svg"
     },
     {
       "name": "macbox",
@@ -3147,7 +3192,7 @@
       "icon": "./plugins/frumu-ai/tandem-codex-plugin/assets/icon.png"
     },
     {
-      "name": "design",
+      "name": "business",
       "displayName": "Tartiner Labs",
       "source": {
         "source": "local",
@@ -6731,6 +6776,21 @@
       "icon": "./plugins/ScrapeGraphAI/just-scrape/assets/icon.svg"
     },
     {
+      "name": "scrapingbee-cli",
+      "displayName": "ScrapingBee",
+      "source": {
+        "source": "local",
+        "path": "./plugins/ScrapingBee/scrapingbee-cli"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Scrape any page with JavaScript rendering and anti-bot handling, get Google, Amazon, Walmart and YouTube results as JSON, and crawl sites from Codex with the ScrapingBee CLI skill.",
+      "icon": "./plugins/ScrapingBee/scrapingbee-cli/assets/icon.png"
+    },
+    {
       "name": "sectionsight",
       "displayName": "sectionsight",
       "source": {
@@ -6802,8 +6862,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Tools & Integrations",
-      "description": "Send real postcards and letters to US addresses from Codex, with an exact print preview, payment only with your approval, and USPS First-Class mailing via a hosted MCP server.",
-      "icon": "./plugins/ryan-tish/sendpaper-plugin/.claude-plugin/icon.png"
+      "description": "Send real postcards and letters to US addresses from Codex, with an exact print preview, payment only with your approval, and USPS First-Class mailing via a hosted MCP server."
     },
     {
       "name": "sendsets",
@@ -6893,6 +6952,21 @@
       "category": "Tools & Integrations",
       "description": "Adds the hosted Shellway MCP server (`https://mcp.getshellway.com/mcp`, OAuth sign-in) and a skill to Codex, so the agent can run commands and work with files on your own Windows, Mac or Linux computers and servers, which connect outbound only with read-only mode, allowed folders and blocked commands enforced on the machine.",
       "icon": "./plugins/sandeepkumar466/shellway-agent/assets/logo.png"
+    },
+    {
+      "name": "shipkey",
+      "displayName": "shipkey",
+      "source": {
+        "source": "local",
+        "path": "./plugins/chekusu/shipkey-agent-plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Gets your agent short-lived, passkey-approved grants from your own self-hosted shipkey gateway, so it calls model APIs without holding your real API keys.",
+      "icon": "./plugins/chekusu/shipkey-agent-plugin/assets/icon.png"
     },
     {
       "name": "shopify-liquid-ai-seo",
@@ -7711,6 +7785,20 @@
       "category": "Tools & Integrations",
       "description": "X/Twitter data, monitored workflows, HMAC webhooks, and MCP access through the Xquik REST API with confirmation-gated write guidance.",
       "icon": "./plugins/Xquik-dev/x-twitter-scraper/assets/icon.svg"
+    },
+    {
+      "name": "xle",
+      "displayName": "xle",
+      "source": {
+        "source": "local",
+        "path": "./plugins/kodatahq/xle"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Read, edit, calculate, audit, compare and create Excel workbooks (.xlsx, .xlsm) through a local MCP server with a prebuilt engine, changing only the cells asked for and copying every other part of the file byte for byte."
     },
     {
       "name": "yandex-direct-for-all",

@@ -1,6 +1,6 @@
 {
   "name": "box",
-  "version": "0.1.53",
+  "version": "0.1.57",
   "description": "Build, test, screenshot and debug iOS and Android apps from any machine: your coding agent runs Xcode on a real Mac and gets the result back.",
   "author": {
     "name": "IDEALAB",
