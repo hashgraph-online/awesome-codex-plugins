@@ -258,6 +258,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [Frappe Agent](https://github.com/Dkm0315/frappe-agent) - Frappe and ERPNext coding, customization, bench, and review intelligence for Codex.
 - [GCF Proxy](https://github.com/blackwell-systems/gcf-codex-plugin) - Save 71% on MCP tool call tokens by wrapping any server with GCF encoding, with session stats hook and setup skill.
 - [Generative Media Skills](https://github.com/SamurAIGPT/Generative-Media-Skills) - 13 skills for image, video, and audio generation using 100+ models - FLUX, Midjourney v7, Veo3, Kling 3.0, Suno, and HunyuanVideo via muapi.ai.
+- [Genesis EDD](https://github.com/GenesisAgentInfra/genesis-edd) - Spec- and eval-driven development plugin for Codex and Claude Code that turns OpenSpec scenarios into isolated before/after acceptance evals and a Git-only direct test path.
 - [GitRanks Contribute](https://github.com/gitranks/contribute) - Find open-source GitHub issues matched to your skills, fix one with your agent, and approve the pull request yourself.
 - [Goal Progress](https://github.com/ezra-y/codex-goal-progress) - A native progress bar for Codex Goals with checklist-based progress and token usage on Apple Silicon Macs.
 - [Graphify](https://github.com/Graphify-Labs/graphify-codex-plugin) - Shared codebase context from a code knowledge graph: find symbols, trace callers and dependencies, check the impact of a change, and share team memory and pull request review results.
