@@ -674,6 +674,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [Textmock](https://github.com/hraness/product-skills) - Make iMessage-style conversation links that open as editable copies in Textmock, then save them as images or videos.
 - [Thalius Hippocampus](https://github.com/thalius-ai/hippocampus-plugin) - Search, read and quote a team's documents with their page and link, and save notes back, through Thalius's hosted Hippocampus MCP server with OAuth sign-in and a free plan.
 - [Thermal-Fluid Research Workflow](https://github.com/hanhuark/mechanical-engineering-research-skill) - Thermal-fluid mechanical engineering research workflow for literature review, technical writing, data analysis, presentations, proposals, coding, and AI/ML tools.
+- [ThreadFox Lite](https://github.com/amflimited/threadfox-lite) - Read-only Reddit research tools and the reddit-rules-first skill for Codex.
 - [Token Harbor](https://github.com/NickHOI/Token-Harbor) - Turn Codex token usage into Sail Power for a local-first fishing, fleet, and harbor-building companion game.
 - [TokenChronicle](https://github.com/HuaHuiJian/tokenchronicle-marketplace) - Local-first Codex work journal that automatically archives sessions for private search, audit, usage analytics, and long-term memory continuity without recurring model-token cost.
 - [TokRepo Search](https://github.com/henu-wang/tokrepo-codex-plugin) - Search and install AI assets from TokRepo with a bundled skill and MCP server for Codex.
