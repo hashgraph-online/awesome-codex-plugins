@@ -593,6 +593,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [PapersFlow](https://github.com/papersflow-ai/papersflow-codex-plugin) - Paper discovery, citation verification, graph exploration, and DeepScan analysis.
 - [PDF Monster](https://github.com/jbaehova/pdf-monster) - Analyzes PDFs as extracted text, OCR text, rendered page images, and embedded figures for coding agents.
 - [phonedriver](https://github.com/hridaya423/phonedriver) - Lets Codex see and operate Android phones, emulators, the iOS Simulator and iPhones through a local MCP server and its skill, and asks you before any tap that pays.
+- [PinnFeed](https://github.com/pinnfeed/pinnfeed-mcp) - Read Pinnacle prematch and live odds, no-vig fair prices, recent price drops and closing odds through PinnFeed's hosted MCP server and a skill; read-only, needs a PinnFeed API key (free plan: REST, 30-second delay; paid plans for real-time).
 - [PlaceCall](https://github.com/voygr-tech/placecall) - Places real outbound phone calls to US businesses (bookings, inquiries, quotes) through the PlaceCall API and returns the outcome and transcript.
 - [Plinth](https://github.com/mr0b0t0/plinth) - Publish HTML pages and Markdown documents from Codex to a hosted or self-hosted Plinth, with versions, comments and per-artifact access control, through a remote MCP server and a skill.
 - [plori](https://github.com/plori-ai/codex-plugin) - Create and drive plori AI agents in persistent cloud environments over remote MCP, with OAuth auto-discovery and a bundled Agent Skill.
