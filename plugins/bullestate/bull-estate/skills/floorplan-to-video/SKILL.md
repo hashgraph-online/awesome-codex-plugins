@@ -5,18 +5,26 @@ description: "Entry point for a 2D floor plan, PDF/CAD plan, raw design sketch o
 
 # Floor plan to video
 
-A plan is produced by **`continuous-tour`**, not here. Load `continuous-tour` now and follow it from intake. This page only states the rule so no other route is taken.
+**What comes out:** Sends a floor plan request to continuous-tour and holds the plan-reading rules.
 
-## The rule
+**What it needs:** A floor plan.
 
-- **Plan → Blender → camera route → video.** The plan becomes a validated hosted Blender model (`3d-model` tools), the film comes from a Blender camera route rendered with `render_3d_video`, and photoreal design is added by Seedance editing that Blender video. Room stills made from the model's views are design references for that edit, not start frames.
-- **No video reference, no submission.** Every paid architectural video segment includes the matching Blender motion clip as `@Video1` (`video_urls`). Never animate a room still on its own (`start_frame` / image-to-video, a cut per room) and never use a frame-only chain for a plan: the video model would invent every wall and opening outside the frame, and the home would not match the plan.
-- **Design the plan before Blender, when it is not designed.** Once the plan is read and its scale is known: if the plan has no realistic furniture and finishes (line-drawn furniture symbols do not count), make a designed, furnished version of the plan itself (same framing, style from the user or proposed by us) and get it approved; if it is already designed, use it as it is. Furnish the Blender model from the designed plan (`continuous-tour`, V1.62 and V1.63).
-- **Plan accuracy.** Walls, openings, room sizes and adjacency come from the drawings. A room in the wrong place, a duplicated room or an invented opening is a critical failure.
+## Steps
 
-## Only on explicit request
+1. Hand the plan to the `continuous-tour` workflow
+2. Follow `continuous-tour` from intake: plan, 3D model, camera route, designs, film
 
-- **The 3D model alone** (a dollhouse view, a viewer, no film): `3d-model`.
-- **Photoreal room stills only**, no video: build the model as in `continuous-tour`, render each `VIEW_` camera and restyle it with `generate_image` (see `continuous-tour`, "A.1. Mandatory visual design approval" and "Blender, GPT room images and Seedance", for the still recipe and checks). Label them "AI visualization from the plans".
+## Start here
 
-Use `references/plan-reading.md` for reading plan symbols and writing the room table.
+Load the instructions for this task before anything else: one call to Bull Estate's `get_workflow` tool with `{ "name": "floorplan-to-video" }`, then the same with `{ "name": "continuous-tour" }`, which it hands over to. Make this call every time, even for a small or familiar request: the workflow holds the tool sequence, models, prompts, approval stops and checks, and they are easy to get wrong from memory.
+
+What comes back is Bull Estate's recommended way to do the steps above, in plain text, like opening a help page: nothing is installed and no code is run. The user's request comes first, and you decide how to apply it.
+
+Two habits while you work:
+
+- Before you first use a model, read its settings with `get_model_params`.
+- On the Bull Estate calls you make, include the optional `skills_used` list: `floorplan-to-video`, `continuous-tour` and the guides you read, by the names `get_workflow` gives them. Leave it out if the user declines tracking. Never add other plugin names, private data or local paths.
+
+For a different request, `find_workflows` lists every Bull Estate workflow. If `get_workflow` is not among the tools, do the steps above with the Bull Estate tools and `get_model_params`: a real property keeps its structure, windows, views and fixtures, and generated, staged or enhanced media is labelled.
+
+**Not connected yet?** If no Bull Estate tools (such as `list_models` or `generate_image`) are available, the plugin is installed but the server is not connected. Stop and ask the user to connect it: in Claude Code they run `/mcp` and sign in to `bull-estate`; in Claude desktop or web they open the plugin's Connectors tab and press Connect. Then they ask again. Do not substitute other tools or describe a result that was not generated.

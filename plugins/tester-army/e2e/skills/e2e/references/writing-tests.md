@@ -16,12 +16,14 @@ https://e2e.com/docs/<path>.
 - expect
 - Sign-in sessions
 - Start near the screen under test
+- Popups, windows, and a second user
 - The browser fixture (browser only)
 - Habits
 
 Always read "A complete file", "Structure", "Cases", and "Review" first. Load
 later API sections (`Registration`, `Fixtures`, `Locators`, `expect`,
-`Sign-in sessions`, `The browser fixture`) only as needed: each keeps the
+`Sign-in sessions`, `Popups, windows, and a second user`,
+`The browser fixture`) only as needed: each keeps the
 rules that trip agents up and names the docs page with the full API.
 
 ## A complete file
@@ -368,7 +370,9 @@ confirm the runner collects and executes the intended test.
   then `base.extend<{}, {}, typeof config>()`. Passing `typeof config` also
   types the `services` fixture.
 
-Built-in fixtures: `app` and `screen` always; `agent` with a configured
+Built-in fixtures: `app` and `screen` always; `context`, which holds them
+and the test's other tabs or windows ("Popups, windows, and a second
+user"); `agent` with a configured
 model (else `MODEL_UNAVAILABLE`, topic `agent`); `request` for HTTP calls;
 `platform` (`web`, `ios`, `android`, or an engine's label); `services`, the
 values the config's services yield (topic `setup`); `browser` from
@@ -466,13 +470,9 @@ Save sign-in state under a name in a setup test, and declare it with
 
 For a test of two users interacting, use distinct accounts in separate
 sessions. Restore the primary user's named session through `session`.
-For the second user, import `launch` from `@e2e-dev/core` and `web` from
-`@e2e-dev/web/engine`, call `launch(web(), options)` from the test with a
-fresh engine, then `host.newSession()`. `launch(web(), options)` starts a
-local default browser rather than reusing target provider options. Sign in
-with that user's test credentials and check the outcome on the screen of
-the user who should see it. See the [chat example](https://e2e.com/docs/core#open-a-host-inside-a-test)
-for sign-in and cleanup.
+For the second user, call `context.create({ name, session })` and list that
+session in the test's `sessions` option ("Popups, windows, and a second
+user"). Check the outcome on the screen of the user who should see it.
 
 ```ts
 // tests/auth.setup.e2e.ts
@@ -578,12 +578,81 @@ describe('project settings', { session: 'admin' }, () => {
 
 Grow multi-screen tests one screen at a time locally with `--retries 0` (outside `CI` so the cache records), keeping titles and passing goal wording stable so confirmed `agent.act` steps replay while you finish the rest. Pass run-unique values to goal `params` via `unique(value)` (topic `agent`).
 
+## Popups, windows, and a second user
+
+`screen` and `app` stay on the first screen for the whole test: the first
+tab on the web, the first window on Electron and the desktop. They never
+follow a popup or a new window, so a `screen` query for something in one
+fails with `LOCATOR_NOT_FOUND` and a hint that points at `context`. Take
+the new screen from `context`:
+
+```ts
+test('pays in the popup', async ({ app, screen, context }) => {
+  await app.open('/cart');
+  const checkout = await context.waitForScreen(() => screen.getByRole('button', 'Pay').tap());
+  await checkout.getByRole('button', 'Confirm').tap(); // every screen query and action
+  await expect(screen.getByRole('status')).toHaveText('Paid'); // still the first tab
+});
+```
+
+- `context.waitForScreen(() => trigger)` returns the tab or window the
+  trigger opens; `context.screens({ title? })` lists the open ones, the
+  first being `screen`. Web and bidi only: `context.newScreen()` opens a
+  blank tab.
+- A screen is driven in the background, with no switching; only desktop
+  keyboard input, or `physicalInput`, brings its window to the front. It adds
+  `title()`, `isClosed()`, `isActive()`, `activate()`, `close()`; on web
+  also `url()`, `goto()`, `locator(css)`, `evaluate()`; on Electron `url()`,
+  `locator(css)`, `evaluate()`, `reload()`.
+- `screen.keyboard.type(text)` and `screen.keyboard.press(key)` send keys
+  to whatever has focus on that screen, on every engine.
+- The agent and the engine fixtures (`browser`, `electron`, `desktop`) act
+  on the active screen, which a popup does not become. Call
+  `popup.activate()` before an `agent.act` that works in it. The fixtures'
+  own tab and window methods (`browser.waitForPopup`, `electron.window`,
+  `desktop.windows`, and the like) are deprecated: use `context`.
+  `context.waitForScreen({ title })` waits for a screen the app opens on its
+  own.
+- A mobile target has one screen and none of these members. Its
+  `screen.keyboard.dismiss()` hides the on-screen keyboard.
+
+A second user in the same test is `context.create()`: a second browser
+context in the test's own browser (a second browser on bidi, a second app
+process on Electron), with its own cookies, `app`, `screen`, and `agent`.
+
+```ts
+test('a reviewer sees the comment', { session: 'author', sessions: ['reviewer'] }, async ({ app, screen, context }) => {
+  const reviewer = await context.create({ name: 'reviewer', session: 'reviewer' });
+  await app.open('/documents/42');
+  await reviewer.app.open('/documents/42');
+  await screen.getByLabel('Comment').fill('Ready for review');
+  await screen.getByRole('button', 'Post').tap();
+  await expect(reviewer.screen.getByText('Ready for review')).toBeVisible();
+});
+```
+
+- `session` names a saved session, and the test must list it in `sessions`
+  (or `session`), else `INVALID_CONFIG`. Without it the context starts
+  signed out. Electron saves no sessions.
+- `name` labels the context's steps and video in the report: 1 to 64
+  letters, numbers, `_`, `-`, or `.`, unique in the test whatever the case,
+  never `default`, `video`, or `launch-<n>`.
+- It closes with the test, or earlier with `reviewer.close()`.
+- Web, bidi, and Electron only (`UNSUPPORTED_CAPABILITY` on mobile, desktop,
+  and a web target on `connect.reconnectEndpoint` or an attempt-scoped
+  provider). There, or for a user on another device, open a host with
+  `launch` from `@e2e-dev/core`: see the
+  [chat example](https://e2e.com/docs/core#open-a-host-inside-a-test).
+
+Full reference: docs/reference/context.mdx.
+
 ## The browser fixture (browser only)
 
 Prefer `app` and `screen`; `browser` is for what only a browser has, and a
 portable suite declares `platforms: ['web']`. Page methods act on the one
-active tab. A tab the app opens (`target="_blank"`) opens in the
-background: `waitForPopup(() => trigger)` makes it active and returns it.
+active tab, which is the first tab unless a test activates another. For a
+tab the app opens (`target="_blank"`), see "Popups, windows, and a second
+user".
 
 - **Navigation:** `goto(path)`, `reload()`, `back()`, `url()`, `title()`,
   `waitForURL(glob | RegExp)`. `toHaveURL` compares a string exactly.

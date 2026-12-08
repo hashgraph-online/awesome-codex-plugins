@@ -16,7 +16,7 @@ import { pathToFileURL, fileURLToPath } from "node:url";
 import { checkout, runRoot, validLaneName, laneHealth, dropWorktree, readLive, alive, activeChildren, workspaceLock, commandLogs } from "./workspace.mjs";
 import { createHash } from "node:crypto";
 import { claimsActive, claimsOn, branchOf, liveClaims, claimedByOther, editedByOthers, writeState, autoClaim, refusalText, taskFromTranscript, hookTranscript, recheckClaim, selfCheckText,
-  notices, repoInfo, logEvent, readEvents, waitChecked, claimCmd, startCmd, showClaims, releaseCmd, initCmd, cleanTask, precheck, readState } from "./claims.mjs";
+  notices, repoInfo, logEvent, readEvents, waitChecked, claimCmd, startCmd, showClaims, releaseCmd, initCmd, cleanTask, precheck, readState, claimJson, mergedTree } from "./claims.mjs";
 import { linkedNotices, linkedClaims, linkedOverview, contractChecks, linkCmd, unlinkCmd, contractCmd, showLinks } from "./links.mjs";
 
 const SESSION_KEYS = ["owns", "after", "exposes", "uses", "done", "task", "check", "agent", "model"];
@@ -352,7 +352,9 @@ const listed = (xs) => `${xs.slice(0, 8).join(", ")}${xs.length > 8 ? ` and ${xs
 // Files only: an ignored folder (node_modules/) is still found by walking up, since the copy sits in .fanout/.
 const missingIgnored = (root, wt) => gitZ(root, ["ls-files", "--others", "--ignored", "--exclude-standard", "--directory"]).filter((f) => !f.endsWith("/") && !existsSync(join(wt, f)));
 
-export function rehearse(order, { cwd, base = "main", baseLabel = base, test, regen = [], checks = [], tail = 20, prefix = BRANCH_PREFIX, keep = false, source = runRoot(cwd), logs = commandLogs(source, "rehearse") }) {
+// skip: a branch other than the last that conflicts with those merged before it is left out (SKIP) instead
+// of ending the run, so the last one is still merged and tested (fanout done: the last is this session's).
+export function rehearse(order, { cwd, base = "main", baseLabel = base, test, regen = [], checks = [], tail = 20, prefix = BRANCH_PREFIX, keep = false, skip = false, source = runRoot(cwd), logs = commandLogs(source, "rehearse") }) {
   const log = [], root = runRoot(cwd), wt = join(root, ".fanout", "rehearse");
   let testRuns = 0;
   const sh = (cmd, step) => logs.run(step, (fd) => runPlanCmd(cmd, wt, fd));
@@ -364,6 +366,7 @@ export function rehearse(order, { cwd, base = "main", baseLabel = base, test, re
   if (blocked) return { ok: false, log: [`Cannot clear ${wt}: ${blocked}`, `Logs: ${logs.folder}`], testRuns, logDir: logs.folder, checks: {} };
   git(["worktree", "add", "--detach", wt, base], root);
   let ok = true, testPassed, ownershipFailed, probedFailure = false;
+  const skipped = [];
   const checkResults = Object.create(null);
   const heads = new Map();
   try {
@@ -379,6 +382,12 @@ export function rehearse(order, { cwd, base = "main", baseLabel = base, test, re
       try { g("merge", "--no-ff", "--no-edit", head); }
       catch {
         const files = g("diff", "--name-only", "--diff-filter=U").split("\n").filter(Boolean);
+        if (skip && name !== order.at(-1)) {
+          g("merge", "--abort");
+          log.push(`SKIP ${name}: conflicts with the branches merged before it: ${files.join(", ")}`);
+          skipped.push({ branch: name, files });
+          continue;
+        }
         log.push(`CONFLICT merging ${name}: ${files.join(", ")}`);
         ok = false; break;
       }
@@ -454,9 +463,10 @@ export function rehearse(order, { cwd, base = "main", baseLabel = base, test, re
     if (keep) log.push(`Kept worktree: ${wt}`);
     else { const error = drop(); if (error) log.push(`Could not remove ${wt}: ${error}`); }
   }
-  if (ok) log.push(test || checks.some((c) => c.check) ? "All branches merge and pass together." : "All branches merge cleanly (no test command: add `test:` to the plan).");
+  const all = skipped.length ? `The branches merged (all but ${skipped.map((s) => s.branch).join(", ")})` : "All branches";
+  if (ok) log.push(test || checks.some((c) => c.check) ? `${all} merge and pass together.` : `${all} merge cleanly (no test command: add \`test:\` to the plan).`);
   log.push(`Logs: ${logs.folder}`);
-  return { ok, log, testRuns, logDir: logs.folder, checks: checkResults, testPassed, ownershipFailed, heads };
+  return { ok, log, testRuns, logDir: logs.folder, checks: checkResults, testPassed, ownershipFailed, heads, skipped };
 }
 
 // The part of a failing run an agent needs. With TAP output (node --test when not on a terminal) the end is
@@ -697,10 +707,12 @@ function main(argv) {
   if (cmd === "overlap") return showOverlap(cwd, arg(argv, "--base") ?? repoDefaultBranch(cwd), argv.includes("--all"));
   if (cmd === "log") return showLog(cwd, Number(arg(argv, "--last", "20")), Number(arg(argv, "--days", "7")));
   const SCRIPT = norm(fileURLToPath(import.meta.url));
-  if (cmd === "start") return startCmd(cwd, argv.slice(1), arg(argv, "--base") ?? defaultBase(cwd), SCRIPT);
+  if (cmd === "start" || cmd === "claim") {
+    const fn = (out) => (cmd === "start" ? startCmd : claimCmd)(cwd, argv.slice(1), arg(argv, "--base") ?? defaultBase(cwd), SCRIPT, out);
+    return argv.includes("--json") ? claimJson(fn) : fn({});
+  }
   if (cmd === "done") return doneCmd(cwd, argv);
   if (cmd === "inbox") return inboxCmd(cwd);
-  if (cmd === "claim") return claimCmd(cwd, argv.slice(1), arg(argv, "--base") ?? defaultBase(cwd), SCRIPT);
   if (cmd === "claims") return showClaims(cwd, arg(argv, "--base") ?? defaultBase(cwd), argv.includes("--all"));
   if (cmd === "release") return releaseCmd(cwd, argv.slice(1));
   if (cmd === "init") return initCmd(cwd, SCRIPT, installHook, argv);
@@ -712,7 +724,7 @@ function main(argv) {
     const help = cmd === "--help" || cmd === "-h" || cmd === "help";
     (help ? console.log : console.error)(`usage: fanout [command]
   (no command)                            every session in this repo, what each has claimed and changed, and overlaps
-  start "<task>" [files...]               claim this session's task (refused if another session has the same work)
+  start "<task>" [files...] [--json]      claim this session's task (refused if another session has the same work; related work is named)
   done                                    test this branch merged with the other sessions' work
   inbox                                   changes other sessions committed since you last looked (agents without hooks)
   demo [--yes] [--record f.svg]           claims and notices with real Claude Code sessions in a throwaway repo (~2 min, ~$0.10)
@@ -1035,8 +1047,40 @@ export function doneOutcome(ok, log, branch) {
   return { result: yours || !culprit ? kind : `${kind}_other`, culprit, yours, failing: /^CONFLICT/.test(head) ? head.replace(/^[^:]*:\s*/, "") : next };
 }
 
+// The files `git merge-tree` says conflict when b is merged into a: [] when clean, null when git can't tell.
+function conflictFiles(cwd, a, b) {
+  const r = spawnSync("git", ["merge-tree", "--write-tree", "--name-only", "--no-messages", a, b], { cwd, encoding: "utf8", windowsHide: true });
+  if (r.status !== 0 && r.status !== 1) return null;
+  return r.status ? [...new Set(r.stdout.split("\n").slice(1).map((l) => l.trim()).filter(Boolean))] : [];
+}
+
+// This branch's own conflicts: with the base as it is now, and with each other branch as if that one landed
+// first (merged into the base), each pair on its own. Whichever of a pair lands second has to resolve them.
+// Nothing is checked out. { <base or branch>: [files] }, only the ones that conflict.
+export function ownConflicts(cwd, base, branch, others) {
+  const out = {}, withBase = conflictFiles(cwd, base, branch) ?? [];
+  if (withBase.length) out[base] = withBase;
+  for (const o of others) {
+    let landed = o;
+    const m = mergedTree(cwd, base, o);
+    if (m?.clean) {
+      const c = spawnSync("git", ["-c", "user.name=fanout", "-c", "user.email=fanout@local", "commit-tree", m.tree, "-p", base, "-p", o, "-m", "fanout: as merged"],
+        { cwd, encoding: "utf8", windowsHide: true });
+      if (c.status === 0) landed = c.stdout.trim();
+    }
+    const files = (conflictFiles(cwd, landed, branch) ?? []).filter((f) => !withBase.includes(f));
+    if (files.length) out[o] = files;
+  }
+  return out;
+}
+
 // fanout done: this branch's commits merged with every other session's that has a live claim, on a scratch
 // copy, and the test run once (rehearse, bisecting only on failure). Says whose merge broke it.
+// First, each other branch against this one on its own (ownConflicts): merged all together, two other
+// branches that conflict with each other used to end the run before this one was reached, and in a 10-session
+// run that was every answer (conflict_other, 22 of 22), while this branch's own conflicts went unreported.
+// So a branch that conflicts with this one is reported and left out of the test, and one that conflicts only
+// with another branch is skipped, and the rest are tested with this one.
 function doneCmd(cwd, argv) {
   if (argv.includes("--json")) {
     // Everything the text form prints goes into the object instead, so stdout is only the JSON.
@@ -1069,9 +1113,18 @@ function doneRun(cwd, argv) {
   const uncommitted = !!git(["status", "--porcelain", "--untracked-files=no"], cwd).trim();
   if (uncommitted) console.log("fanout done: you have uncommitted changes; only commits are tested. Commit first for a full check.");
   if (!ahead(branch)) { console.error(`fanout done: ${branch} has no commits on top of ${base} yet.`); return res("not_ready", 2); }
-  const { ok, log } = rehearse([...others, branch], { cwd: root, base, test, prefix: "" });
+  const conflicts = ownConflicts(root, base, branch, others);
+  for (const [o, files] of Object.entries(conflicts)) console.log(`CONFLICTS with ${o}: ${files.join(", ")}`);
+  const { ok, log, skipped } = rehearse([...others.filter((o) => !conflicts[o]), branch], { cwd: root, base, test, prefix: "", skip: true });
   log.forEach((l) => console.log(l));
-  const outcome = doneOutcome(ok, log, branch), who = outcome.culprit;
+  const mergedWith = others.filter((o) => !conflicts[o] && !skipped.some((s) => s.branch === o));
+  let outcome = doneOutcome(ok, log, branch);
+  const hit = Object.keys(conflicts), extra = { conflicts, skipped };
+  if (hit.length && (outcome.result === "ok" || outcome.result === "conflict")) {
+    // The test passed (or couldn't run) without the branches this one conflicts with: the conflict is the news.
+    outcome = { result: "conflict", culprit: hit[0], yours: true, failing: Object.entries(conflicts).map(([o, f]) => `${o}: ${f.join(", ")}`).join("; "), tested: outcome.result };
+  }
+  const who = outcome.culprit;
   // Then the contracts with linked repos (links.mjs): this checkout with their bases, then with their branches.
   const cc = ok ? contractChecks(cwd, { branch, base }) : null;
   if (cc) {
@@ -1080,13 +1133,18 @@ function doneRun(cwd, argv) {
       console.log(cc.result === "broke" ? `fanout done: ${branch} works with this repo's sessions, but breaks a contract with a linked repo (above). Fix it on your branch.`
         : cc.result === "broke_other" ? `fanout done: ${branch} works here, but a linked repo's branch (${cc.culprit}) breaks a contract with it (above); that session has been told.`
         : "fanout done: a contract check already fails on the bases (above), before your branch.");
-      return res(cc.result, 1, { mergedWith: others, test: test || null, uncommitted, ...outcome, result: cc.result, culprit: cc.culprit, yours: cc.result === "broke", contracts: cc.lines, log });
+      return res(cc.result, 1, { mergedWith, test: test || null, uncommitted, ...outcome, ...extra, result: cc.result, culprit: cc.culprit, yours: cc.result === "broke", contracts: cc.lines, log });
     }
   }
-  if (ok) console.log(`fanout done: ${branch} works with ${others.length ? others.join(", ") : "nothing else yet (no other session has commits)"} on ${base}${test ? ` (\`${test}\` passes)` : " (no test command: merges only; set one with git config fanout.test \"<cmd>\")"}.`);
-  else if (who === branch) console.log(`fanout done: merging ${branch} after ${others.join(", ") || base} breaks (above). Fix it on your branch.`);
+  const left = skipped.length ? ` (left out ${skipped.map((s) => s.branch).join(", ")}: they conflict with other sessions' branches, not yours)` : "";
+  if (hit.length) {
+    console.log(`fanout done: ${branch} conflicts with ${hit.map((o) => `${o === base ? `${base} (it moved since you branched)` : o} in ${conflicts[o].join(", ")}`).join("; ")}.`
+      + ` ${conflicts[base] ? `Merge ${base} into your branch now. ` : ""}${hit.some((o) => o !== base) ? "Whichever of two conflicting branches lands second resolves it: merge the other branch first, or tell its session." : ""}`);
+    if (outcome.tested === "ok" && mergedWith.length) console.log(`fanout done: without those, ${branch} works with ${mergedWith.join(", ")}${left}.`);
+  } else if (ok) console.log(`fanout done: ${branch} works with ${mergedWith.length ? mergedWith.join(", ") : "nothing else yet (no other session has commits)"} on ${base}${test ? ` (\`${test}\` passes)` : " (no test command: merges only; set one with git config fanout.test \"<cmd>\")"}${left}.`);
+  else if (who === branch) console.log(`fanout done: merging ${branch} after ${mergedWith.join(", ") || base} breaks (above). Fix it on your branch.`);
   else if (who) console.log(`fanout done: it already breaks at ${who}, before your branch is merged (above): that session's work, not yours.`);
-  return res(outcome.result, ok ? 0 : 1, { mergedWith: others, test: test || null, uncommitted, ...outcome, ...(cc ? { contracts: cc.lines } : {}), log });
+  return res(outcome.result, outcome.result === "ok" ? 0 : 1, { mergedWith, test: test || null, uncommitted, ...outcome, ...extra, ...(cc ? { contracts: cc.lines } : {}), log });
 }
 
 // git pre-commit hook: the same rules on staged files, so agents outside Claude Code are held to the plan

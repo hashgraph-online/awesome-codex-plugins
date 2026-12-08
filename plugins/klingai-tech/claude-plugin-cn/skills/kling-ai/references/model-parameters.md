@@ -53,6 +53,10 @@ Apply only when using actual/required reference inputs or Elements. Read [asset 
 - Check `maxItems` and `combinedItemCap` when declared. For `combinedItemCaps[]`, evaluate `whenAnyInputPrefixes` and `whenNoneInputPrefixes` against actual inputs, and satisfy every applicable cap. Count actual items, not the highest numbered slot; count Elements as specified. Library storage capacity is separate from the number of references allowed in one generation.
 - Preserve the motion-control requirement for a subject image and exactly one supported motion source. Do not use a preview URL in place of a motion ID.
 
+## 独立音频
+
+对 `text_to_audio` 核验模式、音色槽位与加权提示词长度；对 `audio_edit` 核验 `source_work` 和源作品可编辑性。详见[音频设置](../../kling-ai-generate-audio/SKILL.md)。
+
 ## Sound and audio
 
 For required silence, select a pair with declared settings that turn off all

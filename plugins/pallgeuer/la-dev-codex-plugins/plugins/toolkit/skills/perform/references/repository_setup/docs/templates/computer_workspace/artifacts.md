@@ -54,5 +54,5 @@ __pycache__/
 - Concrete active dependency, rollback need or unique recovery purpose for each retained payload: {{DETAILS}}.
 - Review checkpoint or release condition, independent backup decision/explicit deferral, and related durable notes: {{DETAILS}}.
 
-This README covers nested payload directories. Same-disk ignored material is not independently backed up; no credentials belong here.
+This README covers nested payload directories. Git exclusions supply no backup; consult the recorded backup/sync policy. No credentials belong here.
 ```

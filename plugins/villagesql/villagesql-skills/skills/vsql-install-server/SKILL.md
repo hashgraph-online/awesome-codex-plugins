@@ -134,10 +134,10 @@ recommend the installer. Details in Step 6.
 
 ### Installer
 
-On a minimal Linux image, install the prerequisites before anything else. The
-installer does not install them. On Debian and Ubuntu, install the packages
-`curl`, `ca-certificates`, `libaio1t64`, and `libnuma1` with the system
-package manager.
+On a minimal Linux image, the prerequisites can be missing, and the installer
+does not add them. On Debian and Ubuntu, they are the packages `curl`,
+`ca-certificates`, `libaio1t64`, and `libnuma1`. Add any missing package as
+the distribution's own documentation describes.
 
 `curl` and `ca-certificates` are needed to download the installer and the
 server. `libaio1t64` and `libnuma1` are needed by the prebuilt `mysqld`
@@ -500,10 +500,7 @@ ERROR 3219 (HY000): Extension '<name>' is already installed
 ## Step 6 — Building an extension in Docker
 
 Read `references/docker-extension-build.md` in full before you build or
-test an extension inside the Docker container. If you fetched this skill
-from the web, fetch
-https://raw.githubusercontent.com/villagesql/villagesql-skills/main/skills/vsql-install-server/references/docker-extension-build.md
-instead.
+test an extension inside the Docker container.
 
 ## Step 7 — Report
 

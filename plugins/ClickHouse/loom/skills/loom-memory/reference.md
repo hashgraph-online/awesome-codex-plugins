@@ -96,7 +96,8 @@ naming the critical codes — both point at `/loom-optimize`.
 Ask, in order — and write only what earns a "yes":
 
 1. Did I make or learn a decision, constraint or owner a future session needs?
-2. Did an existing memory turn out to be wrong or outdated? (Update it — same key.)
+2. Did an existing memory turn out to be wrong or outdated? (Yours: update it,
+   same key. Not yours: report it.)
 3. Did the user correct me? (Update the fact; if they rejected it outright,
    `memory.delete` and, if it would recur, `blacklist.add` so it is never
    re-learned.)
@@ -170,8 +171,35 @@ When the user says a team rule is wrong or outdated: `memory.delete` that
 <author>." Refused (someone else wrote it) → say who wrote it and offer the
 two things a member can do, which the refusal's `hint` also lists: write a
 corrected rule for the file (a new key; it is shown above the old one), or
-tell the author or a maintainer. The author revises a rule by writing the
-same key again.
+tell the author or a maintainer. A report (next section) is not open to you
+there: it needs `writer` on that namespace, which a refused member does not
+hold. The author revises a rule by writing the same key again.
+
+## Reporting a problem with knowledge that is not yours to change
+
+Report an item that is not yours to change: a document passage, a fact
+another person wrote (also when your write to it was refused), a shared or
+governed fact. Your own fact: update it.
+
+- File with `knowledge.reports.submit` through `loom_op`, in the namespace
+  that holds the item. `kind`: `incorrect` or `outdated` names the item;
+  `missing` names none and goes to the namespace that should hold the
+  knowledge, the one your search read.
+- A memory: read it with `memory.get` (not found: tell the person), then
+  send `target_kind: "memory"`, `target_key`, `target_version` (the read's
+  `version_text`) and `target_sha256` (its `content_sha256`), with the
+  `namespace` and any `agent`, `user_id` or `session_id` you gave the read.
+- A document: `target_kind: "document"`, `target_key` (the hit's
+  `source_uri`) and, from `knowledge.get` of it, `target_doc_id` (`doc_id`)
+  and `target_version` (`revision`).
+- `problem`: what is wrong, in the person's words. `suggested_correction`
+  is optional. `run_id` only for a run filed in that namespace.
+- A report changes nothing: still save what the person stated as their own
+  fact with `loom_memory_set`. A personal preference files no report.
+- Tell the person the `report_id`.
+- A refused report (no `writer` in that namespace, a read-only or narrowed
+  token) is not filed elsewhere: tell the person, or the host that runs
+  you, what you would have reported.
 
 ## Namespace guide
 

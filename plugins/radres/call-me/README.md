@@ -27,7 +27,8 @@ iPhone or Android phone, ask you a question and get your spoken answer back as t
 **The phone app is required** to ring your own phone, and it is a paid subscription:
 [App Store (iPhone)](https://callmemcp.com/go/readme) ·
 [Google Play (Android)](https://callmemcp.com/go/play-readme).
-To see the loop first, with no app and no account, use the demo line below.
+To see the loop first, with no app and no account, try the
+[live AI phone call demo](https://callmemcp.com/demo) or use the demo line below.
 
 Your AI agents ring your actual phone, iPhone or Android, read you a question, an update or
 your day ahead, and get your spoken reply back as text — or just text you. Works from any AI that
@@ -36,7 +37,8 @@ speaks MCP; nothing to install on your computer.
 Call Me is not a voice assistant: your agent does all the thinking. Call Me
 carries its words to your phone and your answer back, back and forth on the
 same call, so you can keep it working while you drive,
-train or walk. Calls speak and understand 90+ languages.
+train or walk. Calls speak and understand 90+ languages. For hands-free calls in the car, see the
+[Claude Code Apple CarPlay guide](https://callmemcp.com/blog/claude-code-while-driving).
 
 ## Try it in 2 minutes
 
@@ -85,7 +87,7 @@ Pairing is stored locally in `~/.aiphone/config.json`. An MCP server running on
 this computer can read that file automatically; the hosted HTTP endpoint cannot
 read files on your computer and therefore needs the number supplied separately.
 
-One server, every MCP client — no API key, no OAuth:
+One [remote phone call MCP server](https://callmemcp.com/mcp), every MCP client — no API key, no OAuth:
 
 ```
 https://callmemcp.com/mcp
@@ -401,6 +403,11 @@ claude plugin list                     # expect: call-me@call-me   ✔ enabled
 ```
 
 Then restart Claude Code and say *"set up /call-me for me"* — it does the rest.
+
+See the [Claude Code phone calls & approvals guide](https://callmemcp.com/claude-code/) for plugin
+hooks, voice approvals and CarPlay, or
+[Claude Code phone call options compared](https://callmemcp.com/blog/claude-code-phone-call-options-compared)
+for how hosted MCP compares with a Twilio plugin, voice APIs and push notifications.
 
 ## 5. Optional: DeepSeek Harness plugin
 

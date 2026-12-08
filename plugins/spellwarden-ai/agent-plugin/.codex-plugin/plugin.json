@@ -1,6 +1,6 @@
 {
   "name": "spellwarden",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "description": "Scans agent skills, plugins, marketplaces and MCP servers with the open-source Spellwarden scanner on your machine before you install them. Also judges whether findings are real, checks updates and your own content before you publish, and sets up the scan in CI.",
   "author": {
     "name": "Spellwarden",

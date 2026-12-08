@@ -1,3 +1,0 @@
-# Claude-only parts of the shared plugin folder; Codex uses .codex-plugin/, skills/, .mcp.json and assets/.
-.claude-plugin/
-commands/

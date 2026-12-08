@@ -48,9 +48,11 @@ export default {
   (exit 2) when the first test acquires `agent`. An unset key variable fails
   each model call with `MODEL_UNAVAILABLE`, a rejected key with
   `MODEL_PROVIDER_FAILED`.
-- `executor` replaces the built-in agent: `decisionExecutor()` from
-  `@e2e-dev/decision`, or `claudeCode()` / `codex()` from `@e2e-dev/acp`
-  for a coding agent the user is signed in to (no provider key).
+- `executor` replaces the built-in agent. Use `decisionExecutor()` from
+  `@e2e-dev/decision` or a coding agent preset from `@e2e-dev/acp`.
+  The presets are `claudeCode()`, `codex()`, `devin({ model: 'swe' })`, and
+  `antigravity()`. Install and sign in to the coding agent before running a test.
+  For another coding agent, pass its stdio ACP command to `acp({ command, args, env })`.
 - Pick an agent: `--agent <name>` on the CLI, `{ agent: '<name>' }` on a
   test, group, or one `agent.*` call; a list runs each test once per agent.
   Pair an agent with a `session` per persona.
@@ -291,10 +293,9 @@ flow. Full reference: docs/debugging.mdx.
    `e2e/agent`, on the agent or for one step:
    `agent.act(goal, { tools: { seedCart } })`. Keep secret values out of a
    tool's definition: only its description and the `description`, `title`
-   and `$comment` texts of a plain-data input schema are masked, and under
-   the ACP executor only the tool's own description. To call a configured
-   service, make an agent's entry a function `({ services }) => defineTool(...)`
-   in `defineConfig`. In a separate file, type the parameter with
+   and `$comment` texts of a plain-data input schema are masked. To call a
+   configured service, make an agent's entry a function
+   `({ services }) => defineTool(...)` in `defineConfig`. In a separate file, type the parameter with
    `ServiceValues<...>` from `e2e`.
 5. **The model.** `providerOptions` for reasoning effort, or another model
    for one persona.

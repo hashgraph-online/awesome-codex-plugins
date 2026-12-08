@@ -10,7 +10,7 @@ Turns Paper Shaders (30 WebGL shaders: mesh and grain gradients, god rays, liqui
 ```bash
 npx skills add vargHQ/skills --skill paper-shaders                # Claude Code, Codex, Cursor, Grok, Gemini CLI, OpenCode…
 gh skill install vargHQ/skills paper-shaders --agent github-copilot --scope user
-# or all 84 skills as a Claude Code plugin:
+# or all 85 skills as a Claude Code plugin:
 claude plugin marketplace add vargHQ/skills
 claude plugin install varg@varg
 ```
@@ -49,4 +49,4 @@ claude plugin install varg@varg
 </tr>
 </table>
 
-More: [all 84 skills](../README.md#all-84-skills) · [varg.ai](https://varg.ai)
+More: [all 85 skills](../README.md#all-85-skills) · [varg.ai](https://varg.ai)

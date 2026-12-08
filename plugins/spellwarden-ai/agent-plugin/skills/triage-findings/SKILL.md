@@ -3,9 +3,9 @@ name: triage-findings
 description: Use when a Spellwarden scan has reported findings and the user asks whether they are real, how to fix one or how to accept one, with requests such as "are these findings real", "is this a false positive", "how do I fix SW-SKL-007" or "accept this finding". Reads each finding in its file and context, and gives one verdict per finding with the quoted line as evidence. Not for a first scan before an install (use scan-before-install) or for reviewing what an update changed (use check-content-update).
 license: Apache-2.0
 metadata:
-  version: 1.14.0
+  version: 1.15.0
   author: Spellwarden
-  scanner: spellwarden==1.31.1
+  scanner: spellwarden==1.32.0
 ---
 
 # Triage findings
@@ -14,10 +14,10 @@ Use this skill after a Spellwarden scan has reported findings, to judge each fin
 
 ## 1. Pick the runner
 
-The scanner is the Python package `spellwarden`, pinned to version 1.31.1. Use the first of these that is installed:
+The scanner is the Python package `spellwarden`, pinned to version 1.32.0. Use the first of these that is installed:
 
-1. `uvx spellwarden==1.31.1 <command>`
-2. `pipx run --spec spellwarden==1.31.1 spellwarden <command>`
+1. `uvx spellwarden==1.32.0 <command>`
+2. `pipx run --spec spellwarden==1.32.0 spellwarden <command>`
 
 If neither `uv` nor `pipx` is installed, tell the user and stop. Do not install a tool without asking. In the rest of this skill, `spellwarden <command>` means the chosen runner followed by the command.
 

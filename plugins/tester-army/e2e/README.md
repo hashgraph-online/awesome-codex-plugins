@@ -17,6 +17,9 @@ Android emulator, or phone.
 - **migrate-to-e2e**: port a Playwright, Cypress, Selenium, Appium, Detox, Maestro,
   or TesterArmy suite to e2e one slice at a time, with the old suite running beside the
   new one and a `MIGRATION.md` file the next session resumes from.
+- **desktop-computer-use**: use a desktop app on this computer for the user
+  (open it, click, type, read a result) through the e2e MCP server, with no
+  e2e project.
 
 ## Install
 

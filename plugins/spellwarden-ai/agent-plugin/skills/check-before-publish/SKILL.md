@@ -3,9 +3,9 @@ name: check-before-publish
 description: Use when the user writes, edits, commits, publishes or releases their own skill, plugin, marketplace, extension, MCP server configuration or agent instruction file, with requests such as "check my skill before I publish it", "is my plugin ready to release" or "review my AGENTS.md before I commit". Runs the scanner on the user's own repository, then checks what a pattern scanner cannot, such as whether the description matches the behaviour and each permission serves the stated purpose. Not for content written by someone else (use scan-before-install) or for setting up the scan in CI (use add-scan-to-ci).
 license: Apache-2.0
 metadata:
-  version: 1.14.0
+  version: 1.15.0
   author: Spellwarden
-  scanner: spellwarden==1.31.1
+  scanner: spellwarden==1.32.0
 ---
 
 # Check before publish
@@ -14,10 +14,10 @@ Use this skill on the user's own agent content before a commit or a release: a s
 
 ## 1. Pick the runner
 
-The scanner is the Python package `spellwarden`, pinned to version 1.31.1. Use the first of these that is installed:
+The scanner is the Python package `spellwarden`, pinned to version 1.32.0. Use the first of these that is installed:
 
-1. `uvx spellwarden==1.31.1 <command>`
-2. `pipx run --spec spellwarden==1.31.1 spellwarden <command>`
+1. `uvx spellwarden==1.32.0 <command>`
+2. `pipx run --spec spellwarden==1.32.0 spellwarden <command>`
 
 If neither `uv` nor `pipx` is installed, tell the user and stop. Do not install a tool without asking. In the rest of this skill, `spellwarden <command>` means the chosen runner followed by the command.
 
@@ -59,7 +59,7 @@ Show what will be written before each write, and write only after the user says 
   ```yaml
   repos:
     - repo: https://github.com/spellwarden-ai/spellwarden
-      rev: v1.31.1
+      rev: v1.32.0
       hooks:
         - id: spellwarden
   ```

@@ -4,11 +4,15 @@ These optional user-level instructions and configuration defaults complement the
 
 For a new empty or essentially empty repository, follow the [New repository setup recipe](new_repo_recipe.md). With Toolkit installed and enabled, start it in a Plan-mode chat with `$toolkit:perform setup-new-repo`.
 
+## Git setup
+
+Follow [Recommended Git setup](git_setup.md) for user-selected core defaults, Delta for ordinary terminal diffs, a dedicated `git word-diff` alias through `less -R`, editor guidance and an optional terminal/desktop toolbox. It works independently of Codex, the plugins and an administration workspace. Preserve existing preferences and review global changes before applying them.
+
 ## Computer workspace
 
 To establish `~/Agents` as a knowledgebase for later computer administration, follow the [Computer workspace recipe](computer_workspace_recipe.md) and its [templates](templates/computer_workspace.md). Each computer has an independent private Git repository with current references, confirmed preferences, dated history, active tasks, installation-document integration and ignored task evidence. The recipe sets general source/deployment and cleanup conventions; it does not carry out the administration tasks recorded there. Ubuntu 18.04+ and macOS 14+ are first-class targets, with no notes application or project environment required.
 
-With Toolkit installed and enabled, invoke `$toolkit:perform setup-computer-workspace` in a Plan-mode chat with high or xhigh reasoning to plan setup or migration, then switch to Default mode and request implementation. Without Toolkit, follow the recipe directly. Toolkit supplies a default documentation-maintenance action when available; otherwise the recipe asks whether to install it. Watch and attention sounds are recommended optional integrations requiring approval before configuration. The [maintainer extension](computer_workspace_maintainer.md) is separate and explicit opt-in.
+With Toolkit installed and enabled, invoke `$toolkit:perform setup-computer-workspace` in a Plan-mode chat with high or xhigh reasoning to plan setup or migration, then switch to Default mode and request implementation. Without Toolkit, follow the recipe directly. When Toolkit is available, the recipe generates workspace-local task reporting, reboot/login verification, documentation-maintenance and wrap-up actions in one `actions.json`; otherwise it asks whether to install Toolkit. Watch and attention sounds are recommended optional integrations requiring approval before configuration. The configuration, permanent maintenance task and read-only checker are independent of Toolkit; setup asks before installing a missing interpreter. The [maintainer extension](computer_workspace_maintainer.md) is separate and explicit opt-in.
 
 ## User-level instructions
 

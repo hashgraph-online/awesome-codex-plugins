@@ -58,12 +58,14 @@ keys, or change project settings during an investigation.
 
 ### 1. Find the failing issue
 
-List unresolved issues for the environment and time of the symptom. Add the
-release or service when you know them. Select the issue whose message,
+List unresolved issues for the environment and time of the symptom. Start
+the window when the symptom started: set `since` to that time in RFC 3339
+(`$SYMPTOM_START`), not to a fixed window such as 24 hours. Add the release
+or service when you know them. Select the issue whose message,
 route, service, and time match the symptom. If more than one matches, select
 the one with the most events in the incident window and say why.
 
-- CLI: `logbrew read issues --project "$PROJECT_ID" --environment production --status unresolved --since 24h --json`
+- CLI: `logbrew read issues --project "$PROJECT_ID" --environment production --status unresolved --since "$SYMPTOM_START" --json`
 - MCP: `issues.list.v5` with `project_id`, `environment`, `status`, `since`
 
 ### 2. Read the stack and the first-seen release
@@ -158,8 +160,8 @@ Read the verify `status`:
 | `unavailable` | LogBrew could not read the evidence. Check again later. |
 
 Change the issue status only when the person asks. **Ask first** and show
-the command, for example `logbrew resolve "$ISSUE_ID" --json`. Archiving
-an issue is not a fix.
+the command or tool call, for example `logbrew resolve "$ISSUE_ID" --json`
+or `issues.resolve.v1` with `issue_id`. Archiving an issue is not a fix.
 
 ## Report
 

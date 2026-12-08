@@ -34,28 +34,14 @@ Ask your agent in plain words, or name the skill:
 
 ## Installation
 
-**Claude Code**
+In Claude Code:
 
 ```bash
 claude plugin marketplace add tartinerlabs/skills
 claude plugin install business@tartinerlabs
 ```
 
-**Codex and Cursor:** open this repository in the app and install `business` from the repo marketplace.
-
-**OpenCode** (v2):
-
-```bash
-opencode plugin add 'github:tartinerlabs/skills#main::path:plugins/business'
-```
-
-**skills.sh**, one skill at a time:
-
-```bash
-pnpm dlx skills add tartinerlabs/skills/monetisation
-```
-
-The [root README](../../README.md#installation) has the details for every channel.
+For the Claude app, Codex, Cursor, OpenCode, Antigravity and skills.sh, see [Installation](../../README.md#-installation) in the root README.
 
 ## Troubleshooting
 

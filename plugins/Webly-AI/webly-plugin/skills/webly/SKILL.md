@@ -674,6 +674,90 @@ sign in; never ask them to paste a key to you. It's ready once
 With an API key (no person signed in), `add_integration_mcp_server` isn't
 available: ask your person to add the server on the dashboard's Integrations page.
 
+Triggers (Hobby 3 triggers and 75 events a month, Pro 10 and 300; Free has
+none): invite-only for now, with cloud agents (`404 invite_only` and no trigger
+tools mean the workspace isn't invited; see below). to act when something happens in an app (a new email, an issue opened),
+ask your person first, then `list_integration_trigger_types { toolkit }` and
+`create_integration_trigger { connectionId, slug, config }`. Every event
+counts, and once the month's events are used up every trigger pauses until the
+1st, so filter narrowly: Gmail sends one event per email, so set its `query`
+(Gmail search) or `labelIds`; on GitHub, watch one repo. Read events with
+`wait_for_integration_events { since, wait }`, passing each answer's `next`
+back as `since`. Skip events your own actions caused (mail you sent), or you'll
+loop. Polling triggers can take a few minutes, and Gmail's first poll only sets
+a starting point. On `402`, give your person `details.upgradeUrl`; `503
+integration_events_paused` means Webly paused every trigger until the 1st. A
+`disabled` trigger never resumes: reconnect the app, then delete the trigger
+and create it again.
+
+### Scheduled and recurring work (cloud agents)
+
+Hobby and Pro workspaces can run a cloud agent without anyone's computer on.
+Cloud agents are invite-only for now: `404 invite_only` (and no agent tools)
+means the workspace isn't invited; tell your person to ask Webly
+(hello@webly.ai) for an invite, and don't retry.
+It walks the workspace's model order (`get_model_order`: its Claude and
+ChatGPT subscriptions, then API keys, which run on Webly's own agent), moving on when one is at its limit. When your person
+asks for something on a schedule ("post a blog draft every Monday", "check
+the links daily") or for @webly comments to be answered on their own:
+
+- `create_automation { name, prompt, trigger, websiteId? }`. `trigger`:
+  `once` (`runAt`), `interval` (`intervalMinutes`, at least 15), `daily`
+  (`dailyTime` "HH:MM" and `timezone`), `comment` (runs when someone writes
+  @webly in a comment; without one, the model order answers @webly anyway,
+  so make it only for its own order or extra instructions), `composio` (runs on each event of an integration
+  trigger: `composioTriggerId` from `list_integration_triggers`, and an
+  optional `filter` like `{ "title": "bug" }`), or `form` (runs on each reply
+  to a form on `websiteId`: `formName`, or any form if left out). Leave
+  `modelOrder` out (the workspace's order) unless your person asks for one. Write the
+  prompt for a fresh agent that knows nothing of your chat.
+- Acting on an app event ("when an email gets the Invoices label, reply
+  with…"): agree with your person on what to watch, then
+  `list_integration_trigger_types { toolkit }`, `create_integration_trigger
+  { connectionId, slug, config }` with a narrow `config` (Gmail: `labelIds`
+  or `query`), then `create_automation { trigger: "composio",
+  composioTriggerId, allowedTools }` with its id and the app's tools (e.g.
+  `GMAIL_REPLY_TO_THREAD`). Deleting the automation keeps the trigger.
+- Before a `form` or `composio` automation, ask: its runs read text from
+  outside the workspace, which can try to steer the agent, and the agent can
+  still read files in its box (not real sign-ins). Tell your person that
+  (`409 confirm_required` lists the risks), ask whether to go ahead, and send
+  `confirm: true` only after they say yes.
+- Answering form replies with an app ("look them up in Apollo and email
+  them"): check `list_integrations`; `connect_integration` each missing app and
+  give your person the link; then `search_integration_tools`, tell your person
+  which tools it will use (sending vs a draft matters), and `create_automation`
+  with trigger `form`, those slugs in `allowedTools` and a prompt naming them. A
+  new automation without `allowedTools` can use no app (`403 tool_not_allowed`).
+  When your person wants a whole app rather than picked tools, send
+  `"app:<toolkit>"` (e.g. `"app:gmail"`) in `allowedTools`: every tool of it.
+  A run started by a form or an app event sends email only to workspace members;
+  a form run may also answer the reply's own email address. For anyone else it
+  writes a Gmail **draft** your person sends (`403 run_not_allowed` otherwise), so
+  put the draft tool (`GMAIL_CREATE_EMAIL_DRAFT`) in `allowedTools` too when it may
+  need one. `get_agent_run` lists the tools a run called (`toolCalls`, the first 50).
+  **Held:** if such a run reads private data (an app, analytics, other replies,
+  comments, people, another site) and then emails the form's sender or changes
+  its site (a draft, file or CMS item: anyone with the draft address sees it), or
+  posts somewhere public (a GitHub issue or gist, a social post), the call is
+  `403 run_held`, the run stops and the
+  automation is **held** (`held` on `get_automation`): it starts nothing until a
+  person allows it. Its creator and the admins get a notification and an email.
+  Show your person `held.message`, and only after they say yes call
+  `resume_automation { confirm: true, runId: held.runId }` (people only: a run,
+  an API key or the editor agent can't; `409 hold_changed` means another run
+  held it since: show them that one). `trust: true` also adds that tool to `trustedTools`
+  (`WEBLY_SITE_WRITE` for site changes), so it may do that from now on: only when
+  your person asks for it. Reading its own site and its own reply isn't private:
+  a form run that edits its site from the reply isn't held.
+- Runs make **drafts only**: tell your person to review and publish from the
+  editor. `run_automation` runs one now; `list_agent_runs` and `get_agent_run`
+  show how runs went (`summary`, `error`); `cancel_agent_run` stops one.
+- `409 agent_not_connected`: a workspace admin connects Claude Code or Codex
+  in the dashboard (Settings → Connections); you can't. `402 plan_required`: give
+  your person `details.upgradeUrl`. With an API key, creating or running one
+  is `403 person_required`: they need a signed-in (OAuth) connection.
+
 ### Custom domains
 
 Needs a signed-in account (MCP) on Hobby (5 domains) or Pro (25). On Free,

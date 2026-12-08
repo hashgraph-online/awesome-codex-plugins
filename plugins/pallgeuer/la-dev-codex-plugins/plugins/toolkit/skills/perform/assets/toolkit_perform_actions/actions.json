@@ -234,6 +234,22 @@
         "notes": ""
       }
     },
+    "loupe-fixes": {
+      "agnostic": {
+        "gloss": "Verify returned Loupe findings and plan worthwhile fixes with proportionate tradeoffs",
+        "model": "default",
+        "reasoning_effort": "high",
+        "goal_mode": false,
+        "plan_mode": true,
+        "plan_reasoning_effort": "high",
+        "no_edits": true,
+        "prompt_vars": {},
+        "prompt": "Verify the latest returned Loupe findings against the current code and changes, then plan fixes worth addressing. Use the conversation containing the results; if they are missing or still pending, obtain/wait for them rather than launching another review. Follow repository instructions. Weigh severity, likelihood and benefit against effort, complexity, regression risk, affected scope and runtime/resource cost. Prefer the smallest sound fix, choose routine details yourself, and briefly explain false positives, already-fixed findings, uncertainty and low-value churn. Tiny issue plus tiny fix is fine; tiny issue plus major refactor requires asking me.\n\nAsk before including major refactors, architectural/compatibility changes, broad behavior changes or questionable benefit/cost tradeoffs. Explain benefits, costs, risks and smaller alternatives; wait for explicit answers on dependent decisions while continuing independent planning. Produce a concrete plan separating recommended fixes, decisions awaiting input and deferred/declined findings, with code links, dependencies and proportionate validation. Plan only; do not implement fixes or change files.",
+        "requires_interactive": true,
+        "custom_codex_args": [],
+        "notes": ""
+      }
+    },
     "publish-release": {
       "agnostic": {
         "gloss": "Release the current code as a new version",

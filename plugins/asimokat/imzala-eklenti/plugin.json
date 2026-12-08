@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "imzala",
-  "version": "1.1.5",
+  "version": "1.1.6",
   "description": "GÜNLÜK GÜNCELLENİR, HEP TAZE. imzala.net Türk içtihat ve mevzuat arşivi: karar ve madde metni, atıf ağı, süre/faiz hesabı, künye doğrulama, dilekçe yazımı.",
   "author": {
     "name": "imzala.net",
@@ -11,7 +11,7 @@
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "imzala.net İçtihat Arşivi",
+        "displayName": "imzala.net Türk İçtihat Arşivi",
         "shortDescription": "Türk içtihat ve mevzuat",
         "longDescription": "GÜNLÜK GÜNCELLENİR, HEP TAZE: yeni kararlar ve Resmî Gazete her gün arşive eklenir.\n\nTürk hukukçuları için içtihat ve mevzuat araştırma aracı: 11,6 milyon Türk yargı ve düzenleyici kurul kararında arama yapar, kararın ve kanun maddesinin birebir metnini getirir, kararlar arası çift yönlü atıf ağını sorgular ve bir künyenin gerçekten var olup olmadığını doğrular. Kapsam: Yargıtay, Danıştay, Hukuk ve Ceza Genel Kurulları, İçtihadı Birleştirme, Anayasa Mahkemesi, AİHM, Sayıştay, KİK, KDK, Rekabet, TİHEK, KVKK, SPK, BDDK, BTK, HSK, TBB, Ticaret Sicili Gazetesi, Uyuşmazlık Mahkemesi, bölge adliye ve yerel mahkemeler ile GİB özelgeleri. Ayrıca madde madde yürürlükteki mevzuat, usul süresi ile yasal faiz ve yargı harcı hesaplayıcıları, 2000'den bugüne Resmî Gazete tam metni, TÜRKPATENT bültenleri, kanun maddesi haritası, 98 bin tez ve makale künyesi, TCMB/TÜİK/GİB verisi ve TBMM kanun teklifleri sunar.\n\nKelime araması ile anlam araması birlikte çalışır. Kararın ve mevzuatın künyesi, metni ve resmî kaynak bağlantısı doğrudan arşivden gelir. Paketteki skill'ler araştırma yöntemini (okunmayan metne atıf yok, künye doğrulanır) ve Türk dilekçe biçimini öğretir; dilekçe UYAP'ın UDF biçimine çevrilebilir.\n\nArama, okuma ve hesaplama aletleri salt okunurdur; arşive veri yazılmaz. Derin araştırma aleti ayrıca bir rapor işi başlatır. Giriş e-posta doğrulamasıyla yapılır. Arama sorgularının metni sunucuda saklanmaz; derin araştırmada sorunun ilk 300 karakteri iş kaydına yazılır ve soru, raporu hazırlayan bir dış hizmete iletilir (ayrıntı gizlilik bildiriminde). Hizmet Türkçedir; bir imzala.net hesabı gerekir.",
         "developerName": "imzala.net",

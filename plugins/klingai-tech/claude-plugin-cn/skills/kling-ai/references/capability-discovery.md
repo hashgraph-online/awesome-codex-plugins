@@ -10,6 +10,10 @@ Read this before choosing a model for generation or a model recommendation. Stat
 4. If a requested model is missing from the filtered response, check the remaining discovered generation tools before concluding it was not returned. A model available only for another output type is not a candidate for this request. Explain that mismatch without claiming an account permission failure or changing the requested media type.
 5. Fix one tool/model pair, then read [model parameters](model-parameters.md). Never move a model or its arguments to a different tool.
 
+## 音频模型
+
+根据请求从当前工具列表选择 `text_to_audio` 或 `audio_edit`，并确认 `who_am_i` 对所选工具实际返回的模型、模式、数量及 `VOICE_ID` 槽位。国内生产连接未返回音频能力时，向用户说明缺少的能力并停止提交。
+
 ## Video candidates
 
 For text-driven video, query `text_to_video`; for image-driven video or keyframes, query `image_to_video`. When `omni_ref_video` exists, include it in the same capability query in both cases. For example, a pure-text request queries `["text_to_video", "omni_ref_video"]` when both exist and the filter is supported. Do not exclude omni reference because there are no attachments: the selected model's required inputs determine whether text-only generation is valid.

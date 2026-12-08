@@ -22,11 +22,11 @@ remove-ai-watermarks visible image.png --keep-metadata -o clean.png
 
 Image mark keys: `gemini`, `doubao`, `jimeng`, `qwen`, `wan`, `kling`, `yuanbao`,
 `dola`, `workbuddy`, `samsung`, `runninghub`, `baidu`, `liblib`, `liblib_pill`, `microsoft`,
-`generic_ai_label`, `openart`, `genspark`, `mindvideo`, `higgsfield`, `capcut`, `jianying`, `jimeng_pill`. `dola` and `workbuddy` are new (since CLI 0.45.0); `genspark` is new (since CLI 0.68.0); `mindvideo`, `higgsfield`, `capcut`, and `jianying` are new (since CLI 0.79.0). Default
+`generic_ai_label`, `openart`, `genspark`, `mindvideo`, `higgsfield`, `capcut`, `jianying`, `meta_ai`, `dreamina`, `tiktok_ai`, `vivo_ai`, `jimeng_pill`. `dola` and `workbuddy` are new (since CLI 0.45.0); `genspark` is new (since CLI 0.68.0); `mindvideo`, `higgsfield`, `capcut`, and `jianying` are new (since CLI 0.79.0); `meta_ai`, `dreamina`, and `tiktok_ai` are new (since CLI 0.83.10); `vivo_ai` is new (since CLI 0.83.11). Default
 `--mark auto` removes every selected match. `microsoft` is the top-right AI
 badge, separate from the invisible InvisMark watermark on the same vendor's
-images. `samsung` covers Italian, Korean, Russian, English, Spanish, and French
-Galaxy AI bottom-left disclosures. `mindvideo` covers the top-right MindVideo AI
+images. `samsung` covers Italian, Korean, Russian, English, Spanish, French, and
+Japanese Galaxy AI bottom-left disclosures. `mindvideo` covers the top-right MindVideo AI
 emblem and wordmark; `higgsfield` covers the bottom-right `HIGGSFIELD AI`
 wordmark and badge; `capcut` covers the top-left `CapCut Ai` wordmark; `jianying`
 covers the bottom-right `剪映AI` wordmark and corroborates its companion top-left
@@ -341,12 +341,24 @@ meaning preservation. These options require a build whose `--help` lists them;
 this pending surface is not a published release claim. This is best-effort:
 invalid candidates can be refused, and a returned rewrite is not a verified
 private-provider watermark removal. Review facts and language before using it.
+For a model already served by local Ollama, install `text-api` and pass
+`--rewriter-backend ollama --rewriter-model <name>`. Use
+`--ollama-timeout <seconds>` to adjust the 185-second timeout per request.
+For an explicit OpenAI-compatible Chat Completions API endpoint (such as
+OpenRouter) with LLM semantic verification and one targeted repair pass,
+install `text-api` and pass
+`--rewriter-backend api --api-url <url> --rewriter-model <model>` with optional
+`--api-key-env <VAR>`, `--verifier-model <model>`, and `--api-timeout <seconds>`.
 Optional `--allow-partial` keeps rejected paragraph clusters unchanged and prints
 `PARTIAL`; it requires regeneration and can leave marked prose. An explicitly
 requested partial output returns 0. All-prose refusal still fails without replacing
 the destination; default strict mode aborts on the first rejected cluster.
 For local server backends and a second pass over retained sentences, check
-the installed command's help for availability. See the
+the installed command's help for availability. Builds that support whole-span
+Ollama rewriting can split or combine sentences within an unlocked span while
+checking document facts and retaining locked spans. When combined with strict
+sentence repair, the first request sends whole spans and the response must
+preserve each span's sentence count. See the
 [CLI guide](https://github.com/wiltodelta/remove-ai-watermarks/blob/main/docs/cli.md)
 for setup and constraints.
 

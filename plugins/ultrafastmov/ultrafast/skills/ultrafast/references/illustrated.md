@@ -143,6 +143,10 @@ thing with numbers, and leave `before` out (it floats the thing there). A
 reach the arm is told while it holds something brings the point the thing
 hangs from.
 
+A thing in the far hand alone goes under its figure in their `over`: the body
+hides that hand, and drawn over the body the thing floats in front of it with
+no hand on it (`check` says so).
+
 Two hands on one tool: animate the tool, stick both hands to it. The arms,
 the lean and the knees follow. At the top of a swing keep the hands below the
 chin and let the tool go over the head: raised arms hide the face.

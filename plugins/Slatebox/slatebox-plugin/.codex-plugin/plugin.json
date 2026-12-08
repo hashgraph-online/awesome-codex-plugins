@@ -51,8 +51,6 @@
       "Draft a six-week hiring plan for two engineers"
     ],
     "brandColor": "#1d2026",
-    "brandColorDark": "#fbcc88",
-    "logo": "./assets/slatebox-icon-512.png",
-    "composerIcon": "./assets/slatebox-icon-512.png"
+    "brandColorDark": "#fbcc88"
   }
 }

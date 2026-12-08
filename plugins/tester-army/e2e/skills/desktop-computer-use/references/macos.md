@@ -1,0 +1,86 @@
+# macOS
+
+The engine runs on macOS 13 or later.
+
+## Name the app
+
+- `bundleId`: an installed app by its bundle id or its name, such as
+  `com.apple.calculator`, `com.apple.Notes`, or `Calculator`. The bundle id
+  works in any system language; the name may not. To find a bundle id:
+  `osascript -e 'id of app "Calculator"'`.
+- `appPath`: a built `.app` bundle, such as `build/MyApp.app`, relative to
+  the server's working directory.
+
+```text
+open_session {engine: "@e2e-dev/desktop", app: {bundleId: "com.apple.calculator"}}
+```
+
+## Set up
+
+The app that starts the server needs two permissions in **System Settings >
+Privacy & Security**. That app is the user's terminal, IDE, or coding agent
+app, not e2e.
+
+- **Accessibility**, to read and drive apps. Without it, `open_session`
+  fails with `ENGINE_FAILURE` and says so.
+- **Screen Recording**, for screenshots only.
+
+Only the user can grant them. Ask, name the app to allow, and open the
+session again once they have.
+
+## Work in the user's own copy
+
+By default the session launches a fresh copy of the app, with no window the
+app saved at its last quit. To work in the copy the user already has open,
+with their documents and signed-in accounts, attach to it (`@e2e-dev/desktop`
+0.2.0 or later):
+
+```text
+open_session {engine: {package: "@e2e-dev/desktop", options: {attach: true}}, app: {bundleId: "com.apple.Notes"}}
+```
+
+- Attach only when the user asks you to work in what they have open: you
+  read their own data.
+- Pass no `launchArguments`: a running copy cannot take them, and opening
+  fails with `INVALID_STATE`.
+- `close_session` leaves that copy open. With no copy running, the session
+  launches one and quits it at the end.
+- With several copies running, it attaches to the one in front, and fails
+  with `INVALID_STATE` when none is: ask the user to bring one forward.
+
+## Limits
+
+- Without `physicalInput`, a `ControlOrMeta` shortcut reaches only the app's
+  menu bar. A menu item's shortcut works while the item is enabled. In the
+  background, an app disables the items that act on a window's content, such
+  as Bold, Close, and Save: `press` fails, names the item, and sends nothing
+  (before `@e2e-dev/desktop` 0.2.0, it succeeds and nothing happens). Open
+  the session with `headed: true` for those. Copy, Paste, Select All,
+  and other shortcuts the focused control handles do nothing, and `press`
+  still succeeds. Use `fill` in place of Select All and typing, or turn on
+  `physicalInput` and tell the user first.
+- The arrow keys, alone or with `Shift` or `ControlOrMeta`, move the cursor
+  and select text, in the background too.
+- The menu bar is not in the tree. Trigger a menu item by its key shortcut.
+- Document apps such as TextEdit, Pages, and Numbers autosave a new
+  document, often to iCloud Drive (`~/Library/Mobile Documents/`), while it
+  is open. To discard a document you made, close its window, found by the
+  title the tree shows, before `close_session`:
+  `(await desktop.window({ title: 'Untitled' })).close()` in `run_code`, or
+  `ControlOrMeta+w` in a headed session with that window in front. Never
+  close a window you did not open. Answer a sheet that asks to save with its
+  don't-save or delete button. A document still open at
+  `close_session`, or closed by AppleScript with `saving no`, keeps its
+  autosaved file: tell the user its path.
+- Formatting in a rich text app, such as Bold in TextEdit, does not always
+  take, even headed and with the text selected. Read the format back, such
+  as the Bold checkbox with the cursor in the text, and say so when it did
+  not take.
+- A document app, such as TextEdit, may open on its Open dialog. Press
+  `ControlOrMeta+n` for a new document.
+- Some apps, such as document-based ones, open no window in the background.
+  Opening fails and says so; open again with `headed: true`.
+- Refused shortcuts: `ControlOrMeta+q`, `ControlOrMeta+Alt+Escape`,
+  `ControlOrMeta+Shift+Backspace`.
+- An app that runs one copy at a time and is already open makes a fresh
+  launch fail, naming that copy. Attach to it, or ask the user to quit it.

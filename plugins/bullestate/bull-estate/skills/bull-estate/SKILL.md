@@ -5,7 +5,7 @@ description: "Route general, mixed or account requests for Bull Estate, the real
 
 # Bull Estate
 
-Bull Estate turns listing photos, floor plans and architectural renders into cinematic property videos with narration (a voiceover or an on-camera presenter), captions and branded motion graphics. This skill routes the request and handles the account, uploads and jobs; `get-started` runs the first session. The focused skills hold the production steps.
+Bull Estate turns listing photos, floor plans and architectural renders into cinematic property videos with narration (a voiceover or an on-camera presenter), captions and branded motion graphics. This skill routes the request and handles the account, uploads and jobs; `get-started` runs the first session. Each focused skill loads its full instructions, a workflow of the same name, from the server with `get_workflow`; `find_workflows` lists every workflow.
 
 **Not connected yet?** If no Bull Estate tools (such as `list_models` or `generate_video`) are available, the plugin is installed but the server is not connected. In Claude Code the user runs `/mcp`, picks `bull-estate` and signs in; in Claude desktop or web they open the plugin's Connectors tab and press Connect. Then they ask again. Do not substitute other tools or describe a result that was not generated.
 
@@ -50,7 +50,7 @@ A request with several parts runs one focused skill per part, in this order: the
 - **No extra takes.** One attempt per requested clip; a redo needs the user's word.
 - **Lost is not failed.** After a timeout, `check_job` before sending anything again. Give other tools finished URLs, never job ids.
 - **Keep the model** the user names; never switch silently.
-- Argument names not given here are in each tool's own schema. Include this skill's name in the optional `skills_used` field when a tool offers it.
+- Argument names not given here are in each tool's own schema. Include this skill's name, and the workflows and guides you read, in the optional `skills_used` field when a tool offers it.
 
 ## First run
 

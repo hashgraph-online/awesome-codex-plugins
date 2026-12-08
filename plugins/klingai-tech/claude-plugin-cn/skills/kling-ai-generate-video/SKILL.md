@@ -35,7 +35,7 @@ On the local route, read [scene patterns](references/scene-patterns.md) for prod
 
 - Element use requires explicit support for its resource type and binding argument in the selected model; do not infer it from the entry point name.
 - Image-to-video and omni reference distinguish first frame, tail frame, keyframes, identity or product reference, style, video, and audio. Pass only roles declared by the selected model and satisfy all conditional combination limits. Pure-text omni reference requires a model that permits no media input.
-- Keep audio references, generated sound, and original-sound retention distinct. Use the selected model's declared audio controls and input slots. Describe the submitted controls separately from audio or video quality you inspected.
+- For omni reference, a slot that declares both URL and VOICE_ID accepts either the media URL or a resolved voice ID, counted against the same caps. Keep audio references, generated sound, and original-sound retention distinct. Use the selected model's declared audio controls and input slots. Describe the submitted controls separately from audio or video quality you inspected.
 - For a continuous-shot request, express that intent in the prompt and use only legal shot settings. If the user needs a hard guarantee, require explicit model support before submitting.
 - Motion control requires a subject image. Choose exactly one motion source - a motion-library ID or a source video - as directed by the live tool. Use the core asset workflow to resolve library IDs and validate motion direction and duration.
 - A multi-shot plan is one confirmed video task. Do not submit one generation per shot unless the user explicitly approves separate tasks.

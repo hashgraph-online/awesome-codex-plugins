@@ -2,7 +2,7 @@
 //   fanout start "<task>" [files...]              claim this session's task (agents without hooks: AGENTS.md says so)
 //   fanout done [--json]                          test this branch merged with the other sessions' work (fanout.mjs)
 //   fanout inbox                                  changes other sessions committed since this one last looked (notices)
-//   fanout claim <name> "<task>" [files...] [--exposes a,b] [--distinct "how it differs"]   files named here are locked
+//   fanout claim <name> "<task>" [files...] [--exposes a,b] [--distinct "how it differs"] [--json]   files named here are locked; related work is named
 //   fanout claims [--all]                         live claims (--all: expired ones too)
 //   fanout release <name> [--to <branch>]         end a claim, or hand it to another branch
 //   fanout init                                   claims on for good, git hook, AGENTS.md block
@@ -281,6 +281,26 @@ For each existing session, first say what each task delivers, then decide. Reply
 {"sessions": [{"name": "<session>", "reason": "<what each delivers, one sentence>", "same": true|false}]}`;
 }
 
+// How a new task relates to live claims already judged different work: it needs what one adds, or both change
+// the same code. The claim goes ahead either way; the session is told. A second call, not part of judgePrompt:
+// offered builds_on and overlaps there, the judge filed some duplicates under them (one task containing the
+// other), 1-2 of 40 held-out pairs per run against 0 for the prompt above, and a missed duplicate is built twice.
+export const RELATIONS = { builds_on: "builds on", overlaps: "overlaps" };
+export function relatePrompt(task, others) {
+  return `Coding sessions are working in parallel on one repository. A new session is starting the task below. Each existing session does different work from it. Say how the new task relates to each:
+- "builds_on": the new task needs something that session adds (a field, a command, a function) and can't be finished without it.
+- "overlaps": both change the same code or behaviour, so whichever lands second will have to fit its change to the other's.
+- "none": neither. Sharing only a feature area or a kind of work is "none".
+
+New task: ${task}
+
+Existing sessions:
+${others.map((c) => `- ${c.name}${c.repo ? ` (repository ${c.repo})` : ""}: ${c.task || "(no task given)"}${c.files?.length ? ` [files: ${c.files.slice(0, 8).join(", ")}]` : ""}`).join("\n")}
+
+For each existing session, first say what the new task needs from it or shares with it, then decide. Reply with only JSON:
+{"sessions": [{"name": "<session>", "reason": "<one sentence>", "relation": "builds_on"|"overlaps"|"none"}]}`;
+}
+
 const bin = (name) => process.env[`FANOUT_${name.toUpperCase()}_BIN`] || name;
 // Which CLI runs the check: FANOUT_CLAIM_JUDGE_AGENT (claude|codex), else Claude when it's signed in, else
 // Codex when it is, so a Codex-only setup gets the check too. null when neither is.
@@ -337,23 +357,39 @@ p.on("close", (c) => process.exit(c ?? 1));`;
 // Inside a Codex session's sandbox there's no network (CODEX_SANDBOX_NETWORK_DISABLED=1), so no model call can
 // answer: one from fanout start there hung until its timeout. The agent compares the tasks itself instead.
 export const noNetwork = () => process.env.CODEX_SANDBOX_NETWORK_DISABLED === "1";
-export function judge(task, others, cwd) {
-  if (process.env.FANOUT_CLAIM_JUDGE === "off" || !others.length || noNetwork()) return null;
+// The parsed JSON answer to one prompt, or null (no CLI signed in, rate-limited, unreadable twice).
+function ask(prompt, cwd) {
   const agent = judgeAgent(cwd);
   if (!agent) return null;
   // Tried twice: on the held-out pairs 9 of 40 Codex calls hung until the timeout while other Codex
   // processes were running; alone, six in a row answered in 12-22s.
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const r = askModel(agent, judgePrompt(task, others), cwd);
+      const r = askModel(agent, prompt, cwd);
       if (r?.rateLimited) return null; // rate-limited or silent: another try would wait as long again
       if (!r) continue;
-      const a = JSON.parse(r.text.slice(r.text.indexOf("{"), r.text.lastIndexOf("}") + 1));
-      const names = new Set(others.map((c) => c.name)), hits = (a.sessions ?? []).filter((s) => s.same === true && names.has(s.name));
-      return { same: hits.map((s) => s.name), why: hits.map((s) => s.reason).join(" ") || String((a.sessions ?? [])[0]?.reason ?? ""), agent, costUsd: r.costUsd };
+      return { a: JSON.parse(r.text.slice(r.text.indexOf("{"), r.text.lastIndexOf("}") + 1)), agent, costUsd: r.costUsd };
     } catch { /* unreadable answer: try again */ }
   }
   return null;
+}
+
+export function judge(task, others, cwd) {
+  if (process.env.FANOUT_CLAIM_JUDGE === "off" || !others.length || noNetwork()) return null;
+  const res = ask(judgePrompt(task, others), cwd);
+  if (!res) return null;
+  const { a, agent, costUsd } = res;
+  const names = new Set(others.map((c) => c.name)), hits = (a.sessions ?? []).filter((s) => s.same === true && names.has(s.name));
+  return { same: hits.map((s) => s.name), why: hits.map((s) => s.reason).join(" ") || String((a.sessions ?? [])[0]?.reason ?? ""), agent, costUsd };
+}
+
+// The live claims among `others` (all judged different work) that `task` builds on or overlaps: each claim with
+// relation and reason. [] when there are none or no model can be asked.
+export function relatedWork(task, others, cwd) {
+  if (process.env.FANOUT_CLAIM_JUDGE === "off" || !task || !others.length || noNetwork()) return [];
+  const res = ask(relatePrompt(task, others), cwd);
+  return (res?.a.sessions ?? []).filter((s) => RELATIONS[s.relation])
+    .flatMap((s) => others.filter((c) => c.name === s.name).map((c) => ({ ...c, relation: s.relation, reason: String(s.reason ?? "") })));
 }
 
 // The live claims of other branches doing the same work as `task`. by: "judge", "none" (nothing to compare),
@@ -438,33 +474,42 @@ const ago = (iso) => { const m = Math.round((Date.now() - Date.parse(iso)) / 600
 const optOf = (argv, f) => { const i = argv.indexOf(f); return i >= 0 ? argv[i + 1] : undefined; };
 const positional = (argv) => argv.filter((a, i) => !a.startsWith("--") && !(i > 0 && ["--exposes", "--distinct", "--to", "--base"].includes(argv[i - 1])));
 
-export function claimCmd(cwd, argv, base, script) {
+// A claim as fanout claim --json and fanout start --json name it.
+const brief = (c) => ({ name: c.name, branch: c.branch, task: c.task ?? null, ...(c.repo ? { repo: c.repo } : {}) });
+
+// out: filled in with what happened, for --json (claimJson): result (claimed, duplicate, taken, clash,
+// not_ready, usage, error), the claim, sameAs (the claims it's the same work as) and related.
+export function claimCmd(cwd, argv, base, script, out = {}) {
   const [name0, task, ...files] = positional(argv);
   const name = slugName(name0 ?? "");
-  if (!name || !task) { console.error(`usage: fanout claim <name> "<what this session is doing>" [files or globs...] [--exposes a,b]`); return 2; }
+  if (!name || !task) { out.result = "usage"; console.error(`usage: fanout claim <name> "<what this session is doing>" [files or globs...] [--exposes a,b] [--json]`); return 2; }
   const branch = branchOf(cwd);
-  if (!branch) { console.error("fanout claim: check out a branch first; a claim belongs to a branch."); return 2; }
+  Object.assign(out, { name, branch, task, sameAs: [], related: [] });
+  if (!branch) { out.result = "not_ready"; console.error("fanout claim: check out a branch first; a claim belongs to a branch."); return 2; }
   const exposes = (optOf(argv, "--exposes") ?? "").split(",").map((s) => s.trim()).filter(Boolean), distinct = optOf(argv, "--distinct");
   const live = liveClaims(cwd, base), mine = live.find((c) => c.name === name);
   const taken = live.find((c) => c.name === name && c.branch !== branch);
-  if (taken) { console.error(`fanout claim: "${name}" is already claimed by branch ${taken.branch} (${taken.task}). Pick another name, or if that session is finished: fanout release ${name}`); return 1; }
+  if (taken) { Object.assign(out, { result: "taken", sameAs: [brief(taken)] }); console.error(`fanout claim: "${name}" is already claimed by branch ${taken.branch} (${taken.task}). Pick another name, or if that session is finished: fanout release ${name}`); return 1; }
   const others = live.filter((c) => c.branch !== branch);
   const clash = [...files, ...exposes].flatMap((f) => others.filter((c) => [...(c.files ?? []), ...(c.exposes ?? [])].some((g) => matches(g, f) || matches(f, g))).map((c) => `${f} (claimed by ${c.name} on ${c.branch})`));
-  if (clash.length) { console.error(`fanout claim: these are already claimed:\n  ${clash.join("\n  ")}\nLeave them to that session, or ask it to release them.`); return 1; }
-  let by = "none";
+  if (clash.length) { Object.assign(out, { result: "clash", clash }); console.error(`fanout claim: these are already claimed:\n  ${clash.join("\n  ")}\nLeave them to that session, or ask it to release them.`); return 1; }
+  let by = "none", related = [];
   // The same claim again (AGENTS.md asks for it just before the first edit): compare it with any older claim it
   // hasn't met yet, which is how two sessions that started at the same moment find each other.
   if (!distinct && mine && mine.task === task && !mine.refusedAs) {
     const rc = recheckClaim(cwd, mine, live, "cli");
     if (rc.refused.length) logEvent(cwd, { kind: "refused", via: "recheck", session: name, branch, task, as: rc.refused.map((c) => c.name), asTasks: rc.refused.map((c) => c.task), why: rc.why });
-    if (rc.refused.length) { console.error(`fanout claim: this looks like the same work as:\n${rc.refused.map((c) => `  ${c.name} (branch ${c.branch}, claimed earlier): ${c.task}`).join("\n")}${rc.why ? `\n  (${rc.why})` : ""}\nDon't do it twice: tell the user which session already has it.`); return 1; }
+    if (rc.refused.length) { Object.assign(out, { result: "duplicate", sameAs: rc.refused.map(brief), why: rc.why ?? null }); console.error(`fanout claim: this looks like the same work as:\n${rc.refused.map((c) => `  ${c.name} (branch ${c.branch}, claimed earlier): ${c.task}`).join("\n")}${rc.why ? `\n  (${rc.why})` : ""}\nDon't do it twice: tell the user which session already has it.`); return 1; }
     if (rc.unchecked.length) console.log(selfCheckText(rc.unchecked, name, script));
   }
   if (!distinct && !(mine && mine.task === task && !mine.refusedAs)) {
-    const o = taskOverlap(task, [...others, ...linkedClaims(cwd)], cwd);
+    const compared = [...others, ...linkedClaims(cwd)], o = taskOverlap(task, compared, cwd);
     by = o.by;
+    // Judged different work: then, in a call of its own (relatePrompt), which of them it builds on or overlaps.
+    if (by === "judge" && !o.same.length) related = relatedWork(task, compared, cwd);
     if (o.same.length) logEvent(cwd, { kind: "refused", via: "cli", session: name, branch, task, as: o.same.map((c) => c.name), asTasks: o.same.map((c) => c.task), why: o.why, by: o.by, costUsd: o.costUsd });
     if (o.same.length) {
+      Object.assign(out, { result: "duplicate", sameAs: o.same.map(brief), why: o.why ?? null, by });
       console.error(`fanout claim: this looks like the same work as:\n${o.same.map((c) => `  ${c.name} (${c.repo ? `repo ${c.repo}, ` : ""}branch ${c.branch}, ${ago(c.updated ?? c.at)} ago): ${c.task}`).join("\n")}${o.why ? `\n  (${o.why})` : ""}\n`
         + `Don't do it twice: pick other work, or coordinate with that session. If it really is different, run again with --distinct "<how it differs>".`);
       return 1;
@@ -481,14 +526,33 @@ export function claimCmd(cwd, argv, base, script) {
       edits: cur?.edits ?? [], start: cur?.start ?? start, at: cur?.at ?? now, updated: now, ...(distinct ? { distinct } : {}), ...(by === "unchecked" ? { unchecked: true } : {}),
       comparedWith: [...new Set([...(cur?.comparedWith ?? []), ...(by !== "none" ? [...others, ...linkedClaims(cwd)].map((c) => c.name) : [])])] };
   }, `fanout: claim ${name}`);
-  if (!w.ok) { console.error("fanout claim: couldn't write the claim (the state ref kept changing); try again."); return 1; }
-  logEvent(cwd, { kind: "claim", via: "cli", session: name, branch, task, files, by, ...(distinct ? { distinct } : {}) });
+  if (!w.ok) { out.result = "error"; console.error("fanout claim: couldn't write the claim (the state ref kept changing); try again."); return 1; }
+  const rel = related.map((c) => ({ ...brief(c), relation: c.relation, reason: c.reason }));
+  Object.assign(out, { result: "claimed", by, related: rel });
+  logEvent(cwd, { kind: "claim", via: "cli", session: name, branch, task, files, by, ...(distinct ? { distinct } : {}), ...(rel.length ? { related: rel.map((r) => ({ name: r.name, relation: r.relation })) } : {}) });
   console.log(`claimed ${name} for ${branch}: ${task}${files.length ? ` (${files.join(", ")})` : ""}`);
+  if (rel.length) console.log(relatedText(rel));
   // No model to ask (a sandbox without network, no CLI signed in): the agent running this is one, so it
   // compares the tasks itself, as Claude sessions shown the list did (the duplicate one stopped).
   if (by === "unchecked") console.log(selfCheckText(others, name, script));
   if (!claimsActive(cwd)) console.log(`Claims aren't on in this repo (only one session is active); run \`node "${script}" init\` to keep them on.`);
   return 0;
+}
+
+// Live claims the judge found related to this one without being the same work: what to do about each.
+export const relatedText = (rel) => `Related work in flight (not the same work, so this is claimed):\n`
+  + rel.map((r) => `  ${r.name} (${r.repo ? `repo ${r.repo}, ` : ""}branch ${r.branch}) ${RELATIONS[r.relation]}: ${r.reason}`).join("\n") + "\n"
+  + (rel.some((r) => r.relation === "builds_on") ? `Builds on: this task needs what that session adds. Merge its branch once it has committed it (git merge <branch>), or wait for it to land; don't build that part a second time.\n` : "")
+  + (rel.some((r) => r.relation === "overlaps") ? `Overlaps: both change the same code. Whichever lands second fits its change to the other's; keep your change small where they meet.\n` : "");
+
+// fanout claim|start --json: one object (claimCmd's out) instead of text, with the same exit code.
+export function claimJson(fn) {
+  const said = [], { log, error } = console, out = {};
+  console.log = (...a) => said.push(a.join(" ")); console.error = console.log;
+  let code;
+  try { code = fn(out); } finally { console.log = log; console.error = error; }
+  log(JSON.stringify({ result: out.result ?? "error", ...out, exitCode: code, messages: said.filter(Boolean) }, null, 2));
+  return code;
 }
 
 // The list an agent compares its task with when no model can (a sandbox without network, no CLI signed in).
@@ -498,11 +562,11 @@ export const selfCheckText = (others, name, script) => `\nOther sessions are wor
 
 // fanout start "<task>" [files...]: claim this session's task without picking a name (its claim, or one named
 // after its branch). For agents told about fanout in AGENTS.md; Claude Code sessions are claimed on their own.
-export function startCmd(cwd, argv, base, script) {
+export function startCmd(cwd, argv, base, script, out = {}) {
   const branch = branchOf(cwd);
-  if (!branch) { console.error("fanout start: check out a branch first."); return 2; }
+  if (!branch) { out.result = "not_ready"; console.error("fanout start: check out a branch first."); return 2; }
   const mine = liveClaims(cwd, base).filter((c) => c.branch === branch).sort((a, b) => Date.parse(b.updated ?? b.at) - Date.parse(a.updated ?? a.at))[0];
-  return claimCmd(cwd, [mine?.name ?? slugName(branch), ...argv], base, script);
+  return claimCmd(cwd, [mine?.name ?? slugName(branch), ...argv], base, script, out);
 }
 
 // Sessions that claim at the same moment can't see each other: with two Codex sessions started together, each

@@ -271,11 +271,9 @@ server-side tracking issues happens in Phase 6.
    template and clones it locally in one step. If `gh repo create` fails,
    stop and report — do not scaffold manually.
 
-   For **local only**, clone the template directly:
-   ```bash
-   git clone https://github.com/villagesql/vsql-extension-template <extension_name>
-   ```
-   Then remove the `.git` directory and run `git init` so the user starts
+   For **local only**, copy the template into a directory named
+   `<extension_name>`, as the README of
+   https://github.com/villagesql/vsql-extension-template describes. Then remove the `.git` directory and run `git init` so the user starts
    with a clean local repo unattached to the template remote. Record
    `local_only: true` in `.claude/tracking/architecture.md` — Phase 6
    documentation steps that reference a GitHub repo URL should be skipped

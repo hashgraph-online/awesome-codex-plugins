@@ -11,7 +11,7 @@ named after the operation without its version, such as `issues_list` for
 | Step | MCP operation and input fields |
 | --- | --- |
 | 1. List releases | `releases.list.v1`: `project_id`, `environment`, `service_name`, `since` |
-| 2. Record a deployment | Not available; the MCP server only reads. Use the CLI. |
+| 2. Record a deployment | Not available; the MCP server has no deployment operation. Use the CLI. |
 | 3. Compare with the previous release | `releases.investigate.v5`: `project_id`, `release`, `environment`, `service_name` |
 | 4. Issues of the release | `issues.list.v5`: `project_id`, `release`, `environment`, `service_name`, `status`, `since` |
 | 4. First-seen release of an issue | `issues.investigate.v15`: `issue_id`, `selection` |

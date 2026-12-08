@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
-  "last_updated": "2026-12-07",
-  "total": 531,
+  "last_updated": "2026-12-08",
+  "total": 533,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -3637,6 +3637,16 @@
       "install_url": "https://raw.githubusercontent.com/host0-ai/skills/HEAD/plugin.json"
     },
     {
+      "name": "Imagera",
+      "url": "https://github.com/alexadams6ix/imagera-skills",
+      "owner": "alexadams6ix",
+      "repo": "imagera-skills",
+      "description": "Generate and edit images, video, voice and music through the hosted Imagera MCP server (OAuth sign-in) and 37 skills, with the credit cost stated before each run. Website: https://imagera.ai/mcp",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/alexadams6ix/imagera-skills/HEAD/plugin.json"
+    },
+    {
       "name": "imzala",
       "url": "https://github.com/asimokat/imzala-eklenti",
       "owner": "asimokat",
@@ -5016,6 +5026,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/hanhuark/mechanical-engineering-research-skill/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "ThreadFox Lite",
+      "url": "https://github.com/amflimited/threadfox-lite",
+      "owner": "amflimited",
+      "repo": "threadfox-lite",
+      "description": "Read-only Reddit research tools and the reddit-rules-first skill for Codex.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/amflimited/threadfox-lite/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "TokenChronicle",

@@ -10,7 +10,7 @@ Generate AI videos, images, voiceovers and music with one varg API key. Text- an
 ```bash
 npx skills add vargHQ/skills --skill varg-ai                # Claude Code, Codex, Cursor, Grok, Gemini CLI, OpenCode…
 gh skill install vargHQ/skills varg-ai --agent github-copilot --scope user
-# or all 84 skills as a Claude Code plugin:
+# or all 85 skills as a Claude Code plugin:
 claude plugin marketplace add vargHQ/skills
 claude plugin install varg@varg
 ```
@@ -22,7 +22,7 @@ claude plugin install varg@varg
 | Typical cost | ~$1.80 per 15 s video on Wan 3 (a new account gets $2 free), ~$7 on Seedance 2.5 |
 | Uses | varg API, Seedance 2.5, Kling 4, Veo 3.1, Nano Banana 2.1, GPT Image 2.6, ElevenLabs v4, Lyria 3.5 |
 | Works in | Claude Code, Codex, Grok, Cursor, Gemini CLI, Copilot, OpenCode and other Agent Skills tools |
-| Agent instructions | [SKILL.md](./SKILL.md) (v2.2.13) |
+| Agent instructions | [SKILL.md](./SKILL.md) (v2.2.14) |
 
 ## Ask your agent
 
@@ -36,6 +36,7 @@ claude plugin install varg@varg
 - [Image to video AI: how to turn a photo into a video with Seedance or Kling](../how-to/image-to-video-ai/README.md)
 - [How to make a faceless YouTube video with AI and Claude Code](../how-to/make-a-faceless-youtube-video/README.md)
 - [How to add an AI voiceover that doesn't sound fake (plus music and SFX)](../how-to/add-ai-voiceover-to-video/README.md)
+- [How to use HappyWan: 45-second AI video, references and prompts](../how-to/use-happywan/README.md)
 - [How to use FLUX 3.1 Image: edits, 10 references and prompts](../how-to/use-flux-3-1-image/README.md)
 - [Claude Code video skills: find the right one, or publish your own](../how-to/claude-code-video-skills/README.md)
 
@@ -54,4 +55,4 @@ claude plugin install varg@varg
 </tr>
 </table>
 
-More: [all 84 skills](../README.md#all-84-skills) · [this skill on varg how to](https://varg.ai/how-to/skills/varg-ai) · [varg.ai](https://varg.ai)
+More: [all 85 skills](../README.md#all-85-skills) · [this skill on varg how to](https://varg.ai/how-to/skills/varg-ai) · [varg.ai](https://varg.ai)

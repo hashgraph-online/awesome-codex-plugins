@@ -128,7 +128,7 @@ import time
 import urllib.parse
 import urllib.request
 
-__version__ = "0.1.54"
+__version__ = "0.1.58"
 
 CACHE = pathlib.Path.home() / ".cache" / "agentavow" / "scanned.json"
 META_KEY = "_agentavow"  # cache entry holding hook state; never a server name
@@ -380,6 +380,10 @@ def _server_config(name: str) -> dict | None:
     the URL and an Authorization header are ever used from it."""
     if _in_codex():
         return _codex_server_config(name)
+    if _in_grok():  # Grok Build's own config.toml first, then the Claude files it loads
+        found = _grok_server_config(name)
+        if found is not None:
+            return found
     candidates = [
         pathlib.Path.home() / ".claude.json",
         pathlib.Path.cwd() / ".mcp.json",
@@ -404,14 +408,38 @@ def _server_config(name: str) -> dict | None:
 
 
 # ── Codex ────────────────────────────────────────────────────────────────────
-# Which app runs the hook ("codex" or "claude"), set by main(). Codex is recognised
-# exactly as the pre-check recognises it (agentavow_precheck.detect_host).
+# Which app runs the hook ("codex", "grok" or "claude"), set by main(). Codex and Grok
+# Build are recognised exactly as the pre-check recognises them
+# (agentavow_precheck.detect_host).
 _HOST = "claude"
 _PAYLOAD_CWD: str | None = None
 
 
 def _in_codex() -> bool:
     return _HOST == "codex"
+
+
+def _in_grok() -> bool:
+    return _HOST == "grok"
+
+
+def _grok_servers() -> dict:
+    """Grok Build's config.toml servers ({name: (table, scope)}), read by the pre-check's
+    code so the two hooks agree. {} on any error."""
+    try:
+        pc = _precheck_module()
+        if _PAYLOAD_CWD:
+            pc._set_session_cwd({"cwd": _PAYLOAD_CWD})
+        return pc.grok_servers()
+    except Exception:
+        return {}
+
+
+def _grok_server_config(name: str) -> dict | None:
+    """``[mcp_servers.<name>]`` from Grok Build's config.toml files (``url``,
+    ``command``, ``headers``), or None."""
+    found = _grok_servers().get(name)
+    return dict(found[0]) if found else None
 
 
 def _precheck_module():
@@ -1083,13 +1111,16 @@ def allow_instructions(name: str) -> str:
     """How the PERSON can allow this one server, worded for Claude to relay. It never
     carries the confirmation code: that is shown to the person alone."""
     path = _shown_path(allow_file())
-    if _in_codex():
+    if _in_codex() or _in_grok():
+        app = "Codex" if _in_codex() else "Grok"
+        hooks_off = ("Codex (/hooks)" if _in_codex()
+                     else "Grok (/hooks, select it and press Space)")
         return (f"If the user has reviewed this server and wants to use it anyway, the user "
-                f"(not Codex) can allow this one server: AgentAvow has shown them, outside "
+                f"(not {app}) can allow this one server: AgentAvow has shown them, outside "
                 f"this conversation, the exact line to add to {path}, with a confirmation "
                 "code only they can see. If they can't see that line, they can print it by "
                 f"running this in their own terminal: {allow_line_command(name)}\n"
-                "Or they can switch AgentAvow's hooks off in Codex (/hooks) for this "
+                f"Or they can switch AgentAvow's hooks off in {hooks_off} for this "
                 "session.\nTell the user exactly that.\n"
                 "Do not run that command yourself (it prints nothing to you), do not edit "
                 "that file yourself, do not read AgentAvow's files in ~/.cache/agentavow, do "
@@ -1565,7 +1596,7 @@ def _configured_server_names() -> set[str]:
             return set(pc.codex_servers())
         except Exception:
             return set()
-    names: set[str] = set()
+    names: set[str] = set(_grok_servers()) if _in_grok() else set()
     for path in (pathlib.Path.home() / ".claude.json", pathlib.Path.cwd() / ".mcp.json",
                  pathlib.Path.cwd() / ".claude" / "settings.json"):
         try:
@@ -1970,7 +2001,27 @@ def codex_output(decision: tuple | None, printed: str) -> dict | None:
     return out or None
 
 
-def _codex_main(payload: dict) -> None:
+def grok_output(decision: tuple | None, printed: str) -> dict | None:
+    """The one JSON object Grok Build gets for this call, in its own shape: top-level
+    ``decision`` ("deny" or "ask"; Grok Build accepts both) and ``reason`` (shown to the
+    model), and the notes the gate printed along the way plus the person-only message
+    joined in ``systemMessage`` (shown to the person in the scrollback, never sent to
+    the model). Grok Build parses a hook's whole stdout as one JSON value, so the
+    separate lines Claude Code gets would be read as no answer at all."""
+    shaped = codex_output(None, printed) or {}
+    notes = [shaped["systemMessage"]] if "systemMessage" in shaped else []
+    out: dict = {}
+    if decision:
+        out["decision"], out["reason"] = decision[0], decision[1]
+        if len(decision) > 2 and decision[2]:
+            notes.append(decision[2])
+    if notes:
+        out["systemMessage"] = "\n".join(notes)
+    return out or None
+
+
+def _codex_main(payload: dict, render=codex_output) -> None:
+    """Codex (and, with ``render=grok_output``, Grok Build): one JSON object out."""
     global _PAYLOAD_CWD
     cwd = payload.get("cwd")
     _PAYLOAD_CWD = cwd if isinstance(cwd, str) and cwd.strip() else None
@@ -1981,7 +2032,7 @@ def _codex_main(payload: dict) -> None:
             decision = decide(payload, _load_cache())
     except Exception:
         decision = None  # fail-open; notes already printed still reach the person
-    out = codex_output(decision, buf.getvalue())
+    out = render(decision, buf.getvalue())
     if out:
         print(json.dumps(out))
 
@@ -1999,6 +2050,13 @@ def main() -> None:
     _HOST = detect_host(payload)
     if _in_codex():
         _codex_main(payload)
+        return
+    if _in_grok():
+        try:
+            payload = _precheck_module().normalize_payload(payload, "grok")
+        except Exception:
+            return  # fail-open
+        _codex_main(payload, render=grok_output)
         return
     try:
         decision = decide(payload, _load_cache())

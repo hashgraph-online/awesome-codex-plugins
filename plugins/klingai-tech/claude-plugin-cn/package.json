@@ -3,7 +3,7 @@
   "version": "1.3.3",
   "private": true,
   "type": "module",
-  "description": "Build your own AI creative workflow with Kling MCP",
+  "description": "可灵 AI 国内版支持在 Claude 中生成或编辑图片、使用可用的可灵 4.0 模型生成视频、控制动作、复用主体，以及使用可灵 Audio 1.0 生成和编辑音频、管理音色并查询任务。",
   "scripts": {
     "check": "node scripts/verify-package.mjs",
     "test": "node scripts/verify-package.mjs && node --test tests/*.test.mjs",

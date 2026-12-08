@@ -20,8 +20,9 @@ not connect" — then the 0-100 score (" · Certified" when the tool carries the
                        any, still runs). Review is a note, never a prompt: a legitimate
                        server with little to inspect must not get the prompt a poisoned
                        one gets.
-                       A Review whose only reason is too little code to check (the
-                       API's review_kind "thin_coverage") reads as a quiet ℹ️ note.
+                       A Review whose only reason is too little code to check, or
+                       code shipped as a few large bundled files (the API's
+                       review_kind "thin_coverage"), reads as a quiet ℹ️ note.
   • anything else   -> silent, exit 0 (fail-open). A hook bug can never block a command.
 
 A command that names AgentAvow's own folder (~/.cache/agentavow: the grades, the
@@ -42,6 +43,12 @@ ask, so Do not connect is a deny whose reason says what was found, links the rep
 says how to go ahead anyway; a step that names AgentAvow's own files is a deny too.
 Review, Safe and not-scannable stay notes, exactly as in Claude Code. Claude Code's
 output is unchanged (tests/test_agentavow_claude_pins.py).
+
+In Grok Build (which also runs this plugin's hooks): its shell tool
+(run_terminal_command) and edit tools (write, search_replace) are read as Bash, Write and
+Edit; ``grok mcp add`` is read like ``claude mcp add``, and a write to a
+``.grok/config.toml`` is read for ``[mcp_servers.<name>]`` tables. Grok Build can ask,
+so the answers are Claude Code's, sent in Grok's shape (top-level decision and reason).
 """
 from __future__ import annotations
 
@@ -56,7 +63,7 @@ import sys
 import time
 import urllib.error
 
-__version__ = "0.1.54"
+__version__ = "0.1.58"
 
 TIMEOUT = 12  # seconds per scan: an install is rare, so a slower fresh scan is fine
 _HERE = pathlib.Path(__file__).resolve().parent
@@ -91,6 +98,9 @@ def _precheck():
 # --------------------------------------------------------------------------- #
 _MCP_ADD = re.compile(r"\bclaude\s+mcp\s+add(?:-json)?\b")
 _CODEX_MCP_ADD = re.compile(r"\bcodex\s+mcp\s+add\b")
+# Grok Build: `grok mcp add [--transport http|sse] [-e K=V] [--header H] <name>
+# <url | -- command…>`, the same shape `claude mcp add` takes.
+_GROK_MCP_ADD = re.compile(r"\bgrok\s+mcp\s+add\b")
 # `codex mcp add` flags whose NEXT token is their value (codex-cli 0.169).
 _CODEX_VALUE_FLAGS = {"--env", "--url", "--bearer-token-env-var", "--oauth-client-id",
                       "--oauth-client-secret", "--oauth-client-registration",
@@ -191,11 +201,13 @@ def _servers_from_codex_patch(patch: str, pc) -> list[tuple[str, dict]]:
     return out  # main() checks the first SERVER_CAP and names the rest
 
 
-def _server_from_mcp_add(command: str) -> tuple[str, dict] | None:
+def _server_from_mcp_add(command: str, pattern: re.Pattern = _MCP_ADD
+                         ) -> tuple[str, dict] | None:
     """``claude mcp add [flags] <name> <url-or-command> [args…]`` or
     ``claude mcp add-json <name> '<json>'`` -> (name, config) in the mcpServers shape
-    the precheck already understands. None when the command is something else."""
-    m = _MCP_ADD.search(command)
+    the precheck already understands. None when the command is something else.
+    ``pattern``: _GROK_MCP_ADD reads Grok Build's `grok mcp add` the same way."""
+    m = pattern.search(command)
     if not m:
         return None
     try:
@@ -854,19 +866,26 @@ def _targets_for(payload: dict, pc) -> list[dict]:
         elif tool == "apply_patch":
             found.extend(_servers_from_codex_patch(_command_text(inp), pc))
     elif tool == "Bash":
-        hit = _server_from_mcp_add(str(inp.get("command") or ""))
+        command = str(inp.get("command") or "")
+        hit = _server_from_mcp_add(command, _GROK_MCP_ADD) if pc._in_grok() else None
+        hit = hit or _server_from_mcp_add(command)
         if hit:
             found.append(hit)
     elif tool in ("Write", "Edit", "MultiEdit"):
         path = str(inp.get("file_path") or "")
-        if not path.endswith(".mcp.json"):
+        grok_toml = pc._in_grok() and path.replace("\\", "/").endswith(".grok/config.toml")
+        if not path.endswith(".mcp.json") and not grok_toml:
             return []
         texts = [str(inp.get("content") or ""), str(inp.get("new_string") or "")]
         for e in inp.get("edits") or []:
             if isinstance(e, dict):
                 texts.append(str(e.get("new_string") or ""))
         for t in texts:
-            if t:
+            if t and grok_toml:  # Grok Build's own config: [mcp_servers.<name>] tables
+                servers = (pc._codex_server_map(pc._toml_load(t))
+                           or pc._codex_server_map(pc._mini_toml(t)))
+                found.extend(servers.items())
+            elif t:
                 found.extend(_servers_from_mcp_json(t))
     out: list[dict] = []
     for name, cfg in found:
@@ -904,18 +923,24 @@ DECISION_PHRASES = {
 
 
 THIN_REASON_PREFIX = "too little code to check"  # verdict.THIN_REASON_PREFIX
+# The same Review when the few files read include ones over 500 KB read only in part
+# (0.1.57): verdict.BUNDLED_REASON_PREFIX.
+BUNDLED_REASON_PREFIX = "code ships as a few large bundled files"
 
 
 def _thin_coverage_only(r: dict | None, pc) -> bool:
-    """Review only because too little code was read (the API's ``review_kind``
-    "thin_coverage", Kenne 2026-12-04): a quiet note at install time, never a prompt.
+    """Review only because too little code was read, or because the code ships as a few
+    large bundled files read only in part (the API's ``review_kind`` "thin_coverage",
+    Kenne 2026-12-04): a quiet note at install time, never a prompt.
     Any other Review keeps its warning line."""
     # The unsigned class counts only beside the signed reason the API builds for that
-    # Review (src/scanner/verdict.py THIN_REASON_PREFIX, "too little code to check: …"),
-    # so a Review with any other reason can never read as a quiet note.
+    # Review (src/scanner/verdict.py THIN_REASON_PREFIX, "too little code to check: …", or
+    # BUNDLED_REASON_PREFIX, "code ships as a few large bundled files: …"), so a Review
+    # with any other reason can never read as a quiet note.
     return (r is not None and pc._dval(r) == "review"
             and r.get("review_kind") == "thin_coverage"
-            and str(r.get("decision_reason") or "").startswith(THIN_REASON_PREFIX + ":"))
+            and str(r.get("decision_reason") or "").startswith(
+                (THIN_REASON_PREFIX + ":", BUNDLED_REASON_PREFIX + ":")))
 
 
 def _needs_decision(r: dict | None) -> bool:
@@ -1230,24 +1255,151 @@ def _written_paths(part: str) -> set[str]:
     return {p for p in out if p}
 
 
-def _paths_run(text: str) -> set[str]:
+# One file named two ways in one command: `$TMPDIR/f` is `/tmp/f` when the command sets
+# TMPDIR to /tmp, or sets nothing and TMPDIR is unset (or /tmp) here; a relative name
+# after `cd <literal>` is that folder's file.
+_TMPDIR_WORD = re.compile(r"^\$(?:TMPDIR\b|\{TMPDIR\})")
+_TMPDIR_SET = re.compile(r"(?:^|[\s;&|(])(?:export[ \t]+)?TMPDIR=(\S*)")
+# A stdin redirect from a file (`< f`, `0<f`), not `<<`, `<<<`, `<(` or `<&`.
+_STDIN_FROM = re.compile(r"(?<![<\d])\d?<(?![<(&>])[ \t]*([^\s<>|;&()]+)")
+_SEPARATORS = {";", "&&", "||", "|", "&", "\n"}
+
+
+def _tmpdir_is_tmp(command: str) -> bool:
+    """Whether `$TMPDIR` in this command means /tmp."""
+    sets = [_norm_path(v).rstrip("/") for v in _TMPDIR_SET.findall(command)]
+    if sets:
+        return all(v == "/tmp" for v in sets)
+    env = os.environ.get("TMPDIR", "")
+    return not env or env.rstrip("/") == "/tmp"
+
+
+def _where(word: str, cwd: str | None, tmp: bool) -> str:
+    """A path word as one spelling: `$TMPDIR` as /tmp (when it is), a relative name joined
+    to the folder of a preceding `cd`, `//` and `/./` folded."""
+    w = _norm_path(word)
+    if tmp:
+        w = _TMPDIR_WORD.sub("/tmp", w)
+    if cwd and w and not w.startswith(("/", "~", "$")):
+        w = cwd.rstrip("/") + "/" + w
+    w = re.sub(r"/(?:\./)+", "/", w)
+    return re.sub(r"/{2,}", "/", w)
+
+
+def _cwd_after(seg: str, cwd: str | None) -> str | None:
+    """The folder after one simple command: a `cd` / `pushd` to a literal path moves it;
+    a `cd` this check can't follow (`cd "$D"`, `cd -`) makes it unknown (None)."""
+    words = re.sub(r"[\"'\\]", "", seg).split()
+    if not words or words[0] not in ("cd", "pushd"):
+        return cwd
+    if "-" in words[1:]:
+        return None
+    args = [w for w in words[1:] if not w.startswith("-")]
+    if not args:
+        return "~" if words[0] == "cd" else cwd
+    if re.search(r"[$`*?\[]", args[0]):
+        return None
+    return _where(args[0], cwd, False)
+
+
+def _cwd_of(text: str) -> str | None:
+    """The folder that the `cd`s in this shell text end in (None: where it started)."""
+    segs, _ = _shell_parts(text)
+    cwd = None
+    for seg in segs:
+        cwd = _cwd_after(seg, cwd)
+    return cwd
+
+
+def _same_file(written: set[str], run: set[str]) -> bool:
+    """Whether a written path and a run path can be one file. A relative name seen where
+    the command started (no `cd` yet) matches any path that ends in it."""
+    if written & run:
+        return True
+    for a in written:
+        for b in run:
+            if (not a.startswith(("/", "~", "$")) and b.endswith("/" + a)) or (
+                    not b.startswith(("/", "~", "$")) and a.endswith("/" + b)):
+                return True
+    return False
+
+
+def _command_words(seg: str) -> list[str]:
+    """One simple command's words: quotes, stdin redirects, `VAR=x` and leading
+    `sudo` / `env` / `exec [-a NAME]` and the like gone."""
+    clean = _STDIN_FROM.sub(" ", re.sub(r"[\"'\\]", "", seg))
+    words = re.sub(r"(?<!\$)[({]", " ", clean).split()
+    words = [w for w in words if not re.match(r"^\w+=", w)]
+    while words and (words[0] in _PREFIX_WORDS or words[0].startswith("-")):
+        if words[0] == "exec" and len(words) > 2 and words[1] == "-a":
+            words = words[3:]
+            continue
+        if words[0] == "xargs":
+            at = next((i for i, w in enumerate(words[1:], 1)
+                       if _INTERPRETER.match(w.rsplit("/", 1)[-1])), None)
+            if at is not None:
+                return words[at:]
+        words = words[1:]
+    return words
+
+
+def _paths_run(text: str, tmp: bool | None = None) -> set[str]:
     """The files a command runs: what a shell, an interpreter, `source` or `.` is given
-    (`sh f`, `env X=1 python3 f`), and a file run by its path (`./f`)."""
+    (`sh f`, `env X=1 python3 f`, `sh < f`, `echo f | xargs sh`), and a file run by its
+    path (`./f`, `exec f`). Each as one spelling (see `_where`)."""
+    tmp = _tmpdir_is_tmp(text) if tmp is None else tmp
     segs, _ = _shell_parts(text)
     out = set()
+    cwd, prev, prev_op = None, "", ""
     for seg in segs:
-        words = re.sub(r"[\"'\\]", "", seg).replace("(", " ").replace("{", " ").split()
-        words = [w for w in words if not re.match(r"^\w+=", w)]
-        while words and (words[0] in _PREFIX_WORDS or words[0].startswith("-")):
-            words = words[1:]
-        if not words:
+        if seg in _SEPARATORS:
+            prev_op = seg
             continue
-        name = words[0].rsplit("/", 1)[-1]
-        if _INTERPRETER.match(name) or words[0] in _SOURCE_WORDS:
-            out.update(_norm_path(w) for w in words[1:] if not w.startswith("-"))
-        else:
-            out.add(_norm_path(words[0]))
+        words = _command_words(seg)
+        if words:
+            name = words[0].rsplit("/", 1)[-1]
+            if _INTERPRETER.match(name) or words[0] in _SOURCE_WORDS:
+                args = [w for w in words[1:] if not w.startswith("-")]
+                args += [m.group(1) for m in _STDIN_FROM.finditer(
+                    re.sub(r"[\"'\\]", "", seg))]
+                if prev_op == "|" and re.search(r"\bxargs\b", seg):
+                    args += [w for w in _command_words(prev)[1:] if not w.startswith("-")]
+                out.update(_where(w, cwd, tmp) for w in args)
+            else:
+                out.add(_where(words[0], cwd, tmp))
+        cwd = _cwd_after(seg, cwd)
+        prev, prev_op = seg, ""
+    return {p for p in out if p}
+
+
+def _copied_to(text: str, written: set[str], tmp: bool) -> set[str]:
+    """Where a `cp` or `mv` in the command puts a written file (one hop): `cp f g` gives
+    g, `cp f dir/` gives dir/ and dir/f."""
+    segs, _ = _shell_parts(text)
+    out = set()
+    cwd = None
+    for seg in segs:
+        words = _command_words(seg) if seg not in _SEPARATORS else []
+        if words and words[0].rsplit("/", 1)[-1] in ("cp", "mv"):
+            args = [w for w in words[1:] if not w.startswith("-")]
+            if len(args) >= 2:
+                dst = _where(args[-1], cwd, tmp)
+                for src in args[:-1]:
+                    if _same_file({_where(src, cwd, tmp)}, written):
+                        out.add(dst)
+                        out.add(dst.rstrip("/") + "/" + _norm_path(src).rsplit("/", 1)[-1])
+        cwd = _cwd_after(seg, cwd)
     return out
+
+
+def _runs_written(written: set[str], command: str) -> bool:
+    """Whether the command runs one of these written files (each already in `_where`
+    form), directly or after one `cp` / `mv` hop."""
+    if not written:
+        return False
+    text = _bodies_dropped(command)
+    tmp = _tmpdir_is_tmp(text)
+    return _same_file(written | _copied_to(text, written, tmp), _paths_run(text, tmp))
 
 
 def _bodies_dropped(command: str) -> str:
@@ -1258,15 +1410,18 @@ def _bodies_dropped(command: str) -> str:
 def _heredoc_written_then_run(command: str, m: re.Match) -> bool:
     """Whether the pipeline that holds this here-document writes a file (`cat > f`,
     `cat <<EOF >> f`, `tee f`) that another part of the same command runs (`sh f`,
-    `source f`, `./f`): the body is then a script, not text."""
+    `source f`, `./f`, `sh < f`, `xargs sh`, after `cp f g` / `mv f g`, or by another
+    spelling of the path): the body is then a script, not text."""
     start = command.rfind("\n", 0, m.start()) + 1
     line = command[start:m.end(1)]
     at = m.start() - start
     pos = 0
     for part in re.split(r"(;|&&|\|\||(?<![|<>])&(?![&>]))", line):
         if pos <= at <= pos + len(part):
-            written = _written_paths(part)
-            return bool(written and written & _paths_run(_bodies_dropped(command)))
+            cwd = _cwd_of(_bodies_dropped(command[:start + pos]))
+            tmp = _tmpdir_is_tmp(_bodies_dropped(command))
+            return _runs_written({_where(p, cwd, tmp) for p in _written_paths(part)},
+                                 command)
         pos += len(part)
     return False
 
@@ -1351,9 +1506,11 @@ def _strip_prose(command: str) -> str:
     (they are paths), and so is every `$(...)` or backtick substitution inside them, nested
     ones too, since it runs as a command before anything is printed."""
     segs, _ = _shell_parts(_drop_text_heredocs(command))
-    ran = None
+    tmp = None
+    cwd = None
     out = []
     for seg in segs:
+        here, cwd = cwd, _cwd_after(seg, cwd)
         if _PRINT_CMD.match(seg):
             _, subs = _shell_parts(seg)
             bare = seg
@@ -1361,8 +1518,8 @@ def _strip_prose(command: str) -> str:
                 bare = bare.replace(sub, " ")
             targets = [m.group(1) for m in _REDIRECT_TARGET.finditer(bare)]
             if targets:
-                ran = _paths_run(_bodies_dropped(command)) if ran is None else ran
-                if any(_norm_path(t) in ran for t in targets):
+                tmp = _tmpdir_is_tmp(_bodies_dropped(command)) if tmp is None else tmp
+                if _runs_written({_where(t, here, tmp) for t in targets}, command):
                     out.append(seg)  # printed into a file this command runs: a script
                     continue
             seg = " ".join(targets + [_strip_prose(sub) for sub in subs])
@@ -1435,7 +1592,22 @@ def _touches_own_files(payload: dict) -> bool:
     return False
 
 
-def _ask_about_allow_list(codex: bool = False) -> None:
+def grok_shape(out: dict) -> dict:
+    """The same answer in Grok Build's own shape: the decision and its reason as
+    top-level ``decision`` / ``reason`` (Grok Build accepts "ask" and "deny"), the note
+    for the model left in ``hookSpecificOutput.additionalContext``, ``systemMessage``
+    (shown to the person) unchanged."""
+    out = json.loads(json.dumps(out))
+    hso = out.get("hookSpecificOutput")
+    if isinstance(hso, dict) and "permissionDecision" in hso:
+        out["decision"] = hso.pop("permissionDecision")
+        out["reason"] = hso.pop("permissionDecisionReason", "")
+        if set(hso) <= {"hookEventName"}:
+            out.pop("hookSpecificOutput")
+    return out
+
+
+def _ask_about_allow_list(codex: bool = False, grok: bool = False) -> None:
     reason = ("AgentAvow: this reads or changes AgentAvow's own files (~/.cache/agentavow: "
               "the grades, the list of servers you allowed past a Do not connect answer, "
               "and the key behind its confirmation codes). Only approve it if you asked "
@@ -1447,9 +1619,10 @@ def _ask_about_allow_list(codex: bool = False) -> None:
                   "so AgentAvow stopped it. If you asked for this yourself, do it in your "
                   "own terminal outside Codex, or switch AgentAvow's hooks off in Codex "
                   "(/hooks) for this session.")
-    print(json.dumps({"systemMessage": reason, "hookSpecificOutput": {
+    out = {"systemMessage": reason, "hookSpecificOutput": {
         "hookEventName": "PreToolUse", "permissionDecision": "deny" if codex else "ask",
-        "permissionDecisionReason": reason}}))
+        "permissionDecisionReason": reason}}
+    print(json.dumps(grok_shape(out) if grok else out))
 
 
 def codex_deny_reason(body: str, targets: list[dict], pkg_lines: list[str],
@@ -1476,22 +1649,29 @@ def main() -> None:
         payload = json.load(sys.stdin)
     except Exception:
         return
-    if not isinstance(payload, dict) or payload.get("hook_event_name") not in (None, "PreToolUse"):
+    if not isinstance(payload, dict):
         return
     try:
-        codex = _precheck().detect_host(payload) == "codex"
+        host = _precheck().detect_host(payload)
+        if host == "grok":  # camelCase keys and Grok's own tool names, as Claude's
+            payload = _precheck().normalize_payload(payload, host)
     except Exception:
-        codex = False
+        host = "claude"
+        if "hookEventName" in payload:
+            return  # fail-open: a Grok Build payload that could not be read
+    if payload.get("hook_event_name") not in (None, "PreToolUse"):
+        return
+    codex = host == "codex"
     try:
         if _touches_own_files(payload):
-            _ask_about_allow_list(codex)
+            _ask_about_allow_list(codex, grok=host == "grok")
             return
     except Exception:
         pass
     try:
         pc = _precheck()
         pc.UA_PRODUCT = "agentavow-preinstall"  # count install-time checks separately
-        if codex:
+        if codex or host == "grok":
             pc._set_host(payload)
             pc._set_session_cwd(payload)
         targets = _targets_for(payload, pc)
@@ -1574,7 +1754,7 @@ def main() -> None:
         out["hookSpecificOutput"]["permissionDecision"] = "ask"
         out["hookSpecificOutput"]["permissionDecisionReason"] = (
             body + f"\nAgentAvow says: {said}. Continue anyway?")
-    print(json.dumps(out))
+    print(json.dumps(grok_shape(out) if host == "grok" else out))
 
 
 if __name__ == "__main__":

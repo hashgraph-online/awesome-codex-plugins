@@ -9,8 +9,14 @@ Agent execution operations.
 **`agents.enqueue(agent_name: str, input: dict[str, Any] | None = None, output_schema: dict[str, Any] | None = None, run_as: str | None = None) -> AgentRunHandle`**
   Queue an agent and return as soon as the run is accepted.
 
+**`agents.get_addressed_result(receipt_id: str) -> AgentAddressedResult`**
+  Read the committed result referenced by an agent event.
+
 **`agents.get_run(run_id: str) -> AgentRun`**
   Get the current status and result for an agent run.
+
+**`agents.receive(address: AgentConversationAddress, external_message_id: str, author_user_id: str, content: str, agent_name: str | None = None, input_request_id: str | None = None, reply_workflow_id: str | None = None, organization_id: str | None = None, respondent_user_id: str | None = None) -> AgentReceiveReceipt`**
+  Accept a verified external message or answer without waiting for execution.
 
 **`agents.run(agent_name: str, input: dict[str, Any] | None = None, output_schema: dict[str, Any] | None = None, timeout: float | None = None, run_as: str | None = None) -> dict[str, Any] | str | AgentRunPending`**
   Run an agent and wait for the result.

@@ -1,14 +1,19 @@
 ---
 name: box
-description: Build, test, screenshot and drive an iOS app on a real Mac with the box CLI or its MCP tools. Use when the project is an iOS/Xcode project and this machine has no Xcode, or when the user mentions box.
+description: Build, test, screenshot and drive an iOS app on a real Mac with the box CLI or its MCP tools. Also use when the user wants a web page or local dev server checked in Safari on an iPhone simulator or Mac. Use for iOS/Xcode projects when this machine has no Xcode, or when the user mentions box.
 ---
 
 # box
 
 box sends the project folder (changed files only, `.gitignore` respected, `.env` never sent) to a Mac and runs Xcode there.
 
+- `box web <url>` takes pictures of a public page in Safari on Mac and iPhone.
+- `box web --interactive <url>` opens a Safari session that `box ui`, `box exec`, and `box pull --from sim-downloads` drive until `box stop`.
+- `box tunnel` reaches your local dev server from the session Mac.
+
 1. `box status` - if it exits 4 (not signed in), run `box login --no-browser`, give the user the link and code, then run
    `box login --no-browser --wait` again until it prints `signed in as`.
+   In a team (GitHub organization) repository, run `box team activity` before starting to see what teammates and their agents did and what failed; `box team take <login>` picks up a teammate's last handoff, `box team handoff` leaves yours.
 2. `box build --dry-run` shows what would be sent. `box build [--scheme S]` builds for the simulator.
 3. `box test [--only-testing Target/Class/test]` runs tests. `box screenshot out.png` launches the app and saves a picture.
    `--dark` and `--locale ko_KR|ja|ar|…` (ar, he: right to left) show it in dark mode or another language (also on `box run`
@@ -38,6 +43,9 @@ box sends the project folder (changed files only, `.gitignore` respected, `.env`
    --runtime <runtimeVersion> [--channel staging] [--private-key keys/private-key.pem]` sends only new files, and `box ota rollback`
    goes back. `box play upload app.aab --package <id> --key <service-account.json>` puts a build on the Play internal track.
    `box notify add <Slack or Discord webhook URL> [--on failed]` posts one line when a job ends. Only use a URL or key the user gave you.
+
+Uploads with a GitHub organization's key may be for its owners only. If ship answers that an owner must approve the request, tell the user
+and stop; an owner approves with `box team approve <id>` or the org_ship_decide tool (`box apple settings --ship-by` changes who may ship).
 
 Exit codes: 0 ok, 1 build or tests failed (read the errors, fix, run again), 2 bad usage or a local problem,
 3 box's side or the account. Do not retry exit 3 in a loop; tell the user what the message says.

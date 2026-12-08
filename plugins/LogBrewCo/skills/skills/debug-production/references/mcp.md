@@ -1,7 +1,9 @@
 # LogBrew MCP map for debugging
 
-The hosted LogBrew MCP server is at `https://logbrew.co/mcp`. It can only
-read, and only the projects that the person approved when they connected.
+The hosted LogBrew MCP server is at `https://logbrew.co/mcp`. It works only
+on the projects that the person approved when they connected. The `read`
+scope lets it read. The `write` scope also lets it change issues and
+projects. The person can decline the `write` scope when they connect.
 
 ## Connect
 
@@ -36,6 +38,7 @@ field; do not send `null`.
 
 | Operation | Input fields | Step |
 | --- | --- | --- |
+| `projects.list.v2` | none | 1. Find the `project_id` of the approved project. |
 | `issues.list.v5` | `project_id`, `environment`, `release`, `service_name`, `status`, `priority`, `since`, `until`, `limit` | 1. Find the failing issue. 7. Check the new release. |
 | `issues.investigate.v15` | `issue_id`, `selection`, `occurrence_id` | 2. Stack, first-seen release, impact, trace link. `selection` is `recommended`, `first`, or `latest`. |
 | `traces.investigate.v3` | `trace_id`, `project_id`, `environment`, `release` | 3. The trace of the failing request. |
@@ -43,6 +46,7 @@ field; do not send `null`.
 | `issues.owners.v2` | `issue_id` | 4. Suggested owners of the failing code. |
 | `releases.list.v1` | `project_id`, `environment`, `service_name`, `since`, `until` | 2. Releases and their health around the first event. |
 | `summary.volume.v1` | `project_id`, `since`, `until`, `environment`, `release`, `service_name`, `interval` | 7. Event counts before and after a deploy. |
+| `issues.resolve.v1` | `issue_id` | After step 7, only when the person asks. **Ask first.** Marks the issue resolved. |
 
 ## Read the result
 
@@ -55,5 +59,7 @@ field; do not send `null`.
   inclusive and `until` is exclusive.
 - A read of a project that was not approved returns `permission_denied`. Do
   not try another project.
-- The MCP server cannot record deployments or change issue status. Use the
-  CLI for those, with permission.
+- A tool that changes data, such as `issues_resolve`, needs the `write`
+  scope. Without it, the tool changes nothing.
+- The MCP server cannot record deployments. Use the CLI for that, with
+  permission.

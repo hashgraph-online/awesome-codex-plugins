@@ -1,6 +1,6 @@
 ---
 name: kling-ai
-description: Handle Kling AI / 可灵 requests, including prompt-only planning, missing-asset next steps, generation preparation and approved image/video creation. Route creative work to the dedicated Skills; manage Elements, motion library, uploads, credits, existing tasks and account switching through the remote MCP.
+description: Handle Kling AI / 可灵 requests, including prompt-only planning, missing-asset next steps, generation preparation and approved image/video/audio generation or editing. Route creative work to the dedicated Skills; manage voices, Elements, motion library, uploads, credits, existing tasks and account switching through the remote MCP.
 license: MIT
 ---
 
@@ -15,7 +15,8 @@ Use only the remote China MCP configured by this plugin: `https://klingai.com/mc
 - Identify whether the user wants creative writing, a generation proposal, a submission, or an existing-task query. Creative writing ends with the requested prompt or plan. A generation proposal uses live capability discovery and ends with the settings for review. Submit only after approval under the billing rules below.
 - For image prompts, creation, or editing, use [kling-ai-generate-image](../kling-ai-generate-image/SKILL.md) for the local route and shared execution checks.
 - For video prompts, storyboards, missing-image next steps, generation, model selection or motion transfer, use [kling-ai-generate-video](../kling-ai-generate-video/SKILL.md) for the local route and shared execution checks. For generation preparation, discover relevant entry points including pure-text omni; prompt-only work and requesting a missing asset do not need model or balance queries.
-- Keep uploads, Elements, motion-library browsing, account operations, credit checks, and task status in this Skill. It also supplies the shared connection, billing, submission, and result rules for both generation Skills.
+- 音频提示词、旁白、对白、音效、音乐与专业作品编辑按[音频 Skill](../kling-ai-generate-audio/SKILL.md)处理。查音色、创建、改名或删除个人音色见[素材操作](references/asset-workflows.md#音色库与个人音色)。
+- Keep uploads, Elements, motion-library browsing, account operations, credit checks, and task status in this Skill. It also supplies the shared connection, billing, submission, and result rules for all generation Skills.
 - Motion library: browse with `motion_library_list`. Resolve the selected motion, then follow the video Skill for `motion_control` with a subject image and exactly one motion source.
 - Subject library / Elements: use `element_list`, `element_get`, `element_create`, `element_update`, or `element_delete` for the requested operation. Resolve real IDs before reuse.
 - Account and credits: use `query_membership_and_credits`; model capabilities come from `who_am_i`.
@@ -36,7 +37,7 @@ Read [asset workflows](references/asset-workflows.md) for Elements, the motion l
 
 ## Billing and single submission
 
-- Image, video, and motion generation consume credits. Call `who_am_i` during preparation and select only models returned in the current account's `availableModels` for the chosen tool, with their declared arguments, inputs, and combination limits. Follow capability discovery for cross-tool selection and refresh stale definitions before proceeding. Do not infer model access from a tool's existence, membership tier, or static examples.
+- Image, video, motion, and audio generation (including audio edits) consume credits. Call `who_am_i` during preparation and select only models returned in the current account's `availableModels` for the chosen tool, with their declared arguments, inputs, and combination limits. Follow capability discovery for cross-tool selection and refresh stale definitions before proceeding. Do not infer model access from a tool's existence, membership tier, or static examples.
 - Show the final workflow, model, prompt summary, duration/resolution, aspect ratio, output count, and reference roles. Honor existing explicit authorization for the same unsubmitted intent and unchanged final settings; otherwise obtain confirmation before submission. An upload, library operation, or credit check is not generation approval.
 - Include any billing disclosure required by the live model/tool in those final settings. For omni reference that declares per-second billing with input video duration included, explain both facts before submission; output duration alone is not the total billed duration. Do not invent a rate or total credit estimate.
 - Each approval covers one submission attempt. A rejected attempt, timeout, ambiguous response, or rendering problem requires fresh approval before another submission.
@@ -50,7 +51,7 @@ Read [asset workflows](references/asset-workflows.md) for Elements, the motion l
 4. If the client renders the generation MCP App and it can refresh, let the App own automatic refresh. Do not add duplicate media, thumbnails, or download links.
 5. If the App is absent or cannot refresh, query the same task at the provider-permitted interval until terminal, cancelled, rate limited, interrupted, or a query fails. During polling, if a resource error explicitly says to check the same task later, retry that status query once at the permitted interval. Return the tool's text fallback and at most one primary link per usable result, in the returned order. Do not add Markdown image/video embeds or claim an unmounted App was displayed.
 6. For an explicit status request or a report that the result is missing, query the original task once and report its state and any usable result. When a query fails or polling stops before completion, keep the task number, label the last confirmed state (such as accepted or processing), and explain that the current state could not be confirmed. Use “status unconfirmed” if no state was ever confirmed.
-7. Report full completion only after terminal success with the requested number of usable results of the requested media type. Count a work with its own status only if that status is successful. For video, count playable video rather than its cover. If a successful task yields fewer usable results than requested, deliver the available results and report the actual count (for example, “2 of 3 images generated”). If none are usable, report the missing results. Keep the original task number in either case.
+7. Report full completion only after terminal success with the requested number of usable results of the requested media type. Count a work with its own status only if that status is successful. For video, count playable video rather than its cover. For audio, count usable audio works and use the latest work reference to prepare each requested download format sequentially. If a successful task yields fewer usable results than requested, deliver the available results and report the actual count (for example, “2 of 3 images generated”). If none are usable, report the missing results. Keep the original task number in either case.
 
 Report the returned status, known task number, and effective submitted settings when available. State the actual credit charge only if the tool returns it, for example in `creditsConsumed`.
 
@@ -58,7 +59,7 @@ Report the returned status, known task number, and effective submitted settings 
 
 Apply only on the local creative route, when the user has not specified another choice and the live model supports it. Remote and bypass routes use their selected settings, subject to the same live execution checks:
 
-- Prefer full-quality models. Use Turbo, fast, or low-cost modes when the user prioritizes drafts, speed, or credit savings.
+- For image and video, prefer full-quality models. Use Turbo, fast, or low-cost modes when the user prioritizes drafts, speed, or credit savings. For audio, choose the mode by voice count, editing and stem requirements in the audio Skill.
 - Images: prefer `2k` for normal delivery and `4k` for commercial or crop-heavy work; use `1k` for drafts or speed. Never lower a higher live default.
 - Videos: prefer `1080p` for normal delivery and supported `4k` for commercial or post-production work; use `720p` for drafts, cost, speed, or model limitations.
 - Generate one result unless more are requested. Use about 5 seconds for one action, about 10 seconds for two connected beats, and longer only when supported and needed. Motion-control duration comes from the selected source and live constraints.

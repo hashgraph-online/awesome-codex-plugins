@@ -2,7 +2,7 @@
 
 # 可灵 AI 国内版 Claude 插件（Kling AI CN）
 
-在 Claude 里用自然语言生成或编辑图片、生成视频、复用主体，并查询任务进度和灵感值。本插件使用 `klingai.com` 的国内版账号。若你的账号在 `kling.ai`，请选择 [国际版插件](https://github.com/klingai-tech/claude-plugin)。两区的账号、灵感值和任务各自独立。
+在 Claude 里用自然语言生成或编辑图片、生成视频、复用主体，并用可灵 Audio 1.0 生成和编辑音频，查询任务进度和灵感值。本插件使用 `klingai.com` 的国内版账号。若你的账号在 `kling.ai`，请选择 [国际版插件](https://github.com/klingai-tech/claude-plugin)。两区的账号、灵感值和任务各自独立。
 
 [可灵 MCP & CLI 官方使用指南（国内版）](https://klingai.com/app/mcp/guide)
 
@@ -56,13 +56,14 @@ qwen extensions install klingai-tech/claude-plugin-cn:kling-ai-cn
 gemini extensions install https://github.com/klingai-tech/claude-plugin-cn
 ```
 
-在 Gemini CLI 中运行 `/mcp auth kling-ai-china-plugin`，用可灵国内版账号授权，再运行 `/mcp list` 查看连接状态。生成图片或视频会消耗该账号的灵感值。国际版账号请安装[国际版扩展](https://github.com/klingai-tech/claude-plugin)。
+在 Gemini CLI 中运行 `/mcp auth kling-ai-china-plugin`，用可灵国内版账号授权，再运行 `/mcp list` 查看连接状态。生成图片、视频或音频会消耗该账号的灵感值。国际版账号请安装[国际版扩展](https://github.com/klingai-tech/claude-plugin)。
 
 ### 第一次使用
 
 - **检查连接** · “帮我查看当前可灵账号、可用模型和灵感值余额。”
 - **生成图片** · “用可灵生成一张午后咖啡馆的照片，窗边坐着一只柴犬，光线柔和。”
 - **图片转视频** · 附上一张图，发送“用可灵把这张图作为首帧，做成一段 5 秒短片，镜头缓慢推近。”
+- **音频创作** · “用可灵 Audio 1.0 专业模式制作一段中文旁白，背景保留雨声和轻钢琴。先给我确认台词和音色。”实际支持的模式、编辑与下载格式以当前账号为准。
 - **HDR 视频** · 用可灵 4.0 生成一段 5 秒、1080p 的 HDR 视频。雨后的街道映着霓虹灯，镜头沿路面缓慢向前移动。
 
 查询账号和余额不会消耗灵感值。使用插件创作时，先核对 Claude 给出的模型、参数和参考素材，确认后才会提交生成任务。记下任务 ID，可以在同一会话追问“刚才的可灵任务完成了吗？给我结果链接。”结果链接有效期为 24 小时，拿到后请及时下载。
@@ -96,13 +97,14 @@ npx skills add https://github.com/klingai-tech/claude-plugin-cn --skill kling-ai
 
 ## 插件内容
 
-插件通过 OAuth 连接国内版可灵 MCP `https://klingai.com/mcp/plugin`，生成任务由可灵服务执行。插件内置三个 Skill。
+插件通过 OAuth 连接国内版可灵 MCP `https://klingai.com/mcp/plugin`，生成任务由可灵服务执行。插件内置四个 Skill。
 
 | Skill | 用途 |
 | --- | --- |
-| `kling-ai` | 请求分流、主体库、动作库浏览、素材上传、灵感值查询、任务进度和账号切换 |
+| `kling-ai` | 请求分流、音色库、主体库、动作库浏览、素材上传、灵感值查询、任务进度和账号切换 |
 | `kling-ai-generate-image` | 文生图、图生图、参考图处理、提示词和场景指导 |
 | `kling-ai-generate-video` | 文生视频、图生视频、全能参考、关键帧、受支持的音频输入、动作控制和分镜规划 |
+| `kling-ai-generate-audio` | 编写音频提示词、绑定音色、生成旁白与音乐、编辑专业作品、按需下载 MP3、WAV 或四轨 ZIP |
 
 创作请求先经过[统一流程路由](skills/kling-ai/references/workflow-routing.md)：明确要求跳过创作时保留原提示词与已确认设置；同一目标续做时沿用已选流程和版本；新目标在当前中国区连接提供创作目录时查询匹配。远端流程成功加载后接管创作规则，完整工具声明确认无目录，或目录成功查询后无匹配时，使用本地流程；搜索未命中、截断或声明不完整时暂停选路。查询或加载失败会保留进度并报告阻塞，不会自动换流程。授权、实时参数校验、额度检查和单次提交规则始终生效。流程来源、阶段和任务状态保存在当前会话中，不提供独立的跨会话存储。
 
@@ -141,7 +143,7 @@ native MCP OAuth flow. The client needs to support Streamable HTTP and OAuth.
 - **VS Code with Copilot**：[在 VS Code 中安装可灵中国区插件](https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3Dklingai-tech%252Fclaude-plugin-cn%26plugin%3Dkling-ai-cn-plugin)。VS Code 会先请求确认；首次连接时使用中国区可灵账号完成 OAuth 授权。
 - 如果链接无法打开，请在 VS Code 命令面板运行 **Chat: Install Plugin from Source**，输入 `https://github.com/klingai-tech/claude-plugin-cn`。
 
-如果只需要 MCP 连接，可以[在 VS Code 中添加可灵国内版 MCP 服务](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522kling-ai-china%2522%252C%2522type%2522%253A%2522http%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fklingai.com%252Fmcp%252Fplugin%2522%257D)。在配置预览中核对端点 `https://klingai.com/mcp/plugin` 后安装，首次连接时用国内版账号授权。生成图片或视频会消耗该账号的灵感值。
+如果只需要 MCP 连接，可以[在 VS Code 中添加可灵国内版 MCP 服务](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522kling-ai-china%2522%252C%2522type%2522%253A%2522http%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fklingai.com%252Fmcp%252Fplugin%2522%257D)。在配置预览中核对端点 `https://klingai.com/mcp/plugin` 后安装，首次连接时用国内版账号授权。生成图片、视频或音频会消耗该账号的灵感值。
 
 ## Use
 
@@ -164,6 +166,7 @@ and resource limits always come from the live MCP tools.
 - **Kling Image 4.0** supports native 8K and up to 10 related images in one generation in Series Mode. The plugin checks the current account's MCP for the model and the requested combination of resolution, count, series mode, and references. When no model is specified, it prefers Kling Image 4.0 for image generation and editing if available and compatible, then a compatible live default or another compatible model. See the [official image guide](https://kling.ai/quickstart/kling-image-4-user-guide).
 - **Kling 4.0** supports text-to-video, image-to-video with first, last, or intermediate keyframes, and omni reference with images, videos, audio, and Elements. It supports 3–30 seconds at 720p, with 1080p and 4K available to eligible accounts. All three entry points offer optional HDR output at 1080p or 4K.
 - **Kling 4.0 Flash** supports text-to-video, image-to-video with a single first frame, and omni reference with images, videos, and Elements. It supports 3–20 seconds at 720p.
+- **Kling Audio 1.0** supports fast mixed audio or professional four-track stems when available on your account. Professional works marked editable can be used as the source for an audio edit. Ask for MP3 or WAV for a completed work.
 - Both models support smart shot splitting in omni reference, with a choice between generating synchronized sound and retaining source-video audio. A separate audio reference requires a declared audio input slot, as offered by Kling 4.0 omni reference.
 
 Video discovery includes `omni_ref_video` when available, even for text-only requests. The plugin prefers an eligible Kling 4.0 model for standard delivery and Kling 4.0 Flash when speed or credit savings matter and its capabilities fit. Available models, settings, and reference limits come from the current account's live MCP response. When the user leaves the model open and no compatible 4.0 model is available, the plugin uses a compatible live default. If a named model is unavailable or incompatible, Claude reports the specific limitation.
@@ -199,7 +202,7 @@ npm test
 
 `npm run test:routing` exercises the host against a local MCP fixture, including incomplete tool discovery, remote handoff and continuation. It does not create paid Kling tasks; working host model access is required.
 
-Check the frontmatter and bundled links for all three Skills. Run the
+Check the frontmatter and bundled links for all four Skills. Run the
 developer portal's directory check for the exact release commit. See the
 [official pre-submission checklist](https://claude.com/docs/plugins/pre-submission-checklist).
 
@@ -218,7 +221,7 @@ repository's validation covers the Claude Code package.
 [![Add to Kiro](https://kiro.dev/images/add-to-kiro.svg)](https://kiro.dev/launch/mcp/add?name=Kling+AI+China&config=%7B%22url%22%3A%22https%3A%2F%2Fklingai.com%2Fmcp%2Fplugin%22%2C%22disabled%22%3Afalse%2C%22autoApprove%22%3A%5B%5D%7D)
 
 This one-click link adds the China remote MCP server. Kiro handles OAuth
-for this endpoint. Image and video generation consumes credits in the signed-in
+for this endpoint. Image, video and audio generation consumes credits in the signed-in
 China Kling account.
 
 To install the full Agent Plugin with its bundled Skills, open **Powers** →
@@ -240,7 +243,7 @@ agy plugin import claude
 agy plugin list
 ```
 
-If Kling AI CN is already installed in Claude Code, run `agy plugin import claude` and `agy plugin list`. Antigravity imports plugins from your Claude Code profile, so review the imported plugins. Complete OAuth in Antigravity with your China Kling account. Image and video generation uses China Kling credits.
+If Kling AI CN is already installed in Claude Code, run `agy plugin import claude` and `agy plugin list`. Antigravity imports plugins from your Claude Code profile, so review the imported plugins. Complete OAuth in Antigravity with your China Kling account. Image, video and audio generation uses China Kling credits.
 
 ## China service policies and data flow
 
@@ -249,4 +252,4 @@ If Kling AI CN is already installed in Claude Code, run `agy plugin import claud
 
 The plugin connects to the declared China MCP server at `https://klingai.com/mcp/plugin`. Prompts and reference media are sent to Kling AI for processing. When the server returns an upload ticket, the host sends the selected file and ticket directly to the provider-supplied upload URL; this is an additional HTTP upload step outside the MCP transport. Do not log the ticket or signed URL.
 
-Image and video generation consumes Kling AI credits. The bundled skills do not implement checkout, payment, or credit purchases. Refer to the China service policies for account, content storage, deletion, and paid-service terms. The privacy policy does not specify a fixed retention period for data received from Claude.
+Image, video and audio generation consumes Kling AI credits. The bundled skills do not implement checkout, payment, or credit purchases. Refer to the China service policies for account, content storage, deletion, and paid-service terms. The privacy policy does not specify a fixed retention period for data received from Claude.

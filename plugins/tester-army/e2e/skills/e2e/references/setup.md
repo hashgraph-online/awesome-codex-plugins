@@ -286,8 +286,9 @@ provider packages, not the runner. `CI` switches CI defaults (topic
 `@e2e-dev/mobile` drives iOS simulators, Android emulators, and connected
 phones through [agent-device](https://github.com/callstack/agent-device);
 it needs Xcode with a simulator runtime or the Android SDK with an emulator.
-Run `npx e2e doctor` to check. Name a phone in `device` by the name
-`npx agent-device devices` lists, not its UDID or serial. On an iPhone,
+Run `npx e2e doctor` to check. Name a phone in `device` by the name or the id
+`npx agent-device devices` lists: its UDID on iOS, its adb serial on Android.
+Use the id to tell two phones of the same model apart. On an iPhone,
 device settings (permissions, `clearState`, network, location, appearance,
 biometrics, keychain) and the clipboard are simulator-only.
 

@@ -10,7 +10,7 @@ Short-form FFmpeg cookbook: copyable commands for Reels. Turns raw footage into 
 ```bash
 npx skills add vargHQ/skills --skill short-form-ffmpeg-cookbook                # Claude Code, Codex, Cursor, Grok, Gemini CLI, OpenCode…
 gh skill install vargHQ/skills short-form-ffmpeg-cookbook --agent github-copilot --scope user
-# or all 84 skills as a Claude Code plugin:
+# or all 85 skills as a Claude Code plugin:
 claude plugin marketplace add vargHQ/skills
 claude plugin install varg@varg
 ```
@@ -51,4 +51,4 @@ claude plugin install varg@varg
 </tr>
 </table>
 
-More: [all 84 skills](../README.md#all-84-skills) · [this skill on varg how to](https://varg.ai/how-to/skills/short-form-ffmpeg-cookbook) · [varg.ai](https://varg.ai)
+More: [all 85 skills](../README.md#all-85-skills) · [this skill on varg how to](https://varg.ai/how-to/skills/short-form-ffmpeg-cookbook) · [varg.ai](https://varg.ai)

@@ -30,7 +30,7 @@
   "interface": {
     "displayName": "LogBrew",
     "shortDescription": "Find and fix production bugs",
-    "longDescription": "LogBrew is error tracking, logs, APM, and product analytics in one tool.\n\nConnect LogBrew, then ask what broke after the last release, why a request was slow, or which users hit an error. The agent reads the issue, its stack trace, the logs and trace around the first event, and the affected users, then proposes a fix. The plugin also adds skills to add error tracking to an app, read product analytics, and check whether a release is safe.\n\nLogBrew reads only the projects you approve when you sign in.",
+    "longDescription": "LogBrew is error tracking, logs, APM, and product analytics in one tool.\n\nConnect LogBrew, then ask what broke after the last release, why a request was slow, or which users hit an error. The agent reads the issue, its stack trace, the logs and trace around the first event, and the affected users, then proposes a fix. The plugin also adds skills to add error tracking to an app, read product analytics, and check whether a release is safe.\n\nLogBrew works only on the projects you approve when you sign in.",
     "developerName": "LogBrew",
     "category": "Developer Tools",
     "capabilities": [

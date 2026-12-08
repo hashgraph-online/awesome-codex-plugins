@@ -61,7 +61,7 @@ setting, the notification, the command line, the safety model and privacy in ful
 
 ## Install
 
-**Windows 10/11. No Python needed. No administrator rights.**
+**Windows 10/11. Nothing to install first. No administrator rights.**
 
 It comes in two editions, of which you install one. **Standard**, the default and the one the routes
 below install, keeps every one of the project's standards - every promise on this page among them.

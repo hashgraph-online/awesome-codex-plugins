@@ -15,7 +15,7 @@ Do not expose `DATABUDDY_API_KEY` in browser code. Browser integrations use a pu
 - Vue or Nuxt browser analytics: `@databuddy/sdk/vue`; mount the Vue `<Databuddy />` component once near `RouterView`/`NuxtPage` and translate props to kebab-case in templates.
 - Vanilla HTML, CMS, or GTM: CDN script `https://cdn.databuddy.cc/databuddy.js` with `data-client-id`.
 - Browser custom events: `track(...)` from `@databuddy/sdk` after the tracker is installed.
-- Browser helper utilities: use `trackError`, `flush`, `reset`, `getIds`, `getTrackingParams`, `getRevenueMetadata`, `setGlobalProperties`, `optOut`, and `optIn` from `@databuddy/sdk` when users need manual errors, navigation safety, logout reset, attribution handoff, revenue attribution, or consent. Use `@databuddy/sdk/react` for the provider and flag hooks.
+- Browser helper utilities: use `captureException`, `flush`, `reset`, `getIds`, `getTrackingParams`, `parseTrackingParams`, `getRevenueMetadata`, `setGlobalProperties`, `isOptedOut`, `optOut`, and `optIn` from `@databuddy/sdk` when users need manual errors, navigation safety, logout reset, attribution handoff, revenue attribution, or consent. Use `@databuddy/sdk/react` for the provider and flag hooks.
 - Known users: in React pass `user={user ? { id, traits: { email, ... } } : null}` to `DatabuddyProvider` and it calls identify/reset for you; otherwise call `identify(profileId, traits?)` (again with new traits to update them) and `reset()` on logout from `@databuddy/sdk` (or `window.databuddy.*` with the script tag), and read the current profile with `getIds().profileId`; server-side use `client.identify({ profileId, anonymousId, traits })` or `profileId` on Node events. Identified users power the Users page, cross-device stitching, and profile retention. See `https://www.databuddy.cc/docs/sdk/identify-users`.
 - Server-side events: `@databuddy/sdk/node`; call `flush()` before a serverless/short-lived runtime exits.
 - Feature flags: React `defineFlag` + `useFlag` inside `DatabuddyProvider`, the Vue `createFlagsPlugin`, or `createServerFlagsManager` from `@databuddy/sdk/node`; use stable user context, pass `userPending` while auth loads, and call `waitForInit()` before first server read.
@@ -24,6 +24,16 @@ Do not expose `DATABUDDY_API_KEY` in browser code. Browser integrations use a pu
 - Custom SQL over analytics (when no query type fits): `POST https://api.databuddy.cc/sql/query`. Read the table notes at `https://www.databuddy.cc/docs/api/sql-tables` (or `GET https://api.databuddy.cc/sql/schema`) before counting; see `https://www.databuddy.cc/docs/api/sql`.
 - Raw event ingestion: `POST https://basket.databuddy.cc/track`; prefer SDKs unless the user explicitly wants HTTP.
 - Migrating from PostHog: swap `posthog-js`, `posthog-js/react`, and `posthog-node` imports for `@databuddy/sdk/posthog`, `@databuddy/sdk/posthog/react`, and `@databuddy/sdk/posthog/node`; the server adapter needs `websiteId`, and privacy options such as `before_send` must be replaced with Databuddy config. See `https://www.databuddy.cc/docs/sdk/posthog`.
+
+## Tell Visitors
+
+Session replay records how visitors use the site, and `identify()` links their activity to a known person. Whenever you turn either on, tell the user in the same reply to:
+
+- mention session recording and identified-user analytics in their privacy policy (see `https://www.databuddy.cc/docs/compliance/gdpr-compliance-guide`);
+- wire the tracker's `consent` option or `optOut()` to their consent banner where their rules require consent; the replay recorder follows it, along with opt-out and Global Privacy Control;
+- keep replay's default masking of page text and typed input, unmasking only elements that hold no personal data.
+
+Never enable replay or identify users without the user asking for it.
 
 Do not recommend `@databuddy/sdk/ai/vercel`; the public SDK exports only the core, `react`, `vue`, `node`, `agents`, `mcp`, and `posthog` entry points.
 

@@ -68,7 +68,7 @@ Never run it as a relative `scripts/bootstrap.ps1`. The working directory is usu
 user's project, and a project can contain a script of the same name - running that one
 with `-ExecutionPolicy Bypass` would run someone else's code in the user's name.
 
-It needs nothing installed first: no Python, no administrator rights, no manual download.
+It needs nothing installed first, no administrator rights and no manual download.
 It is safe to run again - that is also the repair path and the upgrade path. Add
 `-NoStartup` if the user does not want it to run at Windows sign-in.
 

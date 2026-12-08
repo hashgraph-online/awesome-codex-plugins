@@ -7,11 +7,12 @@ Copy only applicable blocks to the named workspace destinations. Replace placeho
 ```markdown
 # Computer administration
 
-This private knowledgebase records the administration of {{HOSTNAME}}. Its structure and records do not authorize machine changes; administration tasks require separately agreed scope. Read this file and [host overview](system/overview.md) at session start. Use [README.md](README.md) for navigation; before relevant work read the folder README and selected topic notes, and read an artifact bundle's README before its payload. Do not bulk-load the knowledgebase.
+This private knowledgebase records the administration of {{HOSTNAME}}. Its structure and records do not authorize machine changes; administration tasks require separately agreed scope. Read this file, [host overview](system/overview.md) and [configuration guidance](config/README.md) at session start. Use [README.md](README.md) for navigation; before relevant work read the folder README and selected topic notes, and read an artifact bundle's README before its payload. Do not bulk-load the knowledgebase.
 
 ## Navigation
 
 - [installation.md](installation.md): Machine installation instructions; a regular file or a link to the selected external document. See paths.md for its target and management.
+- [Configuration](config/README.md): User-selected policy and activation rules.
 - [paths.md](paths.md): Important locations and management/sync behavior; [system/](system/README.md): machine and workspace references.
 - [software/](software/README.md) and [automation/](automation/README.md): Application settings and helper deployments.
 - [history/](history/README.md): Dated decisions/work; [tasks/](tasks/README.md): active work; [local/](local/README.md): ignored evidence and snapshots.
@@ -30,14 +31,15 @@ This private knowledgebase records the administration of {{HOSTNAME}}. Its struc
 
 ## Knowledgebase maintenance
 
+- When asked about tasks or maintenance priorities, read the configured permanent spring-clean task and run its read-only checker. Report due reasons and baseline uncertainty; retain not-due maintenance as low-priority recurring. Only verified cleanup advances completion; never remove permanent recurring tasks during task retirement. Toolkit is optional: use its spring-clean action in Plan mode when available, or request the equivalent plan directly.
 - Keep current state/preferences in topic notes with verification dates/sources and intended versus observed settings distinguished. Record decisions, rationale, completed work and actual checks in dated yearly history; never claim unrun checks or append worklogs to references.
 - Keep installation.md an actionable, extensively bullet-led recipe: prerequisites, commands, chosen settings, exceptions and verification steps. Put routine dates, completion/user-confirmation narratives and observed-version snapshots in topic references/history; retain such detail in the recipe only when necessary to reproduce it. Remove a completed step's Planned marker and keep its reusable instructions, not a dated completion label. Place completed/executed setup before planned/deferred and existing OLD material; move newly completed sections into the completed portion in a useful installation order. Connect the selected installation record early during workspace setup, respecting prerequisites and the temporary-to-canonical document handoff. Restoring unrelated applications/data and executing the installation queue require separately agreed work. Ask the user when placement is uncertain.
 - Maintain one authoritative home per fact/procedure and link to it. Knowledgebase READMEs navigate; artifact READMEs explain their contents. Keep generic setup upstream, machine installation instructions through installation.md and current operation in topic notes.
 - Update paths.md when installations, removals, relocations or configuration changes affect important locations or their purpose, management, sync or backup behavior. Leave transient/per-version detail in topics or artifact manifests.
 - Read and maintain relevant READMEs as context changes. When adding, moving, renaming or retiring content, update affected indexes and incoming references; preserve useful information before removing obsolete copies.
 - After verified work update affected references, history, tasks and installation.md when relevant installation instructions, important machine-specific configuration or remaining setup steps change. If unsure whether or how a change belongs there, ask the user. Follow destination conventions and close resolved tasks after preserving conclusions. Shared documentation links must work across devices; retain essential host context while linking generic upstream procedures. Use the smallest relevant consistency check, not a blanket rewrite or exhaustive scan.
-- Split independently useful topics as needed. Around 500 lines or 32 KiB, review for splitting/consolidation; these are soft signals, not automatic limits or targets to pad toward.
-- Put all evidence/snapshots in local/YYYY-MM-DDTHHMMSSZ-short-name/ (UTC) with a self-contained bundle README. Read local/README.md for capture, permissions, retention and safe reuse; that root README belongs in Git, while all other local/ contents are ignored and not independently backed up.
+- Split independently useful topics as needed. Read the document-review signals from config/agents.json; these are soft signals for useful splitting/consolidation, not automatic limits or targets to pad toward.
+- Put all evidence/snapshots in local/YYYY-MM-DDTHHMMSSZ-short-name/ (UTC) with a self-contained bundle README. Read local/README.md for capture, permissions, retention and safe reuse; that root README belongs in Git, while all other local/ contents are ignored. Git exclusions supply no backup; consult the recorded backup/sync policy.
 - After significant work and task completion, review evidence under local/README.md. Retain only for a concrete active/recovery need with a review checkpoint; offer exact disposable paths and reasons, and wait for explicit deletion approval. Preserve durable conclusions and update manifests/links without creating replacement archives.
 ```
 

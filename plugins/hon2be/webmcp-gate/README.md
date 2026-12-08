@@ -15,4 +15,4 @@ Let Codex use the tools of a web app you are logged in to. A local relay connect
 - A config file runs as code, so it is loaded only after you approve it with `webmcp-gate trust`.
 - Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
 
-This plugin is version 0.1.0. What has and has not been checked: [docs/status.md](https://github.com/hon2be/webmcp-gate/blob/main/docs/status.md).
+This plugin is version 0.2.0. What has and has not been checked: [docs/status.md](https://github.com/hon2be/webmcp-gate/blob/main/docs/status.md).

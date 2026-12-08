@@ -22,7 +22,10 @@ found the way every command finds it, by walking up to the git root.
   keys, or `environment` when `DBT_SL_HOST` or `DBT_SL_ENV_ID` overrides the
   file), the `line` it is written on, and `as_written` when the file's spelling
   was normalized. A key naming a block (`budget`) returns its settings. A value
-  under a credential-like name is `withheld`.
+  under a credential-like name is `withheld`, except a setting that names an
+  environment variable (`orchestration.instance.token_env`), whose value the
+  schema holds to a name and refuses, without repeating it, where it reads as a
+  token.
 - `config set <key> <value> [<key> <value>...]` edits the file in place, so its
   comments, key order and blank lines survive. Without `--confirm` it returns
   `needs_confirmation` with the diff and writes nothing; show the user the diff,
