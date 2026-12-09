@@ -362,6 +362,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [SSH Ops](https://github.com/leehom0123/ssh-ops) - Operate Linux and Windows servers over SSH from Codex and the CLI using YAML configurations for commands, SFTP transfers, deployments, and background jobs on bash servers.
 - [stacked-prs](https://github.com/Qabbout/stacked-prs-skill) - Agent skill for Claude Code and Codex to split large changes into reviewable PRs, carry fixes through dependent branches, and land them in dependency order with automated Git checks.
 - [Staff Engineer Mode](https://github.com/sirmarkz/staff-engineer-mode) - Routes engineering design, delivery, reliability, security, operations, and maintenance prompts to focused staff-level specialist guidance for AI coding agents.
+- [Standup](https://github.com/wcgwhq/standup) - Writes your standup update for a day, a week or a month from git commits and coding agents' session files, with token counts and an estimated cost.
 - [Standup Generator](./plugins/mturac/standup-gen) - Daily standup notes from git activity across repos.
 - [Stark](https://github.com/f0d010c/stark) - UI/UX design plugin for AI coding agents with product-flow routing, platform-native interface guidance, asset planning, and shipped-reference analysis before code.
 - [SteinWall](https://github.com/maxxstm/steinwall) - Cost brake, action guard, loop rescue and extension scanner that run locally as Codex hooks.
