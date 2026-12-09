@@ -4922,6 +4922,21 @@
       "icon": "./plugins/devault-design/chatgpt-plugin/assets/logo.png"
     },
     {
+      "name": "devplan",
+      "displayName": "Devplan (devplan.com)",
+      "source": {
+        "source": "local",
+        "path": "./plugins/devplaninc/devplan-plugins"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Hosted MCP server with OAuth sign-in and skills that give Codex a team's product memory: what customers asked for, what the team decided and what actually shipped, with every answer traced to its source.",
+      "icon": "./plugins/devplaninc/devplan-plugins/assets/icon.png"
+    },
+    {
       "name": "dex",
       "displayName": "dex",
       "source": {
@@ -5962,6 +5977,21 @@
       "category": "Tools & Integrations",
       "description": "Work your hot leads (dated buying signals, post engagers, profile visitors) across LinkedIn, email and WhatsApp (plus a call list of found phone numbers) through MimikFlow's hosted MCP server with OAuth sign-in and two skills, a daily hot-leads rundown and a follow-up that confirms before anything is sent; MimikFlow is a paid service with a 14-day free trial.",
       "icon": "./plugins/mohamedalani/mimikflow-mcp/assets/icon.png"
+    },
+    {
+      "name": "mint",
+      "displayName": "Mint",
+      "source": {
+        "source": "local",
+        "path": "./plugins/mintdotgg/mint-agent-skills"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Search 8,573+ free CC0 1.0 GLB 3D models and generate or revise PBR 3D assets through Mint's hosted MCP server (`https://mcp.mint.gg/mcp`) with OAuth 2.1 and companion Codex skills.",
+      "icon": "./plugins/mintdotgg/mint-agent-skills/assets/mint_icon_mint.png"
     },
     {
       "name": "mobazha",

@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-12-09",
-  "total": 534,
+  "total": 536,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -3337,6 +3337,16 @@
       "install_url": "https://raw.githubusercontent.com/devault-design/chatgpt-plugin/HEAD/plugin.json"
     },
     {
+      "name": "Devplan (devplan.com)",
+      "url": "https://github.com/devplaninc/devplan-plugins",
+      "owner": "devplaninc",
+      "repo": "devplan-plugins",
+      "description": "Hosted MCP server with OAuth sign-in and skills that give Codex a team's product memory: what customers asked for, what the team decided and what actually shipped, with every answer traced to its source.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/devplaninc/devplan-plugins/HEAD/plugins/devplan/plugin.json"
+    },
+    {
       "name": "dex",
       "url": "https://github.com/exmergo/dex",
       "owner": "exmergo",
@@ -4035,6 +4045,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/mohamedalani/mimikflow-mcp/HEAD/plugin.json"
+    },
+    {
+      "name": "Mint",
+      "url": "https://github.com/mintdotgg/mint-agent-skills",
+      "owner": "mintdotgg",
+      "repo": "mint-agent-skills",
+      "description": "Search 8,573+ free CC0 1.0 GLB 3D models and generate or revise PBR 3D assets through Mint's hosted MCP server (`https://mcp.mint.gg/mcp`) with OAuth 2.1 and companion Codex skills.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/mintdotgg/mint-agent-skills/HEAD/plugin.json"
     },
     {
       "name": "Mobazha",

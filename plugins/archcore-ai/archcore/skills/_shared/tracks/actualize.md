@@ -132,6 +132,7 @@ unavailable, skip the code-drift check and run cascade and temporal only.
    A plan with open tasks and recent activity on its paths, or one carrying
    an `archcore:track` state block, is `ok`. `git log` on the plan file only
    — never read every document to find plans.
+8. **Migration candidates.** List the documents in scope that the migration fix forms cover: a `spec` without `surface` when the version gate in `skills/_shared/spec-contract.md` returns `yes`, a document of a legacy type (`mrd`, `brd`, `urd`, `brs`, `strs`, `syrs`, `srs`), and an `idea` with no relation whose last change (`git log -1 --format=%aI`) is more than 60 days ago [assumption]. Each candidate is a migration line, not a drift finding; it carries no verdict. A migration line alone opens `actualize.fix`.
 
 **Deep checks.** WHEN the request asks for a full documentation audit ("audit
 all docs", "full audit", "deep review"), also run these, within one budget:
@@ -183,8 +184,7 @@ check 1, and Deep check 2 — with
 exactly one verdict, `spec-wrong`, `code-wrong`, or `ok`, per the
 definitions in `skills/_shared/verdict-contract.md`. Track mapping: cascade
 and temporal findings that need a document change land on `spec-wrong`.
-[assumption] The source protocol scored severity (critical / cascade /
-temporal), not direction; the direction split is this track's mapping.
+[assumption] The source protocol scored severity (critical / cascade / temporal), not direction; the direction split is this track's mapping.
 Observations — line anchors, dangling code citations, the sampled claim
 counts, type fitness, and relation candidates — carry no verdict and do not
 enter the fix budget. A cut candidate that passes the cut test is a `cut`
@@ -220,9 +220,7 @@ draft. The forms per finding:
   resolve it instead of a status change; offer the removal of a long-stale
   draft as a line of the batch, and call `remove_document` after the batch
   confirmation.
-  [assumption] Removal derives from the source report's "consider accepting
-  or removing" guidance for long-stale drafts; the source fix flow itself
-  used only `update_document`.
+  [assumption] Removal derives from the source report's "consider accepting or removing" guidance for long-stale drafts; the source fix flow itself used only `update_document`.
 - Mechanical facts, `spec-wrong`: propose the new path or name when the check
   or one search finds it; otherwise propose rewriting the claim against the
   code that replaced it, or removing it.
@@ -237,6 +235,8 @@ draft. The forms per finding:
   asking. Residue a `shipped` plan still carries — an open decision, a
   repeated procedure — goes in its line as a note; the batch creates no
   document.
+- Spec without `surface` in scope: one line per spec in the same batch with the value that "Surface profiles" in `skills/_shared/spec-contract.md` selects, recommended answer "apply"; call `update_document` with `surface` only when its version gate returns `yes`.
+- Legacy-type document of check 8 in scope: one line per document in the same batch that proposes moving its content into a `prd` section or a `spec`, recommended answer "keep". `idea` of check 8 in scope: one line per idea in the same batch with three choices — "develop into a `prd` through `/archcore:plan <idea title>`", "reject" (status `rejected`), or "keep" — recommended answer "keep".
 - Cross-document conflict and failed claim, `spec-wrong`: propose the edit
   that matches the code.
 - `add` line: call `add_relation` for each `add` line the user keeps.
@@ -280,18 +280,18 @@ draft. The forms per finding:
   - blocking: every drift finding carries exactly one verdict: `spec-wrong`, `code-wrong`, or `ok`; observations carry none.
   - blocking: every `spec-wrong` and `code-wrong` finding cites its evidence — changed files, modification dates, or content markers.
   - advisory: the report groups findings by verdict and ends with a one-line count summary.
-- Next: `actualize.fix` when at least one finding is `spec-wrong` or `code-wrong`, or the fix batch holds a `cut` or `add` line; otherwise exit with "All documents appear current. No staleness detected."
+- Next: `actualize.fix` when at least one finding is `spec-wrong` or `code-wrong`, or the fix batch holds a `cut`, `add`, or migration line (check 8); otherwise exit with "All documents appear current. No staleness detected."
 
 ### gate: actualize.fix
 
-- Purpose: Apply the user-confirmed fix batch — `spec-wrong` fixes, cuts, `add` lines, hung-plan removals; report `code-wrong` findings without touching code.
+- Purpose: Apply the user-confirmed fix batch — `spec-wrong` fixes, cuts, `add` lines, hung-plan removals, migration lines; report `code-wrong` findings without touching code.
 - Entry conditions:
-  - skip_when: no finding is labeled `spec-wrong`, no cut passed the cut test, and no relation candidate became an `add` line — report the `code-wrong` and `ok` findings and exit the track.
+  - skip_when: no finding is labeled `spec-wrong`, no cut passed the cut test, no relation candidate became an `add` line, and check 8 listed no migration line — report the `code-wrong` and `ok` findings and exit the track.
   - `actualize.verdict` passed its blocking exit checks.
 - Elicitation knobs:
-  - trigger: a `spec-wrong` finding, a cut, or an `add` line awaits the batch confirmation.
+  - trigger: a `spec-wrong` finding, a cut, an `add` line, or a migration line awaits the batch confirmation.
   - taxonomy: Terminology & Consistency, Misc / Placeholders from `skills/_shared/coverage-taxonomy.md`. [assumption]
-  - budget: 1 — the whole fix batch, hung plans, cuts, and `add` lines included, is one confirmation; a fix the user strikes is declined, not asked again.
+  - budget: 1 — the whole fix batch, hung plans, cuts, `add` lines, and migration lines included, is one confirmation; a fix the user strikes is declined, not asked again.
 - Produces: none — the gate updates existing documents via `update_document` and adds relations via `add_relation`; it creates no document.
 - Exit checks:
   - blocking: every `update_document`, `remove_document`, and `add_relation` call followed the batch confirmation and applies a line the user did not strike.
