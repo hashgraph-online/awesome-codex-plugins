@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-12-09",
-  "total": 536,
+  "total": 537,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -3264,7 +3264,7 @@
       "description": "Compose, arrange and render original songs offline with the Dawn TypeScript music SDK and headless CLI; needs an authorized Dawn private-preview install.",
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/hraness/product-skills/HEAD/plugins/oh/plugin.json"
+      "install_url": "https://raw.githubusercontent.com/hraness/product-skills/HEAD/plugins/textmock/plugin.json"
     },
     {
       "name": "DC Hub",
@@ -4268,6 +4268,16 @@
       "install_url": "https://raw.githubusercontent.com/hridaya423/phonedriver/HEAD/packaging/plugin/.codex-plugin/plugin.json"
     },
     {
+      "name": "PinnFeed",
+      "url": "https://github.com/pinnfeed/pinnfeed-mcp",
+      "owner": "pinnfeed",
+      "repo": "pinnfeed-mcp",
+      "description": "Read Pinnacle prematch and live odds, no-vig fair prices, recent price drops and closing odds through PinnFeed's hosted MCP server and a skill; read-only, needs a PinnFeed API key (free plan: REST, 30-second delay; paid plans for real-time).",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/pinnfeed/pinnfeed-mcp/HEAD/plugin.json"
+    },
+    {
       "name": "PlaceCall",
       "url": "https://github.com/voygr-tech/placecall",
       "owner": "voygr-tech",
@@ -4855,7 +4865,7 @@
       "description": "Search, cite and annotate the articles and PDFs in your own Sponge reading library through its local CLI and MCP server.",
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/hraness/product-skills/HEAD/plugins/oh/plugin.json"
+      "install_url": "https://raw.githubusercontent.com/hraness/product-skills/HEAD/plugins/textmock/plugin.json"
     },
     {
       "name": "StalkChain",

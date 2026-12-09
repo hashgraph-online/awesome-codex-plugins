@@ -40,9 +40,9 @@ value or supported input; build the result summary from those values afterward.
 
 ### HDR video output
 
-- For Kling 4.0 HDR output, send `{"name": "hdr", "value": "hdr"}` in `arguments` when the live pair declares that value. Explicitly send a compatible `resolution` of `1080p` or `4k`, using the live enum. If the user leaves resolution open, prefer 1080p when supported unless the pair has a higher compatible default.
+- For Kling 4.0 HDR output, send `{"name": "hdr", "value": "hdr"}` in `arguments` when the live pair declares that value. Explicitly send a live-declared compatible `resolution` (such as `1080p` or another HDR-compatible resolution declared by `who_am_i`). Do not assume `4k` video is supported without `who_am_i` declaration. If the user leaves resolution open, prefer `1080p` when supported unless the pair has a higher live-declared compatible default.
 - When dynamic range is unspecified, preserve the live default. Where declared, `hdr=none` leaves HDR off and can fulfill an explicit SDR request. Treat lighting and contrast cues in the prompt as visual style.
-- If the user requests HDR at 720p or the requested pair cannot deliver HDR at the requested resolution, explain the conflict and obtain approval for compatible settings before submission.
+- If the user requests HDR at 720p, requests an unsupported resolution such as `4k` or `8k`, or the requested pair cannot deliver HDR at the requested resolution, explain the conflict and ask for approval before changing resolution or settings—never silently downgrade.
 - Check the live input constraints independently of output mode. If the selected Kling 4.0 omni reference pair requires SDR for a direct `video_*` input and the required reference is HDR, ask for an SDR version.
 
 ## References and Elements
@@ -65,6 +65,7 @@ gives no guarantee of silence.
 
 - Distinguish newly generated sound, preserved source-video audio, silence, dialogue, and narration. Map them only to declared controls and values; a tool-level audio description does not establish support for every model.
 - If the model makes `enable_audio` and `keepOriginalSound` mutually exclusive, never enable both. Only send either field if declared. Explain incompatible user requirements rather than hiding the conflict in the prompt.
-- Audio references use only declared audio slots, formats, duration limits, and reference syntax. Never pass audio through image/video slots or assume that accepting audio guarantees voice cloning or exact speech.
+- Audio references use only declared audio slots, `allowedInputTypes`, formats, duration limits, and reference syntax. On `omni_ref_video` models declaring `allowedInputTypes: ["URL", "VOICE_ID"]` for `audio_1`..`audio_3` (such as `kling-video-v4_0`), each audio slot accepts either an uploaded/public `URL` or a `VOICE_ID` from `voice_create` / `voice_list`; both share the model's audio slot limit and total `@allReferences` limit. Never pass audio through image/video slots or assume that accepting audio guarantees voice cloning or exact speech.
+- For Kling Audio 1.0 (`text_to_audio` and `audio_edit`), fill `VOICE_ID` slots consecutively (`audio_1`..`audio_3` in `fast` mode, `audio_1`..`audio_10` in `pro` mode, or `voice_2`..`voice_11` in `audio_edit` alongside a `canEdit=true` `source_work`), bind each slot in `prompt` using `<<<audio_N>>>` or `<<<voice_N>>>`, respect `count` and `maxWeightedLength` declarations, and never send TTS catalog `emotions` as generation arguments.
 - Preserve user-supplied dialogue verbatim, including speaker, language, tone, and order. Narration does not become on-screen dialogue, and dialogue does not automatically authorize subtitles or slogans.
 - Check timing and audio intent against the prompt and actual parameters before submission. After generation, claim sound or dialogue QA only after inspecting the real audio track; a cover or silent preview is insufficient.

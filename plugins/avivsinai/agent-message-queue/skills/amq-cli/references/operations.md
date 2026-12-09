@@ -204,8 +204,8 @@ launcher validates them and includes them in the semantic trust digest.
 A seat can instead name a role, `{"handle": "reviewer", "role": "reviewer"}`:
 a `"schema": 1` file in `.amq/roles/<name>.json`, else `~/.amq/roles/<name>.json`,
 that holds the seat's `command`, `adapter`, `env`, `resume_policy`,
-`initial_input`, `resume_input`, and `wrapper`. A role seat holds only `handle`, `role`, `cwd`,
-and `named`; it resolves before the trust digest, so an edited role changes the
+`initial_input`, `resume_input`, and `wrapper`. A role seat holds only `handle`, `role`, `cwd`, `named`, and its own `adopt_conversation`;
+it resolves before the trust digest, so an edited role changes the
 plan like an edited seat. `amq setup` lists the roles it finds.
 `amq setup --fleet <file>` checks and previews a fleet file, any
 `.amq/launch.json`-format declaration, then writes it as the project's complete
@@ -506,9 +506,16 @@ A plain drain selects messages in filename order, not priority order. Check
 `amq list --new --limit 1` for remaining mail after a full batch, and handle
 any drain error before continuing. A full batch is not proof the inbox is empty;
 urgent bypasses the wake hold, not the drain limit. `--for-turn` writes `drained`,
-`passive`, `count`, and `remaining` in JSON; `passive` fields are `id`, `from`,
+`passive`, `count`, `remaining`, and `owed` in JSON; `passive` fields are `id`, `from`,
 `thread`, `kind`, `priority`, `subject`, `refs`, `labels`, `preview`, `truncated`,
 and `read`. Keep continuation bounded so backlog does not crowd the model context.
+
+Even with no new mail, a turn shows up to five requests the seat owes within
+the default 14-day obligation window. Each
+shows its age and nearest outstanding news or reply deadline. Overdue requests
+come first, then approaching deadlines, then the newest undated requests.
+SessionStart shows the same clocks. In JSON each owed request includes
+`asked_at` and a nullable `due_at`.
 
 For completion batches, partial results, and changed-state notices, see
 [Send useful handoffs](../SKILL.md#send-useful-handoffs).

@@ -82,6 +82,8 @@ Read these fields before sending again; `outbox.written` is `false`, no resend o
 | `status` | - | low | Report progress or state. |
 | `todo` | `status` | normal | Assign work. |
 
+A recipient reports a deviation with a direct `status` reply labelled `deviation`. Put the reason in the subject. The request stays open.
+
 The board reads a local `decision` from `user` labeled `standing-order`
 as an active standing order. A `decision` from the same owner labeled
 `standing-order-withdrawn` withdraws each order whose message ID appears

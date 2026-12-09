@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "kling-ai-global-plugin",
-  "version": "1.4.0",
-  "description": "Official Kling AI Global Plugin for Claude Code. Generate and edit images, create videos, use motion control and Elements, and track tasks with Kling AI.",
+  "version": "1.5.0",
+  "description": "Official Kling AI Global Plugin for Claude Code. Generate and edit images, create videos, generate and edit audio, manage voices and Elements, use motion control, and track tasks with Kling AI.",
   "author": {
     "name": "KLING AI Pte Ltd",
     "url": "https://kling.ai/"
@@ -17,6 +17,7 @@
     "claude-code",
     "image-generation",
     "video-generation",
+    "audio-generation",
     "mcp"
   ]
 }

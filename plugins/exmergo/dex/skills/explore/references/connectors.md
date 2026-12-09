@@ -18,6 +18,15 @@ matching block in `.dex/config.yml`:
 | Redshift | `redshift:` with the Serverless `workgroup` and a `schemas` allowlist |
 | ClickHouse | `clickhouse:` with a `databases` allowlist |
 | Trino | `trino:` with a `catalogs` allowlist (`catalog` or `catalog.schema` entries) and a writable `dev` (accepted alias: `dev_catalog`) |
+| MotherDuck | `motherduck:` with one `database`, a `schemas` allowlist, and the `instance` size the token runs on |
+
+MotherDuck reads only its free catalog live (inventory, columns, row counts,
+sizes); a profile or a query is refused naming `dex mirror`, which copies the
+allowlisted tables into `.dex/mirror/<database>.duckdb` after the usual
+`needs_confirmation`. Then
+`dex config set connector duckdb duckdb.path .dex/mirror/<database>.duckdb --confirm`
+runs every command on the copy, locally and free, and `dex mirror` refreshes it from that config. Never point the duckdb
+connector at `md:`: it is refused, because it would bypass the cost guard.
 
 The allowlist is a committed cost boundary: nothing outside it is read.
 
@@ -34,6 +43,7 @@ expired credentials, relay the fix it names:
 | Postgres | `DATABASE_URL`, `PG*` environment variables, or a `pg_service.conf` entry |
 | Redshift | the AWS credential chain (`aws configure`, `AWS_*`), or `REDSHIFT_*` environment variables |
 | ClickHouse | `CLICKHOUSE_URL`, or `CLICKHOUSE_*` environment variables |
+| MotherDuck | `MOTHERDUCK_TOKEN` (a read-scaling token) in the environment; the CLI's saved login is never read, and Dex refuses before opening anything without one, since the extension would start a browser login |
 | Trino | `TRINO_URL` (the read-only identity), or `TRINO_*` environment variables; a password or token needs `https`, and OAuth2, Kerberos and certificate auth are refused |
 
 ## Cost units
@@ -50,6 +60,7 @@ per-table breakdown where relevant, in the unit `--budget` takes:
 | Postgres | database-seconds | none: the guarded quantity is load |
 | ClickHouse | database-seconds (compute-seconds on Cloud) | none |
 | Trino | cluster-seconds | none; `estimate_basis` says `floor` where a catalog had no statistics |
+| MotherDuck | compute-seconds: per query on `pulse` (one-second floor), wall clock plus the cooldown and a one-minute minimum on every other size | dollars at the instance's list price |
 | DuckDB | free and local | nothing to confirm |
 
 OK envelopes report actual spend under `data.spend`, which accumulates in
@@ -136,6 +147,7 @@ that names nothing is refused with the schemas that do exist.
 | Postgres, Redshift | a schema |
 | ClickHouse | a database (identifiers are two-part `database.table`) |
 | Trino | a `catalog` or `catalog.schema` (relations are always written `catalog.schema.table`) |
+| MotherDuck | a `schema` or `database.schema` of the one configured database |
 
 `explore map --scope <schema>` is the first thing to reach for on a warehouse
 whose full map would be expensive.

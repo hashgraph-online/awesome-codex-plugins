@@ -1,6 +1,6 @@
 {
   "name": "thermal-fluid-research-workflow",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Thermal-fluid research skills for domain analysis, experiments, CFD, data, slides, and editable schematics, with a rigor coordinator that pairs with the Technical Research Writing Skills plugin for writing.",
   "author": {
     "name": "Han Hu",

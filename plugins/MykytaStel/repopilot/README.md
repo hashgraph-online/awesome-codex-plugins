@@ -19,8 +19,9 @@ marker at `.repopilot/snapshot.json`, and review results under
 `.repopilot/results/`. These files are excluded through the worktree's
 `.git/info/exclude`.
 
-The same directory installs in Claude Code and Codex. It also registers the
-local RepoPilot MCP server and a `review-session` skill.
+The same directory installs in Claude Code and Codex. It registers the local
+RepoPilot MCP server and four independently invoked skills: `prepare-change`,
+`review-session`, `verify-change`, and `handoff-change`.
 
 ## Requirements
 

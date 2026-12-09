@@ -20,11 +20,11 @@ The coordinator retains the evidence and integrity gates below. Do not load all 
 
 For a substantial manuscript, review article, proposal, thesis chapter, or major revision, use the integrated workflow in [research-workflow-and-revision.md](references/research-workflow-and-revision.md). It coordinates the specialist skills around a shared evidence map, narrative architecture, revision roadmap, and final verification. Do not force a focused task through the full workflow.
 
-When AI will draft or substantially revise research writing, use [author-guided-ai-writing.md](references/author-guided-ai-writing.md) to retain author control of the scientific story before drafting and at the revision decision gate. It interviews the author in rounds before drafting, keeps an author decision record, and drafts one unit at a time from that record, without treating style as evidence of authorship.
+When AI will draft or substantially revise research writing, use the author-guided workflow in the writing plugin ([author-guided-ai-writing.md](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/technical-research-writing/references/author-guided-ai-writing.md)) to retain author control of the scientific story before drafting and at the revision decision gate. It interviews the author in rounds before drafting, keeps an author decision record, and drafts one unit at a time from that record, without treating style as evidence of authorship.
 
 For a plain-language request to improve a manuscript, proposal, report, or
-review, first read [manuscript-intake-and-defaults.md](references/manuscript-intake-and-defaults.md).
-Use its adaptive route: audit and directly revise safe editorial issues, then
+review, first read [manuscript-intake-and-defaults.md](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/technical-research-writing/references/manuscript-intake-and-defaults.md)
+in the writing plugin. Use its adaptive route: audit and directly revise safe editorial issues, then
 ask focused author questions only when a story, claim, evidence, or structural
 decision cannot be made from the supplied material. Do not load every skill or
 start a full interview by default.
@@ -71,20 +71,20 @@ Read only the references needed for the task.
 | Task | Read |
 | --- | --- |
 | Research brief or trade study | [brief-template.md](references/brief-template.md) |
-| Plain-language request to improve a manuscript, proposal, report, or review | [manuscript-intake-and-defaults.md](references/manuscript-intake-and-defaults.md) |
+| Plain-language request to improve a manuscript, proposal, report, or review | `technical-research-writing` in the writing plugin ([manuscript-intake-and-defaults.md](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/technical-research-writing/references/manuscript-intake-and-defaults.md)) |
 | Request to use, compare, install, or combine external research skill libraries | [companion-skills.md](references/companion-skills.md) |
 | End-to-end manuscript, review, proposal, thesis chapter, or major revision | [research-workflow-and-revision.md](references/research-workflow-and-revision.md) |
-| AI-assisted manuscript, proposal, report, review, or response; author interview before drafting | [author-guided-ai-writing.md](references/author-guided-ai-writing.md), [author-interview-question-bank.md](references/author-interview-question-bank.md) |
+| AI-assisted manuscript, proposal, report, review, or response; author interview before drafting | `technical-research-writing` in the writing plugin ([author-guided-ai-writing.md](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/technical-research-writing/references/author-guided-ai-writing.md), [author-interview-question-bank.md](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/technical-research-writing/references/author-interview-question-bank.md)) |
 | Technical analysis, DOE, plotting, or results discussion | [technical-writing-analysis.md](references/technical-writing-analysis.md) |
 | Equation explanations, claim-evidence audit, methods completeness, or figure/equation narrative | `research-writing-literature` in the writing plugin ([technical-argument-audit.md](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/research-writing-literature/references/technical-argument-audit.md)) |
 | Reader-focused technical-prose audit | `research-writing-literature` in the writing plugin ([technical-prose-clarity.md](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/research-writing-literature/references/technical-prose-clarity.md)) |
-| Abstract, manuscript, proposal, or reviewer-response editorial pass; claim-preserving academic humanization | [anti-formulaic-writing.md](references/anti-formulaic-writing.md) |
-| Paper drafting or structural revision | [paper-writing-style.md](references/paper-writing-style.md) |
-| Review article drafting, revision, or evidence-mapped narrative/scoping review | [review-article-workflow.md](references/review-article-workflow.md) |
-| Reviewer response, highlighted manuscript, Overleaf package, or submission audit | [manuscript-revision-submission.md](references/manuscript-revision-submission.md) |
-| Literature review or research-gap synthesis | [literature-review.md](references/literature-review.md) |
-| Citation repair, bibliography audit, or claim verification | [citation-integrity.md](references/citation-integrity.md) |
-| Dataset, software, benchmark, or repository-centered review | [dataset-software-review.md](references/dataset-software-review.md) |
+| Abstract, manuscript, proposal, or reviewer-response editorial pass; claim-preserving academic humanization | `research-writing-literature` in the writing plugin ([anti-formulaic-writing.md](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/research-writing-literature/references/anti-formulaic-writing.md)) |
+| Paper drafting or structural revision | `research-writing-literature` in the writing plugin ([paper-writing-style.md](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/research-writing-literature/references/paper-writing-style.md)) |
+| Review article drafting, revision, or evidence-mapped narrative/scoping review | `technical-research-writing` in the writing plugin ([review-article-workflow.md](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/technical-research-writing/references/review-article-workflow.md)) |
+| Reviewer response, highlighted manuscript, Overleaf package, or submission audit | `technical-research-writing` in the writing plugin ([manuscript-revision-submission.md](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/technical-research-writing/references/manuscript-revision-submission.md)) |
+| Literature review or research-gap synthesis | `research-writing-literature` in the writing plugin ([literature-review.md](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/research-writing-literature/references/literature-review.md)) |
+| Citation repair, bibliography audit, or claim verification | `technical-research-writing` in the writing plugin ([citation-integrity.md](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/technical-research-writing/references/citation-integrity.md)) |
+| Dataset, software, benchmark, or repository-centered review | `technical-research-writing` in the writing plugin ([dataset-software-review.md](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/technical-research-writing/references/dataset-software-review.md)) |
 | Experiment planning or uncertainty analysis | [experimental-design-and-uncertainty.md](references/experimental-design-and-uncertainty.md) |
 | CFD, ROM, surrogate, or ML credibility | [model-verification-and-ml-credibility.md](references/model-verification-and-ml-credibility.md) |
 | Material result change or construct redefinition | [result-change-and-construct-audit.md](references/result-change-and-construct-audit.md) |
@@ -94,18 +94,18 @@ Read only the references needed for the task.
 | Thermal-fluid AI/ML workflow | [ai-tools-thermal-fluids.md](references/ai-tools-thermal-fluids.md) |
 | Research code, pipeline, notebook, or package | [research-coding.md](references/research-coding.md) |
 | Overleaf, VS Code, GitHub, git, or archival toolchain | [research-toolchain.md](references/research-toolchain.md) |
-| Federal proposal or technical narrative | [proposal-development.md](references/proposal-development.md) |
-| Proposal budget, budget justification, or subaward budget | [budget-and-justification.md](references/budget-and-justification.md) |
+| Federal proposal or technical narrative | `research-proposal-development` in the writing plugin ([proposal-development.md](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/research-proposal-development/references/proposal-development.md)) |
+| Proposal budget, budget justification, or subaward budget | `research-proposal-development` in the writing plugin ([budget-and-justification.md](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/research-proposal-development/references/budget-and-justification.md)) |
 | Research presentation or poster | [presentation-slides.md](references/presentation-slides.md) |
 | Mechanical-engineering teaching material | [teaching-mechanical-engineering.md](references/teaching-mechanical-engineering.md) |
 | Invention disclosure or commercialization support | [innovation-commercialization.md](references/innovation-commercialization.md) |
 | Research-project logo, laboratory or software identity, icon, wordmark, or brand asset pack | [research-logo-and-identity.md](references/research-logo-and-identity.md) |
-| Explicit request to match Han Hu's established research-writing style | [han-hu-research-style.md](references/han-hu-research-style.md) |
-| Calibrated Han Hu manuscript drafting or revision with a private corpus | [han-hu-style-calibration-protocol.md](references/han-hu-style-calibration-protocol.md) |
+| Explicit request to match Han Hu's established research-writing style | `technical-research-writing` in the writing plugin ([han-hu-research-style.md](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/technical-research-writing/references/han-hu-research-style.md)) |
+| Calibrated Han Hu manuscript drafting or revision with a private corpus | `technical-research-writing` in the writing plugin ([han-hu-style-calibration-protocol.md](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/technical-research-writing/references/han-hu-style-calibration-protocol.md)) |
 
 For document, PDF, spreadsheet, or presentation files, also use any available format-specific skill for file manipulation and rendering. Keep this skill responsible for engineering validity and scientific interpretation.
 
-For a manuscript authored or supervised by Han Hu, read [han-hu-research-style.md](references/han-hu-research-style.md) together with the task-specific paper and figure references even when the request does not explicitly ask for style matching. Apply its noun-first wording and evidence-specific vocabulary rules. Do not use generic interrogative clauses or `record` as a catch-all when a precise scientific object is available. When the user provides or configures a private style-calibration corpus, also read [han-hu-style-calibration-protocol.md](references/han-hu-style-calibration-protocol.md), retrieve only genre-matched evidence, and report the evidence status of the exemplars used.
+For a manuscript authored or supervised by Han Hu, use Han Hu manuscript mode in the writing plugin (`trw-han-hu-draft` or `trw-han-hu-revise`) and read [han-hu-research-style.md](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/technical-research-writing/references/han-hu-research-style.md) together with the task-specific paper and figure references even when the request does not explicitly ask for style matching. Apply its noun-first wording and evidence-specific vocabulary rules. Do not use generic interrogative clauses or `record` as a catch-all when a precise scientific object is available. When the user provides or configures a private style-calibration corpus, also read [han-hu-style-calibration-protocol.md](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/technical-research-writing/references/han-hu-style-calibration-protocol.md), retrieve only genre-matched evidence, and report the evidence status of the exemplars used.
 
 For iterative peer-review work, use `reviewer-author-loop` from the writing plugin as the process scaffold when available. Apply this skill to physics, equations, instrumentation, uncertainty, data reduction, figures, modeling assumptions, and claim support.
 

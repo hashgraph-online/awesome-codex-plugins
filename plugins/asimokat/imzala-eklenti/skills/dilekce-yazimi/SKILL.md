@@ -1,6 +1,6 @@
 ---
 name: dilekce-yazimi
-description: Dilekçe, layiha, mütalaa ya da ihtarname yazarken uygulanır. Gerekçe ile içtihat ayrı paragrafta durur, alıntı birebirdir, aleyhe içtihat gösterilir, ekler listelenir.
+description: Dilekçe, layiha, mütalaa, ihtarname, sözleşme incelemesi ya da arabuluculuk tutanağı hazırlarken uygulanır. Gerekçe ile içtihat ayrı paragrafta durur, alıntı birebirdir, aleyhe içtihat gösterilir, ekler listelenir.
 ---
 
 # Dilekçe ve hukuki metin yazımı
@@ -95,3 +95,9 @@ Dosya sistemine erişim varsa:
 - Klasöre `00-EKLER-LISTESI.md` konur: hangi ek ne, hangisi eksik, nereden gelecek.
 
 Dosya sistemi yoksa (yalnız sohbet) aynı ek listesi metnin sonunda verilir.
+
+
+## Sözleşme incelemesi ve arabuluculuk tutanağı
+
+- **Sözleşme risk ve emredici hüküm denetimi:** Kira, iş, eser/inşaat, ticari satım, hizmet veya gizlilik sözleşmesi incelenirken dayanılan kanun maddeleri (`TBK`, `TTK`, `İşK`, `TKHK`) mutlaka `mevzuat_getir` ile okunur; genel işlem koşulları (TBK m.20-25), cezai şart, rekabet yasağı, fesih, faiz ve yetki klozları `ictihat_ara` + `ictihat_semantik` ve `karar_getir` ile güncel Yargıtay kararlarına göre denetlenir. Riskli maddeler için alternatif revize madde metni önerilir.
+- **Arabuluculuk süreci ve anlaşma belgesi:** Dava şartı ve ihtiyari arabuluculukta başvuru/hak düşürücü süreler `sure_hesapla` ile; işçilik alacakları, kira artışı, dönem kırılımlı faiz ve 2026 arabuluculuk tarifesi `hukuk_hesapla` (`arabuluculuk`, `iscilik`, `kira_artis`, `faiz`) ile deterministik hesaplanır. İcra edilebilirlik (İİK m.38 ilam niteliği) için anlaşma tutanağında edim kalemleri, vadeler ve ibra kapsamı tereddüde yer vermeyecek açıklıkta yazılır; resmî tutanak metnine hiçbir URL veya arşiv adı konmaz.

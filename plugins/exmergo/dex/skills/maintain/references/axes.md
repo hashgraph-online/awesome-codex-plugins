@@ -68,6 +68,13 @@ fingerprints of the dbt project and of the semantic layer.
 Sweeps every axis against the snapshot and returns one report ranked by blast
 radius. Read-only. `check` warns when the baseline looks stale.
 
+On a MotherDuck source read through its local mirror (`duckdb.path` is
+`.dex/mirror/<database>.duckdb`), refresh the mirror before checking:
+`dex mirror --confirm --budget <seconds>` then `dex maintain check`. The check
+reads the refreshed copy for free, so a fast-moving source costs one priced
+copy per loop. A read-scaling token reads a replica that can lag the primary by
+tens of seconds, so a change made a moment ago may not be in the copy yet.
+
 On a project that runs the Elementary dbt package, the package's own relations
 (`dbt_run_results`, `data_monitoring_metrics`, its `__tmp_` tables and the rest)
 are left out of the schema, volume and grain axes: every run grows their history

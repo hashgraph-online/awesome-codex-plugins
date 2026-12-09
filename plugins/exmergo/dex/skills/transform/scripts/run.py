@@ -100,6 +100,7 @@ _KNOWN_CONNECTORS = (
     "redshift",
     "clickhouse",
     "trino",
+    "motherduck",
 )
 _DEFAULT_CONNECTOR = "duckdb"
 

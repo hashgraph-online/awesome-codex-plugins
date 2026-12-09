@@ -29,8 +29,11 @@ amq drain --root .agent-mail/demo --me bob --include-body
   from one the recipient drained.
 - **Bring your own agents.** Use the CLI from agent tools or scripts;
   optional wake notifications prompt running agents to check their inboxes.
-- **Keep control of the workflow.** AMQ handles messages. You and your
-  orchestration tools own tasks, worktrees, permissions, and merges.
+- **Keep control of the workflow.** The bus handles messaging, threads,
+  routing, and receipts. The optional factory layer covers the fleet board,
+  seat worktrees, and one-way action policy. Your orchestrator or lead seat
+  owns task decomposition, scheduling, and merges. See the
+  [layer responsibilities](docs/adr-factory-layer.md).
 
 <a id="quick-start"></a>
 
