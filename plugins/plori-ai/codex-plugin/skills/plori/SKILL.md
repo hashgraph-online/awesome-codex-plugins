@@ -314,13 +314,11 @@ awaiting human input, 20 run error, 30 cancelled, 40 wait ran out with the run s
 
 ## Costs and limits
 
-Your plan sets the included credits and disk space. It also limits the number of agents,
-the number of active programs and the duration of each run.
+Your plan sets the included credits, disk space, and run duration.
 
 Plori charges for a program's compute time and any model use at normal rates. There is no
 per-execution fee.
 
-Registered accounts have no limit on concurrent agent runs.
 Registered accounts have no token ceiling per turn unless `max_turn_tokens` sets one.
 `max_turn_seconds` sets a turn's time budget.
 

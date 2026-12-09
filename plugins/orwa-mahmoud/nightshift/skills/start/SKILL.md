@@ -245,26 +245,23 @@ This runs after the probe and before the watchman, on every host:
 "$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" start-preflight --phase bind
 ```
 
-The probe ran every installed Nightshift copy's guard, so the phase first checks that only one copy
-answers this session. `refuse copies` names each copy and its version: remove the markers and reset
-the lease exactly as for `refuse codex-identity` below, append one failed-preflight line to
-`$NS/run/shift-log.md`, and tell the owner to disable the extra copy in that host's plugin settings, leave copies installed by another host enabled, and start a new conversation.
+A refused bind takes this start back itself: it removes `$NS/run/.shift-armed` and the new
+`$NS/run/.shift-session`, resets the lease in the same process, logs the refusal in
+`$NS/run/shift-log.md`, and prints `ok disarmed`. Stop before the watchman or item work.
 
-Codex exposes the current task identity through hook payloads, not as a shell environment variable.
-The phase classifies `$NS/run/.shift-session` line 1 with `ns_codex_identity_kind` (native Windows:
-`Get-NSCodexIdentityKind` after
-`Import-Module "$NIGHTSHIFT_PLUGIN_ROOT\lib\Nightshift.psm1" -Force`).
+The probe ran every installed Nightshift copy's guard, so the phase first checks that only one copy
+answers this session. `refuse copies` names each copy and its version: tell the owner to disable the
+extra copy in that host's plugin settings, leave copies installed by another host enabled, and start
+a new conversation.
+
+Codex exposes the current task identity through hook payloads, not as a shell environment variable,
+so the phase classifies the identity the probe recorded in `$NS/run/.shift-session`.
 
 - `ok codex-identity resumable`, or `not-applicable` on another host — continue.
 - `warn codex-identity missing` — continue with the fresh-session fallback and say plainly that
   same-thread recovery is unavailable until an identity is recorded.
-- `refuse codex-identity` — stop the unattended start.
-  Remove only the markers this start created (`$NS/run/.shift-armed` and its
-  new `$NS/run/.shift-session`) and reset the lease with `ns_lease_reset_stale` in the same Bash call,
-  so no hook call in between can bootstrap the aborted lease again. On native Windows,
-  `Reset-NSStaleLease "$NS"` with no other command between marker removal and the reset. Append one
-  failed-preflight line to `$NS/run/shift-log.md` and stop before the watchman or item work. Never
-  pass the value to Codex, print it, or guess a replacement.
+- `refuse codex-identity` — stop the unattended start. Never pass the value to Codex, print it, or
+  guess a replacement.
 
 This capture-and-check is part of Start, not an owner instruction to remember. An attended session
 that does not request an unattended shift remains unaffected.

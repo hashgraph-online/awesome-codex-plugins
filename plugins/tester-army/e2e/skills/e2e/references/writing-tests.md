@@ -431,7 +431,8 @@ docs/reference/screen.mdx.
 
 ## expect
 
-`expect(locator)` polls up to `assertionTimeout` (5 s) or `{ timeout }`;
+`expect(locator)` polls up to `expect.timeout` (5 s; `assertionTimeout` before
+e2e 0.27.0) or `{ timeout }`;
 `.not` passes on the first read that satisfies the negation. `expect(value)`
 is synchronous. `toHaveText` compares the whole normalized text,
 `toContainText` a substring or RegExp. List forms:

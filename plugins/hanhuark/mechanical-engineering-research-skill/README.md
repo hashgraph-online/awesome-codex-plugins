@@ -1,11 +1,23 @@
-# Mechanical Engineering Research Skill | Thermal-Fluid Research Workflow Plugin
+# Mechanical Engineering Research Skills | Thermal-Fluid Research Workflow
 
 Repository scope, evidence, and reuse boundaries are also available in the
 [NED3 resource manifest](.ned3/resource-manifest-v0.1.json).
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md)
 
-**A domain-rigor layer and modular skill suite for thermal-fluid mechanical engineering research with AI agents.**
+**A writing-first, domain-rigor skill suite for thermal-fluid mechanical engineering research with AI agents.**
+
+[![Version](https://img.shields.io/badge/version-v0.4.0-blue?style=for-the-badge)](CHANGELOG.md)
+[![Codex Plugin](https://img.shields.io/badge/Codex-Plugin-blue?style=for-the-badge)](.codex-plugin/plugin.json)
+[![Claude Code](https://img.shields.io/badge/Claude%20Code-Plugin-purple?style=for-the-badge)](.claude-plugin/plugin.json)
+[![Google Antigravity](https://img.shields.io/badge/Google%20Antigravity-Agent%20Skill-4285F4?style=for-the-badge)](docs/ANTIGRAVITY.md)
+[![Cursor](https://img.shields.io/badge/Cursor-Agent%20Skill-111111?style=for-the-badge)](docs/HARNESS_COMPATIBILITY.md)
+[![OpenCode](https://img.shields.io/badge/OpenCode-Agent%20Skill-4F46E5?style=for-the-badge)](docs/HARNESS_COMPATIBILITY.md)
+[![GitHub Copilot](https://img.shields.io/badge/GitHub%20Copilot-Compatible-24292F?style=for-the-badge)](docs/HARNESS_COMPATIBILITY.md)
+[![Domain](https://img.shields.io/badge/Domain-Thermal--Fluids-orange?style=for-the-badge)](#what-it-catches)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/hanhuark/mechanical-engineering-research-skill?style=for-the-badge)](https://github.com/hanhuark/mechanical-engineering-research-skill/stargazers)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Follow-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/han-hu-6a0b1630/)
 
 Generic research agents can summarize papers and draft prose. This plugin helps them do the harder mechanical-engineering work: check heat-transfer and fluid-flow assumptions, catch invalid correlation use, question CFD validation, protect uncertainty analysis, explain mechanisms, and turn evidence into decision-ready research artifacts.
 
@@ -17,22 +29,11 @@ The suite keeps task-specific instructions small and discoverable while retainin
 |---|---|
 | [`mechanical-engineering-research`](skills/mechanical-engineering-research/SKILL.md) | Cross-cutting thermal-fluid research coordination and rigor gates |
 | [`thermal-fluid-analysis`](skills/thermal-fluid-analysis/SKILL.md) | Physics, experiments, CFD, correlations, uncertainty, and trade studies |
-| [`research-writing-literature`](skills/research-writing-literature/SKILL.md) | Literature reviews, citations, manuscript sections, and figure discussion |
-| [`research-proposal-development`](skills/research-proposal-development/SKILL.md) | Solicitation-aligned narratives, milestones, risks, and proposal figures |
 | [`research-data-analysis`](skills/research-data-analysis/SKILL.md) | Baseline-first DOE, data processing, plots, and ML/CFD/experimental analysis |
 | [`research-slide-design`](skills/research-slide-design/SKILL.md) | Graphics-first talks, posters, speaker notes, and visual QA |
 | [`research-schematic-design`](skills/research-schematic-design/SKILL.md) | Editable scientific schematics, graphical abstracts, and facility or workflow figures |
-| [`research-mentor-review`](skills/research-mentor-review/SKILL.md) | Constructive, actionable student-facing research feedback |
-| [`reviewer-author-loop`](skills/reviewer-author-loop/SKILL.md) | Iterative peer review, revision, verification, and re-review |
 
-[![Version](https://img.shields.io/badge/version-v0.4.0-blue?style=for-the-badge)](CHANGELOG.md)
-[![Codex Plugin](https://img.shields.io/badge/Codex-Plugin-blue?style=for-the-badge)](.codex-plugin/plugin.json)
-[![Claude Code](https://img.shields.io/badge/Claude%20Code-Plugin-purple?style=for-the-badge)](.claude-plugin/plugin.json)
-[![Google Antigravity](https://img.shields.io/badge/Google%20Antigravity-Agent%20Skill-4285F4?style=for-the-badge)](docs/ANTIGRAVITY.md)
-[![Skill](https://img.shields.io/badge/Codex-Skill-teal?style=for-the-badge)](skills/mechanical-engineering-research/SKILL.md)
-[![Domain](https://img.shields.io/badge/Domain-Thermal--Fluids-orange?style=for-the-badge)](#what-it-catches)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
-[![GitHub stars](https://img.shields.io/github/stars/hanhuark/mechanical-engineering-research-skill?style=for-the-badge)](https://github.com/hanhuark/mechanical-engineering-research-skill/stargazers)
+The writing skills and writing commands live in the companion [Technical Research Writing Skills](https://github.com/hanhuark/technical-research-writing-skills) plugin: `research-writing-literature`, `research-proposal-development`, `reviewer-author-loop`, `research-mentor-review`, `/me-improve-manuscript`, `/me-author-guided-writing`, `/me-write-section`, `/me-figure-discussion`, `/me-lit-review`, `/me-lit-matrix`, `/me-proposal`, `/me-proposal-aims`, `/reviewer-author-loop`, and the optional Han Hu manuscript mode (`/trw-han-hu-draft`, `/trw-han-hu-revise`). Install both plugins for thermal-fluid writing; they share no skill or command names.
 
 If this helps your research workflow, please star the repo so other mechanical-engineering researchers can find it.
 
@@ -47,7 +48,46 @@ Want the fastest path? Start with [`QUICKSTART.md`](QUICKSTART.md).
 
 The plugin assists reasoning and workflow; it does not replace the investigator's scientific judgment, source verification, authorship responsibility, or data-rights obligations.
 
-## Two-Minute Demo
+## Companion Skills
+
+This plugin is designed as the thermal-fluid domain layer in a larger research
+toolkit. It can pair with specialized external skill libraries for a capability
+such as package-specific scientific computing, academic workflow orchestration,
+long-running reproducible execution, or AI/ML engineering. It does not bundle
+or automatically install third-party skills.
+
+See [Companion Skill Ecosystem](docs/COMPANION-SKILLS.md) for the curated
+capability map, practical combinations, and installation, licensing, security,
+and confidentiality boundaries. The short version: use an external workflow as
+an optional scaffold or implementation guide, and keep this suite responsible
+for mechanical meaning, evidence, validity, and final technical claims.
+
+## Writing-First Demo
+
+Most users do not need to name a mode. A plain request is enough:
+
+> Improve the manuscript at C:\Research\Draft\paper.docx using the
+> mechanical-engineering-research skill. Make the language professional and
+> clear, remove AI-style writing, and check for inconsistencies.
+
+The skill first inspects the document and runs a compact manuscript audit. It
+then directly revises safe issues: paragraph flow, terminology, redundant
+language, undefined labels, reader clarity, citation placement, and formulaic
+AI-style patterns. It preserves equations, numbers, units, figures, citations,
+and the document's scientific position.
+
+It does not launch every specialist workflow or begin a long interview by
+default. It asks a small set of focused author questions only if the revision
+depends on a missing contribution, competing physical explanation, unsupported
+claim, unclear figure takeaway, or major story decision. An explicit request to
+"interview me" or "grill me" activates the full author-guided decision record.
+
+The typical deliverable is a revised copy, a short audit separating direct
+edits from author decisions, and a verification note. Use
+`/me-improve-manuscript` from the companion [Technical Research Writing Skills](https://github.com/hanhuark/technical-research-writing-skills)
+plugin when a named entrypoint is useful.
+
+## Engineering Claim Review
 
 Paste a prompt like this after installing the skill:
 
@@ -167,32 +207,33 @@ cd mechanical-engineering-research-skill
 $skillRoot = "$env:USERPROFILE\.codex\skills"
 Copy-Item -Recurse .\skills\mechanical-engineering-research $skillRoot -Force
 Copy-Item -Recurse .\skills\thermal-fluid-analysis $skillRoot -Force
-Copy-Item -Recurse .\skills\research-writing-literature $skillRoot -Force
-Copy-Item -Recurse .\skills\research-proposal-development $skillRoot -Force
 Copy-Item -Recurse .\skills\research-data-analysis $skillRoot -Force
 Copy-Item -Recurse .\skills\research-slide-design $skillRoot -Force
 Copy-Item -Recurse .\skills\research-schematic-design $skillRoot -Force
-Copy-Item -Recurse .\skills\research-mentor-review $skillRoot -Force
-Copy-Item -Recurse .\skills\reviewer-author-loop $skillRoot -Force
 ```
+
+For the writing skills, install [Technical Research Writing Skills](https://github.com/hanhuark/technical-research-writing-skills) the same way.
 
 ### Claude Code
 
-Clone the repository and launch Claude Code with the plugin directory:
+Clone this repository and the companion writing plugin, then launch Claude Code with both plugin directories:
 
 ```bash
 git clone https://github.com/hanhuark/mechanical-engineering-research-skill.git
-claude --plugin-dir ./mechanical-engineering-research-skill
+git clone https://github.com/hanhuark/technical-research-writing-skills.git
+claude --plugin-dir ./mechanical-engineering-research-skill --plugin-dir ./technical-research-writing-skills
 ```
+
+For a persistent install without `--plugin-dir`, for example in the Claude desktop app, clone each repository into `~/.claude/skills/`. Claude Code loads a folder there that contains `.claude-plugin/plugin.json` as a plugin. Update each clone with `git pull --ff-only` and restart Claude Code.
 
 Then invoke one of the workflow prompts, for example:
 
 ```text
 /thermal-fluid-research-workflow:me-cfd-review
 /thermal-fluid-research-workflow:me-correlation-check
-/thermal-fluid-research-workflow:me-figure-discussion
+/thermal-fluid-research-workflow:me-experiment-plan
 /thermal-fluid-research-workflow:me-build-schematic
-/thermal-fluid-research-workflow:reviewer-author-loop
+/technical-research-writing:me-figure-discussion
 ```
 
 ### Google Antigravity
@@ -212,21 +253,47 @@ Antigravity discovers the skill automatically. Use a thermal-fluid research prom
 /mechanical-engineering-research
 ```
 
-For an existing project, copy the canonical bundle in
-[`skills/mechanical-engineering-research/`](skills/mechanical-engineering-research/)
-to `.agents/skills/mechanical-engineering-research/`. See
+For an existing project, copy the full canonical suite in [`skills/`](skills/)
+to `.agents/skills/`. See
 [Google Antigravity installation and remote-session guidance](docs/ANTIGRAVITY.md)
 for project, global, and remote installations.
 
-### Other Agent Harnesses
+### Gemini CLI
 
-The research guidance has one canonical source in
-[`skills/mechanical-engineering-research/`](skills/mechanical-engineering-research/).
-Codex, Claude Code, and Google Antigravity have native discovery adapters.
-For another harness, prefer its repository-instruction mechanism and point it
-to the canonical bundle rather than copying or rewriting the technical
-guidance. This preserves one update path for engineering rigor, writing style,
-references, templates, and validation.
+Gemini CLI recognizes the existing neutral Agent Skills adapters under
+[.agents/skills](.agents/skills/). Open this repository as a workspace, reload
+skills after an update, and select the relevant thermal-fluid skill when the
+task requires it. See [Agent Harness Compatibility](docs/HARNESS_COMPATIBILITY.md)
+for global installation guidance.
+
+### MorphMind
+
+MorphMind uses uploaded skills attached to individual specialists. Download and
+upload the compact [thermal-fluid research specialist](integrations/morphmind/ME_RESEARCH_MORPHMIND_SKILL.md).
+See [MorphMind integration guidance](docs/MORPHMIND.md) for setup, authorized
+project context, and step-review recommendations.
+
+### Cursor
+
+Open this repository as a Cursor workspace. Cursor discovers the native skill
+adapters under [`.cursor/skills/`](.cursor/skills/) in Agent mode. Invoke a
+relevant skill from the slash-command menu, or let Cursor select it from your
+thermal-fluid research request.
+
+### OpenCode
+
+OpenCode discovers the existing [`.agents/skills/`](.agents/skills/) adapters.
+Open this repository as a workspace and explicitly select a skill when useful,
+for example `@thermal-fluid-analysis` or `@research-data-analysis`.
+
+### GitHub Copilot
+
+Copilot is compatible through repository instructions and custom agents, rather
+than through a separate copy of the skill suite. In a research project that
+contains this suite, use a short `.github/copilot-instructions.md` file to
+route Copilot to the relevant canonical skill. See
+[Agent Harness Compatibility](docs/HARNESS_COMPATIBILITY.md) for a safe
+template and installation guidance.
 
 ## Use With Generic Academic Workflows
 
@@ -242,24 +309,16 @@ focused skills = task-specific guidance
 
 | Prompt | Use |
 |---|---|
-| [`reviewer-author-loop.md`](commands/reviewer-author-loop.md) | Run a manuscript review, revision, verification, and re-review loop until acceptance or human input is needed. |
 | [`me-correlation-check.md`](commands/me-correlation-check.md) | Check whether equations, correlations, and dimensionless groups are being used within valid limits. |
 | [`me-cfd-review.md`](commands/me-cfd-review.md) | Review CFD setup, mesh, wall treatment, convergence, validation, and claim strength. |
 | [`me-experiment-plan.md`](commands/me-experiment-plan.md) | Plan thermal-fluid experiments around instrumentation, calibration, uncertainty, repeatability, and safety. |
-| [`me-lit-matrix.md`](commands/me-lit-matrix.md) | Build a mechanism-based literature matrix with methods, metrics, validity limits, and gaps. |
-| [`me-figure-discussion.md`](commands/me-figure-discussion.md) | Turn a figure into a physical explanation with claims, comparisons, and limitations. |
-| [`me-proposal-aims.md`](commands/me-proposal-aims.md) | Rewrite aims around barrier, hypothesis, approach, metrics, risk, and impact. |
 | [`me-code-sanity.md`](commands/me-code-sanity.md) | Run a fast preflight for units, leakage, baselines, and physics checks. |
-| [`me-lit-review.md`](commands/me-lit-review.md) | Develop a critical thermal-fluid literature review and gap synthesis. |
-| [`me-proposal.md`](commands/me-proposal.md) | Develop or revise a solicitation-aligned research proposal. |
-| [`me-write-section.md`](commands/me-write-section.md) | Draft or revise manuscript, proposal, report, or thesis sections. |
-| [`me-author-guided-writing.md`](commands/me-author-guided-writing.md) | Interview the author, keep a decision record, and draft or revise AI-assisted technical writing one unit at a time. |
-| [`me-han-hu-draft.md`](commands/me-han-hu-draft.md) | Draft a manuscript section using Han Hu manuscript mode and the private style corpus. |
-| [`me-han-hu-revise.md`](commands/me-han-hu-revise.md) | Revise a manuscript while preserving evidence and applying Han Hu manuscript mode. |
 | [`me-data-analysis.md`](commands/me-data-analysis.md) | Plan baseline-first thermal-fluid data analysis and hypothesis-driven DOE. |
 | [`me-build-slides.md`](commands/me-build-slides.md) | Build graphics-first research presentations and speaker notes. |
 | [`me-build-schematic.md`](commands/me-build-schematic.md) | Build editable scientific schematics, graphical abstracts, and facility or workflow figures. |
 | [`me-code-review.md`](commands/me-code-review.md) | Perform a full architecture, reproducibility, testing, and release review. |
+
+Writing prompts, including manuscript improvement, author-guided writing, section writing, figure discussion, literature review, proposals, the reviewer-author loop, and Han Hu manuscript mode, are in [Technical Research Writing Skills](https://github.com/hanhuark/technical-research-writing-skills).
 
 ## Showcase
 
@@ -279,12 +338,12 @@ The examples are synthetic, public-safe artifacts designed to show the plugin's 
 |---|---|---|
 | Skill coordinator | Cross-cutting research routing, evidence classification, and integrity gates | [`SKILL.md`](skills/mechanical-engineering-research/SKILL.md) |
 | Thermal-fluid analysis | Physics, experiments, CFD, correlations, uncertainty, and engineering tradeoffs | [`SKILL.md`](skills/thermal-fluid-analysis/SKILL.md) |
-| Writing and literature | Research narratives, critical reviews, citations, and figure-led discussion | [`SKILL.md`](skills/research-writing-literature/SKILL.md) |
-| Proposal development | Solicitation alignment, reviewer criteria, preliminary evidence, milestones, risks, and figures | [`SKILL.md`](skills/research-proposal-development/SKILL.md) |
+| Writing and literature | Research narratives, critical reviews, citations, and figure-led discussion | [`research-writing-literature`](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/research-writing-literature/SKILL.md) (writing plugin) |
+| Proposal development | Solicitation alignment, reviewer criteria, preliminary evidence, milestones, risks, and figures | [`research-proposal-development`](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/research-proposal-development/SKILL.md) (writing plugin) |
 | Data analysis | Baseline-first DOE, traceable data work, plots, CFD/experimental analysis, and ML evaluation | [`SKILL.md`](skills/research-data-analysis/SKILL.md) |
 | Slide design | Research talks and posters with clean visual logic and complementary speaker notes | [`SKILL.md`](skills/research-slide-design/SKILL.md) |
-| Mentor review | Constructive feedback that distinguishes required revisions, recommendations, and author questions | [`SKILL.md`](skills/research-mentor-review/SKILL.md) |
-| Reviewer-author loop | Repeated review, revision, verification, re-review, rebuttal planning, and pause decisions | [`SKILL.md`](skills/reviewer-author-loop/SKILL.md) |
+| Mentor review | Constructive feedback that distinguishes required revisions, recommendations, and author questions | [`research-mentor-review`](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/research-mentor-review/SKILL.md) (writing plugin) |
+| Reviewer-author loop | Repeated review, revision, verification, re-review, rebuttal planning, and pause decisions | [`reviewer-author-loop`](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/reviewer-author-loop/SKILL.md) (writing plugin) |
 | Research workflow | Source-aware thermal-fluid research, assumptions, correlations, trade studies, validation | [`SKILL.md`](skills/mechanical-engineering-research/SKILL.md) |
 | Literature review | Critical review, seminal-work tracing, citation path, review figures, benchmark tables | [`literature-review.md`](skills/mechanical-engineering-research/references/literature-review.md) |
 | Citation integrity | Claim-level support, bibliography checks, numeric citation repair | [`citation-integrity.md`](skills/mechanical-engineering-research/references/citation-integrity.md) |

@@ -259,13 +259,19 @@ takes over from the current screen when the app no longer matches.
   rule out a stale replay (topic `debugging`, "Tools") and for one live run
   once the test passes.
 - With committed recordings, `--strict-cache` in CI means `agent.act` never
-  calls a model: a recording that no longer replays fails with
-  `REPLAY_STALE`, a step with none (or with a `gap` or `truncated` one) with
-  `REPLAY_MISSING`. Record with a `read-write` run without the flag and with
-  `cache.strict` off, then commit; a step with a `gap` or `truncated`
-  recording has to be rewritten instead. `--strict-cache` with `--no-cache`
-  is `INVALID_CONFIG`. Judgments (`assert`, `waitFor`, `extract`) still call
-  their model.
+  calls a model. A recording that no longer replays fails with
+  `REPLAY_STALE`, and a step with no recording (or a `gap` or `truncated`
+  one) fails with `REPLAY_MISSING`. Record a missing step with a `read-write`
+  run without the flag and with `cache.strict` off, then commit. A step whose
+  recording has a `gap` or is `truncated` usually needs to be rewritten.
+  `REPLAY_MISSING` at a recorded read-only project tool (`mutates: false`)
+  is different: replay ran the tool again, and it threw, returned different
+  data, or returned output that can't be cached. If it threw because its service was
+  briefly down, rerunning once the service is back can pass with the existing
+  recording. If the tool's output changed for good, run once in `read-write`
+  mode without `--strict-cache` and commit the updated entry. `--strict-cache`
+  with `--no-cache` is `INVALID_CONFIG`. Judgments (`assert`, `waitFor`,
+  `extract`) still call their model.
 
 Full reference: docs/cache.mdx.
 

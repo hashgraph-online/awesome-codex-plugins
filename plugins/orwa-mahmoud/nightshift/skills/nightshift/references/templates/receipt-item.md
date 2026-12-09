@@ -8,6 +8,11 @@
 
 ## Verification
 
+## Database changes
+
+<!-- Only when this item changed a database; otherwise leave this section out. The diagram and the
+     lines under it follow the nightshift skill's references/evidence/database-changes.md. -->
+
 ## Not verified
 
 <!-- What this item changed that no check ran against, one line each, with the reason. When every

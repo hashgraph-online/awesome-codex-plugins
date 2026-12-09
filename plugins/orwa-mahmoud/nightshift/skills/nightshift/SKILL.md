@@ -199,6 +199,11 @@ paste a log, a diff, or a list of changed files: the commit holds those.
 An item with an `Evidence:` line also gets an `## Evidence` section after Verification; read
 `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/evidence/receipt-evidence.md` when you start such an item.
 
+An item that changes a database also gets a `## Database changes` section after Verification, with
+its diagram, and redraws the shift's `receipts/database.svg`; read
+`$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/evidence/database-changes.md` when you start such an item.
+When the owner's template names its own sections, the template decides.
+
 **One file per punch-list item**, named `<NN>-<slug>-<id>.md`: the item's number, its title, and
 the permanent id on the item's line (`<!-- id: k7q2 -->`). The pulse names the file, the runtime
 finds it by its id, and between shifts it is renamed to follow a renumbered or retitled item.

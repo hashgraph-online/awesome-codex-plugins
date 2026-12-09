@@ -1,6 +1,6 @@
 ---
 name: amq-board
-version: 0.231.0 # x-release-please-version
+version: 0.240.0 # x-release-please-version
 description: "Read the AMQ fleet board when asked for current work, check the floor for stalled seats, or measure request history in a retrospective."
 metadata:
   short-description: Fleet board
@@ -22,7 +22,8 @@ amq-board --task TASK_ID --json    # card ID, alias, bead ID or forge number
 amq-board --html --out board.html  # one static page
 ```
 
-Ask for one view with `--view inbox|flow|floor|cost|requests|sources|next`.
+Ask for one view with `--view inbox|home|decisions|flow|floor|cost|requests|orders|history|sources|next`.
+Decisions is read-only history under More on the live board.
 Add `--json` to read its fields. With `--task`, use an exact task ID or
 alias. Plain `amq-board` gives the first look at the Inbox, Floor, Flow
 and cost. Full `amq-board --json` is for tools that need every record,
@@ -63,8 +64,9 @@ Each line is one problem for the lead to act on: dispatch what is
 ready, ask the seat once, then replace it. It is not proof that a
 process stopped.
 
-The floor kinds are `seat_stalled`, `seat_at_limit`, `account_near_cap`,
-`ready_not_started`, `in_progress_not_worked`, `seat_waits_on_dialog`,
+The floor kinds are `seat_stalled`, `seat_silent_on_work`, `seat_at_limit`, `account_near_cap`,
+`ready_not_started`, `idle_seat_ready_work`, `ready_queue_low`,
+`in_progress_not_worked`, `seat_waits_on_dialog`,
 `reply_overdue`, `news_overdue`, `decision_without_options`,
 `door_without_go` and `source_failed`. `source_failed` means the
 applicable source's `read_failed` fact is true for this pass; a

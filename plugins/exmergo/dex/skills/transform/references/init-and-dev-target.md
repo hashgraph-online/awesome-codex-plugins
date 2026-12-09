@@ -162,6 +162,15 @@ bigquery:
 `dex config set bigquery.prod analytics` shows the diff and writes it on
 `--confirm`.
 
+When `dex init` adopts a project and `dbt_prod_target` is not set, it reads the
+profile's output names (never an output's fields) and proposes one: where
+exactly one output beside the dev target has a name `transform build` refuses
+as production (`prod`, `production`, `prd`, `live`, `release`, `main`, any
+case), `data.prod_target` is `proposed` with the
+`dex config set dbt_prod_target ... --comment` that sets it; where several do,
+each is listed and none chosen.
+Run the command as given, show the diff, and confirm only when the user agrees.
+
 ## Preparing the dev target
 
 Before the cost gate, and for free, `transform build` refuses two things and

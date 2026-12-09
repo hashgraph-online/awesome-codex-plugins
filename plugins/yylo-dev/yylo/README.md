@@ -6,7 +6,7 @@
 YYLO is a command-line orchestrator for coding agents, repeatable workflows, and receipt-backed repository changes. It is for developers who want a quick agent loop and for project operators who need typed task, validation, merge, and release-readiness boundaries.
 
 - npm package: [`@yylo/cli`](https://www.npmjs.com/package/%40yylo%2Fcli)
-- Commands: `yylo` and `yy` (equivalent); `ypl` is `yy pi --live`
+- Use `yylo` or `yy`. Start Pi with `ypl`, use Pi with Antigravity through `ygl`, or pipe Antigravity answers with `ygg`.
 - Source: [yylo-dev/yylo](https://github.com/yylo-dev/yylo)
 
 YYLO orchestrates work. [YYLO Ledger](https://github.com/yylo-dev/yylo-ledger) is the independent Git-native Record/task store, and [YYLO Benchmark](https://github.com/yylo-dev/yylo-benchmark) is the independent evaluation/evidence package. `yy ledger` and `yy benchmark` delegate to those separately installed CLIs; they are not bundled alternate implementations.
@@ -59,13 +59,13 @@ npm install --global '@yylo/cli@latest'
 # Explicit prerelease
 npm install --global '@yylo/cli@next'
 # Exact version matching this checkout (once published)
-npm install -g @yylo/cli@0.2.16
+npm install -g @yylo/cli@0.2.17
 
 npm view '@yylo/cli' version dist-tags --json
 yy --version
 ```
 
-This unreleased source targets CLI **0.2.16**, requiring **Ledger 0.4.0 exactly** for universal
+This unreleased source targets CLI **0.2.17**, requiring **Ledger 0.4.0 exactly** for universal
 Record retrieval and storage-kind-prefixed IDs. Older Ledger 0.3.3, prereleases,
 and later versions are rejected before delegation. Install the matching Ledger
 explicitly once published; ordinary delegation does not auto-install a substitute.
@@ -127,6 +127,7 @@ shipping a CLI that requires it; publication remains separately authorized.
 | Validation evidence | `evidence run|status|await` | Content-addressed task evidence tied to exact inputs. |
 | Repository topology | `info`, `where`, `doctor workspace`, `integration` | Read-only discovery is separate from guarded sync/repair/push. |
 | Feature lifecycle | `task start|run|status|checkpoint|preflight|finish` | Implementation belongs in the returned exact-base task worktree. |
+| Worktree cleanup | `merge cleanup TASK_ID`, `merge cleanup --all` | [Preview or remove eligible delivered worktrees](#optional-post-merge-worktree-cleanup). |
 | Protected delivery | `merge status [TASK_ID]`, `merge land TASK_ID`, `merge project TASK_ID` | One-task native Git composition plus expected-old ref update; Ledger projection is separate and retryable. |
 | Maintainer release | repository `scripts/release-cli.sh` | Prepare is read-only; publish needs separate authority. |
 | Records/evaluation | `ledger`, `benchmark` | Transparent delegation to independently installed canonical packages. |
@@ -163,6 +164,25 @@ ypl 'Inspect the current task'
 ```
 
 `ypl` expands to `yy pi --live`. Live mode requires an interactive terminal and enabled Pi extensions.
+
+### Antigravity with Pi or stdout
+
+Install the [Antigravity agent CLI](https://antigravity.google/docs/ide/extensions/acp) and sign in with `agy acp --login`. Check `agy acp --help`. If `agy` opens the editor, set `YYLO_ANTIGRAVITY_BIN` to the agent executable and run login with that executable. YYLO checks this override first, then `PI_AGY_BIN`, then `agy` on PATH. Supply the executable path without arguments.
+
+For interactive work, install the Pi coding agent so `pi` is on PATH and start **`ygl`**. This launch loads only the bundled extension and disables Pi tools, skills and prompt templates to keep agent execution in Antigravity. Your normal Pi configuration stays unchanged. Pi displays the conversation and permission prompts. Antigravity runs the tools and maintains the agent session over ACP. Reopening a saved Pi conversation uses its associated ACP session ID. Keep that session available in Antigravity.
+
+```bash
+ygl
+yylo antigravity --pi-ui 'Walk me through this project'
+ygg 'Summarize the test suite' > summary.txt
+printf '%s\n' 'Explain the build' | yylo antigravity
+yy -s antigravity -p 'Review the current changes'
+yylo antigravity --help
+```
+
+`ygg` expands to `yylo antigravity`. You can substitute `yy` for `yylo` in every example above. The direct command writes answer text to stdout and keeps ACP protocol messages out of the pipe. Unattended runs decline permission requests. Use `ygl` when a tool needs one-time approval. Antigravity’s own permissions still apply.
+
+Use `-w` for the working directory, `-m` for an Antigravity model ID and `-f` for a prompt file. Save the ACP session ID with `--session-file id.txt` and reopen it with `-r "$(cat id.txt)"`. In Pi mode, `ygl --continue` opens the latest Pi conversation in that directory. Use `yy -s antigravity` for the standard YYLO execution options.
 
 ### Controlled iterations
 
@@ -487,7 +507,7 @@ Install canonical packages independently:
 
 ```bash
 python3 -m pip install 'yylo-ledger==0.4.0'
-# Exact Benchmark dependency for CLI 0.2.16, once separately published:
+# Exact Benchmark dependency for CLI 0.2.17, once separately published:
 npm install --global '@yylo/benchmark@0.2.1'
 
 yylo-ledger --help
@@ -496,7 +516,7 @@ yylo-benchmark --help
 yy benchmark --help
 ```
 
-CLI 0.2.16 source requires Benchmark **0.2.1 exactly**, whose thin lifecycle is
+CLI 0.2.17 source requires Benchmark **0.2.1 exactly**, whose thin lifecycle is
 case draft/create → run → evaluate → report, plus append-only disqualify. Older
 Benchmark versions are rejected before dispatch. These source changes do not
 publish Benchmark, update installed skills, or activate a new global runtime.
@@ -571,12 +591,84 @@ MIT.
 
 ### Optional post-merge worktree cleanup
 
-Post-merge worktree cleanup is opt-in. Controller task-workspace policy
-`cleanup.after_merge` defaults to `false`; `YYLO_WORKTREE_CLEANUP_AFTER_MERGE=true`
-or `false` overrides it. Explicit owner opt-in authorizes only eligible delivered
-worktrees. `cleanup.disposable_paths` lists exact relative dependency/build paths;
-ignored files outside those paths preserve the worktree. Preview retained worktrees
-with `yy merge cleanup TASK_ID --dry-run`; use `--apply` only with cleanup authority.
-Cleanup preserves branches and evidence, skips dirty/active/unknown worktrees and
-initialized submodules, and never changes a successful merge into a failed merge.
-Inspect the separate cleanup result; do not force removal to resolve a skip.
+Preview one delivered task with `yy merge cleanup TASK_ID --dry-run`.
+Check the cleanup command’s built-in help before using newer options. When the CLI and
+controller scripts support bulk cleanup, `yy merge cleanup --all --dry-run`
+groups registered task and candidate worktrees by task. Choose exactly one
+scope. Preview is the default. Review skips, unmatched paths and estimated
+reclaimable bytes. Only with authority for that scope, replace `--dry-run`
+with `--apply`. Each task is checked again. Inspect every result, including
+partial failures. Preserve branches and evidence. Never force a skipped removal.
+
+Automatic cleanup is separate. In `.juno_task/config/task-workspace.json`,
+`cleanup.after_merge` defaults to false. `YYLO_WORKTREE_CLEANUP_AFTER_MERGE`
+overrides it with true or false. Keep `cleanup.disposable_paths` limited to
+exact disposable paths. Unknown ignored content, active tasks and uncertain
+ownership prevent removal. Cleanup failure does not undo delivery.
+
+Hidden paths are rejected except for an explicitly listed dependency/cache root
+named `.venv`, `.venv_backend`, `.pytest_cache`, `.mypy_cache` or `.ruff_cache`.
+These names must be the final component, with no hidden parent components (for
+example, `backend/.venv` is valid). They are not automatically disposable after
+hydration. After upgrading the CLI **and its managed controller runtime**, an
+owner can add `.venv_backend` to the existing `cleanup.disposable_paths` list,
+then preview cleanup again. Other ignored files still block removal, including
+`.env*`, `scripts/.backend_env`, cookies and logs. Never allowlist a broad parent
+such as `scripts` to work around a skip; every ignored descendant of a declared
+root is disposable.
+
+Initialized submodules are skipped by default. With matching controller support
+and owner approval, set `cleanup.submodules.policy` to `preserve_then_remove`.
+This retains clean private top-level checkouts and Git history in a
+`yylo-preserved-*` archive under the common Git directory. Dirty, shared and
+unsupported layouts stay in place. Archives consume space and may contain
+private data. Keep the reported archive and consult `restore.json` if interrupted.
+
+Merge these settings into the existing cleanup object to enable preservation
+while keeping automatic removal off. Retain any existing disposable paths.
+
+```json
+{
+  "cleanup": {
+    "after_merge": false,
+    "submodules": { "policy": "preserve_then_remove" }
+  }
+}
+```
+
+```sh
+yy merge cleanup TASK_ID --dry-run
+yy merge cleanup --all --dry-run
+# With explicit approval for the selected scope, choose one
+yy merge cleanup TASK_ID --apply
+yy merge cleanup --all --apply
+```
+
+Bulk apply checks current delivery evidence and released ownership for each
+task. It can remove some worktrees while retaining others. Inspect the per-task
+receipts and unmatched paths. Space estimates exclude archived module trees.
+Use explicit Git paths to inspect an archive because its original checkout
+pointers may refer to removed locations.
+
+```sh
+git --git-dir="$archive/modules/backend" --work-tree="$archive/checkout/backend" log --all
+```
+
+### Local browser console
+
+Run `yylo web enable` with Node 22.13+ installed. Open
+[YYLO Web](http://127.0.0.1:4876) and use PASSWORD from `~/.yylo/web/.env`.
+For an unreleased checkout, run `npm run build` in `juno-code` and substitute
+`./dist/bin/yylo.sh` for `yylo`. The shorter `yy` alias accepts the same commands.
+
+Choose **Add project** to name an existing folder. Native mode streams Pi
+(via `pi-acp`) or Antigravity (`agy acp`) directly into the browser. Install
+and sign in to your chosen backend first. Agents can run tools without asking.
+Simple agent chats and Advanced shells remain available with tmux.
+The sidebar groups history by project.
+Session details show reported usage and let you mark a conversation unread.
+Only trusted users should sign in. They can run commands as your local account.
+
+Use `yylo web status`, `yylo web disable`, or `yylo web serve` for foreground use.
+See the [web guide](docs/web.md) and `yylo web --help` for storage, phone access,
+and session recovery.

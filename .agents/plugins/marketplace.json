@@ -2773,7 +2773,7 @@
       },
       "category": "Development & Workflow",
       "description": "Evidence-backed ROADMAP.md workflows for AI coding agents with validation, sync, and roadmap generation across any tech stack.",
-      "icon": "./plugins/PapiScholz/roadmapsmith/legacy/assets/palette.png"
+      "icon": "./plugins/PapiScholz/roadmapsmith/assets/palette.png"
     },
     {
       "name": "runtype-skills",
@@ -5380,6 +5380,20 @@
       "category": "Tools & Integrations",
       "description": "Generate and edit images, video, voice and music through the hosted Imagera MCP server (OAuth sign-in) and 37 skills, with the credit cost stated before each run. Website: https://imagera.ai/mcp",
       "icon": "./plugins/alexadams6ix/imagera-skills/assets/logo.svg"
+    },
+    {
+      "name": "imba-agent",
+      "displayName": "IMBA Wallet Agent MCP",
+      "source": {
+        "source": "local",
+        "path": "./plugins/IMBAwallet/agent-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "MCP server and Agent Skill (keyless Streamable HTTP docs + Ed25519 prepaid spend) for virtual Visa/Mastercard cards, 150+ country travel eSIMs, and ~20,000 gift cards."
     },
     {
       "name": "imzala",

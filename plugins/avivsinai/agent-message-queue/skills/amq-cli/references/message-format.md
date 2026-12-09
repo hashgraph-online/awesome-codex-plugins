@@ -82,6 +82,11 @@ Read these fields before sending again; `outbox.written` is `false`, no resend o
 | `status` | - | low | Report progress or state. |
 | `todo` | `status` | normal | Assign work. |
 
+The board reads a local `decision` from `user` labeled `standing-order`
+as an active standing order. A `decision` from the same owner labeled
+`standing-order-withdrawn` withdraws each order whose message ID appears
+in its `refs`. See [Standing orders](../../../cmd/amq-board/README.md#standing-orders).
+
 ## Follow-up and news clocks
 
 `amq send --follow-up 30m` arms one notice in the sender's inbox.
@@ -190,6 +195,46 @@ no control characters and no bidi format characters — ids such as
 The shape never proves the task exists: a reader matches the value by
 exact equality against the ids of the tasks it actually has. A wrong
 value is refused as `context.task_ref`.
+
+## Review verdict
+
+A `review_response` replying to an exact-commit `review_request` (one whose
+`context.handoff.commit` is a full 40- or 64-character lowercase hex OID) may
+carry `context.review_verdict`:
+
+```json
+{
+  "review_verdict": {
+    "verdict": "go",
+    "commit": "80ef0901ad9a7ab0ac288422437bb300270e846f"
+  }
+}
+```
+
+- `verdict` (required): `"go"`, `"changes_requested"`, or `"hold"`.
+- `commit` (required): full 40- or 64-character lowercase hex commit OID,
+  derived by `amq reply --verdict` from the opener's `context.handoff.commit`.
+
+`context.review_verdict` is set only by `amq reply --id <request_id> --verdict
+go|changes_requested|hold`. `amq send` and raw `amq reply --context` refuse
+`review_verdict` (exit `2`), and `amq reply --verdict` refuses any kind other
+than `review_response`, non-exact-commit openers, self-verdicts, or
+non-addressee senders (exit `2`).
+
+Provenance comes from the envelope and opener, not from duplicated fields
+inside `context.review_verdict`: readers and `amq-board` decode the context
+normally and re-verify that the reply is a `review_response` directly
+referencing the `review_request` opener, that the reporting seat is a scoped
+addressee of that opener (not its sender), and that `commit` matches
+`context.handoff.commit`.
+
+A `review_verdict` is strictly the reviewer seat's report (`reviewer verdict
+(AMQ)`), never merge approval, release authority, or owner consent; `amq-board`
+shows it beside—never in place of—the forge decision. Obligation closure is
+unchanged. A legacy `review_response` without `context.review_verdict` (or with
+an invalid or unverified one) displays as `replied, verdict unspecified`, and a
+later PR head makes an earlier verdict historical. Full specification:
+`docs/review-verdict.md`.
 
 ## Verified Buzz event
 

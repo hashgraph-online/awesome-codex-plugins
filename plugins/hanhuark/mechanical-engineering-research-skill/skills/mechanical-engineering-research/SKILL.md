@@ -10,19 +10,24 @@ description: Apply source-aware mechanical-engineering judgment to research, ana
 Use this skill as the cross-cutting coordinator when a request spans multiple research activities. For a focused deliverable, use the specialist skill that owns it:
 
 - [thermal-fluid-analysis](../thermal-fluid-analysis/SKILL.md): thermal-fluid physics, experiments, CFD, correlations, uncertainty, scaling, and design tradeoffs.
-- [research-writing-literature](../research-writing-literature/SKILL.md): literature synthesis, citations, introductions, manuscript sections, and figure-led discussion.
-- [research-proposal-development](../research-proposal-development/SKILL.md): solicitation-aligned proposals, review criteria, preliminary results, milestones, risks, and proposal figures.
 - [research-data-analysis](../research-data-analysis/SKILL.md): baseline cases, hypothesis-driven DOE, reproducible analysis, plots, CFD/experimental data, and ML evaluation.
 - [research-slide-design](../research-slide-design/SKILL.md): research talks, posters, visual logic, speaker notes, and presentation QA.
 - [research-schematic-design](../research-schematic-design/SKILL.md): publication-quality editable facility, mechanism, workflow, and graphical-abstract schematics.
-- [research-mentor-review](../research-mentor-review/SKILL.md): constructive student-facing feedback with prioritized, actionable next steps.
-- [reviewer-author-loop](../reviewer-author-loop/SKILL.md): iterative reviewer critique, author revision, verification, and re-review.
+
+The writing skills live in the companion [Technical Research Writing Skills](https://github.com/hanhuark/technical-research-writing-skills) plugin: `research-writing-literature` for literature synthesis, citations, manuscript sections, and figure discussion; `research-proposal-development` for solicitation-aligned proposals; `reviewer-author-loop` for iterative critique, revision, and re-review; and `research-mentor-review` for student-facing feedback. Use them for the writing process when that plugin is installed, and keep this skill responsible for thermal-fluid validity, evidence class, and claim support.
 
 The coordinator retains the evidence and integrity gates below. Do not load all specialist skills by default; select the smallest combination that fits the actual deliverable.
 
 For a substantial manuscript, review article, proposal, thesis chapter, or major revision, use the integrated workflow in [research-workflow-and-revision.md](references/research-workflow-and-revision.md). It coordinates the specialist skills around a shared evidence map, narrative architecture, revision roadmap, and final verification. Do not force a focused task through the full workflow.
 
 When AI will draft or substantially revise research writing, use [author-guided-ai-writing.md](references/author-guided-ai-writing.md) to retain author control of the scientific story before drafting and at the revision decision gate. It interviews the author in rounds before drafting, keeps an author decision record, and drafts one unit at a time from that record, without treating style as evidence of authorship.
+
+For a plain-language request to improve a manuscript, proposal, report, or
+review, first read [manuscript-intake-and-defaults.md](references/manuscript-intake-and-defaults.md).
+Use its adaptive route: audit and directly revise safe editorial issues, then
+ask focused author questions only when a story, claim, evidence, or structural
+decision cannot be made from the supplied material. Do not load every skill or
+start a full interview by default.
 
 ## Core Workflow
 
@@ -66,12 +71,14 @@ Read only the references needed for the task.
 | Task | Read |
 | --- | --- |
 | Research brief or trade study | [brief-template.md](references/brief-template.md) |
+| Plain-language request to improve a manuscript, proposal, report, or review | [manuscript-intake-and-defaults.md](references/manuscript-intake-and-defaults.md) |
+| Request to use, compare, install, or combine external research skill libraries | [companion-skills.md](references/companion-skills.md) |
 | End-to-end manuscript, review, proposal, thesis chapter, or major revision | [research-workflow-and-revision.md](references/research-workflow-and-revision.md) |
 | AI-assisted manuscript, proposal, report, review, or response; author interview before drafting | [author-guided-ai-writing.md](references/author-guided-ai-writing.md), [author-interview-question-bank.md](references/author-interview-question-bank.md) |
 | Technical analysis, DOE, plotting, or results discussion | [technical-writing-analysis.md](references/technical-writing-analysis.md) |
-| Equation explanations, claim-evidence audit, methods completeness, or figure/equation narrative | [technical-argument-audit.md](../research-writing-literature/references/technical-argument-audit.md) |
-| Reader-focused technical-prose audit | [technical-prose-clarity.md](../research-writing-literature/references/technical-prose-clarity.md) |
-| Abstract, manuscript, proposal, or reviewer-response editorial pass | [anti-formulaic-writing.md](references/anti-formulaic-writing.md) |
+| Equation explanations, claim-evidence audit, methods completeness, or figure/equation narrative | `research-writing-literature` in the writing plugin ([technical-argument-audit.md](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/research-writing-literature/references/technical-argument-audit.md)) |
+| Reader-focused technical-prose audit | `research-writing-literature` in the writing plugin ([technical-prose-clarity.md](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/research-writing-literature/references/technical-prose-clarity.md)) |
+| Abstract, manuscript, proposal, or reviewer-response editorial pass; claim-preserving academic humanization | [anti-formulaic-writing.md](references/anti-formulaic-writing.md) |
 | Paper drafting or structural revision | [paper-writing-style.md](references/paper-writing-style.md) |
 | Review article drafting, revision, or evidence-mapped narrative/scoping review | [review-article-workflow.md](references/review-article-workflow.md) |
 | Reviewer response, highlighted manuscript, Overleaf package, or submission audit | [manuscript-revision-submission.md](references/manuscript-revision-submission.md) |
@@ -100,7 +107,7 @@ For document, PDF, spreadsheet, or presentation files, also use any available fo
 
 For a manuscript authored or supervised by Han Hu, read [han-hu-research-style.md](references/han-hu-research-style.md) together with the task-specific paper and figure references even when the request does not explicitly ask for style matching. Apply its noun-first wording and evidence-specific vocabulary rules. Do not use generic interrogative clauses or `record` as a catch-all when a precise scientific object is available. When the user provides or configures a private style-calibration corpus, also read [han-hu-style-calibration-protocol.md](references/han-hu-style-calibration-protocol.md), retrieve only genre-matched evidence, and report the evidence status of the exemplars used.
 
-For iterative peer-review work, use `reviewer-author-loop` as the process scaffold when available. Apply this skill to physics, equations, instrumentation, uncertainty, data reduction, figures, modeling assumptions, and claim support.
+For iterative peer-review work, use `reviewer-author-loop` from the writing plugin as the process scaffold when available. Apply this skill to physics, equations, instrumentation, uncertainty, data reduction, figures, modeling assumptions, and claim support.
 
 ## Output Contract
 

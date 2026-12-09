@@ -120,13 +120,16 @@ reference.
 6. Typing with no target goes to the focused field: tap the field first.
    Text typed key by key passes through the app's autocorrect, which can
    change it; `fill` sets the text as written. Read it back either way.
-7. A snapshot reads at most a few thousand controls. A long list or table,
-   such as every process or every file in a big folder, can be read only in
-   part: `screen.tree()` then ends with a line that starts
+7. A long list or table, such as every process or every file in a big
+   folder, can show only the rows on screen, and its line then counts the
+   rest: `#n3 tree (1125 more out of view)`. Never rank or
+   count the rows of one screen as if they were the whole list. Sort the
+   list by its column header, or narrow it with the app's search field or a
+   filter, then read the rows on screen, and scroll for more. A snapshot
+   reads at most a few thousand controls, so a window can still be read
+   only in part: `screen.tree()` then ends with a line that starts
    `[observation truncated`, and a locator fails saying the window was read
    only in part. Never count, rank, or search the rows of a partial read.
-   Narrow the list first, with the app's search field, a filter, or a sort,
-   and read it again.
 8. Take a `screenshot` only for what the tree does not show, such as a chart
    or a picture.
 9. Report what you read from the app, not what you expected it to show.

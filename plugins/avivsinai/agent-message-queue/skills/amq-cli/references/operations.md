@@ -192,12 +192,19 @@ from committed launch arguments. Grok tool policy uses its canonical
 `--tools` and `--disallowed-tools` flags; do not translate those values through
 Claude's `--allowedTools` grammar.
 
+On Claude, Codex, and pi seats with `resume_policy: "resume"`, `resume_input`
+adds one text argument after the saved conversation selector on every actual
+resume. It uses the same text rules and `sha256` field as `initial_input`;
+invalid input returns `invalid_resume_input` without fresh fallback. Fresh or
+disabled policies and other providers refuse the declaration, so a fresh seat
+with a wrapper and `resume_input` is not a valid configuration.
+
 Put provider flags in the committed `.amq/launch.json` `command` arrays. The
 launcher validates them and includes them in the semantic trust digest.
 A seat can instead name a role, `{"handle": "reviewer", "role": "reviewer"}`:
 a `"schema": 1` file in `.amq/roles/<name>.json`, else `~/.amq/roles/<name>.json`,
 that holds the seat's `command`, `adapter`, `env`, `resume_policy`,
-`initial_input`, and `wrapper`. A role seat holds only `handle`, `role`, `cwd`,
+`initial_input`, `resume_input`, and `wrapper`. A role seat holds only `handle`, `role`, `cwd`,
 and `named`; it resolves before the trust digest, so an edited role changes the
 plan like an edited seat. `amq setup` lists the roles it finds.
 `amq setup --fleet <file>` checks and previews a fleet file, any

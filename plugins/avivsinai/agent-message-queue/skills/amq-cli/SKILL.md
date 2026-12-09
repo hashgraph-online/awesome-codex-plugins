@@ -1,6 +1,6 @@
 ---
 name: amq-cli
-version: 0.231.0 # x-release-please-version
+version: 0.240.0 # x-release-please-version
 description: Coordinate coding agents through AMQ. Use for agent messages, inboxes, receipts, sessions, wake delivery, cross-project routing, managed launches, or AMQ diagnostics. Use amq-spec for collaborative design; do not use this for general message queues or single-agent work.
 metadata:
   short-description: Inter-agent messaging via AMQ CLI
@@ -157,6 +157,17 @@ closing a request, `Reply by:`, `News by:`, and `--reminder-notify`) is in
 
 When the brief names a reviewer and a candidate is ready, hand it off with one
 command: `amq handoff --id <request> --to <reviewer> --commit <full sha> --body @<file>`.
+For a self-claimed bead with no root AMQ todo, use `--bead <id>` instead of
+`--id`; the review request's `context.task_ref` records the bead, and no
+root-requester notice is manufactured. A newer review request from the same
+sender to the same reviewer with the same task or root-request ref supersedes
+its older matching one. In the board request view, `stale_resolved` marks an
+open obligation whose bound bead is closed or same-work PR is merged;
+`settle_by` identifies every open recipient; `settle_command` gives an exact
+single-request `amq reply --labels done --notify passive` for the one owed
+party when a local route is unambiguous. Use it instead of `thread settle`
+when sibling requests on the same P2P thread remain active. Closing `done`
+replies and `thread settle` markers are passive by default.
 Its two messages and safe-resume behavior are defined in
 [`amq handoff --help`](https://github.com/avivsinai/agent-message-queue/blob/main/docs/cli.md#amq-handoff).
 The request stays open: the reviewer answers you, and you close it when the
@@ -243,6 +254,7 @@ more. A session that is not connected has the board only.
 | Leading other agents | Use the amq-lead skill. |
 | Working as a fleet's builder or reviewer seat | Use the amq-builder or amq-reviewer skill. |
 | Send, reply, drain, inspect receipts, or diagnose | Use [the operations guide](references/operations.md). |
+| Prompt a provider resume | Declare `resume_input` on a Claude, Codex, or pi seat with `resume_policy: "resume"`; other policies and providers refuse it. See the operations guide. |
 | Two-agent research and design, or a received message labeled `workflow:spec` | Use the `amq-spec` skill: do your own research before you read the partner's, then follow the `spec/<topic>` thread. |
 | Co-op roles and phased collaboration | Read [co-op mode](references/coop-mode.md). |
 | Recovery after a restart, a clear or a compaction | Read [After a restart, a clear or a compaction](references/coop-mode.md#after-a-restart-a-clear-or-a-compaction). |

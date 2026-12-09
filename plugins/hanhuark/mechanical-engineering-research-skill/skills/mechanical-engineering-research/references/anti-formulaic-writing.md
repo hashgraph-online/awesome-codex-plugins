@@ -2,6 +2,43 @@
 
 Use this reference while drafting or revising an abstract, manuscript section, proposal narrative, review, or response to reviewers. These are editorial-quality safeguards, not a way to infer whether a human or AI wrote a document.
 
+## Claim-Preserving Academic Edit
+
+Use this pass after the author has fixed the technical story and the evidence
+chain. It improves readability and author voice without changing the scientific
+content to make prose sound less automated. The pass is informed by
+Academic Humanizer's academic editing workflow, then adapted to the
+reader-first and thermal-fluid requirements of this skill
+([AIScientists-Dev/academic-humanizer](https://github.com/AIScientists-Dev/academic-humanizer)).
+
+1. **Audit before editing.** Identify formulaic phrasing, a claim whose verb is
+   stronger than its evidence, an unsupported magnitude, a citation that does
+   not support its attached statement, or a sentence whose main point is
+   buried. Record the location and the reason for each proposed change.
+2. **Revise the argument before the sentence.** Repair paragraph order,
+   physical explanation, comparison, or scope first. Then remove filler,
+   split clause-stacked sentences, and use the field's ordinary technical
+   terms. Do not flatten a necessary definition, equation explanation,
+   uncertainty statement, or evidence-specific hedge.
+3. **Protect technical invariants.** Preserve numbers, units, symbols,
+   equations, citations, figure/table references, sample counts, conditions,
+   and claim boundaries. A factual correction or a changed claim requires an
+   explicit evidence review; it is not a style edit.
+4. **Calibrate voice in the right order.** An authorized, genre-matched author
+   corpus and the target venue control wording, sentence rhythm, and level of
+   formality. External editing methods provide candidates for inspection; they
+   do not override the author's documented style or a journal's conventions.
+5. **Verify and report.** Recheck every changed claim against its source and
+   confirm that protected technical content remains unchanged. Return a brief
+   change log: patterns removed, claim-evidence repairs, retained technical
+   conventions, and any item that needs author or evidence review.
+
+This is not an authorship detector, a detector-evasion method, or a substitute
+for source verification. For proposal prose, retain a well-supported vision;
+test each promised capability against feasibility evidence using
+`proposal-development.md` rather than applying paper-style trimming blindly.
+
+
 ## Abstracts
 
 Write the abstract as the paper's high-level story:

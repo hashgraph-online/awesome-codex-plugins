@@ -1,7 +1,7 @@
 {
   "name": "thermal-fluid-research-workflow",
   "version": "0.4.0",
-  "description": "Modular thermal-fluid research skills for analysis, writing, proposals, data, slides, editable schematics, mentoring, and manuscript revision.",
+  "description": "Thermal-fluid research skills for domain analysis, experiments, CFD, data, slides, and editable schematics, with a rigor coordinator that pairs with the Technical Research Writing Skills plugin for writing.",
   "author": {
     "name": "Han Hu",
     "email": "72934230+hanhuark@users.noreply.github.com",
@@ -34,7 +34,7 @@
   "interface": {
     "displayName": "Thermal-Fluid Research Workflow",
     "shortDescription": "Focused thermal-fluid research skills plus a cross-cutting rigor and schematic-design layer.",
-    "longDescription": "A modular workflow plugin for thermal-fluid mechanical engineering research. Use focused skills for thermal-fluid analysis, research writing and literature, proposal development, data analysis, slide design, editable scientific schematic design, and constructive mentor review; use the reviewer-author loop for iterative peer review, revision, verification, rebuttal, and acceptance or pause decisions. The mechanical-engineering-research skill coordinates cross-cutting work and preserves evidence and validity checks.",
+    "longDescription": "A modular workflow plugin for thermal-fluid mechanical engineering research. Use focused skills for thermal-fluid analysis, data analysis, slide design, and editable scientific schematic design. The mechanical-engineering-research skill coordinates cross-cutting work and preserves evidence and validity checks. Writing, literature review, proposals, mentor review, and the reviewer-author loop are provided by the companion Technical Research Writing Skills plugin.",
     "developerName": "Han Hu",
     "category": "Productivity",
     "capabilities": [
@@ -50,8 +50,7 @@
       "Review this CFD setup and identify unsupported claims.",
       "Design an experiment plan with uncertainty and calibration checks.",
       "Review this figure and explain the physics.",
-      "Create an editable publication-quality schematic from this engineering brief.",
-      "Give actionable mentor feedback on this student research draft."
+      "Create an editable publication-quality schematic from this engineering brief."
     ],
     "brandColor": "#0F766E",
     "composerIcon": "./assets/icon.svg"

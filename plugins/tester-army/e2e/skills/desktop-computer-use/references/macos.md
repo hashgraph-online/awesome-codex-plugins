@@ -62,6 +62,13 @@ open_session {engine: {package: "@e2e-dev/desktop", options: {attach: true}}, ap
 - The arrow keys, alone or with `Shift` or `ControlOrMeta`, move the cursor
   and select text, in the background too.
 - The menu bar is not in the tree. Trigger a menu item by its key shortcut.
+- Some apps draw which option is chosen but do not tell the tree. In System
+  Settings > Displays, the resolution options are buttons, and none shows
+  `[selected]`, `[checked]`, or a value; `isChecked` fails on them. Do not
+  take the option marked Default as the one in use. Take a `screenshot`: the
+  chosen option is highlighted, and the options are in the same order as
+  their buttons in the tree. Choices that tell the tree, such as Light, Dark,
+  and Auto in Appearance, show `[selected]`.
 - Document apps such as TextEdit, Pages, and Numbers autosave a new
   document, often to iCloud Drive (`~/Library/Mobile Documents/`), while it
   is open. To discard a document you made, close its window, found by the

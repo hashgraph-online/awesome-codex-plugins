@@ -112,23 +112,23 @@ Two ways, one engine. Pick one.
 git clone https://github.com/grotyx/Academic_writing_c_claudecode my-paper
 ```
 
-**Easiest: one line installs everything.** For a first-time user: uv, Node.js, Claude Code, ManuWright, VS Code with the Claude Code extension, Obsidian with RefWright (a new library vault, MCP on), all connected, plus a first paper folder opened in VS Code. No administrator password on macOS; safe to run again (it skips what is there). Windows is written but not yet tested on a real PC.
+**Easiest: one line installs everything.** For a first-time user. It asks which AI you subscribe to (Claude, ChatGPT, Google Gemini) and installs only those tools (Claude Code, Codex, Antigravity), with uv, Node.js, ManuWright, VS Code and its matching extensions, Obsidian with RefWright (a new library vault, MCP on), all connected, plus a first paper folder opened in VS Code. No administrator password on macOS; safe to run again (it skips what is there). Windows is written but not yet tested on a real PC.
 
 ```sh
 # macOS: Terminal
-curl -fsSL https://raw.githubusercontent.com/grotyx/Academic_writing_c_claudecode/v1.11.11/install/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/grotyx/Academic_writing_c_claudecode/v1.11.18/install/install.sh | bash
 ```
 
 ```powershell
 # Windows: PowerShell (not as administrator)
-[Net.ServicePointManager]::SecurityProtocol='Tls12'; iex ([Text.Encoding]::UTF8.GetString((iwr https://raw.githubusercontent.com/grotyx/Academic_writing_c_claudecode/v1.11.11/install/install.ps1 -UseBasicParsing).RawContentStream.ToArray()))
+[Net.ServicePointManager]::SecurityProtocol='Tls12'; iex ([Text.Encoding]::UTF8.GetString((iwr https://raw.githubusercontent.com/grotyx/Academic_writing_c_claudecode/v1.11.18/install/install.ps1 -UseBasicParsing).RawContentStream.ToArray()))
 ```
 
 **B. Installed engine.** One CLI for all your papers, plus adapters for each agent.
 
 ```sh
 uv tool install manuwright
-# or: pip install manuwright  |  a pinned tag: uv tool install git+https://github.com/grotyx/Academic_writing_c_claudecode@v1.11.11
+# or: pip install manuwright  |  a pinned tag: uv tool install git+https://github.com/grotyx/Academic_writing_c_claudecode@v1.11.18
 manuwright agents install --dry-run     # preview, then run without --dry-run
 manuwright setup                        # picks the main model and reviewers for you; updates, Obsidian
 manuwright init my-paper

@@ -86,7 +86,10 @@ go to `rerun-<n>/`).
 
 - The default `list` reporter ends with a `Failed` section, one entry per
   failed test with its file and line, the error's first line, and its trace
-  page, so `| tail` keeps it.
+  page, so `| tail` keeps it. When the runner runs near capacity while tests
+  execute, the summary prints a `Warnings` row (also recorded at
+  `run.systemLoad.warning` in `report.json`) flagging load as a likely cause
+  of timeouts or flakes.
 - With the default `trace` mode, `retain-on-failure`, a failed, timed-out,
   interrupted, or flaky test gets `results/<test>/trace.md` (`--trace off`
   writes none): every step, the cache's decisions, the app's

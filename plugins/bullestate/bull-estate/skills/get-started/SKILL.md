@@ -1,19 +1,21 @@
 ---
 name: get-started
-description: "Start a new or unsure Bull Estate user: show the Studio where the app has one, ask for everything they have about the property and offer the main paths (a cinematic tour from a floor plan, a narrated or a music-driven film from renders, a home to walk through and measure), then hand over to the skill that makes it (continuous-tour, property-film, listing-video, render-to-film, virtual-staging, social-reel and the others) and see it through to a finished video in the same conversation. Use for a first conversation, 'what can you do', 'help me start', a demo, or 'make me a video' when the format or the material is not clear yet; a clear request with its material goes straight to its focused skill."
+description: "Start a new or unsure Bull Estate user: say what Bull Estate makes (a cinematic film of a home from its floor plan alone, a scripted ad from renders, photos, a brochure or a logo that ends on a call to action, and a virtual tour link where anyone walks through the home in the browser and measures rooms and walls), ask a few questions about what they have, who they are and what it is for, then recommend the skill that fits their material and hand over to it (plan-to-film, property-ad, virtual-tour). Use for a first conversation, 'what can you do', 'help me start', a demo, or 'make me a video' when the format or the material is not clear yet; a clear request with its material goes straight to its skill."
 ---
 
-# Get started: from hello to a finished video
+# Get started: what Bull Estate makes, then the right workflow
 
-**What comes out:** Shows the Studio, gathers what the user has about the property, offers the main paths and hands over to the workflow that makes the first video.
+**What comes out:** Says what Bull Estate makes, asks a few questions about the property and the goal, and hands over to the core workflow that makes it.
 
 **What it needs:** Nothing. Whatever the user has about the property.
 
 ## Steps
 
-1. Show the Studio, and ask about the property
-2. Choose the workflow
-3. Deliver, then one next step
+1. Say what Bull Estate makes, and ask
+2. Take in the material
+3. Route to the core workflow
+4. When the full piece needs a first purchase
+5. After the first video
 
 ## Start here
 

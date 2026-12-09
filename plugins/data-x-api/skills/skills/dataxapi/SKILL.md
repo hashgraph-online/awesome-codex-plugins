@@ -1,6 +1,6 @@
 ---
 name: dataxapi
-description: "Get public data from social and content platforms (Douyin, Kuaishou, Xiaohongshu (RedNote), X (Twitter), YouTube, WeChat Search, WeChat Official Accounts, WeChat Channels, Telegram, Facebook, LinkedIn, Threads, Reddit, Zhihu, TikTok, Instagram, Bilibili, Weibo, Pinterest, Meta Ad Library, Google Ads, Google Maps) with the dataxapi command line: find the right capability, see its price, call it. Use when a task needs data of these kinds from one of these platforms: comment, post, trend, account, transcript, ad, advertiser, keyword index history, related keyword, community, product, review, creator, audience, topic, place, event, music, media files. 用 dataxapi 命令行取社媒和内容平台的公开数据（评论、内容、热点、账号、逐字稿、广告、广告主、关键词指数历史、关联词、社区、商品、评价、达人、粉丝画像、话题、地点、活动、音乐、视频和图片文件）：找接口、看价格、调用。"
+description: "Get public data from social and content platforms (Douyin, Kuaishou, Xiaohongshu (RedNote), X (Twitter), YouTube, WeChat Search, WeChat Official Accounts, WeChat Channels, Telegram, Facebook, LinkedIn, Threads, Reddit, Zhihu, TikTok, Instagram, Bilibili, Weibo, Pinterest, Meta Ad Library, Google Ads, Google Maps, Baidu Tieba) with the dataxapi command line: find the right capability, see its price, call it. Use when a task needs data of these kinds from one of these platforms: comment, post, trend, account, transcript, ad, advertiser, keyword index history, related keyword, community, product, review, creator, audience, topic, place, event, music, media files. 用 dataxapi 命令行取社媒和内容平台的公开数据（评论、内容、热点、账号、逐字稿、广告、广告主、关键词指数历史、关联词、社区、商品、评价、达人、粉丝画像、话题、地点、活动、音乐、视频和图片文件）：找接口、看价格、调用。"
 metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAXAPI_API_KEY","required":false,"description":"DataXAPI API key. Needed to make calls; finding endpoints and reading prices work without it."}],"requires":{"anyBins":["dataxapi","npx"]},"homepage":"https://dataxapi.com"}}
 ---
 
@@ -50,7 +50,7 @@ What one call returns: `douyin.comments.replies.list` with `id=76556603699266035
 }
 ```
 
-Capability IDs read `platform.resource.action`, for example `douyin.comments.replies.list`. Platforms: douyin (抖音), kuaishou (快手), xiaohongshu (小红书), x (X（推特）), youtube, wechat (微信搜一搜), wechat_mp (微信公众号), wechat_channels (微信视频号), telegram, facebook, linkedin, threads, reddit, zhihu (知乎), tiktok, instagram, bilibili (B站), weibo (微博), pinterest, meta (Meta 广告库), google (Google 广告), google_maps (Google 地图). This skill was generated from catalog revision f70618362eb41fe9: 304 capabilities.
+Capability IDs read `platform.resource.action`, for example `douyin.comments.replies.list`. Platforms: douyin (抖音), kuaishou (快手), xiaohongshu (小红书), x (X（推特）), youtube, wechat (微信搜一搜), wechat_mp (微信公众号), wechat_channels (微信视频号), telegram, facebook, linkedin, threads, reddit, zhihu (知乎), tiktok, instagram, bilibili (B站), weibo (微博), pinterest, meta (Meta 广告库), google (Google 广告), google_maps (Google 地图), tieba (百度贴吧). This skill was generated from catalog revision 8de67855f8801344: 307 capabilities.
 
 ## The three steps
 
@@ -107,7 +107,7 @@ A post's link or share text is enough for `dataxapi download <link>` (its files,
 
 ## More skills
 
-- One platform's every endpoint, with prices and the questions each answers: `dataxapi-douyin`, `dataxapi-bilibili`, `dataxapi-kuaishou`, `dataxapi-telegram`, `dataxapi-x`, `dataxapi-facebook`, `dataxapi-google`, `dataxapi-linkedin`, `dataxapi-meta`, `dataxapi-threads`, `dataxapi-instagram`, `dataxapi-tiktok`, `dataxapi-weibo`, `dataxapi-xiaohongshu`, `dataxapi-youtube`, `dataxapi-wechat-channels`, `dataxapi-wechat`, `dataxapi-wechat-mp`, `dataxapi-reddit`, `dataxapi-zhihu`, `dataxapi-pinterest`, `dataxapi-google-maps`.
+- One platform's every endpoint, with prices and the questions each answers: `dataxapi-douyin`, `dataxapi-bilibili`, `dataxapi-kuaishou`, `dataxapi-telegram`, `dataxapi-x`, `dataxapi-facebook`, `dataxapi-google`, `dataxapi-linkedin`, `dataxapi-meta`, `dataxapi-threads`, `dataxapi-instagram`, `dataxapi-tiktok`, `dataxapi-weibo`, `dataxapi-xiaohongshu`, `dataxapi-youtube`, `dataxapi-wechat-channels`, `dataxapi-wechat`, `dataxapi-wechat-mp`, `dataxapi-reddit`, `dataxapi-zhihu`, `dataxapi-pinterest`, `dataxapi-google-maps`, `dataxapi-tieba`.
 - One job on one platform: `xiaohongshu-note-search`, `xiaohongshu-comments`, `xiaohongshu-creator`, `xiaohongshu-trends`, `xiaohongshu-keyword-index`, `douyin-video-search`, `douyin-video-detail`, `douyin-comments`, `douyin-creator`, `douyin-index`, `douyin-hot-search`, `wechat-article-export`, `wechat-search`, `wechat-channels-videos`, `weibo-search`, `bilibili-video-search`.
 - A job across platforms, with a table and a report: `comment-analysis`, `competitor-monitoring`, `brand-mentions`, `trending-topics`, `account-audit`, `viral-post-breakdown`, `influencer-search`, `video-transcripts`, `creator-video-transcripts`, `ad-library-research`, `product-research`.
 
