@@ -56,8 +56,8 @@ included, so a proof that must outlive it runs with `--output
 .e2e/proof/<name>`. A proof drives the page the way a user does, the nav
 link or the route, the labelled control, the button, and captures the
 action and the state after it, not only the final screen. Side effects:
-todos are `localStorage.todos` (read with `browser.evaluate`), the session
-is the `session` cookie (`browser.cookies()`); the server keeps nothing.
+todos are `localStorage.todos` (read with `context.evaluate`), the session
+is the `session` cookie (`context.cookies()`); the server keeps nothing.
 
 ## Bug bash
 

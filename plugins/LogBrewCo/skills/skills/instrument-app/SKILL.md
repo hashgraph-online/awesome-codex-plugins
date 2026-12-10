@@ -1,6 +1,6 @@
 ---
 name: instrument-app
-description: Adds LogBrew error tracking, logs, and tracing to an app, picks the right SDK for the framework, and reads the first event back from LogBrew to prove that delivery works. Use when someone asks to set up LogBrew or install its SDK, to instrument an app with LogBrew, to add error tracking, crash reporting, logging, tracing, APM, or observability with LogBrew, or to check that events arrive. Also gives structured logging rules for the logs that the app sends.
+description: Adds LogBrew error tracking, logs, and tracing to an app, picks the right SDK or OpenTelemetry OTLP setup for the framework, and reads the first event back from LogBrew to prove that delivery works. Use when someone asks to set up LogBrew, install its SDK, export OpenTelemetry OTLP telemetry to LogBrew, instrument an app with LogBrew, add error tracking, crash reporting, logging, tracing, APM, or observability with LogBrew, or check that events arrive. Also gives structured logging rules for the logs that the app sends.
 license: MIT
 ---
 
@@ -60,6 +60,14 @@ If the `logbrew` CLI is not installed, ask the person to install it. The
 install methods. When `install_plan` is `null` or the CLI is not installed,
 select the package from [references/frameworks.md](references/frameworks.md).
 
+If the app already uses an OpenTelemetry SDK or the OpenTelemetry Collector,
+keep it instead of adding a LogBrew SDK. LogBrew ingests OpenTelemetry logs,
+traces, and metrics natively over OTLP/HTTP at
+`https://api.logbrew.co/v1/logs`, `https://api.logbrew.co/v1/traces`, and
+`https://api.logbrew.co/v1/metrics`. Follow the OTLP section in
+[references/frameworks.md](references/frameworks.md#opentelemetry-otlp) and the
+[OpenTelemetry guide](https://docs.logbrew.co/guides/opentelemetry).
+
 ### 3. Get a project and a key
 
 ```bash
@@ -104,6 +112,15 @@ file. Run or change nothing before the person says yes.
 5. Connect the existing logger to the SDK when the package supports it, so
    current logs flow without code changes at each call.
 
+For an app that already uses OpenTelemetry, skip installing a LogBrew SDK.
+Configure `OTEL_EXPORTER_OTLP_ENDPOINT` to `https://api.logbrew.co` and pass a
+project `server` ingest key in `OTEL_EXPORTER_OTLP_HEADERS` (`x-logbrew-key` or
+`Authorization: Bearer`), or add the OpenTelemetry Collector `otlp_http`
+exporter from
+[references/frameworks.md](references/frameworks.md#opentelemetry-otlp). Set
+`service.name`, `service.version`, and `deployment.environment.name` resource
+attributes so LogBrew records the service, release, and environment.
+
 ### 5. Send 1 test event
 
 **Ask first.** Say which message you will log, with its marker, and
@@ -140,7 +157,9 @@ logbrew read issues --project "$PROJECT_ID" --since 1h --json
 With a project read key instead of account access, use it only when
 `LOGBREW_TOKEN` already holds it, and leave out `--project`. Never write the
 key value in a command. With the MCP server, use `logs.list.v1`
-with `project_id`, `search`, and `since`.
+with `project_id`, `search`, and `since`. LogBrew stores OTLP logs, traces,
+and metrics in the same way as SDK data, so the same read-back commands verify
+OTLP delivery.
 
 Check that the event has the expected service, environment, and release.
 If the list is empty:
@@ -169,3 +188,35 @@ Tell the person:
   and release;
 - what is not set up yet, such as source maps, browser capture, or
   deployment records.
+
+## Report a LogBrew bug
+
+Use this workflow only when a LogBrew SDK, the `logbrew` CLI, the hosted MCP
+server, or a skill has a defect that blocks your task. Do not post security
+issues or account problems in a public repository.
+
+1. **Reproduce and confirm.** Run a minimal reproduction to confirm that the
+   failure is a defect in a LogBrew SDK, CLI, MCP server, or skill. Rule out
+   app code and configuration first.
+2. **Search open issues first.** Pick the owning public repository:
+   `LogBrewCo/sdk`, `LogBrewCo/cli`, `LogBrewCo/mcp`, or
+   `LogBrewCo/observability`. Before you draft a report, search its open
+   issues with
+   `gh issue list --repo "$REPO" --state open --search "<keywords>"`. If an
+   open issue already covers the defect, share its link with the person
+   instead of opening a duplicate.
+3. **Redact secrets and customer data.** Before you show any draft, remove
+   API keys, DSNs, OAuth tokens, cookies, email addresses, customer payloads,
+   internal hostnames, and local paths. Replace each removed value with
+   `<redacted>`.
+4. **Fill in the triage fields.** Include the owning repository, package or
+   binary version, and runtime and OS. Add minimal reproduction steps,
+   expected and actual output with status code, and the sanitized error and
+   stack trace.
+5. **Ask first.** Show the redacted draft and the target repository to the
+   person. Wait for their explicit yes. Never run `gh issue create` or submit
+   an issue without approval. After the person approves, run:
+
+```bash
+gh issue create --repo "$REPO" --title "$TITLE" --body-file "$BODY_FILE"
+```

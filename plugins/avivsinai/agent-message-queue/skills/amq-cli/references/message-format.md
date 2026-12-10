@@ -82,6 +82,12 @@ Read these fields before sending again; `outbox.written` is `false`, no resend o
 | `status` | - | low | Report progress or state. |
 | `todo` | `status` | normal | Assign work. |
 
+A raw native owner-terminal capture is `event` with `priority: low` and
+passive notification. Explicit promotion, resolution, and supersession are
+separate passive `event` messages with `context.instruction_lifecycle` and
+immutable `refs`. Their projected lifecycle is not an AMQ receipt or peer reply
+obligation. See [Owner instruction evidence](../../../docs/owner-instructions.md).
+
 A recipient reports a deviation with a direct `status` reply labelled `deviation`. Put the reason in the subject. The request stays open.
 
 The board reads a local `decision` from `user` labeled `standing-order`
@@ -136,7 +142,10 @@ with no white space, control characters or bidi formatting characters.
 comparison is unavailable, such as a missing diff. Every finding requires
 `sev` (`high`, `med` or `low`), `miss` (`X1` through `X8`) and boolean
 `in_brief`. An empty findings list is valid. A `pass` verdict may retain
-findings, and a `takeover` may occur on round 1.
+findings, and a `takeover` may occur on round 1. A `reviewed` finding may
+also have an optional `summary`: [task-tag findings](../../amq-lead/references/task-tags.md#reviewed)
+define its plain-text content, 120-code-point limit, and omission behavior.
+Events without it remain valid.
 
 `amq send` and `amq reply` reject a known event with a missing or mistyped
 required member, an invalid enum or a label/context id mismatch as a usage
@@ -146,6 +155,48 @@ events and contexts on messages without a task label remain free-form. A separat
 `fix-of:<id>` label marks an escaped fix for the named earlier task; its id
 must have the same valid shape and intentionally need not equal the current
 task id.
+
+## Owner review dispositions
+
+An owner can record a typed decision on findings in one retained `reviewed`
+task event. This is an owner decision, not an agent `audited` event, and needs
+no `task:<id>` label. Its flat context is:
+
+```json
+{
+  "event": "review_disposition",
+  "version": 1,
+  "task": "task-17",
+  "reviewed_event": "2026-01-02T03-04-05.006Z_pid123_abcd1234",
+  "dispositions": [
+    {"index": 0, "disposition": "agree"},
+    {"index": 1, "disposition": "false_alarm"}
+  ]
+}
+```
+
+Send it from an unpinned owner terminal with `--me user --kind decision`.
+`send` and `reply` validate the schema before delivery. Dispositions are
+`agree`, `false_alarm`, or `not_worth_it`; one decision has no duplicate index.
+They also require an owner terminal outside a Claude or Codex agent session.
+The shared session-marker check stops a confused agent, not a hostile process
+with filesystem access: a hand-written file in `user/outbox/sent` still
+satisfies the current ledger proof.
+The read side also requires an exact reviewed-event ID, a matching task, and
+an index that exists in that immutable event's `findings` list.
+
+Only the exact record in `user/outbox/sent`, with `from: user` and no
+`from_project`, establishes owner origin. The read side binds that exact
+record's kind, thread, and context to its board copy and stays within the same
+queue namespace. An inbox copy, a cross-project sender, or an agent-sent copy
+does not qualify. Missing or ambiguous references and conflicting decisions
+stay unknown.
+
+`amq-board retro --json` exposes these decisions under `owner_audits`. Each
+entry names `reviewed_event`, `index`, and either `disposition` plus
+`decision_message_id`, or `reason_code`: `unaudited`, `missing_ref`,
+`duplicate`, `not_owner`, or `conflict`. Entries expose no message bodies.
+Text retro is unchanged.
 
 ## Decision for the owner
 
