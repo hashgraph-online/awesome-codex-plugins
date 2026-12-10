@@ -104,6 +104,14 @@ npx https://github.com/mintdotgg/mint-agent-skills/releases/download/v0.2.0/mint
 npx https://github.com/mintdotgg/mint-agent-skills/releases/download/v0.2.0/mintgg-setup-0.2.0.tgz --agent cursor
 ```
 
+To check the download before running it, compare its SHA-256 with the digest GitHub shows for the release asset:
+
+```sh
+curl -fsSLO https://github.com/mintdotgg/mint-agent-skills/releases/download/v0.2.0/mintgg-setup-0.2.0.tgz
+echo "fb619ad2d241a341617c4ccdcb7c5c012ce6b014d229128733c2156b89609506  mintgg-setup-0.2.0.tgz" | shasum -a 256 -c
+npx --package="$PWD/mintgg-setup-0.2.0.tgz" -- mint-setup
+```
+
 Without `--agent`, setup configures Codex, Claude Code, and Cursor together.
 Add `--agent codex`, `--agent claude-code`, or `--agent cursor` (repeat or
 comma-separate for several) to target specific clients. Setup installs
@@ -270,6 +278,25 @@ The Claude Code plugin manifest is `.claude-plugin/plugin.json`. The package roo
 
 - `skills/` for shared generation instructions
 - `.mcp.json` for the Mint remote MCP server
+
+### Hermes Agent
+
+Hermes loads the root `plugin.json`, `mcp.json` and `skills/` as an Agent Plugins v1 package. Mint's entry in the Hermes plugin catalog is pending review. Once the catalog lists it, install it and sign in once with your Mint account:
+
+```bash
+hermes plugins install mint
+hermes mcp login mint
+```
+
+What the package does in Hermes:
+
+- It is configuration and skills only. Hermes runs no code from this repository; `bin/mint-setup.mjs` is the setup helper for Codex, Claude Code and Cursor and is not used by Hermes.
+- Every Mint tool call goes to Mint's hosted MCP server at `https://mcp.mint.gg/mcp`, operated by Mint, and acts on the signed-in Mint account. A Mint account is required.
+- Generation tools spend that account's Mint Credits. Read tools (account, Credits balance, assets, artifact links) do not.
+- Prompts, reference images you upload and generated assets are stored in your Mint account. Tool results enter the Hermes session and reach your model provider.
+- Hermes stores and refreshes the OAuth tokens. The package stores no credentials and sends no telemetry.
+- The package marks the `mint` server untrusted, so Hermes asks before each write-capable call and refuses those calls in unattended runs.
+- The tool list is served by `mcp.mint.gg` at run time, so a pinned commit of this repository does not cover it.
 
 ## Documentation & Resources
 

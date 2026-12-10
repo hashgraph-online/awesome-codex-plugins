@@ -23,7 +23,7 @@ A lead's review response or dispatch/finish message may carry the label `task:<i
   "verdict": "pass|fix|takeover",
   "round": 1,
   "findings": [
-    {"sev": "high|med|low", "miss": "X1..X8", "in_brief": true}
+    {"sev": "high|med|low", "miss": "X1..X8", "in_brief": true, "summary": "The error path is not tested."}
   ],
   "false_done": false
 }
@@ -33,6 +33,15 @@ A lead's review response or dispatch/finish message may carry the label `task:<i
 - `round`: 1 for the first review of the task, plus 1 for each later review.
 - `in_brief`: true when the brief asked for the thing that was missed.
 - `false_done`: true when the worker said done but the commit is missing, CI is red, or the work does not run.
+- `summary` is optional plain-language evidence for the owner: one trimmed,
+  non-blank line, at most 120 Unicode code points. Say what the finding
+  missed. Do not include file paths, code, diffs, or backtick code markup.
+  Absolute Unix, home-relative, and Windows drive-letter path tokens are
+  refused. Before writing
+  it, replace control and bidi formatting characters with ordinary spaces
+  and remove outer whitespace. The text must be valid UTF-8, with no control
+  or bidi formatting characters remaining. Omit the member if you cannot
+  provide an accurate summary; older events without it remain valid.
 - An empty findings list with verdict `pass` is the normal good case.
 
 Miss types, one per finding:

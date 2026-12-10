@@ -2,9 +2,9 @@
 
 <p>
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/cover-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="docs/images/readme/cover-light.png">
-  <img src="docs/images/readme/cover-dark.png" alt="design:os by Jang" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/showcase/cover-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/readme/showcase/cover-light.png">
+  <img src="docs/images/readme/showcase/cover-dark.png" alt="design:os by Jang" width="100%">
 </picture>
 </p>
 
@@ -13,7 +13,7 @@
 FREE + source-available ([PolyForm Shield 1.0.0](LICENSE)).
 
 <p>
-  <a href="#quickstart">Quickstart</a> · <a href="#what-it-makes">What it makes</a> · <a href="#how-it-works">How it works</a> · <a href="#install">Install</a> · <a href="#limits">Limits</a>
+  <a href="#quickstart">Quickstart</a> · <a href="#what-it-makes">What it makes</a> · <a href="#showcase">Showcase</a> · <a href="#how-it-works">How it works</a> · <a href="#install">Install</a> · <a href="#limits">Limits</a>
 </p>
 
 <p align="left">
@@ -84,6 +84,60 @@ These are real builds from this repository, made in Blender 5.2 through the agen
 </p>
 
 DC-01 assembled, and the printable robot arm open in a real Blender 5.2 window. Print plates for the arm are in [`docs/images/readme/builds/print-plates.jpg`](docs/images/readme/builds/print-plates.jpg) and [`docs/media/robot-arm-print-plates.png`](docs/media/robot-arm-print-plates.png).
+
+## Showcase
+
+3D work by Jang, from games to printable parts. These are products Jang designed and renders he made.
+
+### Games
+
+<p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/showcase/gallery-games-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/readme/showcase/gallery-games-light.webp">
+  <img src="docs/images/readme/showcase/gallery-games-dark.webp" alt="design:os by Jang" width="100%">
+</picture>
+</p>
+
+Free 3D browser games. No sign-up. They are made with AI.
+
+- [Worldfill](https://www.jang.work/games/worldfill): a tiny planet sandbox. Its nine GLB models (1.34 MB in total) were built with Python in Blender 5.2.
+- [Bridgefill](https://www.jang.work/games/bridgefill): an island bridge puzzle. Its clay house was prototyped as a Blender bake.
+- [Glowfill](https://www.jang.work/games/glowfill): a tile-rotation puzzle.
+
+More games: [jang.work/games](https://www.jang.work/games).
+
+### NodeStack
+
+<p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/showcase/gallery-nodestack-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/readme/showcase/gallery-nodestack-light.webp">
+  <img src="docs/images/readme/showcase/gallery-nodestack-dark.webp" alt="design:os by Jang" width="100%">
+</picture>
+</p>
+
+A modular Gridfinity desk cabinet, free on [MakerWorld](https://makerworld.com/en/models/3771316-nodestack-modular-gridfinity-cabinet-no-supports). It has 2 &times; 2 bays, 6 drawers, an XL bulk hopper and a pull-out shelf. The bays lock with dovetail splines, with no screws. The renders above show V19.4, which is sliced but not printed yet. The sliced V19.4 plates use zero supports on a Bambu Lab H3C. The photo is a V18 print, about 90% of the build.
+
+### Models for the Bambu Lab H3C
+
+<p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/showcase/gallery-h3c-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/readme/showcase/gallery-h3c-light.webp">
+  <img src="docs/images/readme/showcase/gallery-h3c-dark.webp" alt="design:os by Jang" width="100%">
+</picture>
+</p>
+
+Seven products modelled for the H3C build volume of 330 &times; 320 &times; 325 mm:
+
+- Two waste bins: the side-pull waste bin and the copter waste bin.
+- A desk stand and a housing for a desktop robot.
+- Three phone cases: the Samsung Galaxy Z Fold 8 Ultra Rigid-Flex Armor Case, the iPhone 16 Pro Max SkyTrack Polar Telemetry case (Concept B) and the iPhone 16 Pro Max SkyTrack Sim Escape Mecha case (Concept D).
+
+For all seven, the CAD, 3MF and G-code gates pass. Fit tests on real hardware are still pending, so none of them is released for manufacture yet.
+
+The agent can pack a part for the printer with [`scripts/prepare-for-h3c.py`](scripts/prepare-for-h3c.py).
 
 ## How it works
 

@@ -82,10 +82,10 @@ Each model's spec page (`https://varg.ai/models/<id>.md`) lists its options per 
 **Fix**: Media generation must use function calls:
 ```tsx
 // CORRECT
-const img = Image({ model: varg.imageModel("nano_banana_2_1"), prompt: "..." })
+const img = Image({ model: varg.imageModel("nano_banana_3"), prompt: "..." })
 
 // WRONG
-const img = <Image model={varg.imageModel("nano_banana_2_1")} prompt="..." />
+const img = <Image model={varg.imageModel("nano_banana_3")} prompt="..." />
 ```
 
 JSX is only for composition components: `<Render>`, `<Clip>`, `<Music>`, `<Captions>`, `<Title>`, `<Overlay>`, `<Split>`, `<Grid>`, `<Packshot>`.
@@ -98,24 +98,24 @@ JSX is only for composition components: `<Render>`, `<Clip>`, `<Music>`, `<Capti
 
 **Cause**: An `/edit` model (`nano_banana_pro/edit`, `nano_banana_2/edit`, `grok_imagine_image/edit`) called with a plain string prompt, or a reference you meant to keep was never passed.
 
-**Fix**: Pass references as `{ text, images }`. `nano_banana_2_1`, `gpt_image_2_6` and the other current models take both forms. With `images` they edit, without them they generate.
+**Fix**: Pass references as `{ text, images }`. `nano_banana_3`, `nano_banana_2_1`, `gpt_image_2_6` and the other current models take both forms. With `images` they edit, without them they generate.
 ```tsx
 // CORRECT: editing / character consistency
 Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: { text: "same person on a beach", images: [referenceImage] }
 })
 
 // WRONG: the reference is never sent, so the face changes
 Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "same person on a beach"
 })
 ```
 
 ## Legacy nano_banana_pro: Wrong Prompt Format
 
-`nano_banana_pro` (no `/edit`) only takes a plain string. Pass references to `nano_banana_pro/edit` instead, or switch to `nano_banana_2_1`, which takes both.
+`nano_banana_pro` (no `/edit`) only takes a plain string. Pass references to `nano_banana_pro/edit` instead, or switch to `nano_banana_3`, which takes both.
 
 ---
 
@@ -184,7 +184,7 @@ const vid = Video({ ..., duration: 5 })
 **Fix for render service**: Don't import anything. All components and providers are auto-provided as globals:
 ```tsx
 // In render service (no imports needed)
-const img = Image({ model: varg.imageModel("nano_banana_2_1"), prompt: "..." })
+const img = Image({ model: varg.imageModel("nano_banana_3"), prompt: "..." })
 export default <Render>...</Render>
 ```
 

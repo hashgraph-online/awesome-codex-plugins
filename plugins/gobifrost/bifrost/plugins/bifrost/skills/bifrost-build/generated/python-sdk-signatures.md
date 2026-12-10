@@ -254,11 +254,17 @@ Event publishing operations (async).
 
 **`users.create(email: str, name: str, is_superuser: bool = False, org_id: str | None = None, is_active: bool = True, base_role_id: str | None = None) -> UserPublic`**
 
+**`users.create_magic_link(target_user_id: str, redirect_path: str = '/', expires_in: int | None = None, display_name: str | None = None, branding_app_slug: str | None = None) -> MagicLoginLink`**
+  Issue a sign-in link. Pass its URL directly to the delivery integration.
+
 **`users.delete(user_id: str) -> bool`**
 
 **`users.get(user_id: str) -> UserPublic | None`**
 
 **`users.list(org_id: str | None = None, include_inactive: bool = False) -> list[UserPublic]`**
+
+**`users.revoke_magic_link(link_id: str) -> None`**
+  Revoke an unused sign-in link.
 
 **`users.update(user_id: str, updates: Any) -> UserPublic`**
 

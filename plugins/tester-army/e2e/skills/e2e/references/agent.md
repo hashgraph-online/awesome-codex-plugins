@@ -211,7 +211,7 @@ when the screen lists no interactive node, and a screenshot when the browser
 engine's tree capture times out (a judgment gets that one only with `vision`
 on), with secure fields masked. A frame
 from another site (a hosted card field) shows as an empty `iframe` node:
-script steps there with `browser.frameLocator`, and judge it with
+script steps there with `screen.frameLocator`, and judge it with
 `vision`. Nothing the model returns runs as code or selectors.
 
 ## Budgets and cost
@@ -237,7 +237,7 @@ takes over from the current screen when the app no longer matches.
 - On by default (`read-write`), `read-only` in CI, off with `--no-cache`.
   Entries live in `.e2e/cache/`; deleting it only slows the next run.
 - Only a later verification records an entry: a locator or engine matcher,
-  `locator.waitFor`, `browser.waitForURL`, `agent.assert`, or
+  `locator.waitFor`, `context.waitForURL`, `agent.assert`, or
   `agent.waitFor`. A plain-value `expect`, `expect.poll`, `agent.extract`,
   another `act`, or the test passing confirms nothing.
 - The key holds the test file and title path, the target, the instruction

@@ -39,8 +39,8 @@ field; do not send `null`.
 | Operation | Input fields | Step |
 | --- | --- | --- |
 | `projects.list.v2` | none | 1. Find the `project_id` of the approved project. |
-| `issues.list.v5` | `project_id`, `environment`, `release`, `service_name`, `status`, `priority`, `since`, `until`, `limit` | 1. Find the failing issue. 7. Check the new release. |
-| `issues.investigate.v15` | `issue_id`, `selection`, `occurrence_id` | 2. Stack, first-seen release, impact, trace link. `selection` is `recommended`, `first`, or `latest`. |
+| `issues.list.v8` | `project_id`, `environment`, `release`, `service_name`, `status`, `priority`, `since`, `until`, `limit` | 1. Find the failing issue. 7. Check the new release. |
+| `issues.investigate.v18` | `issue_id`, `selection`, `occurrence_id` | 2. Stack, first-seen release, impact, trace link. `selection` is `recommended`, `first`, or `latest`. |
 | `traces.investigate.v3` | `trace_id`, `project_id`, `environment`, `release` | 3. The trace of the failing request. |
 | `logs.list.v1` | `project_id`, `trace_id`, `service_name`, `environment`, `release`, `severity`, `search`, `since`, `until`, `limit` | 3. Logs of the trace or of a time window. |
 | `issues.owners.v2` | `issue_id` | 4. Suggested owners of the failing code. |
@@ -60,6 +60,7 @@ field; do not send `null`.
 - A read of a project that was not approved returns `permission_denied`. Do
   not try another project.
 - A tool that changes data, such as `issues_resolve`, needs the `write`
-  scope. Without it, the tool changes nothing.
+  scope. Without it, write tools are omitted from the tool list and calls
+  return `insufficient_scope`.
 - The MCP server cannot record deployments. Use the CLI for that, with
   permission.

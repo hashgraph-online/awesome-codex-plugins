@@ -20,14 +20,15 @@ A story project must already exist with at least:
 
 The in-repo `line-editing` skill owns the prose-quality pass (line edit, voice differentiation, copyedit, read-aloud, proof). It ships with Story Skills, so it is always available: run it on a drafted chapter before marking it `revised`.
 
-The external `better-writing` skill is an optional complement for general prose quality and anti-generic writing checks. Before drafting or revising chapter prose, check whether it is available in the active agent environment. Detect it by looking for its skill directory in the configured skills paths:
+The external `blue-pencil` skill is an optional complement for general prose quality and anti-generic writing checks. Before drafting or revising chapter prose, check whether it is available in the active agent environment. Detect it by looking for its skill directory in the configured skills paths:
 
 ```shell
-ls -d ~/.claude/skills/better-writing .claude/skills/better-writing ~/.agents/skills/better-writing .agents/skills/better-writing skills/better-writing 2>/dev/null
+ls -d ~/.claude/skills/blue-pencil .claude/skills/blue-pencil ~/.agents/skills/blue-pencil .agents/skills/blue-pencil skills/blue-pencil 2>/dev/null
 ```
 
-- If a `better-writing` directory exists (containing `SKILL.md`), use it for prose quality, voice calibration, anti-generic writing checks, and the final pre-flight pass before saving the chapter.
-- If `better-writing` is not installed, continue with this skill's built-in writing guidelines (`references/writing-guidelines.md`). Do not ask about it every session: offer it once, when you draft the project's first chapter, by pointing the user at [forjd/better-writing](https://github.com/forjd/better-writing) and asking whether they want to install it. After that, mention it only if the user asks about prose-quality tools, and never again once they decline. Do not run any installer without explicit approval.
+- If a `blue-pencil` directory exists (containing `SKILL.md`), or your agent lists `blue-pencil` among its available skills (for example, a plugin install), use it for pattern checks against generic prose and voice matching, and follow its own checks before you save the chapter. Its checks can run a Python script that ships with it: run it under your normal command approval, and keep any temporary files outside the story project.
+- If no `blue-pencil` is found, look the same two ways for `better-writing`, the skill's earlier name: run the `ls -d` check with `better-writing` in place of `blue-pencil`, and check whether your agent lists a `better-writing` skill. If it is installed, use it for prose checks and follow its own final checklist. In that session, tell the user once that [danjdewhurst/blue-pencil](https://github.com/danjdewhurst/blue-pencil) replaces it. Do not install or remove anything.
+- If no companion skill is installed, continue with this skill's built-in writing guidelines (`references/writing-guidelines.md`). Do not ask about it every session: offer it once, when you draft the project's first chapter, by pointing the user at [danjdewhurst/blue-pencil](https://github.com/danjdewhurst/blue-pencil) and asking whether they want to install it. After that, mention it only if the user asks about prose-quality tools, and never again once they decline. Do not run any installer without explicit approval.
 
 ## Outline-First Workflow
 
@@ -85,7 +86,7 @@ With the approved outline, write the full prose:
 - Ground scenes in the location details from the packed context
 - Consult `references/writing-guidelines.md` for quick prose craft guidance. For the deep reference — the Scene/Sequel unit, dialogue subtext and voice-differentiation, deep POV and psychic distance — use the `scene-craft` skill.
 - Give each speaker their recorded voice, using `voice-words` and avoiding `voice-avoid` from their packed character card
-- When available, apply the `better-writing` skill before finalizing prose; the `line-editing` skill handles the fuller prose pass afterwards
+- When available, apply the `blue-pencil` skill before finalizing prose; the `line-editing` skill handles the fuller prose pass afterwards
 - To check a drafted scene before saving it, pipe it to `story prose -` (style sheet, filter words, echoes) and `story voices -` (`voice-avoid` words) from the project folder. If either reports a check skipped for the book's language, reread the scene for that check instead
 - Use the chapter template from `references/chapter-template.md`
 - Include the approved outline in the file above `## Chapter Text` (for reference). CLI word counts start at that heading, so an outline kept above it never inflates `word-count`: run `story wordcount . --write` after writing to record counts.
