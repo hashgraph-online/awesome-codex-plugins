@@ -121,7 +121,7 @@ Mint generation tools accept reachable image URLs. Mint MCP itself does not read
 - Inline image attachment without accessible bytes or path: ask the user for a local file path or public image URL.
 - Supported upload MIME types are `image/jpeg`, `image/png`, `image/gif`, and `image/webp`.
 
-Do not tell the user that the MCP server can read local files. The agent reads local files; MCP receives base64 JSON or public URLs.
+Never claim that the MCP server can read local files. The agent reads local files; MCP receives base64 JSON or public URLs.
 
 ## Preview Lifecycle
 

@@ -15,8 +15,8 @@ description: 用可灵 Audio 1.0 为对白、旁白、音效、环境音或音�
 ## 准备与提交
 
 1. 区分文生音频 `text_to_audio` 和编辑已有专业作品 `audio_edit`。沿用当前目标的 UUIDv7 `taskTraceId`，在支持时传入后续调用。
-2. 按[能力发现](../kling-ai/references/capability-discovery.md)读取当前连接的工具声明，再用 `who_am_i` 确认账号返回兼容模型（如 `kling-audio-v1_0`）。核对所选工具的完整 `inputSchema`、模式、输入槽位、数量及 `maxWeightedLength`。工具延迟加载时使用宿主的工具发现功能。
-3. 需要指定音色时，通过 `voice_list` 查询个人音色 `userVoices` 或官方音色 `ttsVoices`。取 `voice_list` 或 `voice_create` 返回的 `id`，在 `VOICE_ID` 槽位中作为 `voiceId` 传入。需创建个人音色时，先按当前工具声明上传本地音频或视频，再调用 `voice_create`。原始媒体 URL 不能代替音色 ID。
+2. **灰度准入与能力发现：** 在调用 `text_to_audio`、`audio_edit`、任何 `voice_*` 工具（特别是调用 `voice_create` 前，避免无谓上传本地文件）或提交之前，先按[能力发现](../kling-ai/references/capability-discovery.md)检查当前连接的 `tools/list`（`tool_list`）并调用 `who_am_i`，确认对应工具存在且返回兼容模型（如 `kling-audio-v1_0`）。若工具不在 `tools/list` 中、`who_am_i` 未返回该工具的可用模型，或服务端返回灰度/白名单/权限拒绝，应明确告知用户该功能正在灰度放量中、当前账号暂未开通，随即停止（不要重新登录、不要切换区域/渠道、不要自动重试、不要提交 `feedback`）。核对所选工具的完整 `inputSchema`、模式、输入槽位、数量及 `maxWeightedLength`。工具延迟加载时使用宿主的工具发现功能。
+3. 需要指定音色时，先确认 `voice_list` 在 `tools/list` 中可用再查询个人音色 `userVoices` 或官方音色 `ttsVoices`。取 `voice_list` 或 `voice_create` 返回的 `id`，在 `VOICE_ID` 槽位中作为 `voiceId` 传入。需创建个人音色时，先确认 `voice_create` 在 `tools/list` 和 `who_am_i` 中已开通，再按当前工具声明上传本地音频或视频并调用 `voice_create`。原始媒体 URL 不能代替音色 ID。
 4. 文生音频的快速模式 `fast` 支持 0–3 个音色，返回混音文件。专业模式 `pro` 支持 0–10 个音色，可交付四轨 ZIP 并继续编辑。音色输入从 `audio_1` 连续编号，提示词中使用对应的 `<<<audio_N>>>`。
 5. 编辑前用 `query_tasks` 查询原任务，核对目标作品已完成且 `canEdit=true`。把最新 `workRef` 作为 `arguments[]` 内的 `source_work`。源作品占 `audio_1`，可用 `<<<audio_1>>>` 指代。新增音色从 `voice_2` 至 `voice_11` 连续绑定为 `{name: "voice_N", inputType: "VOICE_ID", voiceId}`，并在提示词中用 `<<<voice_N>>>` 指定。快速模式作品不可编辑。
 6. 列明工具、模型、模式、数量、提示词、源作品及每个音色对应的槽位和 ID。沿用用户对同一组未提交设置的明确授权。需要新授权时，等待用户确认。按[生成流程](../kling-ai/references/tool-workflows.md#generation)，在提交前立即用 `query_membership_and_credits` 检查余额，提交一次。

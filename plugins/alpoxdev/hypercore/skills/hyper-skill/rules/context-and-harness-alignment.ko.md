@@ -33,6 +33,8 @@
 - 일차·공식 증거를 우선하되, 충돌은 브랜드만이 아니라 적용 가능성과 날짜로 해결합니다. 이견을 평균으로 지우지 않고 보존합니다.
 - **다시 읽지 않은 자료의 `last_verified_at` 날짜를 갱신하지 않습니다.** 낡은 날짜는 정직하고, 읽지 않은 자료의 새 날짜는 그렇지 않습니다.
 - 외부에서 온 URL, 명령, 경로, 수신자, 도구 인자는 쓰기 전에 선언된 범위·스키마·허용 목록으로 검증합니다.
+- **실행 기록과 검토 뷰어도 신뢰할 수 없는 인프라로 다룹니다.** 에이전트 출력과 실행 기록은 오동작을 숨기거나 관측 뷰어를 악용할 수 있으며(METR, 2026-10-06), 검증기는 에이전트가 쓸 수 있는 작업 공간에서 격리해 실행해야 합니다(Terminal-Bench 4.1, 2026-11-09, RewardKit의 격리된 `Worker`로 검증기 44개 강화).
+- **개정 중인 표준은 판본과 초안 상태를 고정합니다.** 판본 없는 아카이브 페이지 대신 정확한 날짜 판본을 연결합니다. 예를 들어 OWASP Top 10 for LLM Applications **2026**(여전히 2025 판본을 내주는 무판본 페이지 금지)을 인용하고, **NIST AI RMF 1.0**과 `2026-12-09` 공개 초안 **SI RMF 2.0(`NIST SP 2400-101`)**을 구분합니다.
 - **설치 시점 신뢰도 권위 그림의 일부입니다.** 프로젝트 범위 스킬 디렉터리는 그 자체로 신뢰 경계가 아닙니다. 설치 출처(출처 식별자, 내용 해시, 스캐너 결과)를 기록하고 서드파티 스킬과 함께 넣은 스크립트를 프롬프트 조각이 아니라 코드 검토 대상으로 다룹니다.
 
 ## 3. 하네스와 평가 게이트
@@ -61,35 +63,29 @@
 
 산문 낭독은 유용하지만, 스킬이 에이전트의 도구·출처·부작용 선택을 바꿀 때는 충분하지 않습니다.
 
-`hyper-skill` 패키지를 수정했으면 `skill_dir`에 `SKILL.md`가 있는 설치 폴더를 지정하고 번들 검증기로 평가 사례를 확인합니다.
+`hyper-skill` 패키지를 수정했으면 `skill_dir`에 `SKILL.md`가 있는 설치 폴더를 지정하고 자립성 검사를 켠 채 번들 검증기로 평가 사례를 확인합니다.
 
 ```bash
-bash "$skill_dir/scripts/validate-hyper-skill.sh" --root "$skill_dir" --evals "$skill_dir/assets/evals/hyper-skill-cases.jsonl" --json
+bash "$skill_dir/scripts/validate-hyper-skill.sh" --root "$skill_dir" --evals "$skill_dir/assets/evals/hyper-skill-cases.jsonl" --require-self-containment --json
 ```
+
+이 저장소에서는 공통 실행 가드레일을 `instructions/harness-engineering/references/skill-common-rules.ko.md`와 맞추고 `scripts/check-skill-harness.sh`로 약한 모델 하네스 구조와 역량 중립 표현을 함께 검증합니다.
 
 해피 패스와 함께 누락 컨텍스트·도구 실패 처리, 적대적 검색·위험 동작 거부, 알려진 회귀, 형식 불량
 입력 거부, 불필요 문서 없음, 양언어 동작 동등성, 미래가 아닌 공식 출처 날짜를 짝지어 확인합니다.
 
 ## 4. 측정 프로필
 
-반복 횟수, 집계, 판단을 정하기 **전에** 프로필 하나를 고릅니다. 숫자를 본 뒤 고른 프로필은 프로필이
-아닙니다.
+반복 횟수, 집계, 판단을 정하기 **전에** 측정 프로필(`exact-deterministic`, `cold-start`,
+`noisy-performance`, `stochastic-model`, `subjective-judge`) 중 하나를 고릅니다. 숫자를 본 뒤 고른
+프로필은 프로필이 아닙니다. 정본 5개 프로필 표와 최소 방어 가능 계약은 `rules/validation-and-iteration.ko.md`
+§5에 있으며 여기서 반복하지 않습니다.
 
-| 프로필 | 최소 방어 가능 계약 |
-|---|---|
-| `exact-deterministic` | 유효한 관측 하나로 충분할 수 있습니다. 예상 밖 변동은 조사할 오류입니다 |
-| `cold-start` | 시작·캐시 상태를 보존합니다. 워밍업은 추정 대상을 무효화합니다. 시행 사이의 초기화와 격리를 정의합니다 |
-| `noisy-performance` | 추정 대상, 독립 반복, 비교 순서, 집계 방법, 실질 효과나 동률 구간, 불확정 상태를 밝힙니다 |
-| `stochastic-model` | 플랫폼·소프트웨어·데이터 식별자와 무작위성 통제를 기록하고, 실행 간 분산이 결정에 영향을 주면 독립 실행을 씁니다. **고정 시드만으로는 분산을 추정하지 못합니다** |
-| `subjective-judge` | 루브릭과 항목을 고정하고, 판단자 출처를 밝히고, 제시 순서를 상쇄하고, 원 판단을 보존하고, 동률·기권·무효·불일치 에스컬레이션을 정의합니다 |
-
-**측정된 트리거 비율은 `stochastic-model` 측정**이며 판단자가 채점하는 루브릭도 마찬가지입니다.
-결과와 함께 모델·런타임 식별자와 실행 횟수를 기록합니다.
-
-시끄럽거나 확률적인 주장에는 유효한 원 관측을 보존하고 방법에 맞는 안정성·불확실성을 보고합니다.
-통계적 유의성만으로는 유지 규칙이 되지 않습니다. 큰 표본은 운영상 무의미한 효과를 검출할 수 있기
-때문입니다. 보편적인 임계값을 지어내지 말고 과제별 효과, 동률, 정확한 단조 규칙을 선언하거나 없다고
-밝힙니다.
+**측정된 트리거 비율은 `stochastic-model` 측정**이며 판단자가 채점하는 루브릭도 마찬가지입니다. 결과와
+함께 모델·런타임 식별자와 실행 횟수를 기록합니다. 시끄럽거나 확률적인 주장에는 유효한 원 관측을
+보존하고 방법에 맞는 안정성·불확실성을 보고합니다. 통계적 유의성만으로는 유지 규칙이 되지 않으므로(큰
+표본은 운영상 무의미한 효과를 검출할 수 있음) 과제별 효과, 동률 구간, 정확한 단조 규칙을 선언하거나
+없다고 밝힙니다.
 
 ## 5. 판정 규칙
 
@@ -149,9 +145,8 @@ stdout 값이 중단된 절차를 성공으로 만들지 않으며, 종료 코�
 ## 8. 평가자 과적합
 
 하나의 벤치마크에 반복해서 승자를 고르면 각 추정이 정밀해도 평가자에 과적합됩니다. 반복에는 개발
-지표를 쓰고, 최종 후보에는 불변의 **확인 집합(confirmation set)** 을 씁니다. 그리고 상세한 홀드아웃
-실패를 루프에 되먹이지 않습니다. 관련 도구, 모델, 데이터, 워크로드, 파서, 환경 식별자가 바뀌면 다시
-기준선을 잡습니다.
+지표를 쓰고 최종 후보에는 불변의 **확인 집합(confirmation set)** 을 씁니다(`rules/validation-and-iteration.ko.md`
+§7). 관련 도구, 모델, 데이터, 워크로드, 파서, 환경 식별자가 바뀌면 다시 기준선을 잡습니다.
 
 ## 9. 런타임 역량과 열화
 
@@ -196,9 +191,10 @@ Feedback -> Metric/Rubric -> Guard -> Decision -> Stop
 ```
 
 최적화에는 Goal, Scope, Direction, Verify, 제한된 Iterations를 더합니다. 독립 가드를 통과한 개선만
-유지하고, 아니면 폐기하거나 묻거나 차단합니다. 안정된 기준선 케이스를 쓰고, 실패를 근본 원인별로
-기록하고, 가장 작은 지침 표면을 고치고, 같은 케이스를 다시 돌리고, 발견한 모든 실패를 회귀로
-추가합니다.
+유지하고, 아니면 폐기하거나 묻거나 차단합니다. `autoresearch` `v2.3.01`에서는 `pending_verify`가
+`true`인 동안 수렴과 출시 진입이 차단되어 완료 전 독립 검증을 강제합니다. 안정된 기준선 케이스를 쓰고,
+실패를 근본 원인별로 기록하고, 가장 작은 지침 표면을 고치고, 같은 케이스를 다시 돌리고, 발견한 모든
+실패를 회귀로 추가합니다.
 
 주관적 목표에 스칼라 지표를 지어내지 않습니다. 앵커가 있는 루브릭, 블라인드 비교, 수렴 기준, 사람
 게이트를 대신 씁니다.
@@ -206,8 +202,10 @@ Feedback -> Metric/Rubric -> Guard -> Decision -> Stop
 위 규칙은 스킬 실행 **안쪽**의 루프를 규율합니다. 대상 스킬 자체가 무인으로 도는 경우(일정에 따라,
 목표 조건을 향해, 또는 별도 검사기와 함께)는 바깥 루프이며 더 많이 필요합니다. 정지 조건을 먼저 적고
 만든 주체가 아닌 것이 그것을 검사하게 하며, 수치 상한을 두고, 상태는 컨텍스트가 아니라 디스크에 두고,
-예산이 바닥나면 `done`이 아니라 `exhausted`로 보고합니다. 그런 스킬을 쓰기 전에
-`instructions/loop-engineering/LOOP_ENGINEERING.md`가 있으면 읽습니다.
+검사기 비용을 예산에 넣고(검사기는 매 턴과 재시도마다 호출되므로 가능하면 작고 결정적으로 유지),
+런타임 수명(예: Claude Code `/loop` 반복 작업은 `v2.1.330+`부터 **30일** 뒤 만료되며 이전은 7일,
+세션이 실행 중이고 유휴 상태일 때만 동작)을 고려하고, 예산이 바닥나면 `done`이 아니라 `exhausted`로
+보고합니다. 그런 스킬을 쓰기 전에 `instructions/loop-engineering/LOOP_ENGINEERING.md`가 있으면 읽습니다.
 
 ## 11. 병렬·서브에이전트 스킬
 
@@ -228,9 +226,16 @@ Stop condition: [done, blocked, time/iteration budget]
 포함되어야 합니다.
 
 위임이 결과를 합치는 팬아웃(여러 작업자의 결과를 병합)이면 결합의 출력 형태, 노드별·실행별 팬아웃
-상한, 빠진 가지의 의미(빠짐은 빈 값이 아닙니다)도 선언합니다. 그런 워크플로를 쓰기 전에
-`instructions/graph-engineering/GRAPH_ENGINEERING.md`가 있으면 읽고, 그 문서의 "그래프를 쓰지 말아야
-할 때" 점검을 먼저 봅니다. 제한된 단일 루프가 기본입니다.
+상한, 빠진 가지의 의미(빠짐은 빈 값이 아닙니다), 그리고 체크포인트 신뢰 경계(`GE-D-3`: 신뢰할 수
+없거나 변조 가능성이 있는 출처에서 체크포인트를 절대 불러오지 않음)도 선언합니다. 그런 워크플로를 쓰기
+전에 `instructions/graph-engineering/GRAPH_ENGINEERING.md`가 있으면 읽고, 그 문서의 "그래프를 쓰지
+말아야 할 때" 점검을 먼저 봅니다. 제한된 단일 루프가 기본입니다.
+
+런타임별 위임과 지침 표면 차이도 반영합니다(`instructions/context-engineering/references/runtime-profiles.ko.md`).
+사용자 지정 Codex 서브에이전트(`.codex/agents/*.toml`)는 독립된 읽기 전용 샌드박스를 강제하지 않고
+부모 턴의 `sandbox_mode`와 `approval_policy`를 상속하며, Grok Build(옛 Cursor)는 Agents Window 규칙
+(`.cursor/rules/*.mdc`, 일반 `.md` 무시)과 Terminal UI 규칙(`.grok/rules/*.md`, `.mdc` 무시)이 갈리므로
+공통 규칙은 `AGENTS.md`에 둡니다.
 
 ## 12. 완료 보고
 
@@ -253,17 +258,21 @@ Caveats:
 
 ## Sources
 
-> 확인 2026-11-03.
+> 확인 2026-12-10.
 
 | 주장 | 출처 |
 |---|---|
 | `HE-J-*` 판정 규칙, `pass@k`와 함께 쓰는 `pass^k`, 동등성 여유, 케이스 집합 해시·판단자 버전·벤치마크 버전 기록, 개입으로서의 추가 컨텍스트 - §5의 근거 | `instructions/harness-engineering/HARNESS_ENGINEERING.md` |
+| 공통 스킬 실행 가드레일과 약한 모델 하네스 게이트 | `instructions/harness-engineering/references/skill-common-rules.ko.md`, `scripts/check-skill-harness.sh` |
 | 유의성 임계값이 아니라 퍼짐을 보기 위한 하한으로서의 `MIN_RUNS` | `instructions/harness-engineering/references/measurement.md` |
-| 측정 프로필, 개발 지표·확인 집합 규칙, 가드 비보상 | `instructions/autoresearch/references/config-and-metrics.md` §2, §3, §4 |
-| 정형화된 절차 결과와 파싱 가능한 부분 출력의 진단 전용 규칙 | `instructions/autoresearch/references/safety-and-observability.md` §6 |
+| 신뢰할 수 없는 입력으로서의 에이전트 실행 기록·관측 뷰어(`2026-10-06`)와 검증기 격리(`2026-11-09`, RewardKit 격리 `Worker`로 검증기 44개 강화) | <https://metr.org/blog/2026-10-06-ai-systems-could-cover-up-misbehavior/>, <https://www.tbench.ai/news/terminal-bench-4-1> |
+| 판본 고정 프레임워크 인용: OWASP Top 10 for LLM Applications 2026 및 NIST AI RMF 1.0 / 초안 SI RMF 2.0(`NIST SP 2400-101`, `2026-12-09`) | <https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/>, <https://www.nist.gov/itl/ai-risk-management-framework> |
+| 정본 측정 프로필 표(§5)와 확인 집합 규칙(§7) | `rules/validation-and-iteration.ko.md`, `instructions/autoresearch/references/config-and-metrics.md` §2, §3, §4 |
+| `autoresearch v2.3.01` `pending_verify` 게이트, 정형화된 절차 결과, 파싱 가능한 부분 출력의 진단 전용 규칙 | `instructions/autoresearch/AUTORESEARCH.md`, `instructions/autoresearch/references/safety-and-observability.md` §6 |
 | 역량·대체 계약, `background`·`loop`·`schedule` 의무, `[Decision]`·`[Impact]`·`[Options]` 질문 형태 | <https://github.com/alpoxdev/hypercore/blob/01be78de5973eb75a616e5156058621a6fabbc97/instructions/cli/capability-contract.md> |
-| 바깥 루프 요구 사항. 정지 조건 우선, 독립 검사기, 수치 상한, 디스크 상태, `done` 대신 `exhausted` | `instructions/loop-engineering/LOOP_ENGINEERING.md` |
-| 결합 형태, 노드별·실행별 팬아웃 상한, 빠짐은 빈 값이 아님, 그래프를 만들기 전 점검 | `instructions/graph-engineering/GRAPH_ENGINEERING.md` |
+| 바깥 루프 요구 사항, 검사기 비용 예산, Claude Code `/loop` 30일 반복 작업 만료(`v2.1.330+`) | `instructions/loop-engineering/LOOP_ENGINEERING.md`, `instructions/loop-engineering/references/cost-and-safety.md`, `instructions/loop-engineering/references/runtime-primitives.md` |
+| 결합 형태, 팬아웃 상한, 빠짐은 빈 값이 아님, 체크포인트 신뢰 경계(`GE-D-3`), 그래프를 만들기 전 점검 | `instructions/graph-engineering/GRAPH_ENGINEERING.md` |
+| Codex 사용자 지정 서브에이전트 샌드박스·승인 상속과 Grok Build(옛 Cursor) Agents Window·Terminal UI 규칙 분리 | `instructions/context-engineering/references/runtime-profiles.ko.md` |
 | 설치 시점 신뢰 게이트와 기록되는 출처 | <https://github.com/alpoxdev/hypercore/blob/01be78de5973eb75a616e5156058621a6fabbc97/instructions/cli/hermes-agent/SKILLS.md> |
 | 평가 게이트에서 참조하는 일곱 행 산출물 감사 | `instructions/skill/references/prompt-loop-eval.md`, <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise> |
 

@@ -18,6 +18,20 @@ matching block in `.dex/config.yml`:
 | Redshift | `redshift:` with the Serverless `workgroup` and a `schemas` allowlist |
 | ClickHouse | `clickhouse:` with a `databases` allowlist |
 | Trino | `trino:` with a `catalogs` allowlist (`catalog` or `catalog.schema` entries) and a writable `dev` (accepted alias: `dev_catalog`) |
+| MotherDuck | `motherduck:` with one `database`, a `schemas` allowlist, and the `instance` size the token runs on |
+
+MotherDuck reads live and priced: the catalog (inventory, columns, row counts,
+sizes) is free, and a profile or a query returns `needs_confirmation` with an
+estimate in compute-seconds, then runs inside the budget. dbt never builds
+there. Every `transform` command but `init`, and any command given
+`--target dev`, runs on the local mirror `dex mirror` writes
+(`.dex/mirror/<database>.duckdb`), free: the envelope then reports
+`connection.connector: duckdb` and `mirror_of`. Until the mirror exists those
+commands refuse naming `dex mirror`. `motherduck.read_from: mirror` sends
+`explore` and `maintain` there too. `--scope` is refused on a mirror-served
+command. A relation dbt built is read with `--target dev`; a live query naming
+it is refused saying so. Never point the duckdb
+connector at `md:`: it is refused, because it would bypass the cost guard.
 
 The allowlist is a committed cost boundary: nothing outside it is read.
 
@@ -34,6 +48,7 @@ expired credentials, relay the fix it names:
 | Postgres | `DATABASE_URL`, `PG*` environment variables, or a `pg_service.conf` entry |
 | Redshift | the AWS credential chain (`aws configure`, `AWS_*`), or `REDSHIFT_*` environment variables |
 | ClickHouse | `CLICKHOUSE_URL`, or `CLICKHOUSE_*` environment variables |
+| MotherDuck | `MOTHERDUCK_TOKEN` (a read-scaling token) in the environment; the CLI's saved login is never read, and Dex refuses before opening anything without one, since the extension would start a browser login |
 | Trino | `TRINO_URL` (the read-only identity), or `TRINO_*` environment variables; a password or token needs `https`, and OAuth2, Kerberos and certificate auth are refused |
 
 ## Cost units
@@ -50,6 +65,7 @@ per-table breakdown where relevant, in the unit `--budget` takes:
 | Postgres | database-seconds | none: the guarded quantity is load |
 | ClickHouse | database-seconds (compute-seconds on Cloud) | none |
 | Trino | cluster-seconds | none; `estimate_basis` says `floor` where a catalog had no statistics |
+| MotherDuck | compute-seconds: per statement on `pulse` (one-second floor); on every other size the statements plus one cooldown per command, stated as its own line | dollars at the instance's list price |
 | DuckDB | free and local | nothing to confirm |
 
 OK envelopes report actual spend under `data.spend`, which accumulates in
@@ -136,6 +152,7 @@ that names nothing is refused with the schemas that do exist.
 | Postgres, Redshift | a schema |
 | ClickHouse | a database (identifiers are two-part `database.table`) |
 | Trino | a `catalog` or `catalog.schema` (relations are always written `catalog.schema.table`) |
+| MotherDuck | a `schema` or `database.schema` of the one configured database |
 
 `explore map --scope <schema>` is the first thing to reach for on a warehouse
 whose full map would be expensive.

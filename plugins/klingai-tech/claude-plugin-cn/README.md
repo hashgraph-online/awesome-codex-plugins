@@ -50,13 +50,13 @@ qwen extensions install klingai-tech/claude-plugin-cn:kling-ai-cn
 
 ### Gemini CLI
 
-在终端安装国内版扩展：
+可灵国内版的 Gemini CLI 官方扩展由 [Antigravity 插件仓库](https://github.com/klingai-dev/antigravity-plugin/tree/cn)维护。在终端安装：
 
 ```bash
-gemini extensions install https://github.com/klingai-tech/claude-plugin-cn
+gemini extensions install https://github.com/klingai-dev/antigravity-plugin --ref cn
 ```
 
-在 Gemini CLI 中运行 `/mcp auth kling-ai-china-plugin`，用可灵国内版账号授权，再运行 `/mcp list` 查看连接状态。生成图片、视频或音频会消耗该账号的灵感值。国际版账号请安装[国际版扩展](https://github.com/klingai-tech/claude-plugin)。
+在 Gemini CLI 中运行 `/mcp auth kling-ai-china-plugin`，用可灵国内版账号授权，再运行 `/mcp list` 查看连接状态。生成图片、视频或音频会消耗该账号的灵感值。国际版账号请安装 `main` 分支（`gemini extensions install https://github.com/klingai-dev/antigravity-plugin`）。本仓库暂保留 `gemini-extension.json` 以兼容已有安装与历史链接。
 
 ### 第一次使用
 
@@ -149,7 +149,7 @@ native MCP OAuth flow. The client needs to support Streamable HTTP and OAuth.
 
 Try one of these prompts in Claude.
 
-- Use Kling Image 4.0 to generate three separate, coherent 8K images in one request. Keep the same red panda, vintage spacesuit, and lighting throughout. In image 1, the red panda exits the space station. In image 2, it drifts past a porthole. In image 3, it turns to look at the blue Earth.
+- Use Kling Image 4.0 to generate three separate, coherent images in one request. Keep the same red panda, vintage spacesuit, and lighting throughout. In image 1, the red panda exits the space station. In image 2, it drifts past a porthole. In image 3, it turns to look at the blue Earth.
 - Use Kling 4.0 to generate a 20-second cinematic video. A mech warrior falls from high above and slams into the ground. A shockwave sends rubble and dust outward on impact as the camera rapidly pushes in on the mech.
 - Use Kling 4.0 Flash to generate a 20-second, 720p video with my sneaker product photo as the first frame. Slowly orbit the shoe, keeping its shape, color, and logo consistent, and end on a close-up of the upper.
 - Use Kling AI to browse the motion library and preview saved motions. After I select one, apply it to my subject image with an available motion-control model to generate a video.
@@ -163,10 +163,10 @@ Skill does not invent motion creation or deletion tools. Motion control needs
 a subject image and exactly one motion source. Available models, arguments,
 and resource limits always come from the live MCP tools.
 
-- **Kling Image 4.0** supports native 8K and up to 10 related images in one generation in Series Mode. The plugin checks the current account's MCP for the model and the requested combination of resolution, count, series mode, and references. When no model is specified, it prefers Kling Image 4.0 for image generation and editing if available and compatible, then a compatible live default or another compatible model. See the [official image guide](https://kling.ai/quickstart/kling-image-4-user-guide).
-- **Kling 4.0** supports text-to-video, image-to-video with first, last, or intermediate keyframes, and omni reference with images, videos, audio, and Elements. It supports 3–30 seconds at 720p, with 1080p and 4K available to eligible accounts. All three entry points offer optional HDR output at 1080p or 4K.
+- **Kling Image 4.0** supports Series Mode (up to 10 related images in one generation) at the resolutions declared by `who_am_i`. The plugin checks the current account's MCP for the model and the requested combination of resolution, count, series mode, and references, and asks before changing resolution if a requested value such as `4K` or `8K` is unsupported. When no model is specified, it prefers Kling Image 4.0 for image generation and editing if available and compatible, then a compatible live default or another compatible model.
+- **Kling 4.0** supports text-to-video, image-to-video with first, last, or intermediate keyframes, and omni reference with images, videos, audio, and Elements. Output duration, resolutions (such as 720p and 1080p, plus higher resolutions where declared), and optional HDR (such as 1080p or another live-declared HDR resolution) follow `who_am_i` for the connected account.
 - **Kling 4.0 Flash** supports text-to-video, image-to-video with a single first frame, and omni reference with images, videos, and Elements. It supports 3–20 seconds at 720p.
-- **Kling Audio 1.0** supports fast mixed audio or professional four-track stems when available on your account. Professional works marked editable can be used as the source for an audio edit. Ask for MP3 or WAV for a completed work.
+- **Kling Audio 1.0** (rolling out gradually by account) supports fast mixed audio or professional four-track stems when available in live `tools/list` and `who_am_i`. Professional works marked editable can be used as the source for an audio edit. Ask for MP3 or WAV for a completed work.
 - Both models support smart shot splitting in omni reference, with a choice between generating synchronized sound and retaining source-video audio. A separate audio reference requires a declared audio input slot, as offered by Kling 4.0 omni reference.
 
 Video discovery includes `omni_ref_video` when available, even for text-only requests. The plugin prefers an eligible Kling 4.0 model for standard delivery and Kling 4.0 Flash when speed or credit savings matter and its capabilities fit. Available models, settings, and reference limits come from the current account's live MCP response. When the user leaves the model open and no compatible 4.0 model is available, the plugin uses a compatible live default. If a named model is unavailable or incompatible, Claude reports the specific limitation.
@@ -232,9 +232,15 @@ To install the full Agent Plugin with its bundled Skills, open **Powers** →
 
 ### Antigravity CLI
 
-**Direct GitHub install:** Install this existing Agent Plugin without a separate marketplace listing by running `agy plugin install https://github.com/klingai-tech/claude-plugin-cn`, then authorize with your China Kling account. The package includes the root `plugin.json`, `mcp.json`, and Skills; generation uses China Kling credits.
+可灵国内版的 Google Antigravity 官方插件由 [Antigravity 插件仓库 `cn` 分支](https://github.com/klingai-dev/antigravity-plugin/tree/cn)维护。推荐使用专用插件：
 
-Antigravity CLI can also import plugins from an existing Claude Code installation. Install Kling AI CN, then import it into Antigravity:
+```bash
+git clone --branch cn --single-branch https://github.com/klingai-dev/antigravity-plugin.git antigravity-plugin-cn
+cd antigravity-plugin-cn
+agy plugin install .
+```
+
+Antigravity CLI 也可以直接导入已安装的 Claude Code 插件：
 
 ```bash
 claude plugin marketplace add klingai-tech/claude-plugin-cn

@@ -1,11 +1,11 @@
 ---
 name: virtual-tour
-description: "Let anyone walk through a home in the browser, like a computer game, and measure rooms and walls: a first-person tour of the home's 3D model as one public link that opens on a computer or phone with no account, with room names and sizes, a tape measure and a top view. Use when the user wants to walk through the home, a virtual tour, measurements to buy furniture by, or a link to send a buyer or family; when there is no 3D model yet it is built from the plan first."
+description: "Walk through a home like in a computer game, inside the chat: a first-person tour of the home's 3D model in Bull Estate's 3D card, with a button per room. On request, a public link to share that opens on a computer or phone with no account, and a measuring tour with room names and sizes, a tape measure and a top view. Use when the user wants to walk through the home, a virtual tour, measurements to buy furniture by, or a link to send a buyer or family; when there is no 3D model yet it is built from the plan first."
 ---
 
 # Virtual tour
 
-**What comes out:** A first-person walkable tour of a 3D model in the browser, with room sizes, a tape measure and a top view, as one public link.
+**What comes out:** A first-person walkable tour of the home's 3D model, shown inside the chat in Bull Estate's 3D card. On request: a public link to share, and a measuring tour with room sizes, a tape measure and a top view.
 
 **What it needs:** A hosted 3D model of the home (or plans to build one).
 
@@ -13,8 +13,10 @@ description: "Let anyone walk through a home in the browser, like a computer gam
 
 1. Use the latest approved 3D model
 2. Inspect rooms, walls and openings
-3. Write the tour data and export it
-4. Check it before giving the link
+3. Add a button per room
+4. Show the tour in the chat and say how to move in it
+5. Share a public link only when asked
+6. Export the measuring tour only when asked, and check it before giving the link
 
 ## Start here
 

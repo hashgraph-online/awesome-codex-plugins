@@ -199,13 +199,24 @@ invalid input returns `invalid_resume_input` without fresh fallback. Fresh or
 disabled policies and other providers refuse the declaration, so a fresh seat
 with a wrapper and `resume_input` is not a valid configuration.
 
+For an exited Claude conversation, record live-bound source proof first with
+`amq coop join --me <source-seat> --session <selected-session>` inside the
+source session. Then declare the exact native UUID as that target seat's
+`adopt_conversation` in committed `.amq/launch.json` and use the ordinary
+`amq launch` path. Capture must happen before exit. Root, process, cwd, current
+registry holders, and completed-turn metadata are checked before a claim or
+backend is created. The target seat may not set `HOME` or `CLAUDE_CONFIG_DIR`
+in its environment override. A proof failure preserves the binding and refuses fresh
+fallback; damaged declarations are not rewritten. See
+[Claude native source proof](../../../docs/launch-api.md#claude-native-source-proof).
+
 Put provider flags in the committed `.amq/launch.json` `command` arrays. The
 launcher validates them and includes them in the semantic trust digest.
 A seat can instead name a role, `{"handle": "reviewer", "role": "reviewer"}`:
 a `"schema": 1` file in `.amq/roles/<name>.json`, else `~/.amq/roles/<name>.json`,
 that holds the seat's `command`, `adapter`, `env`, `resume_policy`,
-`initial_input`, `resume_input`, and `wrapper`. A role seat holds only `handle`, `role`, `cwd`,
-and `named`; it resolves before the trust digest, so an edited role changes the
+`initial_input`, `resume_input`, and `wrapper`. A role seat holds only `handle`, `role`, `cwd`, `named`, and its own `adopt_conversation`;
+it resolves before the trust digest, so an edited role changes the
 plan like an edited seat. `amq setup` lists the roles it finds.
 `amq setup --fleet <file>` checks and previews a fleet file, any
 `.amq/launch.json`-format declaration, then writes it as the project's complete
@@ -442,7 +453,8 @@ on the Mac. Exchange between those host queues is companion `amq-bridge`
 only. A registered-machine shell executing AMQ on the destination Mac is the
 lane in [registered-machine execution](registered-machine.md); it does not transfer a cloud Maildir.
 
-- Address receiver-owned aliases `<host>/<agent>`.
+- Address receiver-owned aliases `<host>/<agent>` with `amq send --to <host>/<agent>`. Reply normally to an inbound host-qualified sender; both queue a signed record for the next exchange.
+- Host-qualified routes refuse `--project`, `--session`, `--wait-for`, `--follow-up`, and `--news-within`: delivery, receipts, and reminder clocks are not synchronous across hosts.
 - The destination host applies the signed envelope into its own Maildir.
 - The proven hop is `amq-bridge apply-file` (operator-moved drop file, no
   public locker). Replies keep the inbound opaque thread id.
@@ -506,9 +518,16 @@ A plain drain selects messages in filename order, not priority order. Check
 `amq list --new --limit 1` for remaining mail after a full batch, and handle
 any drain error before continuing. A full batch is not proof the inbox is empty;
 urgent bypasses the wake hold, not the drain limit. `--for-turn` writes `drained`,
-`passive`, `count`, and `remaining` in JSON; `passive` fields are `id`, `from`,
+`passive`, `count`, `remaining`, and `owed` in JSON; `passive` fields are `id`, `from`,
 `thread`, `kind`, `priority`, `subject`, `refs`, `labels`, `preview`, `truncated`,
 and `read`. Keep continuation bounded so backlog does not crowd the model context.
+
+Even with no new mail, a turn shows up to five requests the seat owes within
+the default 14-day obligation window. Each
+shows its age and nearest outstanding news or reply deadline. Overdue requests
+come first, then approaching deadlines, then the newest undated requests.
+SessionStart shows the same clocks. In JSON each owed request includes
+`asked_at` and a nullable `due_at`.
 
 For completion batches, partial results, and changed-state notices, see
 [Send useful handoffs](../SKILL.md#send-useful-handoffs).

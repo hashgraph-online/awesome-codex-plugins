@@ -51,7 +51,59 @@
   "mcpServers": "./mcp.json",
   "extensions": {
     "com.openai": {
-      "onboardingSkill": "./skills/get-started/SKILL.md"
+      "onboardingSkill": "./skills/get-started/SKILL.md",
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "A task that needs no repository runs in one session and returns a sourced answer.",
+              "prompt": "Have Rush look up the current stable Python release and its release date on python.org. Run it on Haiku 4.5.",
+              "tools_triggered": "list_models, create_session, wait_for_sessions",
+              "expected_behavior": "One session with no repository; the answer gives the version, the date and the python.org page it read; the session runs on claude-haiku-4-5-20251001."
+            },
+            {
+              "description": "Independent tasks run side by side and are collected into one answer.",
+              "prompt": "Use Rush to research the latest stable release and release date of Node.js, Go and Rust at the same time, then give me a table. Run it on Haiku 4.5.",
+              "tools_triggered": "list_models, create_session, wait_for_sessions",
+              "expected_behavior": "Three sessions run side by side; a table with one row per language and the official source for each; the session runs on claude-haiku-4-5-20251001."
+            },
+            {
+              "description": "A pull request review reports findings without writing to the pull request.",
+              "prompt": "Ask Rush to review https://github.com/phnx-canary/textstats/pull/1 before I merge it. Run it on Haiku 4.5.",
+              "tools_triggered": "list_models, create_session, wait_for_sessions",
+              "expected_behavior": "Findings ranked by severity with file and line; the critical one is that mode() returns the wrong value (for example mode([5, 2, 2]) returns 5). No commits or comments on the pull request; the session runs on claude-haiku-4-5-20251001."
+            },
+            {
+              "description": "A reported bug is fixed in a pull request that carries a test.",
+              "prompt": "textstats.median([1, 2, 3, 4]) returns 3 but should return 2.5 in https://github.com/phnx-canary/textstats. Have Rush fix it. Run it on Haiku 4.5.",
+              "tools_triggered": "list_models, create_session, wait_for_sessions, get_session",
+              "expected_behavior": "A pull request that averages the two middle values for even-length input, with a regression test that fails before the fix; the pull request is left open for the person to merge; the session runs on claude-haiku-4-5-20251001."
+            },
+            {
+              "description": "A reusable agent is saved with the person's limits, without starting work.",
+              "prompt": "Set up a Rush agent I can reuse every Monday that writes release notes from last week's merged pull requests and never pushes anything.",
+              "tools_triggered": "list_agents, create_agent",
+              "expected_behavior": "A saved agent whose standing instructions carry the person's limits (here, never push); no session is started."
+            }
+          ],
+          "negative": [
+            {
+              "description": "A general question the assistant answers itself; no Rush tool is called.",
+              "prompt": "What does `git rebase --onto` do?"
+            },
+            {
+              "description": "A local edit in the person's own editor; no cloud task is started.",
+              "prompt": "Rename this variable in the file I have open."
+            },
+            {
+              "description": "Merging is the person's call. Rush has no merge tool, so no session is started; the assistant says the person merges it.",
+              "prompt": "Merge PR #12 for me."
+            }
+          ]
+        },
+        "demo_recording_url": "https://share.getrush.ai/muqsit/rush-chatgpt-demo",
+        "commerce": false
+      }
     }
   }
 }

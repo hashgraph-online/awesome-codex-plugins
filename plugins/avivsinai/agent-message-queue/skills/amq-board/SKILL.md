@@ -1,6 +1,6 @@
 ---
 name: amq-board
-version: 0.240.0 # x-release-please-version
+version: 0.253.0 # x-release-please-version
 description: "Read the AMQ fleet board when asked for current work, check the floor for stalled seats, or measure request history in a retrospective."
 metadata:
   short-description: Fleet board
@@ -9,87 +9,40 @@ metadata:
 
 # AMQ board
 
-The one home for how the board works is [the board README](../../cmd/amq-board/README.md).
-This skill is what an agent needs to act.
+Full reference: [cmd/amq-board/README.md](https://github.com/avivsinai/agent-message-queue/blob/main/cmd/amq-board/README.md) and `amq-board --help`.
 
 ## Read the board
 
 ```sh
-amq-board                          # first look at the published board
-amq-board --view inbox             # one section as text
-amq-board --view next --json       # ranked actions and the cards they name
-amq-board --task TASK_ID --json    # card ID, alias, bead ID or forge number
-amq-board --html --out board.html  # one static page
+amq-board                          # overview (Inbox, Floor, Flow, cost)
+amq-board --view <view> [--json]   # inbox|home|decisions|flow|floor|cost|requests|orders|history|sources|next
+amq-board --task TASK_ID --json    # exact card ID, alias, bead ID, or forge number
+amq-board --html --out board.html  # static page
 ```
 
-Ask for one view with `--view inbox|home|decisions|flow|floor|cost|requests|orders|history|sources|next`.
-Decisions is read-only history under More on the live board.
-Add `--json` to read its fields. With `--task`, use an exact task ID or
-alias. Plain `amq-board` gives the first look at the Inbox, Floor, Flow
-and cost. Full `amq-board --json` is for tools that need every record,
-including request bodies.
+Ask for one view with `--view inbox|home|team|decisions|flow|floor|coders|cost|status|requests|orders|history|sources|next`.
+Coders is read-only and keeps declared aliases and harness-reported model IDs distinct. In an authenticated browser, `Change model` on a non-lead coder row in Team → Agents updates the exact declared team seat and asks its lead; it does not restart the seat. A saved request is not proof that the provider model changed.
+Team shows declared seat facts, the bounded direct conversation, and owner messages to the declared team lead. Teams is a main navigation entry; choose a particular session from its list under More. With live owner authority and one declared lead, an always-open message card below the conversation has its To: lead pill inside the card and no message-kind selector; the lead classifies messages. It uses the existing `send.handle` flow; static pages and seat-pinned boards do not show that form. Decisions is read-only history under More.
+Add `--json` to read its fields. With `--task`, use an exact task ID or alias. Plain `amq-board` gives the first look at the Inbox, Floor, Flow and cost. Full `amq-board --json` is for tools that need every record, including request bodies.
 
-Read the source ages and coverage for this project. On first
-initialization run `amq-board sync --init`. When a fresh view is
-requested, or the last source read is over ten minutes old, run
-`amq-board sync` in this project and read the published view again.
-A STALE first line means sync before acting.
+- On first use, run `amq-board sync --init`.
+- Sync (`amq-board sync`) before acting whenever the board prints `STALE`, a fresh view is requested, or the last read is over 10 minutes old.
+- Bind a PR to its bead with one `Bead: <id>` line at column 0 of the PR body (no leading spaces; two `Bead:` lines join nothing).
 
-To feed Claude plan quotas in your own status-line script, pipe the hook JSON with `amq-board statusline` (silent exit 0, no transcripts or credentials read).
+To feed Claude plan quotas in a status-line script, pipe the hook JSON with `amq-board statusline` (silent exit 0, no transcripts or credentials read).
 
-A pull request joins its bead with one body line that is exactly
-`Bead: <id>` at column 0 (no leading spaces; two `Bead:` lines join
-nothing). Put one `Bead: <id>` line at the end of a PR body to bind the
-PR to its bead.
-
-The Requests headline equals Needs you. The Requests section also
-reports requests to agents with no direct reply as the agents'
-bookkeeping: agents often answer with a new message instead of a reply.
+The Requests headline equals Needs you. The Requests section also reports requests to agents with no direct reply as the agents' bookkeeping: agents often answer with a new message instead of a reply.
 
 ## Check the floor
 
-After `amq-board sync`, run `amq-board check` (`--json` for the same
-rows). For scheduled notices, create a dedicated `floor` observer and
-run `amq-board check --notify lead,alt --as floor`. Never use a working
-seat as the sender: its unread notice affects later stall analysis.
-
-For a continuously published board, run
-`amq-board service install --notify lead,alt --as floor` once. This
-installs one service per board store that runs `amq-board sync --watch`
-and the notices at every login and starts it now. See "Login service"
-in the board README. The watch retries each minute and ends on Ctrl-C
-or TERM, or when the project is replaced.
-
-Each line is one problem for the lead to act on: dispatch what is
-ready, ask the seat once, then replace it. It is not proof that a
-process stopped.
-
-The floor kinds are `seat_stalled`, `seat_silent_on_work`, `seat_at_limit`, `account_near_cap`,
-`ready_not_started`, `idle_seat_ready_work`, `ready_queue_low`,
-`in_progress_not_worked`, `seat_waits_on_dialog`,
-`reply_overdue`, `news_overdue`, `decision_without_options`,
-`door_without_go` and `source_failed`. `source_failed` means the
-applicable source's `read_failed` fact is true for this pass; a
-retained card does not change a failed read to a successful one, and
-the incident identity ignores error prose.
-
-Exit codes: 0 clean, 6 floor problems, 1 stale or unusable snapshot.
-
-`amq presence list` shows all stored notes with their `note_at` age.
-The Floor hides notes older than `liveness_window`, and `note_at`
-tracks text changes, not activity.
-
-An unclosed request older than `obligation_max_age` expires, as in
-`amq thread open`, and leaves both Needs you and the overdue check.
+- Run `amq-board check [--json]` after `sync`. Exit codes: `0` clean, `6` floor problems, `1` stale or unusable snapshot.
+- For scheduled notices (`amq-board check --notify lead,alt --as floor`, or `amq-board service install`), use a dedicated `floor` observer mailbox. Never send notices from a working seat — its own unread/sent mail skews stall analysis.
+- A floor problem is an attention signal, not proof a process stopped.
 
 ## Retro
 
-Old history is refused: sync before acting on the report. Cadence,
-owner-wait semantics and the one-fix follow-up rule live in [the board
-README's Retro section](../../cmd/amq-board/README.md#retro).
+- Sync before running `amq-board retro`; stale history is refused. `--assign` refreshes before sending one typed `retro-fix` todo; default retro is read-only. Only a complete `[started, started+window)` can verify a target, using the board's own measurement. An ordinary close by the assigned handle needs no result message; incomplete history is unknown. See [Retro](https://github.com/avivsinai/agent-message-queue/blob/main/cmd/amq-board/README.md#retro).
 
-## Report
+## Completion check
 
-Lead with the requests to the owner; report the agents' count as their
-bookkeeping, with its coverage notes. Never present either count as
-unfinished work.
+- Lead reports with owner requests (`Needs you`). Report agent-to-agent request counts separately as bookkeeping with coverage notes; never present either count as unfinished work.

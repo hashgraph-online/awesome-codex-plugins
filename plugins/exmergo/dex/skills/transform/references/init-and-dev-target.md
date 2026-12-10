@@ -204,3 +204,17 @@ the diff before writing; the profile still has to be changed to match.
   `cp shared/f1.duckdb <project>/dev.duckdb`), or point the dev target at an
   existing file. A project without sources just gets a warning and an empty
   database, which is fine for model-only builds.
+- MotherDuck: dbt never builds on MotherDuck. The dev target is the local
+  mirror, `.dex/mirror/<database>.duckdb`, built locally and free.
+  `transform init <name>` under `connector: motherduck` writes the profile for
+  it (`type: duckdb`, `path` the mirror relative to the project,
+  `schema: <motherduck.dev>`); it needs `motherduck.database` in
+  `.dex/config.yml` first and takes no `--path`. Then
+  `dex mirror --confirm --budget <seconds>` copies the source tables, and every
+  `transform` command and every `--target dev` read runs on that file: the
+  envelope reports `connection.connector: duckdb` and `mirror_of`. Until the
+  file exists, a plan, a build, a compare and a test refuse naming `dex mirror`.
+  The preflight refuses a profile whose path is not the mirror, whose schema is
+  not `motherduck.dev`, or whose path names `md:`. A refresh replaces the file
+  and drops what dbt built (`data.dropped_dev_relations`), so build again after
+  one. Read a built model with `explore query --target dev`.

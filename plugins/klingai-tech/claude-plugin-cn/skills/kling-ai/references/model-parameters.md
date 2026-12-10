@@ -37,9 +37,9 @@ value or supported input; build the result summary from those values afterward.
 
 ### HDR video output
 
-- When the user requests HDR output, the selected pair must declare `hdr` with the value `hdr`. Pass `{"name": "hdr", "value": "hdr"}` in `arguments` and explicitly pass a compatible `resolution` of `1080p` or `4k`. Prefer 1080p when the user leaves the resolution open and the account supports it.
+- When the user requests HDR output, the selected pair must declare `hdr` with the value `hdr`. Pass `{"name": "hdr", "value": "hdr"}` in `arguments` and explicitly pass a live-declared compatible `resolution` (such as `1080p` or another HDR-compatible resolution declared by `who_am_i`). Do not assume `4k` video is supported without `who_am_i` declaration. Prefer `1080p` when the user leaves the resolution open and the account supports it.
 - The declared default `none` leaves HDR off. Preserve that default when HDR is unspecified. Treat lighting and contrast cues in the prompt as visual style, and use the `hdr` argument for the file's output mode.
-- If the user requests both HDR and 720p, or the requested model cannot deliver HDR at the requested resolution, explain the conflict and get approval for compatible settings before submission.
+- If the user requests both HDR and 720p, requests an unsupported resolution such as `4k` or `8k`, or the requested model cannot deliver HDR at the requested resolution, explain the conflict and ask for approval before changing resolution or settings—never silently downgrade.
 - Apply input dynamic-range constraints independently. In Kling 4.0 omni reference, direct `video_*` inputs require SDR even for an HDR output. Ask for an SDR version if a required direct reference is HDR.
 
 ## References and Elements

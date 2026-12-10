@@ -4802,11 +4802,11 @@
       "icon": "./plugins/data-x-api/skills/assets/icon.svg"
     },
     {
-      "name": "oh",
+      "name": "textmock",
       "displayName": "Dawn",
       "source": {
         "source": "local",
-        "path": "./plugins/hraness/product-skills/plugins/oh"
+        "path": "./plugins/hraness/product-skills/plugins/textmock"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -4814,7 +4814,7 @@
       },
       "category": "Tools & Integrations",
       "description": "Compose, arrange and render original songs offline with the Dawn TypeScript music SDK and headless CLI; needs an authorized Dawn private-preview install.",
-      "icon": "./plugins/hraness/product-skills/plugins/oh/assets/icon.png"
+      "icon": "./plugins/hraness/product-skills/plugins/textmock/assets/icon.png"
     },
     {
       "name": "dchub",
@@ -6081,6 +6081,21 @@
       "description": "AI news tracking skill that monitors 80+ entities across 6 sources (Reddit, HN, GitHub, Hugging Face, arXiv, X) and generates scored daily reports with infographics and message digests."
     },
     {
+      "name": "movekit",
+      "displayName": "MoveKit",
+      "source": {
+        "source": "local",
+        "path": "./plugins/movekit-dev/agent-skills"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Search hundreds of looping 3D exercise animations, display workout cards with audited form cues, and import self-hosted clips via a keyless hosted MCP server and cross-platform app skill.",
+      "icon": "./plugins/movekit-dev/agent-skills/assets/icon.png"
+    },
+    {
       "name": "nia-teams-agent-bridge",
       "displayName": "Nia Teams Agent Bridge",
       "source": {
@@ -6302,6 +6317,21 @@
       "category": "Tools & Integrations",
       "description": "Lets Codex see and operate Android phones, emulators, the iOS Simulator and iPhones through a local MCP server and its skill, and asks you before any tap that pays.",
       "icon": "./plugins/hridaya423/phonedriver/assets/icon.png"
+    },
+    {
+      "name": "pinnfeed",
+      "displayName": "PinnFeed",
+      "source": {
+        "source": "local",
+        "path": "./plugins/pinnfeed/pinnfeed-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Read Pinnacle prematch and live odds, no-vig fair prices, recent price drops and closing odds through PinnFeed's hosted MCP server and a skill; read-only, needs a PinnFeed API key (free plan: REST, 30-second delay; paid plans for real-time).",
+      "icon": "./plugins/pinnfeed/pinnfeed-mcp/assets/logo.png"
     },
     {
       "name": "placecall",
@@ -7162,11 +7192,11 @@
       "icon": "./plugins/spellwarden-ai/agent-plugin/assets/icon.png"
     },
     {
-      "name": "oh",
+      "name": "textmock",
       "displayName": "Sponge",
       "source": {
         "source": "local",
-        "path": "./plugins/hraness/product-skills/plugins/oh"
+        "path": "./plugins/hraness/product-skills/plugins/textmock"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -7174,7 +7204,7 @@
       },
       "category": "Tools & Integrations",
       "description": "Search, cite and annotate the articles and PDFs in your own Sponge reading library through its local CLI and MCP server.",
-      "icon": "./plugins/hraness/product-skills/plugins/oh/assets/icon.png"
+      "icon": "./plugins/hraness/product-skills/plugins/textmock/assets/icon.png"
     },
     {
       "name": "stalkchain",
@@ -7531,6 +7561,20 @@
       "category": "Tools & Integrations",
       "description": "Make AI videos from Codex through Treza's hosted MCP server: one clip from a description, edits to media you have, and pipelines that render and post to YouTube and TikTok on a schedule.",
       "icon": "./plugins/treza-labs/treza-plugin/assets/treza-logo-400.png"
+    },
+    {
+      "name": "tweakidea",
+      "displayName": "TweakIdea",
+      "source": {
+        "source": "local",
+        "path": "./plugins/eph5xx/tweakidea"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Evaluates startup ideas across 14 weighted dimensions with cited web research, assumption tracking, idea rewrites, run diffs, Hacker News opportunity discovery, and shareable HTML reports."
     },
     {
       "name": "tweetapi",

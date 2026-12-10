@@ -1,6 +1,6 @@
 ---
 name: amq-spec
-version: 0.240.0 # x-release-please-version
+version: 0.253.0 # x-release-please-version
 description: Use two agents to research a design independently and converge on one specification through AMQ. Trigger for collaborative design or messages labeled workflow:spec; use amq-cli for ordinary coordination.
 argument-hint: "<description of what to design> [with <partner>]"
 metadata:
@@ -10,90 +10,30 @@ metadata:
 
 # AMQ collaborative specification
 
-Two agents research a design problem independently, discuss it, and converge
-on one plan. The user approves the plan before anyone implements it.
-
-Phases run in order:
-`Research -> Discuss -> Draft -> Review -> Present -> Execute`
-
-Per-phase commands and the research and plan templates are in
-[the spec workflow](references/spec-workflow.md).
-
-## Parse input
-
-From the user prompt, extract:
-- **topic**: short kebab-case spec name (e.g., `auth-token-rotation`)
-- **partner**: use the requested handle. Otherwise inspect `amq who --json`,
-  select a distinct available collaborator on the intended route, and ask the
-  initiator to name one if the choice is ambiguous.
-- **problem**: the full design problem statement
-
-If topic/problem are unclear, ask for clarification.
-
-## Pre-flight
-
-1. Verify AMQ is available: `which amq`
-2. Verify the AMQ root is discoverable (`.amqrc`, AMQ env vars, or the default `.agent-mail` layout); otherwise run: `amq coop init`
-3. Use thread name: `spec/<topic>`
-
-## Kickoff
-
-Send the problem to the partner first, then start your own research. Both
-agents then research in parallel. Send the user's problem verbatim; your own
-analysis belongs in your research message, so it does not frame the partner's.
-
-```bash
-amq send --to "<partner>" --kind question \
-  --labels workflow:spec,phase:request \
-  --thread "spec/<topic>" --subject "Spec: <topic>" --body "<problem>"
-```
+Two agents research a design problem independently, discuss it, and converge on one specification. The user approves the plan before anyone implements it. Per-phase commands and templates live in [references/spec-workflow.md](references/spec-workflow.md).
 
 ## Labels
 
-Every spec message uses an ordinary AMQ kind plus these labels on the
-`spec/<topic>` thread:
+Run phases in order without skipping (`Research -> Discuss -> Draft -> Review -> Present -> Execute`) on thread `spec/<topic>`:
 
-| Phase | Kind | Labels |
-|---|---|---|
-| Problem statement | `question` | `workflow:spec,phase:request` |
-| Research findings | `brainstorm` | `workflow:spec,phase:research` |
-| Discussion | `brainstorm` | `workflow:spec,phase:discuss` |
-| Plan draft | `review_request` | `workflow:spec,phase:draft` |
-| Plan feedback | `review_response` | `workflow:spec,phase:review` |
-| Final decision | `decision` | `workflow:spec,phase:decision` |
-| Progress/ETA | `status` | `workflow:spec` |
+| Phase / Received label | Kind | Labels to send | Action |
+|---|---|---|---|
+| Kickoff (`phase:request`) | `question` | `workflow:spec,phase:request` | Initiator sends user's problem verbatim before researching. Receiver researches independently, then replies `brainstorm` with `workflow:spec,phase:research,done`. |
+| Research (`phase:research`) | `brainstorm` | `workflow:spec,phase:research` | Send your own research before reading the partner's; then read the thread and open discussion. |
+| Discuss (`phase:discuss`) | `brainstorm` | `workflow:spec,phase:discuss` | Reply with analysis until aligned. |
+| Draft (`phase:draft`) | `review_request` | `workflow:spec,phase:draft` | Receiver reviews plan as `review_response` + `phase:review`. Do not implement. |
+| Review (`phase:review`) | `review_response` | `workflow:spec,phase:review` | Revise plan or confirm alignment. |
+| Decision (`phase:decision`) | `decision` | `workflow:spec,phase:decision` | Stop; do not implement until the approval gate passes. |
 
-## When you receive a spec message
+Select the requested partner handle, or pick an unambiguous peer from `amq who --json` (ask if ambiguous).
 
-| Label | Your action |
-|---|---|
-| `phase:request` | Research independently, then reply to the kickoff ID with `brainstorm` and labels `workflow:spec,phase:research,done`. The initiator sends its own research as a new brainstorm. |
-| `phase:research` | If you have not sent your own research on this thread, research and send it before you read the partner's. Then read the thread and start discussion as `brainstorm` + `phase:discuss`. |
-| `phase:discuss` | Reply with your analysis; continue until aligned. |
-| `phase:draft` | Review the plan and send feedback as `review_response` + `phase:review`. Do not implement. |
-| `phase:review` | Revise the plan if needed, or confirm alignment. |
-| `phase:decision` | Stop. Do not implement; see the approval gate below. |
+## Boundaries
 
-## Approval gate
+- **Independence.** Send the problem verbatim before researching, and send your research before reading the partner's. Keep tool access during research (do not enter a tool-blocking plan mode).
+- **Approval gate.** `phase:decision` records agent agreement, never user approval. The initiator presents the final plan to the user in chat and sends an approval request to `user` on `gate/<topic>` (see [operator gates](../amq-cli/references/operations.md#operator-gates)). Implementation starts only after human approval; a partner starts only after assignment.
+- **Wake wait.** Yield to the existing live wake (`amq drain --for-turn` on doorbell); do not run `amq watch`, `amq monitor`, or polling loops (bounded `watch` is fallback only without an injecting wake).
 
-A `phase:decision` message records agreement between agents; it is not user
-approval. The initiator presents the final plan to the user in chat and sends
-the approval request to the human handle (conventionally `user`) on a
-`gate/<topic>` thread, as in [operator gates](https://github.com/avivsinai/agent-message-queue/blob/main/skills/amq-cli/references/operations.md#operator-gates). Implementation starts only
-after the human approves on that thread, and a partner starts only when the
-initiator then assigns work.
+## Completion check
 
-## Rules
-
-- **Wait on the existing wake.** With a live injecting wake, finish independent
-  work and yield; run `amq drain --for-turn` on its doorbell. Do not start
-  `amq watch`, `amq monitor`, or a polling loop. Check
-  `amq wake check --me <handle> --json` when the capability is unknown. A
-  bounded `watch` is a fallback only without an injecting wake.
-- **Send before you research, and send your research before you read the
-  partner's.** Independent research is what the second agent adds.
-- **Do not skip phases.** Discussion is where misunderstandings surface.
-- **Keep the `spec/<topic>` thread and the labels.** The receiver table above
-  depends on them.
-- **Keep tool access during research.** Do not enter a plan mode that blocks
-  tools.
+- Initiator: `phase:decision` recorded on `spec/<topic>`, plan presented to the user, and `gate/<topic>` sent to `user`.
+- Partner: final `phase:review` / `phase:decision` sent; no code written before explicit assignment.

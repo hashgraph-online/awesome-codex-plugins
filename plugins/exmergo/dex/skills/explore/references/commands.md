@@ -86,6 +86,21 @@ Dex itself misbehaves (an error with `reason: internal`, which also carries
 the user's data or project. Draft the issue and ask the person before filing:
 an issue is public.
 
+## `mirror [--scope <schema>] [--budget N --confirm]`
+
+Copies the allowlisted tables of the configured MotherDuck database into a local
+DuckDB file Dex owns, `.dex/mirror/<database>.duckdb`. Run it under `connector:
+motherduck`, or under `connector: duckdb` once `duckdb.path` is the mirror, to
+refresh. Under `connector: motherduck` the file is where every `transform`
+command and every `--target dev` read runs, so write it before the first plan
+or build. Unconfirmed it returns `needs_confirmation` with a line per table;
+confirmed, `data.mode` is `created` or `refreshed`. Relay `data.skipped` (views
+are not copied), `data.pii_columns` (flagged columns copied as they are into the
+local file), and `data.dropped_dev_relations` (what dbt had built there, which
+the refresh dropped; rebuild them). A file at the path that Dex did not create
+is refused with `reason: guard`, and no flag overrides that: never move or
+delete it to get past the refusal without asking. Refused in values-free mode.
+
 ## `explore profile <objects>`
 
 Objects are space- or comma-separated. Each profile carries column profiles, PII

@@ -281,7 +281,7 @@ func must(err error) {
 
 ```ruby
 # Gemfile
-gem "logbrew-sdk", "~> 0.1.17"
+gem "logbrew-sdk", "~> 0.1.18"
 ```
 
 ```bash
@@ -311,6 +311,65 @@ app.UseLogBrew();
 app.MapGet("/", () => "ok");
 app.Run();
 ```
+
+## OpenTelemetry (OTLP)
+
+LogBrew ingests OpenTelemetry logs, traces, and metrics natively over
+OTLP/HTTP with no LogBrew SDK. LogBrew stores OTLP data in the same way as SDK
+data, so you read it in the dashboard, the CLI, and the MCP server in the same
+way. See the [OpenTelemetry guide](https://docs.logbrew.co/guides/opentelemetry).
+
+| Signal | Endpoint |
+| --- | --- |
+| Logs | `POST https://api.logbrew.co/v1/logs` |
+| Traces | `POST https://api.logbrew.co/v1/traces` |
+| Metrics | `POST https://api.logbrew.co/v1/metrics` |
+
+Send `application/x-protobuf` or `application/json`, with optional
+`Content-Encoding: gzip`, and pass a project `server` ingest key in
+`x-logbrew-key` or `Authorization: Bearer`.
+
+OpenTelemetry SDK environment variables (set the base endpoint and the SDK adds
+`/v1/logs`, `/v1/traces`, and `/v1/metrics`):
+
+```bash
+export OTEL_EXPORTER_OTLP_ENDPOINT="https://api.logbrew.co"
+export OTEL_EXPORTER_OTLP_PROTOCOL="http/protobuf"
+export OTEL_EXPORTER_OTLP_COMPRESSION="gzip"
+export OTEL_EXPORTER_OTLP_HEADERS="x-logbrew-key=${LOGBREW_INGEST_KEY}"
+export OTEL_SERVICE_NAME="checkout-api"
+export OTEL_RESOURCE_ATTRIBUTES="service.version=checkout@1.4.2,deployment.environment.name=production"
+export OTEL_BSP_SCHEDULE_DELAY="1000"
+export OTEL_BLRP_SCHEDULE_DELAY="1000"
+```
+
+OpenTelemetry Collector `otlp_http` exporter (use `otlphttp` on Collector
+versions before 0.144.0):
+
+```yaml
+exporters:
+  otlp_http/logbrew:
+    endpoint: https://api.logbrew.co
+    compression: gzip
+    headers:
+      x-logbrew-key: ${env:LOGBREW_INGEST_KEY}
+
+service:
+  pipelines:
+    logs:
+      receivers: [otlp]
+      exporters: [otlp_http/logbrew]
+    traces:
+      receivers: [otlp]
+      exporters: [otlp_http/logbrew]
+    metrics:
+      receivers: [otlp]
+      exporters: [otlp_http/logbrew]
+```
+
+LogBrew maps `service.name` to service, `service.version` to release, and
+`deployment.environment.name` (or `deployment.environment`) to environment.
+Keep `LOGBREW_INGEST_KEY` in your secret store, never in source control.
 
 ## Other runtimes
 

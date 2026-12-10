@@ -7,7 +7,7 @@ description: Writes, runs, and debugs web, mobile, and desktop end-to-end tests 
 
 e2e runs UI and API tests that mix agent instructions (`agent.act`,
 `agent.assert`, `agent.waitFor`, `agent.extract`) with exact actions and
-checks (`screen`, `app`, `browser`, `device`, `request`, `expect`). Engines:
+checks (`screen`, `app`, `context`, `request`, `expect`). Engines:
 `@e2e-dev/web` (browsers), `@e2e-dev/mobile` (iOS/Android),
 `@e2e-dev/desktop` (macOS and Windows, experimental), and `@e2e-dev/electron` (Electron
 apps, experimental).
@@ -100,8 +100,10 @@ examples live at https://github.com/e2e-inc/e2e/tree/main/examples.
   is required.
 - **Imports:** import `test`, `describe`, hooks, `expect`, `credentials`, and
   `secrets` from `e2e`; import `test`, `describe`, and hooks from
-  `@e2e-dev/web`, `@e2e-dev/mobile`, or `@e2e-dev/desktop` when using their
-  engine fixture.
+  `@e2e-dev/web`, `@e2e-dev/mobile`, or `@e2e-dev/desktop` when using what
+  their engine adds to `context`, flat (`context.cookies()`,
+  `context.setLocale()`, `context.closeApp()`). The `browser`, `device`,
+  `desktop`, and `electron` fixtures are deprecated: write `context`.
 - **Secrets:** never put secrets in test code. Declare them under
   `credentials` or `secrets` and pass `credentials.user(name).password` or
   `secrets.get(name)` only to `fill()` or `agent.act` `params`.
