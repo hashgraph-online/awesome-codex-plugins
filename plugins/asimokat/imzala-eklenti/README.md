@@ -5,7 +5,7 @@
 
 **GÜNLÜK GÜNCELLENİR, HEP TAZE:** yeni kararlar ve Resmî Gazete her gün arşive eklenir.
 
-Bu depo imzala.net içtihat ve mevzuat arşivini Claude dışındaki yapay zekâ araçlarına bağlayan eklentidir. Aynı içerik birkaç aracın eklenti biçimiyle birlikte durur; her araç kendi dosyasını okur. Claude için ayrı depo: [asimokat/imzala-claude-eklenti](https://github.com/asimokat/imzala-claude-eklenti).
+Bu depo imzala.net hukuk, içtihat, kanun, sözleşme ve arabuluculuk arşivini Claude dışındaki yapay zekâ araçlarına bağlayan eklentidir. Aynı içerik birkaç aracın eklenti biçimiyle birlikte durur; her araç kendi dosyasını okur. Claude için ayrı hukuk deposu: [asimokat/imzala-claude-eklenti](https://github.com/asimokat/imzala-claude-eklenti). *(SMMM, YMM ve muhasebe büroları için özel Mali Müşavir & Vergi eklentileri: [asimokat/imzala-musavir-eklenti](https://github.com/asimokat/imzala-musavir-eklenti) ve [asimokat/imzala-musavir-claude](https://github.com/asimokat/imzala-musavir-claude)).*
 
 Arşivde 11,7 milyon Türk yargı ve düzenleyici kurul kararı, madde madde yürürlükteki mevzuat, kararlar arası çift yönlü atıf ağı, usul/icra süresi ve 19 modlu hukuk/vergi/aktüerya/infaz hesaplayıcıları, doktrin künyeleri, Resmî Gazete tam metni, TÜRKPATENT bültenleri, kanun maddesi haritası ile TCMB/TÜİK/GİB verisi ve 22 resmî rakam cetveli bulunur. Yapay zekâ cevabı kendisi yazar; kararın ve kanun maddesinin metnini, künyesini ve resmî kaynak bağlantısını arşivden alır.
 

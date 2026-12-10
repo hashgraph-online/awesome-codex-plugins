@@ -54,10 +54,16 @@ Do not use it for:
    in a new session.
 2. **The engine.** The first `open_session` fails with
    `ENGINE_NOT_INSTALLED` and names the command that installs the engine
-   once for every directory:
-   `npm install --prefix ~/.e2e/engines @e2e-dev/desktop`. Run it, or ask the
-   user to run it when your sandbox cannot, then open again. The same
-   command with `@e2e-dev/desktop@latest` updates an engine installed before.
+   once for every directory. Run the command from the error, which uses
+   the server's version for both pins in
+   `npm install --prefix ~/.e2e/engines @e2e-dev/desktop e2e@<version> @e2e-dev/core@<version>`.
+   Ask the user to run it if your sandbox blocks it. Then open again.
+   If an import from `~/.e2e/engines` fails, run the refresh command from
+   the error; if the server is older than `e2e` 0.27.0 and omits one,
+   update the MCP server first, then rerun the pinned install command with
+   the server's `e2e` version and restart the MCP server before opening
+   again. To update the engine, use `@e2e-dev/desktop@latest` in the same
+   command.
 3. **The OS.** Read the reference for this OS for its permissions and limits.
    When `open_session` fails with `ENGINE_FAILURE`, its message names what is
    missing. In an e2e project whose config has a desktop target,

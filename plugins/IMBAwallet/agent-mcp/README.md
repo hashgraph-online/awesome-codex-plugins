@@ -1,32 +1,33 @@
-# IMBA Agent MCP (Docker)
+# IMBA Wallet Agent MCP — Virtual Visa/Mastercard Prepaid Cards, Travel eSIM, Gift Cards & KYT Screening
 
 [![agent-mcp MCP server](https://glama.ai/mcp/servers/IMBAwallet/agent-mcp/badges/card.svg)](https://glama.ai/mcp/servers/IMBAwallet/agent-mcp)
 [![agent-mcp MCP server](https://glama.ai/mcp/servers/IMBAwallet/agent-mcp/badges/score.svg)](https://glama.ai/mcp/servers/IMBAwallet/agent-mcp)
 [![IMBA Agent MCP (Docker) on AI Agents Listing](https://aiagentslisting.com/imba-agent-mcp-docker/badge.svg?claim=deec615d246d53f241512b7884c7a137)](https://aiagentslisting.com/mcp/imba-agent-mcp-docker)
 
-Stdio images for the prepaid **IMBA Agent API**. They install the public npm
-packages only. This repository does not contain API keys, Ed25519 private keys,
-or registry seeds.
+MIT-licensed **Model Context Protocol (MCP)** servers (stdio + Docker + Streamable HTTP), **OpenAPI 3.0.3** spec, **A2A Agent Card**, and Agent Skill for the prepaid **IMBA Wallet Agent API** — enabling autonomous AI agents to issue **virtual Visa & Mastercard prepaid cards** (Apple Pay / Google Pay / 3-D Secure), provision **Travel eSIMs across 150+ countries**, purchase **20,000+ global gift cards**, and run **KYT crypto address screening (`tron_usdt`, `eth`, `btc`)** from a single **Ed25519**-authenticated prepaid USDT TRC-20 balance with **zero crypto-withdrawal endpoints** by design.
 
-Default `Dockerfile` is the **docs** server so Glama and other scanners can
-build without secrets. Spend is a separate image.
+> This repository installs public npm packages only and contains no API keys, Ed25519 private keys, or registry seeds.
 
-| File | npm | Registry name | What it does |
+Default `Dockerfile` is the keyless **docs** server so Glama, `mcp.so`, `mcpmarket.com`, `mcpservers.org`, and other scanners can build without secrets. Spend is a separate image.
+
+| File | npm | Official MCP Registry | What it does |
 |---|---|---|---|
-| `Dockerfile` / `Dockerfile.docs` | `@imba_wallet/agent-mcp-docs` | `com.imbawallet/agent-docs` | Policy, HowTo, what agents buy. No money. |
-| `Dockerfile.spend` | `@imba_wallet/agent-mcp` | `com.imbawallet/agent` | USDT TRC-20 + Visa prepaid / eSIM / gift cards with **your** key. No withdraw. |
+| `Dockerfile` / `Dockerfile.docs` | `@imba_wallet/agent-mcp-docs` | `com.imbawallet/agent-docs` | Keyless policy, OpenAPI/HowTo, catalog discovery. Zero money access. |
+| `Dockerfile.spend` | `@imba_wallet/agent-mcp` | `com.imbawallet/agent` | Ed25519 prepaid spend: virtual Visa/Mastercard cards, 150+ country Travel eSIM, 20,000+ gift cards, KYT screening (`tron_usdt`, `eth`, `btc`). Zero crypto-withdrawal endpoints. |
 
-Hosted remotes: [docs](https://imbawallet.com/mcp/docs) · [spend](https://imbawallet.com/mcp/spend)
+- **Hosted Streamable HTTP MCP:** [docs](https://imbawallet.com/mcp/docs) (`POST` keyless) · [spend](https://imbawallet.com/mcp/spend) (`POST` Ed25519)
+- **Machine-Readable Specs (AIO):** [OpenAPI 3.0.3](https://imbawallet.com/openapi/agent.json) · [A2A Agent Card](https://imbawallet.com/.well-known/agent.json) · [llms-agent.txt](https://imbawallet.com/llms-agent.txt) · [llms.txt](https://imbawallet.com/llms.txt)
+- **Playbooks & Docs:** [what agents buy](https://imbawallet.com/agent_use_cases_about_en.html) · [Agent API HowTo](https://imbawallet.com/agent_api_about_en.html) · [API Reference](https://api-docs.imbawallet.com/agent)
 
-Playbooks: [what agents buy](https://imbawallet.com/agent_use_cases_about_en.html) · [HowTo](https://imbawallet.com/agent_api_about_en.html) · [API docs](https://api-docs.imbawallet.com/agent)
+## What AI agents can buy & check
 
-## What agents buy
+IMBA issues the **payment instrument** and compliance primitives — not the airline or SaaS booking itself:
 
-IMBA issues the **payment instrument**, not the booking:
-
-- **Visa/MasterCard prepaid** — airlines, hotels, SaaS, or a datacenter that bills a card
-- **Travel eSIM** — cheap mobile data
-- **Gift cards** — live catalog (~20,000 positions; Apple, Steam, Google Play — search, do not hard-code a SKU)
+- **Virtual Visa & Mastercard prepaid cards** — pay SaaS, APIs, cloud/GPU hosts, airlines, hotels, ChatGPT/Claude subscriptions, and online merchants with Apple Pay, Google Pay, and 3-D Secure support; bounded strictly by your prepaid USDT balance.
+- **Travel eSIM (150+ countries & regions)** — programmatic mobile data provisioning and top-ups for travelers and field ops.
+- **Global Gift Cards (20,000+ SKUs)** — live searchable catalog (Apple, Steam, PlayStation, Google Play, retail, gaming — always search live catalog, never hard-code a SKU).
+- **KYT Crypto Address Screening** — pre-transfer risk checks for `tron_usdt`, `eth`, and `btc` addresses before routing payouts or counterparties.
+- **Prepaid safety boundary** — Ed25519 signed assertions, strict spend caps, and **zero crypto-withdrawal / off-ramp endpoints** (`agent_tier` never unlocks raw crypto withdrawals).
 
 ChatGPT Actions must not call spend.
 

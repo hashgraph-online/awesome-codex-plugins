@@ -55,7 +55,9 @@ This skill is a workflow, not a language reference. Run `archlang spec` for the 
    intended. Every other room has the same area and the same connections. No diagnostic is new unless the request causes it; if one is, tell the user.
 9. **Refresh the sheet if the drawing grew.** `archlang finish plan.arch --dry-run --json` shows what
    is missing. If it reports that the drawing no longer fits the authored `paper` or `scale`,
-   `archlang finish plan.arch --reissue` may replace those two statements and nothing else.
+   `archlang finish plan.arch --reissue -o issued.arch` writes a copy in which only those two
+   statements are replaced. Tell the user what the preview shows before you replace their `paper`
+   or `scale`, and use the copy unless they ask you to change their file.
 10. **Review once, at the end.** Run `archlang score plan.arch --taste generic --json` and
     `archlang preview plan.arch --review`, which writes `plan.review.png` (one storey per sheet: add
     `--level <n>` for each upper storey). Run them when

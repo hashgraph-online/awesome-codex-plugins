@@ -1,6 +1,6 @@
 ---
 name: amq-reviewer
-version: 0.243.0 # x-release-please-version
+version: 0.253.0 # x-release-please-version
 description: "Work as the reviewer seat of an AMQ fleet. Use when a seat is told to act as the reviewer or receives a review request or a builder's hand-off: review a change it did not build and return findings to the seat that asked. Not for leading a fleet (use amq-lead) or for AMQ command mechanics (use amq-cli)."
 metadata:
   short-description: The reviewer seat of an AMQ fleet
@@ -14,11 +14,27 @@ Review a change you did not build at its exact commit head and return findings t
 ## Boundaries
 
 - **Independence.** Review only changes you did not build.
-- **Exact head and evidence.** Read the diff and run checks on the exact commit, not from a report. A finding requires a failing reproducer on that head (a command or test) or a deviation from a controlling ruling. Opinions and style are not findings.
+- **Exact head and evidence.** Read the diff and run checks on the exact commit, not from a report. A finding requires a failing reproducer on that head (a command or test), a deviation from a controlling ruling, or a breach of the host project's written engineering rules that cites the rule. Opinions and style are not findings.
+- **Pristine change.** Withhold GO, and name the code or rule, when the change:
+  - fixes a symptom outside the layer that owns the defect;
+  - writes a new helper or rule where the repository already has one;
+  - adds a special case where the shared rule should change once;
+  - leaves code, parameters, flags or fallbacks that nothing uses;
+  - adds a production flag, export or wrapper only for tests;
+  - has a comment that tells history instead of the invariant.
 - **Later rounds.** Review only the fix diff, state which earlier results still hold, and re-run only checks the fix can affect.
+- **Readable findings.** For a task-tagged `reviewed` event, an optional
+  finding `summary` follows the [task-tag reference](../amq-lead/references/task-tags.md):
+  one plain-language line, at most 120 Unicode code points, with no file
+  paths, code, backtick markup, control characters, or bidi formatting
+  characters. Omit
+  it if it would not help the owner. Attach it to findings you already
+  return; do not send a separate metadata-only message.
 - **Merge authority.** Follow the host project's merge-authority rule. Only if it explicitly delegates landing to its exact-head reviewer may you squash-merge a fleet or contributor PR after GO on its unchanged head with green required checks — for a dispatched item, record AMQ GO on the full commit, run `amq dispatch land <item> --pr <number> --head <full-commit> --json`, and report the result to the builder. Otherwise return your verdict to the authorized merger.
+- When the base root enables `dispatch.require_different_review_model`, reply to the builder’s exact-head handoff. Land needs confirmed, different models at handoff and GO time. If a source is unavailable, refresh the board and retry.
 - **Changed head and escalation.** Any changed head returns to review before merge. Reviewer disagreement or owner-visible risk returns to the lead. An AMQ verdict and a GitHub review have distinct provenance; neither grants undelegated write authority. Release PRs follow the host project's release policy.
 
 ## Completion check
 
+- Withhold GO if a user-visible change leaves its README, COOP.md, CLAUDE.md, docs or skills out of date.
 - Reply to the requester (the builder after a hand-off) with `amq reply --kind review_response` carrying your verdict (`GO` or blocking findings) for the exact commit. Send no "started" or ETA messages unless asked.

@@ -54,7 +54,7 @@ with `code: "not_ready"` if you call them before the daemon is ready.
 | Tool | Use |
 |---|---|
 | `xedit_status` | Pure read. Returns `{ status: "not_started" \| "starting" \| "ready" \| "failed", ... }`. Never modifies state. Use this to POLL while waiting for a launch. |
-| `xedit_start` | Kicks off an asynchronous daemon launch if not already starting/ready. Returns immediately. Accepts optional overrides: `{ launcherPath?, gameMode?, dataPath?, pluginsFile?, moProfile? }`. Use `dataPath` (MO2 `gamePath + "\\Data"`) to override xEdit's registry-discovered platform path; use `pluginsFile` to point at a custom load order (see `writing-bgs-load-order`). The launch itself takes 60-240s; that work happens in the background. |
+| `xedit_start` | Starts a daemon in the background when idle. In MO2 mode pass the selected `moRoot`, `moProfile`, `gameMode`, `launcherPath`, `dataPath`, and `pluginsFile` as needed. A host that enables `stock-read-only` can read an approved physical Data directory. |
 | `xedit_health` | When ready: sends `system.ping` through the named pipe to catch zombies. After a flush exit timeout, rechecks the retained managed PID so a delayed normal exit can clear lifecycle state without force. |
 | `xedit_dirty` | Returns xEdit dirty state plus authoritative contract-0.23 pending-rename readback when available, with a local fail-closed fallback for older daemons. Pending saves remain visible even when daemon dirty state is false. |
 | `xedit_flush` | Contract-0.23 durability boundary. Requires consent, drains pending renames, validates the response, waits for the managed daemon's promised self-exit, and reports complete, partial, or unknown outcome. Failed in-band renames get one final exit-time retry; fresh-daemon readback decides durability. |
@@ -75,21 +75,30 @@ with `code: "not_ready"` if you call them before the daemon is ready.
 ### Canonical lifecycle pattern (do this every session that touches xEdit)
 
 ```
-1. xedit_start({})                  -> { status: "starting" }      (or "ready")
-2. xedit_status({})                 -> poll until status="ready"   (sleep 5-15s between calls)
-3. xedit_health({})                 -> confirm responsive=true
-4. xedit_session({}) / xedit_*      -> normal domain work
-5. xedit_dirty({})                  -> check dirty state and pendingShutdownSave
-6. xedit_flush({})                  -> when pending > 0, drain + confirm daemon self-exit
-7. xedit_start({ ... })             -> fresh daemon for persistence readback after flush
-8. xedit_stop({}) / restart({ ... }) -> only when no dirty or pending state exists
+1. xedit_status({})                     -> inspect existing daemon without launching
+2. If idle, xedit_start({ ...target })  -> pass the intended instance or stock read-only target
+3. xedit_status({})                     -> poll at spaced intervals until ready
+4. xedit_health({}) / xedit_session({}) -> confirm responsiveness and target identity
+5. xedit_call({ command: "files.list", args: {} }) -> verify roster, then read a known record
+6. xedit_dirty({})                      -> inspect before any authorized lifecycle change
+7. xedit_flush({})                      -> consented MO2 write session only, if pending saves
+8. xedit_start({ ...target })           -> fresh daemon for persistence readback after flush
 ```
 
-NEVER call a domain tool in a tight loop expecting it to "wait." If
-`xedit_status` reports `status: "failed"`, surface `data.error` to the user and
-stop — common causes are MO2 not running visibly, the Python plugin not loaded,
-the xEdit binary missing, or xEdit's automation-serve tripping on the active
-load order.
+DSH uses one `bgs-mo2` and one `bgs-xedit` for all instances. Use
+`mo2_session({})` to inspect the current binding and `mo2_session({ mo2Root,
+profile })` to select the intended instance before running MO2 tools. That
+selection does not retarget an existing xEdit daemon. On DSH, `xedit_start`
+requires explicit target arguments. Other hosts may retain configured defaults.
+See `xedit-automation` for MO2 and host-enabled `stock-read-only` target shapes.
+
+Do not use domain tools as a wait loop. If the launch fails with a missing or
+mismatched target, inspect `data.error` and the requested root, profile, Data,
+executable and roster. Correct the inputs, use the same MCP entry, and repeat
+readback. If a process may still be running, confirm ownership and disposition
+before attempting another launch. If an existing or foreign process differs,
+do not treat its data as the requested target or force-close it. Report any
+unresolved blocker. Do not create a per-game server, launcher or environment copy.
 
 The structured daemon-command and workflow reference now lives in KB records.
 Use `bgs_kb_query` / `bgs_kb_get` for deep reference retrieval; the old

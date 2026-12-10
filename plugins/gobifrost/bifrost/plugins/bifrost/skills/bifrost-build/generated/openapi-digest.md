@@ -664,6 +664,7 @@
 | GET | `/api/users` |
 | POST | `/api/users` |
 | PATCH | `/api/users/bulk` |
+| DELETE | `/api/users/magic-login-links/{link_id}` |
 | DELETE | `/api/users/{user_id}` |
 | GET | `/api/users/{user_id}` |
 | PATCH | `/api/users/{user_id}` |
@@ -674,6 +675,7 @@
 | POST | `/api/users/{user_id}/invite/regenerate` |
 | POST | `/api/users/{user_id}/invite/resend` |
 | POST | `/api/users/{user_id}/invite/send` |
+| POST | `/api/users/{user_id}/magic-login-links` |
 | POST | `/api/users/{user_id}/mfa/reset` |
 | GET | `/api/users/{user_id}/role-assignments` |
 | PUT | `/api/users/{user_id}/role-assignments` |
@@ -725,6 +727,10 @@
 | POST | `/auth/impersonation/end` |
 | POST | `/auth/login` |
 | POST | `/auth/logout` |
+| POST | `/auth/magic-link/presentation` |
+| POST | `/auth/magic-link/redeem` |
+| GET | `/auth/magic-link/settings` |
+| PUT | `/auth/magic-link/settings` |
 | GET | `/auth/me` |
 | DELETE | `/auth/mfa` |
 | POST | `/auth/mfa/login` |

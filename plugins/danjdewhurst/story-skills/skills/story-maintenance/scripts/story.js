@@ -36827,7 +36827,7 @@ function messageReader(onMessage, onProblem) {
 }
 
 // src/version.js
-var VERSION = "0.26.0";
+var VERSION = "0.26.1";
 
 // src/language-server.js
 var CHECK_DELAY_MS = 300;

@@ -6,7 +6,7 @@
 </p>
 
 <p align="center"><b>Instant local memory for 53 coding agents — reads the session logs already on your disk.</b><br>
-<b>97.2% R@5</b> on LongMemEval-S &middot; <b>58% fewer tokens</b> &middot; <b>0</b> LLM calls, <b>$0</b> API cost, <b>0.7 ms</b> lookup &middot; one Go binary.</p>
+Cross-agent handoff &middot; encrypted SSH sync across machines &middot; <b>0</b> LLM calls, <b>$0</b> API cost &middot; SQLite FTS5 &middot; one Go binary.</p>
 
 <!-- lang-switcher:start -->
 <p align="center">English | <a href="docs/readme/README.zh.md">简体中文</a> | <a href="docs/readme/README.zh-TW.md">繁體中文</a> | <a href="docs/readme/README.ja.md">日本語</a> | <a href="docs/readme/README.ko.md">한국어</a> | <a href="docs/readme/README.es.md">Español</a> | <a href="docs/readme/README.pt.md">Português</a> | <a href="docs/readme/README.fr.md">Français</a> | <a href="docs/readme/README.de.md">Deutsch</a> | <a href="docs/readme/README.ru.md">Русский</a> | <a href="docs/readme/README.tr.md">Türkçe</a> | <a href="docs/readme/README.hi.md">हिन्दी</a></p>
@@ -32,25 +32,47 @@
 
 <!-- install-hero:start -->
 ```sh
+brew install deja-vu && deja install --auto
 npx @vshulcz/deja-vu install --auto                # install and wire detected agents (~10 s)
 curl -fsSL https://raw.githubusercontent.com/vshulcz/deja-vu/main/install.sh | sh && deja install --auto
 ```
 
-<sub>Also via Homebrew, Scoop/winget, and native plugins for Claude Code, Codex, Gemini CLI, and opencode — see <a href="#install">Install</a>.</sub>
+<sub>Also via Scoop/winget on Windows and native plugins for Claude Code, Codex, Gemini CLI, and opencode — see <a href="#install">Install</a>.</sub>
 <!-- install-hero:end -->
 
-<!-- metrics:start -->
-<table align="center">
-<tr>
-<td align="center" width="33%">Recall<br><b>97.2% R@5</b> (LongMemEval-S)<br><sub>all 500 questions</sub></td>
-<td align="center" width="33%">Token cost<br><b>58% fewer tokens</b> on repeat tasks<br><sub>53,558 vs 126,222 · 477 schema tokens/turn · 0 LLM calls</sub></td>
-<td align="center" width="33%">Speed<br><b>13.6 s</b> to index 19,195 sessions<br><sub>0.7–0.8 ms in-process · 26 ms first answer · 97 ms p50</sub></td>
-</tr>
-</table>
-<!-- metrics:end -->
+```sh
+$ deja "jwt refresh token"             # lexical + structural search across 53 coding agents
+$ deja handoff --to codex              # transfer goal, decisions & open work across agents
+$ deja sync ssh devbox                 # encrypted session & memory sync across machines
+$ deja restore internal/auth/jwt.go    # recover an edit span replaced before git commit
+$ deja blame internal/auth/jwt.go:42   # trace which agent session wrote or replaced a line
+```
+
+## Overview
+
+Coding agents already persist transcripts to local JSONL and SQLite stores (`~/.claude`, `~/.codex`, Cursor `state.vscdb`, OpenCode, Gemini CLI, Hermes, and the remaining supported harnesses). `deja` indexes those transcripts in place into an append-only inverted index under `~/.cache/deja` and exposes history through a terminal TUI, CLI, MCP server, and lifecycle hooks.
+
+- **Works retroactively from day one.** Existing transcripts across all [fifty-three agents](#supported-harnesses) are searchable immediately without capture daemons or API keys.
+- **Survives `/compact` and context resets.** Captures pre-compaction tasks, settled decisions, files, and verification commands and injects a bounded recovery packet on the next turn ([details](docs/compaction.md)).
+- **Cross-agent handoff (`deja handoff`).** Transfers goal, standing constraints, touched files, passed checks, and open work between harnesses.
+- **Cross-machine SSH sync (`deja sync ssh`).** Syncs encrypted session deltas, pinned memories, and tombstones between workstations and remote devboxes over SSH.
+- **Code recovery and attribution (`deja restore`, `deja blame`, `deja origin`).** Indexes recorded edit spans, opened files, and exit-coded shell commands to recover clobbered uncommitted changes and map commits/lines back to agent sessions.
+- **Decision lifecycle and staleness tracking.** `deja promote <id> --state rejected` flags reverted approaches on later hits (`--state accepted` takes the mark back); search warns when referenced workspace files changed after the session.
+- **Team repository memory.** `deja repo add` exports redacted curated notes into `.deja/memory.jsonl` with `merge=union` git merge semantics ([details](#memory-in-the-repository)).
+- **Incremental indexing & redaction.** Append-only `records.bin`, token bucket overlays, and watermarked `manifest.gob` keep repeat freshness checks to ~50 ms and index footprint at ~4% on multi-GB stores; credentials are stripped at index time ([architecture](docs/ARCHITECTURE.md), [privacy](#privacy)).
 
 <!-- compare:start -->
 ### How it compares
+
+<p align="center">
+  <a href="https://vshulcz.github.io/deja-vu/guide/day-zero.html">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/vshulcz/deja-vu/main/assets/benchmark-comparison-dark.png">
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/vshulcz/deja-vu/main/assets/benchmark-comparison.png">
+      <img src="https://raw.githubusercontent.com/vshulcz/deja-vu/main/assets/benchmark-comparison.png" alt="Day-zero recall, cold index build time, MCP schema overhead, and repeat-task token spend across coding-agent memory tools" width="100%">
+    </picture>
+  </a>
+</p>
 
 | Tool | Existing history (day zero) | Needs LLM / key | MCP schema tax / turn | Build 19,195 sessions | Runtime footprint |
 | --- | --- | --- | --- | --- | --- |
@@ -62,26 +84,6 @@ curl -fsSL https://raw.githubusercontent.com/vshulcz/deja-vu/main/install.sh | s
 
 <sub>97.2% R@5 is LongMemEval-S (all 500 questions); 36/100 hit@5 is the harder 100-query raw-transcript day-zero suite. Every driver, corpus, and `tools/list` token counter (`tiktoken o200k_base`) is in this repo — [day-zero benchmark](https://vshulcz.github.io/deja-vu/guide/day-zero.html) &middot; [full comparison](https://vshulcz.github.io/deja-vu/guide/compare.html) &middot; [LongMemEval &amp; LoCoMo runs](https://vshulcz.github.io/deja-vu/guide/benchmarks.html).</sub>
 <!-- compare:end -->
-
-```sh
-$ deja "jwt refresh token"             # lexical + structural search across 53 coding agents
-$ deja handoff --to codex              # transfer goal, decisions & open work across agents
-$ deja restore internal/auth/jwt.go    # recover an edit span replaced before git commit
-$ deja blame internal/auth/jwt.go:42   # trace which agent session wrote or replaced a line
-$ deja audit --secrets                 # inspect store paths, cleanup risk & leaked keys
-```
-
-## Overview
-
-Coding agents already persist transcripts to local JSONL and SQLite stores (`~/.claude`, `~/.codex`, Cursor `state.vscdb`, OpenCode, Gemini CLI, Hermes, and the remaining supported harnesses). `deja` indexes those transcripts in place into an append-only inverted index under `~/.cache/deja` and exposes history through a terminal TUI, CLI, MCP server, and lifecycle hooks.
-
-- **Works retroactively from day one.** Existing transcripts across all [fifty-three agents](#supported-harnesses) are searchable immediately without capture daemons or API keys.
-- **Survives `/compact` and context resets.** Captures pre-compaction tasks, settled decisions, files, and verification commands and injects a bounded recovery packet on the next turn ([details](docs/compaction.md)).
-- **Cross-agent handoff (`deja handoff`).** Transfers goal, standing constraints, touched files, passed checks, and open work between harnesses.
-- **Code recovery and attribution (`deja restore`, `deja blame`, `deja origin`).** Indexes recorded edit spans, opened files, and exit-coded shell commands to recover clobbered uncommitted changes and map commits/lines back to agent sessions.
-- **Decision lifecycle and staleness tracking.** `deja promote <id> --state rejected` flags reverted approaches on later hits (`--state accepted` takes the mark back); search warns when referenced workspace files changed after the session.
-- **Team repository memory.** `deja repo add` exports redacted curated notes into `.deja/memory.jsonl` with `merge=union` git merge semantics ([details](#memory-in-the-repository)).
-- **Incremental indexing & redaction.** Append-only `records.bin`, token bucket overlays, and watermarked `manifest.gob` keep repeat freshness checks to ~50 ms and index footprint at ~4% on multi-GB stores; credentials are stripped at index time ([architecture](docs/ARCHITECTURE.md), [privacy](#privacy)).
 
 ## Interactive search
 
@@ -364,6 +366,16 @@ Vectors live beside `index.db` in `.vectors.bin`. Float32 vectors cost roughly 4
 ## Benchmarks
 
 88.9% hit@1 on the 470-question LongMemEval-S cleaned set (`88.2% hit@1`, `97.2% R@5` on all 500 questions), LoCoMo `71.9% hit@1`, `58%` token reduction on repeated repository tasks, and `0.7–0.8 ms` in-process lookups (`deja bench recall`). Reproducible drivers ship in the repository ([benchmarks guide](https://vshulcz.github.io/deja-vu/guide/benchmarks.html)).
+
+<!-- metrics:start -->
+<table align="center">
+<tr>
+<td align="center" width="33%">Recall<br><b>97.2% R@5</b> (LongMemEval-S)<br><sub>all 500 questions</sub></td>
+<td align="center" width="33%">Token cost<br><b>58% fewer tokens</b> on repeat tasks<br><sub>53,558 vs 126,222 · 477 schema tokens/turn · 0 LLM calls</sub></td>
+<td align="center" width="33%">Speed<br><b>13.6 s</b> to index 19,195 sessions<br><sub>0.7–0.8 ms in-process · 26 ms first answer · 97 ms p50</sub></td>
+</tr>
+</table>
+<!-- metrics:end -->
 
 ```sh
 deja bench recall     # 100-query bilingual ranking regression gate

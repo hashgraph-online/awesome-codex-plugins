@@ -15,7 +15,7 @@ for `analytics.overview.v4`, and use the input fields of its schema.
 | 3. Funnel by source | `analytics.funnel.v2`: `project_id`, `since`, `steps`, `analysis_unit`, `breakdown_property` |
 | 3. Compare sources | `analytics.segments.compare.v3`: `project_id`, `since`, `target`, `segments` (the CLI uses `--breakdown`) |
 | 3. Journeys around a page | `analytics.paths.v2`: `project_id`, `since`, `direction`, `anchor` |
-| 4. Returning users | `analytics.retention.v3`: `project_id`, `since`, `start_event`, `return_event`, `interval` |
+| 4. Returning users | `analytics.retention.v4`: `project_id`, `since`, `start_event`, `return_event`, `interval` |
 | 5. One example session | `actions.list.v1`: `project_id`, `session_id`, `since` |
 | 5. Page views of a visit | `traces.investigate.v3`: `trace_id` |
 

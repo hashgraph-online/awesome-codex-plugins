@@ -1,5 +1,5 @@
 ---
-name: "hyper-skill"
+name: hyper-skill
 description: "사용자가 재사용 가능한 에이전트 스킬 폴더를 만들거나 리팩터링해 달라고 요청할 때 사용합니다. `SKILL.md` 트리거 문구, instruction contract, `rules/`, `references/`, `scripts/`, `assets/`, 검증 검사를 다룹니다. 스킬이 아닌 일반 문서 작업에는 사용하지 않습니다."
 compatibility: "스킬 분석, 예시 수집, 검증 점검을 하려면 읽기·수정·쓰기 도구와 셸 검색 도구가 있는 환경이 좋습니다. 번들 스크립트를 실행하려면 bash 3.2+와 jq가 필요합니다."
 ---
@@ -95,7 +95,7 @@ compatibility: "스킬 분석, 예시 수집, 검증 점검을 하려면 읽기�
 
 - 메타데이터와 코어(`SKILL.md` / `SKILL.ko.md`): 발견용 프런트매터와 얇고 지속적인 계약·워크플로·중단 조건.
 - Rules & References: 반복 정책·체크리스트는 `rules/`, 상세·호스트 민감 스냅숏은 `references/`(100줄 초과 시 목차 필수).
-- Scripts & Assets: `bash <skill-dir>/scripts/validate-hyper-skill.sh --root <target-skill-dir> --evals <cases.jsonl> --require-self-containment --json`(bash 3.2+, jq)이 메타데이터, 섹션, 링크, 한영 일치, 출처, `.sh` 셰방, 평가 하한을 검사하며 `assets/`에 템플릿과 `<skill-name>-cases.jsonl`을 둡니다.
+- Scripts & Assets: `bash <skill-dir>/scripts/validate-hyper-skill.sh --root <target-skill-dir> --evals <cases.jsonl> --require-self-containment --json`(bash 3.2+, jq)이 메타데이터, 섹션, 링크, 한영 일치, 출처, `.sh` 셰방, 평가 하한을 검사하며 `assets/`에 템플릿과 `<skill-name>-cases.jsonl`을 두고 평가 실행 결과는 스킬 폴더 밖 `.hyper/evidence/<skill>/iteration-N/`에 남깁니다.
 
 </skill_architecture>
 
@@ -162,8 +162,8 @@ compatibility: "스킬 분석, 예시 수집, 검증 점검을 하려면 읽기�
 
 | Category | Required |
 |---|---|
-| Triggerability & Contract | 구체적 3인칭 `description`, 다국어 긍정·부정·경계 예시, `<instruction_contract>` 10개 필드 완비 |
-| Anatomy & Portability | 얇은 `SKILL.md`(300줄 이하 권장, 500줄 상한), 1단계 조건부 링크, 기능 중립 코어, 명시적 폴백, 구조 정렬 `*.ko.md` 짝 |
+| Triggerability & Contract | 구체적 3인칭 `description`(예약어 `anthropic`·`claude`·`synced`·`anthropic-skills` 회피), 다국어 긍정·부정·경계 예시, `<instruction_contract>` 10개 필드 완비 |
+| Anatomy & Portability | 얇은 `SKILL.md`(명세 500줄·5,000토큰 이하, 저장소 하네스 300줄·추정 5,500토큰 이하), 1단계 조건부 링크, 기능 중립 코어, 명시적 폴백, 구조 정렬 `*.ko.md` 짝 |
 | Self-containment & Validation | `--allow` 예외 밖 형제 스킬 이름·`$<형제>`·경로 참조 0건, 위험 비례 평가 세트, `validate-hyper-skill.sh` 통과 |
 
 </required>
@@ -204,13 +204,13 @@ compatibility: "스킬 분석, 예시 수집, 검증 점검을 하려면 읽기�
 
 ## Sources
 
-> 확인 2026-11-03.
+> 확인 2026-12-10.
 
 | 주장 | 출처 |
 |---|---|
-| `SKILL.md` 계약 형태, 폴더 책임, `name`·`description` 요건, `SK-P-3` | `instructions/skill/SKILL_AUTHORING.md` |
+| `SKILL.md` 계약 형태, 폴더 책임, `name`·`description` 요건, `SK-P-3`, 공통 하네스 규칙 | `instructions/skill/SKILL_AUTHORING.md`, `instructions/harness-engineering/references/skill-common-rules.ko.md`, `scripts/check-skill-harness.sh` |
 | 프런트매터 제약, 공개 예산, 트리거 설명 최적화 규칙 | <https://agentskills.io/specification>, `rules/trigger-design.md`, <https://agentskills.io/skill-creation/optimizing-descriptions> |
-| 호스트별 탐색 위치, 목록 예산, 프런트매터 확장, 공존 평가 차원 | <https://learn.chatgpt.com/docs/build-skills>, <https://code.claude.com/docs/en/skills>, <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise> |
+| 호스트별 탐색 위치, 목록 예산, 프런트매터 확장, Skills API GA 한도, 공존 평가 차원 | <https://learn.chatgpt.com/docs/build-skills>, <https://code.claude.com/docs/en/skills>, <https://platform.claude.com/docs/en/build-with-claude/skills-guide>, <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise> |
 | 짝지은 기준선 평가, 사람 검토, 결과 배치, 앞부분 캐시 안정성 | `rules/validation-and-iteration.md`, `rules/resource-placement.md`, `instructions/cache/CACHE.md` |
 
 ### 증거 등급

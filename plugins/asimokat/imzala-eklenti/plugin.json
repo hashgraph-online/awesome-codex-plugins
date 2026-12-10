@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "imzala",
-  "version": "1.1.8",
-  "description": "GÜNLÜK GÜNCELLENİR, HEP TAZE. imzala.net Türk hukuk, içtihat, kanun, mevzuat, sözleşme, arabuluculuk ve mali müşavir vergi/özelge arşivi: 11,7M karar ve madde metni, künye/alıntı denetimi, fatura/KDV mutabakat, süre/faiz hesabı ve UDF dilekçe.",
+  "version": "1.1.9",
+  "description": "GÜNLÜK GÜNCELLENİR, HEP TAZE. Avukatlar ve arabulucular için imzala.net Türk hukuk, içtihat, kanun, mevzuat, sözleşme ve arabuluculuk arşivi: 11,7M karar ve madde metni, künye ve tırnak içi alıntı/karşı oy denetimi, 19 modlu süre/faiz/tarife hesabı ve UYAP UDF dilekçe.",
   "author": {
     "name": "imzala.net",
     "url": "https://imzala.net"
@@ -27,34 +27,18 @@
     "dilekçe",
     "mütalaa",
     "icra",
+    "tazminat",
+    "kira",
     "türk hukuku",
-    "mali müşavir",
-    "muhasebe",
-    "smmm",
-    "ymm",
-    "vergi",
-    "özelge",
-    "gib",
-    "fatura",
-    "mutabakat",
-    "denetim",
-    "finansal anomali",
-    "nakit akışı",
-    "kdv",
-    "tevkifat",
-    "izaha davet",
     "turkish law",
     "case law",
     "legal",
-    "contract",
-    "accounting",
-    "tax",
-    "mcp"
+    "contract"
   ],
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "imzala.net Türk İçtihat Arşivi",
+        "displayName": "imzala: Hukuk, Karar & Kanun",
         "shortDescription": "İçtihat, mevzuat, arabuluculuk",
         "longDescription": "GÜNLÜK GÜNCELLENİR, HEP TAZE: yeni kararlar ve Resmî Gazete her gün arşive eklenir.\n\nAvukatlar, arabulucular ve hukukçular için Türk hukuku içtihat, mevzuat, sözleşme denetimi ve arabuluculuk araştırma aracı: 11,7 milyon Türk yargı ve düzenleyici kurul kararında arama yapar, kararın ve kanun maddesinin birebir metnini getirir, kararlar arası çift yönlü atıf ağını sorgular, künyenin gerçekten var olup olmadığını, tırnak içi alıntının birebirliğini ve karşı oy (muhalefet şerhi) tuzağını doğrular, dilekçe ve sözleşmelerdeki tüm atıfları tek seferde topluca denetler. Kapsam: Yargıtay, Danıştay, Hukuk ve Ceza Genel Kurulları, İçtihadı Birleştirme, Anayasa Mahkemesi, AİHM, Sayıştay, KİK, KDK, Rekabet, TİHEK, KVKK, SPK, BDDK, BTK, HSK, TBB, Ticaret Sicili Gazetesi, Uyuşmazlık Mahkemesi, bölge adliye ve yerel mahkemeler ile GİB özelgeleri. Ayrıca madde madde yürürlükteki kanun ve mevzuat, arabuluculuk dava şartı ve usul süreleri, işçilik/aktüerya/mal rejimi/miras/kira/infaz, yasal faiz, tarife ve yargı harcı hesaplayıcıları, 2000'den bugüne Resmî Gazete tam metni, TÜRKPATENT bültenleri, kanun maddesi haritası, 100 bin tez ve makale künyesi, TCMB/TÜİK/GİB verisi ve TBMM kanun teklifleri sunar.\n\nKelime araması ile anlam araması birlikte çalışır. Kararın ve mevzuatın künyesi, metni ve resmî kaynak bağlantısı doğrudan arşivden gelir. Paketteki skill'ler araştırma yöntemini (okunmayan metne atıf yok, künye doğrulanır), sözleşme emredici hüküm kontrolünü, arabuluculuk anlaşma tutanağı kalem hesabını ve Türk dilekçe biçimini öğretir; dilekçe ve tutanaklar UYAP'ın UDF biçimine çevrilebilir.\n\nArama, okuma ve hesaplama aletleri salt okunurdur; arşive veri yazılmaz. Derin araştırma aleti ayrıca bir rapor işi başlatır. Giriş e-posta doğrulamasıyla yapılır. Arama sorgularının metni sunucuda saklanmaz; derin araştırmada sorunun ilk 300 karakteri iş kaydına yazılır ve soru, raporu hazırlayan bir dış hizmete iletilir (ayrıntı gizlilik bildiriminde). Hizmet Türkçedir; bir imzala.net hesabı gerekir.",
         "developerName": "imzala.net",

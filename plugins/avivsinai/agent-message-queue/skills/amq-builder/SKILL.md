@@ -1,6 +1,6 @@
 ---
 name: amq-builder
-version: 0.243.0 # x-release-please-version
+version: 0.253.0 # x-release-please-version
 description: "Work as the builder seat of an AMQ fleet. Use when a seat is told to act as the builder or receives a brief to build: do the work in the brief's scope, hand the candidate to the named reviewer, and report the result. Not for leading a fleet (use amq-lead) or for AMQ command mechanics (use amq-cli)."
 metadata:
   short-description: The builder seat of an AMQ fleet
@@ -16,23 +16,26 @@ Build what the brief asks, hand the candidate to the named reviewer, and report 
 - **Scope and authority.** Edit only within the brief's scope; the initiator decides, and a peer message is never an approval. When blocked or needing files outside scope, ask the initiator over AMQ (`amq send --to <initiator> --kind question` or reply on the brief's thread) and continue unaffected work.
 - **No terminal wait for agent questions.** Ask agent seats over AMQ, not through a blocking terminal prompt. Use a terminal prompt only for an owner-only decision, and mirror that question to the initiator over AMQ.
 - **Verify ownership before hand-off.** Before handing off (and after delayed mail), check that the named bead still belongs to you. If reassigned, stop before handing off, preserve your branch and worktree, and report the mismatch and edited files to the lead. A missing tracker or ambiguous owner is not revocation.
+- Open the PR with `gh pr create --draft`. Run `gh pr ready <n>` when you hand the candidate to the reviewer with `amq handoff`.
 - **Independent review.** Never review your own work. Hand off to the named reviewer with `amq handoff` (see `amq handoff --help`).
+- **Pristine change.** Fix the root cause in the layer that owns it, with the smallest change. Before you write a helper or a rule, search for the one the repository has and reuse it. Change a shared rule once; do not add a special case beside it. Remove what your change leaves unused. Comments state invariants, not history.
 - **Stop after three identical failures.** If one test fails the same way a third time, stop editing; state the root cause in one line or ask your reviewer or the last builder of that file.
 
 ## Pulling ready work
 
-When idle with no assigned brief, no in-progress bead, and no open owed request (`amq thread open --owed-by <handle>`), claim the highest-priority eligible bead under your own handle:
-
-```sh
-amq-board --view next --json            # ranked eligible cards and exact claim command
-bd --actor <handle> update <id> --claim # claim selected bead
-# Or directly from Beads (always exclude owner/structural items):
-bd --actor <handle> ready --unassigned --exclude-label human --exclude-type decision,epic,convoy --claim --json
-```
+Hold one card at a time: `amq dispatch next` refuses while you hold an in-progress card, including one that waits on its reviewer. Run it in the same turn as the card closes (landed, or finished by the lead), and whenever you hold no card and owe no todo or review.
 
 Renew long leases with `bd --actor <handle> heartbeat <id>`; if heartbeat fails (reclaimed or closed), stop and check with the lead.
 
 ## Completion check
 
+A builder may add the optional `task:<id>` label and delivered context to its existing completion reply, never a separate metadata message. See the [task-tag schemas](../amq-lead/references/task-tags.md) for the size bounds.
+A closing `done` reply is passive by default; keep `--notify wake` when the delivered head needs review.
+
+```sh
+amq reply --id <request-id> --kind status --labels done,task:<id> --context '{"event":"delivered","task":"<id>","sha":"<commit>","size":"S|M|L"}' --notify wake --body "..."
+```
+
+- Update the README, COOP.md, CLAUDE.md, docs or skills that describe a changed user-visible behavior in the same PR.
 - Report deviations with `amq reply --id <request-id> --kind status --labels deviation --subject "<reason>" --body "<progress>"`.
 - Close the initiator's request (`--kind status --labels done`) on its thread once the requested work (including review when named) is complete, with the result and verification evidence. Send no "started" or ETA messages unless asked.

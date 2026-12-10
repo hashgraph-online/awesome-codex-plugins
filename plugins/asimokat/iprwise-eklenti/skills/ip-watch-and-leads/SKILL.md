@@ -1,6 +1,6 @@
 ---
 name: ip-watch-and-leads
-description: Use when auditing a company's or competitor's international IP filings and Madrid or PCT portfolio, checking non-use cancellation candidates, or running a practice digest of incoming refusals, renewals, domain gaps, watch matches and open work for an IP attorney's jurisdiction. Uses the IPRwise connector.
+description: Use when auditing a company's or competitor's international IP filings and Madrid, PCT or worldwide EPO/INPADOC patent portfolio, checking non-use cancellation candidates, or running a practice digest of incoming refusals, renewals, domain gaps, watch matches and open work for an IP attorney's jurisdiction. Uses the IPRwise connector.
 ---
 
 # Global IP portfolio audit and practice digest
@@ -9,7 +9,7 @@ This skill covers two recurring intelligence workflows on IPRwise: (A) auditing 
 
 ## If the connector is not connected
 
-If the IPRwise tools (`competitor_filings`, `madrid_mark`, `pct_applicant_tracker`, `brand_expansions`, `non_use_candidates`, `madrid_refusals`, `open_tasks`, `domain_gaps`, `madrid_renewals`, `madrid_office_leads`, `madrid_portfolio`, `mark_watch_matches`) are not available, ask the user to connect the IPRwise MCP server (`https://www.iprwise.com/mcp`) and sign in with an IPRwise account (a free account is enough; see the setup table in https://github.com/asimokat/iprwise-eklenti). Without the connector, do not fabricate filing counts, registration numbers or watch results.
+If the IPRwise tools (`competitor_filings`, `madrid_mark`, `pct_applicant_tracker`, `epo_patent_search`, `epo_patent_dossier`, `brand_expansions`, `non_use_candidates`, `madrid_refusals`, `open_tasks`, `domain_gaps`, `madrid_renewals`, `madrid_office_leads`, `madrid_portfolio`, `mark_watch_matches`) are not available, ask the user to connect the IPRwise MCP server (`https://www.iprwise.com/mcp`) and sign in with an IPRwise account (a free account is enough; see the setup table in https://github.com/asimokat/iprwise-eklenti). Without the connector, do not fabricate filing counts, registration numbers or watch results.
 
 ## Track A: Company, brand or competitor IP audit
 
@@ -17,8 +17,9 @@ If the IPRwise tools (`competitor_filings`, `madrid_mark`, `pct_applicant_tracke
 2. **Map Madrid trademark activity.**
    - Call `competitor_filings` with the holder or brand name to pull new international registrations and subsequent designations from the last 60 days alongside the holder's wider Madrid portfolio and designated-country counts.
    - Call `brand_expansions` (filtering by `query` or `office`) to check recent territorial expansions, and call `madrid_mark` on priority IRNs to inspect full registration details and provisional refusal histories.
-3. **Map PCT patent activity.**
+3. **Map PCT and global patent activity.**
    - Call `pct_applicant_tracker` with `query` (and follow up with `slug` if multiple matching entities are returned) to retrieve PCT application and Madrid counts, open refusals, top IPC and Nice classes, and recent filings.
+   - Call `epo_patent_search` (filtering by `applicant`, `inventor`, `query`, `ipc`, `country` or `date_from` / `date_to`) to search worldwide patent publications via EPO Open Patent Services (OPS), and call `epo_patent_dossier` on flagship publication numbers (`EP`, `WO`, `US`, `CN`, `JP`, `KR`, `TR`, etc.) to inspect full INPADOC family coverage, missing validation or national-phase hubs, and legal status events with official Espacenet links.
    - Where upcoming national phase entries matter in a specific market, call `pct_national_phase_leads` with `target_office` and `query` or `ipc`.
 4. **Assess non-use vulnerability (when clearing a mark).**
    - If the user is clearing a brand or evaluating older blocking Madrid marks in one of the 17 supported jurisdictions, call `non_use_candidates` with `office`, `classes` and `query`. State the statutory non-use period from `country_ip_facts` / `non_use_candidates` and note clearly that registration age makes a mark eligible for challenge, not proof of non-use.
@@ -33,7 +34,7 @@ If the IPRwise tools (`competitor_filings`, `madrid_mark`, `pct_applicant_tracke
 3. **Incoming refusals, unrepresented designs, PCT entries and domain gaps.**
    - Call `madrid_refusals` with `office` to list open provisional refusals in that jurisdiction with running response deadlines.
    - Call `domain_gaps` to spot brands newly designated to the member's country via Madrid whose corresponding local country-code domain appears unregistered.
-   - Call `hague_designs` with `office` and `view: "unrepresented"` (or `"refused"` / `"expiring"`) for international designs needing local representation, and `pct_national_phase_leads` with `target_office` for PCT applications nearing the 30/31-month entry deadline.
+   - Call `hague_designs` with `office` and `view: "unrepresented"` (or `"refused"` / `"expiring"`) for international designs needing local representation, and `pct_national_phase_leads` with `target_office` for PCT applications nearing the 30/31-month entry deadline (using `epo_patent_dossier` on key `WO` publications to check existing INPADOC national phase entries and legal events).
 4. **Renewals, daily office lists and firm portfolios.**
    - Call `madrid_renewals` (`next6`, `next12`, or `grace`) and `madrid_office_leads` (`lapsed`, `transformation`, `priority`, `declarations`, `ownership_changes`, or `inbound_firms`), or call `madrid_portfolio` with `representative` to audit a specific firm's open refusal deadlines and upcoming renewals.
    - Call `ip_news` for recent or upcoming fee and practice announcements at the office.

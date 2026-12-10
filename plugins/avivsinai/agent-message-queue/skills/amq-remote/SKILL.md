@@ -1,6 +1,6 @@
 ---
 name: amq-remote
-version: 0.243.0 # x-release-please-version
+version: 0.253.0 # x-release-please-version
 description: "Connect the current session to its owner channel, inspect or disconnect its binding, or change session mirroring. Use for /amq-remote or $amq-remote and their native, off, status and mirror operations."
 metadata:
   short-description: Reach this agent from Buzz
@@ -34,7 +34,7 @@ Run in order; stop and report any refusal:
 
 - **Answer a Buzz DM (`from: buzz`, subject `"Buzz DM"`):** Reply with `amq reply --id <id>` (short for chat; `--kind status` for interim updates). A reply from `user` referencing your request is the owner's answer. If an image line reads `[image not attached: <name>: <reason>]`, say so and ask the owner to describe it if needed.
 - **`/amq-remote off`:** `amq-remote detach --self` (session keeps running; same channel returns on reconnect).
-- **`/amq-remote mirror on|off|status`:** `amq-remote mirror <on|off|status> --self` (suppressed turns are not posted later).
+- **`/amq-remote mirror on|off|people|status`:** `amq-remote mirror <on|off|people|status> --self` (`people` posts only person-started turns; turns that ended while suppressed are not posted later).
 - **`/amq-remote status`:** `amq-remote bindings` (machine agent status, connected sessions, open permission dialogs).
 
 ## Completion check

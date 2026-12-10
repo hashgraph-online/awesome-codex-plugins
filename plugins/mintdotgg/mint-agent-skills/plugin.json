@@ -107,6 +107,13 @@
         "countries": []
       },
       "release_notes": "- Guide Modeler generation from an explicit Credit cap through GLB delivery and billing settlement.\n- Clarify Modeler account access and where Mint result links open.\n- Update the model creation review case to exercise the current Modeler workflow."
+    },
+    "com.nousresearch.hermes": {
+      "servers": {
+        "mint": {
+          "trust": "untrusted"
+        }
+      }
     }
   }
 }

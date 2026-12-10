@@ -15,8 +15,8 @@ Part of the PlaceCall skill ([`SKILL.md`](../SKILL.md)). Read it for mistakes ag
 5. Language codes are validated: 13 accepted + `auto` (the default);
    anything else is a fast `422`, nothing is dialed or charged. `en` is the
    most reliable; non-English is best-effort.
-6. The hold (30) is bigger than the charge (10): a balance of 10-29 can't
-   fund a call even though a call only costs 10. Keep ≥30 available.
+6. Each call holds 10 credits. Concurrent calls need 10 available credits
+   per call, even if some calls ultimately cost nothing.
 7. Windows / MSYS curl + non-ASCII JSON: inline `-d '{…}'` with Cyrillic can
    corrupt the body. Write the JSON to a file and use `--data-binary @payload.json`.
 8. Only call numbers you're authorized to. Real calls cost credits. US

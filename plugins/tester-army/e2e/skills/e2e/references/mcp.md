@@ -59,11 +59,13 @@ signed-in accounts), attach to it:
 `{engine: {package: "@e2e-dev/desktop", options: {attach: true}}, app: {bundleId: "com.apple.Notes"}}`.
 Closing the session leaves that copy open; with no copy running, the session
 launches one and quits it at the end. `e2e run` refuses `attach`.
-`ENGINE_NOT_INSTALLED` names the install command: run it, or ask the user to
-when the sandbox cannot, then open again. `e2e run` and
-`open_session {test}` still need a config, so set the project up before
-writing tests (topic `setup`). No model is needed for the deterministic
-tools.
+`ENGINE_NOT_INSTALLED` gives you an install command with `e2e` and
+`@e2e-dev/core` pinned to the server's version. Run it, or ask the user to
+run it if your sandbox blocks it. If an import from `~/.e2e/engines` fails,
+use the refresh command from the error and restart the server. Then call
+`open_session` again. `e2e run` and `open_session {test}` still need a config,
+so set the project up before writing tests (topic `setup`). No model is
+needed for the deterministic tools.
 
 Full reference: docs/coding-agents.mdx,
 docs/reference/mcp.mdx.
@@ -119,8 +121,9 @@ Full reference: docs/reference/mcp.mdx.
 Use `run_code` for most of the work in a session. One call reads the
 screen, computes on what it read, acts, and asserts, where single actions
 take one call each and an `observe` between them. `screen`, `app`,
-`expect`, `credentials`, `secrets`, `services`, and the engine's fixture
-(`browser` or `device`) are in scope; there is no `page`.
+`expect`, `credentials`, `secrets`, `services`, and `context` with the
+engine's members flat on it (`context.cookies()`, `context.setLocale()`) are
+in scope; there is no `page`.
 
 - A step that repeats (rows of a list, a form with many fields): loop over
   it in one call.
@@ -129,8 +132,8 @@ take one call each and an `observe` between them. `screen`, `app`,
   JavaScript, and `return` the answer.
 - A flow of several steps you already know: write them as one call, with
   the `expect` that checks the outcome at the end.
-- Something `screen` does not reach: call the engine's fixture, such as
-  `await browser.evaluate(() => document.title)`.
+- Something `screen` does not reach: call the engine's member, such as
+  `await context.evaluate(() => document.title)`.
 
 ```js
 const rows = screen.getByRole('listitem');
@@ -237,8 +240,8 @@ screen looks: `run_code` reads the accessibility tree, not pixels.
 Pass only `attach` to `open_session`, with the ID from the pause header,
 from the test run's directory and the same e2e version:
 `open_session {attach: "k3f9"}`. The session has the normal tools on that
-target, `run_code` with the engine's fixture (`desktop`, `browser`,
-`device`) included, and its `test_lines` belong at the pause point of the
+target, `run_code` with `context` and the engine's members on it
+included, and its `test_lines` belong at the pause point of the
 held test.
 `close_session` detaches and leaves the test held; Enter, or
 `npx e2e run --step next`, resumes the test and ends the attachment.
