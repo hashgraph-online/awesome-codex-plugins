@@ -61,7 +61,7 @@ Full reference: docs/debugging.mdx.
 
 | Code | Usual cause | Fix |
 | --- | --- | --- |
-| `LOCATOR_NOT_FOUND` | Wrong role or name, inexact text, element off screen or in an iframe, page not open | Read the accessible name on the screen at failure; `exact: false` or a RegExp; `browser.frameLocator` for iframes; `app.open()` first |
+| `LOCATOR_NOT_FOUND` | Wrong role or name, inexact text, element off screen or in an iframe, page not open | Read the accessible name on the screen at failure; `exact: false` or a RegExp; `screen.frameLocator` for iframes; `app.open()` first |
 | `LOCATOR_AMBIGUOUS` | Two matches (hidden duplicate, repeated label) | A container scope, `filter`, or `{ visible: true }` |
 | `ASSERTION_FAILED` | Wrong expectation, or the state settles later than 5 s; for `agent.assert`, a false judgment | Compare with `Observed:`; `{ timeout }` on the matcher; rewrite the question |
 | `ASSERTION_INCONCLUSIVE` | `agent.assert` or `agent.extract` asked about what the screen does not show; a failure, never a pass | Wait for the right screen first; ask about what is shown |
@@ -78,7 +78,7 @@ Full reference: docs/debugging.mdx.
 | `SERVICE_START_FAILED`, `INVALID_SERVICE_VALUE`, `SERVICE_STOP_FAILED` | A service's `start` threw, never yielded, or ran past `startupTimeout`; it yielded something other than plain data and functions; its stop code threw or ran past `shutdownTimeout` | Fix the service the message names; pass `signal` to what it starts (topic `setup`) |
 | `SESSION_UNAVAILABLE`, `SESSION_CONTRACT` | `session: 'x'` with no setup saving `x`; a setup that skipped a declared name | Add or fix the `test.setup` |
 | `POLICY_DENIED` | A non-http(s) URL, a password into a non-password field, or reading a secure field's value | Assert the outcome, not the value |
-| `UNSUPPORTED_CAPABILITY` | A fixture or action the engine lacks (`browser` on a device) | Declare `platforms: ['web']`; drop the call |
+| `UNSUPPORTED_CAPABILITY` | An action or member the engine lacks | Declare `platforms: ['web']`; drop the call |
 
 A `TypeError` from `browser` or `device` (`Cannot read properties of undefined`)
 means the test ran on a target without that fixture, where it's `undefined`.

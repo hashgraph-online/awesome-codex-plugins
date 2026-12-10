@@ -47,6 +47,10 @@ open_session {engine: {package: "@e2e-dev/desktop", options: {attach: true}}, ap
   launches one and quits it at the end.
 - With several copies running, it attaches to the one in front, and fails
   with `INVALID_STATE` when none is: ask the user to bring one forward.
+- A copy with no window open, such as Finder, gets the reopen event that a
+  Dock click sends, in the background, and the session opens on the window
+  it shows. It gets none while another copy of the app runs, and a menu bar
+  app may open none: the screen is then empty.
 
 ## Limits
 
@@ -59,6 +63,11 @@ open_session {engine: {package: "@e2e-dev/desktop", options: {attach: true}}, ap
   and other shortcuts the focused control handles do nothing, and `press`
   still succeeds. Use `fill` in place of Select All and typing, or turn on
   `physicalInput` and tell the user first.
+- `ControlOrMeta+c` and `ControlOrMeta+x` keep the user's clipboard: what
+  they copy can be pasted inside the session, and `close_session` puts back
+  what the user had, unless the user copied something since (`@e2e-dev/desktop` 0.2.0 and
+  later). A Copy menu item or a button in the app that copies still
+  replaces it, and a clipboard manager can still record what was copied.
 - The arrow keys, alone or with `Shift` or `ControlOrMeta`, move the cursor
   and select text, in the background too.
 - The menu bar is not in the tree. Trigger a menu item by its key shortcut.
@@ -73,7 +82,7 @@ open_session {engine: {package: "@e2e-dev/desktop", options: {attach: true}}, ap
   document, often to iCloud Drive (`~/Library/Mobile Documents/`), while it
   is open. To discard a document you made, close its window, found by the
   title the tree shows, before `close_session`:
-  `(await desktop.window({ title: 'Untitled' })).close()` in `run_code`, or
+  `(await context.waitForScreen({ title: 'Untitled' })).close()` in `run_code`, or
   `ControlOrMeta+w` in a headed session with that window in front. Never
   close a window you did not open. Answer a sheet that asks to save with its
   don't-save or delete button. A document still open at
@@ -91,3 +100,4 @@ open_session {engine: {package: "@e2e-dev/desktop", options: {attach: true}}, ap
   `ControlOrMeta+Shift+Backspace`.
 - An app that runs one copy at a time and is already open makes a fresh
   launch fail, naming that copy. Attach to it, or ask the user to quit it.
+- Finder always runs, so a fresh launch of it fails. Attach to it.

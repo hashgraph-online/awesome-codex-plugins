@@ -66,7 +66,7 @@ route, service, and time match the symptom. If more than one matches, select
 the one with the most events in the incident window and say why.
 
 - CLI: `logbrew read issues --project "$PROJECT_ID" --environment production --status unresolved --since "$SYMPTOM_START" --json`
-- MCP: `issues.list.v5` with `project_id`, `environment`, `status`, `since`
+- MCP: `issues.list.v8` with `project_id`, `environment`, `status`, `since`
 
 ### 2. Read the stack and the first-seen release
 
@@ -85,7 +85,7 @@ commit that the release names.
 
 - CLI: `logbrew investigate issue "$ISSUE_ID" --occurrence recommended --json`
 - CLI: `logbrew investigate issue "$ISSUE_ID" --occurrence first --json`
-- MCP: `issues.investigate.v15` with `issue_id` and `selection`
+- MCP: `issues.investigate.v18` with `issue_id` and `selection`
 
 ### 3. Pull the logs and the trace around the first event
 
@@ -102,7 +102,10 @@ Do not guess a trace from timestamps or messages.
 
 Find the last successful step before the failure and the first warning or
 error. Compare the request inputs (route, method, status) with a request
-that succeeded.
+that succeeded. LogBrew stores OpenTelemetry OTLP logs, traces, and metrics
+in the same way as SDK data, so the same trace and log reads work for services
+exporting over OTLP/HTTP
+([OpenTelemetry guide](https://docs.logbrew.co/guides/opentelemetry)).
 
 ### 4. Check who is affected
 
@@ -147,7 +150,7 @@ deployment must be recorded first; the verify-release skill shows how.
 
 - CLI: `logbrew investigate issue "$ISSUE_ID" verify --baseline-occurrence "$OCCURRENCE_ID" --candidate-deployment "$DEPLOYMENT_ID" --json`
 - CLI: `logbrew watch issues --json` to follow new issue events live
-- MCP: `issues.list.v5` with `release` set to the new release, and
+- MCP: `issues.list.v8` with `release` set to the new release, and
   `summary.volume.v1` for counts before and after the deploy
 
 Read the verify `status`:
@@ -180,3 +183,35 @@ Commands run: <list>
 
 For a full example, read
 [references/worked-example.md](references/worked-example.md).
+
+## Report a LogBrew bug
+
+Use this workflow only when a LogBrew SDK, the `logbrew` CLI, the hosted MCP
+server, or a skill has a defect that blocks your task. Do not post security
+issues or account problems in a public repository.
+
+1. **Reproduce and confirm.** Run a minimal reproduction to confirm that the
+   failure is a defect in a LogBrew SDK, CLI, MCP server, or skill. Rule out
+   app code and configuration first.
+2. **Search open issues first.** Pick the owning public repository:
+   `LogBrewCo/sdk`, `LogBrewCo/cli`, `LogBrewCo/mcp`, or
+   `LogBrewCo/observability`. Before you draft a report, search its open
+   issues with
+   `gh issue list --repo "$REPO" --state open --search "<keywords>"`. If an
+   open issue already covers the defect, share its link with the person
+   instead of opening a duplicate.
+3. **Redact secrets and customer data.** Before you show any draft, remove
+   API keys, DSNs, OAuth tokens, cookies, email addresses, customer payloads,
+   internal hostnames, and local paths. Replace each removed value with
+   `<redacted>`.
+4. **Fill in the triage fields.** Include the owning repository, package or
+   binary version, and runtime and OS. Add minimal reproduction steps,
+   expected and actual output with status code, and the sanitized error and
+   stack trace.
+5. **Ask first.** Show the redacted draft and the target repository to the
+   person. Wait for their explicit yes. Never run `gh issue create` or submit
+   an issue without approval. After the person approves, run:
+
+```bash
+gh issue create --repo "$REPO" --title "$TITLE" --body-file "$BODY_FILE"
+```

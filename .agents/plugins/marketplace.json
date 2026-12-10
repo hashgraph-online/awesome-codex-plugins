@@ -6081,6 +6081,21 @@
       "description": "AI news tracking skill that monitors 80+ entities across 6 sources (Reddit, HN, GitHub, Hugging Face, arXiv, X) and generates scored daily reports with infographics and message digests."
     },
     {
+      "name": "movekit",
+      "displayName": "MoveKit",
+      "source": {
+        "source": "local",
+        "path": "./plugins/movekit-dev/agent-skills"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Search hundreds of looping 3D exercise animations, display workout cards with audited form cues, and import self-hosted clips via a keyless hosted MCP server and cross-platform app skill.",
+      "icon": "./plugins/movekit-dev/agent-skills/assets/icon.png"
+    },
+    {
       "name": "nia-teams-agent-bridge",
       "displayName": "Nia Teams Agent Bridge",
       "source": {

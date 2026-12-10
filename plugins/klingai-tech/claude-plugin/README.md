@@ -103,13 +103,13 @@ link.” in the same chat. Result links expire after 24 hours.
 
 ### Gemini CLI
 
-This repository also provides a Gemini CLI extension for Global. Install it from the official repository:
+The official Gemini CLI extension for Kling AI Global is maintained in the [Antigravity plugin repository](https://github.com/klingai-dev/antigravity-plugin). Install it from there:
 
 ```bash
-gemini extensions install https://github.com/klingai-tech/claude-plugin
+gemini extensions install https://github.com/klingai-dev/antigravity-plugin
 ```
 
-Start Gemini CLI, then run `/mcp auth kling-ai-global-plugin` to authorize your Global account. Run `/mcp` to check the connection. Generation uses credits from the Global account. For China accounts, install the [China extension](https://github.com/klingai-tech/claude-plugin-cn).
+Start Gemini CLI, then run `/mcp auth kling-ai-global-plugin` to authorize your Global account. Run `/mcp` to check the connection. Generation uses credits from the Global account. For China accounts, install from the `cn` branch (`gemini extensions install https://github.com/klingai-dev/antigravity-plugin --ref cn`). A compatibility `gemini-extension.json` is temporarily kept in this repository for existing installations.
 
 ### Connect MCP manually or use the CLI
 

@@ -50,13 +50,13 @@ qwen extensions install klingai-tech/claude-plugin-cn:kling-ai-cn
 
 ### Gemini CLI
 
-在终端安装国内版扩展：
+可灵国内版的 Gemini CLI 官方扩展由 [Antigravity 插件仓库](https://github.com/klingai-dev/antigravity-plugin/tree/cn)维护。在终端安装：
 
 ```bash
-gemini extensions install https://github.com/klingai-tech/claude-plugin-cn
+gemini extensions install https://github.com/klingai-dev/antigravity-plugin --ref cn
 ```
 
-在 Gemini CLI 中运行 `/mcp auth kling-ai-china-plugin`，用可灵国内版账号授权，再运行 `/mcp list` 查看连接状态。生成图片、视频或音频会消耗该账号的灵感值。国际版账号请安装[国际版扩展](https://github.com/klingai-tech/claude-plugin)。
+在 Gemini CLI 中运行 `/mcp auth kling-ai-china-plugin`，用可灵国内版账号授权，再运行 `/mcp list` 查看连接状态。生成图片、视频或音频会消耗该账号的灵感值。国际版账号请安装 `main` 分支（`gemini extensions install https://github.com/klingai-dev/antigravity-plugin`）。本仓库暂保留 `gemini-extension.json` 以兼容已有安装与历史链接。
 
 ### 第一次使用
 
@@ -232,9 +232,15 @@ To install the full Agent Plugin with its bundled Skills, open **Powers** →
 
 ### Antigravity CLI
 
-**Direct GitHub install:** Install this existing Agent Plugin without a separate marketplace listing by running `agy plugin install https://github.com/klingai-tech/claude-plugin-cn`, then authorize with your China Kling account. The package includes the root `plugin.json`, `mcp.json`, and Skills; generation uses China Kling credits.
+可灵国内版的 Google Antigravity 官方插件由 [Antigravity 插件仓库 `cn` 分支](https://github.com/klingai-dev/antigravity-plugin/tree/cn)维护。推荐使用专用插件：
 
-Antigravity CLI can also import plugins from an existing Claude Code installation. Install Kling AI CN, then import it into Antigravity:
+```bash
+git clone --branch cn --single-branch https://github.com/klingai-dev/antigravity-plugin.git antigravity-plugin-cn
+cd antigravity-plugin-cn
+agy plugin install .
+```
+
+Antigravity CLI 也可以直接导入已安装的 Claude Code 插件：
 
 ```bash
 claude plugin marketplace add klingai-tech/claude-plugin-cn

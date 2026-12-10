@@ -1,6 +1,6 @@
 ---
 name: amq-board
-version: 0.246.0 # x-release-please-version
+version: 0.253.0 # x-release-please-version
 description: "Read the AMQ fleet board when asked for current work, check the floor for stalled seats, or measure request history in a retrospective."
 metadata:
   short-description: Fleet board
@@ -20,9 +20,18 @@ amq-board --task TASK_ID --json    # exact card ID, alias, bead ID, or forge num
 amq-board --html --out board.html  # static page
 ```
 
+Ask for one view with `--view inbox|home|team|decisions|flow|floor|coders|cost|status|requests|orders|history|sources|next`.
+Coders is read-only and keeps declared aliases and harness-reported model IDs distinct. In an authenticated browser, `Change model` on a non-lead coder row in Team → Agents updates the exact declared team seat and asks its lead; it does not restart the seat. A saved request is not proof that the provider model changed.
+Team shows declared seat facts, the bounded direct conversation, and owner messages to the declared team lead. Teams is a main navigation entry; choose a particular session from its list under More. With live owner authority and one declared lead, an always-open message card below the conversation has its To: lead pill inside the card and no message-kind selector; the lead classifies messages. It uses the existing `send.handle` flow; static pages and seat-pinned boards do not show that form. Decisions is read-only history under More.
+Add `--json` to read its fields. With `--task`, use an exact task ID or alias. Plain `amq-board` gives the first look at the Inbox, Floor, Flow and cost. Full `amq-board --json` is for tools that need every record, including request bodies.
+
 - On first use, run `amq-board sync --init`.
 - Sync (`amq-board sync`) before acting whenever the board prints `STALE`, a fresh view is requested, or the last read is over 10 minutes old.
 - Bind a PR to its bead with one `Bead: <id>` line at column 0 of the PR body (no leading spaces; two `Bead:` lines join nothing).
+
+To feed Claude plan quotas in a status-line script, pipe the hook JSON with `amq-board statusline` (silent exit 0, no transcripts or credentials read).
+
+The Requests headline equals Needs you. The Requests section also reports requests to agents with no direct reply as the agents' bookkeeping: agents often answer with a new message instead of a reply.
 
 ## Check the floor
 
