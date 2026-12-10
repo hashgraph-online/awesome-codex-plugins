@@ -14,10 +14,11 @@ start with the small MCP intent tools, ask the live daemon which r6 capability
 blocks it supports, then switch to the richer one-call patterns only when the
 corresponding `system.capabilities.supports.*` key is present.
 
-- **Discovery & session** — `xedit_session`, `xedit_list_capabilities`. Call
-  `xedit_session` first every conversation. Then call `xedit_list_capabilities`
-  once to see the command digest, `contractVersionExpected`, and r6
-  `supports.*` anchors.
+- **Discovery & session** — Start with `xedit_status({})`, which does not launch
+  anything. `xedit_session({})` can auto-start on idle hosts with configured defaults;
+  call it only after `ready`. Verify that the running target matches the task,
+  then call `xedit_list_capabilities` once for the command digest,
+  `contractVersionExpected`, and r6 `supports.*` anchors.
 - **Reading records & conflicts** — `xedit_find_record`, `xedit_read_record`,
   `xedit_inspect_conflicts`. These are the W2 (conflict audit) backbone; branch
   to atomic passthrough when W2 needs an r6 response block that no intent tool
@@ -394,31 +395,40 @@ When in doubt, load it.
   MO2 `gamePath` inspection step you must do before launching xEdit with the
   `dataPath` override.
 
-## Launching xEdit with explicit args (NEW)
+## Select the target and verify readback
 
-The `xedit_start` MCP tool accepts optional overrides:
+1. Read `xedit_status({})`. If ready, compare `xedit_health`, `xedit_session`,
+   and `xedit_call({ command: "files.list", args: {} })` with the intended
+   game and roster. Use `system.describe` through the same MCP if Data/mode
+   identity is needed. Reuse a matching daemon. If it differs, identify the
+   actual daemon and check dirty/pending state. Do not switch, stop, or adopt
+   an unrelated or shared daemon without authorization.
+2. If idle, choose the route based on the required data, not the name of the
+   game. DSH's generic adapter requires a complete explicit selection. Hosts
+   with legacy single-target defaults may allow an argument-free start, but
+   do not mix a new explicit selection with those defaults.
 
-```
-xedit_start({
-  launcherPath?: string,    // xEdit.exe path
-  gameMode?: string,        // "Fallout4", "SkyrimSE", etc.
-  dataPath?: string,        // -D: flag; MO2 <gamePath>\\Data
-  pluginsFile?: string,     // -P: flag; agent-authored plugins.txt
-  moProfile?: string,       // MO2 profile name; defaults to env
-  starfieldRedPill?: boolean, // Starfield save-unlock trio; defaults true
-})
-```
-
-**Always pass `dataPath`** when the user wants xEdit to see the MO2-managed
-game tree. Without it, xEdit falls back to the Windows registry, which
-returns the raw Steam install path — and your conflict audit will be against
-the wrong game data. Read MO2's `ModOrganizer.ini` `gamePath` value, append
-`\\Data`, and pass that.
-
-For load-order experimentation (test a subset of plugins to isolate a
-conflict, or rehearse a sort), generate a plugins.txt under an
-**agent-owned artifacts path** per `writing-bgs-load-order` and pass it as
-`pluginsFile`.
+   - **MO2 / VFS:** Inspect `mo2_session({})`; when needed, bind with
+     `mo2_session({ mo2Root, profile })`. Read `mo2_status` and confirm the
+     running Organizer's profile independently. A disk binding is not a live
+     VFS proof. Derive `dataPath` from that instance's `ModOrganizer.ini`
+     `gamePath` plus `Data`. Call
+     `xedit_start({ launchMode: "mo2", moRoot, moProfile, launcherPath, gameMode, dataPath })`.
+     If the host does not expose `launchMode`, MO2 is the ordinary route.
+     For a custom load order, pass `pluginsFile` from the selected profile or
+     an agent-owned artifact prepared using `writing-bgs-load-order`.
+   - **Physical stock data:** If the host exposes and enables `stock-read-only`,
+     call `xedit_start({ launchMode: "stock-read-only", launcherPath, gameMode, dataPath, pluginsFile })`
+     with the host's trusted executable, an allowed physical `Data` directory,
+     and a roster of physical files. Do not pass `moRoot`, `moProfile`, mutation
+     consent or save-unlock flags. This route does not project MO2 mods and
+     does not substitute for readback of a modded load order.
+3. Poll `xedit_status` only while starting. Read back mode, roster and a known
+   record once ready. For a missing target or mismatch, inspect the error and
+   actual paths/profile/roster, correct the input, and rerun via the same MCP
+   entry. If a previous process may still be alive, establish its identity and
+   safe disposition before retrying. Do not fix a routing error by cloning
+   a game-specific server or launcher.
 
 ## Starfield save unlock (RedPill switches)
 
@@ -431,7 +441,7 @@ all three by **default** for `gameMode: "Starfield"` sessions. Opt out only when
 you are intentionally testing vanilla SF1 save gates:
 
 ```
-xedit_start({ gameMode: "Starfield", starfieldRedPill: false })
+xedit_start({ ...verifiedMo2Target, starfieldRedPill: false })
 ```
 
 Side effects when RedPill is on:

@@ -91,7 +91,9 @@ an issue is public.
 Copies the allowlisted tables of the configured MotherDuck database into a local
 DuckDB file Dex owns, `.dex/mirror/<database>.duckdb`. Run it under `connector:
 motherduck`, or under `connector: duckdb` once `duckdb.path` is the mirror, to
-refresh. Unconfirmed it returns `needs_confirmation` with a line per table;
+refresh. Under `connector: motherduck` the file is where every `transform`
+command and every `--target dev` read runs, so write it before the first plan
+or build. Unconfirmed it returns `needs_confirmation` with a line per table;
 confirmed, `data.mode` is `created` or `refreshed`. Relay `data.skipped` (views
 are not copied), `data.pii_columns` (flagged columns copied as they are into the
 local file), and `data.dropped_dev_relations` (what dbt had built there, which

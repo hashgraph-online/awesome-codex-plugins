@@ -267,7 +267,7 @@ verify one area after another.
    config, pass its session id to every call, walk the reproduction, and
    `locate` each locator before writing it (topic `mcp`). Close your session
    when done. A scripted step that opens a native dialog needs
-   `browser.onDialog` first.
+   `context.onDialog` first.
 
 ## 7. Report
 

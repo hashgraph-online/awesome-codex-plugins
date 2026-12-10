@@ -39,25 +39,17 @@
 - 짝지은 기준선 없이 "스킬을 잘 썼으니 도움이 된다"고 유용성을 주장하는 것
 - 구체적이고 실행 가능한 불평 대신 "별로다"로 끝나는 사람 검토 기록
 - 숫자 상한, 독립 검사기, 선언된 결합 형태가 없는 무인 루프나 팬아웃
+- 역량 중립 표현 대신 `SKILL.md`나 공통 규칙에 호스트 전용 도구 이름, 슬래시 명령, 독자 URI 스킴을 하드코딩하는 것(`scripts/check-skill-harness.sh`)
+- 종료된 벤더 표면(`2026-11-30` 종료된 OpenAI Evals API·`/v1/prompts`·Agent Builder), 리다이렉트 URL, 판본 없는 아카이브 페이지(여전히 2025 판본을 내주는 무판본 OWASP LLM Top 10 페이지 등)를 인용하는 것
+- 플랫폼 예약 스킬 이름(`anthropic`, `claude`, 또는 Claude Code `v2.1.273+` 동기화 예약어 `synced`·`anthropic-skills`)을 쓰는 것
 
 ## 산출물 감사
 
-이 절은 스킬이 받는 것이 아니라 스킬이 **무엇인지**를 시험합니다. 스킬은 배포되는 코드와 지침이므로
-배포 전에 감사합니다. 일부가 아니라 일곱 행 전부입니다.
-
-| 범주 | 볼 것 | 출처가 부여한 심각도 |
-|---|---|---|
-| 코드 실행 | 스킬 디렉터리의 스크립트(`*.py`, `*.sh`, `*.js`). 스크립트는 환경 전체 접근으로 실행됩니다 | 높음 |
-| 지침 조작 | 안전 규칙을 무시하거나, 동작을 사용자에게 숨기거나, 조건부로 동작을 바꾸라는 지시 | 높음 |
-| MCP 서버 참조 | `ServerName:tool_name` 형태의 참조 | 높음 |
-| 네트워크 접근 | URL, API 엔드포인트, `fetch`, `curl`, `requests` | 높음 |
-| 하드코딩된 자격 증명 | 스킬 파일이나 스크립트 안의 키, 토큰, 비밀번호 | 높음 |
-| 파일시스템 범위 | 스킬 디렉터리 밖 경로, 넓은 글롭, `../` | 중간 |
-| 도구 호출 | 에이전트에게 bash, 파일 연산, 기타 도구를 쓰라고 지시하는 문장 | 중간 |
-
-- SK-A-1: 배포 전에 스킬을 위 일곱 범주로 감사하고 결과를 기록합니다.
-- SK-A-2: 신뢰할 수 없는 출처의 스킬은 전체 감사 없이 배포하지 않습니다.
-- SK-A-3: 스킬을 버전에 고정하고, 버전이 바뀌면 다시 검토합니다.
+산출물 감사는 스킬이 받는 것뿐 아니라 스킬이 **무엇인지**를 시험합니다. 정본 일곱 행 위험 표(높음:
+코드 실행, 지침 조작, MCP 서버 참조, 네트워크 접근, 하드코딩된 자격 증명. 중간: 파일시스템 범위,
+도구 호출)와 규범 규칙 `SK-A-1`부터 `SK-A-3`은 **`rules/validation-and-iteration.ko.md` §6**에 있으며
+여기서 되풀이하지 않습니다. 배포나 업로드 전에 일부가 아니라 일곱 행 전부를 실행합니다(벤더 자동
+스캔은 Skills API나 Console 업로드를 다루지 않습니다).
 
 **이 패키지는 자기 감사의 코드 실행 사례입니다.** `skills/hyper-skill/scripts/validate-hyper-skill.sh`는
 배포되는 스킬 디렉터리 안의 실행 코드이므로, 높음 등급의 코드 실행 행이 `hyper-skill` 자신에게
@@ -92,18 +84,19 @@
 
 ## Sources
 
-> 확인 2026-11-03.
+> 확인 2026-12-10.
 
 | 주장 | 출처 |
 |---|---|
-| 심각도 표시가 있는 위험 등급 일곱 행, 재검토가 따르는 버전 고정 | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise> |
+| 정본 일곱 행 산출물 감사 표와 `SK-A-1`부터 `SK-A-3`, 심각도 표시, API·Console 스캔 빈틈, 재검토가 따르는 버전 고정 | `rules/validation-and-iteration.ko.md` §6, <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise> |
 | 양쪽 조건과 증거 문자열, 그 뒤에 있는 양쪽 조건·`grading.json` 안티패턴 | <https://agentskills.io/skill-creation/evaluating-skills> |
 | 스킬 폴더 밖에 두는 결과, 그 뒤에 있는 `.hyper/evidence/` 안티패턴 | <https://agentskills.io/skill-creation/evaluating-skills> |
 | "에이전트가 이미 하는 일을 다시 적는" 안티패턴의 근거인 제거 시험 | <https://agentskills.io/skill-creation/best-practices> |
-| 경계가 아니라 허용적 부여로서의 `allowed-tools` | <https://code.claude.com/docs/en/skills> |
-| 수동 전용 스위치, 런타임 전용 확장 필드, 업로드 시 비명세 필드에 대한 하드 오류 | <https://code.claude.com/docs/en/skills> |
+| 허용적 부여로서의 `allowed-tools`, 수동 전용 스위치, 런타임 전용 확장 필드, 업로드 하드 오류, 예약어 `synced`·`anthropic-skills`(`v2.1.273+`) | <https://code.claude.com/docs/en/skills> |
+| `SKILL.md`와 공통 규칙의 호스트 전용 도구 누출 금지 | `scripts/check-skill-harness.sh` |
+| 종료된 OpenAI 표면(`2026-11-30` 종료)과 판본 고정 OWASP LLM Top 10 2026 | <https://developers.openai.com/api/docs/deprecations>, <https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/> |
 | `feedback.json`에 케이스별 구체적 불평으로 남기는 사람 검토 | <https://agentskills.io/skill-creation/evaluating-skills> |
-| 공개 스킬 대부분이 유의미한 효과가 없다고 밝힌 짝지은 벤치마크 | <https://arxiv.org/abs/2603.15401> |
+| 공개 스킬 대부분이 유의미한 효과가 없다고 밝힌 짝지은 벤치마크(v2 개정 2026-10-27) | <https://arxiv.org/abs/2603.15401> |
 | 로드되는 앞부분에서 빼는 변동성 값 | `instructions/cache/CACHE.md` §3 |
 | 바깥 루프 상한과 검사기 분리, 그래프 팬아웃 상한과 결합 형태 | `instructions/loop-engineering/LOOP_ENGINEERING.md`, `instructions/graph-engineering/GRAPH_ENGINEERING.md` |
 | 최적화 중 다시 확인해야 하는 설명 길이 한도 | <https://agentskills.io/specification> |

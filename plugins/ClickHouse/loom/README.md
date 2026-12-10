@@ -30,7 +30,10 @@ What you get once it is installed:
 - **loom-code-shunt** — in a loom-indexed repository, a `cat` of a whole file
   or an `rg` over the tree is denied with the `code.*` op to call instead.
 - **Blast radius, file context, test gate, working memory, run ledger** — as
-  in the Claude Code plugin; the README there documents every knob.
+  in the Claude Code plugin; the README there documents every knob. The run
+  the ledger keeps is not graded and names no memory as relied on; a pipeline
+  that starts a session can grade it
+  ([grade runs from CI](../../docs/guides/grade-runs-from-ci.md)).
 
 ## Data handling
 

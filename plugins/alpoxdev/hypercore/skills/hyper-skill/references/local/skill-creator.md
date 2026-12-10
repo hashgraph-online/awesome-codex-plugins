@@ -18,7 +18,7 @@ Key takeaways:
 
 ## Sources
 
-> Checked 2026-03-19. **Not re-read in the 2026-09-20 pass** - this section records the original capture
+> Checked 2026-03-19. **Not re-read in later refresh passes (through 2026-12-10)** - this section records the original capture
 > date rather than a refreshed one.
 
 | Claim | Source |
@@ -28,7 +28,7 @@ Key takeaways:
 ### Evidence grade
 
 `LOCAL` - a summary of an installed tool's own guidance, captured once. It is not a URL-backed source and
-it was not re-read when the rest of this package's references were refreshed on 2026-09-20, so its date
+it was not re-read when the rest of this package's references were refreshed through 2026-12-10, so its date
 records when it was captured rather than when it was last verified. The date is derived from git
 (`git log --follow --format=%ad --date=short -- <this file>` reports `2026-03-19`), not asserted.
 

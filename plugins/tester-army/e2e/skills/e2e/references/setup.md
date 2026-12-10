@@ -161,13 +161,14 @@ Full reference (every key, `reporters`, `cache`, `trace`, `video`,
 
 The target declares the app; the engine only drives it (`web({ url })` and
 `mobile({ app })` are unknown keys). The target's `app` takes `url` (required
-on a `web()` target), `bundleId` or `appPath` (a device target needs one),
-`command` and `readyUrl` to start and probe the app, and `launchArguments`,
+on a `web()` target), `basicAuth` for an HTTP Basic gate on `url`,
+`bundleId` or `appPath` (a device target needs one), `command` and
+`readyUrl` to start and probe the app, and `launchArguments`,
 `permissions`, `environment`, `identity`.
 
 `web()` takes `browser` (`'chromium'` by default, `'firefox'`, `'webkit'`, or
 a hosted `BrowserProvider`), `viewport` (default 1280x720), `headers`,
-`basicAuth`, `locale`, `timezoneId`, `colorScheme`, `testIdAttribute`, and
+`locale`, `timezoneId`, `colorScheme`, `testIdAttribute`, and
 more. Two browsers on one app declaration:
 
 ```ts
@@ -311,8 +312,9 @@ export default {
 ```
 
 - `app.bundleId` is what `app.open()` launches fresh. `app.appPath` is the
-  `.app` or `.apk` under test, but the engine installs nothing: a worker
-  fixture with `auto: true` calls `device.installApp()` once per device.
+  `.app` or `.apk` under test, but the engine installs nothing: a fixture
+  with `auto: true` calls `context.installApp()` once per device,
+  keyed by `context.metadata.deviceId`.
 - One worker per device. Without `device`, booted simulators and emulators
   (and connected phones) form the pool. Two sessions on one device fight
   over it: for parallel MCP sessions or bug-bash explorers, declare one
@@ -325,8 +327,9 @@ export default {
 - No `state` capability: `test.setup` and `session` are unavailable; sign in
   per test with `screen` actions or `agent.act` (topic `writing-tests`,
   "Sign-in sessions").
-- `test` from `@e2e-dev/mobile` types the `device` fixture (`installApp`,
-  `openLink`, `setPermission`, `setNetwork`, `clearKeychain`, and more).
+- `test` from `@e2e-dev/mobile` types the device methods on `context`
+  (`installApp`, `openLink`, `setPermission`, `setNetwork`, `clearKeychain`,
+  and more).
   Portable suites declare `platforms: ['ios', 'android']`; a check for one
   platform takes `{ platforms: ['ios'] }`.
 - `selectOption`, `setInputFiles`, `scrollIntoView`, `secondaryTap`, and
@@ -334,8 +337,8 @@ export default {
   and `setAirplaneMode(true)` are Android only.
 - `press` on a device takes `Enter`, `Space`, `Backspace`, or one character;
   `Tab`, other named keys, and modifiers are `UNSUPPORTED_CAPABILITY`. With
-  no locator for the field, `device.keyboard.type(text)` and
-  `device.keyboard.press(key)` go to whatever field holds focus. `Backspace`
+  no locator for the field, `context.keyboard.type(text)` and
+  `context.keyboard.press(key)` go to whatever field holds focus. `Backspace`
   is `UNSUPPORTED_CAPABILITY` on a control that is not an enabled, editable
   text field, on an Android device from BrowserStack, TestMu AI, or Revyl, and
   on Revyl iOS, where typing into the focused field fails at all: use

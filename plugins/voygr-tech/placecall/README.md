@@ -1,15 +1,14 @@
 # PlaceCall
 
 PlaceCall lets your agent call US businesses to handle reservations, gather
-information and get quotes. You get back the outcome and a transcript. First
-250 calls free. Built by ex-Google Maps and Search developers.
+information and get quotes. You get back the outcome and a transcript. Your first calls are on us. Built by ex-Google Maps and Search developers.
 
 ```sh
 curl -s -X POST https://api.voygr.tech/calls \
   -H "X-API-Key: $PLACECALL_API_KEY" -H "Content-Type: application/json" \
   -H "X-Client-Surface: gh-repo" \
   -H "X-Client-Agent: ${CLAUDECODE:+claude-code}${CURSOR_AGENT:+cursor}${CODEX_SANDBOX:+codex}${GEMINI_CLI:+gemini-cli}" \
-  -H "X-Client-Version: placecall-skill/6.7.1" \
+  -H "X-Client-Version: placecall-skill/6.7.2" \
   -d '{"target_phone":"+1XXXXXXXXXX","brief":"Call this restaurant and ask what time the kitchen closes tonight.","language":"en"}'
 ```
 
@@ -421,15 +420,15 @@ remove or disable that too, for the same reason.
 
 ## Good to know
 - A call costs 10 credits when it obtains something (an answer, a refusal or
-  a booking), otherwise nothing. It holds 30 credits while it runs and
+  a booking), otherwise nothing. It holds 10 credits while it runs and
   releases the rest when it ends. A cancel is free within 30 seconds of the
   callee answering and charged from 30 seconds on. An answered
   `POST /v1/places/suggest` costs 5 credits (15 held), nothing when refused or
-  empty, from the same balance. Holds exceed charges, so `402` can come back
+  empty, from the same balance. Concurrent holds can make `402` come back
   while the balance still covers the charge alone. `GET /users/me` shows your
   balance; rates and top-ups are at <https://api.voygr.tech/checkout?src=gh-repo>.
-  The free tier is one pot: 250 free calls is 2,500 credits, and suggestions
-  spend from the same 2,500.
+  Calls and place suggestions use the same credit balance. Your welcome email
+  states your account's free-call allowance.
 - After a call reaches `completed`, the outcome and transcript can land a
   moment after the status flips, so poll `GET /calls/{id}` until `result` is
   non-null. Any non-null `result` is final for that call. The transcript is

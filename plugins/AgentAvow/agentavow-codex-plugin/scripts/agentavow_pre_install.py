@@ -63,7 +63,7 @@ import sys
 import time
 import urllib.error
 
-__version__ = "0.1.58"
+__version__ = "0.1.59"
 
 TIMEOUT = 12  # seconds per scan: an install is rare, so a slower fresh scan is fine
 _HERE = pathlib.Path(__file__).resolve().parent
@@ -1229,8 +1229,9 @@ _SOURCE_WORDS = {"source", "."}
 
 
 def _norm_path(word: str) -> str:
-    """A path word compared loosely: quotes and backslashes gone, leading `./` dropped."""
-    word = re.sub(r"[\"'\\]", "", word)
+    """A path word compared loosely: quotes and backslashes gone, leading `./` dropped,
+    and a `)` that closes a subshell (`(... > s.sh)`) dropped."""
+    word = _unclosed_dropped(re.sub(r"[\"'\\]", "", word))
     while word.startswith("./"):
         word = word[2:]
     return word
@@ -1283,7 +1284,29 @@ def _where(word: str, cwd: str | None, tmp: bool) -> str:
     if cwd and w and not w.startswith(("/", "~", "$")):
         w = cwd.rstrip("/") + "/" + w
     w = re.sub(r"/(?:\./)+", "/", w)
-    return re.sub(r"/{2,}", "/", w)
+    return _fold_dots(re.sub(r"/{2,}", "/", w))
+
+
+def _fold_dots(w: str) -> str:
+    """`a/b/../c` as `a/c`, and `/..` as `/`. A `..` that steps out of what the word
+    names (a leading `..`, or one after `~` or `$VAR`) stays as it is.
+
+    Known limit: `..` is folded as text, not through symlinks. When `b` is a symlink,
+    the shell's `a/b/../c` may be another file than `a/c`. That is rare in a written-
+    then-run command, so this check accepts the gap."""
+    if ".." not in w.split("/"):
+        return w
+    out: list[str] = []
+    for part in w.split("/"):
+        if part == "..":
+            if out and out[-1] not in ("", "..", "~") and not out[-1].startswith("$"):
+                out.pop()
+                continue
+            if out == [""]:
+                continue  # `/..` is `/`
+        out.append(part)
+    folded = "/".join(out)
+    return folded or ("/" if w.startswith("/") else ".")
 
 
 def _cwd_after(seg: str, cwd: str | None) -> str | None:
@@ -1302,12 +1325,38 @@ def _cwd_after(seg: str, cwd: str | None) -> str | None:
     return _where(args[0], cwd, False)
 
 
+def _cwd_step(seg: str, cwd: str | None, stack: list) -> str | None:
+    """`_cwd_after` with subshells: a `cd` inside `( ... )` moves the folder only until
+    the `)`. `stack` holds the folder at each open `(` and is updated in place.
+
+    The `(` / `)` counting assumes a `$( ... )` never spans segments. A `$(` in one
+    segment and its `)` after a later `&&` would pop the stack early. That is safe today
+    only because `_shell_parts` keeps each `$( ... )` whole, inside one segment. Keep it
+    that way, or count `$(` here, if `_shell_parts` changes."""
+    s = seg.strip()
+    while s.startswith("(") and not s.startswith("(("):
+        stack.append(cwd)
+        s = s[1:].lstrip()
+    closes = max(0, s.count(")") - s.count("("))
+    if closes:
+        s = s.rstrip()
+        k = 0
+        while k < closes and s.endswith(")"):
+            s, k = s[:-1].rstrip(), k + 1
+        closes = k
+    cwd = _cwd_after(s, cwd)
+    for _ in range(closes):
+        if stack:
+            cwd = stack.pop()
+    return cwd
+
+
 def _cwd_of(text: str) -> str | None:
     """The folder that the `cd`s in this shell text end in (None: where it started)."""
     segs, _ = _shell_parts(text)
-    cwd = None
+    cwd, stack = None, []
     for seg in segs:
-        cwd = _cwd_after(seg, cwd)
+        cwd = _cwd_step(seg, cwd, stack)
     return cwd
 
 
@@ -1324,12 +1373,20 @@ def _same_file(written: set[str], run: set[str]) -> bool:
     return False
 
 
+def _unclosed_dropped(word: str) -> str:
+    """A word without the `)` that ends a subshell (`sh s.sh)` runs `s.sh`)."""
+    while word.endswith(")") and word.count(")") > word.count("("):
+        word = word[:-1]
+    return word
+
+
 def _command_words(seg: str) -> list[str]:
     """One simple command's words: quotes, stdin redirects, `VAR=x` and leading
     `sudo` / `env` / `exec [-a NAME]` and the like gone."""
     clean = _STDIN_FROM.sub(" ", re.sub(r"[\"'\\]", "", seg))
     words = re.sub(r"(?<!\$)[({]", " ", clean).split()
-    words = [w for w in words if not re.match(r"^\w+=", w)]
+    words = [_unclosed_dropped(w) for w in words if not re.match(r"^\w+=", w)]
+    words = [w for w in words if w]
     while words and (words[0] in _PREFIX_WORDS or words[0].startswith("-")):
         if words[0] == "exec" and len(words) > 2 and words[1] == "-a":
             words = words[3:]
@@ -1350,7 +1407,7 @@ def _paths_run(text: str, tmp: bool | None = None) -> set[str]:
     tmp = _tmpdir_is_tmp(text) if tmp is None else tmp
     segs, _ = _shell_parts(text)
     out = set()
-    cwd, prev, prev_op = None, "", ""
+    cwd, prev, prev_op, stack = None, "", "", []
     for seg in segs:
         if seg in _SEPARATORS:
             prev_op = seg
@@ -1367,39 +1424,133 @@ def _paths_run(text: str, tmp: bool | None = None) -> set[str]:
                 out.update(_where(w, cwd, tmp) for w in args)
             else:
                 out.add(_where(words[0], cwd, tmp))
-        cwd = _cwd_after(seg, cwd)
+        cwd = _cwd_step(seg, cwd, stack)
         prev, prev_op = seg, ""
     return {p for p in out if p}
 
 
-def _copied_to(text: str, written: set[str], tmp: bool) -> set[str]:
-    """Where a `cp` or `mv` in the command puts a written file (one hop): `cp f g` gives
-    g, `cp f dir/` gives dir/ and dir/f."""
+_COPY_TOOLS = ("cp", "mv", "install", "ln")
+# Options of those tools that take the next word as their value.
+_COPY_VALUE_OPTS = {"-m", "-o", "-g", "-S", "--mode", "--owner", "--group", "--suffix"}
+_COPY_VALUE_LETTERS = set("mogS")
+
+
+def _copy_args(words: list[str]) -> tuple[list[str], str | None]:
+    """The source words and the destination of one cp / mv / install / ln, with
+    `-t DIR` / `--target-directory=DIR` and option values (`install -m 755`) handled."""
+    args, dst, skip = [], None, False
+    it = iter(words[1:])
+    for w in it:
+        if skip:
+            skip = False
+            continue
+        if w in ("-t", "--target-directory"):
+            dst = next(it, None)
+            dst = dst + "/" if dst else None
+        elif w.startswith("--target-directory="):
+            dst = w.split("=", 1)[1] + "/"
+        elif w in _COPY_VALUE_OPTS:
+            skip = True
+        elif re.match(r"^-[A-Za-z]", w):
+            # A short-flag cluster (`-vt DIR`, `-Dm 755`, `-t/opt`), read as getopt reads
+            # it: the first letter that takes a value takes the rest of the word, or the
+            # next word when nothing follows it. `t` is the target folder.
+            for i, ch in enumerate(w[1:], 1):
+                if ch == "t" or ch in _COPY_VALUE_LETTERS:
+                    val = w[i + 1:] or next(it, None)
+                    if ch == "t":
+                        dst = val + "/" if val else None
+                    break
+        elif not w.startswith("-"):
+            args.append(w)
+    if dst is None:
+        if len(args) < 2:
+            return [], None
+        dst = args.pop()
+    return args, dst
+
+
+# More copy commands than this in one command is not a real install step. The written
+# file is then treated as run (it gets checked), never let through unfollowed.
+_MAX_COPY_EDGES = 256
+
+
+def _tails(path: str) -> list[str]:
+    """Every part of a path after one of its `/` (`/tmp/a/b` gives `tmp/a/b`, `a/b`,
+    `b`): the relative names that can stand for it where the command started."""
+    return [path[i + 1:] for i, c in enumerate(path) if c == "/" and path[i + 1:]]
+
+
+def _copied_to(text: str, written: set[str], tmp: bool) -> set[str] | None:
+    """Where `cp`, `mv`, `install` or `ln` in the command put a written file, through any
+    number of hops in any order (`cp f g && ln -s g h` gives g and h): `cp f g` gives g,
+    `cp f dir/` gives dir/ and dir/f. None when the command has more copies than a real
+    install step would (`_MAX_COPY_EDGES`): the caller then treats the file as run.
+
+    One pass collects every copy as an edge (source -> destinations, each resolved
+    against the `cd` in force); a worklist then follows the edges from the written files,
+    each edge once. Matching uses the same rule as `_same_file` (a relative name matches
+    any path that ends in it) through dictionary lookups, so the cost stays linear in the
+    number of copies whatever order they are written in."""
     segs, _ = _shell_parts(text)
-    out = set()
-    cwd = None
+    edges: list[tuple[str, set[str]]] = []
+    cwd, stack = None, []
     for seg in segs:
         words = _command_words(seg) if seg not in _SEPARATORS else []
-        if words and words[0].rsplit("/", 1)[-1] in ("cp", "mv"):
-            args = [w for w in words[1:] if not w.startswith("-")]
-            if len(args) >= 2:
-                dst = _where(args[-1], cwd, tmp)
-                for src in args[:-1]:
-                    if _same_file({_where(src, cwd, tmp)}, written):
-                        out.add(dst)
-                        out.add(dst.rstrip("/") + "/" + _norm_path(src).rsplit("/", 1)[-1])
-        cwd = _cwd_after(seg, cwd)
+        if words and words[0].rsplit("/", 1)[-1] in _COPY_TOOLS:
+            srcs, dst_word = _copy_args(words)
+            if dst_word:
+                dst = _where(dst_word, cwd, tmp)
+                for src in srcs:
+                    edges.append((_where(src, cwd, tmp), {
+                        dst, dst.rstrip("/") + "/" + _norm_path(src).rsplit("/", 1)[-1]}))
+                    if len(edges) > _MAX_COPY_EDGES:
+                        return None
+        cwd = _cwd_step(seg, cwd, stack)
+    if not edges:
+        return set()
+    exact: dict[str, list[int]] = {}   # absolute-or-relative source path -> edges
+    rel: dict[str, list[int]] = {}     # relative source -> edges (matches paths ending in it)
+    tails: dict[str, list[int]] = {}   # every tail of a source -> edges (a relative known
+    for i, (src, _) in enumerate(edges):   # path matches sources ending in it)
+        exact.setdefault(src, []).append(i)
+        if not src.startswith(("/", "~", "$")):
+            rel.setdefault(src, []).append(i)
+        for t in _tails(src):
+            tails.setdefault(t, []).append(i)
+    used: set[int] = set()
+    known, out = set(written), set()
+    work = list(written)
+    while work:
+        path = work.pop()
+        hits = list(exact.get(path, ()))
+        for t in _tails(path):
+            hits += rel.get(t, ())
+        if not path.startswith(("/", "~", "$")):
+            hits += tails.get(path, ())
+        for i in hits:
+            if i in used:
+                continue
+            used.add(i)
+            for dst in edges[i][1]:
+                out.add(dst)
+                if dst not in known:
+                    known.add(dst)
+                    work.append(dst)
     return out
 
 
 def _runs_written(written: set[str], command: str) -> bool:
     """Whether the command runs one of these written files (each already in `_where`
-    form), directly or after one `cp` / `mv` hop."""
+    form), directly or after `cp` / `mv` / `install` / `ln` hops."""
     if not written:
         return False
     text = _bodies_dropped(command)
     tmp = _tmpdir_is_tmp(text)
-    return _same_file(written | _copied_to(text, written, tmp), _paths_run(text, tmp))
+    copied = _copied_to(text, written, tmp)
+    if copied is None:  # padded with more copies than an install step has: check it
+        return True
+    return _same_file(written | copied, _paths_run(text, tmp))
 
 
 def _bodies_dropped(command: str) -> str:
@@ -1507,10 +1658,10 @@ def _strip_prose(command: str) -> str:
     ones too, since it runs as a command before anything is printed."""
     segs, _ = _shell_parts(_drop_text_heredocs(command))
     tmp = None
-    cwd = None
+    cwd, stack = None, []
     out = []
     for seg in segs:
-        here, cwd = cwd, _cwd_after(seg, cwd)
+        here, cwd = cwd, _cwd_step(seg, cwd, stack)
         if _PRINT_CMD.match(seg):
             _, subs = _shell_parts(seg)
             bare = seg

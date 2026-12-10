@@ -199,6 +199,17 @@ invalid input returns `invalid_resume_input` without fresh fallback. Fresh or
 disabled policies and other providers refuse the declaration, so a fresh seat
 with a wrapper and `resume_input` is not a valid configuration.
 
+For an exited Claude conversation, record live-bound source proof first with
+`amq coop join --me <source-seat> --session <selected-session>` inside the
+source session. Then declare the exact native UUID as that target seat's
+`adopt_conversation` in committed `.amq/launch.json` and use the ordinary
+`amq launch` path. Capture must happen before exit. Root, process, cwd, current
+registry holders, and completed-turn metadata are checked before a claim or
+backend is created. The target seat may not set `HOME` or `CLAUDE_CONFIG_DIR`
+in its environment override. A proof failure preserves the binding and refuses fresh
+fallback; damaged declarations are not rewritten. See
+[Claude native source proof](../../../docs/launch-api.md#claude-native-source-proof).
+
 Put provider flags in the committed `.amq/launch.json` `command` arrays. The
 launcher validates them and includes them in the semantic trust digest.
 A seat can instead name a role, `{"handle": "reviewer", "role": "reviewer"}`:
@@ -442,7 +453,8 @@ on the Mac. Exchange between those host queues is companion `amq-bridge`
 only. A registered-machine shell executing AMQ on the destination Mac is the
 lane in [registered-machine execution](registered-machine.md); it does not transfer a cloud Maildir.
 
-- Address receiver-owned aliases `<host>/<agent>`.
+- Address receiver-owned aliases `<host>/<agent>` with `amq send --to <host>/<agent>`. Reply normally to an inbound host-qualified sender; both queue a signed record for the next exchange.
+- Host-qualified routes refuse `--project`, `--session`, `--wait-for`, `--follow-up`, and `--news-within`: delivery, receipts, and reminder clocks are not synchronous across hosts.
 - The destination host applies the signed envelope into its own Maildir.
 - The proven hop is `amq-bridge apply-file` (operator-moved drop file, no
   public locker). Replies keep the inbound opaque thread id.
