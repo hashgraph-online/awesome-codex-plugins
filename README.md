@@ -243,6 +243,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [Dopamine Talk](https://github.com/AnnenkovLabs/dopamine-talk) - Three Markdown skills (EN and RU) for chat, changelogs, and READMEs that drop file-path recaps, hedging, and unasked critic-gates.
 - [Dryforge](https://github.com/prekuter/dryforge) - Bounded-autonomy plugin that asks only the decisions that belong to the user, builds nothing before the intent is approved, verifies with checks that actually ran, and keeps project decisions as plain Markdown across Codex, Claude Code, Grok Build, Copilot CLI, and Antigravity CLI.
 - [e2e](https://github.com/tester-army/e2e) - Write, run, and debug end-to-end tests for web and mobile apps with agent skills and an MCP server.
+- [Echo](https://github.com/romene-dev/echo) - Review your code and designs by the documented principles of people like John Carmack and Dieter Rams, or your own tech lead, with a source on every point.
 - [ejentum-mcp](https://github.com/ejentum/ejentum-mcp) - MCP server exposing reasoning, code, anti-deception, and memory harness tools for Codex.
 - [Emulo](https://github.com/ohad6k/emulo) - Mines selected evidence from local coding-agent sessions into private work, design, and writing profiles for Codex, Claude Code, and GitHub Copilot.
 - [EndoStack](https://github.com/requie/endostack) - Security-first workflows for coding agents that threat-model, security-review and verify code changes before they ship, across Codex, Claude Code, Cursor and Copilot.
