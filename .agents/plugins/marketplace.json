@@ -7548,6 +7548,20 @@
       "icon": "./plugins/treza-labs/treza-plugin/assets/treza-logo-400.png"
     },
     {
+      "name": "tweakidea",
+      "displayName": "TweakIdea",
+      "source": {
+        "source": "local",
+        "path": "./plugins/eph5xx/tweakidea"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Evaluates startup ideas across 14 weighted dimensions with cited web research, assumption tracking, idea rewrites, run diffs, Hacker News opportunity discovery, and shareable HTML reports."
+    },
+    {
       "name": "tweetapi",
       "displayName": "TweetAPI",
       "source": {

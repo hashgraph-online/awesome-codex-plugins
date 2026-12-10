@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
-  "last_updated": "2026-12-09",
-  "total": 537,
+  "last_updated": "2026-12-10",
+  "total": 538,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -5106,6 +5106,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/treza-labs/treza-plugin/HEAD/plugin.json"
+    },
+    {
+      "name": "TweakIdea",
+      "url": "https://github.com/eph5xx/tweakidea",
+      "owner": "eph5xx",
+      "repo": "tweakidea",
+      "description": "Evaluates startup ideas across 14 weighted dimensions with cited web research, assumption tracking, idea rewrites, run diffs, Hacker News opportunity discovery, and shareable HTML reports.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/eph5xx/tweakidea/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "TweetAPI",

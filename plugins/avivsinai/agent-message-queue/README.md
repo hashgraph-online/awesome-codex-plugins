@@ -32,7 +32,9 @@ amq drain --root .agent-mail/demo --me bob --include-body
 - **Keep control of the workflow.** The bus handles messaging, threads,
   routing, and receipts. The optional factory layer covers the fleet board,
   seat worktrees, and one-way action policy. Your orchestrator or lead seat
-  owns task decomposition, scheduling, and merges. See the
+  owns task decomposition, scheduling, and merges. To assign work, build in a
+  seat worktree, review, land and finish, see [Work items](COOP.md#work-items).
+  For the scope of each layer, see the
   [layer responsibilities](docs/adr-factory-layer.md).
 
 <a id="quick-start"></a>

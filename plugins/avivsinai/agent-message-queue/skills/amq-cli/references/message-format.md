@@ -116,6 +116,37 @@ Messages emitted by external orchestrators carry orchestrator metadata
 under `context.orchestrator`; the shape and labels are in
 [integrations](integrations.md#message-shape).
 
+## Task quality events
+
+A message labelled `task:<id>` may carry one typed task event in its flat
+`context`. The label's id must exactly equal `context.task`. Task ids use the
+same opaque, case-sensitive shape as `context.task_ref`: 1 to 64 code points
+with no white space, control characters or bidi formatting characters.
+
+| `context.event` | Required members |
+| --- | --- |
+| `delivered` | `event`, `task`, `sha`, `size` |
+| `reviewed` | `event`, `task`, `verdict`, `round`, `findings`, `false_done` |
+| `audited` | `event`, `task`, `findings`, `agrees_with_lead` |
+
+`sha` is a full 40- or 64-character lowercase hex commit id. `size` is `S`
+(fewer than 50 changed lines), `M` (fewer than 300) or `L` (300 or more).
+`verdict` is `pass`, `fix` or `takeover`; `round` is an integer of at least 1.
+`false_done` is a boolean. `agrees_with_lead` is a boolean or `null` when the
+comparison is unavailable, such as a missing diff. Every finding requires
+`sev` (`high`, `med` or `low`), `miss` (`X1` through `X8`) and boolean
+`in_brief`. An empty findings list is valid. A `pass` verdict may retain
+findings, and a `takeover` may occur on round 1.
+
+`amq send` and `amq reply` reject a known event with a missing or mistyped
+required member, an invalid enum or a label/context id mismatch as a usage
+error before delivery. Extra members pass so an older AMQ accepts a newer
+event version. They apply no context checks to other event names: unknown
+events and contexts on messages without a task label remain free-form. A separate
+`fix-of:<id>` label marks an escaped fix for the named earlier task; its id
+must have the same valid shape and intentionally need not equal the current
+task id.
+
 ## Decision for the owner
 
 A question to the owner (`user`) may carry its options under

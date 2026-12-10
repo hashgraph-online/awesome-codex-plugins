@@ -93,21 +93,15 @@ host compatibility manifests and `.mcp.json`.
 
 ## Install in your project
 
-From your project root, run setup once the installer is published to the npm
-registry. The first command sets up Codex, Claude Code, and Cursor; the others
-set up one client:
-
-```sh
-npx @mintgg/setup
-npx @mintgg/setup --agent codex
-npx @mintgg/setup --agent claude-code
-npx @mintgg/setup --agent cursor
-```
-
-You can also run the versioned package from GitHub Releases:
+From your project root, run the versioned installer from GitHub Releases. The
+first command sets up Codex, Claude Code, and Cursor; the others set up one
+client:
 
 ```sh
 npx https://github.com/mintdotgg/mint-agent-skills/releases/download/v0.2.0/mintgg-setup-0.2.0.tgz
+npx https://github.com/mintdotgg/mint-agent-skills/releases/download/v0.2.0/mintgg-setup-0.2.0.tgz --agent codex
+npx https://github.com/mintdotgg/mint-agent-skills/releases/download/v0.2.0/mintgg-setup-0.2.0.tgz --agent claude-code
+npx https://github.com/mintdotgg/mint-agent-skills/releases/download/v0.2.0/mintgg-setup-0.2.0.tgz --agent cursor
 ```
 
 Without `--agent`, setup configures Codex, Claude Code, and Cursor together.
@@ -276,3 +270,11 @@ The Claude Code plugin manifest is `.claude-plugin/plugin.json`. The package roo
 
 - `skills/` for shared generation instructions
 - `.mcp.json` for the Mint remote MCP server
+
+## Documentation & Resources
+
+- [Mint MCP setup guides](https://docs.mint.gg/integrations/mcp) (`https://mcp.mint.gg/mcp` full catalog & `https://mcp.mint.gg/mcp/3d` 3D-only Modeler endpoint)
+- Client guides: [Claude](https://docs.mint.gg/integrations/claude) · [Claude Code](https://docs.mint.gg/integrations/claude-code) · [Codex](https://docs.mint.gg/integrations/codex) · [Cursor](https://docs.mint.gg/integrations/cursor) · [Factory Droid](https://docs.mint.gg/integrations/factory) · [Perplexity](https://docs.mint.gg/integrations/perplexity) · [VS Code](https://docs.mint.gg/integrations/vs-code) · [Gemini & Antigravity](https://docs.mint.gg/integrations/gemini)
+- [Best AI 3D Model Generator Right Now (Dec 2026)](https://mint.gg/best-ai-3d-model-generators) · [Meshy vs Tripo vs Rodin vs Hunyuan3D Comparison](https://mint.gg/compare/meshy-vs-tripo-vs-rodin-vs-hunyuan3d) · [Measured 4-Generator ISS GLB Study](https://mint.gg/compare/mint-vs-meshy-tripo-rodin)
+- [AI 3D Prompt Library (1,800 prompts)](https://mint.gg/prompts) · [Text-to-3D Prompt Guide](https://mint.gg/guides/3d-model-prompt-guide) · [Prompt Catalog JSON](https://mint.gg/prompts/catalog.json)
+- [No-subscription Credit Packs from $5](https://mint.gg/packs) (never expire) · [Pricing & Credits guide](https://docs.mint.gg/guides/pricing-credits-and-packs) · [8,500+ Free CC0 3D models](https://mint.gg/free-3d-models)

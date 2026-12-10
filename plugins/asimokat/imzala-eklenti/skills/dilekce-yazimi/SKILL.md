@@ -96,7 +96,6 @@ Dosya sistemine erişim varsa:
 
 Dosya sistemi yoksa (yalnız sohbet) aynı ek listesi metnin sonunda verilir.
 
-
 ## Sözleşme incelemesi ve arabuluculuk tutanağı
 
 - **Sözleşme risk ve emredici hüküm denetimi:** Kira, iş, eser/inşaat, ticari satım, hizmet veya gizlilik sözleşmesi incelenirken dayanılan kanun maddeleri (`TBK`, `TTK`, `İşK`, `TKHK`) mutlaka `mevzuat_getir` ile okunur; genel işlem koşulları (TBK m.20-25), cezai şart, rekabet yasağı, fesih, faiz ve yetki klozları `ictihat_ara` + `ictihat_semantik` ve `karar_getir` ile güncel Yargıtay kararlarına göre denetlenir. Riskli maddeler için alternatif revize madde metni önerilir.

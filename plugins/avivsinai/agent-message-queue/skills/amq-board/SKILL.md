@@ -1,6 +1,6 @@
 ---
 name: amq-board
-version: 0.243.0 # x-release-please-version
+version: 0.246.0 # x-release-please-version
 description: "Read the AMQ fleet board when asked for current work, check the floor for stalled seats, or measure request history in a retrospective."
 metadata:
   short-description: Fleet board
@@ -32,7 +32,7 @@ amq-board --html --out board.html  # static page
 
 ## Retro
 
-- Sync before running `amq-board retro`; stale history is refused. See [Retro](https://github.com/avivsinai/agent-message-queue/blob/main/cmd/amq-board/README.md#retro).
+- Sync before running `amq-board retro`; stale history is refused. `--assign` refreshes before sending one typed `retro-fix` todo; default retro is read-only. Only a complete `[started, started+window)` can verify a target, using the board's own measurement. An ordinary close by the assigned handle needs no result message; incomplete history is unknown. See [Retro](https://github.com/avivsinai/agent-message-queue/blob/main/cmd/amq-board/README.md#retro).
 
 ## Completion check
 

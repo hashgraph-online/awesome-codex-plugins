@@ -20,12 +20,17 @@ matching block in `.dex/config.yml`:
 | Trino | `trino:` with a `catalogs` allowlist (`catalog` or `catalog.schema` entries) and a writable `dev` (accepted alias: `dev_catalog`) |
 | MotherDuck | `motherduck:` with one `database`, a `schemas` allowlist, and the `instance` size the token runs on |
 
-MotherDuck reads only its free catalog live (inventory, columns, row counts,
-sizes); a profile or a query is refused naming `dex mirror`, which copies the
-allowlisted tables into `.dex/mirror/<database>.duckdb` after the usual
-`needs_confirmation`. Then
-`dex config set connector duckdb duckdb.path .dex/mirror/<database>.duckdb --confirm`
-runs every command on the copy, locally and free, and `dex mirror` refreshes it from that config. Never point the duckdb
+MotherDuck reads live and priced: the catalog (inventory, columns, row counts,
+sizes) is free, and a profile or a query returns `needs_confirmation` with an
+estimate in compute-seconds, then runs inside the budget. dbt never builds
+there. Every `transform` command but `init`, and any command given
+`--target dev`, runs on the local mirror `dex mirror` writes
+(`.dex/mirror/<database>.duckdb`), free: the envelope then reports
+`connection.connector: duckdb` and `mirror_of`. Until the mirror exists those
+commands refuse naming `dex mirror`. `motherduck.read_from: mirror` sends
+`explore` and `maintain` there too. `--scope` is refused on a mirror-served
+command. A relation dbt built is read with `--target dev`; a live query naming
+it is refused saying so. Never point the duckdb
 connector at `md:`: it is refused, because it would bypass the cost guard.
 
 The allowlist is a committed cost boundary: nothing outside it is read.
@@ -60,7 +65,7 @@ per-table breakdown where relevant, in the unit `--budget` takes:
 | Postgres | database-seconds | none: the guarded quantity is load |
 | ClickHouse | database-seconds (compute-seconds on Cloud) | none |
 | Trino | cluster-seconds | none; `estimate_basis` says `floor` where a catalog had no statistics |
-| MotherDuck | compute-seconds: per query on `pulse` (one-second floor), wall clock plus the cooldown and a one-minute minimum on every other size | dollars at the instance's list price |
+| MotherDuck | compute-seconds: per statement on `pulse` (one-second floor); on every other size the statements plus one cooldown per command, stated as its own line | dollars at the instance's list price |
 | DuckDB | free and local | nothing to confirm |
 
 OK envelopes report actual spend under `data.spend`, which accumulates in

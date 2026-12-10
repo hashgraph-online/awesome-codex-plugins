@@ -68,8 +68,15 @@ fingerprints of the dbt project and of the semantic layer.
 Sweeps every axis against the snapshot and returns one report ranked by blast
 radius. Read-only. `check` warns when the baseline looks stale.
 
-On a MotherDuck source read through its local mirror (`duckdb.path` is
-`.dex/mirror/<database>.duckdb`), refresh the mirror before checking:
+On MotherDuck, `maintain` reads the database live and priced by default: the
+schema and volume axes are free catalog reads, and the grain axis is offered
+with an estimate. A view has no catalog row count, so volume names it as not
+compared. `maintain snapshot` leaves the models dbt built in the mirror's dev
+schema out of the baseline and says how many.
+
+On a MotherDuck source read through its local mirror (`motherduck.read_from:
+mirror`, or `duckdb.path` set to `.dex/mirror/<database>.duckdb`), refresh the
+mirror before checking:
 `dex mirror --confirm --budget <seconds>` then `dex maintain check`. The check
 reads the refreshed copy for free, so a fast-moving source costs one priced
 copy per loop. A read-scaling token reads a replica that can lag the primary by

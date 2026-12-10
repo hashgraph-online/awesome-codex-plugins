@@ -199,6 +199,17 @@ invalid input returns `invalid_resume_input` without fresh fallback. Fresh or
 disabled policies and other providers refuse the declaration, so a fresh seat
 with a wrapper and `resume_input` is not a valid configuration.
 
+For an exited Claude conversation, record live-bound source proof first with
+`amq coop join --me <source-seat> --session <selected-session>` inside the
+source session. Then declare the exact native UUID as that target seat's
+`adopt_conversation` in committed `.amq/launch.json` and use the ordinary
+`amq launch` path. Capture must happen before exit. Root, process, cwd, current
+registry holders, and completed-turn metadata are checked before a claim or
+backend is created. The target seat may not set `HOME` or `CLAUDE_CONFIG_DIR`
+in its environment override. A proof failure preserves the binding and refuses fresh
+fallback; damaged declarations are not rewritten. See
+[Claude native source proof](../../../docs/launch-api.md#claude-native-source-proof).
+
 Put provider flags in the committed `.amq/launch.json` `command` arrays. The
 launcher validates them and includes them in the semantic trust digest.
 A seat can instead name a role, `{"handle": "reviewer", "role": "reviewer"}`:
