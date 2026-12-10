@@ -1372,6 +1372,21 @@
       "icon": "./plugins/tester-army/e2e/assets/icon.png"
     },
     {
+      "name": "echo",
+      "displayName": "Echo",
+      "source": {
+        "source": "local",
+        "path": "./plugins/romene-dev/echo"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Review your code and designs by the documented principles of people like John Carmack and Dieter Rams, or your own tech lead, with a source on every point.",
+      "icon": "./plugins/romene-dev/echo/assets/icon.svg"
+    },
+    {
       "name": "ejentum",
       "displayName": "ejentum-mcp",
       "source": {
@@ -2114,6 +2129,21 @@
       "description": "Markdown-first long-term memory for Codex that searches, recalls, saves and indexes project notes, and resumes work from a handoff another session or agent wrote."
     },
     {
+      "name": "microkit",
+      "displayName": "MicroKit",
+      "source": {
+        "source": "local",
+        "path": "./plugins/henriquegpb/microkit"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Audits a React interface for missing interaction feedback and fixes each gap with an accessible component from the MicroKit shadcn registry.",
+      "icon": "./plugins/henriquegpb/microkit/.claude-plugin/icon.png"
+    },
+    {
       "name": "minicut",
       "displayName": "MiniCut",
       "source": {
@@ -2836,6 +2866,21 @@
       "icon": "./plugins/Kanevry/session-orchestrator/assets/icon.svg"
     },
     {
+      "name": "silverback",
+      "displayName": "Silverback",
+      "source": {
+        "source": "local",
+        "path": "./plugins/khasky/silverback"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Loads an AGENTS.md ruleset at session start and adds hooks that block destructive commands and deny a push, a recursive delete or a history rewrite until the user turns that check off.",
+      "icon": "./plugins/khasky/silverback/assets/icon.svg"
+    },
+    {
       "name": "simple-man",
       "displayName": "Simple Man",
       "source": {
@@ -3441,6 +3486,21 @@
       "category": "Development & Workflow",
       "description": "AI-native publishing system with a 6-phase pipeline from ideation to EPUB/PDF across 8 genres.",
       "icon": "./plugins/epicsagas/Velith/assets/icon.svg"
+    },
+    {
+      "name": "vibe-gaming",
+      "displayName": "Vibe Gaming",
+      "source": {
+        "source": "local",
+        "path": "./plugins/TripoGrowthLab/vibe-gaming-interactive-playbook"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Step-by-step playbook for making a small 3D browser game (three.js + Vite) with Tripo 3D models, which the bundled Tripo MCP can generate for you after you sign in with your own Tripo account.",
+      "icon": "./plugins/TripoGrowthLab/vibe-gaming-interactive-playbook/.claude-plugin/icon.png"
     },
     {
       "name": "vpai",
@@ -5323,6 +5383,21 @@
       "icon": "./plugins/global-database/mcp-server/assets/logo.png"
     },
     {
+      "name": "gmv-ecommerce-skills",
+      "displayName": "GMV E-Commerce Skills",
+      "source": {
+        "source": "local",
+        "path": "./plugins/gmvdotdev/skills"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "28 MIT-licensed, read-only e-commerce Agent Skills for Shopify, Amazon, Etsy, TikTok Shop, and WooCommerce covering store analytics, Shopify Liquid UI, lifecycle email, catalog SEO, shopping feed QA, ops compliance, ad creatives, Amazon A+ modules, studio photography, and promo video reels.",
+      "icon": "./plugins/gmvdotdev/skills/assets/icon.svg"
+    },
+    {
       "name": "groundsocial-skills",
       "displayName": "Groundsocial",
       "source": {
@@ -5350,6 +5425,21 @@
       "category": "Tools & Integrations",
       "description": "Find people asking for what you built on Reddit, X, Hacker News, YouTube, forums and Google, and draft replies you send yourself, through the hosted GrowthRouter MCP server (API key; it never posts or sends for you).",
       "icon": "./plugins/thoufeekx/growthrouter-codex/assets/icon.png"
+    },
+    {
+      "name": "use-hemmingway",
+      "displayName": "Hemmingway",
+      "source": {
+        "source": "local",
+        "path": "./plugins/lukeckprobierts/hemmingway-skills"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Humanize, edit, proofread, shorten, simplify, re-tone, or check text for AI tells with Hemmingway-1 through the Hemmingway API.",
+      "icon": "./plugins/lukeckprobierts/hemmingway-skills/assets/icon.svg"
     },
     {
       "name": "hermes-tweet",
@@ -6836,6 +6926,21 @@
       "icon": "./plugins/JiaqiLi1024/s2f-agent/assets/icon.svg"
     },
     {
+      "name": "safetocall",
+      "displayName": "SafeToCall",
+      "source": {
+        "source": "local",
+        "path": "./plugins/AvrahamAdvisory/safetocall-plugins"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Read-only check of an EVM contract before you send a transaction to it (recent proxy upgrade, queued timelock change and its ETA, who can change it) through the hosted SafeToCall MCP server and the check-before-send skill, with no sign-in or key; not an audit.",
+      "icon": "./plugins/AvrahamAdvisory/safetocall-plugins/assets/icon.png"
+    },
+    {
       "name": "scrapely",
       "displayName": "Scrape.ly",
       "source": {
@@ -6878,6 +6983,21 @@
       "category": "Tools & Integrations",
       "description": "Scrape any page with JavaScript rendering and anti-bot handling, get Google, Amazon, Walmart and YouTube results as JSON, and crawl sites from Codex with the ScrapingBee CLI skill.",
       "icon": "./plugins/ScrapingBee/scrapingbee-cli/assets/icon.png"
+    },
+    {
+      "name": "screenhawk",
+      "displayName": "Screenhawk",
+      "source": {
+        "source": "local",
+        "path": "./plugins/trollwick/screenhawk"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Designed page and app templates and components as code (HTML/CSS or React + Tailwind), with design tokens and motion, through the Screenhawk MCP and a skill.",
+      "icon": "./plugins/trollwick/screenhawk/assets/icon.png"
     },
     {
       "name": "sectionsight",

@@ -34,7 +34,7 @@ Run in order; stop and report any refusal:
 
 - **Answer a Buzz DM (`from: buzz`, subject `"Buzz DM"`):** Reply with `amq reply --id <id>` (short for chat; `--kind status` for interim updates). A reply from `user` referencing your request is the owner's answer. If an image line reads `[image not attached: <name>: <reason>]`, say so and ask the owner to describe it if needed.
 - **`/amq-remote off`:** `amq-remote detach --self` (session keeps running; same channel returns on reconnect).
-- **`/amq-remote mirror on|off|people|status`:** `amq-remote mirror <on|off|people|status> --self` (`people` posts only person-started turns; turns that ended while suppressed are not posted later).
+- **`/amq-remote mirror on|off|people|status`:** `amq-remote mirror <on|off|people|status> --self` (`people` posts only person-started turns; turns that ended while suppressed are not posted later; the mode is kept when the session restarts or reconnects under the same name).
 - **`/amq-remote status`:** `amq-remote bindings` (machine agent status, connected sessions, open permission dialogs).
 
 ## Completion check

@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-12-10",
-  "total": 539,
+  "total": 547,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -932,6 +932,16 @@
       "install_url": "https://raw.githubusercontent.com/tester-army/e2e/HEAD/plugins/e2e/plugin.json"
     },
     {
+      "name": "Echo",
+      "url": "https://github.com/romene-dev/echo",
+      "owner": "romene-dev",
+      "repo": "echo",
+      "description": "Review your code and designs by the documented principles of people like John Carmack and Dieter Rams, or your own tech lead, with a source on every point.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/romene-dev/echo/HEAD/.codex-plugin/plugin.json"
+    },
+    {
       "name": "ejentum-mcp",
       "url": "https://github.com/ejentum/ejentum-mcp",
       "owner": "ejentum",
@@ -1433,6 +1443,16 @@
       "install_url": "https://raw.githubusercontent.com/memtomem/memtomem/HEAD/packages/memtomem-hermes-plugin/plugin.json"
     },
     {
+      "name": "MicroKit",
+      "url": "https://github.com/henriquegpb/microkit",
+      "owner": "henriquegpb",
+      "repo": "microkit",
+      "description": "Audits a React interface for missing interaction feedback and fixes each gap with an accessible component from the MicroKit shadcn registry.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/henriquegpb/microkit/HEAD/plugins/microkit/plugin.json"
+    },
+    {
       "name": "MiniCut",
       "url": "https://github.com/lliu56/minicut-skills",
       "owner": "lliu56",
@@ -1924,6 +1944,16 @@
       "install_url": "https://raw.githubusercontent.com/Kanevry/session-orchestrator/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "Silverback",
+      "url": "https://github.com/khasky/silverback",
+      "owner": "khasky",
+      "repo": "silverback",
+      "description": "Loads an AGENTS.md ruleset at session start and adds hooks that block destructive commands and deny a push, a recursive delete or a history rewrite until the user turns that check off.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/khasky/silverback/HEAD/plugin.json"
+    },
+    {
       "name": "Simple Man",
       "url": "https://github.com/Maksim-Burtsev/simple-man",
       "owner": "Maksim-Burtsev",
@@ -2332,6 +2362,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/epicsagas/Velith/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Vibe Gaming",
+      "url": "https://github.com/TripoGrowthLab/vibe-gaming-interactive-playbook",
+      "owner": "TripoGrowthLab",
+      "repo": "vibe-gaming-interactive-playbook",
+      "description": "Step-by-step playbook for making a small 3D browser game (three.js + Vite) with Tripo 3D models, which the bundled Tripo MCP can generate for you after you sign in with your own Tripo account.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/TripoGrowthLab/vibe-gaming-interactive-playbook/HEAD/plugin/.codex-plugin/plugin.json"
     },
     {
       "name": "Vibe Prospecting",
@@ -3607,6 +3647,16 @@
       "install_url": "https://raw.githubusercontent.com/global-database/mcp-server/HEAD/codex/.codex-plugin/plugin.json"
     },
     {
+      "name": "GMV E-Commerce Skills",
+      "url": "https://github.com/gmvdotdev/skills",
+      "owner": "gmvdotdev",
+      "repo": "skills",
+      "description": "28 MIT-licensed, read-only e-commerce Agent Skills for Shopify, Amazon, Etsy, TikTok Shop, and WooCommerce covering store analytics, Shopify Liquid UI, lifecycle email, catalog SEO, shopping feed QA, ops compliance, ad creatives, Amazon A+ modules, studio photography, and promo video reels.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/gmvdotdev/skills/HEAD/plugin.json"
+    },
+    {
       "name": "Groundsocial",
       "url": "https://github.com/shivanshmehendiratta/groundsocial-skills",
       "owner": "shivanshmehendiratta",
@@ -3625,6 +3675,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/thoufeekx/growthrouter-codex/HEAD/plugins/growthrouter/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Hemmingway",
+      "url": "https://github.com/lukeckprobierts/hemmingway-skills",
+      "owner": "lukeckprobierts",
+      "repo": "hemmingway-skills",
+      "description": "Humanize, edit, proofread, shorten, simplify, re-tone, or check text for AI tells with Hemmingway-1 through the Hemmingway API.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/lukeckprobierts/hemmingway-skills/HEAD/plugin.json"
     },
     {
       "name": "Hermes Tweet",
@@ -4628,6 +4688,16 @@
       "install_url": "https://raw.githubusercontent.com/JiaqiLi1024/s2f-agent/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "SafeToCall",
+      "url": "https://github.com/AvrahamAdvisory/safetocall-plugins",
+      "owner": "AvrahamAdvisory",
+      "repo": "safetocall-plugins",
+      "description": "Read-only check of an EVM contract before you send a transaction to it (recent proxy upgrade, queued timelock change and its ETA, who can change it) through the hosted SafeToCall MCP server and the check-before-send skill, with no sign-in or key; not an audit.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/AvrahamAdvisory/safetocall-plugins/HEAD/plugin.json"
+    },
+    {
       "name": "Scrape.ly",
       "url": "https://github.com/scrapely-app/scrapely-mcp",
       "owner": "scrapely-app",
@@ -4656,6 +4726,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/ScrapingBee/scrapingbee-cli/HEAD/plugins/scrapingbee-cli/plugin.json"
+    },
+    {
+      "name": "Screenhawk",
+      "url": "https://github.com/trollwick/screenhawk",
+      "owner": "trollwick",
+      "repo": "screenhawk",
+      "description": "Designed page and app templates and components as code (HTML/CSS or React + Tailwind), with design tokens and motion, through the Screenhawk MCP and a skill.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/trollwick/screenhawk/HEAD/plugin.json"
     },
     {
       "name": "sectionsight",

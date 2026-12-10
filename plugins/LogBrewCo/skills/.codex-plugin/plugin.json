@@ -1,6 +1,6 @@
 {
   "name": "logbrew",
-  "version": "0.3.8",
+  "version": "0.3.9",
   "description": "Error tracking, logs, APM, OpenTelemetry (OTLP), and product analytics your AI agent can read. Connects the hosted LogBrew MCP server and adds 4 skills to debug a production error, add error tracking to an app, read product analytics, and check a release.",
   "author": {
     "name": "LogBrew",

@@ -12,6 +12,7 @@ An agent plugin for Bethesda Game Studio modpack curation. Installs on OpenCode,
   - `using-bgs-modding-superpowers` — per-session bootstrap.
   - `setting-up-bgs-modding-environment` — first-run install orchestrator (MO2 detect → control plane → optional xEdit download → dev-log / changelog init → semantic smoke test).
   - `xedit-automation` + `xedit-conflict-audit` — the hub skill and the W2 conflict-audit workflow.
+  - `using-bgs-scene` — render a cell or record from a live xEdit session, move the camera in a resident scene, and confirm in-memory edits visually (`scene_view` / `scene_start` / `scene_camera` / `scene_apply_records`).
   - `writing-modpack-devlog`, `writing-modpack-changelog` — create and maintain your modpack project's documentation at runtime.
 
 ## Install
