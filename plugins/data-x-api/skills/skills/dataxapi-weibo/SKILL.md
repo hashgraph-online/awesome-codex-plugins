@@ -1,14 +1,14 @@
 ---
 name: dataxapi-weibo
-description: "Public Weibo data through DataXAPI: posts, users, comments, trends. 13 endpoints, $0.0020 to $0.0300 a call, a failed call is free. Use when the user asks about Weibo content, accounts, comments or trends, or gives a Weibo link, ID or account name. 通过 DataXAPI 取微博的公开数据：帖子、用户、评论、热榜。13 个接口，一次 $0.0020 到 $0.0300，失败不收费。用户问到微博的内容、账号、评论或热点，或给出微博的链接、编号、账号名时使用。"
+description: "Public Weibo data through DataXAPI: posts, topics, users, comments, trends. 16 endpoints, $0.0020 to $0.0300 a call, a failed call is free. Use when the user asks about Weibo content, accounts, comments or trends, or gives a Weibo link, ID or account name. 通过 DataXAPI 取微博的公开数据：帖子、话题、用户、评论、热榜。16 个接口，一次 $0.0020 到 $0.0300，失败不收费。用户问到微博的内容、账号、评论或热点，或给出微博的链接、编号、账号名时使用。"
 metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAXAPI_API_KEY","required":false,"description":"DataXAPI API key. Needed to make calls; finding endpoints and reading prices work without it."}],"requires":{"anyBins":["dataxapi","npx"]},"homepage":"https://dataxapi.com"}}
 ---
 
 # 微博数据 API · Weibo data API · DataXAPI
 
-**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 13 Weibo endpoints, $0.0020 to $0.0300 a call, each at its own price (listed below). No Weibo account, cookie or login: one DataXAPI key.
+**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 16 Weibo endpoints, $0.0020 to $0.0300 a call, each at its own price (listed below). No Weibo account, cookie or login: one DataXAPI key.
 
-DataXAPI returns public Weibo data (微博的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 13 Weibo endpoints with their prices and the questions each one answers. It was generated from catalog revision e43c3e964bcc3fc3.
+DataXAPI returns public Weibo data (微博的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 16 Weibo endpoints with their prices and the questions each one answers. It was generated from catalog revision 69ca01375924c99b.
 
 What one call returns: `weibo.trends.list`, a recorded answer (50 items came back, the first shown; names, text, IDs and links are stand-ins, the figures are as recorded).
 
@@ -94,6 +94,9 @@ curl -G "https://api.dataxapi.com/v1/weibo/trends/list" \
 | `weibo.users.get` | Weibo user profile (微博用户资料) | Get a Weibo user's profile by user ID: name, bio, avatar, verification, follower and following counts, number of posts. It also gives what the verification says, the profile's totals of reposts, comments and likes, gender and region. | $0.002 per call | one object |
 | `weibo.users.posts.list` | Weibo user posts (微博用户微博) | Get a page of the posts on a Weibo user's profile (their own and their reposts) by user ID, newest first: text (a long post is cut short here), likes, comments, reposts, video plays, pictures, topics, IP location, whether pinned. | $0.002 per call | up to 25 |
 | `weibo.users.search` | Weibo user search (微博用户搜索) | Get a page of Weibo users for search terms: ID, name, avatar, profile link. | $0.002 per call | up to 20 |
+| `weibo.topics.search` | Weibo topic search (微博话题搜索) | Search Weibo topics by terms, a page at a time: the topic's name, its page, what it is about, reads, discussions and cover. | $0.002 per call | up to 20 |
+| `weibo.posts.reposts.list` | Weibo post reposts (微博转发列表) | Get a page of the reposts of a Weibo post by ID or link, newest first: who reposted it, what they said, when and from where, the reposter's followers and verification, the repost's own reposts, comments and likes, and which repost it was made from (enough to draw how the post spread). | $0.002 per call | up to 20 |
+| `weibo.posts.timerange.search` | Weibo search by date (微博按时间搜索) | Search Weibo by keyword within a start and end time, any span since 2018: text (long posts in full), author, time, likes, comments, reposts, pictures and topics. Newest or most popular first. | $0.03 per call | up to 20 |
 | `weibo.posts.media.get` | Weibo video and image downloader (微博视频和图片下载地址) | Give a Weibo post by ID, link or share text and get its video in each quality the platform has (up to 4K where there is one, each with width, height, bit rate, size, whether it is watermarked and when it expires) and its cover, or each picture at its largest size. Video and picture posts only: a text post is answered as having no files. The addresses need no headers; once they expire, another call gives new ones. | $0.002 per call | one object |
 | `weibo.backup.trends.list` | Weibo hot search board (backup) (微博热搜榜（备用版）) | The backup of the Weibo hot search board, to call when the original cannot serve: the same parameters and result, at a higher price. | $0.03 per call | up to 51 |
 

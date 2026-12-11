@@ -1,6 +1,6 @@
 ---
 summary: "Every reference file with its one-line summary and the commands that route to it; generated."
-verified: "2026-11-25"
+verified: "2026-12-03"
 bot_api: "10.5"
 ---
 # References index
@@ -33,6 +33,7 @@ Read a file only when its command's playbook points to it; long files open with 
 | `data-views.md` | Showing numbers and records in a bot: choosing the surface, visual grammar, catalog of business interfaces, splitting long tables, widget data rules; read for tables, leaderboards, KPIs and reports. | improve, post |
 | `dynamic-feedback-and-streaming.md` | What animation means in a bot: draft streaming and Stop, edit-based progress bars, the native button loader, chat actions, operation lifecycle; read when a bot feels frozen or streams answers. | improve |
 | `emoji-in-posts.md` | Premium custom emoji in channel posts, long texts and rich messages: channel eligibility, placement, accents, accessibility, decorating a post model; read when styling posts with premium emoji. | post, emoji |
+| `emoji-mosaic.md` | A video, GIF or picture cut into a premium emoji pack laid out as a mosaic: limits, tiles in step, how phones lay out rows, grid sizes, crop, what needs a token, the tool and the website. | emoji |
 | `emoji-packs.md` | Choosing, resolving and applying a premium emoji pack: decision path, catalog, own packs, capture path, migration, widgets, licensing; read when restyling a bot or post with an icon family. | emoji |
 | `ephemeral-and-personal.md` | Personal answers on a shared timeline with ephemeral messages (Bot API 10.2-10.4): choosing the audience, addressing, editing, lifetime, fallback; read for per-user replies in groups. | improve |
 | `errors-and-fallbacks.md` | Degradation ladders for content and interface, failure classification, rules, old clients, the can't-parse-entities response, unknown outcomes; read when designing error handling and fallbacks. | fix |
@@ -46,6 +47,7 @@ Read a file only when its command's playbook points to it; long files open with 
 | `limits-and-splitting.md` | Message, caption and rich-message limits and a format-aware splitting algorithm: safe boundaries, what never to split, what to preserve; read before sending long or large content. | improve, fix |
 | `localization-and-rtl.md` | Localizing the whole interface: button labels, command descriptions, templates, RTL and mixed text direction, escaping localized strings, testing; read when a bot has or adds languages. | improve |
 | `media-and-files.md` | Sending files (upload, file_id, URL), size limits, albums, InputMedia, thumbnails, live photos, getFile downloads, local Bot API server; read when a bot sends or receives media. | improve |
+| `message-patterns.md` | Notification and message patterns: header formula (icon + 2-5 bold words), body blocks and how they combine, 18 patterns by type, sound and lifecycle, reworking a bot's notifications. | audit, improve, build |
 | `microcopy-and-labels.md` | Rewriting message texts, titles, captions and button labels safely: keep facts and placeholders, body rules, tone, emoji, errors, empty states; read before editing any bot copy. | improve |
 | `mini-apps-bridge.md` | The bot side of Mini Apps: launch points, what comes back (web_app_data, answerWebAppQuery), trusting Mini App data, prepared messages and buttons; read when a bot opens a Mini App. | mini-app |
 | `navigation-and-flows.md` | Screen/state map, back, home and depth, wizards, chat-level chrome, newer navigation surfaces, notifications, checklist; read when designing or fixing navigation. | audit, improve |
@@ -61,8 +63,10 @@ Read a file only when its command's playbook points to it; long files open with 
 | `regular-formatting.md` | Complete map of regular (non-Rich) formatting: HTML and MarkdownV2 parse modes, MessageEntity, nesting, captions, presentation controls, quick chooser; read when formatting regular messages. | improve, fix |
 | `reply-keyboards.md` | ReplyKeyboardMarkup, KeyboardButton request types, the plain-text trap, ForceReply, layout and migration heuristics; read when using or replacing a reply keyboard. | improve |
 | `rich-media.md` | Media inside Rich Messages: referencing files, binding to InputRichMessageMedia, media blocks, captions, ordering, rights, embed versus separate methods, fallback; read when a rich message has media. | improve |
+| `rich-message-buttons.md` | Buttons inside a Rich Message are the exception: only for a press that changes one element of the same message. Decision order, patterns, never-list, look, rework table, checks. | improve |
 | `sdk-compatibility.md` | Checking what the project's SDK really supports: common SDKs, 9.4 field checks, escalation, raw payloads, verified SDK status for Bot API 10.4 and 10.5; read before promising a Bot API feature. | fix, lookup |
 | `security-and-escaping.md` | One escaping function per format, golden rules, per-format escaping, URL scheme whitelist, unicode, AI-generated content, checklist; read when putting dynamic data into any message format. | fix |
+| `selection-lists.md` | Choosing one or many options from a list in a bot: surface by option count, 2-column grid, native selection marks, summary, paging, inline search, Rich checkbox list, Mini App past ~30. | improve |
 | `specialized-updates.md` | On-demand modules for 10.3 and 10.4 details: welcome-message right, community joins, gifts, share themes, managed bots, verification, paid messages, widget permission; read only the section needed. | build |
 | `streaming-and-editing.md` | Engineering of streamed replies: operation state machine, Stop (can_stop, keep_on_stop), throttling, finalization, addressing drafts, editing rich content; read when implementing streaming. | improve, fix |
 | `tables.md` | Real Telegram tables in Rich Messages: when to use them, three build paths, cross-cutting rules, data recipes, fallback ladder, verification, compact tables; read first for any structured data. | improve |
@@ -77,12 +81,14 @@ Read a file only when its command's playbook points to it; long files open with 
 | `user-trust.md` | Deciding friction for new or risky users: Telegram and own signals, account age from the id, optional anti-spam lists, a tiered policy with appeal, retention; read for anti-abuse or trust scoring. | build |
 | `visual-language.md` | Icon systems, emoji discipline, screen anatomy, button label, color and icon rules, audit checklist and the premium pass; read when giving a bot a consistent visual identity. | improve, emoji |
 | `wallet-and-ton.md` | Telegram side of TON wallet features: wallet card and sign_data queries, payment flow, signing verification, cards and transfers, TON addresses; read for wallet actions in widgets. | widget |
+| `welcome-message.md` | The first message after /start, designed per scenario: welcome brief, entry points, language first or not, media, greeting, how-it-works lines, buttons, edits, failures, the welcome spec check. | audit, improve, build |
 | `widget-design-system.md` | Design rules for HTML widgets: canvas, tokens, type, spacing, kit primitives, states, motion, RTL, accessibility, localization, icons, design profiles; read when designing a widget. | widget |
 | `widget-patterns.md` | Widget state, data and interaction patterns: decision guide, state architecture, requests, charts, lists, forms, timers, images, wallet, shared widgets; read when implementing widgets. | widget |
 | `widgets.md` | HTML widgets (Bot API 10.4): when to use them, availability, code and state, sending, query flow, shared widgets, runtime limits, design rules, testing; read first for any widget task. | widget |
 | `mini-apps/README.md` | Start page for Telegram Mini Apps: routing by task, reading order, sources and labels, offline data and tools, what is not covered yet; the agent's route by request is orchestration.md §1. | mini-app |
 | `mini-apps/accessibility-and-language.md` | Mini App accessibility and language: screen readers, text size, contrast, motion, touch targets, localization, RTL, testing, checklist; read before building or reviewing any Mini App screen. | mini-app |
 | `mini-apps/anti-slop.md` | How a Mini App ends up looking generated and what to do instead: Telegram-specific tells, conflicts and decisions, general AI-UI tells, polish pass, checklist; read when polishing or reviewing. | mini-app |
+| `mini-apps/apple-design.md` | How to use Apple's Human Interface Guidelines in a Mini App: what wins over what, which sections to read per screen, conflicts already decided, an audit, a redesign method, how to cite. | mini-app |
 | `mini-apps/components.md` | Every Mini App component: anatomy, states, kit class, the native Telegram control to use instead, platform differences, TelegramUI mapping; read when choosing or building a component. | mini-app |
 | `mini-apps/decide.md` | Deciding between messages, an HTML widget and a Mini App for a task: signals for and against, decision path, hybrids, per-interface defaults, anti-patterns; read before proposing a Mini App. | mini-app |
 | `mini-apps/design-sources.md` | What the skill takes from each Mini App design source (Telegram guidelines, iOS 27 kit, UI kit, dark-fintech direction): colour, type, shape, Liquid Glass; read to see where design values come from. | mini-app |
@@ -90,8 +96,8 @@ Read a file only when its command's playbook points to it; long files open with 
 | `mini-apps/figma-workflow.md` | How an agent reads a Figma file through the Figma MCP and turns it into rules, tokens or screens without copying what it must not; read when given a Figma design or kit. | mini-app |
 | `mini-apps/forms-and-data.md` | Mini App forms and server talk: fields, on-screen keyboard, validation, drafts, tma.api(), errors, once-only actions, sending the result to the chat; read for any screen with input or API calls. | mini-app |
 | `mini-apps/haptics-and-device.md` | Haptics and device features in Mini Apps: Taptic Engine, motion sensors, location, biometrics, fullscreen, QR, clipboard, the permission pattern; read before using any device feature. | mini-app |
-| `mini-apps/launch-and-lifecycle.md` | Mini App entry points, startapp and opening mode, main app, startup, running, ending, hosting, test environment; read when wiring how an app is opened and lives through a session. | mini-app |
-| `mini-apps/layout-rules.md` | Layout rules L01-L25 for Mini App screens: card variants, image ratio, text order, lists, details, forms, booking, plans, dashboards, review; read when laying out or reviewing a screen. | mini-app |
+| `mini-apps/launch-and-lifecycle.md` | Mini App entry points, startapp, main app, startup, running, ending, hosting, test environment, fullscreen on phones with the sheet as fallback; read when wiring how an app opens and lives. | mini-app |
+| `mini-apps/layout-rules.md` | Layout rules L01-L26 for Mini App screens: card variants, image ratio, text order, lists, details, forms, booking, plans, paywall, dashboards, review; read when laying out or reviewing a screen. | mini-app |
 | `mini-apps/materials-and-trends.md` | Keeping a Mini App current: materials as tokens, trend radar, web platform features in Telegram WebViews, handling platform redesigns; read when asked for glass, 'modern' or new CSS. | mini-app |
 | `mini-apps/native-anatomy.md` | Measured anatomy of iOS 27 and Telegram screens (layout, lists, buttons, tab bar, sheets, alerts, empty states, fields) turned into rules; read to make a screen sit next to Telegram's own chrome. | mini-app |
 | `mini-apps/orchestration.md` | The order of work to create or rework a Mini App, the file or tool for each step, and a coverage map of every element; read at the start of any Mini App create or rework task. | mini-app |

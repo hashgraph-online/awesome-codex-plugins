@@ -21,7 +21,7 @@ When this skill runs, do the following sequence. The skill is designed to be saf
 
 ## Then: can the gates read the canvas? (v0.290.0)
 
-The safety gates read YAML, so they need a Python with PyYAML. Claude Code installs a plugin's Node
+The safety gates read YAML, and so do the other hooks and the scripts the skills run, so they need a Python with PyYAML. Claude Code installs a plugin's Node
 packages but not its Python ones, and documents `${CLAUDE_PLUGIN_DATA}` as the place for a plugin's
 installed dependencies. Check first; install only if it is missing, and only with the user's yes:
 
@@ -43,7 +43,11 @@ python3 -m venv "${CLAUDE_PLUGIN_DATA}/pyenv" \
   && "${CLAUDE_PLUGIN_DATA}/pyenv/bin/python" -c "import yaml; print('installed PyYAML', yaml.__version__)"
 ```
 
-Report the last line verbatim. On a no, say what stays refused, and that `pip3 install pyyaml` for their
+Report the last line verbatim. Since 0.337.9 every hook uses this environment, and from the next
+session start the operating contract gives its path for the scripts the skills run. For the rest
+of this session, run Mycelium's scripts with `${CLAUDE_PLUGIN_DATA}/pyenv/bin/python` in place of
+`python3`. It holds PyYAML only: `validate_canvas.py` also needs jsonschema and referencing, and
+says so when they are missing. On a no, say what stays refused, and that `pip3 install pyyaml` for their
 own `python3` works as well. **Never install without asking**: it downloads a package, and the pin is
 exact (6.0.3, the version `requirements-ci.txt` pins) so what is installed is what CI tested. If
 `${CLAUDE_PLUGIN_DATA}` did not expand (a runtime other than Claude Code), use `pip3 install pyyaml`.

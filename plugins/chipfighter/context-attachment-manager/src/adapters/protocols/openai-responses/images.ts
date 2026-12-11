@@ -7,7 +7,7 @@
 // (core/images.ts). The names and captions it reads are Codex's own; for another client they simply do not match.
 // Input: items as parsed JSON. Output: ImageRef[] in item order (pure, no I/O).
 
-import { baseName, fetchedIdIn, imageDigest, type ImageDigest, type ImageKind, type ImageSource } from "../../../core/images.ts";
+import { baseName, fetchedIdIn, imageDigest, knownImageDigest, type ImageDigest, type ImageKind, type ImageSource } from "../../../core/images.ts";
 
 type Json = Record<string, any>;
 
@@ -44,6 +44,8 @@ const PDF_PATH = /^PDF path: (.+)$/gm;
 function partDigest(part: Json): ImageDigest | null {
   if (part?.type !== "input_image" && part?.type !== "output_image") return null;
   if (typeof part.file_id === "string") return { contentId: `file:${part.file_id}`, mime: null, base64Chars: 0, width: null, height: null };
+  const known = knownImageDigest(part);
+  if (known) return known;
   const inline = typeof part.image_url === "string" ? /^data:([^;,]+);base64,/.exec(part.image_url) : null;
   return inline ? imageDigest(part, part.image_url.slice(inline[0].length), inline[1]) : null;
 }
@@ -125,7 +127,7 @@ function viewName(source: string, at: number): string | null {
 
 // A tool output's images get names from the call that produced them: view_image paths, or the saved-image hint
 // that Codex's image generation adds next to its result.
-function toolContext(call: Json | undefined, output: Json[]): { kind: ImageKind; names: (string | null)[] } {
+function toolContext(call: Json | undefined, output: Json[], allowRef: boolean): { kind: ImageKind; names: (string | null)[] } {
   const hints = output.flatMap((part) => (typeof part?.text === "string" ? [...part.text.matchAll(/Generated images are saved to .*? as (.+?\.png) by default/g)].map((m) => baseName(m[1])) : []));
   if (hints.length) return { kind: "generated", names: hints };
   if (!call) return { kind: "tool", names: [] };
@@ -141,7 +143,7 @@ function toolContext(call: Json | undefined, output: Json[]): { kind: ImageKind;
   // order only when each call brought one image, otherwise which image is which is unknown.
   const views = [...source.matchAll(/(?<![\w$])view_image\s*\(/g)].map((m) => viewName(source, m.index + m[0].length));
   if (views.length || source.includes("view_image")) {
-    const viewed = output.flatMap((part, i) => (part?.type === "input_image" || part?.type === "output_image" ? [!fetchedIdIn(output[i - 1]?.type === "input_text" ? String(output[i - 1].text) : "")] : []));
+    const viewed = output.flatMap((part, i) => (part?.type === "input_image" || part?.type === "output_image" ? [!fetchedIdIn(output[i - 1]?.type === "input_text" ? String(output[i - 1].text) : "", allowRef)] : []));
     if (views.length !== viewed.filter(Boolean).length) return { kind: "view", names: [] };
     let next = 0;
     return { kind: "view", names: viewed.map((own) => (own ? views[next++] : null)) };
@@ -155,7 +157,7 @@ function onlyPdf(parts: Json[]): string | null {
   return paths.size === 1 ? baseName([...paths][0]) : null;
 }
 
-export function findImages(items: Json[]): ImageRef[] {
+export function findImages(items: Json[], allowRef = false): ImageRef[] {
   const calls = new Map<string, Json>();
   const seenFallback = new Map<string, number>();
   const refs: ImageRef[] = [];
@@ -172,14 +174,14 @@ export function findImages(items: Json[]): ImageRef[] {
       return `${base}#${seen}`;
     };
 
-    if (item.type === "image_generation_call" && typeof item.result === "string" && item.result) {
-      const found = imageDigest(item, item.result, "image/png");
+    if (item.type === "image_generation_call" && (knownImageDigest(item) || (typeof item.result === "string" && item.result))) {
+      const found = knownImageDigest(item) ?? imageDigest(item, item.result, "image/png");
       refs.push({ ...found, key: keyFor(0, found.contentId), item: index, part: null, openTag: null, closeTag: null, kind: "generated", replaceable: false, name: null, label: null, turnId, source: "generated", pdfPage: null, pdfName: null, fetchedId: null });
       return;
     }
     const field = item.type === "message" ? item.content : item.type === "function_call_output" || item.type === "custom_tool_call_output" ? item.output : null;
     if (!Array.isArray(field)) return;
-    const context = item.type === "message" ? null : toolContext(calls.get(item.call_id), field);
+    const context = item.type === "message" ? null : toolContext(calls.get(item.call_id), field, allowRef);
     // Read once per message, and only for one with a PDF comment screenshot.
     let pdfName: string | null | undefined;
     let n = 0;
@@ -211,7 +213,7 @@ export function findImages(items: Json[]): ImageRef[] {
         source,
         pdfPage: pdf?.[1] ? Number(pdf[1]) : null,
         pdfName: pdf ? pdfName ?? null : null,
-        fetchedId: context && before !== null ? fetchedIdIn(before) : null,
+        fetchedId: context && before !== null ? fetchedIdIn(before, allowRef) : null,
       });
       n++;
     });

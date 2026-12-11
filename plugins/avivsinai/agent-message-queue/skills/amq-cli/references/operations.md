@@ -153,7 +153,8 @@ amq session resume feature-x
 ```
 
 `setup --preview` performs zero writes. On a fresh non-interactive setup,
-`--agents`, `--default-session`, and `--launcher-preference` are required.
+`--launcher-preference` is required, and so are `--agents` and
+`--default-session` unless `--fleet <file>` supplies both.
 `--apply` recomputes the preview and exits `6` without writes unless the
 approved `sha256:<hex>` digest matches. It is mutually exclusive with `-y`;
 `--preview` is also mutually exclusive with `-y`.
@@ -171,30 +172,76 @@ that ran under it. Removing a handle from the roster can leave it observed; to
 forget it fully, remove the declaration and clean up its mailbox with
 `amq cleanup`.
 
+To add handles to an existing raw queue, run
+`amq init --root <path> --agents <new handles> --add` instead of re-running
+`init --force` with the whole roster. It needs an initialized root (exit `3`
+otherwise), merges the handles into `meta/config.json` under the config lock
+while keeping every other field, and provisions only new or incomplete
+mailboxes, so its cost follows the handles added, not the roster size. A
+listed handle whose mailbox is incomplete is repaired. `--add` is a switch used
+with `--agents`; it does not replace the handle list.
+`--add` and `--force` are mutually exclusive.
+
 For Cursor, setup uses the `agent` command when it is on `PATH`; otherwise it
 falls back to the legacy `cursor-agent` command and the preview says so.
 
 Grok Build is supported by the managed launch adapter. It mints an exact
-`--session-id` from the AMQ launch nonce and resumes only with the stored
+`--session-id` from the AMQ launch nonce and seat handle, and resumes only with the stored
 `--resume <UUID>`; `--continue`, `--always-approve`, and `--yolo` are rejected
 from committed launch arguments. Grok tool policy uses its canonical
 `--tools` and `--disallowed-tools` flags; do not translate those values through
 Claude's `--allowedTools` grammar.
 
+On Claude, Codex, and pi seats with `resume_policy: "resume"`, `resume_input`
+adds one text argument after the saved conversation selector on every actual
+resume. It uses the same text rules and `sha256` field as `initial_input`;
+invalid input returns `invalid_resume_input` without fresh fallback. Fresh or
+disabled policies and other providers refuse the declaration, so a fresh seat
+with a wrapper and `resume_input` is not a valid configuration.
+
+For an exited Claude conversation, record live-bound source proof first with
+`amq coop join --me <source-seat> --session <selected-session>` inside the
+source session. Then declare the exact native UUID as that target seat's
+`adopt_conversation` in committed `.amq/launch.json` and use the ordinary
+`amq launch` path. Capture must happen before exit. Root, process, cwd, current
+registry holders, and completed-turn metadata are checked before a claim or
+backend is created. The target seat may not set `HOME` or `CLAUDE_CONFIG_DIR`
+in its environment override. A proof failure preserves the binding and refuses fresh
+fallback; damaged declarations are not rewritten. See
+[Claude native source proof](../../../docs/launch-api.md#claude-native-source-proof).
+
 Put provider flags in the committed `.amq/launch.json` `command` arrays. The
-launcher validates them and includes them in the semantic trust digest. The
-first semantic plan, and each plan change, needs an interactive trust
-confirmation stored outside the worktree. Non-interactive or `--json` calls
-exit `6` until that digest is trusted. An unknown `session resume` name exits
-`3` and writes nothing. Registered launchers are `commands`, `tmux`, `cmux`,
-and `ghostty`. `--launcher auto` walks the local preference; an explicit
-`--launcher <name>` wins. Inside cmux (`CMUX_SURFACE_ID`) is preferred over
-inside Ghostty (`TERM_PROGRAM=ghostty`). Setup lists cmux and Ghostty as
-available only when Detect ping succeeds, not from LookPath alone. The
+launcher validates them and includes them in the semantic trust digest.
+A seat can instead name a role, `{"handle": "reviewer", "role": "reviewer"}`:
+a `"schema": 1` file in `.amq/roles/<name>.json`, else `~/.amq/roles/<name>.json`,
+that holds the seat's `command`, `adapter`, `env`, `resume_policy`,
+`initial_input`, `resume_input`, and `wrapper`. A role seat holds only `handle`, `role`, `cwd`, `named`, and its own `adopt_conversation`;
+it resolves before the trust digest, so an edited role changes the
+plan like an edited seat. `amq setup` lists the roles it finds.
+`amq setup --fleet <file>` checks and previews a fleet file, any
+`.amq/launch.json`-format declaration, then writes it as the project's complete
+declaration; its roles resolve in the project. The
+first semantic plan, and each plan change, needs trust confirmation stored
+outside the worktree; ordinary `amq launch` confirmation requires a terminal,
+so non-interactive or `--json` reconcile calls exit `6` until that digest is
+trusted (structured `--apply ... --json` callers supply an explicit
+`trust_exact_subject` decision instead).
+`amq setup --layout main` writes `"layout": {"type": "main"}` in
+`.amq/launch.json` (first declared seat full width on top, followers below in
+declaration order—one lower row on tmux or up to two lower rows on Ghostty;
+`cmux` falls back to `columns` with a warning). An unknown
+`session resume` name exits `3` and writes nothing. Registered launchers are
+`commands`, `tmux`, `cmux`, `ghostty`, and `rex`. `launcher_preference` lives in local
+`.amq/launch.local.json`, not in `.amq/launch.json`; `--launcher auto` walks
+that local preference, and an explicit `--launcher <name>` wins. Inside cmux (`CMUX_SURFACE_ID`) is preferred over
+inside Ghostty (`TERM_PROGRAM=ghostty`), which is preferred over inside Rex
+(`TERM_PROGRAM=rex`). Rex is a preview backend, available only on macOS from
+inside a Rex pane with API revision 24 or later. Setup lists cmux, Ghostty, and Rex as
+available only when Detect succeeds, not from LookPath alone. The
 `commands` backend prints complete `coop exec` commands and exits `6` because
 running them is the remaining operator action. Paste the emitted lines exactly,
 one per terminal; do not reconstruct them from generic `coop exec` examples.
-Managed `tmux`, `cmux`, and `ghostty` backends run the plan in-app instead.
+Managed `tmux`, `cmux`, `ghostty`, and `rex` backends run the plan in-app instead.
 
 Without `--session` or `--root`, `coop exec` uses the declared `default_session` from `.amq/launch.json`, or `collab` when none is declared. Create a session with `amq session create <name>` or a root with `amq init --root` before the first `coop exec`; `coop exec` warns when it has to create a missing one.
 
@@ -202,16 +249,12 @@ Direct `coop exec` names the provider session by default as
 `<session>/<handle>`, or as `<handle>` for a sessionless root. Claude and Pi
 get `--name`; Codex uses its native naming API after process-bound thread
 discovery, with a manual `/rename` fallback that does not affect queue delivery.
-Cursor `agent` gets a best-effort TUI rename after the
-new session store is verified. Codex resumes by name, for example `codex resume
-session1/codex`. Cursor `agent` resumes through its picker only; resume-by-name
-is unproven. Codex naming checks for an existing name immediately before setting
-one; preservation is best effort because the native API has no atomic
-set-if-unnamed operation. `--resume`, `-r`, `--continue`, or `-c` flags are
-preserved, including `codex resume` and `agent --resume`. Disable naming
-with `--named=false`, `AMQ_COOP_NAMED=0`, or
-`"named": false` in `.amq/launch.json`. Managed launches disable naming and
-refuse an explicit `--named`.
+Cursor `agent` gets a best-effort TUI rename after the new session store is
+verified. Codex resumes by name, for example `codex resume session1/codex`;
+Cursor `agent` resumes through its picker only. `--resume`, `-r`, `--continue`,
+or `-c` flags are preserved. Disable naming with `--named=false`,
+`AMQ_COOP_NAMED=0`, or `"named": false` in `.amq/launch.json`. Managed launches
+disable naming and refuse an explicit `--named`.
 
 Add `--no-gitignore` when `coop exec` should auto-initialize the project without changing `.gitignore`.
 
@@ -259,7 +302,10 @@ amq doctor --root "<session-root>" --base-root "<base-root>" \
 
 `doctor --ops` adds queue depth, sibling-session backlog hints, oldest unread
 age, DLQ state, presence freshness, and integration hints on top of the base
-`doctor` checks. A `sibling_backlog` hint includes an exact non-destructive
+`doctor` checks. Each agent's unread count also splits into how many messages
+can start a turn and how many are passive (`eligible_count` and
+`passive_count` in `--json`; the text view shows the split only when passive
+mail waits). A `sibling_backlog` hint includes an exact non-destructive
 `amq list --session <name> --me <handle> --new` inspection command.
 
 For `doctor`, `--root` selects the exact target but does not waive the active
@@ -330,21 +376,19 @@ Bulk JSON separates `retried`, `already_delivered`, and `skipped`, and its
 inspector verifies a live `amq wake` process identity. That proves prompt
 notification, not message consumption. `hook_live` means a co-op wait hook of
 the agent's Claude Code session or Codex chat waits to wake it. `recent_activity` means only
-that `last_seen` is fresh. Use `drain` or `monitor` when consumption is required;
+that `last_seen` is fresh. When a session's roster (`meta/config.json`) cannot
+be read, `amq who` marks affected handles `[unregistered]` and prints each
+distinct reason once after that session's rows as `note: <diagnostic>`
+(matching `registration_diagnostics` in `amq who --json`). Use `drain` or `monitor` when consumption is required;
 run long-lived wake/monitor commands under launchd, systemd, or another
 supervisor rather than treating AMQ itself as a daemon.
 
-Before replacing a wake, run `amq wake check --me <agent> --json`. It is
-read-only and reports the running/current image path and version plus an exact
-`next_action`. An automated agent may act only when
-`restart_capability=agent_safe`. For `operator_only`, leave the live wake
-running and hand off to its owning terminal or supervisor. For `unavailable`,
-preserve the state and diagnose it. Never kill a live raw wake from a non-TTY
-process, and never accept an attention-only fallback as a replacement for
-full-strength input delivery. When the recorded image or restart stage lives
-under a directory that no longer exists, the check reports
-`reason_code=binary_dir_gone` and names `amq doctor --fix-wake-locks`
-instead of a raw ENOENT.
+`amq who` and `amq doctor --ops` distinguish a live notifier, a live wait hook
+and fresh activity; none proves consumption. The wake replacement check and
+its capability outcomes, including `binary_dir_gone`, are in
+[Wake operations: inspect before mutation](https://github.com/avivsinai/agent-message-queue/blob/main/docs/wake-operations.md#inspect-before-mutation).
+Never kill a live raw wake from a non-TTY process, and never replace
+full-strength input delivery with an attention-only fallback.
 
 Resume-eligible `coop exec` wakes automatically observe their stable
 AMQ launch symlink and adopt a strictly newer semantic version at a fully
@@ -409,15 +453,14 @@ on the Mac. Exchange between those host queues is companion `amq-bridge`
 only. A registered-machine shell executing AMQ on the destination Mac is the
 lane in [registered-machine execution](registered-machine.md); it does not transfer a cloud Maildir.
 
-- Address receiver-owned aliases `<host>/<agent>`.
+- Address receiver-owned aliases `<host>/<agent>` with `amq send --to <host>/<agent>`. Reply normally to an inbound host-qualified sender; both queue a signed record for the next exchange.
+- Host-qualified routes refuse `--project`, `--session`, `--wait-for`, `--follow-up`, and `--news-within`: delivery, receipts, and reminder clocks are not synchronous across hosts.
 - The destination host applies the signed envelope into its own Maildir.
 - The proven hop is `amq-bridge apply-file` (operator-moved drop file, no
   public locker). Replies keep the inbound opaque thread id.
-- Bot chat must invoke `scripts/amq-bridge-bot-enqueue.sh` with argv exactly
-  `--dest-alias host/agent`; it reads `AMQ_BRIDGE_ENQUEUE_CONFIG`. Prompt text
-  must not pass `--root`, `--rendezvous`, `--me`, or `--spool`.
-- HTTPS courier remains for an operator-provided rendezvous. AMQ does not
-  ship a hosted relay. Do not treat a missing rendezvous as a reason to
+- Use v3 peer exchange (an operator pins peers with `amq-bridge peer add`, then
+  uses pinned `amq-bridge enqueue`, `sync`, and `listen`) or manual
+  `amq-bridge apply-file`. AMQ does not ship a hosted relay; do not
   remote-drain or copy Maildirs.
 - Agents never run `amq peer pair`, `amq-bridge peer add`, or
   `amq-bridge peer remove`. Pin writes are operator-only after a
@@ -460,6 +503,7 @@ Note: The `agent@name` inline syntax (e.g., `codex@infra`) is for cross-project 
 
 ```bash
 amq send --to codex --body "Message"              # Send (uses AM_ROOT/AM_ME from env)
+amq drain --for-turn                              # Receive for a turn: urgent, then other wake-eligible in full, passive as a digest
 amq drain --include-body                          # Receive up to 20 messages; silent when empty
 amq drain --include-body --limit 20               # Continue with another bounded batch
 amq drain --include-body --limit 0                # All pending mail, only for a manageable batch
@@ -470,14 +514,20 @@ amq list --new                                    # Peek without side effects
 amq send --to grok --body "hello"                 # Grok is a normal peer handle, like codex or claude
 ```
 
-For the live-wake receive rule and notify-only supervisor exception, see
-[Receive under a live wake](../SKILL.md#receive-under-a-live-wake).
+A plain drain selects messages in filename order, not priority order. Check
+`amq list --new --limit 1` for remaining mail after a full batch, and handle
+any drain error before continuing. A full batch is not proof the inbox is empty;
+urgent bypasses the wake hold, not the drain limit. `--for-turn` writes `drained`,
+`passive`, `count`, `remaining`, and `owed` in JSON; `passive` fields are `id`, `from`,
+`thread`, `kind`, `priority`, `subject`, `refs`, `labels`, `preview`, `truncated`,
+and `read`. Keep continuation bounded so backlog does not crowd the model context.
 
-Drains select messages in filename order, not priority order. Check `amq list
---new --limit 1` for remaining mail after a full batch, and handle any drain error before
-continuing. A full batch is not proof that the inbox is empty; `urgent` bypasses
-the wake hold, not the drain limit or ordering. Keep continuation bounded rather
-than accumulating an unlimited backlog in the model context.
+Even with no new mail, a turn shows up to five requests the seat owes within
+the default 14-day obligation window. Each
+shows its age and nearest outstanding news or reply deadline. Overdue requests
+come first, then approaching deadlines, then the newest undated requests.
+SessionStart shows the same clocks. In JSON each owed request includes
+`asked_at` and a nullable `due_at`.
 
 For completion batches, partial results, and changed-state notices, see
 [Send useful handoffs](../SKILL.md#send-useful-handoffs).
@@ -548,7 +598,7 @@ body.
 
 Keep ordinary coordination agent-to-agent. Do **not** send to `user` for:
 
-- FYIs and status updates -> `status` on a normal thread
+- FYIs and routine status updates → `--kind status --notify passive` on a normal thread
 - Acknowledgements
 - Routine code review between agents -> `review_request` / `review_response`
 - Agent-owned blockers (waiting on another agent, a build, or a flaky test)

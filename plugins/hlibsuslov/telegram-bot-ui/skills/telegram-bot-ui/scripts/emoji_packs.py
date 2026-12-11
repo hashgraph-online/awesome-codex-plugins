@@ -16,6 +16,8 @@ Ids are never invented: a slot without a matching sticker stays unset.
   py -3 scripts/emoji_packs.py strip --map icon-map.json --in payload.json
   py -3 scripts/emoji_packs.py library pick --needs home,back,settings --profile style-profile.json
   py -3 scripts/emoji_packs.py library pick --profile style-profile.json --library-file emoji-library.ndjson.gz
+  py -3 scripts/emoji_packs.py library plan --needs home,cart,order,settings --route owner_premium --sheet plan.html
+  py -3 scripts/emoji_packs.py library plan --places places.json --profile style-profile.json --lock home=5368324170671202286
 
 Data: data/emoji/slots.json (slot vocabulary), data/emoji/packs.json (verified public sets,
 metadata only), data/emoji/library-contract.json (the emoji library's schemas and taxonomy,
@@ -577,7 +579,10 @@ def rank_by_facets(doc: dict, brief: dict, *, require: list[str] | None = None, 
                    theme: str | None = None, top: int = 10, lang: str = "en") -> dict:
     """Packs of the library ordered by how well their tags fit a brief (no slot coverage involved).
     `require` are hard filters ("facet:value": the pack must carry the tag at or above the library's pack
-    threshold). Each row also names the pack's tag-compatible companions."""
+    threshold). Each row also names the pack's tag-compatible companions. `motion="static"` only lowers the
+    score of a pack with animated or video emoji (a preference, never a filter); buttons take static custom
+    emoji only, so for a button set pass `require=["motion:static"]` or pick with `pick_family`, which
+    chooses the static emoji of every slot."""
     th = (doc.get("thresholds") or {}).get("pack", 0.3)
     wanted, problems = normalize_brief(brief, doc)
     must: list[tuple[str, str]] = []
@@ -779,7 +784,9 @@ def pick_family(needed: list[str], vocab: dict, client: LibraryClient, *, candid
        without that tag.
     2. Coverage: fetch each top candidate pack and match every slot by fallback emoji.
     3. Score = coverage, then fit to the brief, then theme safety (adaptive share when both themes
-       matter), then motion (static preferred on buttons), then one format across the pack.
+       matter), then motion (static by default: a button never takes an animated or video emoji), then one
+       format across the pack. Inside a pack a slot gets the static emoji of its meaning when there is one
+       (the same fallback first, then the slot's other emoji); `motion="any"` takes the first match.
     A library without tags ignores the brief; the answer's `notes` say so. Every ranked pack carries its
     description (what it is, what it suits and does not) and `why`, one line on coverage, style, topic, colour.
     """
@@ -829,10 +836,14 @@ def pick_family(needed: list[str], vocab: dict, client: LibraryClient, *, candid
         emoji = [e for e in doc.get("emoji") or [] if isinstance(e, dict) and str(e.get("id", "")).isdigit()]
         by_key: dict[str, dict] = {}
         for e in emoji:
-            by_key.setdefault(emoji_key(e.get("fallback") or ""), e)
+            key = emoji_key(e.get("fallback") or "")
+            if key not in by_key or (motion == "static" and by_key[key].get("format") != "static" and e.get("format") == "static"):
+                by_key[key] = e
         icons, missing = {}, []
         for slot in slots:
-            hit = next((by_key[emoji_key(k)] for k in vocab[slot].get("unicode") or [] if emoji_key(k) in by_key), None)
+            options = [by_key[emoji_key(k)] for k in vocab[slot].get("unicode") or [] if emoji_key(k) in by_key]
+            hit = next((e for e in options if e.get("format") == "static"), None) if motion == "static" else None
+            hit = hit or (options[0] if options else None)
             if hit is None:
                 missing.append(slot)
                 continue
@@ -931,6 +942,47 @@ def cmd_contract(a) -> int:
     return 0
 
 
+def cmd_plan(a, vocab: dict, client: "LibraryClient", profile: dict) -> int:
+    """The icon plan (scripts/emoji_plan.py) for slots or places, without a bot-ui project."""
+    import emoji_plan as ep
+    if client.offline:
+        print("plan matches each emoji's fallback to a meaning, which the offline export does not carry: run online, "
+              "or with --library-json saved answers", file=sys.stderr)
+        return 2
+    if a.places:
+        doc = _load(a.places)
+        inv = ep.inventory(doc.get("places", doc) if isinstance(doc, dict) else doc, vocab)
+    else:
+        needed = _needed(a, vocab)
+        if not needed:
+            print("pass --needs slot,slot, --from FILE or --places places.json", file=sys.stderr)
+            return 2
+        inv = {"slots": {x: {"use": ["button"], "labels": [vocab[x].get("label") or x], "places": [x],
+                             "control": x in ep.CONTROLS} for x in needed if x in vocab},
+               "unmatched": [{"where": x, "labels": {}} for x in needed if x not in vocab], "keyboards": {}}
+    locks = {}
+    for item in a.lock or []:
+        slot, _, eid = item.partition("=")
+        if not slot or not eid.isdigit():
+            print(f"--lock slot=<custom emoji id>, got {item!r}", file=sys.stderr)
+            return 2
+        locks[slot] = {"id": eid, "by": "user"}
+    gate = ep.gate(a.route, len(inv["slots"])) if a.route else {
+        "ok": True, "route": "unknown", "reasons": ["route not given: check Fragment / owner Premium before placing icons"]}
+    brief, source = ep.brief_for({**(brief_from_profile(profile) if profile else {}), **_flags(a)} or None)
+    plan = ep.plan_icons(inv, vocab, client, brief=brief, brief_source=source, theme=a.theme, locks=locks,
+                         gate_info=gate, candidates=a.candidates, controls=a.controls)
+    _emit(plan, a.out)
+    if a.sheet:
+        with open(a.sheet, "w", encoding="utf-8") as fh:
+            fh.write(ep.review_html(plan, site="https://telegram-bot-ui.hlixli.com"))
+    sm = plan["summary"]
+    print(f"main pack {plan['packs']['main']}; {sm['chosen']} chosen, {sm['locked']} locked, {sm['labelOnly']} label-only "
+          f"of {sm['slots']}; {client.calls} library request(s)" + (f"; review sheet {a.sheet}" if a.sheet else ""),
+          file=sys.stderr)
+    return 0 if plan["packs"]["main"] or sm["locked"] else 1
+
+
 def cmd_library(a) -> int:
     from bot_ui.emoji import EmojiError
     try:
@@ -969,6 +1021,8 @@ def _library(a) -> int:
         for note in res["problems"]:
             print(note, file=sys.stderr)
         return 0 if res["packs"] else 1
+    if a.action == "plan":
+        return cmd_plan(a, vocab, client, profile)
     if a.action == "search":
         if not a.query:
             print("pass the words or emoji to search for", file=sys.stderr)
@@ -1062,12 +1116,12 @@ def main(argv=None) -> int:
         p.add_argument("--fragment", action="store_true", help="bot has Fragment usernames")
         p.add_argument("--owner-premium", action="store_true", help="bot owner has Telegram Premium")
     lib = common(sub.add_parser("library", help="search the emoji library; pick ONE pack that covers the bot's slots"))
-    lib.add_argument("action", choices=["search", "pick", "facets", "contract"])
+    lib.add_argument("action", choices=["search", "pick", "facets", "contract", "plan"])
     lib.add_argument("query", nargs="*", help="search: words or an emoji")
     lib.add_argument("--pack", help="search inside one pack")
     lib.add_argument("--needs", help="pick: comma-separated slots")
     lib.add_argument("--from", dest="source", help="pick: texts/keyboards/payload JSON or plain text")
-    lib.add_argument("--motion", choices=["static", "any"], default="static", help="static icons are preferred on buttons")
+    lib.add_argument("--motion", choices=["static", "any"], default="static", help="static (default): a button never takes an animated or video emoji; any: no preference")
     lib.add_argument("--theme", choices=["both", "light", "dark"], default="both", help="both: prefer adaptive emoji")
     lib.add_argument("--candidates", type=int, default=6, help="packs fetched in full for real coverage")
     lib.add_argument("--profile", help="pick/facets: the bot's style profile JSON; icon style, traits and archetype become "
@@ -1077,6 +1131,11 @@ def main(argv=None) -> int:
     lib.add_argument("--require", action="append", metavar="FACET:VALUE",
                      help="pick/facets: hard filter, the pack must carry this tag (repeatable)")
     lib.add_argument("--top", type=int, default=5)
+    lib.add_argument("--places", help="plan: places JSON [{where, kind: button|title, labels: {locale: text}, keyboard, lead}]")
+    lib.add_argument("--lock", action="append", metavar="SLOT=ID", help="plan: a slot the user chose (repeatable): kept as is")
+    lib.add_argument("--route", choices=["fragment", "owner_premium", "none"], help="plan: the bot's custom emoji route (stage 0)")
+    lib.add_argument("--controls", action="store_true", help="plan: Back / Forward / Close get icons too (default: words)")
+    lib.add_argument("--sheet", help="plan: write the review sheet (HTML) here")
     lib.add_argument("--library-json", help="saved answers instead of the network (tests)")
     lib.add_argument("--library-file", help="the offline catalog export (emoji-library.ndjson.gz) instead of the network: "
                                             "facets and pick --profile give the same result as online")

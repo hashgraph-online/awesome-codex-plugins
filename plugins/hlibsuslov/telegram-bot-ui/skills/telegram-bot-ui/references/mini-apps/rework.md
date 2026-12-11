@@ -77,6 +77,7 @@ skill: 0 and 0, the full payment flow running in the stand with `--api rework/mo
    - unit tests of the logic that had to move (storage, payments).
 
    The app is served at `/app/<folder>/index.html` under the stand's root, for curl checks.
+   Judgement lint can't make: the five lenses of [apple-design.md](apple-design.md) §6.
 7. **Score** with §7 and **report** with §8.
 
 ## 2. Stages

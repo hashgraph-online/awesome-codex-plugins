@@ -475,7 +475,9 @@ reads Elementary's tables over the newest 20 invocations (`--invocations <n>`
 widens it) and dbt's last run results, and folds them into incidents. Read
 `data.sources` first: each source is `read`, `missing` or `refused` with a
 reason code, and an empty `incidents` list means no failure only where a source
-reads `read`. Relay `first_observed: unknown` as an unknown start, never as
+reads `read`, and only where no note names a test a failed parent left
+unobserved; relay such a note's failed node and run. Relay
+`first_observed: unknown` as an unknown start, never as
 the first run read. A source `refused` for `outside_allowlist` names the
 `dex config set` that would add the schema; that change is the person's, under
 the same rules as any config change. On a metered connector the read is priced
@@ -487,10 +489,25 @@ incident. Relay its `verdict`: with `cause`, name the cause, its owner, the
 `check` and `finding` that confirmed it and its `evidence`; with `no_cause`,
 say no cause was confirmed, list `ruled_out` and the `unseen` windows, and
 never offer the likeliest candidate as the cause. A candidate `not_checked` was
-not ruled out. `snapshots.series: none` means no baseline was committed, so a
+not ruled out. Every owner is answered: the loader (a duplicate delivery, a
+retyped source column, or rows that landed after the run read them,
+`source_arrived_late`, from the source's `loaded_at_field` against the run's
+start), the project (a model the range changed, judged by `maintain verify`), a
+package (a version `package-lock.yml` moved), a seed (its file hash) and the
+schedule (a parent model built after its child, from Elementary's build times);
+relay each `not_checked` reason, such as `unpinned`, `no_measured_before`,
+`no_capture_time` or `skipped_by_failed_parent` (kind `parent_build_failed`:
+the latest build skipped the test, with the failed node under
+`evidence.caused_by` and the run under `evidence.run`), as what the evidence
+could not show. A late source's repair
+is a rebuild once the rows have landed, and the incident read again; where the
+delay recurs, suggest a declared `freshness.deadline` or a later schedule,
+which is the orchestrator's change and not a project file. `snapshots.series: none` means no baseline was committed, so a
 confirmed cause is present now and when it entered the break is unseen. The
 repair in `next_steps` is a `transform` plan for the transform workflow to
-author; diagnosis writes nothing.
+author; diagnosis writes nothing. Each step also carries a `code` naming the
+repair (`keep_one_row_per_key`, `verify_changed_models`, ...), which is what a
+Dagster asset's `dex_diagnosis` entry holds in place of the command.
 
 Per-axis fields and finding codes are in
 `${CLAUDE_SKILL_DIR}/references/axes.md`. Read it when a finding's code or field

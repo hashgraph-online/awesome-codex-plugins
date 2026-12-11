@@ -2,6 +2,7 @@
 name: pr-pitch
 description: "Build a PR pitch package: core pitch, outlet variations, media list, release. \"pitch this story to journalists\""
 argument-hint: "[topic or news-hook]"
+effort: medium
 ---
 
 # /digital-marketing-pro:pr-pitch

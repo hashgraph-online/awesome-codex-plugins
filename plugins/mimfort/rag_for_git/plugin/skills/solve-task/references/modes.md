@@ -47,6 +47,8 @@
    For dirty files, missing or ambiguous lines, missing Git objects and legacy briefs without
    provenance, read current source before relying on the citation. Add unresolved gaps to the
    handoff rather than blocking planning. The check never edits the brief.
+   When reusing a saved local fallback, confirm its working-tree citations against current
+   source before relying on them, including any `## Local code` section.
    **Ask brainstorming to record the brief's provenance in the spec:** one line under the spec
    heading pointing at the brief's path (`docs/superpowers/briefs/…md`), in the spec's own
    language — the path itself is the greppable anchor for the задача→бриф→спека→PR trace, so no

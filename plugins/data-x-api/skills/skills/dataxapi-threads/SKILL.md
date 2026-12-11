@@ -1,14 +1,14 @@
 ---
 name: dataxapi-threads
-description: "Public Threads data through DataXAPI: posts, users. 4 endpoints, $0.0020 a call, a failed call is free. Use when the user asks about Threads content, accounts, comments or trends, or gives a Threads link, ID or account name. 通过 DataXAPI 取Threads的公开数据：帖子、用户。4 个接口，一次 $0.0020，失败不收费。用户问到Threads的内容、账号、评论或热点，或给出Threads的链接、编号、账号名时使用。"
+description: "Public Threads data through DataXAPI: posts, users. 5 endpoints, $0.0020 a call, a failed call is free. Use when the user asks about Threads content, accounts, comments or trends, or gives a Threads link, ID or account name. 通过 DataXAPI 取Threads的公开数据：帖子、用户。5 个接口，一次 $0.0020，失败不收费。用户问到Threads的内容、账号、评论或热点，或给出Threads的链接、编号、账号名时使用。"
 metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAXAPI_API_KEY","required":false,"description":"DataXAPI API key. Needed to make calls; finding endpoints and reading prices work without it."}],"requires":{"anyBins":["dataxapi","npx"]},"homepage":"https://dataxapi.com"}}
 ---
 
 # Threads数据 API · Threads data API · DataXAPI
 
-**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 4 Threads endpoints, $0.0020 a call, each at its own price (listed below). No Threads account, cookie or login: one DataXAPI key.
+**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 5 Threads endpoints, $0.0020 a call, each at its own price (listed below). No Threads account, cookie or login: one DataXAPI key.
 
-DataXAPI returns public Threads data (Threads的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 4 Threads endpoints with their prices and the questions each one answers. It was generated from catalog revision dc959672dd18e2d0.
+DataXAPI returns public Threads data (Threads的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 5 Threads endpoints with their prices and the questions each one answers. It was generated from catalog revision 19eb75f301ff1b75.
 
 What one call returns: `threads.posts.search` with `query=nasa`, a recorded answer (19 items came back, the first shown; names, text, IDs and links are stand-ins, the figures are as recorded).
 
@@ -104,12 +104,13 @@ curl -G "https://api.dataxapi.com/v1/threads/posts/search" \
 | `threads.posts.search` | Threads post search (Threads 帖子搜索) | Find Threads posts by search terms: text, author, time, likes, replies, reposts; can be limited by publication date. One page of results. | $0.002 per call | up to 20 |
 | `threads.users.get` | Threads user profile (Threads 用户资料) | Get a Threads user's profile by handle: name, bio, follower count, verification, avatar. | $0.002 per call | one object |
 | `threads.users.posts.list` | Threads user posts (Threads 用户帖子) | Get a Threads user's latest posts by handle: text, time, likes, replies, reposts, images. The most recent page only; there is no older page. | $0.002 per call | up to 30 |
+| `threads.users.search` | Threads user search (Threads 账号搜索) | Search Threads accounts by name or handle, about 10 in one answer and no further pages: account ID, handle, name, avatar, verification. | $0.002 per call | up to 10 |
 
 Each endpoint's whole contract (parameters, fields, a recorded response) is its page: https://dataxapi.com/apis/threads/?ref=skills-dataxapi-threads, one link per endpoint. To read it here, take its Markdown version, https://dataxapi.com/apis/threads.md, which links each endpoint's.
 
 ## Paging and money
 
-- One call returns one page (15 to 20 items on a typical page here). `page.next_cursor` is passed back as `cursor` for the next page; each page is a new call, charged again. Page only when the task needs more.
+- One call returns one page (10 to 20 items on a typical page here). `page.next_cursor` is passed back as `cursor` for the next page; each page is a new call, charged again. Page only when the task needs more.
 - Reading on in a result that was cut (`read_more`, `dataxapi more`) is free for 24 hours.
 - Tell the user the price before calls that add up, and cap them: `max_price` (MCP), `--max-price` (command line), `X-Max-Price` (REST).
 - On `insufficient_balance` or `key_budget_exceeded` stop and tell the user. Never retry `not_found`.

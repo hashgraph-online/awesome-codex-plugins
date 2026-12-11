@@ -15,13 +15,13 @@
 
 ## 갱신 정책
 
-- last_verified_at: 2026-11-03
+- last_verified_at: 2026-12-10
 - refresh_when:
   - Codex 스킬 지침이 실질적으로 바뀔 때
   - Codex 스킬 발견 위치, 목록 예산, `agents/openai.yaml`이 바뀔 때
-  - AGENTS.md·사용자 지침 지침이 실질적으로 바뀔 때
-  - 스킬 평가 지침이 검증 규칙에 영향을 주는 방식으로 바뀔 때
-  - 에이전트 안전 또는 도구 호출 지침이 스킬 안전 게이트에 영향을 주는 방식으로 바뀔 때
+  - AGENTS.md·사용자 지침 지침이나 서브에이전트 상속 규칙이 실질적으로 바뀔 때
+  - 스킬 평가 또는 API 표면 지침이 검증 규칙에 영향을 주는 방식으로 바뀔 때
+  - Model Spec 권한 계층 또는 도구 호출 지침이 스킬 안전 게이트에 영향을 주는 방식으로 바뀔 때
 - supports_rules:
   - `rules/trigger-design.md`
   - `rules/skill-anatomy.md`
@@ -33,7 +33,7 @@
 ## Codex 에이전트 스킬
 
 - source_url: https://learn.chatgpt.com/docs/build-skills
-- last_verified_at: 2026-11-03
+- last_verified_at: 2026-12-10
 - applies_to: 스킬 패키지 형태, `name`·`description`, 호출 방식, 자원, 스크립트, 점진적 공개, 목록 예산
 - summary: 스킬은 지침과 자원, 선택적 스크립트를 묶은 패키지이며, `SKILL.md`에 `name`과
   `description`이 반드시 있어야 합니다. 명시적 호출은 ChatGPT에서 `@`, Codex CLI와 IDE 확장에서
@@ -51,7 +51,7 @@
 ## Codex 스킬 발견과 배포
 
 - source_url: https://learn.chatgpt.com/docs/build-skills
-- last_verified_at: 2026-11-03
+- last_verified_at: 2026-12-10
 - applies_to: Codex가 스킬을 찾는 위치, 스킬 비활성화, UI 메타데이터, 호출 정책, 배포
 - summary: Codex는 현재 작업 디렉터리에서 저장소 루트까지 올라가며 각 디렉터리의
   `.agents/skills`를 훑고, 여기에 `$HOME/.agents/skills`(사용자), `/etc/codex/skills`(관리자),
@@ -73,7 +73,7 @@
 ## 스킬 평가
 
 - source_url: https://developers.openai.com/blog/eval-skills
-- last_verified_at: 2026-11-03
+- last_verified_at: 2026-12-10
 - applies_to: 트리거 테스트, 과정 점검, 출력 형식 점검, 결정적 채점기, 프롬프트 집합 크기
 - summary: 스킬 품질은 작은 프롬프트 집합과 관찰 가능한 점검으로 네 축에서 평가합니다.
   **결과, 과정, 형식, 효율**("헤매지 않고 거기까지 갔는가")입니다. "10-20개 프롬프트의 작은 집합만
@@ -87,71 +87,86 @@
 ## API 스킬
 
 - source_url: https://developers.openai.com/api/docs/guides/tools-skills
-- last_verified_at: 2026-11-03
-- applies_to: OpenAI API로 업로드하는 스킬, 버전 관리, 묶음 한도, 보안 태세
-- summary: 업로드한 스킬은 버전이 붙은 묶음(`skill_reference.version`, 예: `"2"` 또는 `"latest"`)을
-  쓰며 공개 Agent Skills 표준과 호환됩니다. 한 묶음에는 `SKILL.md`가 정확히 하나 들어가고 파일은
-  최대 500개이며, zip 50 MB, 압축 해제 파일 25 MB 한도가 있습니다. 스킬 지침은 시스템 프롬프트가
-  아니라 사용자 프롬프트 입력입니다. 이 문서는 스킬이 "프롬프트 주입으로 인한 데이터 유출 같은
-  보안 위험을 낳는다"고 경고하며, 스킬을 특권이 있는 코드이자 지침으로 다루고 공개 스킬 저장소를
-  최종 사용자에게 노출하지 말라고 합니다.
+- last_verified_at: 2026-12-10
+- applies_to: OpenAI Responses API 셸 도구와 Agents API로 탑재하는 스킬, 버전 관리, 묶음 한도, 보안 태세
+- summary: 공개 Agent Skills 표준과 호환되는 묶음으로 **Responses API** 셸 도구(`skill_reference.version`,
+  예: `"2"` 또는 `"latest"`)와 **Agents API**(`environment.capability_directories`, 최대 32개 디렉터리)
+  모두를 다룹니다. 한 묶음에는 `SKILL.md`가 정확히 하나 들어가고 파일은 최대 500개이며, zip 50 MB,
+  압축 해제 파일 25 MB 한도가 있습니다. 스킬 지침은 시스템 프롬프트가 아니라 사용자 프롬프트
+  컨텍스트에 들어갑니다. 이 문서는 스킬이 "프롬프트 주입으로 인한 데이터 유출 같은 보안 위험을
+  낳는다"고 경고하며, 스킬을 특권이 있는 코드이자 지침으로 다루고 공개 스킬 저장소를 최종 사용자에게
+  노출하지 말라고 합니다.
 - implication_for_hyper_skill: 스킬은 계획과 도구 사용에 실제 권한을 가진 코드와 지침의 결합이므로,
-  산출물 감사와 버전 고정이 이 표면에도 적용됩니다.
+  산출물 감사와 버전 고정이 Responses API와 Agents API 모두에 적용됩니다.
 
 ## AGENTS.md 지침
 
 - source_url: https://learn.chatgpt.com/docs/agent-configuration/agents-md
-- last_verified_at: 2026-06-02
-- recheck_status: 2026-09-20 또는 2026-11-03 점검에서 다시 읽지 않았습니다. 위 날짜는 마지막으로 실제 읽은 날짜입니다
-- applies_to: 프로젝트 지침 발견, 범위, 우선순위, 로컬 지침 계층
-- summary: 저장소 지침은 에이전트에 범위가 정해진 지침을 제공하며 프로젝트 안에서 작업할 때 고려해야 합니다.
-- implication_for_hyper_skill: 로컬 `instructions/`와 프로젝트 규칙이 일반적인 제공자 예시보다 우선합니다.
+- last_verified_at: 2026-12-10
+- applies_to: 프로젝트 지침 발견, 범위, 크기 한도, 서브에이전트 권한 상속
+- summary: Codex는 사용자 홈과 저장소 루트에서 현재 작업 디렉터리까지 내려오며 `AGENTS.md`와
+  `AGENTS.override.md`를 모으고, 빈 파일은 건너뛰며 합친 크기가 `project_doc_max_bytes`(기본
+  **32 KiB**)에 도달하면 루트에서 하위 순서로 추가를 멈춥니다. 따라서 루트 파일이 비대하면 하위 지침이
+  조용히 누락될 수 있습니다. 별도로 사용자 지정 Codex 서브에이전트(`.codex/agents/*.toml`)는 독립된
+  읽기 전용 샌드박스를 강제하지 않고 부모 턴의 `sandbox_mode`와 `approval_policy`를 상속합니다.
+- implication_for_hyper_skill: 하위 문서와 스킬이 32 KiB 합산 예산 안에 남도록 루트 지침 파일을
+  간결하게 유지하고, Codex 서브에이전트 파일만으로 샌드박스 격리가 강제된다고 가정하지 않습니다.
 
 ## 프롬프트 엔지니어링
 
 - source_url: https://developers.openai.com/api/docs/guides/prompt-engineering
-- last_verified_at: 2026-06-02
-- recheck_status: 2026-09-20 또는 2026-11-03 점검에서 다시 읽지 않았습니다. 위 날짜는 마지막으로 실제 읽은 날짜입니다
-- applies_to: 명확한 지침, 예시, 구조화된 컨텍스트, 명시적 출력 형식
-- summary: 명확한 지침과 예시, 명시적 형식이 따르기 쉬움을 높입니다.
-- implication_for_hyper_skill: 핵심 스킬 지침은 명시적이고 예시로 뒷받침되며 계약 형태여야 합니다.
+- last_verified_at: 2026-12-10
+- applies_to: 명확한 지침, 예시, 구조화된 컨텍스트, 프롬프트 버전 관리, Responses API 캐싱 순서
+- summary: 명확한 지침과 예시, 명시적 출력 형식이 따르기 쉬움을 높입니다. OpenAI의 재사용 프롬프트
+  객체(`/v1/prompts`)와 대시보드 프롬프트 최적화 도구는 **2026-11-30에 종료**되었습니다(대신
+  애플리케이션 코드에서 프롬프트 버전을 관리합니다). Responses API의 **GPT-6.2 이후 모델**에서는
+  최상위 `instructions`가 `input` *뒤*에(캐시 중단점 밖으로) 붙어 비캐시 입력 단가로 과금되므로,
+  재사용되는 개발자 지침은 `input`의 첫 `developer` 메시지에 둡니다.
+- implication_for_hyper_skill: `/v1/prompts`나 종료된 OpenAI 프롬프트 최적화 도구를 전제로 스킬
+  워크플로를 설계하지 않고, 캐시 재사용을 위해 안정적인 스킬·개발자 지침을 동적 사용자 입력 앞에
+  배치합니다.
 
 ## 평가 모범 사례
 
 - source_url: https://developers.openai.com/api/docs/guides/evaluation-best-practices
-- last_verified_at: 2026-06-02
-- recheck_status: 2026-09-20 또는 2026-11-03 점검에서 다시 읽지 않았습니다. 위 날짜는 마지막으로 실제 읽은 날짜입니다
-- applies_to: AI 시스템 변동성, 평가 기반 반복
-- summary: 모델 동작은 변하므로 프로덕션에 닿는 동작에는 직관이 아니라 평가가 필요합니다.
-- implication_for_hyper_skill: 중요한 스킬 변경에는 최소한 작은 평가나 스모크 집합이 있어야 합니다.
+- last_verified_at: 2026-12-10
+- applies_to: AI 시스템 변동성, 평가 기반 반복, 호스팅 평가 이전
+- summary: 모델 동작은 변하므로 프로덕션에 닿는 변경에는 직관이 아니라 반복 가능한 평가가 필요합니다.
+  OpenAI의 호스팅 Evals API·대시보드(및 Datasets, 프롬프트 최적화 도구, 평가 워크플로 채점기)는
+  `2026-06-03` 지원 중단 예고 후 **2026-11-30에 종료**되었으며, OpenAI는 `codex exec` 같은 로컬 CLI
+  자동화와 함께 **Promptfoo**("Promptfoo is part of OpenAI")로의 이전을 안내합니다.
+- implication_for_hyper_skill: 종료된 OpenAI 호스팅 Evals API에 스킬 평가 지침을 묶지 않고, 직접 통제할
+  수 있는 이식형 로컬 스크립트, `codex exec`, Promptfoo 기반 하네스를 씁니다.
 
 ## 에이전트 구축의 안전
 
-- source_url: https://developers.openai.com/api/docs/guides/agent-builder-safety
-- last_verified_at: 2026-06-02
-- recheck_status: 2026-09-20 또는 2026-11-03 점검에서 다시 읽지 않았습니다. 위 날짜는 마지막으로 실제 읽은 날짜입니다
-- applies_to: 프롬프트 주입, 도구 호출, MCP·도구 안전, 부작용 게이트
-- summary: 에이전트 시스템에는 신뢰할 수 없는 입력, 도구, 권한, 부작용에 대한 보호 장치가 필요합니다.
-- implication_for_hyper_skill: 네트워크, 자격 증명, 파괴적 동작, 프로덕션 부작용을 언급하는 스킬은 그 동작을 명시적으로 게이트해야 합니다.
+- source_url: https://model-spec.openai.com/2026-10-29.html
+- last_verified_at: 2026-12-10
+- applies_to: 지침 계층, 프롬프트 주입, 신뢰할 수 없는 데이터, 도구 호출·부작용 게이트
+- summary: Agent Builder가 **2026-11-30에 종료**되면서 짧은 종료 안내문으로 바뀐 예전 Agent Builder
+  안전 지침(`agent-builder-safety`)을 대체합니다. OpenAI의 Model Spec(`2026-10-29`)은 6단계 명령
+  계층을 정의하며, 인용 텍스트, 첨부 파일, 도구 출력은 **신뢰할 수 없는 데이터이며 기본적으로 아무
+  권한이 없다**고 명시합니다.
+- implication_for_hyper_skill: 조회한 파일, 로그, 웹페이지, MCP·도구 출력, 자격 증명, 네트워크 호출,
+  파괴적·프로덕션 부작용을 다루는 스킬은 조회 내용을 증거로만 취급하고 부작용을 명시적으로 게이트해야
+  합니다.
 
 ## Sources
 
-> 확인 2026-11-03. "예"로 표시한 행을 읽었습니다. `developers.openai.com/codex/skills`가 이제 `learn.chatgpt.com/docs/build-skills`를 정규 링크로 걸린 build-skills 문서를 제공하므로 정규 URL을 인용합니다.
+> 확인 2026-12-10. `developers.openai.com/codex/skills`는 여전히 `learn.chatgpt.com/docs/build-skills`로 가는 308 리다이렉트로만 동작하므로 정규 URL을 인용합니다.
 
-| 주장 | 출처 | 2026-11-03 점검에서 읽음 |
-|---|---|---|
-| 스킬 패키지 형태, 필수 `name`·`description`, `@` / `/skills` / `$` 호출, 2%·8,000자 목록 예산, 최대 10,000토큰의 `skills.max_context_tokens`, 먼저 줄이고 이후 생략, 예산이 최초 목록에만 적용되는 범위 | <https://learn.chatgpt.com/docs/build-skills> | 예 |
-| 발견 위치, 같은 `name` 비병합, 심볼릭 링크 스킬 폴더, 마지막 일치가 이기는 `[[skills.config]]`, `[skills.bundled]`, `allow_implicit_invocation`을 포함한 `agents/openai.yaml`, 배포 경로로서의 플러그인, `$skill-installer`, `$skill-creator` | <https://learn.chatgpt.com/docs/build-skills> | 예 |
-| 네 가지 평가 축, 10-20개 프롬프트 시작 집합, 네 가지 호출 방식, 반복 실행을 위한 `codex exec` | <https://developers.openai.com/blog/eval-skills> | 예 |
-| 버전이 붙은 API 묶음, 표준 호환, 묶음 한도, 사용자 프롬프트 우선, 프롬프트 주입·유출 경고 | <https://developers.openai.com/api/docs/guides/tools-skills> | 예 |
-| AGENTS.md 발견과 우선순위 | <https://learn.chatgpt.com/docs/agent-configuration/agents-md> | 아니오 |
-| 명확한 지침, 예시, 명시적 출력 형식 | <https://developers.openai.com/api/docs/guides/prompt-engineering> | 아니오 |
-| 모델 변동성과 평가 기반 반복 | <https://developers.openai.com/api/docs/guides/evaluation-best-practices> | 아니오 |
-| 프롬프트 주입, 도구 호출, 부작용 보호 장치 | <https://developers.openai.com/api/docs/guides/agent-builder-safety> | 아니오 |
+| 주장 | 출처 |
+|---|---|
+| 스킬 패키지 형태, 필수 `name`·`description`, `@` / `/skills` / `$` 호출, 2%·8,000자 목록 예산, 최대 10,000토큰의 `skills.max_context_tokens`, 먼저 줄이고 이후 생략, 발견 위치, 같은 `name` 비병합, 심볼릭 링크, `[[skills.config]]`, `[skills.bundled]`, `agents/openai.yaml`(`allow_implicit_invocation`), 플러그인, `$skill-installer`, `$skill-creator` | <https://learn.chatgpt.com/docs/build-skills> |
+| 네 가지 평가 축, 10-20개 프롬프트 시작 집합, 네 가지 호출 방식, 반복 실행을 위한 `codex exec` | <https://developers.openai.com/blog/eval-skills> |
+| Responses API 셸 도구와 Agents API `environment.capability_directories`(최대 32개), 버전 묶음, 파일 500개·zip 50 MB·압축 해제 25 MB 한도, 사용자 프롬프트 컨텍스트, 프롬프트 주입·유출 경고 | <https://developers.openai.com/api/docs/guides/tools-skills> |
+| `AGENTS.md` 발견, 루트-하위 순서 `project_doc_max_bytes`(기본 32 KiB), 사용자 지정 서브에이전트 샌드박스·승인 상속 | <https://learn.chatgpt.com/docs/agent-configuration/agents-md>, <https://learn.chatgpt.com/docs/agent-configuration/subagents> |
+| 명확한 지침, 예시, 구조화된 형식, Responses API 캐싱·프롬프팅 지침 | <https://developers.openai.com/api/docs/guides/prompt-engineering>, <https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object> |
+| 평가 기반 반복과 OpenAI Evals·Datasets·프롬프트 최적화 도구·`/v1/prompts`·Agent Builder의 `2026-11-30` 종료 및 Promptfoo 이전 | <https://developers.openai.com/api/docs/guides/evaluation-best-practices>, <https://developers.openai.com/api/docs/guides/evals>, <https://developers.openai.com/api/docs/deprecations> |
+| 6단계 지침 계층과 신뢰할 수 없는 데이터의 "기본 권한 없음" 규칙(종료된 Agent Builder 안전 지침 대체) | <https://model-spec.openai.com/2026-10-29.html> |
 
 ### 증거 등급
 
-`VENDOR`입니다. OpenAI가 자기 제품에 관해 한 서술입니다. 자사 로딩 역학(발견 위치, 크기 한도, 호출
-정책)에 대한 벤더 서술은 그 제품에 관한 사실이고, 같은 벤더가 무엇이 좋은 스킬인지에 관해 한
-서술은 휴리스틱입니다. 위 표의 네 행은 2026-06-02 점검에서 읽은 그대로 이월했으며, 날짜를 새로
-찍지 않고 그 사실을 표시했습니다.
+`VENDOR`입니다. OpenAI가 자기 제품과 Model Spec에 관해 한 서술입니다. 자사 로딩 역학, 지원 중단,
+API 한도에 대한 벤더 서술은 그 제품에 관한 사실이고, 같은 벤더가 무엇이 좋은 스킬인지에 관해 한 서술은
+휴리스틱입니다.

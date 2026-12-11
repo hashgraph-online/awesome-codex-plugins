@@ -5,7 +5,7 @@
 `language_of_instruction` side; recorded here, confirmed per change when the edit
 originates on the other side}}
 **Glossary version bound:** {{glossary version this register's last syncs used}}
-**Last updated:** {{date}} · **Maintained by:** parallel_sync_agent
+**Last updated:** {{date}} · **Maintained by:** bilingual_producer_agent
 
 ## Paired artifacts
 

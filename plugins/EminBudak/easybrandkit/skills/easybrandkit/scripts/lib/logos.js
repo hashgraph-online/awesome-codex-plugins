@@ -25,6 +25,12 @@ const { sleep, outOfTime, timeLeft, LONGEST_TIMER } = require("./time");
 const { plainText, noEndSlashes } = require("./text");
 
 const LOGO_MAX = 6;
+// How many later copies of a mark's picture file are kept with it (see
+// readSnapshot): a page can show one picture many thousand times, and each
+// copy kept goes back from the snapshot's thread with its address. Kept
+// all, findLogos on a page of 20,000 pictures at one long address was still
+// running after 120 s.
+const COPIES_MAX = 5;
 const LOGO_MARGIN = 12;
 const THIRD_PARTY = /partner|client|customer|reference|sponsor|testimonial|marquee|carousel|swiper|slider|badge|payment|award|certificat/i;
 // Whole class or id tokens, so a card's "card-header" or a dialog's
@@ -449,10 +455,15 @@ function readSnapshot({ snap, pageUrl, pageWidth, pageHeight, alsoNamed }) {
   // Header marks first, then the footer, then the page, each top to bottom.
   // One file per image, even when a page loads it twice under a build hash
   // (acme-logo.IozOd3nk.png is acme-logo.png), and one per drawn logo (a
-  // "brand" link and the "brand" text inside it).
+  // "brand" link and the "brand" text inside it). The later <img> copies of
+  // a mark's picture file are kept with it (copies, the first COPIES_MAX), in
+  // the same order: one whose picture came takes the mark's place when the
+  // mark's own did not show (see captureLogos), as when the header's request for a logo failed
+  // and the same logo in the footer, marked lazy, was asked for again later
+  // and came.
   const rank = { header: 0, footer: 1, page: 2 };
   candidates.sort((a, b) => rank[a.where] - rank[b.where] || a.y - b.y || a.x - b.x);
-  const seen = new Set();
+  const byKey = new Map();
   const marks = [];
   const fileKey = once((src) => fileIn(pathIn(src)).replace(/\.[a-z0-9_-]{6,12}(?=\.[a-z0-9]+$)/i, ""));
   for (const c of candidates) {
@@ -460,10 +471,14 @@ function readSnapshot({ snap, pageUrl, pageWidth, pageHeight, alsoNamed }) {
       c.kind === "img" && c.src
         ? fileKey(c.src)
         : `${c.kind}:${c.where}:${Math.round(c.w)}x${Math.round(c.h)}`;
-    if (seen.has(key)) continue;
+    const mark = byKey.get(key);
+    if (mark) {
+      if (mark.copies && mark.copies.length < COPIES_MAX) mark.copies.push(c);
+      continue;
+    }
     if (marks.some((m) => m.where === c.where && inside([c.x, c.y, c.w, c.h], [m.x - 1, m.y - 1, m.w + 2, m.h + 2], 1))) continue;
-    seen.add(key);
-    marks.push(c);
+    byKey.set(key, c);
+    marks.push(c.kind === "img" && c.src ? Object.assign(c, { copies: [] }) : c);
     if (marks.length >= LOGO_MAX) break;
   }
   const challenge = marks.length === 0 && (CHALLENGE_TITLE.test(title) || (challengeScript && pageHeight < 1200)) ? title || "a bot check" : "";
@@ -1018,79 +1033,117 @@ async function saveVector(cdp, mark, dir, file) {
 // Asked in the kit's own world, whose image properties are the browser's
 // own; a mark that cannot be asked about is taken as it stands.
 const LOADED = "function () { return !(this.complete && this.naturalWidth === 0); }";
-async function pictureShown(cdp, mark) {
-  if (mark.kind !== "img") return true;
+// What an <img> mark says of its picture as fn, run on it, gives it, or
+// null when it cannot be asked.
+async function askPicture(cdp, mark, fn) {
   try {
     const { object } = await inOwnWorld(cdp, (executionContextId) => cdp.send("DOM.resolveNode", { backendNodeId: mark.backendNodeId, executionContextId }));
-    if (!object || !object.objectId) return true;
-    const { result } = await cdp.send("Runtime.callFunctionOn", { objectId: object.objectId, functionDeclaration: LOADED, returnByValue: true });
-    return !(result && result.value === false);
+    if (!object || !object.objectId) return null;
+    const { result } = await cdp.send("Runtime.callFunctionOn", { objectId: object.objectId, functionDeclaration: fn, returnByValue: true });
+    return result ? result.value : null;
   } catch {
-    return true;
+    return null;
   }
 }
+async function pictureShown(cdp, mark) {
+  if (mark.kind !== "img") return true;
+  return (await askPicture(cdp, mark, LOADED)) !== false;
+}
+
+// Whether a copy of a mark's picture file (see findLogos) has its picture
+// whole: one still on its way, or that cannot be asked about, is not taken
+// in the mark's place.
+const CAME = "function () { return this.complete && this.naturalWidth > 0; }";
+const pictureCame = async (cdp, copy) => (await askPicture(cdp, copy, CAME)) === true;
 
 // Each mark with a margin of its real background, scaled so the short side
 // reaches 240 px and the long side about 1000 px (at most 8x). The files are
 // logo-01.png, logo-02.png … in dir, in the order of the marks, with
 // logo-01.svg next to a mark the page draws as SVG. An <img> whose picture
-// did not load is no mark.
-async function captureLogos(cdp, marks, dir, pageWidth, pageHeight) {
+// did not load is no mark: the first copy of its picture file on the page
+// whose picture came is cut out in its place (see findLogos), and when none
+// gives the logo, its address goes into unshown, for the kit to tell why it
+// did not load (see kit.js readPage). Without the copy, on Chrome 155, a
+// logo whose header picture's request failed and whose footer copy, marked
+// lazy, came on a later request was missing from the kit, which said that
+// no logo was found on the page.
+async function captureLogos(cdp, marks, dir, pageWidth, pageHeight, unshown = []) {
   const written = [];
   await cdp.send("DOM.getDocument", { depth: 0 });
-  for (const mark of marks) {
-    if (!(await pictureShown(cdp, mark))) continue;
-    const scrollY = await bringIntoView(cdp, mark);
-    const box = await restingBox(cdp, mark, scrollY);
-    if (!box) continue;
-    const x = Math.max(0, box.x - LOGO_MARGIN);
-    const y = Math.max(0, box.y - LOGO_MARGIN);
-    const width = Math.min(pageWidth - x, box.w + 2 * LOGO_MARGIN);
-    const height = Math.min(pageHeight - y, box.h + 2 * LOGO_MARGIN);
-    if (!(width > 0 && height > 0)) continue;
-    const scale = Math.min(8, Math.max(2, 240 / height, 1000 / width));
-    const isolated = await isolateMark(cdp, mark, { x, y, w: width, h: height });
-    let shot;
-    try {
-      shot = await capture(cdp, x, y, width, height, scale);
-    } finally {
-      if (isolated) await restorePage(cdp);
+  for (const own of marks) {
+    let mark = own;
+    if (!(await pictureShown(cdp, own))) {
+      mark = null;
+      for (const copy of own.copies || []) {
+        if (await pictureCame(cdp, copy)) {
+          mark = copy;
+          break;
+        }
+      }
+      if (!mark) {
+        if (own.src) unshown.push(own.src);
+        continue;
+      }
     }
-    const png = tagPng(Buffer.from(shot.data || "", "base64"), "Source", "easybrandkit logo");
-    if (png.length < 33) continue;
-    // What the cut sits on, read from its own pixels along the sides where
-    // the margin is whole. A mark in the page body on a picture is an event's
-    // or a campaign's lockup (Stripe Sessions, white over a photo), not the
-    // brand's logo. A header or footer logo over a hero picture stays, but
-    // the color that is not the ground could be the picture's as well as
-    // the logo's, so it gives no logo color.
-    const ground = groundOf(png, Math.round(4 * scale), {
-      top: box.y - LOGO_MARGIN >= 0,
-      left: box.x - LOGO_MARGIN >= 0,
-      bottom: box.y + box.h + LOGO_MARGIN <= pageHeight,
-      right: box.x + box.w + LOGO_MARGIN <= pageWidth,
-    });
-    const onPicture = Boolean(ground && !ground.solid);
-    if (onPicture && mark.where === "page") continue;
-    const background = ground ? ground.hex : mark.background;
-    const color = onPicture ? "" : logoInk(png, background);
-    const file = `logo-${String(written.length + 1).padStart(2, "0")}.png`;
-    fs.writeFileSync(path.join(dir, file), png);
-    written.push({
-      file,
-      svg: await saveVector(cdp, mark, dir, file.replace(/\.png$/, ".svg")),
-      where: mark.where,
-      kind: mark.kind,
-      background,
-      onPicture,
-      width: png.readUInt32BE(16),
-      height: png.readUInt32BE(20),
-      color,
-      src: mark.src,
-      alt: mark.alt,
-    });
+    const before = written.length;
+    await cutOut(cdp, mark, dir, pageWidth, pageHeight, written);
+    if (mark !== own && written.length === before && own.src) unshown.push(own.src);
   }
   return written;
+}
+
+// The mark cut out as captureLogos says, added to written, or nothing when
+// it gives no logo.
+async function cutOut(cdp, mark, dir, pageWidth, pageHeight, written) {
+  const scrollY = await bringIntoView(cdp, mark);
+  const box = await restingBox(cdp, mark, scrollY);
+  if (!box) return;
+  const x = Math.max(0, box.x - LOGO_MARGIN);
+  const y = Math.max(0, box.y - LOGO_MARGIN);
+  const width = Math.min(pageWidth - x, box.w + 2 * LOGO_MARGIN);
+  const height = Math.min(pageHeight - y, box.h + 2 * LOGO_MARGIN);
+  if (!(width > 0 && height > 0)) return;
+  const scale = Math.min(8, Math.max(2, 240 / height, 1000 / width));
+  const isolated = await isolateMark(cdp, mark, { x, y, w: width, h: height });
+  let shot;
+  try {
+    shot = await capture(cdp, x, y, width, height, scale);
+  } finally {
+    if (isolated) await restorePage(cdp);
+  }
+  const png = tagPng(Buffer.from(shot.data || "", "base64"), "Source", "easybrandkit logo");
+  if (png.length < 33) return;
+  // What the cut sits on, read from its own pixels along the sides where
+  // the margin is whole. A mark in the page body on a picture is an event's
+  // or a campaign's lockup (Stripe Sessions, white over a photo), not the
+  // brand's logo. A header or footer logo over a hero picture stays, but
+  // the color that is not the ground could be the picture's as well as
+  // the logo's, so it gives no logo color.
+  const ground = groundOf(png, Math.round(4 * scale), {
+    top: box.y - LOGO_MARGIN >= 0,
+    left: box.x - LOGO_MARGIN >= 0,
+    bottom: box.y + box.h + LOGO_MARGIN <= pageHeight,
+    right: box.x + box.w + LOGO_MARGIN <= pageWidth,
+  });
+  const onPicture = Boolean(ground && !ground.solid);
+  if (onPicture && mark.where === "page") return;
+  const background = ground ? ground.hex : mark.background;
+  const color = onPicture ? "" : logoInk(png, background);
+  const file = `logo-${String(written.length + 1).padStart(2, "0")}.png`;
+  fs.writeFileSync(path.join(dir, file), png);
+  written.push({
+    file,
+    svg: await saveVector(cdp, mark, dir, file.replace(/\.png$/, ".svg")),
+    where: mark.where,
+    kind: mark.kind,
+    background,
+    onPicture,
+    width: png.readUInt32BE(16),
+    height: png.readUInt32BE(20),
+    color,
+    src: mark.src,
+    alt: mark.alt,
+  });
 }
 
 // The pixels of a PNG as Chrome writes it: 8-bit RGB or RGBA, not

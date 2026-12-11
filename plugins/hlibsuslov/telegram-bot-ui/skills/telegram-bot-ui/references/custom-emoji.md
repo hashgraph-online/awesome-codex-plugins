@@ -135,7 +135,9 @@ attempt until `reset_kill_switch()` after the owner confirms the route is back (
 
 `scripts/emoji_packs.py` resolves packs to slot maps, suggests packs, verifies stored ids
 (≤ 200 per call), prints the capture steps, and applies or strips custom emoji in payloads.
-The workflow an agent follows is in `emoji-packs.md`; posts in `emoji-in-posts.md`.
+The workflow an agent follows is in `emoji-packs.md`; posts in `emoji-in-posts.md`. Choosing the icons
+for buttons and titles yourself: the staged icon plan there (`bot-ui emoji plan`, `emoji_plan.py`, MCP
+`emoji_plan_icons`): meaning, one family, legibility at 20 px, a verdict per slot, a decision record.
 
 ## Getting a real `custom_emoji_id` — never invent one
 
@@ -194,6 +196,9 @@ Rules:
   none.
 - **Don't mix** custom emoji icons with Unicode emoji pasted into `text` on the
   same keyboard — pick one convention per bot and record it.
+- **The icon means the label.** A button labelled "Orders" carries the order icon; an icon picked
+  because it was in the pack is a bug (`ICON_MEANING_MISMATCH` in `bot-ui validate`; the visual
+  check is `bot-ui emoji review`). Static only (`BUTTON_EMOJI_ANIMATED`).
 - **Keep icons out of destructive confirmation buttons** unless the icon is
   unmistakably a warning; a friendly icon undercuts a `danger` action.
 - If the field is set but the bot is not eligible, expect Telegram to reject the

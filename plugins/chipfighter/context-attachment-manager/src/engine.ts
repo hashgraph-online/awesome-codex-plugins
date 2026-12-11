@@ -8,11 +8,11 @@
 // Linux. Output: health checks, a detached engine process.
 
 import { execFile, spawn } from "node:child_process";
-import { createHash } from "node:crypto";
-import { mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+import { mkdirSync, readdirSync, readFileSync, realpathSync, statSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import { tmpdir } from "node:os";
-import { dirname, join, posix } from "node:path";
+import { basename, dirname, isAbsolute, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { dataDir, proxyLogDirOf } from "./core/paths.ts";
 
@@ -21,23 +21,59 @@ export const DEFAULT_PORT = 17891;
 const here = dirname(fileURLToPath(import.meta.url));
 
 // build and version are missing on engines from before v0.1-3.
-export type Health = { ok: true; service: string; pid: number; startedAt: string; port: number; build?: string | null; version?: string | null; routingVersion?: number; routingPort?: number };
+export type Health = { ok: true; service: string; pid: number; startedAt: string; port: number; build?: string | null; version?: string | null; routingVersion?: number; routingPort?: number; dataDirId?: string };
 // v0.12: "busy", an engine holds the port but did not answer in time; it is left alone (see probeEngine).
 export type EngineState = "running" | "started" | "replaced" | "failed" | "busy";
 export type EngineBindFailure = { port: number; host: string; code: string };
 
 export function isEngineHealth(value: unknown): value is Health {
   const health = value as Partial<Health> | null;
-  return !!health && health.ok === true && health.service === ENGINE_SERVICE && typeof health.pid === "number";
+  return !!health && health.ok === true && health.service === ENGINE_SERVICE && typeof health.pid === "number" && Number.isSafeInteger(health.pid) && health.pid > 0;
 }
 
-// Loopback only, and never through a system proxy: plain http.get on 127.0.0.1. v0.11: `client`, the platform whose
-// plugin service is asking (ensureEngine): the engine stays while such checks keep coming (watchForClients).
-export async function engineHealth(port = DEFAULT_PORT, timeoutMs = 800, client?: string): Promise<Health | null> {
+// Resolve aliases even if the final folder has not been created yet.
+function canonicalDataDir(root: string): string {
+  const absolute = resolve(root);
+  try { return realpathSync.native(absolute); } catch {
+    const parent = dirname(absolute);
+    return parent === absolute ? absolute : join(canonicalDataDir(parent), basename(absolute));
+  }
+}
+
+// Health identifies the data directory without disclosing its path.
+export function dataDirId(root = dataDir()): string {
+  const canonical = canonicalDataDir(root);
+  return createHash("sha256").update(process.platform === "win32" ? canonical.toLowerCase() : canonical).digest("hex").slice(0, 24);
+}
+
+type EngineDirectory = { id: string; allowLegacy: boolean };
+function engineDirectory(root: string): EngineDirectory {
+  const id = dataDirId(root);
+  const standard = dataDir({ ...process.env, CAM_DATA_DIR: undefined, XDG_DATA_HOME: undefined });
+  return { id, allowLegacy: id === dataDirId(standard) };
+}
+
+function sameDirectory(health: Health, directory: EngineDirectory): boolean {
+  return health.dataDirId === undefined ? directory.allowLegacy : health.dataDirId === directory.id;
+}
+
+async function requestHealth(port: number, timeoutMs: number, client?: string, directory?: EngineDirectory): Promise<{ busy: boolean; health: Health | null }> {
+  const headers: Record<string, string> = {};
+  if (client) headers["x-cam-client"] = client;
+  if (directory) headers["x-cam-data-dir-id"] = directory.id;
+  const response = await fetch(`http://127.0.0.1:${port}/__cam/health`, { signal: AbortSignal.timeout(timeoutMs), headers });
+  // An engine answers 503 until both its ports are bound.
+  if (response.status === 503) return { busy: true, health: null };
+  const body = await response.json().catch(() => null);
+  return { busy: false, health: isEngineHealth(body) ? body : null };
+}
+
+// A bare check can inspect a port. A caller checking its own engine passes its data directory or client name.
+export async function engineHealth(port = DEFAULT_PORT, timeoutMs = 800, client?: string, root?: string): Promise<Health | null> {
+  const directory = root !== undefined || client ? engineDirectory(root ?? dataDir()) : undefined;
   try {
-    const response = await fetch(`http://127.0.0.1:${port}/__cam/health`, { signal: AbortSignal.timeout(timeoutMs), ...(client ? { headers: { "x-cam-client": client } } : {}) });
-    const body = await response.json();
-    return isEngineHealth(body) ? body : null;
+    const { health } = await requestHealth(port, timeoutMs, client, directory);
+    return health && (!directory || sameDirectory(health, directory)) ? health : null;
   } catch {
     return null;
   }
@@ -49,14 +85,17 @@ export async function engineHealth(port = DEFAULT_PORT, timeoutMs = 800, client?
 // "port unavailable", several at once each time). "busy": the port takes connections (the system accepts them even
 // while the engine's own work holds it up) but no answer came in time, or the engine is still starting; "other":
 // something else answers there; "free": nothing listens.
-export type Probe = { kind: "engine"; health: Health } | { kind: "busy" } | { kind: "other" } | { kind: "free" };
-export async function probeEngine(port = DEFAULT_PORT, timeoutMs = 800, client?: string): Promise<Probe> {
+export type Probe = { kind: "engine"; health: Health } | { kind: "busy" } | { kind: "other" } | { kind: "free" } | { kind: "conflict" };
+export function probeEngine(port = DEFAULT_PORT, timeoutMs = 800, client?: string, root = dataDir()): Promise<Probe> {
+  return scopedProbe(port, timeoutMs, client, engineDirectory(root));
+}
+
+async function scopedProbe(port: number, timeoutMs: number, client: string | undefined, directory: EngineDirectory): Promise<Probe> {
   try {
-    const response = await fetch(`http://127.0.0.1:${port}/__cam/health`, { signal: AbortSignal.timeout(timeoutMs), ...(client ? { headers: { "x-cam-client": client } } : {}) });
-    // An engine answers 503 until both its ports are bound.
-    if (response.status === 503) return { kind: "busy" };
-    const body = await response.json().catch(() => null);
-    return isEngineHealth(body) ? { kind: "engine", health: body } : { kind: "other" };
+    const { busy, health } = await requestHealth(port, timeoutMs, client, directory);
+    if (busy) return { kind: "busy" };
+    if (!health) return { kind: "other" };
+    return sameDirectory(health, directory) ? { kind: "engine", health } : { kind: "conflict" };
   } catch {
     return (await portOpen(port, 300)) ? { kind: "busy" } : { kind: "free" };
   }
@@ -143,16 +182,20 @@ type Started = { pid: number | null; failed: () => boolean; bindFailure: () => E
 // Codex plugin service). Outside the job, the engine ends as designed: when no Codex or Claude Code is left
 // (watchForClients). Where WMI cannot start it (no PowerShell, a security policy), it starts as before.
 // CAM_ENGINE_START=child: always as before. Elsewhere: detached, so it outlives whoever asked for it.
-async function startEngine(port: number, extraArgs: string[] = [], dir = here): Promise<Started> {
-  const args = [...reportFlags(), join(dir, "proxy.ts"), "--port", String(port), ...extraArgs];
+async function startEngine(port: number, extraArgs: string[], dir: string, root: string): Promise<Started> {
+  const args = [...reportFlags(root), join(dir, "proxy.ts"), "--port", String(port), ...extraArgs];
+  // Explicit or relative overrides must point to the same folder after switching cwd. Keep the default implicit so
+  // Windows' original data migration still runs.
+  const env = { ...process.env };
+  if (env.CAM_DATA_DIR?.trim() || !isAbsolute(dataDir(env))) env.CAM_DATA_DIR = root;
   if (process.platform === "win32" && process.env.CAM_ENGINE_START !== "child" && !wmiFailed) {
-    const pid = await startOutsideJob([process.execPath, ...args], tmpdir());
+    const pid = await startOutsideJob([process.execPath, ...args], tmpdir(), env);
     if (pid !== null) {
       const alive = () => { try { process.kill(pid, 0); return true; } catch { return false; } };
-      return { pid, failed: () => !alive(), bindFailure: () => readStartFailure(pid), release: () => {} };
+      return { pid, failed: () => !alive(), bindFailure: () => readStartFailure(pid, root), release: () => {} };
     }
   }
-  const child = spawn(process.execPath, args, { cwd: tmpdir(), detached: true, stdio: ["ignore", "ignore", "ignore", "ipc"], windowsHide: true });
+  const child = spawn(process.execPath, args, { cwd: tmpdir(), env, detached: true, stdio: ["ignore", "ignore", "ignore", "ipc"], windowsHide: true });
   child.unref();
   let spawnFailed = false;
   let bindFailure: EngineBindFailure | undefined;
@@ -174,13 +217,17 @@ let lastWmiStart: { ms: number; error?: string } | null = null;
 
 // The new process gets this process's environment explicitly (WMI would give it the user's default one), on stdin, not
 // on a command line. Resolves with its process id, or null when it could not be started this way.
+// v0.13.3: and no console at all (DETACHED_PROCESS, as a detached child gets): ShowWindow = 0 alone left a visible
+// node.exe console on Windows 10 (issue #24); WMI refuses CREATE_NO_WINDOW. What the engine starts itself is
+// started with windowsHide, so it opens no console of its own either.
+const WMI_DETACHED_PROCESS = 8;
 export function startOutsideJob(commandLine: string[], cwd: string, env: NodeJS.ProcessEnv = process.env): Promise<number | null> {
   const quote = (text: string) => `'${text.replaceAll("'", "''")}'`;
   const vars = Object.entries(env).filter(([, value]) => value !== undefined).map(([name, value]) => `${name}=${value}`);
   const script = [
     "$ErrorActionPreference = 'Stop'",
     `$vars = ConvertFrom-Json ${quote(JSON.stringify(vars))}`,
-    "$startup = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0; EnvironmentVariables = [string[]]$vars }",
+    `$startup = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0; CreateFlags = [uint32]${WMI_DETACHED_PROCESS}; EnvironmentVariables = [string[]]$vars }`,
     `$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = ${quote(windowsCommandLine(commandLine))}; CurrentDirectory = ${quote(cwd)}; ProcessStartupInformation = $startup }`,
     "Write-Output \"started $($r.ReturnValue) $($r.ProcessId)\"",
     "",
@@ -217,39 +264,65 @@ export function startOutsideJob(commandLine: string[], cwd: string, env: NodeJS.
 // v0.12: an engine started through WMI has no channel back; when it cannot bind its port it leaves the reason here
 // (proxy.ts), for `cam install` to say.
 export const startFailureFile = (root = dataDir()) => join(root, "state", "engine-start-failure.json");
-function readStartFailure(pid: number): EngineBindFailure | undefined {
+function readStartFailure(pid: number, root: string): EngineBindFailure | undefined {
   try {
-    const failure = JSON.parse(readFileSync(startFailureFile(), "utf8"));
+    const failure = JSON.parse(readFileSync(startFailureFile(root), "utf8"));
     return failure?.pid === pid ? { port: failure.port, host: failure.host, code: failure.code } : undefined;
   } catch { return undefined; }
 }
 
-// v0.12: one engine start at a time across processes (Codex starts several plugin services at once, and a WMI start
-// takes a second): the others wait for the engine the first one starts. A lock older than 20 s is left over.
-function takeStartLock(): (() => void) | null {
-  const file = join(dataDir(), "state", "engine-start.lock");
-  try {
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, String(process.pid), { flag: "wx" });
-    return () => { try { unlinkSync(file); } catch { /* gone */ } };
-  } catch {
+// The engine is shared by plugin services from different versions. Refresh the file so older services also
+// keep respecting this lock during a slow replacement. Give live legacy owners extra time, but cap it in case
+// their PID has since been reused by another process.
+function takeStartLock(root: string): (() => void) | null {
+  const file = join(root, "state", "engine-start.lock");
+  const owner = `${process.pid}\n${randomUUID()}`;
+  const acquire = () => {
+    writeFileSync(file, owner, { flag: "wx" });
+    const refresh = setInterval(() => {
+      try {
+        const now = new Date();
+        if (readFileSync(file, "utf8") === owner) utimesSync(file, now, now);
+      } catch { /* the lock file went away */ }
+    }, 5000).unref();
+    return () => {
+      clearInterval(refresh);
+      try { if (readFileSync(file, "utf8") === owner) unlinkSync(file); } catch { /* gone */ }
+    };
+  };
+  try { mkdirSync(dirname(file), { recursive: true }); return acquire(); } catch {
     try {
-      if (Date.now() - statSync(file).mtimeMs > 20_000) { unlinkSync(file); writeFileSync(file, String(process.pid), { flag: "wx" }); return () => { try { unlinkSync(file); } catch { /* gone */ } }; }
+      const idleMs = Date.now() - statSync(file).mtimeMs;
+      if (idleMs <= 20_000) return null;
+      const stale = readFileSync(file, "utf8");
+      const pid = Number(stale.split("\n", 1)[0]);
+      if (idleMs <= 120_000 && Number.isSafeInteger(pid) && pid > 0) {
+        try { process.kill(pid, 0); return null; } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== "ESRCH") return null;
+        }
+      }
+      if (readFileSync(file, "utf8") !== stale || Date.now() - statSync(file).mtimeMs <= 20_000) return null;
+      unlinkSync(file);
+      return acquire();
     } catch { /* another process took it */ }
     return null;
   }
 }
 
-// An engine from v0.1-3 on stops listening at once and exits after its open requests; an older one does not know the
-// request, so it is stopped (Codex retries what was cut off).
-export async function retireEngine(port: number, running: Health, by: string | null): Promise<void> {
-  if (running.build) {
-    try {
-      const response = await fetch(`http://127.0.0.1:${port}/__cam/retire`, { method: "POST", headers: { "x-cam-build": by ?? "" }, signal: AbortSignal.timeout(2000) });
-      if ((await response.json())?.retiring === true) return;
-    } catch { /* stop it instead */ }
+// Engines from v0.1-3 on drain their open requests. A lost acknowledgement does not establish that an engine
+// lacks this endpoint. Only the original health format predates retirement and needs a signal.
+export async function retireEngine(port: number, running: Health, by: string | null): Promise<boolean> {
+  if (!running.build && !running.version && running.routingVersion === undefined && running.dataDirId === undefined) {
+    try { return process.kill(running.pid); } catch { return false; }
   }
-  try { process.kill(running.pid); } catch { /* already gone */ }
+  try {
+    const headers: Record<string, string> = { "x-cam-build": by ?? "", "x-cam-expected-pid": String(running.pid) };
+    if (running.dataDirId) headers["x-cam-data-dir-id"] = running.dataDirId;
+    const response = await fetch(`http://127.0.0.1:${port}/__cam/retire`, { method: "POST", headers, signal: AbortSignal.timeout(2000) });
+    if (!response.ok) return false;
+    const answer = await response.json();
+    return answer?.retiring === true && answer.pid === running.pid;
+  } catch { return false; }
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -259,40 +332,65 @@ const knownBuilds = new Map<string, { build: string | null; against: string | nu
 export async function ensureEngine(options: { port?: number; waitMs?: number; extraArgs?: string[]; dir?: string; force?: boolean; client?: string; patienceMs?: number } = {}): Promise<{ state: EngineState; health: Health | null; replaced?: Health; bindFailure?: EngineBindFailure; start?: StartNote }> {
   const port = options.port ?? DEFAULT_PORT;
   const dir = options.dir ?? here;
-  let probe = await probeEngine(port, 800, options.client);
-  // v0.12: no answer in time, but something holds the port: asked again with more patience; still busy, it is left
-  // alone this round (see probeEngine).
-  if (probe.kind === "busy") probe = await probeEngine(port, options.patienceMs ?? 5000, options.client);
-  if (probe.kind === "busy") return { state: "busy", health: null };
-  const existing = probe.kind === "engine" ? probe.health : null;
-  let replaced: Health | undefined;
-  if (existing) {
+  const root = canonicalDataDir(dataDir());
+  const directory = engineDirectory(root);
+  const probe = (timeout: number) => scopedProbe(port, timeout, options.client, directory);
+  const mismatch = () => ({ state: "failed" as const, health: null, bindFailure: { port, host: "127.0.0.1", code: "CAM_DATA_DIR_MISMATCH" } });
+  const check = async () => {
+    const current = await probe(800);
+    return current.kind === "busy" ? probe(options.patienceMs ?? 5000) : current;
+  };
+  const replacementBuild = (existing: Health) => {
     const known = knownBuilds.get(dir);
     if (!known || (known.build !== existing.build && known.against !== existing.build)) knownBuilds.set(dir, { build: buildOf(dir), against: existing.build });
     const build = knownBuilds.get(dir)!.build;
-    if (build === existing.build || !shouldReplace(existing, { build, version: versionOf(dir) }, options.force)) return { state: "running", health: existing };
-    await retireEngine(port, existing, build);
-    // A retiring engine closes its listener at once; a stopped one lets go of the port as it exits.
-    for (let i = 0; i < 20 && (await engineHealth(port, 300))?.pid === existing.pid; i++) await sleep(150);
-    replaced = existing;
-  }
+    if (!build || build === existing.build) return null;
+    return shouldReplace(existing, { build, version: versionOf(dir) }, options.force) ? build : null;
+  };
+  const initial = await check();
+  if (initial.kind === "conflict") return mismatch();
+  if (initial.kind === "busy") return { state: "busy", health: null };
+  if (initial.kind === "engine" && !replacementBuild(initial.health)) return { state: "running", health: initial.health };
+
   const waitMs = options.waitMs ?? 8000;
-  // v0.12: another process is starting one right now: wait for it instead of starting a second. Its start through WMI
-  // can take a while before the engine even runs, so the wait allows for that too.
-  const unlock = takeStartLock();
+  let unlock = takeStartLock(root);
   if (!unlock) {
     const deadline = Date.now() + WMI_START_MS + waitMs;
-    while (Date.now() < deadline) {
+    while (!unlock && Date.now() < deadline) {
       await sleep(250);
-      const health = await engineHealth(port);
-      if (health && health.pid !== replaced?.pid) return { state: "running", health, replaced };
+      const current = await probe(800);
+      if (current.kind === "conflict") return mismatch();
+      if (current.kind === "engine" && !replacementBuild(current.health)) return { state: "running", health: current.health };
+      if (Date.now() < deadline) unlock = takeStartLock(root);
     }
-    return { state: "failed", health: null, replaced };
+    if (!unlock) return { state: "failed", health: null };
   }
+  let replaced: Health | undefined;
   let started: Started | null = null;
   lastWmiStart = null;
   try {
-    started = await startEngine(port, options.extraArgs, dir);
+    // The earlier probe can be stale by the time we take the lock. Decide and replace under the same lock.
+    const current = await check();
+    if (current.kind === "conflict") return mismatch();
+    if (current.kind === "busy") return { state: "busy", health: null };
+    if (current.kind === "engine") {
+      const build = replacementBuild(current.health);
+      if (!build) return { state: "running", health: current.health };
+      const old = current.health;
+      const acknowledged = await retireEngine(port, old, build);
+      let latest = await probe(300);
+      for (let i = 0; acknowledged && i < 20 && (latest.kind === "busy" || (latest.kind === "engine" && latest.health.pid === old.pid)); i++) {
+        await sleep(150);
+        latest = await probe(300);
+      }
+      if (latest.kind === "conflict") return mismatch();
+      if (latest.kind === "other") return { state: "failed", health: null, bindFailure: { port, host: "127.0.0.1", code: "EADDRINUSE" } };
+      if (latest.kind === "engine" && latest.health.pid !== old.pid && !replacementBuild(latest.health)) return { state: "running", health: latest.health };
+      if (latest.kind !== "free") return { state: "busy", health: null };
+      replaced = old;
+    }
+    const extraArgs = [...(options.extraArgs ?? []), ...(replaced ? ["--wait-pid", String(replaced.pid)] : [])];
+    started = await startEngine(port, extraArgs, dir, root);
     // v0.12: the wait for the engine counts from here, once it is started. Counted from before, a slow start through
     // WMI used up most of it, and the start was reported as failed while the engine was still coming up (Windows CI,
     // 2026-11-22); `cam install` reports that as an engine that is not ready.
@@ -301,8 +399,9 @@ export async function ensureEngine(options: { port?: number; waitMs?: number; ex
     const note = (): StartNote => ({ via: viaWmi ? "wmi" : "child", ...(lastWmiStart ? { wmiMs: lastWmiStart.ms, ...(lastWmiStart.error ? { wmiError: lastWmiStart.error } : {}) } : {}) });
     while (Date.now() < deadline) {
       await sleep(150);
-      const health = await engineHealth(port);
-      if (health && health.pid !== replaced?.pid) return { state: replaced ? "replaced" : "started", health, replaced, start: note() };
+      const latest = await probe(800);
+      if (latest.kind === "conflict") return mismatch();
+      if (latest.kind === "engine" && latest.health.pid !== replaced?.pid && !replacementBuild(latest.health)) return { state: replaced ? "replaced" : "started", health: latest.health, replaced, start: note() };
       if (started.bindFailure() || started.failed()) {
         // An engine WMI started that died at once (a policy ending it): this process starts them as before from now on.
         if (viaWmi && !started.bindFailure()) {
@@ -310,7 +409,7 @@ export async function ensureEngine(options: { port?: number; waitMs?: number; ex
           viaWmi = false;
           lastWmiStart = { ms: lastWmiStart?.ms ?? 0, error: "the engine it started ended at once" };
           started.release();
-          started = await startEngine(port, options.extraArgs, dir);
+          started = await startEngine(port, extraArgs, dir, root);
           continue;
         }
         break;
@@ -349,7 +448,7 @@ export function listCodexProcesses(): Promise<number> {
   const windows = process.platform === "win32";
   const [file, args] = windows ? ["tasklist", ["/FO", "CSV", "/NH"]] : ["ps", ["-A", "-o", "comm="]];
   return new Promise((resolve) => {
-    execFile(file, args, { windowsHide: true, maxBuffer: 16 * 1024 * 1024 }, (error, stdout) => {
+    execFile(file, args, { windowsHide: true, maxBuffer: 16 * 1024 * 1024, timeout: 10_000 }, (error, stdout) => {
       // If the check itself fails, assume Codex is still there rather than shutting down under it.
       resolve(error ? 1 : windows ? countCodexProcesses(stdout) + countClaudeProcesses(stdout) : countCodexInPs(stdout) + countClaudeInPs(stdout));
     });
@@ -362,16 +461,25 @@ export const CLIENT_SEEN_MS = 60_000;
 
 // Exit only after `misses` checks in a row found no Codex (v0.4: and no Claude Code; v0.11: and no plugin service of
 // another platform checking in, `lastClient`), so a restart does not stop the engine.
-export function watchForClients(onGone: () => void, options: { intervalMs?: number; misses?: number; count?: () => Promise<number>; lastClient?: () => number } = {}): () => void {
+export function watchForClients(onGone: () => void, options: { intervalMs?: number; misses?: number; count?: () => Promise<number>; lastClient?: () => number; isActive?: () => boolean } = {}): () => void {
   const processes = options.count ?? listCodexProcesses;
   const lastClient = options.lastClient ?? (() => 0);
-  const count = async () => (Date.now() - lastClient() < CLIENT_SEEN_MS ? 1 : await processes());
+  const active = () => options.isActive?.() || Date.now() - lastClient() < CLIENT_SEEN_MS;
   const needed = options.misses ?? 2;
   let missed = 0;
+  let checking = false;
+  let stopped = false;
+  const stop = () => { stopped = true; clearInterval(timer); };
   const timer = setInterval(async () => {
-    missed = (await count()) > 0 ? 0 : missed + 1;
-    if (missed >= needed) { clearInterval(timer); onGone(); }
+    if (stopped || checking) return;
+    checking = true;
+    try {
+      const found = active() ? 1 : await processes().catch(() => 1);
+      if (stopped) return;
+      missed = found > 0 || active() ? 0 : missed + 1;
+      if (missed >= needed) { stop(); onGone(); }
+    } finally { checking = false; }
   }, options.intervalMs ?? 15_000);
   timer.unref();
-  return () => clearInterval(timer);
+  return stop;
 }

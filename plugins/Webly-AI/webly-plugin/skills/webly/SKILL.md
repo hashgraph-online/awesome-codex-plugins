@@ -217,7 +217,7 @@ photos) rather than publish a site:
    doesn't work: the shell expands `$FILE` first), then
    `finalize_object_upload`. To keep a folder's structure, name each file by
    its path inside it (`src/main.cpp`) and include hidden files (`.gitignore`, `.idea/…`); never flatten a folder or drop its hidden files. More than 1000 files: call `begin_object_upload` again with the `folder` the first call returned. Free keeps files up to 7 days (1 GB, 100 MB per
-   file); Hobby and Pro can keep them forever (50 / 200 GB, 2 GB per file).
+   file); Hobby and Pro can keep them forever (50 / 200 GB, 4.5 GB per file; over 2 GB, videos only).
    Never put file bytes in a tool call.
 
 Only images, video, audio, PDF and plain text open in the browser; anything
@@ -228,7 +228,8 @@ Managing shared files over MCP (the dashboard's Files page does the same):
 - `list_objects` lists files with their `folder`, `folderLabel` and `scan`.
   Files go live at once and Webly scans them shortly after. `scan.status`
   `flagged` (the file's `status` is `quarantined`) means it was blocked as
-  malware or a program named like a document: its link stops working and it is
+  malware, a program named like a document, or a file over 2 GB that isn't a
+  video: its link stops working and it is
   deleted at `scan.deletesAt`. Tell the person which file and why; they can
   delete it or appeal by writing to abuse@webly.ai before that date. A `clean`
   file with reason `executable:*` is an honestly named program: mention it when
@@ -269,7 +270,7 @@ Managing shared files over MCP (the dashboard's Files page does the same):
   cancel or re-upload a file that is finalizing.
 - `list_uploads_in_progress` shows unfinished uploads and their progress;
   `clear_uploads_in_progress` cancels them to free the in-flight allowance
-  (Free 1 GB, Hobby 5 GB, Pro 10 GB). Ask first.
+  (Free 1 GB, Hobby 20 GB, Pro 40 GB). Ask first.
 - Starting the same file over and over is limited (5 quickly, then 5 an hour,
   `429 upload_retries`): resume instead of starting again.
 - `get_billing` shows `storage.used` (finished files, including site assets)
@@ -390,8 +391,9 @@ one. After `create_website` for a project on disk, run `webly link
 **Workspaces.** `whoami` → `workspaces: "all"` means this connection works in
 every workspace your person belongs to. `list_workspaces` names them with their
 role in each. A site id works in any workspace, so site tools need nothing more.
-Tools that act on a whole workspace (`create_website`, `list_websites`,
-`get_billing`…) take its slug as `workspace`. If they have several, ask which
+Tools that act on a whole workspace (`create_website`, `get_billing`…) take its
+slug as `workspace`. On an all-workspaces connection, `list_websites` without
+it lists every workspace's sites: use that to find a site. If they have several, ask which
 one before creating a site, and on `400 workspace_required` ask; never guess.
 `workspaces: "one"` means the connection is limited to one workspace. If they
 need another (`list_workspaces` shows `canUse: false`), they reconnect: in
@@ -436,7 +438,15 @@ as the person. The token stays in the helper; never ask for it or print it.
    if needed, uploads it (up to 2000 files; images and video over 1 MiB go
    straight to storage, up to the plan's per-file limit), links
    the folder and prints the draft URL. Never put a bundle's bytes in a tool
-   call or an API key in a shell command. If it stops with **`would_revert`**,
+   call or an API key in a shell command. **If an upload fails** (a blocked host
+   answers `403`, often with `x-deny-reason: host_not_allowed`), retry once.
+   Then try in order, moving on if one fails or doesn't fit: a file already on
+   the public web → `import_assets` and the URL it returns; a small one (about
+   50 KB or less) → inside `deploy_files` with `encoding: "base64"`. If none
+   works, tell the person which file is missing before you publish. In a cloud session they can allow the host:
+   https://docs.webly.ai/cloud-sessions. **`missingFiles`** in a save or publish
+   means the site names files it doesn't have: add them or tell the person
+   before publishing. If it stops with **`would_revert`**,
    the deploy would undo changes made to the site since this folder last
    deployed it (the paths are listed): read them with `read_source_files`,
    merge them into the local project, rebuild, and deploy again with a new
@@ -663,6 +673,90 @@ sign in; never ask them to paste a key to you. It's ready once
 `{toolPrefix}_…`, and search and run like any app's.
 With an API key (no person signed in), `add_integration_mcp_server` isn't
 available: ask your person to add the server on the dashboard's Integrations page.
+
+Triggers (Hobby 3 triggers and 75 events a month, Pro 10 and 300; Free has
+none): invite-only for now, with cloud agents (`404 invite_only` and no trigger
+tools mean the workspace isn't invited; see below). to act when something happens in an app (a new email, an issue opened),
+ask your person first, then `list_integration_trigger_types { toolkit }` and
+`create_integration_trigger { connectionId, slug, config }`. Every event
+counts, and once the month's events are used up every trigger pauses until the
+1st, so filter narrowly: Gmail sends one event per email, so set its `query`
+(Gmail search) or `labelIds`; on GitHub, watch one repo. Read events with
+`wait_for_integration_events { since, wait }`, passing each answer's `next`
+back as `since`. Skip events your own actions caused (mail you sent), or you'll
+loop. Polling triggers can take a few minutes, and Gmail's first poll only sets
+a starting point. On `402`, give your person `details.upgradeUrl`; `503
+integration_events_paused` means Webly paused every trigger until the 1st. A
+`disabled` trigger never resumes: reconnect the app, then delete the trigger
+and create it again.
+
+### Scheduled and recurring work (cloud agents)
+
+Hobby and Pro workspaces can run a cloud agent without anyone's computer on.
+Cloud agents are invite-only for now: `404 invite_only` (and no agent tools)
+means the workspace isn't invited; tell your person to ask Webly
+(hello@webly.ai) for an invite, and don't retry.
+It walks the workspace's model order (`get_model_order`: its Claude and
+ChatGPT subscriptions, then API keys, which run on Webly's own agent), moving on when one is at its limit. When your person
+asks for something on a schedule ("post a blog draft every Monday", "check
+the links daily") or for @webly comments to be answered on their own:
+
+- `create_automation { name, prompt, trigger, websiteId? }`. `trigger`:
+  `once` (`runAt`), `interval` (`intervalMinutes`, at least 15), `daily`
+  (`dailyTime` "HH:MM" and `timezone`), `comment` (runs when someone writes
+  @webly in a comment; without one, the model order answers @webly anyway,
+  so make it only for its own order or extra instructions), `composio` (runs on each event of an integration
+  trigger: `composioTriggerId` from `list_integration_triggers`, and an
+  optional `filter` like `{ "title": "bug" }`), or `form` (runs on each reply
+  to a form on `websiteId`: `formName`, or any form if left out). Leave
+  `modelOrder` out (the workspace's order) unless your person asks for one. Write the
+  prompt for a fresh agent that knows nothing of your chat.
+- Acting on an app event ("when an email gets the Invoices label, reply
+  with…"): agree with your person on what to watch, then
+  `list_integration_trigger_types { toolkit }`, `create_integration_trigger
+  { connectionId, slug, config }` with a narrow `config` (Gmail: `labelIds`
+  or `query`), then `create_automation { trigger: "composio",
+  composioTriggerId, allowedTools }` with its id and the app's tools (e.g.
+  `GMAIL_REPLY_TO_THREAD`). Deleting the automation keeps the trigger.
+- Before a `form` or `composio` automation, ask: its runs read text from
+  outside the workspace, which can try to steer the agent, and the agent can
+  still read files in its box (not real sign-ins). Tell your person that
+  (`409 confirm_required` lists the risks), ask whether to go ahead, and send
+  `confirm: true` only after they say yes.
+- Answering form replies with an app ("look them up in Apollo and email
+  them"): check `list_integrations`; `connect_integration` each missing app and
+  give your person the link; then `search_integration_tools`, tell your person
+  which tools it will use (sending vs a draft matters), and `create_automation`
+  with trigger `form`, those slugs in `allowedTools` and a prompt naming them. A
+  new automation without `allowedTools` can use no app (`403 tool_not_allowed`).
+  When your person wants a whole app rather than picked tools, send
+  `"app:<toolkit>"` (e.g. `"app:gmail"`) in `allowedTools`: every tool of it.
+  A run started by a form or an app event sends email only to workspace members;
+  a form run may also answer the reply's own email address. For anyone else it
+  writes a Gmail **draft** your person sends (`403 run_not_allowed` otherwise), so
+  put the draft tool (`GMAIL_CREATE_EMAIL_DRAFT`) in `allowedTools` too when it may
+  need one. `get_agent_run` lists the tools a run called (`toolCalls`, the first 50).
+  **Held:** if such a run reads private data (an app, analytics, other replies,
+  comments, people, another site) and then emails the form's sender or changes
+  its site (a draft, file or CMS item: anyone with the draft address sees it), or
+  posts somewhere public (a GitHub issue or gist, a social post), the call is
+  `403 run_held`, the run stops and the
+  automation is **held** (`held` on `get_automation`): it starts nothing until a
+  person allows it. Its creator and the admins get a notification and an email.
+  Show your person `held.message`, and only after they say yes call
+  `resume_automation { confirm: true, runId: held.runId }` (people only: a run,
+  an API key or the editor agent can't; `409 hold_changed` means another run
+  held it since: show them that one). `trust: true` also adds that tool to `trustedTools`
+  (`WEBLY_SITE_WRITE` for site changes), so it may do that from now on: only when
+  your person asks for it. Reading its own site and its own reply isn't private:
+  a form run that edits its site from the reply isn't held.
+- Runs make **drafts only**: tell your person to review and publish from the
+  editor. `run_automation` runs one now; `list_agent_runs` and `get_agent_run`
+  show how runs went (`summary`, `error`); `cancel_agent_run` stops one.
+- `409 agent_not_connected`: a workspace admin connects Claude Code or Codex
+  in the dashboard (Settings → Connections); you can't. `402 plan_required`: give
+  your person `details.upgradeUrl`. With an API key, creating or running one
+  is `403 person_required`: they need a signed-in (OAuth) connection.
 
 ### Custom domains
 

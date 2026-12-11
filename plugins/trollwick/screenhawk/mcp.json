@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "screenhawk": {
+      "type": "streamable-http",
+      "url": "https://screenhawk.dev/mcp"
+    }
+  }
+}

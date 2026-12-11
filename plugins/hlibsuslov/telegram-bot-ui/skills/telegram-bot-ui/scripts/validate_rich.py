@@ -14,6 +14,9 @@ Errors
     action, callback_data 1-64 bytes, style "link" only on callback buttons, label text plain,
     custom emoji and date-time only, align left / center / right
   * reply_parameters.quote_rich_texts: <= 32 texts, <= 1024 characters in total
+  * --emoji-library FILE (a bot-ui project's emoji/library.json): a button never carries an animated
+    or video custom emoji; one inside a button's text (<tg-button> in html, RichTextCustomEmoji in a
+    button block) or a reply_markup button icon whose format there is not static is an error
 Blocks are checked against the catalog (data/bot-api/catalog.json), as deeply as HTML:
   * the block and RichText `type` must be an InputRichBlock / RichText member; unknown and missing
     required fields of blocks, texts, list items, table cells and captions are errors
@@ -26,7 +29,7 @@ Blocks are checked against the catalog (data/bot-api/catalog.json), as deeply as
 For markdown/html the character and block counts are approximations from the
 source text (the server parses it); for blocks they are counted exactly.
 
-Usage: python scripts/validate_rich.py payload.json [--draft]
+Usage: python scripts/validate_rich.py payload.json [--draft] [--emoji-library bot-ui/emoji/library.json]
 """
 from __future__ import annotations
 
@@ -317,7 +320,42 @@ def walk(block, depth: int, c: Counter, path: str) -> None:
         _table(block, depth, c, path)
 
 
-def validate(payload: dict, *, draft: bool = False):
+def _block_buttons(node, buttons: list, rows: list) -> None:
+    """Every RichMessageButton of a blocks message: rows (`buttons` blocks) and buttons inside text (`button`)."""
+    def one(b: dict) -> dict:
+        kind = next((k for k in b if k not in ("text", "style")), "")
+        text = b.get("text")
+        label = text if isinstance(text, str) else " ".join(
+            x if isinstance(x, str) else str(x.get("text", "")) for x in (text if isinstance(text, list) else [text]) if x)
+        return {"kind": kind, "style": b.get("style", ""), "label": label}
+    if isinstance(node, dict):
+        if node.get("type") == "buttons" and isinstance(node.get("buttons"), list):
+            row = [one(b) for b in node["buttons"] if isinstance(b, dict)]
+            buttons += row
+            rows.append(len(row))
+        elif node.get("type") == "button" and isinstance(node.get("button"), dict):
+            buttons.append(one(node["button"]))
+        for v in node.values():
+            _block_buttons(v, buttons, rows)
+    elif isinstance(node, list):
+        for v in node:
+            _block_buttons(v, buttons, rows)
+
+
+def placement_warnings(msg: dict) -> list[str]:
+    """references/rich-message-buttons.md: navigation, the main action, links out and crowded rows go on the keyboard."""
+    from bot_ui import rich as rich_html
+    if "blocks" in msg:
+        buttons: list = []
+        rows: list = []
+        _block_buttons(msg["blocks"], buttons, rows)
+    else:
+        src = msg.get("html") or msg.get("markdown") or ""
+        buttons, rows = rich_html.html_buttons(_without_markdown_code(src) if "markdown" in msg else src)
+    return [f"{code}: {message}" for code, message in rich_html.placement(buttons, rows)]
+
+
+def validate(payload: dict, *, draft: bool = False, moving_emoji: dict[str, str] | None = None):
     errors: list[str] = []
     warnings: list[str] = []
     msg = payload.get("rich_message", payload)
@@ -357,18 +395,22 @@ def validate(payload: dict, *, draft: bool = False):
             warnings.append(f"media id {unused!r} is never referenced")
         c.media = len(media)
         from bot_ui import rich as rich_html  # button rows, button types and styles in the HTML tags
-        for code, sev, message in rich_html.check(_without_markdown_code(src) if "markdown" in msg else src, draft=draft):
+        body = _without_markdown_code(src) if "markdown" in msg else src
+        for code, sev, message in rich_html.check(body, draft=draft):
             if code == "TEXT_TOO_LONG" or (code == "RICH_TAG_UNSUPPORTED" and "markdown" in msg):
                 continue  # length is counted below; Rich Markdown may hold other HTML
             (errors if sev == "error" else warnings).append(f"{code}: {message}")
+        if moving_emoji:
+            errors += [f"{validate_keyboard.MOVING_CODE}: {m}" for m in validate_keyboard.moving_in_html(body, moving_emoji)]
     checks = [("chars", c.chars), ("blocks", c.blocks), ("media", c.media), ("depth", c.max_depth)]
     for name, value in checks:
         if value > LIMITS[name]:
             errors.append(f"{name}: {value} > {LIMITS[name]} (Rich Message Limits)")
     errors += c.errors
     warnings += c.warnings
+    warnings += placement_warnings(msg)
     if "blocks" in msg:
-        kb = validate_keyboard.validate({"blocks": msg["blocks"]})
+        kb = validate_keyboard.validate({"blocks": msg["blocks"]}, moving_emoji=moving_emoji)
         errors += kb.errors
         warnings += [w for w in kb.warnings if w != "rich message has no buttons"]
     rp = payload.get("reply_parameters") or {}
@@ -379,7 +421,7 @@ def validate(payload: dict, *, draft: bool = False):
         elif sum(_text_len(x) for x in q) > 1024:
             errors.append("quote_rich_texts: more than 1024 characters in total")
     if "reply_markup" in payload:
-        kb = validate_keyboard.validate(payload["reply_markup"])
+        kb = validate_keyboard.validate(payload["reply_markup"], moving_emoji=moving_emoji)
         errors += kb.errors
         warnings += kb.warnings
     return errors, warnings, c
@@ -389,10 +431,17 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("file")
     ap.add_argument("--draft", action="store_true", help="payload is for sendRichMessageDraft")
+    ap.add_argument("--emoji-library", help="the bot-ui project's emoji/library.json: an animated or video custom "
+                                            "emoji on a button is an error")
     a = ap.parse_args(argv)
     with open(a.file, encoding="utf-8") as fh:
         payload = json.load(fh)
-    errors, warnings, c = validate(payload, draft=a.draft)
+    try:
+        moving = validate_keyboard.load_moving_emoji(a.emoji_library) if a.emoji_library else None
+    except (OSError, ValueError) as exc:
+        print(f"FAIL: {exc}")
+        return 1
+    errors, warnings, c = validate(payload, draft=a.draft, moving_emoji=moving)
     for w in warnings:
         print(f"WARN: {w}")
     for e in errors:

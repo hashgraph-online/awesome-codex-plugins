@@ -1,6 +1,7 @@
 ---
 name: share-of-voice
 description: "Calculate share of voice by script vs competitors in search, social and AI. \"what's our share of voice\""
+effort: medium
 ---
 
 # /digital-marketing-pro:share-of-voice

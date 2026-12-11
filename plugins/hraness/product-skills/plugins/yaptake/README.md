@@ -9,8 +9,8 @@ own model and data settings determine what it sends to its model.
 ## Set up Yaptake
 
 [Download Yaptake](https://yaptake.com) for Apple Silicon and macOS
-26.0 or newer. This package supports version 0.1.0
-(build 231). In the app, choose **Help → Use with Coding Agents…** to
+26.0 or newer. This package supports version 0.1.8
+(build 411). In the app, choose **Help → Use with Coding Agents…** to
 set up your agent and the command line.
 
 Install this package through your agent's skill or plugin installer. The

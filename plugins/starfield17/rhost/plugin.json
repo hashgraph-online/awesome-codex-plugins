@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "rhost",
+  "version": "7.1.2",
+  "description": "Operate SSH-reachable Linux hosts from coding agents via the rhost CLI or stdio MCP tools over standard OpenSSH.",
+  "author": {
+    "name": "starfield17",
+    "url": "https://github.com/starfield17"
+  },
+  "homepage": "https://github.com/starfield17/rhost",
+  "repository": "https://github.com/starfield17/rhost",
+  "license": "BSD-3-Clause",
+  "keywords": [
+    "ssh",
+    "openssh",
+    "mcp",
+    "mcp-server",
+    "remote-execution",
+    "coding-agents",
+    "claude-code",
+    "codex",
+    "agent-skills",
+    "tmux"
+  ]
+}

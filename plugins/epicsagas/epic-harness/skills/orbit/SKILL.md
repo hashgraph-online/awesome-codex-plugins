@@ -5,7 +5,7 @@ description: "State-persisted autonomous pipeline: spec → go → audit → eva
 
 # /orbit — Complete Orbit
 
-**CRITICAL**: Run `HARNESS_DIR=$(epic path)` first. NEVER use `.harness/` in the project directory.
+**CRITICAL**: Run `EPIC_PROJECT_DIR=$(epic path)` first. NEVER use `.harness/` in the project directory.
 
 You are entering **Orbit** mode — the full autonomous pipeline from spec to PR in one shot.
 
@@ -13,7 +13,7 @@ You are entering **Orbit** mode — the full autonomous pipeline from spec to PR
 
 At the start of **every response** during an active orbit:
 
-1. Run `ls $HARNESS_DIR/orbit/PIPELINE-*.json 2>/dev/null`
+1. Run `ls $EPIC_PROJECT_DIR/orbit/PIPELINE-*.json 2>/dev/null`
 2. Find the file with `"status": "running"`
 3. Read it. Verify `phase` matches where you left off
 4. **If `phase` is ahead of where you think you are, trust the file** — you may have compacted
@@ -40,7 +40,7 @@ On success you own the guard; run `epic orbit unlock` when the pipeline reaches
 a terminal state (complete/aborted). If a crashed orbit left the lock behind,
 `lock` reclaims it automatically once no PIPELINE-*.json is `running`.
 
-Initialize pipeline state at `$HARNESS_DIR/orbit/PIPELINE-{timestamp}.json`:
+Initialize pipeline state at `$EPIC_PROJECT_DIR/orbit/PIPELINE-{timestamp}.json`:
 ```json
 {
   "id": "{timestamp}",
@@ -91,7 +91,7 @@ Initialize pipeline state at `$HARNESS_DIR/orbit/PIPELINE-{timestamp}.json`:
 **Use when**: Request is specific and actionable.
 
 1. Read the user's request + any existing docs (PRD, README, AGENTS.md)
-2. Generate spec directly at `$HARNESS_DIR/specs/SPEC-{timestamp}.md`, run the **Readiness gate** from `skills/spec/SKILL.md` (step 3) on it, settle every `GAP:` from the request and codebase yourself, record each as `GAP: … → settled: … (assumption)` under the spec's `## Readiness Gate`, then write `status: approved`. If a gap cannot be settled without the user, downgrade to `council` mode instead of guessing.
+2. Generate spec directly at `$EPIC_PROJECT_DIR/specs/SPEC-{timestamp}.md`, run the **Readiness gate** from `skills/spec/SKILL.md` (step 3) on it, settle every `GAP:` from the request and codebase yourself, record each as `GAP: … → settled: … (assumption)` under the spec's `## Readiness Gate`, then write `status: approved`. If a gap cannot be settled without the user, downgrade to `council` mode instead of guessing.
 3. Record via `epic mem add --title "Orbit: {mode} mode decision" --type decision --importance 0.9 --body "CONTEXT"`
 4. **Proceed immediately to Step 3** — no approval gate
 
@@ -102,7 +102,7 @@ Initialize pipeline state at `$HARNESS_DIR/orbit/PIPELINE-{timestamp}.json`:
 1. Gather the user's request from conversation context
 2. Launch 4 parallel sub-agents (Architect, Skeptic, Pragmatist, Critic) — each receives ONLY the request + codebase context, NOT the full conversation (anti-anchoring)
 3. Synthesize: list agreement/disagreement, produce recommended approach
-4. Generate spec at `$HARNESS_DIR/specs/SPEC-{timestamp}.md`, run the **Readiness gate** (spec skill step 3), settle every `GAP:` from the council output and record each under `## Readiness Gate`, then write `status: approved`
+4. Generate spec at `$EPIC_PROJECT_DIR/specs/SPEC-{timestamp}.md`, run the **Readiness gate** (spec skill step 3), settle every `GAP:` from the council output and record each under `## Readiness Gate`, then write `status: approved`
 5. Record via `epic mem add --title "Orbit: council decision" --type decision --importance 0.9 --body "CONTEXT"`
 6. **Proceed immediately to Step 3** — no approval gate, no "orbit go"
 
@@ -140,9 +140,10 @@ Initialize pipeline state at `$HARNESS_DIR/orbit/PIPELINE-{timestamp}.json`:
 
 1. Gather scope via `git diff --stat`
 2. Classify changed files (API, Frontend, DB, Backend, Tests, Infra)
-3. Launch parallel sub-agents: Reviewer, Auditor, Test runner (+ scope-specific)
+3. Launch parallel read-only evaluators (audit skill table): Reviewer, Auditor, Test runner, Behavior prober (+ scope-specific)
 4. Synthesize Audit Report: Quality/Security/Performance PASS/WARN/FAIL + Spec Coverage
 5. **PRESERVE audit report** in pipeline state `audit_report` field
+6. Audit records the `audit` and `behavior` verdicts (audit skill Step 4.5). These, plus the eval and CI verdicts, are blended into the score of the next reflect round that analyzes observations (a CI verdict recorded after the PR may land in a later session), so record them even when the result is FAIL.
 
 ## Step 5: Verdict
 
@@ -155,7 +156,7 @@ Initialize pipeline state at `$HARNESS_DIR/orbit/PIPELINE-{timestamp}.json`:
 ## Step 5.5: Eval (optional — only if eval.yaml or benchmarks exist)
 
 1. Check for eval config — eval is active if ANY of these exist:
-   - `$HARNESS_DIR/eval/eval.yaml`
+   - `$EPIC_PROJECT_DIR/eval/eval.yaml`
    - `benchmarks/baselines/latest.json` in CWD (in-repo baseline)
    - `benchmarks/eval_runner.py` in CWD (auto-detected benchmark)
 2. If eval is active, run `epic eval --json` via the **eval** skill
@@ -213,7 +214,7 @@ Run the evolution engine to analyze this session and generate/improve skills.
    ```
    This triggers the Ring 3 loop: observe → analyze → seed evolved skills → update metrics.
 
-   If `$HARNESS_DIR/projects/{slug}/pending_synth.jsonl` has records with `status: "pending"`,
+   If `$EPIC_PROJECT_DIR/pending_synth.jsonl` has records with `status: "pending"`,
    synthesize each — launch one subagent per manifest (use your host's subagent
    mechanism; do NOT name a model or CLI), then apply the body it produced:
    ```bash

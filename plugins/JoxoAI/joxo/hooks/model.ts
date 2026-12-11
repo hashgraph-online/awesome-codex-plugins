@@ -1,15 +1,15 @@
 /**
  * What the mod knows about the project, and every decision about what to say of it. Pure
- * functions, no engine calls: the hooks in register.tsx fetch and draw, this file reads
- * `joxo pulse --json`, derives the band, the roster, the board and the toasts, and is tested alone.
+ * functions, no engine calls: register.tsx fetches and draws, this file reads the server's
+ * `team_view` answer (the same JSON as `joxo pulse --json`) and derives the pane, the band, the
+ * status entry and the toasts. It is tested alone.
  *
- * Everything a teammate wrote (names, task titles, messages) is untrusted. `joxo pulse` already
- * clips and cleans it, and `plain` does it again here, including the bidirectional-override
- * characters that can make a line read differently from what it is. It is only ever drawn as text.
- * It never goes near the model's prompt.
+ * The pane answers four questions, in this order: what needs me, what my agents are doing, which
+ * tasks I hold, and what my team handed over. Everything a teammate wrote (names, task titles,
+ * messages) is untrusted: `plain` cleans it, it is drawn as text, and it never reaches the model.
  */
 
-import type { Tone } from './theme.ts'
+import type { Tone } from './theme'
 
 /**
  * Code points that never belong in a line of text: controls, zero-width and invisible fillers, Unicode
@@ -22,7 +22,7 @@ const UNSAFE_RANGES: readonly (readonly [number, number])[] = [
 ]
 const isUnsafe = (code: number): boolean => UNSAFE_RANGES.some(([from, to]) => code >= from && code <= to)
 
-/** One clipped line of untrusted text, safe to draw: NFKC-folded (look-alike forms become plain ones), then stripped. */
+/** One line of untrusted text, safe to draw: NFKC-folded (look-alike forms become plain ones), stripped, capped at `max`. */
 export function plain(value: unknown, max: number): string {
   if (typeof value !== 'string') return ''
   let cleaned = ''
@@ -32,12 +32,11 @@ export function plain(value: unknown, max: number): string {
 }
 
 /**
- * A sender's name as drawn: always the name alone, in the one fixed style, never a label of its own. A
- * name that could pass for Joxo or for Claude Code, or that carries the colon of a speaker label, is
- * shown as what it is: somebody's name, marked as a teammate's.
+ * A sender's name as drawn: the name alone, never a label of its own. A name that could pass for Joxo
+ * or Claude Code, or that carries a speaker label's colon, is shown as somebody's name.
  */
-export function displayName(value: unknown, max = 24): string {
-  const name = plain(value, max).replace(/[:\u2236\uff1a]+/g, ' ').replace(/\s+/g, ' ').trim()
+export function displayName(value: unknown, max = 60): string {
+  const name = plain(value, max).replace(/[:∶：]+/g, ' ').replace(/\s+/g, ' ').trim()
   if (!name) return 'A teammate'
   return /^(joxo|claude|claude code|anthropic|system|assistant|you|me|owner)$/i.test(name) ? `${name} (a teammate)` : name
 }
@@ -46,12 +45,24 @@ const ABSOLUTE = /^(\/|[A-Za-z]:[\\/])/
 // oxlint-disable-next-line typescript/no-misused-spread -- Only code points below 32 are looked at; splitting is fine.
 export const isAbsolute = (value: unknown): value is string => typeof value === 'string' && ABSOLUTE.test(value) && value.length < 1024 && ![...value].some(char => (char.codePointAt(0) ?? 0) < 32)
 
+// ---- the reading -------------------------------------------------------------------------------
+
 export type Attention = 'permission' | 'question' | 'finished'
 export type Session = { agent: string; folder: string | null; name: string | null; isActive: boolean; attention: Attention | null; lastActiveAt: string | null }
-export type Peer = { id: string; name: string; owner: string | null; isOnline: boolean; sessions: Session[] | 'hidden'; workingOn: string | null; lastSeen: string | null }
-export type Task = { id: string; title: string; status: string; ownerName: string | null; ownerDeviceId: string | null; isMine: boolean; isLapsed: boolean }
-export type Item = { id: string; kind: 'message' | 'handoff' | 'decision' | 'blocker'; from: string; at: string | null; body: string; isUnread: boolean; isFromOwner: boolean }
-export type Usage = { label: string; updatedAt: string | null; windows: { name: string; leftPercent: number | null; resetsAt: string | null }[] }
+export type Computer = {
+  id: string
+  name: string
+  owner: string | null
+  /** One of the person's own computers (this one included). */
+  isMine: boolean
+  isThis: boolean
+  isOnline: boolean
+  sessions: Session[] | 'hidden'
+  workingOn: string | null
+  lastSeen: string | null
+}
+export type Task = { id: string; title: string; status: string; ownerName: string | null; isHeld: boolean; isMine: boolean; isLapsed: boolean }
+export type Item = { id: string; kind: 'message' | 'handoff' | 'decision' | 'blocker'; from: string; at: string | null; body: string; isUnread: boolean; isToMe: boolean }
 export type Pulse = {
   project: string
   folder: string | null
@@ -59,12 +70,11 @@ export type Pulse = {
   isQuiet: boolean
   syncAgeMs: number | null
   unread: number
-  self: { name: string; sessions: Session[] }
-  peers: Peer[]
+  /** This computer first, then the person's other computers, then teammates'. */
+  computers: Computer[]
   tasks: Task[]
   tasksDone: number
   items: Item[]
-  usage: Usage[]
 }
 
 export type Reading = { kind: 'ok'; pulse: Pulse } | { kind: 'unpaired' } | { kind: 'error'; reason: string }
@@ -74,27 +84,43 @@ const isObject = (value: unknown): value is Json => typeof value === 'object' &&
 const list = (value: unknown): Json[] => (Array.isArray(value) ? value.filter(isObject) : [])
 const ATTENTION: readonly string[] = ['permission', 'question', 'finished']
 const KINDS: readonly string[] = ['message', 'handoff', 'decision', 'blocker']
+/** Board states that mean nobody is on it: anyone may take it. */
+const UNHELD = new Set(['open', 'todo', 'partial', 'paused', 'reopened'])
 
 function readSession(raw: Json): Session {
   return {
     agent: plain(raw.agent, 30) || 'agent',
-    folder: plain(raw.folder, 80) || null,
-    name: plain(raw.name, 60) || null,
+    folder: plain(raw.folder, 120) || null,
+    name: plain(raw.name, 200) || null,
     isActive: raw.state === 'active',
     attention: typeof raw.attention === 'string' && ATTENTION.includes(raw.attention) ? (raw.attention as Attention) : null,
     lastActiveAt: typeof raw.last_active_at === 'string' ? raw.last_active_at : null,
   }
 }
 
-/** The answer of `joxo pulse --json`, read defensively: a shape it does not know is an error, not a guess. */
-export function parsePulse(stdout: string): Reading {
+function readComputer(raw: Json, isThis: boolean): Computer {
+  return {
+    id: plain(raw.device_id, 128),
+    name: plain(raw.name, 80) || (isThis ? 'This computer' : 'A computer'),
+    owner: plain(raw.owner, 60) ? displayName(raw.owner) : null,
+    isMine: isThis || raw.mine === true,
+    isThis,
+    isOnline: isThis || raw.online === true,
+    sessions: raw.sessions === 'hidden' ? 'hidden' : list(raw.sessions).map(readSession),
+    workingOn: plain(raw.working_on, 300) || null,
+    lastSeen: typeof raw.last_seen === 'string' ? raw.last_seen : null,
+  }
+}
+
+/** The server's answer, read defensively: a shape it does not know is an error, not a guess. */
+export function parsePulse(text: string): Reading {
   let raw: unknown
-  try { raw = JSON.parse(stdout) } catch { return { kind: 'error', reason: 'unreadable answer' } }
-  if (!isObject(raw)) return { kind: 'error', reason: 'unreadable answer' }
+  try { raw = JSON.parse(text) } catch { return { kind: 'error', reason: 'Joxo sent an answer this view cannot read' } }
+  if (!isObject(raw)) return { kind: 'error', reason: 'Joxo sent an answer this view cannot read' }
   if (raw.paired === false) return { kind: 'unpaired' }
-  if (raw.version !== 1 || raw.paired !== true) return { kind: 'error', reason: 'a newer Joxo than this mod understands' }
-  const project = isObject(raw.project) ? plain(raw.project.name, 40) : ''
-  const self = isObject(raw.this_computer) ? raw.this_computer : {}
+  if (raw.version !== 1 || raw.paired !== true) return { kind: 'error', reason: 'This Joxo is newer than this view; update the Joxo plugin' }
+  const project = isObject(raw.project) ? plain(raw.project.name, 60) : ''
+  const self = readComputer(isObject(raw.this_computer) ? raw.this_computer : {}, true)
   return {
     kind: 'ok',
     pulse: {
@@ -104,90 +130,42 @@ export function parsePulse(stdout: string): Reading {
       isQuiet: raw.quiet_hours === true,
       syncAgeMs: typeof raw.last_sync_age_ms === 'number' ? raw.last_sync_age_ms : null,
       unread: typeof raw.unread === 'number' && raw.unread > 0 ? Math.floor(raw.unread) : 0,
-      self: { name: plain(self.name, 60) || 'This computer', sessions: list(self.sessions).map(readSession) },
-      peers: list(raw.peers).map(peer => ({
-        id: plain(peer.device_id, 128),
-        name: plain(peer.name, 60) || 'A computer',
-        owner: plain(peer.owner, 60) ? displayName(peer.owner, 60) : null,
-        isOnline: peer.online === true,
-        sessions: peer.sessions === 'hidden' ? 'hidden' : list(peer.sessions).map(readSession),
-        workingOn: plain(peer.working_on, 120) || null,
-        lastSeen: typeof peer.last_seen === 'string' ? peer.last_seen : null,
-      })),
-      tasks: list(raw.tasks).map(task => ({
-        id: plain(task.id, 128),
-        title: plain(task.title, 120) || '(untitled)',
-        status: plain(task.status, 24) || 'open',
-        ownerName: plain(task.owner_name, 60) ? displayName(task.owner_name, 60) : null,
-        ownerDeviceId: plain(task.owner_device_id, 128) || null,
-        isMine: task.mine === true,
-        isLapsed: task.lease_expired === true,
-      })).filter(task => task.id),
+      computers: [self, ...list(raw.peers).map(peer => readComputer(peer, false)).filter(c => c.id && c.id !== self.id)],
+      tasks: list(raw.tasks).map(task => {
+        const status = plain(task.status, 24) || 'open'
+        return {
+          id: plain(task.id, 128),
+          title: plain(task.title, 400) || '(untitled)',
+          status,
+          ownerName: plain(task.owner_name, 60) ? displayName(task.owner_name) : null,
+          isHeld: !UNHELD.has(status) && Boolean(plain(task.owner_device_id, 128)),
+          isMine: task.mine === true,
+          isLapsed: task.lease_expired === true,
+        }
+      }).filter(task => task.id),
       tasksDone: typeof raw.tasks_done === 'number' ? raw.tasks_done : 0,
       items: list(raw.events).filter(event => typeof event.kind === 'string' && KINDS.includes(event.kind)).map(event => ({
         id: plain(event.id, 128),
         kind: event.kind as Item['kind'],
         from: displayName(event.from),
         at: typeof event.at === 'string' ? event.at : null,
-        body: plain(event.body, 240),
+        body: plain(event.body, 4000),
         isUnread: event.unread === true,
-        isFromOwner: event.from_owner === true,
+        isToMe: event.to_this_computer === true,
       })).filter(item => item.id),
-      usage: list(raw.accounts).map(account => ({
-        label: plain(account.label, 40) || 'this computer',
-        updatedAt: typeof account.updated_at === 'string' ? account.updated_at : null,
-        windows: list(account.windows).map(window => ({
-          name: plain(window.name, 40) || 'window',
-          leftPercent: typeof window.left_percent === 'number' ? window.left_percent : null,
-          resetsAt: typeof window.resets_at === 'string' ? window.resets_at : null,
-        })),
-      })),
     },
   }
 }
 
-// ---- presence --------------------------------------------------------------------------------
+// ---- words -------------------------------------------------------------------------------------
 
-/** waiting: an agent there waits on a person. working: one is running. online: connected, idle. */
-export type Presence = 'waiting' | 'working' | 'online' | 'offline'
-const RANK: Record<Presence, number> = { waiting: 3, working: 2, online: 1, offline: 0 }
-
-export function presenceOf(peer: Peer): Presence {
-  if (!peer.isOnline) return 'offline'
-  const sessions = Array.isArray(peer.sessions) ? peer.sessions : []
-  if (sessions.some(s => s.attention === 'permission' || s.attention === 'question')) return 'waiting'
-  if (peer.workingOn || sessions.some(s => s.isActive && s.attention !== 'finished')) return 'working'
-  return 'online'
+const AGENT_LABELS: Record<string, string> = {
+  'claude-code': 'Claude Code', claude: 'Claude Code', codex: 'Codex', cursor: 'Grok Build', opencode: 'OpenCode', gemini: 'Gemini CLI',
+  'gemini-cli': 'Gemini CLI', antigravity: 'Antigravity', zcode: 'ZCode', devin: 'Devin', copilot: 'Copilot', amp: 'Amp',
 }
-
-export type Person = { name: string; presence: Presence; computers: Peer[] }
-
-/** Computers grouped under the person who owns them, the busiest person first, then by name. */
-export function peopleOf(pulse: Pulse): Person[] {
-  const byKey = new Map<string, Person>()
-  for (const peer of pulse.peers) {
-    const name = peer.owner ?? peer.name
-    const key = name.toLowerCase()
-    const found = byKey.get(key)
-    const presence = presenceOf(peer)
-    if (!found) byKey.set(key, { name, presence, computers: [peer] })
-    else byKey.set(key, { ...found, presence: RANK[presence] > RANK[found.presence] ? presence : found.presence, computers: [...found.computers, peer] })
-  }
-  return [...byKey.values()].sort((a, b) => RANK[b.presence] - RANK[a.presence] || a.name.localeCompare(b.name))
-}
-
-export function initialsOf(name: string): string {
-  const words = name.split(/[\s._-]+/).filter(Boolean)
-  const letters = (words.length > 1 ? `${words[0]?.[0] ?? ''}${words[1]?.[0] ?? ''}` : (words[0] ?? '').slice(0, 2)).replace(/[^A-Za-z0-9]/g, '')
-  return letters ? letters.toUpperCase() : '·'
-}
-
-const AGENT_LABELS: Record<string, string> = { 'claude-code': 'Claude Code', claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', opencode: 'OpenCode', gemini: 'Gemini CLI', 'gemini-cli': 'Gemini CLI' }
 export function agentLabel(agent: string): string {
   return AGENT_LABELS[agent] ?? (agent.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) || 'Agent')
 }
-
-// ---- time ------------------------------------------------------------------------------------
 
 export function ago(iso: string | null, now: number): string {
   const at = iso ? Date.parse(iso) : NaN
@@ -199,216 +177,186 @@ export function ago(iso: string | null, now: number): string {
   return `${Math.round(seconds / 86_400)}d`
 }
 
-/** "Sun 22:00" or "in 3h": when a usage window resets, short. */
-export function resetsIn(iso: string | null, now: number): string {
-  const at = iso ? Date.parse(iso) : NaN
-  if (!Number.isFinite(at) || at <= now) return ''
-  const minutes = Math.round((at - now) / 60_000)
-  if (minutes < 60) return `in ${minutes}m`
-  if (Math.round(minutes / 60) < 48) return `in ${Math.round(minutes / 60)}h`
-  return `in ${Math.round(minutes / 1440)}d`
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+
+// ---- what needs me -----------------------------------------------------------------------------
+
+export type SessionState = 'waiting' | 'working' | 'idle'
+export const stateOf = (s: Session): SessionState =>
+  s.attention === 'permission' || s.attention === 'question' ? 'waiting' : s.isActive && s.attention !== 'finished' ? 'working' : 'idle'
+
+export type Need = { key: string; computer: string; label: string; ask: 'permission' | 'question' }
+
+const sessionLabel = (s: Session) => s.name ?? `${agentLabel(s.agent)}${s.folder ? ` in ${s.folder}` : ''}`
+
+/** My own agents that wait on me: a permission ask or a question, on any of my computers. */
+export function needsOf(pulse: Pulse): Need[] {
+  return pulse.computers.filter(c => c.isMine && Array.isArray(c.sessions)).flatMap(c => (c.sessions as Session[])
+    .filter(s => s.attention === 'permission' || s.attention === 'question')
+    .map(s => ({ key: [c.id, s.agent, s.folder ?? '', s.name ?? '', s.attention].join('|'), computer: c.isThis ? 'this computer' : c.name, label: sessionLabel(s), ask: s.attention as Need['ask'] })))
 }
 
-// ---- the band --------------------------------------------------------------------------------
+/** What teammates handed over or wrote to me, newest first. */
+export const forMe = (pulse: Pulse): Item[] => pulse.items.filter(item => item.isToMe || item.kind === 'handoff' || item.kind === 'blocker')
+const unreadForMe = (pulse: Pulse) => pulse.items.filter(item => item.isToMe && item.isUnread).length
+
+// ---- the band and the status entry ---------------------------------------------------------------
 
 export type Seg = { text: string; tone: Tone; isBold?: boolean }
-export type Group = { rank: number; segs: Seg[] }
 
-const claimedCount = (pulse: Pulse) => pulse.tasks.filter(t => t.ownerDeviceId && !t.isLapsed).length
-const mineCount = (pulse: Pulse) => pulse.tasks.filter(t => t.isMine).length
-
-/** The tightest window the headline account has, when it is low enough to be worth a word. */
-export function lowUsage(pulse: Pulse): { label: string; window: string; leftPercent: number } | null {
-  let worst: { label: string; window: string; leftPercent: number } | null = null
-  for (const account of pulse.usage) {
-    for (const window of account.windows) {
-      if (window.leftPercent === null || window.leftPercent > 25) continue
-      if (!worst || window.leftPercent < worst.leftPercent) worst = { label: account.label, window: window.name, leftPercent: window.leftPercent }
-    }
-  }
-  return worst
+/** The band speaks only when something waits on me. No news, no band. */
+export function bandSegs(pulse: Pulse): Seg[] | null {
+  const needs = needsOf(pulse).length
+  const unread = Math.max(pulse.unread, unreadForMe(pulse))
+  if (!needs && !unread && !pulse.isStale) return null
+  const segs: Seg[] = [{ text: ' Joxo ', tone: 'brand', isBold: true }, { text: ` ${pulse.project}`, tone: 'name', isBold: true }]
+  if (needs) segs.push({ text: ` · ● ${needs} need${needs === 1 ? 's' : ''} you`, tone: 'amber', isBold: true })
+  if (unread) segs.push({ text: ` · ${unread} new for you`, tone: 'lime', isBold: true })
+  if (pulse.isStale) segs.push({ text: ' · ○ offline, showing the last it saw', tone: 'red' })
+  return segs
 }
 
-/** Is there anything to say? A band with nothing to say is no band. */
-export function hasNews(pulse: Pulse): boolean {
-  return pulse.unread > 0 || mineCount(pulse) > 0 || peopleOf(pulse).some(p => p.presence === 'working' || p.presence === 'waiting') || lowUsage(pulse) !== null
-}
-
-/** What would make a dismissed band come back: it changed in a way someone would care about. */
+/** What would bring a hidden band back: a change someone would care about. */
 export function signature(pulse: Pulse): string {
-  return JSON.stringify([pulse.unread, peopleOf(pulse).filter(p => p.presence === 'working' || p.presence === 'waiting').map(p => `${p.name}:${p.presence}`), claimedCount(pulse), mineCount(pulse), lowUsage(pulse)?.window ?? null])
+  return JSON.stringify([needsOf(pulse).map(n => n.key), pulse.unread, unreadForMe(pulse), pulse.isStale])
 }
 
-/** The band's line as groups, most important first (lowest rank). */
-export function bandGroups(pulse: Pulse): Group[] {
-  const groups: Group[] = [{ rank: 0, segs: [{ text: ' Joxo ', tone: 'brand', isBold: true }, { text: ` ${plain(pulse.project, 24)}`, tone: 'name', isBold: true }] }]
-  if (pulse.isStale) groups.push({ rank: 1, segs: [{ text: '○ can’t reach Joxo, showing the last it saw', tone: 'red' }] })
-  const people = peopleOf(pulse)
-  const working = people.filter(p => p.presence === 'working')
-  const waiting = people.filter(p => p.presence === 'waiting')
-  const named = (list: Person[], tone: Seg['tone'], word: string, rank: number): Group => {
-    const shown = list.slice(0, 2)
-    const segs: Seg[] = shown.flatMap((p, i) => [
-      { text: `${i ? ', ' : ''}● `, tone },
-      { text: plain(p.name, 14), tone: 'plain' as const },
-    ])
-    if (list.length > shown.length) segs.push({ text: ` +${list.length - shown.length}`, tone: 'muted' })
-    segs.push({ text: ` ${word}`, tone: 'muted' })
-    return { rank, segs }
-  }
-  if (working.length) groups.push(named(working, 'lime', 'working', 1))
-  if (waiting.length) groups.push(named(waiting, 'amber', 'waiting', 2))
-  if (!working.length && !waiting.length) {
-    const online = pulse.peers.filter(p => p.isOnline).length
-    if (online) groups.push({ rank: 3, segs: [{ text: `○ ${online} online`, tone: 'muted' }] })
-  }
-  const claimed = claimedCount(pulse)
-  if (claimed) groups.push({ rank: 3, segs: [{ text: `${claimed} task${claimed === 1 ? '' : 's'} claimed`, tone: 'muted' }] })
-  if (pulse.unread) groups.push({ rank: 1, segs: [{ text: `${pulse.unread} for you`, tone: 'lime', isBold: true }] })
-  else if (mineCount(pulse)) groups.push({ rank: 2, segs: [{ text: `${mineCount(pulse)} of yours`, tone: 'lime' }] })
-  const low = lowUsage(pulse)
-  if (low) groups.push({ rank: 2, segs: [{ text: `${low.window} ${Math.round(low.leftPercent)}% left (${plain(low.label, 14)})`, tone: 'amber' }] })
-  return groups
-}
-
-const lengthOf = (groups: Group[]) => groups.reduce((sum, g, i) => sum + (i ? 3 : 0) + g.segs.reduce((n, s) => n + s.text.length, 0), 0)
-
-/** Keep the most important groups that fit `columns` (room kept for the buttons), in their order. */
-export function fitGroups(groups: Group[], columns: number): Group[] {
-  let kept = groups
-  while (kept.length > 1 && lengthOf(kept) > columns) {
-    const worst = Math.max(...kept.map(g => g.rank))
-    if (worst === 0) break
-    const last = [...kept].reverse().find(g => g.rank === worst)
-    kept = kept.filter(g => g !== last)
-  }
-  return kept
-}
-
-/** The same line as plain text (tests, status line, surfaces that draw nothing). */
-export function bandText(pulse: Pulse, columns = 200): string {
-  return fitGroups(bandGroups(pulse), columns).map(g => g.segs.map(s => s.text).join('').replace(/ {2,}/g, ' ').trim()).join(' · ')
-}
-
-/** The status entry: compact, and different from the statusline command's usage segment. */
+/** The status entry: project, what waits, and what is new. */
 export function statusText(reading: Reading | null): string | undefined {
-  // Never in a folder with no Joxo, and never for a failure before Joxo has been seen once.
   if (!reading || reading.kind !== 'ok') return undefined
   const { pulse } = reading
-  if (pulse.isStale) return 'Joxo ○ offline'
-  const on = peopleOf(pulse).filter(p => p.presence !== 'offline').length
-  return `Joxo ● ${on}${pulse.unread ? ` · ${pulse.unread} new` : ''}`
+  if (pulse.isStale) return `Joxo · ${pulse.project} · offline`
+  const needs = needsOf(pulse).length
+  const unread = Math.max(pulse.unread, unreadForMe(pulse))
+  return [`Joxo · ${pulse.project}`, needs ? `${needs} need${needs === 1 ? 's' : ''} you` : '', unread ? `${unread} new` : ''].filter(Boolean).join(' · ')
 }
 
-// ---- toasts ----------------------------------------------------------------------------------
+// ---- toasts ------------------------------------------------------------------------------------
 
-export const SEEN_KEEP = 200
+export const SEEN_KEEP = 300
 const FRESH_MS = 30 * 60_000
-/** At most this many toasts in any five minutes, and one per sender: a flood is one line, not a stream. */
 export const TOAST_WINDOW_MS = 5 * 60_000
 export const TOAST_MAX = 3
 
 /**
- * Which new messages and handoffs deserve a toast, once each. The first reading of a project only
- * learns what is already there (`isFirst`), and quiet hours learn without speaking. `recent` is the
- * times of toasts already shown; the answer's `log` is its next value. A sender is toasted once per
- * window and at most three toasts appear per window; what is held back is counted in one line.
+ * Toasts are only for what waits on me: an agent of mine that needs me, and a handoff addressed to
+ * this computer. Each once. The first reading only learns what is there; quiet hours learn without
+ * speaking. At most three in five minutes; the rest is one line.
  */
 export function pickToasts(pulse: Pulse, seen: readonly string[], opts: { isFirst: boolean; now: number; recent?: readonly number[] }): { toasts: string[]; seen: string[]; log: number[] } {
   const known = new Set(seen)
-  const fresh = pulse.items.filter(item => (item.kind === 'message' || item.kind === 'handoff') && !known.has(item.id))
-  const nextSeen = [...seen, ...fresh.map(item => item.id)].slice(-SEEN_KEEP)
+  const needs = needsOf(pulse).filter(n => !known.has(`need:${n.key}`))
+  const handoffs = pulse.items.filter(item => item.kind === 'handoff' && item.isToMe && !known.has(item.id)).filter(item => {
+    const at = item.at ? Date.parse(item.at) : NaN
+    return !Number.isFinite(at) || opts.now - at <= FRESH_MS
+  })
+  // A need that ended is forgotten, so the same agent asking again is news again.
+  const live = new Set(needsOf(pulse).map(n => `need:${n.key}`))
+  const kept = seen.filter(id => !id.startsWith('need:') || live.has(id))
+  const nextSeen = [...kept, ...needs.map(n => `need:${n.key}`), ...handoffs.map(h => h.id)].slice(-SEEN_KEEP)
   const log = (opts.recent ?? []).filter(at => opts.now - at < TOAST_WINDOW_MS)
   if (opts.isFirst || pulse.isQuiet) return { toasts: [], seen: nextSeen, log }
-  const recent = fresh.filter(item => { const at = item.at ? Date.parse(item.at) : NaN; return !Number.isFinite(at) || opts.now - at <= FRESH_MS }).reverse()
+  const lines = [
+    ...needs.map(n => `${n.label} on ${n.computer} needs you: ${n.ask === 'permission' ? 'a permission ask' : 'a question'}`),
+    ...handoffs.map(h => `${h.from} handed you: ${plain(h.body, 100)}`),
+  ]
   const room = Math.max(0, TOAST_MAX - log.length)
-  const senders = new Set<string>()
-  const shown: Item[] = []
-  for (const item of recent) {
-    if (shown.length >= room || senders.has(item.from)) continue
-    senders.add(item.from)
-    shown.push(item)
-  }
-  const held = recent.length - shown.length
-  const lines = shown.map(item => (item.kind === 'handoff' ? `${item.from} handed off: ${plain(item.body, 90)}` : `${item.from} wrote: “${plain(item.body, 100)}”`))
-  if (held > 0 && lines.length) lines.push(`and ${held} more from your team`)
-  return { toasts: lines, seen: nextSeen, log: [...log, ...shown.map(() => opts.now)] }
+  const shown = lines.slice(0, room)
+  if (lines.length > shown.length && shown.length) shown.push(`and ${lines.length - shown.length} more waiting in /team`)
+  return { toasts: shown, seen: nextSeen, log: [...log, ...shown.map(() => opts.now)] }
 }
 
-// ---- polling ---------------------------------------------------------------------------------
+// ---- the pane ----------------------------------------------------------------------------------
 
-/**
- * How long to wait before the next look: gentle, slower when idle, backing off on failure. Where Joxo is
- * not set up (not paired, not installed, not recorded) it looks twice an hour, to notice a pairing.
- */
-export function nextDelayMs(input: { now: number; lastActivityAt: number; failures: number; isDormant: boolean }): number {
-  if (input.isDormant) return 30 * 60_000
-  const idle = input.now - input.lastActivityAt
-  const base = idle < 10 * 60_000 ? 30_000 : idle < 60 * 60_000 ? 90_000 : 180_000
-  return Math.min(10 * 60_000, base * 2 ** Math.min(input.failures, 4))
+export type SessionRow = { key: string; label: string; state: SessionState; note: string }
+export type ComputerRow = { id: string; name: string; isThis: boolean; sessions: SessionRow[]; workingOn: string | null }
+export type TaskRow = { id: string; title: string; note: string }
+export type ItemRow = { id: string; kind: Item['kind']; from: string; when: string; body: string; isUnread: boolean; isToMe: boolean }
+export type PersonRow = { name: string; isOnline: boolean; note: string }
+export type PaneModel = {
+  project: string
+  syncNote: string
+  isStale: boolean
+  needs: Need[]
+  computers: ComputerRow[]
+  offline: { name: string; seen: string }[]
+  tasks: TaskRow[]
+  items: ItemRow[]
+  team: PersonRow[]
+  open: number
 }
 
-// ---- the pane's rows -------------------------------------------------------------------------
+const RANK: Record<SessionState, number> = { waiting: 0, working: 1, idle: 2 }
 
-export type SessionRow = { agent: string; where: string | null; state: 'working' | 'waiting' | 'idle'; note: string }
-export type ComputerRow = { name: string; presence: Presence; sessions: SessionRow[] | 'hidden'; workingOn: string | null; seen: string }
-export type PersonRow = { name: string; initials: string; presence: Presence; computers: ComputerRow[] }
-export type BoardRow = { id: string; title: string; state: 'mine' | 'claimed' | 'lapsed' | 'open'; holder: string | null; canTake: boolean }
-export type EventRow = { id: string; kind: Item['kind']; from: string; when: string; body: string; isUnread: boolean }
-export type UsageRow = { label: string; reported: string; parts: { name: string; leftPercent: number | null; resets: string }[] }
-export type PaneModel = { project: string; syncNote: string; isStale: boolean; people: PersonRow[]; selfLine: string; board: BoardRow[]; boardCounts: { open: number; claimed: number; mine: number; done: number }; events: EventRow[]; usage: UsageRow[] }
+function sessionRows(computer: Computer, now: number): SessionRow[] {
+  if (!Array.isArray(computer.sessions)) return []
+  return computer.sessions.map((s, i) => {
+    const state = stateOf(s)
+    const note = state === 'waiting' ? (s.attention === 'permission' ? 'needs your OK' : 'has a question') : state === 'working' ? 'working' : `idle ${ago(s.lastActiveAt, now)}`.trim()
+    return { key: `${computer.id}:${i}`, label: sessionLabel(s), state, note }
+  }).sort((a, b) => RANK[a.state] - RANK[b.state])
+}
 
-function sessionRow(session: Session, now: number): SessionRow {
-  const state: SessionRow['state'] = session.attention === 'permission' || session.attention === 'question' ? 'waiting' : session.isActive && session.attention !== 'finished' ? 'working' : 'idle'
-  const note = state === 'waiting' ? 'waiting on a person' : state === 'working' ? 'working' : `idle ${ago(session.lastActiveAt, now)}`.trim()
-  return { agent: session.name ?? agentLabel(session.agent), where: session.folder, state, note }
+/** The team: teammates' computers grouped under their owner, one line each. */
+function teamRows(pulse: Pulse, now: number): PersonRow[] {
+  const byName = new Map<string, Computer[]>()
+  for (const c of pulse.computers.filter(c => !c.isMine)) byName.set(c.owner ?? c.name, [...(byName.get(c.owner ?? c.name) ?? []), c])
+  return [...byName.entries()].map(([name, computers]) => {
+    const online = computers.filter(c => c.isOnline)
+    const busy = online.find(c => c.workingOn)
+    const hidden = online.some(c => c.sessions === 'hidden')
+    const working = online.flatMap(c => (Array.isArray(c.sessions) ? c.sessions : [])).filter(s => stateOf(s) === 'working').length
+    const note = !online.length
+      ? `offline, seen ${ago(computers.map(c => c.lastSeen).sort().at(-1) ?? null, now)} ago`
+      : busy ? `on “${busy.workingOn}”` : working ? `${plural(working, 'agent')} working` : hidden ? 'online, agents private' : 'online'
+    return { name, isOnline: online.length > 0, note }
+  }).sort((a, b) => Number(b.isOnline) - Number(a.isOnline) || a.name.localeCompare(b.name))
 }
 
 export function paneModel(pulse: Pulse, now: number, syncAgeMs: number | null): PaneModel {
-  const people: PersonRow[] = peopleOf(pulse).map(person => ({
-    name: person.name,
-    initials: initialsOf(person.name),
-    presence: person.presence,
-    computers: person.computers.map(peer => ({
-      name: peer.name,
-      presence: presenceOf(peer),
-      sessions: peer.sessions === 'hidden' ? 'hidden' : peer.sessions.map(s => sessionRow(s, now)),
-      workingOn: peer.workingOn,
-      seen: peer.isOnline ? '' : `seen ${ago(peer.lastSeen, now)}`.trim(),
-    })),
-  }))
-  const computerOf = new Map(pulse.peers.map(p => [p.id, p.name]))
-  const rank = { mine: 0, claimed: 1, lapsed: 2, open: 3 } as const
-  const board: BoardRow[] = pulse.tasks.map(task => {
-    const state: BoardRow['state'] = task.isMine ? 'mine' : task.isLapsed ? 'lapsed' : task.ownerDeviceId ? 'claimed' : 'open'
-    const computer = task.ownerDeviceId ? computerOf.get(task.ownerDeviceId) : undefined
-    const holder = task.isMine ? null : task.ownerName ? `${task.ownerName}${computer && computer !== task.ownerName ? ` · ${computer}` : ''}` : null
-    return { id: task.id, title: task.title, state, holder, canTake: state === 'open' || state === 'lapsed' }
-  }).sort((a, b) => rank[a.state] - rank[b.state])
-  const sessions = pulse.self.sessions.length
+  const mine = pulse.computers.filter(c => c.isMine)
+  const shown = mine.filter(c => c.isThis || c.isOnline || (Array.isArray(c.sessions) && c.sessions.length))
   return {
     project: pulse.project,
     isStale: pulse.isStale,
-    syncNote: pulse.isStale ? 'can’t reach Joxo, showing the last it saw' : syncAgeMs === null ? '' : syncAgeMs < 45_000 ? 'live' : `updated ${ago(new Date(now - syncAgeMs).toISOString(), now)} ago`,
-    people,
-    selfLine: `${pulse.self.name} · ${sessions} other agent session${sessions === 1 ? '' : 's'} here`,
-    board,
-    boardCounts: { open: board.length, claimed: board.filter(r => r.state === 'claimed' || r.state === 'lapsed').length, mine: board.filter(r => r.state === 'mine').length, done: pulse.tasksDone },
-    events: pulse.items.slice(0, 8).map(item => ({ id: item.id, kind: item.kind, from: item.from, when: ago(item.at, now), body: item.body, isUnread: item.isUnread })),
-    usage: pulse.usage.map(u => ({ label: u.label, reported: u.updatedAt ? `reported ${ago(u.updatedAt, now)}${ago(u.updatedAt, now) === 'now' ? '' : ' ago'}` : '', parts: u.windows.map(w => ({ name: w.name, leftPercent: w.leftPercent, resets: resetsIn(w.resetsAt, now) })) })),
+    syncNote: pulse.isStale ? 'offline, showing the last it saw' : syncAgeMs === null || syncAgeMs < 45_000 ? 'live' : `updated ${ago(new Date(now - syncAgeMs).toISOString(), now)} ago`,
+    needs: needsOf(pulse),
+    computers: shown.map(c => ({ id: c.id, name: c.isThis ? `${c.name} (this one)` : c.name, isThis: c.isThis, sessions: sessionRows(c, now), workingOn: c.workingOn })),
+    offline: mine.filter(c => !shown.includes(c)).map(c => ({ name: c.name, seen: ago(c.lastSeen, now) })),
+    tasks: pulse.tasks.filter(t => t.isMine).map(t => ({ id: t.id, title: t.title, note: t.isLapsed ? 'lease lapsed' : t.status.replace(/_/g, ' ') })),
+    items: forMe(pulse).map(item => ({ id: item.id, kind: item.kind, from: item.from, when: ago(item.at, now), body: item.body, isUnread: item.isUnread, isToMe: item.isToMe })),
+    team: teamRows(pulse, now),
+    open: pulse.tasks.filter(t => !t.isMine && !t.isHeld).length,
   }
 }
 
-/** The whole picture as plain lines, for a surface that draws nothing (`claude -p`, VS Code, a phone). */
+/** The whole picture as plain lines, for a surface that draws nothing (`claude -p`, a phone). */
 export function summaryLines(reading: Reading, now: number): string[] {
   if (reading.kind === 'unpaired') return ['This folder is not connected to a Joxo project. Say “set up Joxo” to your agent.']
   if (reading.kind === 'error') return [`Joxo could not be read (${reading.reason}).`]
   const model = paneModel(reading.pulse, now, null)
   const lines = [`Joxo · ${model.project}${model.isStale ? ' (offline, last known)' : ''}`]
-  for (const person of model.people) lines.push(`${person.presence === 'offline' ? '○' : '●'} ${person.name}: ${person.presence}${person.computers[0]?.workingOn ? `, on “${person.computers[0].workingOn}”` : ''}`)
-  if (!model.people.length) lines.push('No teammates yet. Say “invite <email> to Joxo” to your agent.')
-  for (const row of model.board) lines.push(`task ${row.state}: ${row.title}${row.holder ? ` (${row.holder})` : ''}`)
-  if (reading.pulse.unread) lines.push(`${reading.pulse.unread} waiting for you`)
-  for (const usage of model.usage) lines.push(`usage ${usage.label}: ${usage.parts.map(p => `${p.name} ${p.leftPercent === null ? '?' : `${Math.round(p.leftPercent)}%`} left`).join(', ')}`)
+  lines.push(model.needs.length ? `Needs you: ${model.needs.map(n => `${n.label} on ${n.computer}`).join('; ')}` : 'Nothing needs you.')
+  for (const c of model.computers) lines.push(`${c.name}: ${c.sessions.length ? c.sessions.map(s => `${s.label} (${s.note})`).join(', ') : 'no agents running'}`)
+  lines.push(model.tasks.length ? `Your tasks: ${model.tasks.map(t => t.title).join('; ')}` : 'You hold no tasks.')
+  for (const item of model.items.slice(0, 5)) lines.push(`${item.from}, ${item.kind}${item.when ? ` ${item.when} ago` : ''}: ${item.body}`)
+  for (const person of model.team) lines.push(`${person.name}: ${person.note}`)
+  if (model.open) lines.push(`${plural(model.open, 'task')} open on the board.`)
   return lines
 }
+
+// ---- refreshing ----------------------------------------------------------------------------------
+
+/** How a /take argument finds its task: an id or id prefix first, then words of the title. */
+export function findTasks(pulse: Pulse, query: string): Task[] {
+  const q = plain(query, 200).toLowerCase()
+  if (!q) return []
+  const free = pulse.tasks.filter(t => !t.isMine && (!t.isHeld || t.isLapsed))
+  const byId = free.filter(t => t.id.toLowerCase().startsWith(q))
+  if (byId.length) return byId
+  const words = q.split(' ').filter(w => w.length > 1)
+  return free.filter(t => words.every(w => t.title.toLowerCase().includes(w)))
+}
+
+/** While the pane is open it refreshes this often; closed, only news and turns refresh it. */
+export const PANE_REFRESH_MS = 60_000

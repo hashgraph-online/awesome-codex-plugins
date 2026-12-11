@@ -169,10 +169,11 @@ Every skill in this plugin that produces engagement-related output:
 4. Produces output that lands in the canonical part directory
 5. Updates `_engagement.json` and the Living Instruction File on completion
 
-Skills must declare which part they belong to in their frontmatter:
+Skills declare which part they belong to under `metadata` in their frontmatter (the Agent Skills place for custom data, since strict hosts refuse unknown top-level keys; moved there in 3.45.0):
 
 ```yaml
-engagement-part: 3.1   # or "9", "8", "12", etc.
+metadata:
+  engagement-part: "3"   # or "8", "12", or orchestrator
 ```
 
 ## Related References

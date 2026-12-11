@@ -23,7 +23,7 @@ manifests, directory listings, examples, install commands, version strings, priv
 released package contents, and observed runtime behavior. Run
 Extend the same claim matrix across those surfaces (in addition to
 the in-repo matrix below when local docs are in scope). Fix mechanical drift only; park
-positioning, legal, and brand decisions in parking-lot.md. Never publish or deploy from this shift.
+positioning, legal, and brand decisions as decision files. Never publish or deploy from this shift.
 Route full baseline-vs-candidate release comparison to release-readiness.
 
 Write receipts from `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/receipts/cycle-specialist-evidence.md`.

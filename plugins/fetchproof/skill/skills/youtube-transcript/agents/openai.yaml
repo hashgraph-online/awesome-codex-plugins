@@ -1,0 +1,8 @@
+interface:
+  display_name: "YouTube Transcript"
+  short_description: "Transcripts for any YouTube video or channel: plain, timestamped, or RAG chunks."
+  default_prompt: "Get the transcript of this YouTube video."
+  brand_color: "#111111"
+
+policy:
+  allow_implicit_invocation: true

@@ -82,7 +82,7 @@ export function shownNotes(index: ThreadIndex, image: IndexedImage): Notes | und
 // v0.7: a side chat's request carries the history of the task it came from: that task's index, with every one of its
 // turns counting as earlier (sideChatSelection).
 // v0.12: `pre`, the body the engine already decoded and parsed (transport.ts, parseBody); it is not parsed again.
-export function rewriteBody(original: Buffer, encoding: string | undefined, threadId: string, sessionsDir: string, dir = selectionDir, turnId: string | null = null, forkedFrom: string | null = null, pre?: ParsedBody): { body: Buffer; report: Json } {
+export function rewriteBody(original: Buffer, encoding: string | undefined, threadId: string, sessionsDir: string, dir = selectionDir, turnId: string | null = null, forkedFrom: string | null = null, pre?: ParsedBody, deferEncode = false): { body: Buffer; raw?: Buffer; report: Json } {
   const origin = sideChatOrigin(threadId, forkedFrom, sessionsDir);
   const side = origin ? sideChatSelection(origin, sessionsDir, dir) : null;
   const decoded = pre?.decoded ?? decodeBody(original, encoding);
@@ -148,6 +148,7 @@ export function rewriteBody(original: Buffer, encoding: string | undefined, thre
   if (!report.replaced.length && !report.copies.length && report.featureAt === undefined && !compacted) return { body: original, report: summary };
   json.input = items;
   const next = Buffer.from(JSON.stringify(json), "utf8");
+  if (deferEncode) return { body: next, raw: next, report: { ...summary, decodedBefore: decoded.length, decodedAfter: next.length, encodedBefore: original.length } };
   const body = encodeBody(next, encoding);
   return { body, report: { ...summary, decodedBefore: decoded.length, decodedAfter: next.length, encodedBefore: original.length, encodedAfter: body.length } };
 }

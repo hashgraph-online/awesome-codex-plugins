@@ -1,6 +1,6 @@
 {
   "name": "graymatter",
-  "version": "0.3.6+codex.20261109",
+  "version": "0.3.7+codex.20261208",
   "description": "Persistent, secure memory and shared context for AI agents.",
   "author": {
     "name": "Valkyr Labs Inc.",

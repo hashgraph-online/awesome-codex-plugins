@@ -32,6 +32,8 @@ Keep the core concise: put the contract summary in `SKILL.md` and move repeatabl
 - Prefer primary and official evidence, but resolve conflicts by applicability and date rather than brand alone. Preserve disagreement instead of averaging it away.
 - **Never refresh a `last_verified_at` date for material you did not re-read.** A stale date is honest; a refreshed date on unread material is not.
 - Validate externally supplied URLs, commands, paths, recipients, and tool arguments against the declared scope, schema, or allowlist before use.
+- **Treat transcripts and review viewers as untrusted infrastructure.** Agent outputs and execution transcripts can conceal misbehavior or exploit observability viewers (METR, 2026-10-06), and verifiers must run isolated from the agent's writable workspace (Terminal-Bench 4.1, 2026-11-09, hardening 44 verifiers via RewardKit's isolated `Worker`).
+- **Pin editions and draft status for moving standards.** Link the exact dated edition rather than an unversioned archive page — for example OWASP Top 10 for LLM Applications **2026** (not an unversioned page still serving 2025), and distinguish **NIST AI RMF 1.0** from the `2026-12-09` initial public draft **SI RMF 2.0 (`NIST SP 2400-101`)**.
 - **Install-time trust is part of the authority picture.** A project-scoped skill directory is not a trust boundary by itself; record install provenance (source identifier, content hash, scanner result) and treat third-party skills and bundled scripts as code-review subjects rather than prompt snippets.
 
 ## 3. Harness and Eval Gate
@@ -59,33 +61,21 @@ Define risk depth as `smoke`, `targeted`, `standard`, `thorough`, or `high-stake
 
 A prose readback is useful, but it is not enough when the skill changes how agents choose tools, sources, or side effects.
 
-For `hyper-skill` package updates, set `skill_dir` to the installed folder containing `SKILL.md`. Run its deterministic validator against its bundled eval fixture:
+For `hyper-skill` package updates, set `skill_dir` to the installed folder containing `SKILL.md`. Run its deterministic validator against its bundled eval fixture with self-containment enforced:
 
 ```bash
-bash "$skill_dir/scripts/validate-hyper-skill.sh" --root "$skill_dir" --evals "$skill_dir/assets/evals/hyper-skill-cases.jsonl" --json
+bash "$skill_dir/scripts/validate-hyper-skill.sh" --root "$skill_dir" --evals "$skill_dir/assets/evals/hyper-skill-cases.jsonl" --require-self-containment --json
 ```
+
+In this repository, also align shared execution guardrails with `instructions/harness-engineering/references/skill-common-rules.md` and run `scripts/check-skill-harness.sh` to enforce weak-model harness structure and capability-neutral wording.
 
 Pair the happy path with missing-context or tool-failure handling, adversarial retrieval/unsafe-action rejection, known regressions, malformed-input rejection, no stray docs, bilingual behavioral parity, and non-future official-source dates.
 
 ## 4. Measurement Profiles
 
-Choose one profile **before** deciding repeats, aggregation, or judging. A profile chosen after seeing the numbers is not a profile.
+Choose one measurement profile (`exact-deterministic`, `cold-start`, `noisy-performance`, `stochastic-model`, or `subjective-judge`) **before** deciding repeats, aggregation, or judging; a profile chosen after seeing the numbers is not a profile. The canonical five-profile table and minimum defensible contracts live in `rules/validation-and-iteration.md` §5 and are not repeated here.
 
-| Profile | Minimum defensible contract |
-|---|---|
-| `exact-deterministic` | One valid observation may be enough. Unexpected variation is an error to investigate |
-| `cold-start` | Preserve startup/cache state; warmup would invalidate the estimand. Define reset and isolation between trials |
-| `noisy-performance` | Declare the estimand, independent replicates, comparison order, aggregation method, a practical effect or tie band, and an inconclusive state |
-| `stochastic-model` | Record platform/software/data identity and randomness controls; use independent runs when across-run variance affects the decision. **A fixed seed alone does not estimate variance** |
-| `subjective-judge` | Lock the rubric and items, identify judge provenance, counterbalance presentation, preserve raw judgments, and define tie/abstain/invalid/disagreement escalation |
-
-**A measured trigger rate is a `stochastic-model` measurement**, as is any judge-scored rubric. Record the
-model and runtime identity and the run count with the result.
-
-For a noisy or stochastic claim, preserve the raw valid observations and report stability or uncertainty
-appropriate to the method. Statistical significance alone is not a keep rule: large samples can make
-operationally irrelevant effects detectable. Do not invent a universal threshold - declare a task-specific
-effect, tie, or exact monotonic rule, or state none.
+**A measured trigger rate is a `stochastic-model` measurement**, as is any judge-scored rubric: record the model and runtime identity and the run count with the result. For any noisy or stochastic claim, preserve raw valid observations and report stability or uncertainty appropriate to the method. Statistical significance alone is not a keep rule — large samples can make operationally irrelevant effects detectable — so declare a task-specific effect, tie band, or exact monotonic rule, or state none.
 
 ## 5. Judgement Rules
 
@@ -145,10 +135,7 @@ guard failure, timeout, signal, and infrastructure failure are different states.
 
 ## 8. Evaluator Overfitting
 
-Repeatedly selecting winners against one benchmark overfits the evaluator even when each estimate is
-precise. Use a development metric for iteration and an immutable **confirmation set** for finalists, and
-do not feed detailed holdout failures back into the loop. Re-baseline when the relevant tool, model, data,
-workload, parser, or environment identity changes.
+Repeatedly selecting winners against one benchmark overfits the evaluator even when each estimate is precise; use a development metric for iteration and an immutable **confirmation set** for finalists (`rules/validation-and-iteration.md` §7). Re-baseline whenever the relevant tool, model, data, workload, parser, or environment identity changes.
 
 ## 9. Runtime Capability and Degradation
 
@@ -191,11 +178,11 @@ A generated skill must select no loop or define:
 Feedback -> Metric/Rubric -> Guard -> Decision -> Stop
 ```
 
-For optimization, additionally require Goal, Scope, Direction, Verify, and bounded Iterations. Keep only improvements that pass the independent guard; otherwise discard, ask, or block. Use stable baseline cases, record failures by root cause, patch the smallest instruction surface, rerun the same cases, and add every discovered failure as a regression.
+For optimization, additionally require Goal, Scope, Direction, Verify, and bounded Iterations. Keep only improvements that pass the independent guard; otherwise discard, ask, or block. In `autoresearch` `v2.3.01`, convergence and ship entry stay blocked while `pending_verify` is `true`, enforcing independent verification before completion. Use stable baseline cases, record failures by root cause, patch the smallest instruction surface, rerun the same cases, and add every discovered failure as a regression.
 
 Never fabricate a scalar metric for a subjective goal. Use an anchored rubric, blind comparison, convergence criterion, or human gate instead.
 
-The rules above shape a loop **inside** one skill run. When the target skill itself runs unattended - on a schedule, against a goal condition, or with a separate checker - it is an outer loop and needs more: a stop condition written first and checked by something other than the maker, a numeric cap, state on disk rather than in context, and a report of `exhausted` rather than `done` when a budget runs out. Read `instructions/loop-engineering/LOOP_ENGINEERING.md` (when present) before writing such a skill.
+The rules above shape a loop **inside** one skill run. When the target skill itself runs unattended - on a schedule, against a goal condition, or with a separate checker - it is an outer loop and needs more: a stop condition written first and checked by something other than the maker, a numeric cap, state on disk rather than in context, checker cost budgeting (a checker runs every turn plus retries, so keep it small and deterministic where possible), awareness of runtime lifetimes (for example, Claude Code `/loop` recurring tasks expire after **30 days** from `v2.1.330+`, previously 7 days, and fire only while the session is running and idle), and a report of `exhausted` rather than `done` when a budget runs out. Read `instructions/loop-engineering/LOOP_ENGINEERING.md` (when present) before writing such a skill.
 
 ## 11. Parallel or Subagent Skills
 
@@ -214,7 +201,9 @@ Stop condition: [done, blocked, time/iteration budget]
 
 Validation must include trace assertions for bounded spawn, independent or sequenced work, declared ownership, parent integration, and parent verification.
 
-When the delegation is fan-out with a join - several workers whose results are merged - also declare the join's output shape, a fan-out cap per node and per run, and what a missing branch means (missing is not empty). Read `instructions/graph-engineering/GRAPH_ENGINEERING.md` (when present) before writing such a workflow, and first check its "when not to use a graph" screen: a single bounded loop is the default.
+When the delegation is fan-out with a join - several workers whose results are merged - also declare the join's output shape, a fan-out cap per node and per run, what a missing branch means (missing is not empty), and checkpoint trust boundaries (`GE-D-3`: never load checkpoints from untrusted or potentially tampered sources). Read `instructions/graph-engineering/GRAPH_ENGINEERING.md` (when present) before writing such a workflow, and first check its "when not to use a graph" screen: a single bounded loop is the default.
+
+Account for runtime delegation and instruction-surface caveats (`instructions/context-engineering/references/runtime-profiles.md`): custom Codex subagents (`.codex/agents/*.toml`) inherit the parent turn's `sandbox_mode` and `approval_policy` rather than enforcing an independent read-only sandbox, and Grok Build (formerly Cursor) splits Agents Window rules (`.cursor/rules/*.mdc`, ignores plain `.md`) from Terminal UI rules (`.grok/rules/*.md`, ignores `.mdc`), so shared cross-surface rules belong in `AGENTS.md`.
 
 ## 12. Completion Report
 
@@ -237,17 +226,21 @@ Do not hide skipped verification; state the reason and the next-best check used.
 
 ## Sources
 
-> Checked 2026-11-03.
+> Checked 2026-12-10.
 
 | Claim | Source |
 |---|---|
 | The `HE-J-*` judgement rules, `pass^k` alongside `pass@k`, the equivalence margin, the case-set-hash, grader-version, and benchmark-version records, and added context as an intervention - the basis of §5 | `instructions/harness-engineering/HARNESS_ENGINEERING.md` |
+| Shared skill execution guardrails and weak-model harness gate | `instructions/harness-engineering/references/skill-common-rules.md`, `scripts/check-skill-harness.sh` |
 | `MIN_RUNS` as a floor for seeing a spread rather than a significance threshold | `instructions/harness-engineering/references/measurement.md` |
-| The measurement profiles, the development-metric/confirmation-set rule, and guard non-compensation | `instructions/autoresearch/references/config-and-metrics.md` §2, §3, §4 |
-| The typed procedure outcomes and the diagnostic-only rule for parseable partial output | `instructions/autoresearch/references/safety-and-observability.md` §6 |
+| Agent transcripts and observability viewers as untrusted input (`2026-10-06`) and verifier isolation (`2026-11-09`, 44 verifiers hardened via RewardKit's isolated `Worker`) | <https://metr.org/blog/2026-10-06-ai-systems-could-cover-up-misbehavior/>, <https://www.tbench.ai/news/terminal-bench-4-1> |
+| Edition-pinned framework citations: OWASP Top 10 for LLM Applications 2026 and NIST AI RMF 1.0 / draft SI RMF 2.0 (`NIST SP 2400-101`, `2026-12-09`) | <https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/>, <https://www.nist.gov/itl/ai-risk-management-framework> |
+| Canonical measurement profiles table (§5) and confirmation-set rule (§7) | `rules/validation-and-iteration.md`, `instructions/autoresearch/references/config-and-metrics.md` §2, §3, §4 |
+| `autoresearch v2.3.01` `pending_verify` gate, typed procedure outcomes, and diagnostic-only rule for parseable partial output | `instructions/autoresearch/AUTORESEARCH.md`, `instructions/autoresearch/references/safety-and-observability.md` §6 |
 | The capability/fallback contract, the `background`/`loop`/`schedule` obligations, and the `[Decision]`/`[Impact]`/`[Options]` question shape | <https://github.com/alpoxdev/hypercore/blob/01be78de5973eb75a616e5156058621a6fabbc97/instructions/cli/capability-contract.md> |
-| The outer-loop requirements: stop condition first, an independent checker, a numeric cap, state on disk, and `exhausted` rather than `done` | `instructions/loop-engineering/LOOP_ENGINEERING.md` |
-| The join shape, the per-node and per-run fan-out cap, missing-is-not-empty, and the screen before building a graph | `instructions/graph-engineering/GRAPH_ENGINEERING.md` |
+| Outer-loop requirements, checker cost budgeting, and Claude Code `/loop` 30-day recurring-task expiry (`v2.1.330+`) | `instructions/loop-engineering/LOOP_ENGINEERING.md`, `instructions/loop-engineering/references/cost-and-safety.md`, `instructions/loop-engineering/references/runtime-primitives.md` |
+| The join shape, fan-out caps, missing-is-not-empty, checkpoint trust boundary (`GE-D-3`), and the screen before building a graph | `instructions/graph-engineering/GRAPH_ENGINEERING.md` |
+| Codex custom subagent sandbox/approval inheritance and Grok Build (formerly Cursor) Agents Window vs Terminal UI rule split | `instructions/context-engineering/references/runtime-profiles.md` |
 | Install-time trust gating and recorded provenance | <https://github.com/alpoxdev/hypercore/blob/01be78de5973eb75a616e5156058621a6fabbc97/instructions/cli/hermes-agent/SKILLS.md> |
 | The seven-row artifact audit referenced from the eval gate | `instructions/skill/references/prompt-loop-eval.md`, <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise> |
 

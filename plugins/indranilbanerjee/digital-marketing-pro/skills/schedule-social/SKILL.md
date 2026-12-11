@@ -3,6 +3,7 @@ name: schedule-social
 description: "Schedule social posts to connected platforms at best times, approval-gated. \"schedule this post for Monday\""
 disable-model-invocation: true
 argument-hint: "[platform]"
+effort: medium
 ---
 
 # /digital-marketing-pro:schedule-social

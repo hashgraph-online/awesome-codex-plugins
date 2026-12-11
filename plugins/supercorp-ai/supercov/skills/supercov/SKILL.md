@@ -10,8 +10,8 @@ Supercov runs the project's own test command and changes no source, tests or con
 
 ## Add a test
 
-1. Measure the full suite: `npx supercov -- <test command>`, for example `npx supercov -- npm test`.
-2. List targets with `npx supercov runs latest gaps --limit 5`, pick one, and inspect it with `npx supercov runs latest file <path>`.
+1. Measure the full suite: `npx supercov -- <test command>`, for example `npx supercov -- npm test`. Where the project's test command is not known, `npx supercov test` finds it and says which it chose.
+2. List targets with `npx supercov runs latest gaps --limit 5`, pick one, and inspect it with `npx supercov runs latest file <path>`. On a branch or pull request, add `--diff <base>` (for example `--diff origin/main`) to both to keep only the changed lines, and `npx supercov runs latest check --diff <base> --min-lines 100` says whether they are all covered.
 3. Write one focused test. Change only tests unless the user asks otherwise.
 4. Rerun the same command and report the test and the coverage before and after.
 
@@ -24,7 +24,7 @@ Coverage says code ran, not that a test would fail if it were wrong. Mutation te
 3. Write a test that fails on one surviving mutant, with an assertion on the value it changes. Change only tests.
 4. Run `npx supercov mutants` again and report which mutants are now killed and which still survive.
 
-Mutation testing is fully supported for JavaScript and TypeScript, and in preview for Python, Rust, Go and Ruby; Java and Kotlin have no mutants yet. Mutants under a runner Supercov has no strong driver for are `error`, never survivors.
+Mutation testing is fully supported for JavaScript, TypeScript, Rust, Java, Kotlin, Python, Go and Ruby. Mutants under a runner Supercov has no strong driver for are `error`, never survivors.
 
 Some mutants no test can tell apart from the original. Do not weaken code to kill them: say why, and the user can list them in `supercov.accepted.json`. Mutation testing reruns the tests, so prefer `--diff` on a large project.
 

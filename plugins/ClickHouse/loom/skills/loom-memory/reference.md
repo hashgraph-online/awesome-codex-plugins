@@ -64,12 +64,18 @@ naming the critical codes — both point at `/loom-optimize`.
 
 ## Reading what Loom hands back
 
-- **Persisted means the response says so.** A `memory.set` reply carries a
-  `memory_id` and `version`. If you did not get one, the fact is not saved —
-  say so; never tell the user something was remembered when the call failed
-  or you skipped it.
-- **`conflict` / `status: conflicted`.** Your write semantically collides
-  with an existing fact. Tell the user both values in one sentence and ask
+- **Persisted means the response says so.** A `memory.set` reply wrote a
+  row unless its `noop` is true. If you did not get one, the fact is not
+  saved — say so; never tell the user something was remembered when the
+  call failed or you skipped it.
+- **`conflict_verdict: merge` with `noop: true`.** The store already held
+  the fact, under `merged_into_key` when that is set, and nothing was
+  written at your key.
+- **`status: duplicate`.** `duplicate_of` already holds the fact; leave
+  both rows.
+- **`conflict_verdict: conflict`.** Your write semantically collides
+  with an existing fact: `peers` lists the rows, `next` names the op to
+  revise with. Tell the user both values in one sentence and ask
   which is current; do not silently overwrite and do not pick for them.
   `409 PINNED_CONFLICT` means a human protected the existing fact: report it,
   do not retry with a new key.
@@ -90,7 +96,8 @@ naming the critical codes — both point at `/loom-optimize`.
 Ask, in order — and write only what earns a "yes":
 
 1. Did I make or learn a decision, constraint or owner a future session needs?
-2. Did an existing memory turn out to be wrong or outdated? (Update it — same key.)
+2. Did an existing memory turn out to be wrong or outdated? (Yours: update it,
+   same key. Not yours: report it.)
 3. Did the user correct me? (Update the fact; if they rejected it outright,
    `memory.delete` and, if it would recur, `blacklist.add` so it is never
    re-learned.)
@@ -108,8 +115,10 @@ The plugin's Stop hook (`loom-validate-gate`) runs that call
 for you, scoped to the keys this session wrote, and blocks your first stop
 with any error or warning finding that names them — read the block as a
 compiler error: fix the named key (same key, `memory.set`; a conflict between two rows is
-resolved by the owner in the dashboard's Review queue, since
-`conflicts.resolve` is not on MCP), or say in your report why you left it. The second stop
+settled by the namespace's owner: in a namespace you own or administer, call
+`conflicts.resolve`; in any other, or where the call is refused (`OP_NOT_ON_MCP` from a
+server that does not serve it over MCP), leave it to the owner's Review queue in the
+dashboard), or say in your report why you left it. The second stop
 passes; `info` findings never block. A sibling hook (`loom-namespace-health`) audits the namespace's usage once per session and blocks
 the first stop with one line only when a finding is critical; it is not
 about your keys but about how the namespace is being used — answer it by
@@ -121,7 +130,7 @@ A claim about memory is only as good as the check behind it. Before you tell
 the user something *is* remembered, verified, or clean, run the check that
 proves it — the same way a compiler gate is not optional:
 
-- "Saved" → the `memory.set` reply carried `memory_id` + `version`.
+- "Saved" → the `memory.set` reply came back and its `noop` is not true.
 - "Verified" → `verification` on the read-back row says `human` or `process`
   and is not `stale` (you do not verify your own writes).
 - "The namespace is clean" → `namespace.validate` ran and returned no finding
@@ -162,8 +171,35 @@ When the user says a team rule is wrong or outdated: `memory.delete` that
 <author>." Refused (someone else wrote it) → say who wrote it and offer the
 two things a member can do, which the refusal's `hint` also lists: write a
 corrected rule for the file (a new key; it is shown above the old one), or
-tell the author or a maintainer. The author revises a rule by writing the
-same key again.
+tell the author or a maintainer. A report (next section) is not open to you
+there: it needs `writer` on that namespace, which a refused member does not
+hold. The author revises a rule by writing the same key again.
+
+## Reporting a problem with knowledge that is not yours to change
+
+Report an item that is not yours to change: a document passage, a fact
+another person wrote (also when your write to it was refused), a shared or
+governed fact. Your own fact: update it.
+
+- File with `knowledge.reports.submit` through `loom_op`, in the namespace
+  that holds the item. `kind`: `incorrect` or `outdated` names the item;
+  `missing` names none and goes to the namespace that should hold the
+  knowledge, the one your search read.
+- A memory: read it with `memory.get` (not found: tell the person), then
+  send `target_kind: "memory"`, `target_key`, `target_version` (the read's
+  `version_text`) and `target_sha256` (its `content_sha256`), with the
+  `namespace` and any `agent`, `user_id` or `session_id` you gave the read.
+- A document: `target_kind: "document"`, `target_key` (the hit's
+  `source_uri`) and, from `knowledge.get` of it, `target_doc_id` (`doc_id`)
+  and `target_version` (`revision`).
+- `problem`: what is wrong, in the person's words. `suggested_correction`
+  is optional. `run_id` only for a run filed in that namespace.
+- A report changes nothing: still save what the person stated as their own
+  fact with `loom_memory_set`. A personal preference files no report.
+- Tell the person the `report_id`.
+- A refused report (no `writer` in that namespace, a read-only or narrowed
+  token) is not filed elsewhere: tell the person, or the host that runs
+  you, what you would have reported.
 
 ## Namespace guide
 

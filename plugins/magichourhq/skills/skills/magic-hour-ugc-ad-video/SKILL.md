@@ -29,14 +29,17 @@ Map each beat to a presenter shot, existing product footage, an approved still o
 
 Use the existing creation MCP at `https://mcp.magichour.ai/` or the project's authorized API integration. Read the [live schema](https://docs.magichour.ai/api-reference/openapi.json) for models, required inputs, voice presets, duration, aspect ratio, audio, plan eligibility and costs. If the live catalog exposes `create_spoken_ad_video`, inspect its schema before selecting that spoken-ad operation; otherwise use the component routes below. Do not invent an unavailable tool or assume a Varg model, reference syntax or native-audio control exists in Magic Hour.
 
-| Needed asset | Supported production decision |
-| --- | --- |
-| New speech from a script | Use an available authorized Voice Generator preset or Voice Cloner with an authorized sample; otherwise obtain the requested recording |
-| Speaking still portrait | Talking Photo with accepted image and actual audio |
-| New words on existing speaker footage | Lip Sync with accepted video and replacement audio |
-| Product motion or B-roll | Image-to-video from an accepted product still, or reuse authorized footage |
-| Exact headline, price, logo or CTA | Editable composition from original assets and exact copy |
-| Faceless narration | Compose accepted speech over footage; no lip sync needed |
+For a prepared presenter/product image and approved written script, `create_spoken_ad_video` generates video with synthesized dialogue directly. Reuse the image without an Image Editor call unless a requested visual change or source problem requires one. Do not add separate speech generation or Lip Sync for that operation. If a particular supplied recording or voice performance must be preserved, use Talking Photo or Lip Sync with the accepted audio instead; do not promise exact voice matching from the script-driven route.
+
+| Needed asset                             | Supported production decision                                                                                                          |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Prepared image speaks an approved script | `create_spoken_ad_video` when exposed and suitable; includes synthesized dialogue                                                      |
+| New speech from a script                 | Use an available authorized Voice Generator preset or Voice Cloner with an authorized sample; otherwise obtain the requested recording |
+| Speaking still portrait                  | Talking Photo with accepted image and actual audio                                                                                     |
+| New words on existing speaker footage    | Lip Sync with accepted video and replacement audio                                                                                     |
+| Product motion or B-roll                 | Image-to-video from an accepted product still, or reuse authorized footage                                                             |
+| Exact headline, price, logo or CTA       | Editable composition from original assets and exact copy                                                                               |
+| Faceless narration                       | Compose accepted speech over footage; no lip sync needed                                                                               |
 
 Talking Photo and Lip Sync require audio and do not create speech from text. When a speech route is absent from the connected MCP, use an existing authorized API integration, not extracted connector credentials or a different provider. Inspect and listen to the recording before animating: names, numbers, pronunciation, performance and complete final word. Measure the actual duration and choose supported source intervals; split longer speech at natural boundaries when necessary.
 

@@ -1,0 +1,20 @@
+{
+  "name": "worklittle",
+  "interface": {
+    "displayName": "Worklittle"
+  },
+  "plugins": [
+    {
+      "name": "worklittle-jobs",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

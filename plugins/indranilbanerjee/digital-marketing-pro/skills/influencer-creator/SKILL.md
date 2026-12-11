@@ -1,6 +1,7 @@
 ---
 name: influencer-creator
 description: "Plan influencer marketing: creator vetting, disclosure audits, contracts, UGC. \"find influencers for our launch\""
+effort: medium
 ---
 
 # Influencer & Creator Marketing

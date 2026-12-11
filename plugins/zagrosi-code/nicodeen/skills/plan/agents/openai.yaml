@@ -1,0 +1,5 @@
+interface:
+  display_name: "nicodeen plan"
+  short_description: "Create compact plans at any depth"
+  brand_color: "#E8551E"
+  default_prompt: "Use $nicodeen:plan to turn this spec into a compact reviewed plan at the requested depth."

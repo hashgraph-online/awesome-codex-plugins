@@ -37,7 +37,7 @@ hint to the user unless it changes what you are about to do.
 | know before deciding what the store already holds | `context.pack` once at session start (working memory, profile, relevant memories, procedures); `memory.search` / `loom_search` before a decision; `memory.brief` to orient on one question | writing without reading |
 | a `memory.get` says `found: false` | `memory.search` (by meaning), `memory.list prefix=` (the siblings); a moved key answers with `canonical_key` — pass `follow=true` | inventing the key again |
 | a write came back with `duplicate_of` or `conflict` | read the named row (`memory.get`, `memory.related`), revise THAT key, or `memory.link supersedes` if yours replaces it; a `conflict` → tell the user both values (`loom-memory`) | writing a third copy |
-| the namespace holds facts that disagree | `conflicts.list` (over HTTP/SDK; the dashboard's Review queue) → `conflicts.resolve`; search penalises conflicted rows until then | leaving them |
+| the namespace holds facts that disagree | `conflicts.list`, then in a namespace you own or administer `conflicts.resolve` (both via `loom_op`); in any other, or where a call is refused (`OP_NOT_ON_MCP` from a server that does not serve it over MCP), the owner's Review queue in the dashboard; search penalises conflicted rows until then; two definitions of one name: `memory.definitions.disputes` (via `loom_op`) | leaving them |
 | follow what is connected to an entity | `facts.traverse` from a seed entity, `facts.path` between two names (via loom_op), `memory.related` for a row's neighbours | a chain of searches |
 | do a piece of work whose outcome should grade the memories it used | `run.begin` before, its `run_id` on writes (`memory.set`, `observe.record`; reads carry the session's run), `run.complete(memories_used=[…], outcome=…)` after — callable via `loom_op` | nothing; the store cannot tell which memories helped |
 | make a decision that a future session should be able to check | `decision.record` (scenario, options, choice), later `decision.outcome`; `decision.precedents` before a similar decision — callable via `loom_op` | a memory row that says "we decided X" |
@@ -112,7 +112,7 @@ HTTP: `POST /v1/mentor.brief`; from the CLI: `loom mentor --org <org>
   not this time.
 - An op your tool list does not show runs through `loom_op {op, arguments}`
   (`tracker.similar`, `context.offload`, `mentor.brief`); never call an
-  unlisted `loom_*` name directly. An op hidden from MCP (`conflicts.*`)
+  unlisted `loom_*` name directly. An op hidden from MCP (`conflicts.allowlist_remove`)
   answers "not available" through `loom_op` too: use the dashboard's Review
   queue or HTTP/SDK for those.
 - A code in no table here is newer than this skill. Follow the

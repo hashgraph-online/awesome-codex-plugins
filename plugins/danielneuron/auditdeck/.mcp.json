@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "auditdeck": {
+      "command": "npx",
+      "args": ["-y", "github:danielneuron/auditdeck", "mcp"]
+    }
+  }
+}

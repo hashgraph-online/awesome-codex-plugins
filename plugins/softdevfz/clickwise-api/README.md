@@ -6,6 +6,8 @@
 
 [Clickwise](https://partners.clickwise.net/developers/) is an affiliate network with an API built for developers and AI agents. Search **product feeds with GTINs from the networks**, get product links **tracked to you**, find and join affiliate programs, and pull your conversions. Use it over REST, from an AI agent through **MCP**, or from HasOffers-compatible tools.
 
+> **Affiliate disclosure:** Links are affiliate links: Clickwise may earn a commission if you buy through them.
+
 This repo gets you from zero to a working call: quickstarts, thin clients, MCP configs and a deployable affiliate store.
 
 ## 1. First call, no key
@@ -79,7 +81,7 @@ gemini mcp add --transport http clickwise https://partners.clickwise.net/api/v1/
 
 Both buttons add the server URL without a key, which gives you the public tools. Cursor and Replit ask you to confirm before they add it. For the tools that need a key, add an `X-API-Key` header with your key to the server settings. Bolt, v0 and Lovable take the same URL as a custom MCP server: see the steps in [`mcp/`](mcp/README.md#connect).
 
-Links returned by these tools are affiliate links: if someone buys through them, the publisher who shares them may receive a commission from the store.
+Links returned by these tools are affiliate links: if someone buys through them, the publisher who shares them may receive a commission from the store. Clickwise may earn a commission if you buy through them.
 
 ### Plugins, extensions and skills
 
@@ -88,6 +90,7 @@ Links returned by these tools are affiliate links: if someone buys through them,
 - **Antigravity CLI plugin**: `agy plugin install https://github.com/softdevfz/clickwise-api`.
 - **Kimi Code CLI plugin** (same MCP server and skill): `/plugins install https://github.com/softdevfz/clickwise-api`, then `/reload`. It connects without a key; for the tools that need one, add the server to your Kimi Code MCP config with `"bearerTokenEnvVar": "CLICKWISE_API_KEY"`.
 - **Gemini CLI extension**: `gemini extensions install https://github.com/softdevfz/clickwise-api`. It adds the MCP server and [`GEMINI.md`](GEMINI.md) as context.
+- **Chrome extension for affiliates**: [Clickwise Link](https://chromewebstore.google.com/detail/clickwise-link/oafhldekpbdlbpleijilbggdgembheii). See if the store you're on is in your programs, with your rate and codes, and copy your link. It signs in with your Clickwise affiliate account.
 - **Agent Skill** for any agent that reads `SKILL.md` (Claude, Codex and others): [`skills/clickwise-affiliate-links`](skills/clickwise-affiliate-links/SKILL.md). Copy the folder into your agent's skills directory.
 
 Configs for **Claude Code, Cursor, Replit, Claude Desktop, VS Code, ChatGPT, Grok, Bolt, v0, Lovable and n8n**, plus the tool list, in [`mcp/`](mcp/README.md).

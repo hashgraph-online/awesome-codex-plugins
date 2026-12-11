@@ -1,6 +1,6 @@
 {
   "name": "agent-kit",
-  "version": "6.23.0",
+  "version": "6.30.0",
   "description": "HITL framework for AI-assisted IDEs: plan, handoff, staging-to-prod, memory loop; Cursor-first with partial generators for VS Code and Windsurf.",
   "private": true,
   "license": "Apache-2.0",
@@ -30,6 +30,7 @@
     "evidence:risk-hotspots:check": "node --test scripts/score-codebase-risk-surface.test.mjs",
     "check:public-deny-links": "node scripts/check-public-deny-links.mjs",
     "check:markdown-links": "node scripts/check-markdown-links.mjs",
+    "check:l0-deps": "node scripts/check-l0-dependency-coverage.mjs",
     "check:guidance-claims": "node scripts/check-guidance-stale-claims.mjs",
     "check:memory-index": "node scripts/validate-memory-index.mjs",
     "check:game-content": "node packages/game/scripts/check-content.mjs",
@@ -40,10 +41,12 @@
     "engine:artifact": "node scripts/build-engine-artifact.mjs",
     "overlay:hashes": "pnpm --dir packages/cli run overlay:hashes",
     "overlay:hashes:check": "pnpm --dir packages/cli run overlay:hashes:check",
+    "secrets:hook": "pnpm --dir packages/cli run secrets:hook",
+    "secrets:hook:check": "pnpm --dir packages/cli run secrets:hook:check",
     "check:public-deny-links:test": "node --test scripts/check-public-deny-links.test.mjs",
     "changelog:public": "node scripts/public-changelog.mjs",
     "test:root-node": "node --test .cursor/scripts/plan-external-review-progress-gate.test.mjs .cursor/scripts/plan-external-review-cloud-backend.test.mjs .cursor/scripts/plan-external-review-atomic-wait.test.mjs .cursor/scripts/plan-external-review-backend-cascade.test.mjs .cursor/scripts/plan-external-review-model-routing.test.mjs .cursor/scripts/comms-draft.test.mjs .cursor/scripts/discord-provision.test.mjs .cursor/scripts/presence-kits.test.mjs .cursor/scripts/release-mirror.test.mjs .cursor/scripts/field-report-cadence-bump.test.mjs scripts/check-public-deny-links.test.mjs scripts/readme-images.test.mjs scripts/check-markdown-links.test.mjs scripts/check-guidance-stale-claims.test.mjs scripts/validate-memory-index.test.mjs scripts/hook-session-start-diagnostic.test.mjs scripts/orchestration-defects-regression.test.mjs scripts/sync-landing.test.mjs scripts/update-landing-release.test.mjs scripts/sync-landing-release.test.mjs scripts/public-changelog.test.mjs scripts/kit-landing-gate.test.mjs scripts/sync-public-guards.test.mjs scripts/verify-cli-dashboard-pack.test.mjs scripts/git-hooks-pre-commit-composed.test.mjs scripts/git-hooks-prepare-commit-msg.test.mjs scripts/git-hooks-pre-push.test.mjs scripts/json-validator.test.mjs",
-    "test:factory-root-node": "node --test scripts/ci-runner-tmpdir.test.mjs scripts/install-ubuntu24-bare-metal.test.mjs scripts/release-preflight.test.mjs scripts/secret-lifetime-preflight.test.mjs scripts/verify-landing.test.mjs scripts/build-landing.test.mjs scripts/landing-prerender.test.mjs scripts/landing-sites.test.mjs scripts/landing-home.test.mjs scripts/media-landing.test.mjs scripts/lib/hostinger.test.mjs scripts/lib/evidence-frozen.test.mjs scripts/lib/landing-numbers.test.mjs scripts/lib/landing-versions.test.mjs scripts/lib/public-sync-manifest.test.mjs scripts/ci-pr-signature-scan.test.mjs scripts/dashboard-csp.test.mjs scripts/build-engine-artifact.test.mjs scripts/lib/agent-plugin-layout.test.mjs scripts/lib/claude-directory-package.test.mjs scripts/store-listing-payload.test.mjs scripts/sign-engine-artifact.test.mjs scripts/oligarchy-live.test.mjs",
+    "test:factory-root-node": "node --test scripts/check-l0-dependency-coverage.test.mjs scripts/ci-runner-tmpdir.test.mjs scripts/install-ubuntu24-bare-metal.test.mjs scripts/release-preflight.test.mjs scripts/secret-lifetime-preflight.test.mjs scripts/verify-landing.test.mjs scripts/build-landing.test.mjs scripts/landing-prerender.test.mjs scripts/landing-sites.test.mjs scripts/landing-home.test.mjs scripts/media-landing.test.mjs scripts/lib/hostinger.test.mjs scripts/lib/evidence-frozen.test.mjs scripts/lib/landing-numbers.test.mjs scripts/lib/landing-versions.test.mjs scripts/lib/public-sync-manifest.test.mjs scripts/ci-pr-signature-scan.test.mjs scripts/dashboard-csp.test.mjs scripts/build-engine-artifact.test.mjs scripts/lib/agent-plugin-layout.test.mjs scripts/lib/claude-directory-package.test.mjs scripts/store-listing-payload.test.mjs scripts/sign-engine-artifact.test.mjs scripts/oligarchy-live.test.mjs",
     "landing:sync": "node scripts/sync-landing.mjs",
     "landing:vendor": "node scripts/sync-landing.mjs",
     "landing:build": "node scripts/build-landing.mjs",
@@ -70,8 +73,8 @@
     "typecheck": "turbo run typecheck"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.4",
-    "turbo": "^2.11.10",
+    "@biomejs/biome": "^2.6.9",
+    "turbo": "^2.11.13",
     "typescript": "^5.8.3"
   }
 }

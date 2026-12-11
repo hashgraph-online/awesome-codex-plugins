@@ -9,6 +9,58 @@ edits) · **minor** = behavioral additions (new sections, rules, triggers) ·
 **major** = contract changes (response shape, output format, scope).
 Every bump also updates `evals/evals.json` `skill_version`.
 
+## [0.3.0] - 2026-12-04
+
+### Added
+- `references/06-reference-prices-and-pricing-health.md`, drawn from Amazon's
+  Product Pricing API and Notifications FAQ. It separates being out-competed
+  from being ineligible at the current price. It defines the reference prices
+  (competitive external price, average selling price, Price by Amazon, list
+  price) and gives a `PRICING_HEALTH` triage that compares the restore price
+  with the floor and stops chasing when it falls below. It also compares
+  `PRICING_HEALTH` with `ANY_OFFER_CHANGED`, explains how to read
+  `getCompetitiveSummary` (segmented featured offers, promotions,
+  `similarItems`), and says what an agent can and cannot do without a
+  notification pipeline.
+- SKILL.md section "Ineligible is not out-competed", reference prices in the
+  data table, and a reference-price cap on seek-high. The cap is the verified
+  restore boundary (the highest reference price the validation preview
+  confirms), not automatically the lowest reference price, and never below
+  the floor, so ceilings and Automate Pricing maximums agree with the
+  `PRICING_HEALTH` triage.
+- Description triggers: `PRICING_HEALTH`, "not eligible to be the Featured
+  Offer", `getCompetitiveSummary`, competitive external price, average selling
+  price, list price or MSRP as a pricing reference.
+- `references/07-automate-pricing-rules.md`, drawn from Amazon's "Manage
+  automated pricing rules with SP-API" tutorial. It covers reading the
+  seller's rules from the seller-scoped product type definition, enrolling a
+  SKU with a minimum/maximum band through a `purchasable_offer` patch,
+  switching and removing rules, enrolling in bulk through the listings feed,
+  and confirming afterwards because changes apply asynchronously. It also
+  covers the no-B2B and Product Listing role limits, maps the skill's rule
+  archetypes onto Amazon's rules, and warns that a whole-attribute `replace`
+  can drop the band.
+- Evals 9 (`PRICING_HEALTH` with a restore price below the floor), 10 (where a
+  competitive external price comes from), 11 (an always-on agent repricer on
+  notifications), and 12 (enrolling SKUs in Amazon's competitive rule with an
+  unsafe minimum and no maximum).
+
+### Changed
+- `references/01-sp-api-surfaces.md`: the competitive-price-threshold note now
+  separates `getCompetitiveSummary`, which returned `CompetitivePrice` and
+  `WasPrice` in a live call on 2026-12-04, from the notification payloads,
+  which still carry `competitivePriceThreshold`. It also adds the
+  `getCompetitiveSummary` batch size and a fuller `PRICING_HEALTH`
+  description.
+- Automate Pricing is now described as what it is, a Listings Items
+  `purchasable_offer` patch, rather than a separate "automated-pricing-rules
+  API" (SKILL.md, `01-sp-api-surfaces.md`, `05-report-template.md`). The
+  earlier rule that rule changes cannot be previewed is reversed: the actual
+  enrollment patch goes through `VALIDATION_PREVIEW`, which checks the payload
+  but not the rule's later price moves. Rule rows in the change-set now show
+  the minimum and maximum band, with the minimum never below the computed
+  floor.
+
 ## [0.2.1] - 2026-10-28
 
 ### Added

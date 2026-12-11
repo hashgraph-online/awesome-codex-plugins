@@ -442,7 +442,9 @@ fetches the engine's dependencies from PyPI or your configured index.
    `data.indeterminate` and decide yourself rather than treating the resolved
    list as exhaustive. Before writing a filter, `CASE` or aggregation on a
    column, ask how the project already treats it:
-   `transform references <model.column> --usage`.
+   `transform references <model.column> --usage`. That index reads the files;
+   when what you derive from it must hold in the graph dbt or an orchestrator
+   runs, `transform graph-check` compares the two edge for edge.
 3. **Author and plan.** Write the content into an edits file and run
    `transform plan "<intent>" --edits-file <path|->`
    (`--scaffold <table>` drafts a staging model from the `.dex/` cache). The
@@ -477,9 +479,15 @@ fetches the engine's dependencies from PyPI or your configured index.
    declaration renders, each with its cadence tag, only where the project's
    `declarations.render_tests` turns them on. Never set that switch unasked. Relay
    `data.monitors` where present: the Elementary monitors a declared time column
-   writes when the project sets `monitors.vendor`, filtered to the declared
-   population, or why none was written (the package missing, disabled or
-   unknown on `dbt_prod_target`, or a filter it cannot write); never set that
+   and each small-domain dimension column write when the project sets
+   `monitors.vendor`, and the column monitors a `fraction` or `percent` unit or
+   a measure's additivity write (one per column, its monitor list the union),
+   and the `data_freshness_sla` a time column's declared daily `deadline`
+   writes (a `max_lag` never becomes one; on a `business` time it warns),
+   filtered to the declared population, or why none was
+   written (the package missing, disabled or unknown on `dbt_prod_target`, a
+   filter it cannot write, a dimension over the bound or flagged as personal
+   data, or one the cache has not profiled, with the profile to run); never set that
    setting unasked either (`${CLAUDE_SKILL_DIR}/references/declarations.md`).
    Relay `data.pii_tags` where present: the same setting tags each
    personal-data column and its model for Elementary. Say what
@@ -714,7 +722,10 @@ a field, flag, or macro you need is not described here.
   estimate (`per_table_bytes` names which node drives it, and `upper_bounds`
   names the incremental lines that will likely bill less). `cost.unpriced`
   marks the estimate a floor where the Elementary package runs hooks or tests
-  no compiled node shows; say so when you relay the estimate.
+  no compiled node shows, where a node could not be priced (`build_nodes`, a
+  cold dev target), or where a `--verify` phase could not be (`verification`),
+  and `cost.estimate_quality` is then never `exact`; say so when you relay the
+  estimate.
 - When `.dex/config.yml` commits both `budget.ceiling` and
   `budget.session_ceiling` and the estimate fits `budget.ceiling`, re-issue with
   `--confirm` alone and let `budget.ceiling` bind. Do not pick a `--budget`

@@ -45,7 +45,7 @@ On Claude Code before 2.1.275: `/plugin marketplace add agent-kit-startup/agent-
 ## Pick your surface
 
 - **Cursor.** The first-class surface. Slash commands land in `.cursor/commands/`: `/start-project`, `/continue-plan`, `/run-plan`, `/git-staging`, `/git-prod`, `/dashboard` and more. Confirmations use Cursor's Ask questions.
-- **Claude Code.** Run the kit-load with `--claude`, then `CLAUDE.md` plus `/agent-kit` give you the same contracts. Confirmations fall back to numbered lists.
+- **Claude Code.** Run `npx @dadado/agent-kit-cli@latest install --claude` (on an existing install: `update --claude`), then `CLAUDE.md` plus `/agent-kit` give you the same contracts. Confirmations fall back to numbered lists.
 - **Terminal.** `npx @dadado/agent-kit-cli mission-control` renders Mission Control as a live TUI in your terminal. `--once` prints a single frame and exits. Shipped in 5.6.0.
 - **Browser.** `npx @dadado/agent-kit-cli dashboard` serves Mission Control on `127.0.0.1`. LAN sharing is opt-in and token-gated (`dashboard-broadcast`).
 
@@ -119,7 +119,7 @@ npx @dadado/agent-kit-cli dashboard
 npx @dadado/agent-kit-cli dashboard-broadcast
 ```
 
-`npx` is ephemeral: it never leaves an `agent-kit` bin on your `PATH`. Run `npm i -g @dadado/agent-kit-cli` once if you prefer the bare `agent-kit dashboard` form. Using mise with `node = "latest"`? Install it as a mise tool instead, or the next node patch drops it: [Getting started - mise](docs/getting-started.md#how-to-invoke-them).
+`npx` is ephemeral: it never leaves an `agent-kit` bin on your `PATH`. Run `npm i -g @dadado/agent-kit-cli` once if you prefer the bare `agent-kit dashboard` form. Using mise with `node = "latest"` (or nvm, fnm)? Install it as a mise tool instead, or the next node patch drops it: [Getting started - node managers](docs/getting-started.md#how-to-invoke-them). Once installed, the kit tells you at session start when the CLI or a repo falls behind, and `agent-kit update --all` (typed in your own terminal) opens one update PR/MR per repo.
 
 Open the **printed** URL if the browser did not open (with `PORT` unset, each workspace gets a stable port in `3333–3588`; do not assume `:3333`). In Cursor chat, `/dashboard` starts the same flow.
 
@@ -155,4 +155,4 @@ Mission Kit (Agent Kit) is open source under the [Apache License 2.0](https://ww
 
 Want to improve skills, docs, or the CLI? Start at [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md). Factory and sync details live in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
-Participation is covered by the [Code of Conduct](.github/CODE_OF_CONDUCT.md). Stuck or unsure where to ask? [Support](.github/SUPPORT.md). Found a vulnerability? Do not open an issue - follow the [security policy](SECURITY.md).
+Participation is covered by the [Code of Conduct](.github/CODE_OF_CONDUCT.md). Questions? [GitHub Discussions](https://github.com/agent-kit-startup/agent-kit/discussions); bugs go to issues ([Support](.github/SUPPORT.md)). Found a vulnerability? Do not open an issue - follow the [security policy](SECURITY.md).

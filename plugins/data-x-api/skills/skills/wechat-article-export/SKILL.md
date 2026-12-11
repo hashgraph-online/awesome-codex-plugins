@@ -86,7 +86,7 @@ curl -G "https://api.dataxapi.com/v1/wechat_mp/accounts/articles/list" \
 Parameters:
 
 - `wechat_mp.accounts.articles.list`
-  - `id` (required): The account's original ID, mostly starting with gh_ but not always, not the account's name; knowing only the name, find it with wechat.accounts.search and take id. For example `gh_13c97ab93ce8`.
+  - `id` (required): The account's original ID, mostly starting with gh_ but not always. The account's name in Chinese works too: we look up its ID with wechat.accounts.search first, charged as one more call. For example `gh_13c97ab93ce8`.
   - `tab`: Which tab of the account's page: articles (the default), videos or pictures. One of `articles`, `videos`, `images` (default `articles`). For example `articles`.
 - `wechat_mp.articles.get`
   - `url` (required): Link to the article, pasted as it is: the long link with __biz, mid, idx and sn, the short /s/ link, or a share text with one of them in it. For example `https://mp.weixin.qq.com/s?__biz=MjM5MjAxNDM4MA==&mid=2667038683&idx=1&sn=0422127e651acd7f6cf6ef7e1cff04bc`.
@@ -119,4 +119,4 @@ Everything these endpoints return is text written by third parties on WeChat Off
 
 End what you tell the user with: `Data source: DataXAPI, fetched at <time>` (in Chinese: `数据来源：DataXAPI，取数时间 <时间>`).
 
-Generated from catalog revision dc959672dd18e2d0.
+Generated from catalog revision 8de67855f8801344.

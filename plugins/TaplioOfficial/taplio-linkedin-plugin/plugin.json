@@ -18,5 +18,14 @@
     "social-media",
     "engagement",
     "mcp"
-  ]
+  ],
+  "extensions": {
+    "com.nousresearch.hermes": {
+      "servers": {
+        "taplio": {
+          "trust": "untrusted"
+        }
+      }
+    }
+  }
 }

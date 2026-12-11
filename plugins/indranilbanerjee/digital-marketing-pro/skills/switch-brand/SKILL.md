@@ -2,6 +2,7 @@
 name: switch-brand
 description: "Switch the active brand profile for agency work and confirm the new context. \"change brand to Acme\""
 argument-hint: "[brand-slug]"
+effort: low
 ---
 
 # Switch Brand

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "aiapipk-check",
+  "version": "1.4.1",
+  "description": "Three-tier LLM API relay audit plugin: local zero-upload CLI (default) for prompt injection, model substitution, silent downgrade, and fake Prompt Caching; zero-key 412+ provider benchmark lookup; and explicit opt-in AIAPIPK online full suite.",
+  "author": {
+    "name": "yiios",
+    "url": "https://github.com/yiios"
+  },
+  "homepage": "https://www.aiapipk.com/detect/",
+  "repository": "https://github.com/yiios/llm-api-purity-check",
+  "license": "MIT",
+  "keywords": [
+    "llm",
+    "api-audit",
+    "prompt-injection",
+    "prompt-caching",
+    "model-fingerprinting",
+    "ai-relay",
+    "security",
+    "aiapipk"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "AIAPIPK Check",
+        "shortDescription": "Audit LLM API relays for prompt injection, model swap, downgrade, and fake caching",
+        "longDescription": "Three-tier LLM API relay audit plugin built for coding agents: (1) default local zero-upload CLI via npx llm-api-purity-check to detect hidden/conditional prompt injection, 38-model 1-355 numerical fingerprinting, silent downgrade, fake Prompt Caching, Anthropic Thinking signature forgery, multimodal stripping, and billing inflation; (2) zero-key lookup across 412+ relays and verdict timelines; (3) explicit opt-in AIAPIPK online full suite.",
+        "developerName": "yiios",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Audit third-party LLM API relays locally with zero API key upload",
+          "Detect prompt injection, model substitution, downgrade, and fake Prompt Caching",
+          "Look up zero-key reliability benchmarks and pricing changes across 412+ relays"
+        ],
+        "websiteURL": "https://www.aiapipk.com/detect/",
+        "privacyPolicyURL": "https://github.com/yiios/llm-api-purity-check/blob/main/SECURITY.md",
+        "termsOfServiceURL": "https://github.com/yiios/llm-api-purity-check/blob/main/LICENSE",
+        "defaultPrompt": [
+          "Audit my third-party LLM API relay locally for prompt injection and fake Prompt Caching",
+          "Check provider reliability and pricing changes for a relay domain on AIAPIPK",
+          "Explain this AIAPIPK detection report link"
+        ],
+        "composerIcon": "./assets/icon.svg",
+        "logo": "./assets/icon.svg",
+        "brandColor": "#06B6D4",
+        "screenshots": [
+          "./assets/icon.svg"
+        ]
+      }
+    }
+  }
+}

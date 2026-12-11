@@ -27,6 +27,33 @@
      existing code (files/symbols to touch or mimic). Call `search_codebase("<task description>")`
      directly only as a fallback: when `payload.code` is absent/empty without a matching `gaps`
      entry, or when `prepare_task_context` itself is unavailable.
+   - **Local lexical fallback.** If the allowed reviewer calls give no usable numbered code
+     after a retrieval failure, search the current worktree from the repo root resolved in
+     Step 0. Keep usable BM25 excerpts even when semantic search failed. Switch to local
+     tools after an unavailable response without repeating the failed search.
+     Choose up to three literal terms from the task (an exact path or symbol when supplied,
+     then concrete feature terms). Run `reviewer local-context --path <repo-root> -- <term> ...`
+     before any other local content search, even if the reviewer MCP server is unavailable. This
+     CLI command runs independently of the server. It applies
+     `paths.ignore` before opening candidate files and returns numbered working-tree snippets
+     in JSON. Use those anchors and record the coverage limit when `truncated` is true.
+     If the command reports a policy error, record the gap and stop local content search.
+     If the executable or subcommand is missing, use these manual steps:
+     1. Read the repo's `.review.yml` in a separate call before searching file contents.
+        Set exclusions from `paths.ignore` on repo-relative paths. A plain path excludes
+        itself and its subtree. Glob patterns match the relative path. Restrict each
+        content search to allowed paths or pass exclusions to it (for example
+        `rg -g '!generated/**'` for an ignored directory). Stay inside the root and respect
+        Git ignores.
+     2. Enumerate allowed paths before reading content. If you cannot enforce the exclusions,
+        record the missing code context. Use `Glob`/`Grep` or `rg` to keep at most 20
+        candidate paths across the searches. Prefer exact named paths, then exact
+        symbols, then other text matches; break ties by relative path.
+     3. Use `Read` or numbered shell output to confirm fully visible lines in at most five
+        directly useful files.
+     Cite only the observed `path:line` anchors. In the brief constraints, write
+     `(лексический fallback — без семантики)` verbatim and name the working tree as the source.
+     If there are no confirmed matches, record the gap.
    - **Stale summary handling.** If a returned summary has `stale: true`, keep it only as a weak prior, do not use it for structural
      claims, and prefix its `## Subsystems` line with `[stale]`. Use `stale: null` as a tentative
      prior. When using a summary with that value, record its unconfirmed freshness in
