@@ -24,6 +24,18 @@ Two distinct obligations:
 
 Penalty for non-compliance: up to **€15 million or 3% of total worldwide annual turnover**, whichever is higher.
 
+## What Claude already marks, and what it does not (read 2026-12-01; review by 2027-03-01)
+
+Clients ask whether text made with Claude is "already marked". Anthropic's support article [How Claude marks AI-generated content](https://support.claude.com/en/articles/16266773-how-claude-marks-ai-generated-content), its post [How Claude's text watermark works](https://www.anthropic.com/news/claude-text-watermark) (published 14 Aug 2026, updated 1 Sep 2026) and its [text watermark](https://platform.claude.com/docs/en/build-with-claude/text-watermark) docs page, all read 2026-12-01, say:
+
+- **Text.** Output from the supported Claude models carries Anthropic's statistical text watermark on the Claude API, the Claude apps, Claude Code, Cowork and Claude Tag, and through AWS, Google Cloud and Microsoft Foundry. The list covers the current models and some older ones (Opus 4.6, Sonnet 4.6, Opus 4.5, Sonnet 4.5, Haiku 4.5, Opus 3). On those older models a request that sets `temperature`, `top_p` or `top_k` to a non-default value may not carry the mark. The article gives no start date per model.
+- **It is invisible.** The mark adds no tokens or hidden characters and carries nothing about you or your organisation. It is not a C2PA manifest, and a reader cannot see it.
+- **Detection is not public.** Text-watermark detection is in private preview, by request, for regulators, researchers, media, fact-checkers, educational and civil-society organisations and selected enterprises.
+- **Files.** Supported files Claude itself generates (the post names PNG, JPEG and SVG) carry signed C2PA provenance in the Claude apps and on the Claude API, checkable with Anthropic's free [Claude Content Checker](https://claude.com/check-content). Images and video DMP makes through other vendors' APIs are not covered by this.
+- **Anthropic is a signatory.** It signed the Article 50(2) Code of Practice in July 2026, and it tells deployers to assess what Article 50 requires of their own products and services.
+
+**What this means for a brand.** Anthropic's mark is the provider's machine-readable mark. It does not do the deployer's part: the visible disclosure for deep fakes and for AI-generated text on matters of public interest (above) is still the brand's, and DMP's own C2PA `c2pa.ai-disclosure` manifest stays the mark for images and video it produces through other vendors. Do not set non-default sampling to avoid the text mark, and do not strip provenance data from a file. Answer the client honestly: "Claude's text carries Anthropic's watermark, but no public tool can check it, it is not a C2PA manifest, and it does not replace your own disclosure."
+
 ## What the final Code requires
 
 The final Code (10 June 2026) carries forward the second draft's structure with the requirements now settled:

@@ -1,6 +1,6 @@
 # Active Learning Catalog
 
-The technique library `activity_designer_agent` selects from. Each entry uses the same
+The technique library `engagement_designer_agent` selects from. Each entry uses the same
 compact format so techniques can be compared at a glance and matched to a slot's
 purpose, minutes, class size, and modality. These are starting points to *adapt*, not
 recipes to transplant — the catalog entry plus the room's actual constraints produce
@@ -97,7 +97,7 @@ groups rotate, annotating others' work with questions and critiques; authors res
 
 ## 7. Case Discussion
 
-Structured whole-room discussion of a teaching case (see `case_study_writer_agent`):
+Structured whole-room discussion of a teaching case (see `engagement_designer_agent` `case-study` mode):
 opening stake-out, analysis passes, decision point, debrief against the epilogue.
 
 - **Time:** 30–75 min · **Size:** 10–80 (above ~80, hybrid with pair pre-discussion) ·

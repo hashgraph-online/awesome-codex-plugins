@@ -3,7 +3,7 @@
   "status": "production",
   "context": "private",
   "evidence": "offline contract: captured from the recipe code via FakeTransport; not sent to Telegram",
-  "bot_api": "10.4 (verified 2026-11-15)",
+  "bot_api": "10.5 (verified 2026-11-22)",
   "steps": [
     {
       "method": "sendRichMessage",
@@ -89,24 +89,25 @@
             },
             {
               "type": "expandable_blockquote",
-              "text": "git add notes.txt\ngit commit -m \"Add shopping list\"\ngit log --oneline\nThe log prints one line per commit: a short id and its message.",
-              "credit": "Example"
-            },
-            {
-              "type": "buttons",
-              "buttons": [
+              "blocks": [
                 {
-                  "text": "Start quiz",
-                  "callback_data": "lr:2:start",
-                  "style": "primary"
+                  "type": "paragraph",
+                  "text": "git add notes.txt\ngit commit -m \"Add shopping list\"\ngit log --oneline\nThe log prints one line per commit: a short id and its message."
                 }
               ],
-              "align": "left"
+              "credit": "Example"
             }
           ]
         },
         "reply_markup": {
           "inline_keyboard": [
+            [
+              {
+                "text": "Start quiz",
+                "callback_data": "lr:2:start",
+                "style": "primary"
+              }
+            ],
             [
               {
                 "text": "← Back",
@@ -527,24 +528,25 @@
             },
             {
               "type": "expandable_blockquote",
-              "text": "git switch -c fix-typo\ngit commit -am \"Fix typo\"\ngit switch main\ngit merge fix-typo",
-              "credit": "Example"
-            },
-            {
-              "type": "buttons",
-              "buttons": [
+              "blocks": [
                 {
-                  "text": "Start quiz",
-                  "callback_data": "lr:a:start",
-                  "style": "primary"
+                  "type": "paragraph",
+                  "text": "git switch -c fix-typo\ngit commit -am \"Fix typo\"\ngit switch main\ngit merge fix-typo"
                 }
               ],
-              "align": "left"
+              "credit": "Example"
             }
           ]
         },
         "reply_markup": {
           "inline_keyboard": [
+            [
+              {
+                "text": "Start quiz",
+                "callback_data": "lr:a:start",
+                "style": "primary"
+              }
+            ],
             [
               {
                 "text": "← Back",
@@ -1116,24 +1118,25 @@
             },
             {
               "type": "expandable_blockquote",
-              "text": "git add notes.txt\ngit commit -m \"Add shopping list\"\ngit log --oneline\nЖурнал показує по рядку на коміт: короткий id і повідомлення.",
-              "credit": "Приклад"
-            },
-            {
-              "type": "buttons",
-              "buttons": [
+              "blocks": [
                 {
-                  "text": "Почати тест",
-                  "callback_data": "lr:2:start",
-                  "style": "primary"
+                  "type": "paragraph",
+                  "text": "git add notes.txt\ngit commit -m \"Add shopping list\"\ngit log --oneline\nЖурнал показує по рядку на коміт: короткий id і повідомлення."
                 }
               ],
-              "align": "left"
+              "credit": "Приклад"
             }
           ]
         },
         "reply_markup": {
           "inline_keyboard": [
+            [
+              {
+                "text": "Почати тест",
+                "callback_data": "lr:2:start",
+                "style": "primary"
+              }
+            ],
             [
               {
                 "text": "← Назад",
@@ -1540,24 +1543,25 @@
             },
             {
               "type": "expandable_blockquote",
-              "text": "git switch -c fix-typo\ngit commit -am \"Fix typo\"\ngit switch main\ngit merge fix-typo",
-              "credit": "Приклад"
-            },
-            {
-              "type": "buttons",
-              "buttons": [
+              "blocks": [
                 {
-                  "text": "Почати тест",
-                  "callback_data": "lr:a:start",
-                  "style": "primary"
+                  "type": "paragraph",
+                  "text": "git switch -c fix-typo\ngit commit -am \"Fix typo\"\ngit switch main\ngit merge fix-typo"
                 }
               ],
-              "align": "left"
+              "credit": "Приклад"
             }
           ]
         },
         "reply_markup": {
           "inline_keyboard": [
+            [
+              {
+                "text": "Почати тест",
+                "callback_data": "lr:a:start",
+                "style": "primary"
+              }
+            ],
             [
               {
                 "text": "← Назад",
@@ -2028,24 +2032,25 @@
             },
             {
               "type": "expandable_blockquote",
-              "text": "git add notes.txt\ngit commit -m \"Add shopping list\"\ngit log --oneline\nThe log prints one line per commit: a short id and its message.",
-              "credit": "Example"
-            },
-            {
-              "type": "buttons",
-              "buttons": [
+              "blocks": [
                 {
-                  "text": "Start quiz",
-                  "callback_data": "lr:l:start",
-                  "style": "primary"
+                  "type": "paragraph",
+                  "text": "git add notes.txt\ngit commit -m \"Add shopping list\"\ngit log --oneline\nThe log prints one line per commit: a short id and its message."
                 }
               ],
-              "align": "left"
+              "credit": "Example"
             }
           ]
         },
         "reply_markup": {
           "inline_keyboard": [
+            [
+              {
+                "text": "Start quiz",
+                "callback_data": "lr:l:start",
+                "style": "primary"
+              }
+            ],
             [
               {
                 "text": "← Back",

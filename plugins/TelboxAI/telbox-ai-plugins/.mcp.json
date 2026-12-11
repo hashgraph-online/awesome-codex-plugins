@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "telbox-ai": {
+      "command": "node",
+      "args": ["./bin/launch.mjs", "mcp", "--host", "codex"],
+      "cwd": ".",
+      "env": {
+        "TELBOX_HOST_KIND": "codex"
+      }
+    }
+  }
+}

@@ -69,6 +69,9 @@ title comes from the `Snippet__title` anchor.
   page in the same Chrome and compare.
 - From a datacenter address the domain answers 429, so nothing can be verified
   there. This connector only means anything from the operator's own machine.
+- On HTTP 429 the tool itself views the Citilink home page once and loads the
+  page once more. Only a 429 that outlasts this answers `rate_limited` with
+  `retry_after_s` 600: wait that long, do not call again sooner.
 - A Qrator page that loads with HTTP 200 answers `challenge_required`: open
   citilink.ru in the scraping Chrome, pass the check, retry. It is never cached
   and never returned as a product.
@@ -77,9 +80,10 @@ title comes from the `Snippet__title` anchor.
 ## DSH activation
 
 In DeepSeek Harness the default profile mounts `compare-mcp`, which exposes
-exactly 4 tools: `compare_prices`, `compare_sources`, `compare_verify_offer`
-and `compare_browser_snapshot`.
+exactly 9 tools: `compare_prices`, `compare_basket`, `compare_from_url`,
+`compare_price_history`, `compare_review_signals`, `compare_watchlist`, `compare_sources`,
+`compare_verify_offer` and `compare_browser_snapshot`.
 
-The middle `decision-mcp` profile adds `decision_inspect` (5 tools). This
+The middle `decision-mcp` profile adds `decision_inspect` (10 tools). This
 connector's own tools and `marketplace_sources` need `RU_MARKETPLACE_MCP_FULL=1`
 and a profile restart; do not call them in the default mode.

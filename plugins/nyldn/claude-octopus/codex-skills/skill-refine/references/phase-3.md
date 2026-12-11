@@ -23,6 +23,12 @@ the requested numeric target, prior scores, or author identity. Omit `target`
 from their rubric view while retaining the hash of the full frozen rubric in
 the response envelope. Do not show revision history in scoring prompts.
 
+Before each pair dispatch, inspect every field in the complete frozen blind
+prompt for credentials and private tokens, including the user-supplied rubric,
+candidate, supporting evidence, purpose, constraints, and guard evidence. Repeat
+for any new content. Stop if a selected input contains a secret; do not open
+unrelated credential files or silently redact frozen inputs to continue.
+
 Before the baseline pair, run these commands with the declared guard results
 as a JSON array. Baseline and rubric-correction calibration failures may be recorded; new
 improvement guards must pass.
@@ -39,9 +45,14 @@ as no progress. Do not overwrite its evidence or create another pair ID for it.
 
 Dispatch the two seats together through `scripts/refinement-pair.py`. It always
 uses `scripts/refinement-judge.sh`; never bypass that adapter. The adapter disables
-hidden auth retries, restricts Claude to Read/Glob/Grep without ambient MCP, and
-forces Codex read-only with configured MCP/apps/plugins disabled. An unreadable
-MCP inventory fails closed. Freeze one blind prompt containing the exact candidate,
+hidden auth retries and stages only the frozen request in a private directory.
+Claude requires restricted and safe modes with Read/Glob/Grep and no ambient MCP.
+Codex requires a scoped filesystem profile, no tool-process environment, no
+network from tools, no approval escalation, and disabled MCP/apps/plugins,
+hooks and memory. Its local sandbox probe must admit the request and reject an
+unrelated sentinel before dispatch. Unsupported enforcement or an unreadable
+MCP inventory fails closed. Authentication remains with the selected client;
+the host must not inspect unrelated credential files. Freeze one blind prompt containing the exact candidate,
 rubric without target, purpose, constraints, and guard evidence. Both seats read
 the same frozen request. Select explicit provider:model pins and efforts first.
 
@@ -59,6 +70,20 @@ The helper reserves
 two calls and writes the manifest before either launch. Failed, interrupted, or
 reserved calls remain spent. Never reuse a pair ID or retry a failed pair outside
 the remaining budget. A stale lock requires inspection, never automatic deletion.
+
+Before reserving, the helper checks that the frozen request fits both judges'
+context budgets with the same code dispatch uses, and calls no model. A refusal
+names each seat's estimated tokens and budget and leaves the run unchanged.
+Keep the prepared candidate, raise the budget within the model windows, and run
+the same command again. A candidate that cannot fit at those caps cannot be
+scored in this run. If every failing seat still refuses
+before launch, the manifest state is `refused`, the round returns to
+`prepared`, and the run stays open with both reserved calls counted. Confirm
+the cause in the refusal text, fix it, and dispatch the same prepared candidate
+under a new pair ID. If finalization was interrupted, `status` reopens a
+judging round whose manifest says `refused`. Any other seat failure stops the
+managed run.
+
 Both calls overlap and share the remaining deadline. Wait for both. The manifest
 contains raw output paths only; `raw-results` is not a valid score. Inspect both
 actual result files and identities and run the existing score validator.

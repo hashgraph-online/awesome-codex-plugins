@@ -123,8 +123,43 @@ Copilot Studio, are in [`docs/provider-setup.md`](docs/provider-setup.md).
 
 ### Claude
 
+Use Claude Code 2.1.336 or later.
+[v2.1.336](https://github.com/anthropics/claude-code/releases/tag/v2.1.336)
+fixed a delay of up to 25 seconds before tools appear from HTTP MCP servers whose
+change-notification stream is never acknowledged.
+
+On a paid plan, add the hosted server as a claude.ai connector from the terminal.
+The command shipped in
+[v2.1.335](https://github.com/anthropics/claude-code/releases/tag/v2.1.335).
+[Claude Code's MCP docs](https://code.claude.com/docs/en/mcp) require a claude.ai
+login and v2.1.330 or later on Pro, Max, or Ultra, or v2.1.332 or later on Team
+or Enterprise. The name is the server slug `bestprice-shopping`. On the claude.ai
+form, the display name is BestPrice.
+
+```sh
+claude mcp add --web bestprice-shopping https://mcp.bestprice.gr/mcp
+```
+
+In a Claude Code terminal session on
+[v2.1.337](https://github.com/anthropics/claude-code/releases/tag/v2.1.337)
+or later, install the plugin from this repository. Type `/plugin install`, then
+paste the address. Pasting the whole line reports `Marketplace "" not found`.
+[`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) lists one
+plugin, `bestprice-shopping` (display name BestPrice), with `"source": "."`, so
+the plugin root is this repository: `.claude-plugin/plugin.json`, `.mcp.json`,
+and `skills/bestprice-shopping/`.
+[Install from a git address](https://code.claude.com/docs/en/plugins/install)
+also accepts `https://github.com/TheBestCo/bestprice-mcp` and
+`git@github.com:TheBestCo/bestprice-mcp.git`.
+
+```text
+/plugin install TheBestCo/bestprice-mcp
+```
+
 [Connect BestPrice to Claude](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=BestPrice&connectorUrl=https%3A%2F%2Fmcp.bestprice.gr%2Fmcp)
-opens the custom-connector flow with the endpoint prefilled. For Claude Code:
+opens the custom-connector flow with the endpoint prefilled.
+
+Fallback: add the same server to Claude Code's own configuration.
 
 ```sh
 claude mcp add --transport http bestprice-shopping https://mcp.bestprice.gr/mcp
@@ -178,7 +213,18 @@ The same repository can be added directly as a plugin marketplace, with no copie
 ```sh
 copilot plugin marketplace add TheBestCo/bestprice-mcp
 copilot plugin install bestprice-shopping@bestprice
+```
 
+Claude Code 2.1.337 or later installs that one root plugin from a terminal
+session. Type `/plugin install`, then paste the address:
+
+```text
+/plugin install TheBestCo/bestprice-mcp
+```
+
+Fallback, from the shell:
+
+```sh
 claude plugin marketplace add TheBestCo/bestprice-mcp
 claude plugin install bestprice-shopping@bestprice
 ```

@@ -17,7 +17,15 @@ This plugin adds six skills on top of the server's tools:
 - `run-in-parallel`: many independent tasks at once, one cloud computer each.
 - `save-an-agent`: a reusable agent with standing instructions, or one from Community.
 
-The plugin talks to one host, `api.phoenix.so`.
+## What it sends and where
+
+The plugin runs no code on your machine. Your assistant calls Rush's tools at
+`api.phoenix.so` with the task you give it, and Rush returns each session's
+status and result. Signing in opens Rush's sign-in and consent pages on
+`api.phoenix.so`, `cloud.getrush.ai` and `id.phoenix.so` in your browser. The
+run card that Claude and ChatGPT draw opens a link only when you click it: the
+session in the console (`cloud.getrush.ai`), its pull request on GitHub, or a
+download link for a file it made.
 
 ## Claude Code
 
@@ -88,4 +96,6 @@ Terms: https://getrush.ai/legal/terms/.
 
 `source/plugin.json` is the one source. `bun scripts/build.ts` writes every
 client's manifest from it; `bun scripts/build.ts --check` fails when one is out
-of date. Edit skills under `skills/` directly.
+of date. Edit skills under `plugins/rush-cloud/skills/` directly. Claude's plugin
+lives in `plugins/rush-cloud/` because Anthropic's directory takes a folder that
+holds only the plugin's own files; Codex and Cursor read the same skills there.

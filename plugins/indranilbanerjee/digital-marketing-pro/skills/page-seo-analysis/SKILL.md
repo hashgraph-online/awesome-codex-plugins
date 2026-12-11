@@ -3,6 +3,7 @@ name: page-seo-analysis
 description: "Analyze the SEO of one URL, scored /80 with paste-ready fixes. \"analyze the SEO of this page\""
 argument-hint: "[URL]"
 user-invocable: true
+effort: medium
 ---
 
 # /digital-marketing-pro:page-seo-analysis

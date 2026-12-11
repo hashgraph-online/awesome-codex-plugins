@@ -1,6 +1,7 @@
 ---
 name: anomaly-scan
 description: "Scan connected platforms for anomalies against stored baselines, with likely causes. \"why did our CPA spike\""
+effort: high
 ---
 
 # /digital-marketing-pro:anomaly-scan

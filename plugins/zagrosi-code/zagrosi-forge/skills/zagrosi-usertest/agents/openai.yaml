@@ -1,0 +1,5 @@
+interface:
+  display_name: "Forge User Test"
+  short_description: "Test a running app the way its users would"
+  brand_color: "#0F766E"
+  default_prompt: "Use $zagrosi-forge:zagrosi-usertest to test this app the way its users would, report what breaks, and fix confirmed bugs with regression checks."

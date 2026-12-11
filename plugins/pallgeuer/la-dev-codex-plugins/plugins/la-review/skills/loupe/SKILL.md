@@ -115,4 +115,11 @@ Rules for final output:
 - Every finding must be self-contained and contain all information required for the user to understand the problem.
 - If a reviewer failed then provide a detailed description of what went wrong in place of the structured findings list. For timed-out reviewers, this description must be based on the captured `stdout` and `stderr` and must not simply say that the reviewer timed out.
 - If a reviewer succeeded but produced no findings then just say `No findings.` in place of the structured findings list.
-- Offer to add or update the active `$CODEX_HOME/rules/default.rules` allow rule for the exact active `run_reviewers.py` path ONLY if the user manually had to approve this run or that rule is missing; otherwise omit the offer. Do not edit the rule file unless the user accepts.
+
+## Command approvals
+
+- Offer rule maintenance only after observed or user-reported manual approval of `run_reviewers.py`, or on explicit request. Requesting sandbox escalation alone is not evidence of manual approval. Do not routinely inspect rules or repeat an offer declined in this chat unless requested.
+- When warranted, inspect the active `${CODEX_HOME:-~/.codex}/rules/default.rules` and actual command argv before proposing an edit. Propose replacing one plain equivalent obsolete exact-script `allow` rule, or adding the exact active script-path rule if absent and not already covered. Match obsolete candidates by the same Codex home, marketplace, plugin, skill and helper, with only the version directory differing. Never match just the filename.
+- If a correct rule already covers the invocation, add no duplicate. Investigate invocation mismatches or stricter policy if approval still occurred. For multiple candidates, customized restrictions or conflicting decisions, explain and ask before choosing a change. Never broaden the rule to a directory, shell or Python interpreter.
+- Show the concrete rule-file path and proposed change. Edit only after acceptance. Re-read before writing, preserve unrelated rules/comments, and make no change if the correct rule appeared meanwhile. Reconcile with the user if the accepted proposal is no longer unambiguous.
+- Validate the candidate and saved file against the intended argv with `codex execpolicy check --rules /ACTUAL/CODEX_HOME/rules/default.rules -- /EXACT/ACTIVE/run_reviewers.py ...` without running reviewers. Explain any remaining policy restrictions and restart Codex after changes. This is an acceptance-controlled Codex edit, not automatic rule management.

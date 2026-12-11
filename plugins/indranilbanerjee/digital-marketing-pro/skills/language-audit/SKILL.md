@@ -1,6 +1,7 @@
 ---
 name: language-audit
 description: "Audit all language versions of a site for parity and quality. Tags only → hreflang-check. \"is the German site missing pages\""
+effort: high
 ---
 
 # /digital-marketing-pro:language-audit

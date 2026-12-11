@@ -68,6 +68,7 @@
 - 다른 런타임이 아니라 bash인 이유: 이 스크립트를 실행하는 하네스에는 POSIX 셸이 이미 있습니다(macOS `/bin/bash` 3.2, Linux bash 4/5). 따라서 bash 스크립트는 런타임을 따로 설치할 필요가 없습니다. 연관 배열, `mapfile`·`readarray`, `${var,,}`·`${var^^}`, nameref, `wait -n`을 쓰지 않고 bash 3.2 기능 안에 머물며 POSIX 유틸리티와 JSON용 `jq`만 쓰면, 같은 파일이 두 플랫폼에서 실행됩니다.
 - 소비자에게 필요한 것을 알립니다. 패키지가 스크립트를 포함하면 요구 셸과 외부 도구(예: bash 3.2+와 jq)를 `compatibility` frontmatter에 적어, 독자가 실행 전에 알 수 있게 합니다.
 - 결정적 검증기가 확장자 규칙과 bash shebang을 강제하므로, 이를 어긴 번들 스크립트는 배포되지 않고 검증에서 실패합니다. 읽을 수 없는 `scripts/` 디렉터리도 오류입니다. 그곳에서는 규칙을 확인할 수 없기 때문입니다.
+- 스크립트와 호출 문구는 역량 중립적으로 유지합니다(호스트 전용 도구 이름이나 독자 URI 금지). git 저장소에서 `.hyper/` 아래에 실행 산출물을 쓰기 전에 `git check-ignore -q --no-index .hyper/`로 확인하고, 무시 등록이 되어 있지 않으면 루트 `.gitignore`에 `.hyper/`를 추가합니다(`instructions/harness-engineering/references/skill-common-rules.ko.md` §2).
 
 ## 5. 자산
 
@@ -144,21 +145,28 @@ references/
 
 ```text
 .hyper/evidence/<skill>/iteration-N/
-├── benchmark.json
-├── feedback.json
+├── grading.json          # 필수 — SK-E-2 (또는 eval-<case>/ 내부 실행별)
+├── timing.json           # 필수 — SK-E-2 (또는 eval-<case>/ 내부 실행별)
+├── feedback.json         # 사람 검토 후 필수 — SK-E-5
+├── run-notes.json        # 선택 — 러너, 모델, 기준선 주의 사항
+├── trajectory.md         # 선택 — 실행 낭독 추적
+├── benchmark.json        # 선택 — 벤치마크 주장이 있을 때만
 └── eval-<case>/
-    ├── with_skill/
+    ├── with_skill/       # SK-V-1 쌍 — 기준선 실행 시 필수
     │   ├── outputs/
     │   ├── timing.json
     │   └── grading.json
-    └── without_skill/
+    └── without_skill/    # 또는 이전 버전 기준선일 때 old_skill/
         ├── outputs/
         ├── timing.json
         └── grading.json
 ```
 
-기준선이 "스킬 없음"이 아니라 이전 버전이면 `without_skill/`을 `old_skill/`로 바꾸고 실행이 가리킨
-스냅샷을 함께 남깁니다.
+`grading.json`, `timing.json`, `feedback.json`(검토 후), 그리고 짝지은 기준선 갈래는 필수이고,
+`run-notes.json`, `trajectory.md`, `benchmark.json`은 선택적 진단 파일입니다. 모든 케이스의 단언에
+증거 문자열이 남아 있는 한, 러너가 반복 루트에 평가 id로 키를 잡은 단일 `grading.json`을 집계해 두는
+것도 허용합니다. 기준선이 "스킬 없음"이 아니라 이전 버전이면 `without_skill/`을 `old_skill/`로 바꾸고
+실행이 가리킨 스냅샷을 함께 남깁니다.
 
 **업스트림의 결과 위치는 다르며 그 차이는 의도적입니다.** 출처는 결과를 스킬 폴더 옆 워크스페이스에
 둡니다. 이 저장소에는 이미 평가 자료 배치가 둘로 갈려 있었고, 세 번째를 더하면 단일 답이 사라집니다.
@@ -221,7 +229,7 @@ references/
 
 ## Sources
 
-> 확인 2026-11-03.
+> 확인 2026-12-10.
 
 | 주장 | 출처 |
 |---|---|
@@ -229,7 +237,8 @@ references/
 | 형제 워크스페이스 결과 배치, 그리고 이 저장소가 의도적으로 갈라서는 지점 | <https://agentskills.io/skill-creation/evaluating-skills> |
 | `skill-creator` 입력으로서의 `evals/evals.json`, 그리고 `claude plugin eval` 형식이 그것과 호환되지 않는 별도 형식이라는 점 | <https://code.claude.com/docs/en/skills> |
 | 로드되는 머리를 안정적으로 유지하고 변동성 있는 값을 그 밖으로 옮기기 | `instructions/cache/CACHE.md` §3 |
-| `references/official/` 관례와 파일별 내용 | `instructions/skill/references/resource-placement.md` §5 |
+| `references/official/` 관례와 `.hyper/evidence/` 필수·선택 파일 구분 | `instructions/skill/references/resource-placement.md` §5, §6 |
+| 실행 산출물 기록 전 `.hyper/` 무시 확인(`git check-ignore -q --no-index .hyper/`) | `instructions/harness-engineering/references/skill-common-rules.ko.md` §2 |
 | 프로젝트 스킬 신뢰 게이트, 스캔 격리, 기록되는 설치 출처 | <https://github.com/alpoxdev/hypercore/blob/01be78de5973eb75a616e5156058621a6fabbc97/instructions/cli/hermes-agent/SKILLS.md> |
 | 읽기 전용으로 등록되고 이름 공간이 붙으며 설치 트리에 쓰지 않는 스킬 | <https://github.com/alpoxdev/hypercore/blob/01be78de5973eb75a616e5156058621a6fabbc97/instructions/cli/hermes-agent/PLUGIN_AUTHORING.md> |
 | 스킬 디렉터리의 참조 검증기로서의 `skills-ref validate` | <https://agentskills.io/specification> |

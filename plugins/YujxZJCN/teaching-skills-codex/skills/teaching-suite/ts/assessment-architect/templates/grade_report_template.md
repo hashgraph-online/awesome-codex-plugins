@@ -22,7 +22,7 @@ just a mean.}}
 
 **Mean / median / spread:** {{to supported precision}}
 **Shape diagnosis:** {{roughly normal / bimodal / skewed / ceiling-floor — per
-references/grade_analysis_guide.md, with the teaching/fairness reading; e.g. "bimodal:
+ts/assessment-architect/references/grade_analysis_guide.md, with the teaching/fairness reading; e.g. "bimodal:
 clusters at ~62 and ~88, valley at 70–78 — split cohort, NOT a curving target"}}
 **Clusters & gaps:** {{empty ranges and pile-ups; flag any pile-up near a candidate cutoff
 — "9 students at 78.x–79.x sit just below a 80 B/A-… line"}}
@@ -59,7 +59,7 @@ guide).}}
 
 {{Aggregate evidence line for the Stage-6 loop, handed to iteration_coach — NOT written
 here directly. Distribution shape + any pile-up/fairness finding. NO per-student rows, NO
-names, NO pseudonyms (PII lint; cohort_analyst privacy mirror).}}
+names, NO pseudonyms (PII lint; cohort-analyst privacy mirror).}}
 
 > Example: "A4 final grades: bimodal (clusters ~62/~88); 9-student pile-up at 78–79 just
 > below the B/A line — review prerequisite gap and that boundary next term."

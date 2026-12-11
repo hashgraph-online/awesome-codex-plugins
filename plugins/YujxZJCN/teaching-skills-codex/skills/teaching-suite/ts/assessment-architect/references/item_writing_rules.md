@@ -1,6 +1,6 @@
 # Item Writing Rules
 
-Working rulebook for `item_writer_agent` and the professor reviewing its drafts.
+Working rulebook for `exam_builder_agent` and the professor reviewing its drafts.
 Distilled from classical test-construction practice (Pedagogy Foundations §10). These are
 defaults: a professor's discipline convention overrules any rule here — record the
 override and move on.

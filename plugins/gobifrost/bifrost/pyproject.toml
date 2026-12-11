@@ -35,7 +35,7 @@ dependencies = [
     # =========================================================================
     # Database (PostgreSQL)
     # =========================================================================
-    "sqlalchemy[asyncio]",
+    "sqlalchemy[asyncio]>=2.0.50",
     "asyncpg>=0.31.0",  # Async PostgreSQL driver (CVE-2024-25737 RCE fixed in 0.29.0)
     "alembic",  # Database migrations
     "greenlet",  # Required by SQLAlchemy async
@@ -83,9 +83,6 @@ dependencies = [
     "opentelemetry-sdk",  # TracerProvider/MeterProvider; env config is explicit in telemetry.py
     "opentelemetry-exporter-otlp-proto-http",  # OTLP/HTTP spans + metrics, no grpc dep
     "opentelemetry-instrumentation-fastapi",  # Request spans (health endpoints excluded)
-    "opentelemetry-instrumentation-sqlalchemy",  # DB spans (statement capture audited, see telemetry.py)
-    "opentelemetry-instrumentation-asyncpg",  # AsyncPG driver spans
-    "opentelemetry-instrumentation-redis",  # Redis spans
     "opentelemetry-instrumentation-httpx",  # Outbound HTTP spans
     "opentelemetry-instrumentation-system-metrics",  # Runtime CPU/memory meters (pulls psutil)
 
@@ -140,7 +137,7 @@ dependencies = [
     # =========================================================================
     # Object Storage (S3-compatible)
     # =========================================================================
-    "awscrt==0.38.1",  # Official SigV4 signer/checksums for the narrow HTTPX S3 transport
+    "awscrt==0.38.2",  # Official SigV4 signer/checksums for the narrow HTTPX S3 transport
     "azure-storage-blob>=12.27,<13",  # Opt-in native Azure Blob transport
     "azure-identity>=1.25,<2",  # Explicit managed identity (no developer credential fallback)
 
@@ -149,9 +146,9 @@ dependencies = [
     # =========================================================================
     # Exact pins are intentional: the Harness API is still pre-1.0 and is the
     # execution boundary for every Bifrost agent surface.
-    "pydantic-ai-slim[openai,anthropic,google,retries]==2.68.0",
-    "pydantic-ai-harness==0.68.0",
-    "pydantic-monty==1.6.0",  # Local language sandbox for Automatic CodeMode
+    "pydantic-ai-slim[openai,anthropic,google,retries]==2.79.0",
+    "pydantic-ai-harness==0.79.0",
+    "pydantic-monty==1.7.0",  # Local language sandbox for Automatic CodeMode
 
     # =========================================================================
     # MCP (Model Context Protocol)

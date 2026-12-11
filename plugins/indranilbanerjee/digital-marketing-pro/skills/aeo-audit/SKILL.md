@@ -2,6 +2,7 @@
 name: aeo-audit
 description: "Run a one-time AEO audit of six AI answer engines, scored per surface. \"check our AI search visibility\""
 argument-hint: "[brand-name or URL]"
+effort: high
 ---
 
 # /digital-marketing-pro:aeo-audit
@@ -81,7 +82,7 @@ A structured AEO audit report containing:
 
 ## Numbered output convention
 
-All AEO audit outputs go to `${CLAUDE_PLUGIN_DATA}/{brand}/seo/aeo-audit/{YYYY-MM-DD}/`:
+All AEO audit outputs go to `~/.claude-marketing/brands/{brand}/seo/aeo-audit/{YYYY-MM-DD}/`. For the diff against the prior run, earlier versions of this plugin saved runs under `${CLAUDE_PLUGIN_DATA}/{brand}/seo/aeo-audit/`: read the newest run from either folder (read only; save nothing under `${CLAUDE_PLUGIN_DATA}`, because Claude Code asks before every write there).
 
 ```
 00-input.md                 brand identity, target query set, competitor list, AI platforms probed

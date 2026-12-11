@@ -1,6 +1,7 @@
 ---
 name: serp-tracker
 description: "Deprecated; use rank-monitor --features. \"track SERP features\""
+effort: low
 ---
 
 # /digital-marketing-pro:serp-tracker (deprecated → rank-monitor)

@@ -2,6 +2,7 @@
 name: media-plan
 description: "Build a paid media plan: channel split, weekly flighting, audiences, reach and frequency. \"plan our Q4 ad budget\""
 argument-hint: "[--budget=amount --channels=list]"
+effort: high
 ---
 
 # /digital-marketing-pro:media-plan

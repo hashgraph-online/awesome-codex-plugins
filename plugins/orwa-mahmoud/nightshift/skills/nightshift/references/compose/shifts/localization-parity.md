@@ -29,7 +29,7 @@ Never select this entry in artifact mode. Do not `git init` a notes folder to ma
   - Fix objective structure one cluster at a time: restore a key from an existing canonical value,
     align placeholders and plural forms that tooling defines, or remove an unused key only after
     project tooling and a repository-wide reference check agree. Run the item gate, commit.
-  - A missing translation that requires language judgment is an owner decision in parking-lot.md:
+  - A missing translation that requires language judgment is a decision file:
     record the locale, source text, key, the decision needed, and the default this shift keeps: the
     key stays untranslated. Do not copy machine output into the catalog.
   - Never invent or machine-generate translations, rewrite product copy, or choose regional tone.

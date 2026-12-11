@@ -1,7 +1,10 @@
 ---
-description: TS submission-auditor `audit` / `batch-audit` mode — check submissions against the spec
+description: "Audit student submission(s) against Submission Spec / 按规范审查学生作业"
+argument-hint: "[spec path + submission file(s) or folder + optional --autograder-json]"
 ---
 
-Trigger the `submission-auditor` skill in `audit` mode (or `batch-audit` for multiple submissions). Audits student work against the confirmed Submission Spec with location-cited findings, runs the batch fairness pass, and produces per-student feedback report drafts plus a class-level pattern report.
+Trigger the `submission-auditor` skill in `audit` mode. Audits one submission (`audit`) or a batch (`batch-audit`) using `ts/scripts/ingest_materials.py --mode submission-check` + quoted judgment review, batch fairness pass, per-student drafts (excluded from passport `artifacts[]`), and anonymous class patterns.
+
+User arguments: $ARGUMENTS
 
 Mode reference: `ts/MODE_REGISTRY.md`. Skill entry: `ts/submission-auditor/WORKFLOW.md`.

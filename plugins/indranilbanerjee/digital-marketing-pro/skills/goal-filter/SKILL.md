@@ -3,6 +3,7 @@ name: goal-filter
 description: "Lock one primary goal per brand and judge ideas or drafts against it. \"does this fit our goal\""
 argument-hint: "[brand-name] [--set \"goal, metric, deadline\"] [--check <idea/draft/plan>] [--status]"
 user-invocable: true
+effort: medium
 ---
 
 # /digital-marketing-pro:goal-filter

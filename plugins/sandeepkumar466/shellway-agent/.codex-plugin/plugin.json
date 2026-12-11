@@ -1,0 +1,38 @@
+{
+  "name": "shellway",
+  "version": "1.0.0",
+  "description": "Let your AI agent work on your own computers and servers through Shellway.",
+  "author": {
+    "name": "Shellway",
+    "url": "https://getshellway.com"
+  },
+  "homepage": "https://getshellway.com",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "remote",
+    "terminal",
+    "files",
+    "ssh",
+    "home-lab"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Shellway",
+    "shortDescription": "Your computer, from your AI",
+    "longDescription": "Shellway connects your AI agent to the computers and servers you own (Windows, Mac, Linux) through a secure MCP relay: run commands, read, write and search files, from any device, with no port forwarding or VPN. Install one small app per computer; 7-day free trial, no card.",
+    "developerName": "Shellway",
+    "category": "Developer Tools",
+    "logo": "./assets/logo.png",
+    "composerIcon": "./assets/logo.png",
+    "websiteURL": "https://getshellway.com",
+    "supportURL": "https://getshellway.com/contact/",
+    "privacyPolicyURL": "https://getshellway.com/privacy/",
+    "termsOfServiceURL": "https://getshellway.com/terms/",
+    "defaultPrompt": [
+      "List my Shellway computers and show disk usage on each",
+      "Find the biggest files in my Downloads folder",
+      "Check why the nginx service on my server is failing"
+    ]
+  }
+}

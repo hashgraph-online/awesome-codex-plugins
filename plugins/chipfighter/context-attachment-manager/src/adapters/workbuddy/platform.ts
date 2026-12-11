@@ -3,8 +3,9 @@
 // is WorkBuddy's own service under /v2 (a capture on 2026-11-02: without /v2 the service answers 405). Each request
 // names its conversation in `x-conversation-id`; side requests (prompt enhancement and the like) say
 // `x-agent-type: auxiliary`. `env` in ~/.workbuddy/settings.json reaches the agent's environment (WORKBUDDY_CONFIG_DIR
-// moves the folder); user MCP servers go in ~/.workbuddy/.mcp.json, as in CodeBuddy's docs for ~/.codebuddy. Its shell
-// commands run with CODEBUDDY=1, as do the CodeBuddy CLI's; WorkBuddy's own paths tell the two apart. Not tested live.
+// moves the folder); user MCP servers go in ~/.workbuddy/.mcp.json, with `alwaysLoad: true` so WorkBuddy exposes
+// cam_view_image immediately instead of deferring it behind ToolSearch. Its shell commands run with CODEBUDDY=1, as do
+// the CodeBuddy CLI's; WorkBuddy's own paths tell the two apart. Tested live.
 // Input: request headers, the environment, the settings files. Output: the platform's entry (core/platform.ts).
 
 import { join } from "node:path";
@@ -30,13 +31,13 @@ export const workbuddy: CorePlatform = {
       fallback: "https://www.workbuddy.cn/v2",
       edits: ({ url, mcp }) => [
         { file: settings, json: ["env", "CODEBUDDY_BASE_URL"], value: url },
-        { file: join(dir, ".mcp.json"), json: ["mcpServers", MCP_NAME], value: { type: "stdio", command: mcp.command, args: mcp.args, env: mcp.env } },
+        { file: join(dir, ".mcp.json"), json: ["mcpServers", MCP_NAME], value: { type: "stdio", command: mcp.command, args: mcp.args, env: mcp.env, alwaysLoad: true } },
       ],
     };
   },
   connect: ({ url, mcp }) => [
     `In ~/.workbuddy/settings.json, add to "env": "CODEBUDDY_BASE_URL": "${url}"`,
-    `In ~/.workbuddy/.mcp.json, add to "mcpServers": "${MCP_NAME}": ${JSON.stringify({ type: "stdio", command: mcp.command, args: mcp.args, env: mcp.env })}`,
+    `In ~/.workbuddy/.mcp.json, add to "mcpServers": "${MCP_NAME}": ${JSON.stringify({ type: "stdio", command: mcp.command, args: mcp.args, env: mcp.env, alwaysLoad: true })}`,
     "Restart WorkBuddy.",
   ],
 };

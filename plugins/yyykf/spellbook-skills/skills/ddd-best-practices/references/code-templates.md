@@ -36,7 +36,9 @@
 | 端口实现 | infrastructure/adapter/port | [Port Adapter](#port-adapterinfrastructure-层) |
 | MyBatis DAO | infrastructure/dao | [DAO + PO](#dao--po) |
 | HTTP 客户端 | infrastructure/gateway | [Gateway](#gateway-+-dto) |
+| 多仓储并行取数 | infrastructure（线程池在 app 装配） | [并行数据装配](#并行数据装配多仓储查询扇出) |
 | Controller | trigger/http/controller | [Controller](#http-controller) |
+| SSE 流式接口 | trigger/http/controller | [SSE 流式 Controller](#sse-流式-controller) |
 | MQ 监听 | trigger/listener | [MQ Listener](#mq-listener) |
 | 定时任务 | trigger/job | [Job](#scheduled-job) |
 | 统一响应 | types/common | [Response](#response-统一响应) |
@@ -497,6 +499,13 @@ public class OrderRepository implements IOrderRepository {
 }
 ```
 
+**事务边界放哪**：
+
+1. **默认规则——单聚合的多表一致性写收在仓储实现方法上**：主表 + 明细/映射表成对增删改（如保存订单 = 写 order 表 + order_item 表）属于同一聚合的持久化细节，把 `@Transactional(rollbackFor = Exception.class)` 标在仓储实现的该写方法上，“一个仓储写方法 = 一个一致性写单元”，领域层与编排层不感知事务
+2. **跨聚合 / 跨仓储的用例级一致性才上提**：事务标在 application 的 `UseCase.execute`（见上文 UseCase 模板），此时被它调用的仓储方法**不要**再自带事务注解
+3. **两层并存时注意传播行为**：默认 `REQUIRED` 会合并进外层事务（通常正是想要的）；若仓储方法必须独立提交要显式声明 `REQUIRES_NEW` 并说明理由
+4. **domain 不出现事务注解**，Controller 上也不标事务（管理直通道的组合写标在管理服务方法上，见 layering-decision-matrix.md「分级投入」）
+
 ### Port Adapter（infrastructure 层）
 
 ```java
@@ -713,6 +722,45 @@ public class PaymentGateway {
 }
 ```
 
+### 并行数据装配（多仓储查询扇出）
+
+一次流程要先拉多份互不依赖的数据（多仓储 / 多 Port）时，用 `CompletableFuture` 扇出。线程池在 app 层配置化装配为 Bean，使用方**面向 JDK 类型**（`ThreadPoolExecutor`）构造器注入——domain / infrastructure 不因此依赖任何配置框架：
+
+```java
+// app 层：线程池配置化装配
+@Configuration
+@EnableConfigurationProperties(ThreadPoolProperties.class)
+public class ThreadPoolConfig {
+
+    @Bean("assembleExecutor")
+    public ThreadPoolExecutor assembleExecutor(ThreadPoolProperties props) {
+        return new ThreadPoolExecutor(
+                props.getCorePoolSize(), props.getMaxPoolSize(),
+                props.getKeepAliveSeconds(), TimeUnit.SECONDS,
+                new LinkedBlockingQueue<>(props.getQueueSize()),
+                Executors.defaultThreadFactory(),
+                new ThreadPoolExecutor.CallerRunsPolicy());
+    }
+}
+
+// 使用方：扇出取数、汇聚写入上下文
+public void loadInParallel(AssembleContext ctx) {
+    CompletableFuture<AgentConfigVO> agentF =
+            CompletableFuture.supplyAsync(() -> agentRepository.queryConfig(ctx.getAgentId()), executor);
+    CompletableFuture<List<ToolConfigVO>> toolsF =
+            CompletableFuture.supplyAsync(() -> toolRepository.queryTools(ctx.getAgentId()), executor);
+
+    // 注意：allOf 必须传入全部 future——只传第一个是真实项目里出现过的笔误，
+    // 会导致后面的 join 在数据未就绪时阻塞在错误的位置或掩盖超时
+    CompletableFuture.allOf(agentF, toolsF).join();
+
+    ctx.setAgentConfig(agentF.join());
+    ctx.setTools(toolsF.join());
+}
+```
+
+要点：超时用 `allOf(...).orTimeout(n, SECONDS)` 显式声明；子任务异常会在 `join()` 处以 `CompletionException` 抛出，按流程语义决定整体失败还是降级。
+
 ---
 
 ## Trigger 层模板
@@ -816,6 +864,57 @@ public class OrderResponse {
                 .state(entity.getState().getCode())
                 .totalAmount(entity.getTotalAmount())
                 .build();
+    }
+}
+```
+
+### SSE 流式 Controller
+
+流式接口与普通 Controller 有三个本质差异：**错误要走流内事件**（流一旦开始，`@RestControllerAdvice` 与 HTTP 状态码都无效）、**异步执行用装配好的线程池**（不要每请求 `new Thread`）、**断连要联动取消**。分层归属见 design-patterns.md「流式输出（SSE）与编排上下文」。
+
+```java
+@Slf4j
+@RestController
+@RequestMapping("/api/v1/agent")
+public class AgentChatController {
+
+    @Resource
+    private AgentChatUseCase agentChatUseCase;
+    @Resource(name = "chatExecutor")
+    private ThreadPoolExecutor chatExecutor;
+
+    @GetMapping(value = "/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter chatStream(@RequestParam String sessionId, @RequestParam String message) {
+        SseEmitter emitter = new SseEmitter(180_000L);
+
+        // 断连 / 超时联动取消（取消位见 design-patterns.md 受控循环上下文）
+        ChatCommandEntity command = ChatCommandEntity.of(sessionId, message);
+        emitter.onCompletion(command::cancel);
+        emitter.onTimeout(command::cancel);
+
+        chatExecutor.execute(() -> {
+            try {
+                // 用例经 IProgressSink（反向通知端口）回推事件，Controller 只做 SSE 适配
+                agentChatUseCase.execute(command, event -> sendEvent(emitter, "message", event));
+                emitter.complete();
+            } catch (BusinessException e) {
+                // 业务异常 → 流内 error 事件，客户端可读，随后正常完成流
+                sendEvent(emitter, "error", ErrorEvent.of(e.getCode(), e.getMessage()));
+                emitter.complete();
+            } catch (Exception e) {
+                log.error("流式对话异常 sessionId:{}", sessionId, e);
+                emitter.completeWithError(e);
+            }
+        });
+        return emitter;
+    }
+
+    private void sendEvent(SseEmitter emitter, String name, Object data) {
+        try {
+            emitter.send(SseEmitter.event().name(name).data(data));
+        } catch (IOException e) {
+            throw new IllegalStateException("SSE 推送失败（客户端可能已断开）", e);
+        }
     }
 }
 ```

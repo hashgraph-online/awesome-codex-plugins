@@ -1,6 +1,7 @@
 ---
 name: retargeting-strategy
 description: "Design a retargeting strategy: audience windows, sequencing, frequency caps. \"plan our remarketing campaigns\""
+effort: medium
 ---
 
 # /digital-marketing-pro:retargeting-strategy

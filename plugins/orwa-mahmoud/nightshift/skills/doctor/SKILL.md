@@ -29,6 +29,10 @@ directory persists between calls. Each `$NS/...` path below is where the current
 "$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" doctor
 ```
 
+Then run `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" template-status` and print its lines under the
+report. A `behind`, `gone` or `missing` line is a warning, never an action Doctor takes: the owner's
+template is theirs, and Customize is where they compare it with the plugin's file.
+
 Print its report verbatim. Do not summarise away Facts, Warnings, or Actions, and do not re-derive
 anything it already resolved: the script uses the same workspace, work-mode, work-target, policy
 and ownership libraries as the hooks, and both implementations print the same lines.

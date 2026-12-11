@@ -82,10 +82,10 @@ Each model's spec page (`https://varg.ai/models/<id>.md`) lists its options per 
 **Fix**: Media generation must use function calls:
 ```tsx
 // CORRECT
-const img = Image({ model: varg.imageModel("nano_banana_2_1"), prompt: "..." })
+const img = Image({ model: varg.imageModel("nano_banana_3"), prompt: "..." })
 
 // WRONG
-const img = <Image model={varg.imageModel("nano_banana_2_1")} prompt="..." />
+const img = <Image model={varg.imageModel("nano_banana_3")} prompt="..." />
 ```
 
 JSX is only for composition components: `<Render>`, `<Clip>`, `<Music>`, `<Captions>`, `<Title>`, `<Overlay>`, `<Split>`, `<Grid>`, `<Packshot>`.
@@ -98,24 +98,24 @@ JSX is only for composition components: `<Render>`, `<Clip>`, `<Music>`, `<Capti
 
 **Cause**: An `/edit` model (`nano_banana_pro/edit`, `nano_banana_2/edit`, `grok_imagine_image/edit`) called with a plain string prompt, or a reference you meant to keep was never passed.
 
-**Fix**: Pass references as `{ text, images }`. `nano_banana_2_1`, `gpt_image_2_6` and the other current models take both forms. With `images` they edit, without them they generate.
+**Fix**: Pass references as `{ text, images }`. `nano_banana_3`, `nano_banana_2_1`, `gpt_image_2_6` and the other current models take both forms. With `images` they edit, without them they generate.
 ```tsx
 // CORRECT: editing / character consistency
 Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: { text: "same person on a beach", images: [referenceImage] }
 })
 
 // WRONG: the reference is never sent, so the face changes
 Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "same person on a beach"
 })
 ```
 
 ## Legacy nano_banana_pro: Wrong Prompt Format
 
-`nano_banana_pro` (no `/edit`) only takes a plain string. Pass references to `nano_banana_pro/edit` instead, or switch to `nano_banana_2_1`, which takes both.
+`nano_banana_pro` (no `/edit`) only takes a plain string. Pass references to `nano_banana_pro/edit` instead, or switch to `nano_banana_3`, which takes both.
 
 ---
 
@@ -154,14 +154,14 @@ const vid = Video({ ..., duration: 5 })
 
 ## 402 Insufficient Balance
 
-**Error**: `"Insufficient balance. Required: X credits, available: Y credits"`
+**Error**: `{"error": {"code": "insufficient_balance", "message": "Needs 212 credits; 150 available", "details": {...}}}`. Nothing is charged for a refused job.
 
-**Cause**: Not enough credits for the requested generation.
+**Cause**: The balance does not cover the job's estimated cost. If the message says credits are "on hold for N running jobs", those jobs will mostly spend them (each frees only what it did not use), so waiting seldom covers this one: check `available` again after they finish.
 
-**Fix**: 
-- Check balance: `GET https://api.varg.ai/v2/billing/balance` (the `available` field)
-- Estimate before running: `POST /v2/estimate` with the same body
-- Use cheaper models (see [models.md](models.md))
+**Fix**:
+- `details` carries `shortfall_usd` and `top_up_url`. Tell the user the price, the balance and the shortfall, and give them `top_up_url`: it signs them in and opens the top-up for the right account with the shortfall filled in (any amount from $5; 1 credit = $0.01 plus a 5.5% fee). Without that field, they top up at https://varg.ai/devs/billing.
+- `details.alternatives` (image, video and music jobs) lists up to three lower-cost models that fit the balance for this very request, dearest first: `[{"model": "wan_3", "name": "Wan 3.0", "credits": 50, "usd": 0.5}, ...]`. Offer them next to the top-up link and run one only if the user picks it; the same body with that `model` goes through. The field is left out when no other model covers the request as asked, or the request carries model-specific `provider_options`.
+- Or a shorter clip or a lower resolution (see [models.md](models.md)). Estimate first with `POST /v2/estimate` (same body) and compare with `GET https://api.varg.ai/v2/billing/balance` (the `available` field).
 
 ---
 
@@ -184,7 +184,7 @@ const vid = Video({ ..., duration: 5 })
 **Fix for render service**: Don't import anything. All components and providers are auto-provided as globals:
 ```tsx
 // In render service (no imports needed)
-const img = Image({ model: varg.imageModel("nano_banana_2_1"), prompt: "..." })
+const img = Image({ model: varg.imageModel("nano_banana_3"), prompt: "..." })
 export default <Render>...</Render>
 ```
 

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "cachescope",
+  "displayName": "cachescope",
+  "version": "0.2.0",
+  "description": "Audit prompt cache hit rate, diagnose token waste by root cause, and simulate 5m vs 1h TTL ROI across Claude Code, Pi, and Codex CLI sessions.",
+  "logo": "assets/icon.png",
+  "category": "Developer Tools",
+  "keywords": [
+    "prompt-caching",
+    "prompt-cache",
+    "token-savings",
+    "claude-code",
+    "codex",
+    "pi-package",
+    "mcp-server",
+    "llm-cost",
+    "cache-audit"
+  ],
+  "suggestedPrompts": [
+    "Audit my local Claude Code, Pi, and Codex sessions with cachescope for the last 7 days and rank the biggest sources of prompt cache waste.",
+    "Run a 5m vs 1h prompt cache TTL break-even simulation on my recent sessions and tell me whether extended retention saves money.",
+    "Diagnose the top 10 individual prompt cache misses and identify concrete fixes for prefix mutations or uncached tails."
+  ],
+  "author": {
+    "name": "TranHoaiPhu",
+    "url": "https://github.com/TranHoaiPhu"
+  },
+  "homepage": "https://github.com/TranHoaiPhu/cachescope",
+  "repository": "https://github.com/TranHoaiPhu/cachescope",
+  "license": "MIT"
+}

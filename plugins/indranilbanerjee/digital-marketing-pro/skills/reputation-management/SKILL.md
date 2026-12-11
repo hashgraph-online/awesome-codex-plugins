@@ -1,6 +1,7 @@
 ---
 name: reputation-management
 description: "Run reputation programs: reviews, sentiment, brand safety. Crisis → crisis-response; one review → review-response. \"get more Google reviews\""
+effort: medium
 ---
 
 # Reputation Management

@@ -155,6 +155,7 @@ pipelines:
 | `BKT_KEYRING_TIMEOUT` | Keychain operation timeout, for example `2m`. |
 | `BKT_KEYRING_COLLECTION` | Secret Service collection (Linux). |
 | `BKT_HTTP_DEBUG` | `1` logs each request URL and response status. |
+| `BKT_EXTRA_HEADERS` | Headers added to every request, one `Name: value` per line, for a proxy in front of the server, for example `Cookie: session=...`. Sent only to the `BKT_HOST` server, so `BKT_HOST` is required. `Host` and `Authorization` are unsupported. |
 
 ## Use it
 
@@ -186,6 +187,8 @@ bkt pr checks 42 --wait --timeout 5m             # wait for builds, with backoff
 bkt pr mergeability 42 --json                    # Cloud: read-only merge checks
 bkt pr comments 42 --details                     # threads with file/line anchors
 bkt pr comments resolve 42 1001
+bkt pr comment 42 --text "Extract this" --file src/main.go --start-line 50 --to-line 55
+bkt pr task create 42 --text "Add a nil check here" --file src/main.go --to-line 55
 bkt pr merge 42 --message "merge: feature/cache"
 ```
 
@@ -217,6 +220,8 @@ bkt api /repositories --param workspace=myteam --field pagelen=50  # Cloud
 ```
 
 **Output for scripts.** Commands accept `--json`, `--yaml`, `--jq <expr>`, and `--template <go-template>`.
+`--jq` implies JSON when no output format flag is set. If you pass an output
+format flag, select JSON with `--json` or `--format json`.
 
 **Extensions.** `bkt extension install <git-url>` adds a `bkt-<name>` command; `bkt extension exec <name>` runs it.
 

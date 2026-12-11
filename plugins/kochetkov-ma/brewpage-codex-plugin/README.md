@@ -18,13 +18,13 @@ scripts) is MIT-licensed.
 |------|------|--------------|
 | Manifest | `.codex-plugin/plugin.json` | Plugin metadata, skills folder, MCP config, icon |
 | Skill | `skills/brewpage-publish/` | Prepares drafts locally and routes authorized publishes and updates through BrewPage MCP or the bundled runner |
-| MCP server | `.mcp.json` | The BrewPage remote MCP server, `https://brewpage.app/mcp`, with Streamable HTTP, anonymous access and optional account sign-in |
+| MCP server | `.mcp.json` | The BrewPage remote MCP server, `https://brewpage.app/mcp`, with Streamable HTTP; works without sign-in, sign-in recommended |
 | Icon | `assets/icon.svg` | BrewPage mark |
 
 The skill is a copy of the MIT-licensed BrewPage publishing skill from
 [kochetkov-ma/claude-brewcode](https://github.com/kochetkov-ma/claude-brewcode)
-(`openclaw/brewpage-publish`, commit `aa178e7b63a10fd9059efeaa9820b1fdf968860a`),
-with its User-Agent set to `brewpage-codex/0.2.1`. See [the member inventory](PROVENANCE.json).
+(`openclaw/brewpage-publish`, commit `cc19e2fc02ae4752b32d4e1ada4e275cd810f58b`),
+with its User-Agent set to `brewpage-codex/0.2.2`. See [the member inventory](PROVENANCE.json).
 
 For a skill refresh, use `python3 tools/vendor-skill.py vendor --upstream
 ../claude-brewcode --commit <reviewed-full-commit>` after setting the new version
@@ -35,10 +35,9 @@ Codex User-Agent in `PROVENANCE.json`. Recheck the refreshed package with
 
 ## Verification
 
-Codex CLI 0.169.0 verified all eleven skill members in an isolated 0.2.0
-candidate install. The [HOL Plugin Scanner run](https://github.com/kochetkov-ma/brewpage-codex-plugin/actions/runs/44401036536)
-succeeded on the tree of commit `a24a0014`, with two Action pinning warnings and
-no errors.
+Codex CLI 0.171.0 verified all twelve skill members in an isolated 0.2.2
+candidate install. The [HOL Plugin Scanner run](https://github.com/kochetkov-ma/brewpage-codex-plugin/actions/runs/45058780494)
+succeeded on the tree of commit `74b97c9`, with no findings.
 
 ## Use it
 
@@ -54,6 +53,16 @@ The skill uses the available BrewPage MCP tools for supported operations. When a
 permitted HTTPS fallback is needed, it can upload local bytes through the bundled
 runner. Drafts stay local. For a write, the skill resolves publication and owner
 choices before sending anything. See [the skill workflow](skills/brewpage-publish/SKILL.md).
+
+> **Remote MCP: sign-in recommended.** BrewPage works without signing in, so most
+> AI clients never ask you to. Start sign-in once in your client, and the pages you
+> publish there land in your BrewPage account: open them on any device and from
+> every signed-in client. Without sign-in, each page is kept by an owner token that
+> only that client holds. If the client offers it, start sign-in next to BrewPage in
+> its MCP server list (often **Authenticate**). Pages published before you sign in
+> stay where they are; to add one to your account, open
+> https://account.brewpage.app/claim and paste its management link. Steps for every
+> client: https://brewpage.app/integrations#mcp-sign-in
 
 | Content | API |
 |---------|-----|
@@ -107,3 +116,7 @@ Support: [info@brewpage.app](mailto:info@brewpage.app)
 ## License
 
 MIT, see [LICENSE](LICENSE). The hosted BrewPage service is proprietary.
+
+---
+
+Also by the author: [Yasna](https://yasna.bot) - a personal AI assistant for work and family in Telegram and MAX.

@@ -61,7 +61,7 @@ the installed tool over the better tool; otherwise Marp.
 | Limitation | Consequence |
 |------------|-------------|
 | Reference-doc mapping is coarse (limited layout control) | Pixel-precise template compliance → python-pptx |
-| Speaker notes need `::: notes` divs | deck_architect emits both notes syntaxes per the source template |
+| Speaker notes need `::: notes` divs | `deck_designer_agent` emits both notes syntaxes per the source template |
 | Marp directives (`_class`) are ignored | Layout-master selection degrades to pandoc's slide-level heuristics — flag it |
 
 ## Beamer via tectonic
@@ -70,8 +70,11 @@ the installed tool over the better tool; otherwise Marp.
 - **Install (macOS):** `brew install tectonic`
 - **Build:** `tectonic deck.tex` (deck.tex generated from the markdown source via
   pandoc, or written directly for `poster` mode / TikZ-heavy decks)
-- **Theme implementation:** a `beamercolortheme`/`beamerfontheme` pair generated from
-  the theme spec tokens; 24pt floor enforced via font theme, not per-slide sizing.
+- **Theme implementation:** a `beamercolortheme`/`beamerfonttheme` pair generated from
+  the theme spec tokens. Note on canvas scale: Beamer's default canvas is `128mm × 96mm`
+  (roughly half a 16:9 PPT/Marp slide), so **11pt** in Beamer projects at ~24pt-equivalent
+  legibility; never set `24pt` directly in Beamer (that projects at ~50–65pt). Enforce the
+  11pt floor (12pt comfortable) via the font theme, not per-slide sizing.
 - **Poster:** `beamerposter` or `tikzposter` class, A0/A1 per the venue spec.
 
 | Limitation | Consequence |
@@ -125,11 +128,13 @@ Run after every build (`renderer_agent` Procedure 4):
 
 | Output | Exists / fresh | Count check | Spot check |
 |--------|----------------|-------------|------------|
-| `.pdf` | `ls -la deck.pdf` (size > 0, mtime after source) | `mdls -name kMDItemNumberOfPages deck.pdf` vs source slide count | `open deck.pdf` — first/middle/last slides |
-| `.pptx` | `ls -la deck.pptx` | `python3 -c "from pptx import Presentation; print(len(Presentation('deck.pptx').slides))"` | `open deck.pptx` |
-| `.html` | `ls -la deck.html` | `grep -c '<section' deck.html` (Marp: sections per slide) | `open deck.html` |
+| `.pdf` | `ls -la deck.pdf` (size > 0, mtime after source) | `pdfinfo deck.pdf \| grep Pages` or `python3 -c "from pypdf import PdfReader; print(len(PdfReader('deck.pdf').pages))"` (macOS fallback: `mdls -name kMDItemNumberOfPages deck.pdf`) | `open deck.pdf` (macOS) / `xdg-open deck.pdf` (Linux) — first/middle/last slides |
+| `.pptx` | `ls -la deck.pptx` | `python3 -c "from pptx import Presentation; print(len(Presentation('deck.pptx').slides))"` | `open deck.pptx` / `xdg-open deck.pptx` |
+| `.html` | `ls -la deck.html` | `grep -c '<section' deck.html` (Marp: sections per slide) | `open deck.html` / `xdg-open deck.html` |
 | figures | `ls -la decks/figures/` — every manifest entry present | manifest count vs files | thumbnail at slide scale |
 
 Count mismatch or stale mtime → investigate and report before presenting anything.
-Source slide count for the comparison: `grep -c '^---$' deck.md` minus front-matter
-fences (the source template keeps this countable).
+Source slide count for Marp markdown: `N_separators - 2 (frontmatter fences) + 1` (since `k`
+between-slide `---` separators divide `k + 1` slides), or run
+`python3 ts/scripts/ingest_materials.py --mode deck-audit deck.md --json` to get the exact
+`slide_count` and deterministic R4/R10 audit simultaneously.

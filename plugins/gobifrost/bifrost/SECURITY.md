@@ -88,6 +88,20 @@ unit, e2e). If a green-CI auto-merge later breaks something, the
 behavior is by definition uncovered by tests — the response is to add
 the test and fix forward, not to gate the auto-merge harder.
 
+### Dependabot maintenance workflow
+
+The maintenance workflow runs from protected `main` after PR CI completes and
+also reconciles open Dependabot PRs on a schedule. It verifies the signed bot
+commit and dependency-only diff through GitHub's API. Python locks compile in a
+separate job with read-only repository access, using the dependency inputs from
+the verified commit. A separate runner uses the existing repository Actions
+secrets `DEPENDABOT_LOCKFILE_APP_ID` and `DEPENDABOT_LOCKFILE_APP_PRIVATE_KEY` to
+mint scoped App tokens. The App updates the verified PR head, then queues the
+prepared head after its checks pass. Leave GitHub's default
+`pull_request_target` policy enabled. Run **Dependabot maintenance** on
+`main` with **Verify the App installation and advisory access** selected to
+check the credential without changing any pull requests.
+
 ### GitHub App advisory lookup permission
 
 The `bifrost-lockfile-bot` GitHub App reads open Dependabot alerts before

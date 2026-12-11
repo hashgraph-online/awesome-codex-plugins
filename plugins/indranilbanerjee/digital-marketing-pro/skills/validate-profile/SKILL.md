@@ -3,6 +3,7 @@ name: validate-profile
 description: "Validate the brand profile is production-ready: fields, compliance, connectors. \"is the brand setup correct\""
 user-invocable: true
 allowed-tools: Read Glob Grep Bash(python "${CLAUDE_PLUGIN_ROOT}/scripts/connector-status.py" *) Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/connector-status.py" *) Bash(python "${CLAUDE_PLUGIN_ROOT}/scripts/resolve_model.py" *) Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/resolve_model.py" *)
+effort: low
 ---
 
 # /digital-marketing-pro:validate-profile — Brand Profile + Credential Health Check

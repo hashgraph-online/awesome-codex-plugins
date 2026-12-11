@@ -1,6 +1,7 @@
 ---
 name: campaign-orchestrator
 description: "Orchestrate a campaign lifecycle: briefs, budget models, UTMs, post-mortems. \"set up UTM naming conventions\""
+effort: medium
 ---
 
 # Campaign Orchestrator

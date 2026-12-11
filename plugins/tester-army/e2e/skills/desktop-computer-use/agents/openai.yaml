@@ -1,0 +1,10 @@
+interface:
+  display_name: "Desktop computer use"
+  short_description: "Use a desktop app on this computer through the e2e MCP server"
+  icon_small: "../../assets/icon.png"
+  icon_large: "../../assets/icon.png"
+  brand_color: "#171717"
+  default_prompt: "Use $e2e:desktop-computer-use to open the calculator and compute 12 × 34."
+
+policy:
+  allow_implicit_invocation: true

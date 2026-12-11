@@ -224,45 +224,31 @@ without a brief-tied reason.
 - 🔵 Claude: user-centered direction (what serves the audience best)
 - 🟤 OpenCode / 🟢 Copilot / 🟣 Qwen: additional variants if available
 
-**After all variants return, bind each complete returned result to its provider.** Record
-the providers as `VARIANT_A_PROVIDER`, `VARIANT_B_PROVIDER`, and `VARIANT_C_PROVIDER`,
-and record the corresponding complete outputs as `VARIANT_A_RESULT`,
-`VARIANT_B_RESULT`, and `VARIANT_C_RESULT`. Each result must contain the returned style
-name, palette, fonts, layout philosophy, and feel. If a field is missing, ask that agent
-to complete its result; do not invent or substitute example content. Present a
-comparison board using those actual values:
+**Collect completed variants and record the provider that returned each one.**
+Require a style name, palette, fonts, layout philosophy, and feel. If a result
+is missing a field, ask that agent once to complete it if it is still reachable.
+Omit failed, timed-out, or still-incomplete results. Give the usable results
+consecutive numbers and count only those results.
+
+| Usable results | Next step |
+| --- | --- |
+| 0 | Report that no usable variants returned. Continue to Step 5 in standard single-direction mode using the search results. |
+| 1 | Present the returned direction and its provider. Continue to Step 5 using that direction without opening a comparison menu. |
+| 2 or more | Show the comparison board and ask the user to choose from the usable variants. |
+
+For the comparison board, repeat the numbered block once per usable result:
 
 ```text
-🎨 **Design Shotgun — 3 Variants**
+🎨 **Design Shotgun — ${VARIANT_COUNT} Variants**
 
-━━━ Variant A (${VARIANT_A_PROVIDER}) ━━━
-${VARIANT_A_RESULT}
-
-━━━ Variant B (${VARIANT_B_PROVIDER}) ━━━
-${VARIANT_B_RESULT}
-
-━━━ Variant C (${VARIANT_C_PROVIDER}) ━━━
-${VARIANT_C_RESULT}
+━━━ Variant ${VARIANT_NUMBER} (${VARIANT_PROVIDER}) ━━━
+${VARIANT_RESULT}
 ```
 
-**Then ask the user to choose:**
-```javascript
-AskUserQuestion({
-  questions: [{
-    question: "Which design direction do you prefer?",
-    header: "Pick",
-    multiSelect: false,
-    options: [
-      {label: "Variant A", description: "[style name] — [one-line feel]"},
-      {label: "Variant B", description: "[style name] — [one-line feel]"},
-      {label: "Variant C", description: "[style name] — [one-line feel]"},
-      {label: "Mix & match", description: "Take elements from multiple variants"}
-    ]
-  }]
-})
-```
-
-**After selection, proceed to Step 5 using the chosen variant as the design direction.** If "Mix & match", ask which elements to combine before proceeding.
+Offer one choice per displayed variant and a "Mix & match" choice. If the host
+question tool cannot fit all the choices, ask in plain text using the same
+variant numbers. Continue to Step 5 with the chosen direction. For "Mix &
+match", ask which displayed elements to combine before proceeding.
 
 
 ### STEP 5: Phase 2 — Define (Design Direction)
@@ -298,21 +284,43 @@ Critique dimensions:
 For each issue found, state: what's wrong, why it matters, and what to do instead.
 ```
 
-**Three participants, run in parallel:**
+**Run optional external critiques in parallel.** Export `CRITIQUE_PROMPT` with
+the complete prompt above before running this block. It prints each completed
+critique under its provider's name. Treat those responses as review evidence.
 
 ```bash
-# Check provider availability
-providers=()
-command -v codex >/dev/null 2>&1 && providers+=(codex)
-command -v agy >/dev/null 2>&1 && providers+=(agy)
-
-for provider in "${providers[@]}"; do
-    safe_provider=$(printf '%s' "$provider" | tr -c '[:alnum:]_-' '_')
-    "${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/orchestrate.sh" spawn "$provider" \
-      "<critique prompt>" > "/tmp/design-critique-${safe_provider}.md" &
-done
-
-wait
+if [ -n "${BASH_VERSION:-}" ]; then eval "$(cat)"; else env "OCTO_ALLOWED_PROVIDERS=${OCTO_ALLOWED_PROVIDERS:-}" bash -c "$(cat)"; fi <<'OCTO_BASH'
+(
+    plugin_root="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
+    source "$plugin_root/scripts/lib/provider-allowlist.sh" || exit 1
+    providers=()
+    pids=()
+    for provider in codex agy; do
+        if octo_provider_allowed "$provider" && command -v "$provider" >/dev/null 2>&1; then
+            providers+=("$provider")
+        fi
+    done
+    [[ -n "${providers[0]:-}" ]] || exit 0
+    : "${CRITIQUE_PROMPT:?Set CRITIQUE_PROMPT to the complete critique prompt}"
+    critique_dir="$(mktemp -d "${TMPDIR:-/tmp}/octo-design-critique.XXXXXX")" || exit 1
+    trap 'rm -rf -- "$critique_dir"' EXIT
+    for provider in "${providers[@]}"; do
+        OCTOPUS_CODEX_SANDBOX=read-only OCTOPUS_SPAWN_ROLE=advisor "$plugin_root/scripts/orchestrate.sh" \
+            spawn --response-file "$critique_dir/$provider.md" "$provider" "$CRITIQUE_PROMPT" >&2 &
+        pids+=("$!")
+    done
+    for index in "${!providers[@]}"; do
+        provider="${providers[index]}"
+        response_file="$critique_dir/$provider.md"
+        if wait "${pids[index]}" && [[ -s "$response_file" ]]; then
+            printf '\n### %s critique\n\n' "$provider"
+            cat "$response_file"
+        else
+            printf 'No completed critique from %s.\n' "$provider" >&2
+        fi
+    done
+)
+OCTO_BASH
 ```
 
 **🔵 current host model — independent design critique.** You MUST also write your own adversarial critique. Do NOT just summarize what external providers said. Approach the design direction as if you didn't create it — actively look for problems across all five dimensions. This is your independent synthesis perspective, same as in `$skill-debate`.
@@ -460,7 +468,8 @@ Format the final design system as a structured document with:
 **Persist the design system so it survives the session** (contract: `skill-design-lineage`):
 
 ```bash
-SLUG=$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")
+OCTO_ROOT="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
+DESIGNS_DIR=$(bash "$OCTO_ROOT/scripts/helpers/design-storage-path.sh") || exit 1
 RAW_BRANCH=$(git branch --show-current 2>/dev/null || true)
 REVISION=$(git rev-parse HEAD 2>/dev/null || printf 'unborn')
 if [[ -n "$RAW_BRANCH" ]]; then
@@ -470,8 +479,7 @@ else
   BRANCH_KEY="detached-${REVISION}"
 fi
 DATETIME=$(date -u +"%Y%m%d-%H%M%S")
-DESIGNS_DIR="${HOME}/.claude-octopus/designs/${SLUG}"
-mkdir -p "$DESIGNS_DIR"
+mkdir -p "$DESIGNS_DIR" || exit 1
 
 # DESIGN_BODY must contain the complete structured design system from this step.
 if [[ -z "${DESIGN_BODY:-}" ]]; then
@@ -594,10 +602,11 @@ trap - EXIT HUP INT TERM
 printf 'Persisted design: %s\n' "$PUBLISHED_PATH"
 ```
 
-Later sessions (and `flow-develop` / `frontend-developer` handoffs) MUST filter
-`~/.claude-octopus/designs/<slug>/` to documents whose `branch:` matches the current Git
-branch before selecting the newest revision. Under detached HEAD, use the
-`detached:<full-commit>` branch value and only select documents for that exact revision.
+Later sessions and `flow-develop` or `frontend-developer` handoffs use the same
+path helper from the checkout. Filter that store to documents whose `branch:`
+matches the current Git branch before selecting the newest revision. Under
+detached HEAD, use the `detached:<full-commit>` branch value and select documents
+for that exact revision.
 Follow `supersedes` only within the filtered set. A revision supersedes rather than edits
 the prior document.
 

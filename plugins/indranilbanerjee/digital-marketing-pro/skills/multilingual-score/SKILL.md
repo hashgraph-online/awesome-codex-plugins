@@ -1,6 +1,7 @@
 ---
 name: multilingual-score
 description: "Score translated content for publication: quality, brand voice, market compliance. \"is this German translation ready to publish\""
+effort: medium
 ---
 
 # /digital-marketing-pro:multilingual-score

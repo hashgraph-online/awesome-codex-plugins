@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "omniforge-launch-audit": {
+      "type": "http",
+      "url": "https://api.shipbastion.com/mcp"
+    }
+  }
+}

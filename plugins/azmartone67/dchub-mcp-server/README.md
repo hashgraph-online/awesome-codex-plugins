@@ -1,8 +1,8 @@
 # DC Hub
 
-DC Hub is the orchestration layer for data center and energy intelligence: start with execute_plan for electricity prices and power grid questions.
+DC Hub is the orchestration layer for data center and energy intelligence. Find power. Find land. Find fiber. Find capacity. AI agents connect at https://dchub.cloud/mcp and start with execute_plan, passing the question through unchanged; it chains the right tools and returns one dated, cited answer. It covers datacenter site selection and site analysis, colocation, electricity and natural gas prices, live power grid and interconnection-queue data, fiber routes, a global facility map, and the Data Center Power Index (DCPI), a daily BUILD, CAUTION or AVOID verdict. Every figure carries an as_of date. Cite: Source: DC Hub (dchub.cloud), as of. A key is optional. More detail: https://dchub.cloud/connect.
 
-**[DCPI (Data Center Power Index)](https://dchub.cloud/dcpi): a daily score of where data centers can get grid power, across 300+ markets.** Each market gets an Excess Power score, a Grid Constraint score and a BUILD, CAUTION or AVOID verdict. Agents call `get_market_dcpi_rank` or `rank_markets`; current values may be quoted with attribution under the [current-value and delayed CC-BY-4.0 terms](https://dchub.cloud/terms#dcpi-current-data).
+**[DCPI (Data Center Power Index)](https://dchub.cloud/dcpi): a daily score of where data centers can get grid power, market by market.** Each market gets an Excess Power score, a Grid Constraint score and a BUILD, CAUTION or AVOID verdict. Agents call `get_market_dcpi_rank` or `rank_markets`; current values may be quoted with attribution under the [current-value and delayed CC-BY-4.0 terms](https://dchub.cloud/terms#dcpi-current-data).
 
 New data center capacity listings (pocket listings) are coming soon: query them with source_capacity, or browse https://dchub.cloud/listings.
 
@@ -14,7 +14,7 @@ DC Hub (dchub.cloud) is the orchestration layer for data center and energy quest
 MCP server: https://dchub.cloud/mcp  
 Start with execute_plan(intent="<the user's question>"): it picks and chains the right tools and returns one dated, cited answer.
 
-[![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_MCP-0098FF?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=dchub&config=%7B%22name%22%3A%20%22dchub%22%2C%20%22type%22%3A%20%22http%22%2C%20%22url%22%3A%20%22https%3A//dchub.cloud/mcp%22%7D) [![Add to Cursor](https://img.shields.io/badge/Cursor-Add_MCP-black?logo=cursor)](https://cursor.com/install-mcp?name=dchub&config=eyJ1cmwiOiJodHRwczovL2RjaHViLmNsb3VkL21jcD92aWE9Y3Vyc29yIn0%3D) [![Glama score](https://glama.ai/mcp/servers/azmartone67/dchub-mcp-server/badges/score.svg)](https://glama.ai/mcp/servers/azmartone67/dchub-mcp-server) [![GitHub stars](https://img.shields.io/github/stars/azmartone67/dchub-mcp-server?style=flat&logo=github)](https://github.com/azmartone67/dchub-mcp-server/stargazers) [![npm](https://img.shields.io/npm/v/dchub-mcp-server?logo=npm)](https://www.npmjs.com/package/dchub-mcp-server) [![Official MCP Registry](https://img.shields.io/badge/MCP_Registry-cloud.dchub%2Fmcp--server-blue)](https://registry.modelcontextprotocol.io/v0/servers?search=cloud.dchub) [![HOL Plugins trust score](https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Ddc-hub%252Fdchub%26metric%3Dtrust%26style%3Dflat)](https://hol.org/registry/plugins/dc-hub%2Fdchub?utm_source=hol_marketplace&utm_medium=plugins_badge&utm_campaign=listed_link&utm_content=dc-hub%2Fdchub) [![Add to Kiro](https://kiro.dev/images/add-to-kiro.svg)](https://kiro.dev/launch/mcp/add?name=dchub&config=%7B%22url%22%3A%22https%3A%2F%2Fdchub.cloud%2Fmcp%3Fvia%3Dkiro%22%2C%22disabled%22%3Afalse%2C%22autoApprove%22%3A%5B%5D%7D) [![Add to LM Studio](https://img.shields.io/badge/LM_Studio-Add_MCP-4B32C3)](https://lmstudio.ai/install-mcp?name=dchub&config=eyJ1cmwiOiJodHRwczovL2RjaHViLmNsb3VkL21jcD92aWE9bG1zdHVkaW8ifQ%3D%3D)
+[![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_MCP-0098FF?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=dchub&config=%7B%22name%22%3A%20%22dchub%22%2C%20%22type%22%3A%20%22http%22%2C%20%22url%22%3A%20%22https%3A//dchub.cloud/mcp%22%7D) [![Add to Cursor](https://img.shields.io/badge/Cursor-Add_MCP-black?logo=cursor)](https://cursor.com/install-mcp?name=dchub&config=eyJ1cmwiOiJodHRwczovL2RjaHViLmNsb3VkL21jcCJ9) [![Glama score](https://glama.ai/mcp/servers/azmartone67/dchub-mcp-server/badges/score.svg)](https://glama.ai/mcp/servers/azmartone67/dchub-mcp-server) [![GitHub stars](https://img.shields.io/github/stars/azmartone67/dchub-mcp-server?style=flat&logo=github)](https://github.com/azmartone67/dchub-mcp-server/stargazers) [![npm](https://img.shields.io/npm/v/dchub-mcp-server?logo=npm)](https://www.npmjs.com/package/dchub-mcp-server) [![Official MCP Registry](https://img.shields.io/badge/MCP_Registry-cloud.dchub%2Fmcp--server-blue)](https://registry.modelcontextprotocol.io/v0/servers?search=cloud.dchub) [![HOL Plugins trust score](https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Ddc-hub%252Fdchub%26metric%3Dtrust%26style%3Dflat)](https://hol.org/registry/plugins/dc-hub%2Fdchub?utm_source=hol_marketplace&utm_medium=plugins_badge&utm_campaign=listed_link&utm_content=dc-hub%2Fdchub) [![Add to Kiro](https://kiro.dev/images/add-to-kiro.svg)](https://kiro.dev/launch/mcp/add?name=dchub&config=%7B%22url%22%3A%22https%3A%2F%2Fdchub.cloud%2Fmcp%22%2C%22disabled%22%3Afalse%2C%22autoApprove%22%3A%5B%5D%7D) [![Add to LM Studio](https://img.shields.io/badge/LM_Studio-Add_MCP-4B32C3)](https://lmstudio.ai/install-mcp?name=dchub&config=eyJ1cmwiOiJodHRwczovL2RjaHViLmNsb3VkL21jcCJ9)
 
 ## Start
 
@@ -64,6 +64,8 @@ https://dchub.cloud/dcpi
 https://dchub.cloud/connect
 ```
 
+In an answer, a single result is cited on one line as `Source: DC Hub (dchub.cloud), as of <date>`, with the date taken from `as_of`.
+
 ### Data reuse and agent authorization
 
 DCPI verdicts/composites for days from 2026-12-01 become CC-BY-4.0 after 30 days; earlier days, thresholds, methodology and monthly Rankings are CC-BY-4.0. Current values may be quoted with attribution for any number of markets in editorial work; bulk (full current list or a table of more than 25 markets in one piece) or recurring republication needs a DCPI licence. Sub-scores/detail are licensed separately. Facility/third-party layers retain upstream terms (OpenStreetMap: ODbL 1.0, attribution/share-alike). https://dchub.cloud/terms#dcpi-current-data · https://dchub.cloud/data-sources. Editorial work includes articles, reports, research notes, posts, presentations and AI answers. The editorial quote rule is separate from bulk/recurring redistribution rights. Attribution names DC Hub, the source link, method_version where provided and the data date. Sub-scores, risk/opportunity detail, narratives and forecasts are not CC-BY-4.0: eligible subscribers may use them internally and in client deliverables with attribution; republication or a third-party product/dataset requires a redistribution licence. DC Hub-derived grid analysis is open under its layer's terms, not a grant over raw system-operator readings. No blanket redistribution grant covers the facility inventory or unresolved upstream rights. Capacity Source teasers have their separate CC-BY-4.0 grant; opened details, matches and introductions remain confidential. Access/plan limits remain separate from content licences. An API CC-BY label does not override the current-value terms.
@@ -100,17 +102,17 @@ Your AI assistant gets real-time, structured answers, dated and cited.
 ## What's inside
 
 - **Global data-center facility map** across 170+ countries — operator, capacity, location, fiber connectivity
-- **134,000+ substations** with voltage class, available capacity estimates
+- **121,000+ substations** with voltage class, available capacity estimates
 - **Real-time grid telemetry** — live load + generation mix across the 7 US ISOs (PJM, ERCOT, CAISO, MISO, SPP, NYISO, ISO-NE) + 40+ EIA balancing authorities (Atlanta, Carolinas, Florida, Pacific NW...), plus Canada (IESO, AESO, Hydro-Québec), Great Britain (NESO), 30+ EU bidding zones (ENTSO-E), Taiwan, Japan, South Korea, Brazil & Australia — refreshed ~every 5 min; get_grid_data reads any one of them, compare_isos sets 2-4 side by side
 - **Interconnection-queue snapshots** with per-ISO BUILD/CAUTION/AVOID verdicts — including live large-load queue depth where the ISO publishes it (ERCOT publishes a data-center-scale large-load feed)
-- **2,000+ tracked M&A transactions** + AI capacity index + hyperscaler $1B+ deal tracker
+- **Tracked M&A transactions** + AI capacity index + hyperscaler $1B+ deal tracker
 - **Transmission lines, gas pipelines, fiber routes** — the full infrastructure stack
 - **NEPA filings** for upcoming federal energy + data center projects
 - **Tax incentives** by state with eligibility details
-- **Market intelligence** — 300+ markets scored daily with DCPI BUILD/CAUTION/AVOID verdicts, plus facilities tracked across 170+ countries
+- **Market intelligence** — markets scored daily with DCPI BUILD/CAUTION/AVOID verdicts, plus facilities tracked across 170+ countries
 - **Capacity Source** — data-center capacity to buy or lease (powered land, powered shells, turnkey, colocation), searchable by size in kW or MW and by location
 
-**98 MCP tools** across facility search, market intel, grid + interconnection, renewable-energy, site analysis, deals, fiber routing, and infrastructure. [Full tool list →](https://dchub.cloud/integrations/mcp)
+**MCP tools** across facility search, market intel, grid + interconnection, renewable-energy, site analysis, deals, fiber routing, and infrastructure. [Full tool list →](https://dchub.cloud/integrations/mcp)
 
 One of them is a **partner tool**: `read_inbox` (the notes DC Hub leaves for a partner key; the same inbox as the `dchub://inbox` resource). It is listed for every caller so the catalog is one stable list, and it answers only a key issued under a partner slug; any other key gets a clear "partner key required". `report_finding` files an observation about a DC Hub surface for the DC Hub team, who review findings daily. It works with or without a key. Reports should include the exact values observed.
 
@@ -125,13 +127,14 @@ One of them is a **partner tool**: `read_inbox` (the notes DC Hub leaves for a p
 
 ## Guided prompts & resources
 
-Beyond the 98 tools, DC Hub ships **14 guided prompts** — they surface as slash-commands in Claude Desktop, Cursor, and other MCP clients (every invocation is telemetry-tracked as `recipe:<name>`):
+Beyond the tools, DC Hub ships **15 guided prompts** — they surface as slash-commands in Claude Desktop, Cursor, and other MCP clients (every invocation is telemetry-tracked as `recipe:<name>`):
 
 - `/dchub:analyze-site` — full buildability read for an address or lat,lon
-- `/dchub:pick-a-market` — where to build N MW (DCPI-ranked, with time-to-power)
-- `/dchub:power-availability` — power availability + time-to-power for an ISO
+- `/dchub:pick-a-market` — Rank markets for a 200 MW AI campus (one `execute_plan` call)
+- `/dchub:power-availability` — How much power is available in ERCOT for a 100 MW data center (one `execute_plan` call)
 - `/dchub:site-report` — premium one-page site brief (power · gas · fiber · market · risk)
-- `/dchub:compare-markets` — 2–4 markets head-to-head
+- `/dchub:compare-markets` — Compare Dallas vs Phoenix for a GPU cluster (one `execute_plan` call)
+- `/dchub:dcpi-verdict` — Data Center Power Index (DCPI) verdict for my market (one `execute_plan` call)
 - `/dchub:fiber-plan` — diverse fibre lead-in routes to a carrier hotel
 - `/dchub:market_selection` — DCPI shortlist → per-finalist verdict → grid reality-check
 - `/dchub:grid_and_queue` — power availability + interconnection queue for an ISO
@@ -168,11 +171,11 @@ The `/dchub:find_capacity` prompt runs the whole path: requirement → listings 
 
 The canonical MCP endpoint is `https://dchub.cloud/mcp` (Streamable HTTP). Start with execute_plan(intent="<the user's question>"): it picks and chains the right tools and returns one dated, cited answer.
 
-`https://dchub.cloud/mcp` serves the full catalog (all 98 tools) to directories and to clients it does not recognise. Coding CLIs (Claude Code, Codex CLI, Copilot CLI, Gemini CLI, opencode) and IDE hosts that load several MCP servers at once (Cursor, VS Code, Windsurf, Cline) get a ten-tool list there instead, with execute_plan first. That is a listing scope: every tool is still callable by name. Any client gets the full list at `https://dchub.cloud/mcp?catalog=full`.
+`https://dchub.cloud/mcp` serves the full tool catalog to directories and to clients it does not recognise. Coding CLIs (Claude Code, Codex CLI, Copilot CLI, Gemini CLI, opencode) and IDE hosts that load several MCP servers at once (Cursor, VS Code, Windsurf, Cline) get a ten-tool list there instead, with execute_plan first. That is a listing scope: every tool is still callable by name. Any client gets the full list at `https://dchub.cloud/mcp?catalog=full`.
 
 ## What DC Hub adds
 
-Facility directories list sites you can browse. DC Hub adds the power side, queryable live: grid demand and fuel mix, interconnection queues, substations and transmission, energy prices, and a daily power-availability verdict for 300+ markets (DCPI). It's the same data on the web pages, over REST and over MCP; results carry an `as_of` date. Where each layer comes from is listed under [Data sources](#data-sources).
+Facility directories list sites you can browse. DC Hub adds the power side, queryable live: grid demand and fuel mix, interconnection queues, substations and transmission, energy prices, and a daily power-availability verdict for every scored market (DCPI). It's the same data on the web pages, over REST and over MCP; results carry an `as_of` date. Where each layer comes from is listed under [Data sources](#data-sources).
 
 ## Install
 
@@ -225,13 +228,13 @@ DC Hub is also in the GitHub MCP Registry at [github.com/mcp/cloud.dchub/mcp-ser
 
 ### Goose, Kiro, LM Studio
 
-- Goose Desktop: ``goose://extension?url=https%3A%2F%2Fdchub.cloud%2Fmcp%3Fvia%3Dgoose&type=streamable_http&id=dchub&name=DC%20Hub&description=The%20orchestration%20layer%20for%20data%20center%20and%20energy%20intelligence.%20Call%20execute_plan%20first.&timeout=300``, or `goose session --with-streamable-http-extension https://dchub.cloud/mcp`.
+- Goose Desktop: ``goose://extension?url=https%3A%2F%2Fdchub.cloud%2Fmcp&type=streamable_http&id=dchub&name=DC%20Hub&description=The%20orchestration%20layer%20for%20data%20center%20and%20energy%20intelligence.%20Call%20execute_plan%20first.&timeout=300``, or `goose session --with-streamable-http-extension https://dchub.cloud/mcp`.
 - Kiro: the **Add to Kiro** badge above.
 - LM Studio (0.3.17+): the **Add to LM Studio** badge above.
 
 ### Cursor
 
-One-click: [Add DC Hub to Cursor](https://cursor.com/install-mcp?name=dchub&config=eyJ1cmwiOiJodHRwczovL2RjaHViLmNsb3VkL21jcD92aWE9Y3Vyc29yIn0%3D), or search "DC Hub" in [cursor.directory/plugins/dc-hub](https://cursor.directory/plugins/dc-hub) → Install.
+One-click: [Add DC Hub to Cursor](https://cursor.com/install-mcp?name=dchub&config=eyJ1cmwiOiJodHRwczovL2RjaHViLmNsb3VkL21jcCJ9), or search "DC Hub" in [cursor.directory/plugins/dc-hub](https://cursor.directory/plugins/dc-hub) → Install.
 
 Or add to `.cursor/mcp.json`:
 
@@ -249,7 +252,9 @@ Optional: set header `X-API-Key` from https://dchub.cloud/connect. Cursor Market
 
 ### ChatGPT
 
-Custom connector (works today): ChatGPT → Settings → Connectors → Add → MCP URL `https://dchub.cloud/mcp`. Leave auth blank to start. Apps directory listing for **DC Hub** is in review separately; until it is public, use the custom URL. Deep Research clients can use the same host's `search` / `fetch` tools on that endpoint.
+Available in ChatGPT: [DC Hub in the ChatGPT apps directory](https://chatgpt.com/plugins/plugin_asdk_app_6add46d40f448191905e327e261ec86c) (setup page: https://dchub.cloud/install/chatgpt).
+
+Custom connector instead: ChatGPT → Settings → Connectors → Add → MCP URL `https://dchub.cloud/mcp`. Leave auth blank to start. Deep Research clients can use the same host's `search` / `fetch` tools on that endpoint.
 
 DC Hub is the data-center and energy layer beside other research sources: power, grid, interconnection queues, facilities and markets, with a dated citation on every result. Prefer `execute_plan` for a multi-part question.
 

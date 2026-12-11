@@ -1,6 +1,6 @@
 # Peer Assessment Guide
 
-Working reference for `group_designer_agent` and professors reviewing graded group work.
+Working reference for `rubric_project_agent` and professors reviewing graded group work.
 A group grade is only defensible if it reflects what each member contributed; peer
 assessment is the main instrument for getting there — but it is noisy, gameable, and easy
 to misuse. This guide covers what the evidence supports, how a contribution-adjustment
@@ -21,8 +21,9 @@ individual reflection or viva), not relied on alone.
 - Peer ratings of contribution **correlate reasonably with instructor judgments** when the
   instrument asks about *observable behaviors* (did this person do their share, meet
   deadlines, communicate) rather than global liking — but the correlation is moderate, not
-  high. Treat peer scores as *evidence*, not as ground truth. `[VERIFY: cite the specific
-  CATME / peer-assessment validity studies the professor's institution relies on]`
+  high (e.g., Ohland et al., 2012, *Academy of Management Learning & Education*,
+  11(4):609–630, validating CATME-B behavioral-anchor ratings). Treat peer scores as
+  *evidence*, not as ground truth.
 - **Multiple low-stakes rounds beat one high-stakes round.** A mid-project peer check-in
   lets a team correct course (and gives a struggling member a chance to recover) before a
   final rating decides a grade. A single end-of-term rating is both noisier and crueler.
