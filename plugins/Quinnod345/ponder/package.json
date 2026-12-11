@@ -28,7 +28,6 @@
     ".claude-plugin",
     ".codex-plugin",
     ".cursor-plugin",
-    "claude-mod.json",
     "gemini-extension.json",
     "action.yml",
     "install.sh",

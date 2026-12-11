@@ -273,6 +273,21 @@
       "icon": "./plugins/AgiFlow/ai-plugin/assets/icon.png"
     },
     {
+      "name": "agy",
+      "displayName": "agy-harnessless",
+      "source": {
+        "source": "local",
+        "path": "./plugins/CLYEH/agy-harnessless"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Zero-dependency Codex plugin and bridge invoking the official local Antigravity CLI (`agy`) for hardened read-only code reviews, adversarial critique, multimodal audio/video/OCR/image-gen offload (`$agy-media`), and cross-workspace session search and resume.",
+      "icon": "./plugins/CLYEH/agy-harnessless/assets/agy-icon.svg"
+    },
+    {
       "name": "harness-daily",
       "displayName": "AI Coding Daily Report",
       "source": {
@@ -479,6 +494,21 @@
       },
       "category": "Development & Workflow",
       "description": "Application-layer AST and argument policy gate for agent tool calls that checks configured rules before Python execution; complements, but does not replace, operating-system sandbox isolation."
+    },
+    {
+      "name": "awesome-agent-skills",
+      "displayName": "Awesome Agent Skills",
+      "source": {
+        "source": "local",
+        "path": "./plugins/khasky/awesome-agent-skills"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "50 Agent Skills for code review, read-only security and performance audits, test writing, debugging and git history work, each ending with the check that proves its claim.",
+      "icon": "./plugins/khasky/awesome-agent-skills/assets/icon.svg"
     },
     {
       "name": "babok_analyst",
@@ -1578,6 +1608,21 @@
       "category": "Development & Workflow",
       "description": "13 skills for image, video, and audio generation using 100+ models - FLUX, Midjourney v7, Veo3, Kling 3.0, Suno, and HunyuanVideo via muapi.ai.",
       "icon": "./plugins/SamurAIGPT/Generative-Media-Skills/assets/icon.svg"
+    },
+    {
+      "name": "genesis-edd",
+      "displayName": "Genesis EDD",
+      "source": {
+        "source": "local",
+        "path": "./plugins/GenesisAgentInfra/genesis-edd"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Spec- and eval-driven development plugin for Codex and Claude Code that turns OpenSpec scenarios into isolated before/after acceptance evals and a Git-only direct test path.",
+      "icon": "./plugins/GenesisAgentInfra/genesis-edd/assets/readme/favicon.svg"
     },
     {
       "name": "gitranks-contribute",
@@ -4270,6 +4315,21 @@
       "icon": "./plugins/kochetkov-ma/brewpage-codex-plugin/assets/icon.svg"
     },
     {
+      "name": "browsercontrol",
+      "displayName": "BrowserControl",
+      "source": {
+        "source": "local",
+        "path": "./plugins/adityasasidhar/browsercontrol"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Local MCP server and skill that give Codex a real Chromium browser through Playwright, acting on numbered Set-of-Marks screenshots instead of CSS selectors.",
+      "icon": "./plugins/adityasasidhar/browsercontrol/assets/icon.svg"
+    },
+    {
       "name": "build-remote-agent",
       "displayName": "Build Remote Agent",
       "source": {
@@ -5307,6 +5367,21 @@
       },
       "category": "Tools & Integrations",
       "description": "Debug, build, and operate Power Automate flows via FlowStudio MCP with action-level inputs and outputs."
+    },
+    {
+      "name": "fontego",
+      "displayName": "Fontego",
+      "source": {
+        "source": "local",
+        "path": "./plugins/fontego-ai/fontego-plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Connects Codex to your own self-hosted Fontego server through its MCP server and a skill for the fontego CLI, for shared workspaces with history and permissions and conversations with the agents of your team.",
+      "icon": "./plugins/fontego-ai/fontego-plugin/assets/icon.png"
     },
     {
       "name": "foundry",
@@ -7312,6 +7387,21 @@
       "icon": "./plugins/angelon000/sonnaru-mcp/assets/logo.svg"
     },
     {
+      "name": "spaicely",
+      "displayName": "Spaicely",
+      "source": {
+        "source": "local",
+        "path": "./plugins/spaicely/agent-plugins"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Hosts static websites in the EU on your own domain: your AI searches and registers domains, publishes sites, connects DNS and sets up forms, a shop and mail through the remote MCP server.",
+      "icon": "./plugins/spaicely/agent-plugins/assets/icon.png"
+    },
+    {
       "name": "spellwarden",
       "displayName": "Spellwarden scanner",
       "source": {
@@ -7355,6 +7445,21 @@
       "category": "Tools & Integrations",
       "description": "Research public crypto trader wallets, token holders, and on-chain trade flow through a hosted OAuth MCP with metered account credits and optional price alerts that require confirmation.",
       "icon": "./plugins/StalkC/stalkchain-plugin/assets/icon.png"
+    },
+    {
+      "name": "staticbox-staging-checks",
+      "displayName": "StaticBox Staging Checks",
+      "source": {
+        "source": "local",
+        "path": "./plugins/staticbox-co/staticbox-staging-checks"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Run a Chrome smoke check of a verified deploy preview and get HTTP status, browser errors, failed assets, and a screenshot.",
+      "icon": "./plugins/staticbox-co/staticbox-staging-checks/assets/icon-256.png"
     },
     {
       "name": "story-skills",
@@ -8007,6 +8112,21 @@
       "category": "Tools & Integrations",
       "description": "Connects Codex to a Worktable workspace through a hosted MCP server and six skills to create and revise docs, interactive HTML, drawings, records, annotations, and threads shared by people and agents.",
       "icon": "./plugins/worktable/worktable-plugin/assets/composer-icon.png"
+    },
+    {
+      "name": "wunderlust",
+      "displayName": "Wunderlust",
+      "source": {
+        "source": "local",
+        "path": "./plugins/wunderlustxyz/wunderlust"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Search hand-picked sites, UI components, motion and 3D tools and AI tools through a free hosted MCP server and a skill, with the idea worth exploring and the caveats of each.",
+      "icon": "./plugins/wunderlustxyz/wunderlust/assets/composer-icon.png"
     },
     {
       "name": "x-skills",

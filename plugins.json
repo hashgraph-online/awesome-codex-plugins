@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-12-11",
-  "total": 548,
+  "total": 556,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -190,6 +190,16 @@
       "install_url": "https://raw.githubusercontent.com/AgiFlow/ai-plugin/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "agy-harnessless",
+      "url": "https://github.com/CLYEH/agy-harnessless",
+      "owner": "CLYEH",
+      "repo": "agy-harnessless",
+      "description": "Zero-dependency Codex plugin and bridge invoking the official local Antigravity CLI (`agy`) for hardened read-only code reviews, adversarial critique, multimodal audio/video/OCR/image-gen offload (`$agy-media`), and cross-workspace session search and resume.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/CLYEH/agy-harnessless/HEAD/plugins/agy/.codex-plugin/plugin.json"
+    },
+    {
       "name": "AI Coding Daily Report",
       "url": "https://github.com/TardisBooo/ai-coding-daily-report",
       "owner": "TardisBooo",
@@ -328,6 +338,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/MvikManners/aw1-circuit-breaker/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Awesome Agent Skills",
+      "url": "https://github.com/khasky/awesome-agent-skills",
+      "owner": "khasky",
+      "repo": "awesome-agent-skills",
+      "description": "50 Agent Skills for code review, read-only security and performance audits, test writing, debugging and git history work, each ending with the check that proves its claim.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/khasky/awesome-agent-skills/HEAD/plugin.json"
     },
     {
       "name": "BABOK Analyst",
@@ -1070,6 +1090,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/SamurAIGPT/Generative-Media-Skills/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Genesis EDD",
+      "url": "https://github.com/GenesisAgentInfra/genesis-edd",
+      "owner": "GenesisAgentInfra",
+      "repo": "genesis-edd",
+      "description": "Spec- and eval-driven development plugin for Codex and Claude Code that turns OpenSpec scenarios into isolated before/after acceptance evals and a Git-only direct test path.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/GenesisAgentInfra/genesis-edd/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "GitRanks Contribute",
@@ -2896,6 +2926,16 @@
       "install_url": "https://raw.githubusercontent.com/kochetkov-ma/brewpage-codex-plugin/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "BrowserControl",
+      "url": "https://github.com/adityasasidhar/browsercontrol",
+      "owner": "adityasasidhar",
+      "repo": "browsercontrol",
+      "description": "Local MCP server and skill that give Codex a real Chromium browser through Playwright, acting on numbered Set-of-Marks screenshots instead of CSS selectors.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/adityasasidhar/browsercontrol/HEAD/plugin.json"
+    },
+    {
       "name": "Build Remote Agent",
       "url": "https://github.com/LinespottingOrg/GrokBuildRemote-Agents",
       "owner": "LinespottingOrg",
@@ -3595,6 +3635,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/ninihen1/power-automate-mcp-skills/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Fontego",
+      "url": "https://github.com/fontego-ai/fontego-plugin",
+      "owner": "fontego-ai",
+      "repo": "fontego-plugin",
+      "description": "Connects Codex to your own self-hosted Fontego server through its MCP server and a skill for the fontego CLI, for shared workspaces with history and permissions and conversations with the agents of your team.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/fontego-ai/fontego-plugin/HEAD/plugin.json"
     },
     {
       "name": "Foundry",
@@ -4948,6 +4998,16 @@
       "install_url": "https://raw.githubusercontent.com/angelon000/sonnaru-mcp/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "Spaicely",
+      "url": "https://github.com/spaicely/agent-plugins",
+      "owner": "spaicely",
+      "repo": "agent-plugins",
+      "description": "Hosts static websites in the EU on your own domain: your AI searches and registers domains, publishes sites, connects DNS and sets up forms, a shop and mail through the remote MCP server.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/spaicely/agent-plugins/HEAD/plugin.json"
+    },
+    {
       "name": "Spellwarden scanner",
       "url": "https://github.com/spellwarden-ai/agent-plugin",
       "owner": "spellwarden-ai",
@@ -4976,6 +5036,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/StalkC/stalkchain-plugin/HEAD/plugin.json"
+    },
+    {
+      "name": "StaticBox Staging Checks",
+      "url": "https://github.com/staticbox-co/staticbox-staging-checks",
+      "owner": "staticbox-co",
+      "repo": "staticbox-staging-checks",
+      "description": "Run a Chrome smoke check of a verified deploy preview and get HTTP status, browser errors, failed assets, and a screenshot.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/staticbox-co/staticbox-staging-checks/HEAD/plugin.json"
     },
     {
       "name": "Story Skills",
@@ -5416,6 +5486,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/worktable/worktable-plugin/HEAD/plugin.json"
+    },
+    {
+      "name": "Wunderlust",
+      "url": "https://github.com/wunderlustxyz/wunderlust",
+      "owner": "wunderlustxyz",
+      "repo": "wunderlust",
+      "description": "Search hand-picked sites, UI components, motion and 3D tools and AI tools through a free hosted MCP server and a skill, with the idea worth exploring and the caveats of each.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/wunderlustxyz/wunderlust/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "X (Twitter) Skills",
