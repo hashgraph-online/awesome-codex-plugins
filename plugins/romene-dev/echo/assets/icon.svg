@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Echo</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1022"/>
+      <stop offset="1" stop-color="#16123a"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <g fill="none" stroke="#7c6cff" stroke-linecap="round">
+    <circle cx="256" cy="256" r="168" stroke-width="14" stroke-opacity="0.35"/>
+    <circle cx="256" cy="256" r="118" stroke-width="18" stroke-opacity="0.6"/>
+    <circle cx="256" cy="256" r="68" stroke-width="22"/>
+  </g>
+  <circle cx="256" cy="256" r="26" fill="#c9c2ff"/>
+</svg>

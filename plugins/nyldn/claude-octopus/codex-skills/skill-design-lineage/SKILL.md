@@ -30,18 +30,35 @@ Persist design documents from brainstorming and planning sessions with branch tr
 
 ## Storage Location
 
-All design documents are stored under:
-
-```
-~/.claude-octopus/designs/<project-slug>/
-```
-
-The project slug is derived from the current git repository name or working directory basename:
+Designs are stored under `~/.claude-octopus/designs/by-project/<project-key>/`.
+The key comes from the physical Git checkout root, or the current directory
+outside Git. Two checkouts with the same directory name have separate stores.
+Run the path helper from the checkout to find its store.
 
 ```bash
-SLUG=$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")
-DESIGNS_DIR="${HOME}/.claude-octopus/designs/${SLUG}"
-mkdir -p "$DESIGNS_DIR"
+OCTO_ROOT="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
+DESIGNS_DIR=$(bash "$OCTO_ROOT/scripts/helpers/design-storage-path.sh") || exit 1
+printf '%s\n' "$DESIGNS_DIR"
+```
+
+Older designs remain in `~/.claude-octopus/designs/<checkout-basename>/`.
+That directory may contain files from several projects. To bring existing
+designs into a new or empty store, pause design workflows for this checkout and
+have the user identify the complete revision chains that belong to it. Create a
+private temporary `MIGRATION_DIR` next to `DESIGNS_DIR`, outside the live store.
+Copy each selected file with `cp -p` to keep modification times and filenames.
+Verify that every selected file is present before publishing. Publication checks
+all predecessor links in staging, including branch agreement when both designs
+name a branch. Keep the original files.
+
+Publish the validated directory in one rename. If either staging or publication
+fails, keep staging outside the live store. A store with existing files,
+including hidden lock or draft files, requires manual reconciliation. Report
+the existing store and staging paths so the user can inspect them.
+
+```bash
+OCTO_ROOT="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
+python3 -I "$OCTO_ROOT/scripts/helpers/design-revisions.py" "${MIGRATION_DIR:?}" --publish-to "${DESIGNS_DIR:?}" || exit 1
 ```
 
 
@@ -55,8 +72,12 @@ Design documents follow a strict naming convention:
 
 Where:
 - `{user}` -- the current OS username (`$USER` or `whoami`)
-- `{branch}` -- the current git branch, sanitized (slashes replaced with dashes)
+- `{branch}` -- the current git branch with slashes replaced with dashes,
+  or `no-branch` if Git cannot resolve `HEAD`
 - `{datetime}` -- ISO 8601 compact timestamp (`YYYYMMDD-HHmmss`)
+
+If that filename already exists, the new design adds a unique suffix before
+`.md`. Both documents remain available in the revision history.
 
 Example:
 ```
@@ -65,9 +86,10 @@ chris-feature-auth-refactor-design-20260321-143022.md
 
 Resolution:
 ```bash
-BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null | tr '/' '-' || echo "no-branch")
-DATETIME=$(date -u +"%Y%m%d-%H%M%S")
-FILENAME="${USER}-${BRANCH}-design-${DATETIME}.md"
+BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null) || BRANCH=no-branch
+BRANCH_SLUG=${BRANCH//\//-}
+DATETIME=$(date -u +"%Y%m%d-%H%M%S") || exit 1
+FILENAME="${USER}-${BRANCH_SLUG}-design-${DATETIME}.md"
 ```
 
 
@@ -77,12 +99,12 @@ Each design document contains YAML frontmatter followed by structured sections.
 
 ### Frontmatter Metadata
 
-```yaml
-branch: feature/auth-refactor
-user: chris
-created: 2026-03-21T14:30:22Z
-supersedes: chris-feature-auth-refactor-design-20260320-091500.md
-```
+    ---
+    branch: feature/auth-refactor
+    user: chris
+    created: 2026-03-21T14:30:22Z
+    supersedes: chris-feature-auth-refactor-design-20260320-091500.md
+    ---
 
 Fields:
 - `branch` -- the git branch at time of creation
@@ -122,23 +144,50 @@ Fields:
 
 ## Step 1: Save Design
 
-After a brainstorm, planning, or define workflow produces design output, save it to the standard location with metadata.
+After a brainstorm, planning, or define workflow produces design output, save it to the standard location with metadata. If the selected predecessor has an invalid history, report the problem and keep existing revisions intact.
 
 ```bash
-SLUG=$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")
-DESIGNS_DIR="${HOME}/.claude-octopus/designs/${SLUG}"
-mkdir -p "$DESIGNS_DIR"
+OCTO_ROOT="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
+DESIGNS_DIR=$(bash "$OCTO_ROOT/scripts/helpers/design-storage-path.sh") || exit 1
 
-BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null | tr '/' '-' || echo "no-branch")
-DATETIME=$(date -u +"%Y%m%d-%H%M%S")
-FILENAME="${USER}-${BRANCH}-design-${DATETIME}.md"
-FILEPATH="${DESIGNS_DIR}/${FILENAME}"
+BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null) || BRANCH=no-branch
+if [[ -n "${SUPERSEDES:-}" ]]; then
+    python3 -I "$OCTO_ROOT/scripts/helpers/design-revisions.py" "$DESIGNS_DIR" \
+        --history-from="$SUPERSEDES" --branch="$BRANCH" >/dev/null || exit 1
+fi
+BRANCH_SLUG=${BRANCH//\//-}
+timestamps=$(date -u "+%Y%m%d-%H%M%S %Y-%m-%dT%H:%M:%SZ") || exit 1
+IFS=' ' read -r DATETIME CREATED <<< "$timestamps"
+mkdir -p "$DESIGNS_DIR" || exit 1
+FILENAME="${USER}-${BRANCH_SLUG}-design-${DATETIME}.md"
+FRONTMATTER_DELIMITER=---
 
-cat > "$FILEPATH" <<EOF
-branch: $(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "no-branch")
+FILEPATH=$(python3 -I -c '
+import os
+from pathlib import Path
+import shutil
+import sys
+import tempfile
+
+destination = Path(sys.argv[1])
+with tempfile.NamedTemporaryFile(dir=destination.parent, prefix=".design-") as draft:
+    shutil.copyfileobj(sys.stdin.buffer, draft)
+    draft.flush()
+    # Publish the complete document without replacing an existing revision.
+    try:
+        os.link(draft.name, destination)
+    except FileExistsError:
+        suffix = Path(draft.name).name[len(".design-"):]
+        destination = destination.with_name(f"{destination.stem}-{suffix}.md")
+        os.link(draft.name, destination)
+print(destination)
+' "$DESIGNS_DIR/$FILENAME" <<EOF
+${FRONTMATTER_DELIMITER}
+branch: ${BRANCH}
 user: ${USER}
-created: $(date -u +"%Y-%m-%dT%H:%M:%SZ")
+created: ${CREATED}
 ${SUPERSEDES:+supersedes: ${SUPERSEDES}}
+${FRONTMATTER_DELIMITER}
 
 # Design: [Title]
 
@@ -157,6 +206,9 @@ ${SUPERSEDES:+supersedes: ${SUPERSEDES}}
 ## Open Questions
 [Unresolved items]
 EOF
+) || exit 1
+FILENAME="${FILEPATH##*/}"
+printf 'Design saved to %s\n' "$FILEPATH"
 ```
 
 Design docs are **read-only after creation**. To revise a design, create a new document with a `supersedes` reference to the prior version.
@@ -167,8 +219,8 @@ Design docs are **read-only after creation**. To revise a design, create a new d
 Before writing a new design, search for related prior designs using keyword matching.
 
 ```bash
-SLUG=$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")
-DESIGNS_DIR="${HOME}/.claude-octopus/designs/${SLUG}"
+OCTO_ROOT="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
+DESIGNS_DIR=$(bash "$OCTO_ROOT/scripts/helpers/design-storage-path.sh") || exit 1
 
 # Search for designs matching keywords (case-insensitive)
 KEYWORDS="auth refactor"
@@ -178,7 +230,7 @@ grep -li "$KEYWORDS" "${DESIGNS_DIR}"/*.md 2>/dev/null | head -10
 Constraints:
 - Keyword search is limited to **10 results** to avoid overwhelming context
 - Search is case-insensitive via `grep -li`
-- Only searches within the current project slug's directory
+- Only searches within the current checkout's design store
 
 When prior designs are found, present them to the user:
 
@@ -193,17 +245,47 @@ Would you like to review any of these before creating a new design?
 
 ## Step 3: Link Revision Chain
 
-If a prior design exists for the same branch, the new design document includes a `supersedes` field in its frontmatter pointing to the prior filename.
+If a prior design exists for the same branch, use the newest matching document
+as `SUPERSEDES` before saving the next revision. Compare the original branch in
+the frontmatter because different branch names can share a filename slug.
+Existing designs keep their original filenames.
 
 ```bash
-BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null | tr '/' '-' || echo "no-branch")
+OCTO_ROOT="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
+DESIGNS_DIR=$(bash "$OCTO_ROOT/scripts/helpers/design-storage-path.sh") || exit 1
+BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null) || BRANCH=no-branch
 
-# Find the most recent design for this branch
-PRIOR=$(ls -t "${DESIGNS_DIR}"/*-${BRANCH}-design-*.md 2>/dev/null | head -1)
+BRANCH_DESIGNS=$(python3 -I - "$DESIGNS_DIR" "$BRANCH" <<'PY_DESIGNS'
+from pathlib import Path
+import sys
 
-if [[ -n "$PRIOR" ]]; then
-  SUPERSEDES=$(basename "$PRIOR")
-fi
+root = Path(sys.argv[1])
+branch_field = f"branch: {sys.argv[2]}"
+matches = []
+for design in root.glob("*-design-*.md"):
+    try:
+        if not design.is_file() or "\n" in design.name:
+            continue
+        with design.open(encoding="utf-8") as document:
+            if document.readline().rstrip("\n") != "---":
+                continue
+            branches = []
+            for line in document:
+                line = line.rstrip("\n")
+                if line == "---":
+                    if branches == [branch_field]:
+                        matches.append((design.stat().st_mtime_ns, design.name))
+                    break
+                if line.startswith("branch:"):
+                    branches.append(line)
+    except (OSError, UnicodeError):
+        continue
+
+for _, name in sorted(matches, reverse=True)[:3]:
+    print(name)
+PY_DESIGNS
+) || exit 1
+SUPERSEDES=${BRANCH_DESIGNS%%$'\n'*}
 ```
 
 This creates a linked chain of revisions:
@@ -211,36 +293,33 @@ This creates a linked chain of revisions:
 v3 (supersedes: v2) -> v2 (supersedes: v1) -> v1 (no supersedes)
 ```
 
-To walk the full revision history for a branch:
+To walk the full revision history, start with the design just saved. In a fresh
+shell, set `FILENAME` to the basename of the printed path and `DESIGNS_DIR` to
+the design directory from Step 1. Follow `supersedes` only in the frontmatter.
+If a revision is missing, unreadable, or part of a cycle, report the history as
+incomplete. Also stop if a chain names different branches, even if the
+revisions between them have no branch metadata. Older designs without branch
+metadata can still be read.
+
 ```bash
-current="$FILENAME"
-while [[ -n "$current" ]]; do
-  echo "$current"
-  current=$(grep '^supersedes:' "${DESIGNS_DIR}/${current}" 2>/dev/null | sed 's/supersedes: *//' || true)
-done
+OCTO_ROOT="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
+python3 -I "$OCTO_ROOT/scripts/helpers/design-revisions.py" "${DESIGNS_DIR:?}" --history-from="${FILENAME:?}"
 ```
 
 
 ## Step 4: Cross-Session Discovery
 
-Downstream commands (deliver, review, develop) auto-discover design context by checking the designs directory before starting work.
+Downstream commands (deliver, review, develop) can auto-discover design context.
+Run the lookup block from Step 3 in the same shell before running this block.
+It returns up to three filenames for the current branch, newest first.
 
 ```bash
-SLUG=$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")
-DESIGNS_DIR="${HOME}/.claude-octopus/designs/${SLUG}"
-BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null | tr '/' '-' || echo "no-branch")
-
-# Find designs for current branch
-BRANCH_DESIGNS=$(ls -t "${DESIGNS_DIR}"/*-${BRANCH}-design-*.md 2>/dev/null | head -3)
-
 if [[ -n "$BRANCH_DESIGNS" ]]; then
   echo "Design context found for branch ${BRANCH}:"
-  for design in $BRANCH_DESIGNS; do
-    echo "  - $(basename "$design")"
-  done
-  # Read the most recent design for context
-  LATEST_DESIGN=$(echo "$BRANCH_DESIGNS" | head -1)
-  DESIGN_CONTEXT=$(<"$LATEST_DESIGN")
+  while IFS= read -r design; do
+    printf '  - %s\n' "$design"
+  done <<< "$BRANCH_DESIGNS"
+  DESIGN_CONTEXT=$(<"${DESIGNS_DIR}/${SUPERSEDES}")
 fi
 ```
 
@@ -251,10 +330,65 @@ Downstream skills should check for designs before starting work:
 - **skill-brainstorm**: Surface prior designs as starting context
 
 
+## Step 5: Drift Check
+
+Use when the user asks whether the code still matches the saved designs. The
+check is read-only: never edit code or designs while running it.
+
+List the current design of each revision chain, newest first. A design named
+in another design's `supersedes` field is history and is skipped. At most ten
+designs are checked per run. A chain that is incomplete or names different
+branches stops selection before any designs are compared.
+
+If the requested designs are still in the legacy store, report the comparison
+as incomplete. Use the Storage Location migration procedure as a separate step
+before rerunning the read-only comparison.
+
+```bash
+OCTO_ROOT="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
+DESIGNS_DIR=$(bash "$OCTO_ROOT/scripts/helpers/design-storage-path.sh") || exit 1
+
+DRIFT_DESIGNS=$(python3 -I "$OCTO_ROOT/scripts/helpers/design-revisions.py" "$DESIGNS_DIR") || exit 1
+printf '%s\n' "$DRIFT_DESIGNS"
+```
+
+If selection fails, include its diagnostics in the report once checkout ownership
+is confirmed. Stop the check without comparing designs, since an unreadable
+revision could supersede a readable one. Otherwise, proceed one design at a time:
+
+1. List the files, symbols, fields, commands and settings the design names. Use
+   search for any without a path, and note them so the next revision can add the
+   paths.
+2. Read the current code. Do not rely on memory or earlier summaries.
+3. Report only differences:
+   - behavior the design describes that the code lacks
+   - data shapes missing fields the design specifies
+   - fixed values where the design asks for computed or configurable ones
+   - a different pattern, library or boundary from the one the design recommends
+   - code inside the design's scope that the design does not cover
+4. If the design or a source file cannot be read, mark the design `Incomplete`,
+   never `No drift found`.
+
+After confirming checkout ownership, create a unique report file:
+
+```bash
+DRIFT_TIMESTAMP=$(date -u +%Y%m%dT%H%M%SZ) || exit 1
+mkdir -p -- "${DESIGNS_DIR}/drift" || exit 1
+DRIFT_REPORT=$(mktemp "${DESIGNS_DIR}/drift/drift-${DRIFT_TIMESTAMP}-XXXXXX") || exit 1
+printf '%s\n' "$DRIFT_REPORT"
+```
+
+Include one section per design with its filename, then each difference with
+`file:line` evidence, `No drift found` or `Incomplete`. Give the user the path.
+The user decides whether the code or the design should change. Save design
+changes as new revisions.
+
+
 ## Caps and Limits
 
-- **Max 50 design docs per project slug** -- when the limit is reached, warn the user and suggest archiving old designs
+- **Max 50 design docs per checkout** -- when the limit is reached, warn the user and suggest archiving old designs
 - **Keyword search limited to 10 results** -- prevents context overload
+- **Drift check limited to 10 designs per run** -- the newest of each revision chain
 - **Design doc template max 500 lines** -- encourages concise, actionable designs
 
 Cap enforcement:

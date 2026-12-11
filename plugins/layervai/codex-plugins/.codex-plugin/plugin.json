@@ -1,6 +1,6 @@
 {
   "name": "qurl",
-  "version": "1.1.10",
+  "version": "1.1.11",
   "description": "Share an app running on your machine privately from Codex with qURL, by email invitation, email sign-in, review, approved passkeys or contract: no deploy, no account, no API key.",
   "author": {
     "name": "LayerV",

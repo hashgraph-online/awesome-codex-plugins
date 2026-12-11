@@ -7,7 +7,7 @@
 
 <img width="1227" height="702" alt="oc-codex-multi-auth OpenAI accounts picker in OpenCode — add accounts, check quotas, and per-account health" src="https://github.com/user-attachments/assets/b796eb2f-282e-468a-ba6a-acadf09d731b" />
 
-`oc-codex-multi-auth` is an OpenCode plugin that runs Codex-style GPT models on your ChatGPT Plus/Pro subscription over OAuth. It keeps a named pool of ChatGPT accounts on your machine, rotates across them per request with health- and quota-aware selection, shows quota in the TUI prompt line, and ships a 24-tool `codex-*` command kit plus a standalone CLI. Account state stays local under `~/.opencode`.
+`oc-codex-multi-auth` is an OpenCode plugin that runs Codex-style GPT models on your ChatGPT Plus/Pro subscription over OAuth. It keeps a named pool of ChatGPT accounts on your machine, rotates across them per request with health- and quota-aware selection, shows quota in the TUI prompt line, and ships a 25-tool `codex-*` command kit plus a standalone CLI. Account state stays local under `~/.opencode`.
 
 Use it when one ChatGPT account is not enough: you hit rate limits or quota windows, you split work across accounts and projects, or you run unattended agents that need JSON diagnostics and safe repair commands instead of one opaque auth file.
 
@@ -19,7 +19,7 @@ Using the official Codex CLI rather than OpenCode? The sibling project [`codex-m
 - **Rotation** — health-scored hybrid selection picks the best enabled account per request, with cooldowns, automatic token refresh, and failover on rate limits.
 - **Model catalog** — 14 base models covering 77 variants: GPT-6.1 Sol/Terra, GPT-6 Astra/Sol/Luna, the GPT-5.6 tiers, GPT-5.5, and more, routed through the stateless Codex contract (`store: false` + `reasoning.encrypted_content`).
 - **Quota in the prompt** — the TUI prompt line shows remaining quota for the serving account, the whole pool, or banked reset credits, with rotating screens.
-- **`codex-*` tools** — 24 in-session tools for switching, labeling, tagging, limits, diagnostics, and repair.
+- **`codex-*` tools** — 25 in-session tools for switching, labeling, tagging, limits, diagnostics, and repair.
 - **Standalone CLI** — the same package runs `status`, `list`, `limits`, `doctor`, and friends directly — no agent, no token cost.
 - **OpenCode V2** — OpenCode 2.0.16+ loads the plugin through a V2 adapter that shares the account pool and request pipeline.
 - **Keychain option** — `CODEX_KEYCHAIN=1` stores the pool in macOS Keychain, Windows Credential Manager, or Linux libsecret.
@@ -32,8 +32,6 @@ Requires Node.js `>=22.19` and [OpenCode](https://opencode.ai).
 npx -y oc-codex-multi-auth@latest
 ```
 
-> [!NOTE]
-> The former package name `oc-chatgpt-multi-auth` is retired. Install `oc-codex-multi-auth` for all new setups; see [docs/faq.md](docs/faq.md) for the rename details.
 
 With no flag, the installer only registers the plugin: it adds the plugin entry to `~/.config/opencode/opencode.json`, enables the TUI quota plugin in `~/.config/opencode/tui.json`, and refreshes the cached package. Your existing `provider.openai` model config is left alone. Add a flag to also install a model catalog:
 
@@ -42,7 +40,7 @@ With no flag, the installer only registers the plugin: it adds the plugin entry 
 | (none) / `--plugin-only` | Register the plugin entries only |
 | `--modern` | Also install the compact catalog: 14 base models with 77 variants |
 | `--full` | Also install the compact bases plus 77 explicit selector IDs (`openai/gpt-5.5-medium`) |
-| `--legacy` | Install the explicit-only catalog (77 entries) for older OpenCode |
+| `--legacy` | Install the explicit-only catalog (77 entries) |
 | `--v2` | Register for OpenCode V2 instead (plugin only; see below) |
 | `--dry-run` | Show what would change without writing |
 | `--no-cache-clear` | Skip clearing the OpenCode plugin cache |
@@ -79,7 +77,7 @@ Headless or remote shell? Four OAuth methods are available (browser, open URL ma
 
 ## OpenCode V2
 
-OpenCode **2.0.16+** loads the plugin through a V2 adapter; the account pool, OAuth login, and request pipeline are shared with V1.
+OpenCode V2 loads the plugin through its `setup` hook; the account pool, OAuth login, and request pipeline are shared with the V1 adapter.
 
 The V2 plugin service does not open a browser. Interactive `opencode auth login` opens the authorization URL; in the TUI, press `o` or open the displayed URL yourself. If the client and service run on different machines, forward the service's callback port 1455 or choose **Device Code** or **Manual URL Paste** before starting login. See [remote login](docs/getting-started.md#remote-or-headless-login).
 
@@ -89,7 +87,7 @@ opencode service restart
 opencode auth login   # OpenAI -> Codex OAuth (Add account — ChatGPT Plus/Pro)
 ```
 
-`--v2` writes a `plugins` entry only — no model catalog — and refuses an existing `opencode.jsonc` or V1 `plugin` entries rather than migrating them (edit the JSONC `plugins` list by hand instead). In V2, tool names normalize to `codex_list`, `codex_switch`, and so on; `/codex-accounts` and the **Codex accounts** palette command list the pool, and **Codex quota details** shows quota. V1's entrypoint remains for OpenCode 1.18.29+. See [Troubleshooting](docs/troubleshooting.md) for V2-specific issues.
+`--v2` writes only a `plugins` entry and no model catalog. It refuses to run when `opencode.jsonc` exists or when `opencode.json` still has V1 `plugin` registrations. If `opencode.jsonc` exists, edit its `plugins` list manually instead of rerunning. Otherwise move/remove the V1 registrations yourself, then rerun the installer. In V2, tool names normalize to `codex_list`, `codex_switch`, and so on; `/codex-accounts` and the **Codex accounts** palette command list the pool, and **Codex quota details** shows quota. See [Troubleshooting](docs/troubleshooting.md) for V2-specific issues.
 
 ### Subscription image generation
 
@@ -152,23 +150,25 @@ Accounts whose plan quota is used up are left alone until it resets, even when t
 
 `--modern` and `--full` install **14 base models** covering **77 variants** (selectable via `--variant`); `--legacy` installs the 77 as explicit IDs.
 
+Unknown backend-style model IDs are sent unchanged after removing the provider prefix. The backend may reject an unavailable ID, and configured fallback policies can still apply. Known model aliases and their effort suffixes continue to resolve through the model map.
+
 | Base | Notes |
 | --- | --- |
-| `gpt-6.1-sol` | newest workhorse; the OpenAI Codex catalog's default since 2026-09-29 |
+| `gpt-6.1-sol` | current workhorse and catalog default |
 | `gpt-6.1-terra` | distinct model with low, medium, high, xhigh, max, and ultra efforts; default low |
-| `gpt-6.2-astra` | GPT-6.2 frontier model released 2026-11-17; low through max plus the client-side ultra tier |
-| `gpt-6.2-sol` | GPT-6.2 everyday-work model released 2026-11-17; low through max plus the client-side ultra tier |
-| `gpt-6-astra` | frontier; rolled out 2026-09-03 |
+| `gpt-6.2-astra` | GPT-6.2 frontier model; low through max plus the client-side ultra tier |
+| `gpt-6.2-sol` | GPT-6.2 everyday-work model; low through max plus the client-side ultra tier |
+| `gpt-6-astra` | frontier model |
 | `gpt-6-sol` | workhorse coding model |
 | `gpt-6-luna` | fast, affordable |
 | `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna` | GPT-5.6 tiers; entitlement-gated |
-| `gpt-5.5`, `gpt-5.5-fast` | retires from Codex 2026-10-14 |
+| `gpt-5.5`, `gpt-5.5-fast` | general-purpose GPT-5.5 models |
 | `gpt-5.4-nano` | |
 | `gpt-5.1` | |
 
 GPT-6 and GPT-5.6 models use the responses-lite request shape and the `opencode` client identity; other models use `codex_cli_rs`. Requests stay stateless: `store: false` with `reasoning.encrypted_content` for multi-turn continuity.
 
-Retired IDs still route if typed — `gpt-5.4-mini`, `gpt-5-codex`, `gpt-5.1-codex`, `gpt-5.1-codex-max`, and `gpt-5.1-codex-mini` are rescued by the default fallback chains. The Daybreak-gated tiers (`gpt-daybreak-blue-latest`, `gpt-daybreak-red-latest`, `gpt-5.6-cyber`) are routed but deliberately not shipped; add them by hand if your workspace is approved. Full chain details live in [docs/configuration.md](docs/configuration.md).
+The Daybreak-gated tiers (`gpt-daybreak-blue-latest`, `gpt-daybreak-red-latest`, `gpt-5.6-cyber`) are routed but deliberately not shipped; add them by hand if your workspace is approved. Full chain details live in [docs/configuration.md](docs/configuration.md).
 
 ## Quota status
 
@@ -228,18 +228,13 @@ Most issues resolve by signing in again or running `codex-doctor fix=true` insid
 | [docs/getting-started.md](docs/getting-started.md) | Install, login methods, first prompt, uninstall |
 | [docs/tools-and-cli.md](docs/tools-and-cli.md) | Full tool/CLI argument reference |
 | [docs/configuration.md](docs/configuration.md) | Every config key and env var |
-| [docs/upgrade.md](docs/upgrade.md) | Upgrades, package renames, storage migration |
+| [docs/upgrade.md](docs/upgrade.md) | Updating and removing the plugin |
 | [docs/architecture.md](docs/architecture.md) | How the pieces fit |
 | [docs/troubleshooting.md](docs/troubleshooting.md) / [docs/faq.md](docs/faq.md) | Recovery playbooks and common questions |
 | [docs/privacy.md](docs/privacy.md) | What is stored and where |
 | [config/README.md](config/README.md) | Modern vs. legacy catalog templates |
-| [CHANGELOG.md](CHANGELOG.md) | Release history |
 | [docs/development/](docs/development/ARCHITECTURE.md) | Maintainer docs |
 
-## Release notes
-
-- Current stable: [v6.33.0](CHANGELOG.md) — `npx -y oc-codex-multi-auth@latest`
-- Full release archive: [CHANGELOG.md](CHANGELOG.md)
 
 ## Terms and license
 

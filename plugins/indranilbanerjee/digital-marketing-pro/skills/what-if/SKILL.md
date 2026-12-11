@@ -1,6 +1,7 @@
 ---
 name: what-if
 description: "Run a quick what-if on 2-4 budget scenarios with revenue and ROI estimates. \"compare two budget splits\""
+effort: medium
 ---
 
 # /digital-marketing-pro:what-if

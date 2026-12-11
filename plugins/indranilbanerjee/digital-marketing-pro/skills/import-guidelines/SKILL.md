@@ -2,6 +2,7 @@
 name: import-guidelines
 description: "Import brand guidelines into enforceable rules: voice, banned words, styles. \"here's our brand voice guide\""
 argument-hint: "[file-path or URL]"
+effort: medium
 ---
 
 # /digital-marketing-pro:import-guidelines

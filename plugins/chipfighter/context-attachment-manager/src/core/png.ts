@@ -59,8 +59,9 @@ export function decodePng(bytes: Buffer): DecodedPng {
     throw new Error("invalid or oversized PNG image");
   }
   const rowBytes = width * channels;
-  const inflated = inflateSync(Buffer.concat(imageData));
-  if (inflated.length !== height * (rowBytes + 1)) throw new Error("invalid PNG scanline size");
+  const expectedBytes = height * (rowBytes + 1);
+  const inflated = inflateSync(Buffer.concat(imageData), { maxOutputLength: expectedBytes });
+  if (inflated.length !== expectedBytes) throw new Error("invalid PNG scanline size");
 
   const pixels = Buffer.allocUnsafe(width * height * 4);
   let previous = Buffer.alloc(rowBytes);

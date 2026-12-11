@@ -8,7 +8,7 @@ The varg API at `api.varg.ai/v2` is a unified REST API for generating images, vi
 Authorization: Bearer varg_xxx
 ```
 
-Get your API key at https://varg.ai/dashboard/api. Only `GET /v2/pricing` is public.
+Get your API key at https://varg.ai/dashboard/api, or sign in through the browser with `npx -y @vargai/mcp login` and send the token `VARG_API_KEY= npx -y @vargai/mcp token` prints (it lasts about an hour; run it again for a fresh one, with `VARG_API_KEY=` empty as shown, or a set value is printed back unchanged). Only `GET /v2/pricing` is public.
 
 ## Base URL
 
@@ -23,10 +23,10 @@ https://api.varg.ai/v2
 | Concept | Example | What it is |
 |---------|---------|------------|
 | **Tool** | `image`, `video`, `speech` | A capability with its own endpoint (`POST /v2/image`) |
-| **Model** | `seedance_2_5`, `nano_banana_2_1` | The `model` field. One model can be served by multiple providers |
+| **Model** | `seedance_2_5`, `nano_banana_3` | The `model` field. One model can be served by multiple providers |
 | **Provider** | `fal`, `elevenlabs` | Who runs the generation. varg picks automatically, or pin with `fal:flux_schnell` |
 
-Model ids use underscores (`seedance_2_5`, `nano_banana_2_1`). Dashed spellings (`seedance-2-5`) are accepted and normalized. Full list: `https://varg.ai/models/llms.txt`.
+Model ids use underscores (`seedance_2_5`, `nano_banana_3`). Dashed spellings (`seedance-2-5`) are accepted and normalized. Full list: `https://varg.ai/models/llms.txt`.
 
 ---
 
@@ -42,13 +42,13 @@ POST /v2/image
 
 ```json
 {
-  "model": "nano_banana_2_1",
+  "model": "nano_banana_3",
   "prompt": "a sunset over mountains, cinematic, golden hour",
   "aspect_ratio": "16:9"
 }
 ```
 
-Image editing: send a source image in `files` with `nano_banana_2_1` or `gpt_image_2_6` (both edit when `files` are present). Upscaling: `clarity_upscaler`, `aura_sr`, `topaz`.
+Image editing: send a source image in `files` with `nano_banana_3` (the default) or `gpt_image_2_6` (both edit when `files` are present). Upscaling: `clarity_upscaler`, `aura_sr`, `topaz`.
 
 ### Generate Video
 
@@ -345,7 +345,7 @@ const varg = createVarg({ apiKey: process.env.VARG_API_KEY! })
 import { generateImage } from "ai"
 
 const result = await generateImage({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "a sunset over mountains"
 })
 ```
@@ -375,7 +375,7 @@ All errors use one envelope:
 |--------|------|---------|
 | 400 | `invalid_request`, `invalid_json` | Malformed body |
 | 401 | `unauthorized` | Invalid or missing API key |
-| 402 | `insufficient_balance` | Balance too low to reserve estimated cost |
+| 402 | `insufficient_balance` | Balance too low to reserve estimated cost; nothing charged. `details.top_up_url` is the link where the user adds the shortfall; `details.alternatives` lists up to three lower-cost models that fit this request (image, video, music) |
 | 404 | `model_not_found`, `tool_not_found`, `job_not_found`, `file_not_found` | Unknown resource |
 | 409 | — | Job already terminal (cancel/refresh) |
 | 413 | `file_too_large` | Upload over 200MB |

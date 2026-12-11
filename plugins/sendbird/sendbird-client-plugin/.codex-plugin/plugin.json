@@ -1,0 +1,53 @@
+{
+  "name": "sendbird-client",
+  "version": "1.0.9",
+  "description": "Add Sendbird Chat (including authentication and sessions), UIKit, and Calls to iOS, Android, React, and React Native apps from Claude Code or Codex, writing code from verified documentation and the Sendbird SDK you have installed. It runs local shell scripts as hooks. See \"What runs on your machine\" in the README.",
+  "author": {
+    "name": "Sendbird",
+    "url": "https://sendbird.com"
+  },
+  "homepage": "https://tools.docs.sendbird.com/",
+  "repository": "https://github.com/sendbird/sendbird-client-plugin",
+  "license": "Apache-2.0",
+  "keywords": [
+    "sendbird",
+    "chat",
+    "uikit",
+    "calls",
+    "ios",
+    "android",
+    "javascript",
+    "react",
+    "react-native",
+    "swiftui",
+    "jetpack-compose",
+    "in-app-chat",
+    "claude-code",
+    "codex"
+  ],
+  "skills": [
+    "./skills/",
+    "./codex/skills/"
+  ],
+  "hooks": "./codex/hooks.json",
+  "interface": {
+    "shortDescription": "Add Sendbird SDKs with verified APIs. Runs local hook scripts.",
+    "developerName": "Sendbird",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://tools.docs.sendbird.com/",
+    "defaultPrompt": [
+      "Set up Sendbird in this project.",
+      "Add a Sendbird channel list screen to this app.",
+      "Verify this Sendbird integration."
+    ],
+    "displayName": "Sendbird Client Plugin",
+    "longDescription": "Add Sendbird Chat (including authentication and sessions), UIKit, and Calls to iOS, Android, React, and React Native apps from Claude Code or Codex, writing code from verified documentation and the Sendbird SDK you have installed. It runs local shell scripts as hooks. See \"What runs on your machine\" in the README.",
+    "logo": "./.claude-plugin/icon.png",
+    "composerIcon": "./.claude-plugin/icon.png"
+  }
+}

@@ -33,6 +33,7 @@ schemas; everything else in this file still applies.
 | `getInventorySummaries` | `fba-inventory_getInventorySummaries` | FBA fulfillable quantity, which Listings doesn't report |
 | `getListingsRestrictions` | `restriction_getListingsRestrictions` | Gating (used by `amazon-sp-listing-compliance`) |
 | A+ Content | `aplus_searchContentDocuments`, `aplus_getContentDocument`, `aplus_createContentDocument`, `aplus_updateContentDocument`, `aplus_validateContentDocumentAsinRelations`, `aplus_postContentDocumentAsinRelations`, `aplus_listContentDocumentAsinRelations`, `aplus_postContentDocumentApprovalSubmission`, `aplus_postContentDocumentSuspendSubmission`, `aplus_searchContentPublishRecords` | A+ work. The writes take no `mode`; `aplus_validateContentDocumentAsinRelations` is the dry run. See `05-aplus-content.md` |
+| A+ media | `uploads_createUploadDestinationForResource`, `aplus_createMedia`, `aplus_getMedia`, `aplus_updateMedia` | Uploading A+ images and registering A+ video. All but `aplus_getMedia` are writes. The file POST itself runs outside `execute`. See `14-aplus-document-format.md` |
 
 **Use these, not the legacy duplicates.** A server can also expose older API
 versions under other prefixes (`listings-items-2020-09-01_*`,

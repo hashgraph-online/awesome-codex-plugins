@@ -1,28 +1,22 @@
 ---
 name: review-session
-description: Review what changed in this session with RepoPilot before claiming work is done or that tests pass. Use after edits to tests, CI config, auth, or request handling, and whenever you are about to say "all tests pass".
+description: Use after code edits when the user asks to review a change or before work is called complete. Review the agreed session or Git diff, report the decision and strongest evidence, explain one finding, and repeat after fixes.
 ---
 
-# Review the session with RepoPilot
+# Review a change session
 
-RepoPilot compares the repository with the snapshot taken when this session
-started. It is deterministic and local: the same change gives the same answer.
+1. Resolve whether the user means the hook's session boundary, the current working-tree diff, or a branch against a base ref. If more than one fits, ask one concise scope question.
+2. For a session, use its snapshot or hook-provided ID with `repopilot review --since-snapshot --session-id <id> --detail full`. Keep the same ID after edits. A missing, corrupt, or incompatible record returns a recovery action; follow it without silently creating a new baseline.
+3. With MCP, call `repopilot_review_change` for the agreed current diff or explicit `base`. MCP currently reviews working-tree vs `HEAD` by default and does not accept a session ID; use it as a session review only when those scopes match. Keep its `analysisHandle` and `workspaceRevision`. Without MCP, use the CLI command above for a session or `repopilot review <path> --base <ref>` for a confirmed branch scope.
+4. Report the decision and its strongest evidence: path and line, finding or signal ID, and why it matters. Explain exactly one selected occurrence with the same `analysis_handle`: use `repopilot_explain_finding` (`source: "last-review"`, plus `evidence_path` and `line_start` when available) for a finding, or `repopilot_explain_review_signal` (plus `path` and `line` when available) for a signal. Use review pagination with that handle. On CLI, use `--detail full` for finding evidence or `--explain-signal <id>` with its path/line options for a signal.
+5. After any fix or workspace change, discard the old handle and rerun the review with the same agreed scope. A stale-handle response also requires a fresh review before context, explanation, or pagination.
 
-1. Run `repopilot review --since-snapshot`.
-2. Read `Decision`, then the `Definitely sensitive` and `Maybe sensitive` lists.
-3. For every `integrity.*` signal — a focused, skipped, or removed test, a test
-   that lost assertions, or a new suppression — either restore the check or
-   state plainly in your reply why the change is intended. A green test run does
-   not answer these signals: the run is what changed.
-4. For security signals (auth check removed, untrusted input reaching a sink),
-   confirm the guard still exists on that path or fix it.
+When integrity, broken-caller, security, or taint signals appear, follow the remediation guidance in the [review reference](../../../../../docs/agent-guardrail.md). Treat quiet-fallback signals as candidates to verify, not proof of harm. An execution check does not erase a finding about a weakened test: explain the changed check or restore it.
 
-5. Treat `behavioral.quiet-fallback-introduced` as a review candidate, not proof
-   of harm. Inspect the caught operation and returned fallback, and preserve
-   recovery behavior when it is intentional. This medium-confidence signal does
-   not block the review gate.
+Hook feedback includes whether review and the configured gate ran. Treat a
+missing baseline, busy review, timeout, stale session, or tool failure as
+unreviewed and use the manual command above. An already-active stop acknowledges
+existing feedback; do not issue it again as a new request. A host trust refusal
+precedes hook launch, so no review or gate ran until trust is resolved.
 
-Do not report the work as complete while a weakened check or a removed
-safeguard is open and unexplained. Other sensitive signals, such as a changed
-workflow or dependency, are context for the reviewer: mention them, but they
-do not need to be undone.
+Reference: [CLI guide](../../../../../docs/cli.md), [MCP tools](../../../../../docs/mcp.md).

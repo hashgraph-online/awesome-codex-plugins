@@ -8,6 +8,7 @@
   <a href="https://github.com/lennney/stop-that-shit/releases"><img src="https://img.shields.io/github/v/release/lennney/stop-that-shit?include_prereleases&sort=semver&style=flat-square&color=111111&label=release" alt="最新版本"></a>
   <a href="https://github.com/lennney/stop-that-shit/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/lennney/stop-that-shit/ci.yml?branch=main&style=flat-square&label=build" alt="构建状态"></a>
   <img src="https://img.shields.io/github/license/lennney/stop-that-shit?style=flat-square&color=111111" alt="MIT 许可证">
+  <a href="#dsh-preview"><img src="https://img.shields.io/badge/DSH-Web_Standard_preview-555?style=flat-square" alt="DSH Web Standard 兼容预览"></a>
 </p>
 
 <p align="center">
@@ -207,9 +208,19 @@ omp -e /absolute/path/to/stop-that-shit/omp/stop-that-shit.ts --skills /absolute
 
 </details>
 
+<a name="dsh-preview"></a>
+
 ### DeepSeek Harness（预览）
 
-支持 DSH `0.2.2-rc.3` 的 Web Standard 预设。见 [DSH 安装步骤](INSTALL.md#deepseek-harness-preview)。
+[STS 的 DSH 独立预览版 `0.2.7-dsh.1`](https://github.com/lennney/stop-that-shit/releases/tag/0.2.7-dsh.1)适用于 DeepSeek Harness `0.2.2-rc.5` 和 `0.2.2-rc.3`，限定 `web` profile 的 Standard 预设。两个版本均已在 Linux x86_64 的干净 profile 中通过原生验证，rc.5 另验证了可选 `apply_patch`。未验证 Windows rc.5、Desktop、其他预设或原位升级。
+
+[下载预览安装包（TGZ）](https://github.com/lennney/stop-that-shit/releases/download/0.2.7-dsh.1/stop-that-shit-dsh-0.2.7-dsh.1.tgz)。使用 Node.js 24.9+，确认同一终端的 `pnpm --version` 可运行。在下载目录执行：
+
+```sh
+dsh plugin --profile web add ./stop-that-shit-dsh-0.2.7-dsh.1.tgz
+```
+
+随后重启 DSH 并开启一个新会话，无需兼容性豁免。STS 最新正式版仍为 `0.2.6`；[其 DSH 安装包](https://github.com/lennney/stop-that-shit/releases/download/0.2.6/stop-that-shit-dsh-0.2.6.tgz)仍仅适用于 `rc.3`，见[原版安装说明](INSTALL.md#deepseek-harness-preview)。
 
 ## 使用
 

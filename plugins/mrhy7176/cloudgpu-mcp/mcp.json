@@ -4,10 +4,12 @@
     "cloudgpu": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "cloudgpu-mcp"],
-      "env": {
-        "CLOUDGPU_API_KEY": "${CLOUDGPU_API_KEY}"
-      }
+      "args": [
+        "-y",
+        "--package=cloudgpu-desktop-runtime@npm:cloudgpu-mcp@0.16.9",
+        "--",
+        "cloudgpu-mcp"
+      ]
     }
   }
 }

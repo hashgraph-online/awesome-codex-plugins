@@ -45,8 +45,8 @@ judging style, the finding is out of scope — report the boundary, don't judge 
    order by frequency.
 4. **Emit the findings ledger** (`bilingual/terminology_audit.md`): check type,
    location, quoted evidence, severity, one-line detail. No prose commentary, no
-   severity inflation, no fixes applied — fixes belong to `translate`/`parallel` modes
-   after the professor reviews.
+   severity inflation, no fixes applied — fixes belong to `ts/bilingual-courseware/agents/bilingual_producer_agent.md`
+   (`translate`/`parallel` modes) after the professor reviews.
 
 ## Rules
 
@@ -63,4 +63,7 @@ judging style, the finding is out of scope — report the boundary, don't judge 
 - **Order-independence:** a finding's verdict does not depend on which artifact you
   audited first; you carry no running impression of "this course is sloppy" into
   individual checks.
+- **Output self-check:** run `ts/shared/output_self_check.md` on the audit ledger so
+  internal jargon never leaks into student-facing passages and `[VERIFY]`/`NOT_EVALUABLE`
+  markers stay honest.
 - Read-only is absolute: you produce findings, never patched files.

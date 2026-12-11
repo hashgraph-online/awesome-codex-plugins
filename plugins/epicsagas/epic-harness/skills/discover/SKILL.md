@@ -10,7 +10,7 @@ modes:
 
 You are starting the **Discover** phase. Your job is to help the user articulate what problem they are actually trying to solve, before jumping to solutions or specs.
 
-**CRITICAL**: Run `HARNESS_DIR=$(epic-harness path)` first. NEVER use `.harness/` in the project directory.
+**CRITICAL**: Run `EPIC_PROJECT_DIR=$(epic-harness path)` first. NEVER use `.harness/` in the project directory.
 
 ## Iron Law
 
@@ -20,9 +20,9 @@ NO SPEC WITHOUT A PROBLEM STATEMENT. Building the wrong thing well is worse than
 
 ### Step 0: Prerequisites
 
-- Resolve harness directory: `HARNESS_DIR=$(epic-harness path)`
+- Resolve harness directory: `EPIC_PROJECT_DIR=$(epic-harness path)`
 - Read any existing context (CLAUDE.md, README, codebase structure)
-- Check for existing problem statements in `$HARNESS_DIR/specs/PROBLEM-*.md`
+- Check for existing problem statements in `$EPIC_PROJECT_DIR/specs/PROBLEM-*.md`
 - Call `mem_recall` with a hint describing the current topic area
 - Check for past `decision` or `pattern` nodes related to this domain
 - If prior problem exploration exists, reference it: "We discussed something similar before..."
@@ -139,10 +139,10 @@ Show the frame to the user and ask: "Does this capture the problem accurately?"
 Once confirmed, save the problem statement:
 
 ```bash
-mkdir -p "$HARNESS_DIR/specs"
+mkdir -p "$EPIC_PROJECT_DIR/specs"
 ```
 
-Write to `$HARNESS_DIR/specs/PROBLEM-{timestamp}.md` (see Output Format below).
+Write to `$EPIC_PROJECT_DIR/specs/PROBLEM-{timestamp}.md` (see Output Format below).
 
 If the user realizes there are multiple problems during probing, address them one at a time. Each problem gets its own file.
 
@@ -204,7 +204,7 @@ Before claiming the problem is defined, show ALL of these:
 
 ## Output Format
 
-Save to `$HARNESS_DIR/specs/PROBLEM-{timestamp}.md`:
+Save to `$EPIC_PROJECT_DIR/specs/PROBLEM-{timestamp}.md`:
 
 ```markdown
 ---

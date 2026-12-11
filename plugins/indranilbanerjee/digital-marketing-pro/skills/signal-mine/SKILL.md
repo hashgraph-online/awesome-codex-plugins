@@ -3,6 +3,7 @@ name: signal-mine
 description: "Mine raw signals (news, threads, sales notes) into content angles. \"turn this industry news into ideas\""
 argument-hint: "[brand-name] [--signals <pasted material>]"
 user-invocable: true
+effort: medium
 ---
 
 # /digital-marketing-pro:signal-mine

@@ -127,7 +127,7 @@ Flow bundles on production (`list_skills`, 2026-11-20):
 | `monitor-flow` | Starting/stopping, triggering, cancelling, or resubmitting runs |
 | `diagnose-connection-references` | Connection-reference problems on flows in solutions |
 | `dataverse` / `sharepoint` / `excel` / `sql` | Finding tables, lists, columns and choice values, and reading rows |
-| `governance` | Pro+ cached-store tagging, maker audit, and metadata updates — listed only for Pro+ callers |
+| `governance` | Pro+ cached-store tagging, maker audit, and metadata updates — listed only for Pro+ callers, not in Microsoft 365 Copilot |
 
 `canvas-app` and `canvas-layout` cover Power Apps canvas apps, not flows.
 
@@ -258,6 +258,34 @@ Pro+ callers also see `governance`, except in Microsoft 365 Copilot (Copilot Cha
 
 If this fails, see the **Common auth errors** note above. If it succeeds, hand
 off to the workflow skill matching the user's intent.
+
+---
+
+## What Agents May Do: `agentAccess`
+
+A workspace can limit what agents do in each Power Platform environment, and an
+API key's owner can limit that key further. The result, per environment, is
+`agentAccess`:
+
+| Value | Agents may |
+|---|---|
+| `off` | Nothing in this environment. It is still listed |
+| `read` | Read flows, runs, apps and connections. No changes |
+| `read-write` | Read and change. Deletes also need the user's Delete Lock off |
+
+- `list_live_environments` gives each environment its `agentAccess`. Check it
+  before planning a change, rather than finding out from a refusal.
+- `who_am_i` has an `agentAccess` section: the environments with their own
+  rule, then `otherEnvironments` for the rest. `setBy` says who set the limit:
+  `workspace` (an owner or admin changes it on the Team page) or `key` (the key's
+  owner changes it on the dashboard).
+- A refused change starts `agentAccess is …` and says who set it. Do not retry
+  it or try another tool for the same change. Tell the user what was refused and
+  who can change it.
+- Delete Lock is separate and personal: `who_am_i` lists `delete` under
+  `tools.off` while it is on, and the user turns it off at
+  https://mcp.flowstudio.app/dashboard.
+- No `agentAccess` field means no limits apply on this server.
 
 ---
 

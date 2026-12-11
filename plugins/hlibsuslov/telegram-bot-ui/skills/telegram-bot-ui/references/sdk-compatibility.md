@@ -1,4 +1,23 @@
+---
+summary: "Checking what the project's SDK really supports: common SDKs, 9.4 field checks, escalation, raw payloads, verified SDK status for Bot API 10.4 and 10.5; read before promising a Bot API feature."
+verified: "2026-11-22"
+bot_api: "10.5"
+---
+
 # SDK compatibility
+
+## Contents
+
+- [Determine actual capability](#determine-actual-capability)
+- [Common SDKs (illustrative — verify versions, don't hardcode assumptions)](#common-sdks-illustrative--verify-versions-dont-hardcode-assumptions)
+- [Checking for the 9.4 button fields (run one, don't assume)](#checking-for-the-94-button-fields-run-one-dont-assume)
+- [Escalation when the SDK lacks a needed feature](#escalation-when-the-sdk-lacks-a-needed-feature)
+- [Raw payload pattern for keyboards](#raw-payload-pattern-for-keyboards)
+- [Don'ts](#donts)
+- [Update delivery and new update types](#update-delivery-and-new-update-types)
+- [Verified SDK status (2026-11-12)](#verified-sdk-status-2026-11-12)
+- [Bot API 10.5 status (2026-11-22)](#bot-api-105-status-2026-11-22)
+- [Release-note check (2026-11-15)](#release-note-check-2026-11-15)
 
 The project's SDK — not your memory — decides which UI and formatting features
 are reachable. Establish the SDK, its version, and the Bot API version it
@@ -136,6 +155,25 @@ handlers for incoming types. Check all four layers:
 Adapters: `examples/python/sdk_aiogram/adapter.py`, `examples/ts/sdk-grammy/adapter.ts` — isolated,
 each with a REMOVE WHEN condition. SDK status changes quickly: re-run the checks before relying on
 this table.
+
+## Bot API 10.5 status (2026-11-22)
+
+Checked on the release day on the package registries and GitHub: **no SDK declares 10.5 yet**.
+aiogram 3.33.0 (2026-11-19) declares 10.4; grammY 1.46.0 (2026-08-26) is on 10.3;
+node-telegram-bot-api 2.4.1 (2026-11-21) predates the release. tdlib/telegram-bot-api
+committed "Update version to 10.5." on 2026-11-21: a self-hosted server built after that serves
+10.5. What breaks or is missing until an SDK catches up:
+
+- `setMySettings`: call it raw (`bot.session`/`api.raw`, or the adapters below).
+- `getMe` now returns `BotFullInfo`. A typed SDK that parses it as `User` may drop
+  `active_usernames`, `inline_query_placeholder`, `needs_inline_query_location` and
+  `has_topic_sidebar`; read the raw result when you need them.
+- `callback_query_mode` `auto` / `inline`: SDK filters and helpers that assume
+  `callback_query.message` (e.g. `query.message.chat.id`, `message.edit_text`) fail on callbacks
+  that carry only `inline_message_id`. Keep `default` until every handler uses
+  `bot-settings.md#callback-query-mode`.
+- Expandable quotes: SDK models of `InputRichBlockExpandableBlockQuotation` with `text` produce
+  payloads 10.5 rejects; send `blocks` as a raw dict.
 
 ## Release-note check (2026-11-15)
 

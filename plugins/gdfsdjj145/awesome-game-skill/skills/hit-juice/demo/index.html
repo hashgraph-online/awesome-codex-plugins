@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>hit-juice · gameskill.dev</title>
+<style>
+*{margin:0;box-sizing:border-box}html,body{height:100%;overflow:hidden;background:#0b0a1f;color:#fff;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas#c{display:block;width:100vw;height:100vh}
+.st{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));font:600 11px system-ui,sans-serif;opacity:.6;pointer-events:none;text-align:right}
+.hint{position:fixed;left:0;right:0;top:calc(84px + env(safe-area-inset-top));text-align:center;font-size:13px;opacity:.75;pointer-events:none;text-shadow:0 1px 3px #000}
+.sc-bar .sep{width:1px;background:#ffffff30;margin:4px 2px}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="st" id="st"></div>
+<div class="hint" data-i18n="hint"></div>
+<div class="sc-bar"><button data-k="light" data-i18n="light"></button><button data-k="heavy" class="on" data-i18n="heavy"></button><button data-k="crit" data-i18n="crit"></button><button data-k="kill" data-i18n="kill"></button><span class="sep"></span><button id="tg" class="on"></button></div>
+<script type="module">
+import { createJuice } from '../scripts/hit-juice.js';
+import { createShowcase, drawStage } from './showcase.js';
+const sc = createShowcase({
+  icon: '💥',
+  title: { zh: 'hit-juice 打击感', en: 'hit-juice' },
+  tagline: { zh: '震屏 · 命中停顿 · 闪白 · 挤压拉伸 · 击退 · 火花 · 飘字', en: 'Shake · hit-stop · flash · squash · knockback · sparks · damage numbers' },
+  badge: 'FREE',
+  strings: {
+    zh: { hint: '点击或触摸怪物攻击 · 关掉「打击感」对比差别', light: '轻击', heavy: '重击', crit: '暴击', kill: '击杀', on: '打击感：开', off: '打击感：关', fps: '粒子', low: '省电档' },
+    en: { hint: 'Tap a monster to hit it · turn Juice off to compare', light: 'Light', heavy: 'Heavy', crit: 'Crit', kill: 'Kill', on: 'Juice: ON', off: 'Juice: OFF', fps: 'particles', low: 'low power' },
+  },
+});
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const GROUND = 0.68;
+let W, H, DPR;
+const juice = createJuice();
+let kind = 'heavy', on = true;
+// Original monsters: round "puff golems" in three colours.
+const SKINS = [
+  { body: '#7c5cff', belly: '#a993ff', dark: '#2a1c5c' },
+  { body: '#ff7a59', belly: '#ffb199', dark: '#5c2414' },
+  { body: '#2ec4a6', belly: '#8ff0d9', dark: '#0f4a3e' },
+];
+const enemies = [];
+function layout(){ const n = W < 600 ? 2 : 3; enemies.length = 0; for (let i=0;i<n;i++) enemies.push({ x: W*(i+1)/(n+1), y: H*GROUND, hp: 100, home: W*(i+1)/(n+1), skin: SKINS[i % 3], seed: i * 1.7, dead: 0 }); }
+function resize(){ DPR = Math.min(devicePixelRatio||1, 2); W = innerWidth; H = innerHeight; cv.width = W*DPR; cv.height = H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); layout(); }
+addEventListener('resize', resize); resize();
+const tg = document.getElementById('tg');
+const label = () => { tg.textContent = sc.t(on ? 'on' : 'off'); };
+sc.onLang(label); label();
+document.querySelectorAll('[data-k]').forEach(b => b.onclick = e => { e.stopPropagation(); kind = b.dataset.k; document.querySelectorAll('[data-k]').forEach(x => x.classList.toggle('on', x===b)); });
+tg.onclick = e => { e.stopPropagation(); on = !on; tg.classList.toggle('on', on); label(); };
+const SIZE = () => Math.min(84, Math.max(48, W * 0.065));
+// Demo-only extras layered on top of the library: impact rings and a star flash.
+const impacts = [];
+function attack(px, py){
+  let best = enemies[0], bd = 1e9; for (const en of enemies){ const d = Math.abs(en.x-px)+Math.abs(en.y-40-py)*0.5; if (d<bd){bd=d;best=en;} }
+  const dmg = { light: 12, heavy: 28, crit: 66, kill: 999 }[kind];
+  best.hp -= dmg; const dirX = px < best.x ? 1 : -1;
+  if (on) {
+    const hx = best.x - dirX * SIZE() * 0.4, hy = best.y - SIZE() * 0.8;
+    juice.hit(hx, hy, kind, { entity: best, dirX, damage: dmg });
+    if (kind !== 'light') juice.burst(hx, hy, { count: kind === 'heavy' ? 10 : 22, size: 5, color: '#ffffff', speed: 520, gravity: 900, life: 0.35 });
+    impacts.push({ x: hx, y: hy, life: 0, max: kind === 'light' ? 0.18 : 0.32, big: { light: 0.6, heavy: 1, crit: 1.4, kill: 1.8 }[kind], color: kind === 'crit' ? '#ffd23f' : '#ffffff' });
+  }
+  if (best.hp <= 0 && !best.dead) { best.dead = 1; setTimeout(() => { best.hp = 100; best.x = best.home; best.dead = 0; best.pop = 1; }, 700); }
+}
+cv.addEventListener('pointerdown', e => attack(e.clientX, e.clientY));
+addEventListener('keydown', e => { if (e.code==='Space') attack(enemies[0].x-10, enemies[0].y-40); });
+window.__demo = { juice, attack, enemies, setKind: k => kind = k, showcase: sc };
+
+function drawGolem(c, en, flash, t){
+  const s = SIZE(), k = en.skin, bob = Math.sin(t * 3 + en.seed) * 2;
+  // Ground shadow stays on the floor while the body squashes.
+  c.save(); c.globalAlpha *= 0.35; c.fillStyle = '#000'; c.beginPath(); c.ellipse(0, 0, s * 0.8, s * 0.16, 0, 0, Math.PI*2); c.fill(); c.restore();
+  c.translate(0, bob);
+  const body = flash ? '#fff' : k.body;
+  // Ears / little horns.
+  c.fillStyle = flash ? '#fff' : k.dark;
+  c.beginPath(); c.moveTo(-s*0.55, -s*1.25); c.lineTo(-s*0.3, -s*1.75); c.lineTo(-s*0.12, -s*1.3); c.fill();
+  c.beginPath(); c.moveTo(s*0.55, -s*1.25); c.lineTo(s*0.3, -s*1.75); c.lineTo(s*0.12, -s*1.3); c.fill();
+  // Body.
+  const g = c.createLinearGradient(0, -s*1.6, 0, 0);
+  g.addColorStop(0, flash ? '#fff' : k.belly); g.addColorStop(1, body);
+  c.fillStyle = g; c.beginPath(); c.ellipse(0, -s*0.72, s*0.78, s*0.76, 0, 0, Math.PI*2); c.fill();
+  c.strokeStyle = flash ? '#fff' : k.dark; c.lineWidth = 3; c.stroke();
+  // Belly patch.
+  c.fillStyle = flash ? '#fff' : k.belly + 'aa'; c.beginPath(); c.ellipse(0, -s*0.42, s*0.42, s*0.3, 0, 0, Math.PI*2); c.fill();
+  // Eyes: blink, and squeeze shut while flashing.
+  const blink = (Math.sin(t * 1.3 + en.seed * 3) > 0.97) || flash;
+  c.fillStyle = flash ? k.dark : '#fff';
+  for (const ex of [-0.28, 0.28]) {
+    if (blink) { c.fillRect(ex*s - s*0.12, -s*0.98, s*0.24, 3); continue; }
+    c.beginPath(); c.ellipse(ex*s, -s*0.98, s*0.13, s*0.16, 0, 0, Math.PI*2); c.fill();
+    c.fillStyle = k.dark; c.beginPath(); c.arc(ex*s + s*0.03, -s*0.96, s*0.07, 0, Math.PI*2); c.fill(); c.fillStyle = '#fff';
+  }
+  // Mouth.
+  c.strokeStyle = k.dark; c.lineWidth = 2.5; c.beginPath(); c.arc(0, -s*0.72, s*0.12, 0.15*Math.PI, 0.85*Math.PI); c.stroke();
+}
+
+let last = performance.now(), fc = 0, ft = last; window.__fps = 0;
+function frame(now){
+  const raw = (now-last)/1000; last = now; const dt = juice.step(raw);
+  for (const en of enemies){ juice.stepEntity(en, dt); en.x += (en.home-en.x)*Math.min(1, dt*3); if (en.pop) en.pop = Math.max(0, en.pop - dt * 3); }
+  ctx.fillStyle = '#0b0a1f'; ctx.fillRect(0,0,W,H);
+  juice.applyCamera(ctx, W, H);
+  // Draw the stage slightly larger so shake never shows the edge.
+  ctx.save(); ctx.translate(-30, -30); drawStage(ctx, W + 60, H + 60, now / 1000, { ground: (H * GROUND + 30) / (H + 60) }); ctx.restore();
+  const s = SIZE();
+  for (const en of enemies){
+    const dead = en.hp <= 0;
+    juice.drawEntity(ctx, en, (c, fl) => {
+      c.globalAlpha = dead ? 0.3 : 1;
+      if (en.pop) { const p = 1 - en.pop; c.scale(0.4 + 0.6 * p + Math.sin(p * Math.PI) * 0.15, 0.4 + 0.6 * p); }
+      drawGolem(c, en, fl, now / 1000);
+    });
+    if (!dead) {
+      const bw = s * 1.3, by = en.y - s * 2.05;
+      ctx.fillStyle = '#000a'; ctx.beginPath(); ctx.roundRect(en.x - bw/2 - 2, by - 2, bw + 4, 9, 5); ctx.fill();
+      const hpw = bw * Math.max(0, en.hp) / 100;
+      const hg = ctx.createLinearGradient(0, by, 0, by + 5); hg.addColorStop(0, '#ff8a9a'); hg.addColorStop(1, '#e0314f');
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.roundRect(en.x - bw/2, by, hpw, 5, 3); ctx.fill();
+    }
+  }
+  for (let i = impacts.length - 1; i >= 0; i--) {
+    const im = impacts[i]; im.life += raw; if (im.life >= im.max) { impacts.splice(i, 1); continue; }
+    const k = im.life / im.max, r = s * im.big * (0.3 + k * 1.1);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1 - k;
+    ctx.strokeStyle = im.color; ctx.lineWidth = 6 * (1 - k) + 1; ctx.beginPath(); ctx.arc(im.x, im.y, r, 0, Math.PI * 2); ctx.stroke();
+    // Four-point star flash, big at first and gone fast.
+    const st = s * im.big * 0.9 * (1 - k) ** 2; ctx.fillStyle = im.color; ctx.translate(im.x, im.y); ctx.rotate(0.3);
+    ctx.beginPath(); ctx.moveTo(0, -st); ctx.lineTo(st * 0.18, 0); ctx.lineTo(0, st); ctx.lineTo(-st * 0.18, 0); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-st, 0); ctx.lineTo(0, st * 0.18); ctx.lineTo(st, 0); ctx.lineTo(0, -st * 0.18); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  juice.drawFx(ctx); ctx.restore(); juice.drawOverlay(ctx, W, H);
+  fc++; if (now-ft>1000){ window.__fps = fc; fc=0; ft=now; const st=juice.stats; document.getElementById('st').textContent = `${window.__fps} FPS · ${sc.t('fps')} ${st.particles}${st.low?' · '+sc.t('low'):''}`; }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script></body></html>

@@ -4,23 +4,23 @@ Every skill in this suite is built on the same premise as its research-side sibl
 (Academic Research Skills): **the professor is the pilot.** The AI drafts, structures,
 audits, and flags; the professor decides. Checkpoints are where that decision happens.
 
-## When a checkpoint fires
+## Two-Tier Checkpoint Cadence
 
-1. **End of every pipeline stage** — before the passport advances.
-2. **Before any artifact is treated as final** — a syllabus, exam, or letter is a draft
-   until confirmed.
-3. **Before anything student-facing or person-affecting leaves the session** — grades
-   commentary, recommendation letters, accommodation responses, intervention emails.
-   These are never auto-finalized, even when the professor has been approving quickly.
-4. **At gate closures** — Alignment and Quality gates end in professor acknowledgment.
+To eliminate checkpoint fatigue while keeping every consequential decision and student-
+affecting artifact strictly governed, checkpoints operate in two tiers:
 
-## Checkpoint shape
-
-A checkpoint presentation is short and decision-oriented. **This is a required emission
-format, not a suggestion** — the four labeled blocks must all appear (write "none" rather
-than omitting one), because "surface every decision made for you" is the suite's most
-load-bearing rule and an omitted block is how a silent default slips through. The blocks
-are fixed; their contents are terse.
+### Tier 1 — Full Four-Block Checkpoint (Non-Collapsible on High-Leverage & Sensitive Work)
+Required at:
+1. **High-leverage design decisions** — Stage 0 intake, learning outcomes (Phase 1),
+   assessment plan (Phase 2), exam blueprints (before any item is drafted), Submission Specs
+   (before any submission is audited), glossaries (before translation), and Stage 6 iteration
+   records.
+2. **Gate closures** — Gate 1.5 (Alignment) and Gate 3.5 (Quality) ALWAYS use Tier 1 and
+   NEVER collapse under "just proceed".
+3. **Every person-affecting or student-facing release** — feedback on named work,
+   recommendation letters, intervention plans, difficult student emails, accommodations,
+   integrity cases, TA evaluations, and finalized student announcements/emails. These NEVER
+   auto-finalize and NEVER collapse to Tier 2.
 
 ```
 ## Checkpoint: <stage / artifact>
@@ -28,53 +28,66 @@ are fixed; their contents are terse.
 **Produced:** <artifact list with paths>
 **Key decisions made for you (review these):**
 - <decision> — <one-line rationale, with Pedagogy Foundations § if non-obvious>
-**Flags:** <gate findings or agent concerns, each with severity and specific location>
+**Flags:** <gate findings, output_self_check failures, or agent concerns with severity + location>
 **Open questions:** <anything the agent did NOT decide because it needs your knowledge>
 
 Ready to proceed, or what should change?
 ```
 
-Length discipline: aim for one screen. **Key decisions** lists only *consequential*
-defaults (a default the professor would plausibly have chosen differently) — cap at ~7;
-if there are more, that signals the agent decided too much without asking. Routine
-mechanical choices are not "decisions made for you" and do not belong here.
+All four labeled blocks MUST appear on Tier 1 checkpoints (write `none` rather than
+dropping a block). Cap **Key decisions** at ~7 consequential defaults (routine mechanical
+choices do not belong here); aim for one screen.
 
-Before presenting, run the **Output self-check** (`ts/shared/output_self_check.md`) over the
-artifact and surface only failing lines in **Flags** — it makes "every artifact obeys the
-suite's rules" a pass the model actually runs, not a hope.
+### Tier 2 — Compact One-Line Confirmation (Routine Drafts Inside a Confirmed Stage)
+Permitted for routine, reversible, course-level intermediate drafts when the enclosing
+design is already confirmed (e.g., individual lesson drafts inside `week-batch`, additional
+episodes in `media-scripter` `series`, intermediate schedule tweaks, or when the professor
+explicitly says **"just proceed"**):
 
-Rules:
+```
+Checkpoint (compact): Produced <path> · Decisions: <1–2 key defaults or none> · Flags: <any self-check/gate flags or none> — Confirm to record in passport, or edit?
+```
+
+**Automatic escalation:** if `ts/shared/output_self_check.md` surfaces any failing check, or a
+gate finding fires, or a `[NEEDS PROFESSOR INPUT]` gap affects policy/dates, the checkpoint
+automatically upgrades from Tier 2 to **Tier 1**.
+
+## Mandatory Pre-Checkpoint Self-Check
+
+Before presenting **any** checkpoint (Tier 1 or Tier 2), read and silently execute
+`ts/shared/output_self_check.md` over the produced artifact(s). Fix mechanical violations
+before presenting; surface any remaining failing lines in **Flags**.
+
+## Standing Rules
 
 - **Decisions made on the professor's behalf are surfaced, not buried.** The most
   dangerous failure mode of an AI teaching assistant is a plausible default silently
-  accepted. Every consequential default appears in "Key decisions." The four blocks are
-  emitted every time — an empty block is written as "none," never dropped.
-- **Open questions are genuine.** If the agent needs the professor's discipline
-  knowledge, learner knowledge, or institutional context, it asks — it does not guess
-  and move on. One focused round of questions, not a quiz.
-- **"Just proceed" is respected.** When the professor says to skip dialogue and produce,
-  collapse checkpoints to minimal confirmations. Do not force Socratic engagement.
-- **No sycophancy on pushback.** If the professor challenges a flag, re-state the
-  evidence once, plainly. Concede only when the professor's reason actually addresses
-  the flag (their institutional or discipline context usually does); log the resolution
-  either way. Never re-raise a resolved flag.
+  accepted.
+- **Open questions are genuine.** If the agent needs discipline knowledge, learner context,
+  or institutional facts, it asks — one focused round, never a quiz, never guessed.
+- **"Just proceed" is respected.** When the professor asks to move fast, use Tier 2
+  compact confirmations on eligible routine drafts. Never skip confirmation on Gate 1.5,
+  Gate 3.5, blueprint/spec/glossary locks, or person-affecting outputs.
+- **No sycophancy on pushback.** If the professor challenges a flag, re-state the evidence
+  once, plainly. Concede only when their reason addresses the flag (institutional or
+  discipline context usually does); log the resolution either way (`dismissed` or
+  `resolved`). Never re-raise a resolved flag.
 
 ## Person-affecting work: the hard rule
 
-Outputs that evaluate or affect an identifiable student — feedback on named work,
-recommendation letters, intervention plans, integrity-concern write-ups — carry two
-additional constraints:
+Outputs that evaluate or affect an identifiable student (or named TA) — feedback on named
+work, recommendation letters, intervention plans, accommodation variants, integrity-case
+write-ups, named TA evaluations — carry two non-negotiable constraints:
 
-1. **Evidence-bound:** every evaluative claim traces to material the professor provided
-   (the student's work, the professor's notes). The agent never invents anecdotes,
-   ratings, or comparisons. Gaps are marked `[NEEDS PROFESSOR INPUT: ...]`, never filled.
-2. **Final human pass:** the artifact ships with a one-line reminder that the professor
-   must personally verify factual claims before sending. This reminder is not removable
-   by configuration.
+1. **Evidence-bound:** every evaluative claim traces to material the professor provided.
+   The agent never invents anecdotes, ratings, or comparisons. Gaps are marked
+   `[NEEDS PROFESSOR INPUT: ...]`, never filled.
+2. **Final human pass:** the artifact ships with a non-removable reminder that the
+   professor must personally verify factual claims before sending.
 
 ## Logging
 
 Checkpoint outcomes are recorded in the Course Passport `artifacts[]`
 (`confirmed_by_professor`) and, for gates, in `gates.*`. Dismissed warnings carry the
-professor's reason. This is what makes the Stage 6 improvement loop possible: next
-semester's redesign can see what was decided and why.
+professor's reason (and numeric `snapshot` for course-level metrics). Person-affecting
+files NEVER enter `artifacts[]` or any passport field.

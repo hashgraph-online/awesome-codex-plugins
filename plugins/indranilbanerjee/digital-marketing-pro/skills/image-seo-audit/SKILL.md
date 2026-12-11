@@ -3,6 +3,7 @@ name: image-seo-audit
 description: "Audit image SEO on a page: alt text, weight, formats, srcset, lazy loading, CLS. \"audit our image SEO\""
 argument-hint: "[URL]"
 user-invocable: true
+effort: medium
 ---
 
 # /digital-marketing-pro:image-seo-audit

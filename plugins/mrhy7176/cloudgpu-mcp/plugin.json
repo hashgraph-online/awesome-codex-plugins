@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "cloudgpu",
-  "version": "0.16.4",
-  "description": "Compute infrastructure for AI agents: inspect supply, review billing, run jobs and save results.",
+  "version": "0.16.11",
+  "description": "Compare cloud GPU rental quotes, approve a budget, run jobs and save the results.",
   "author": {
     "name": "CloudGPU",
     "email": "support@cloudgpu.app",
@@ -15,13 +15,14 @@
     "mcp",
     "gpu",
     "cloud-gpu",
+    "gpu-rental",
     "ai-agent"
   ],
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "CloudGPU",
-        "shortDescription": "Inspect GPU supply, approve a budget, run a job and save results.",
+        "shortDescription": "Compare GPU rental quotes and run jobs within your budget.",
         "longDescription": "Discover capabilities and regional observations anonymously. Connect an owner-approved account to rent GPUs under fresh source-specific minute or started-hour billing, run jobs, save outputs and release resources. Regional observations do not authorize exact-region execution.",
         "developerName": "CloudGPU",
         "category": "Tools & Integrations",
@@ -29,17 +30,14 @@
           "Read",
           "Write"
         ],
-        "websiteURL": "https://cloudgpu.app/docs/mcp",
+        "websiteURL": "https://cloudgpu.app/docs/mcp?utm_source=codex&utm_medium=referral&utm_campaign=agent_connect&utm_content=desktop_plugin",
         "privacyPolicyURL": "https://cloudgpu.app/privacy",
         "termsOfServiceURL": "https://cloudgpu.app/terms",
         "defaultPrompt": [
-          "Rent a GPU, run this job, download the results, and shut it down."
+          "Show CloudGPU readiness and observed GPU offers without starting a job."
         ],
         "composerIcon": "./assets/icon.svg",
-        "logo": "./assets/icon.svg",
-        "screenshots": [
-          "./assets/icon.svg"
-        ]
+        "logo": "./assets/icon.svg"
       }
     }
   }

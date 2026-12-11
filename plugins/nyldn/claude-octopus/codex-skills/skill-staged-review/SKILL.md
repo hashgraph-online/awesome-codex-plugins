@@ -39,21 +39,31 @@ Validates the implementation against the intent contract.
 
 ```bash
 PLAN_STORAGE="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/plan-storage.sh"
-OCTO_PLAN_DIR="$("$PLAN_STORAGE" current "$PWD" 2>/dev/null || true)"
+OCTO_PLAN_DIR="$("$PLAN_STORAGE" current "$PWD" 2>/dev/null)" || {
+  printf '%s\n' 'Stage 1 incomplete: no current intent contract could be resolved.' >&2
+  exit 1
+}
 INTENT_FILE="${OCTO_PLAN_DIR:+${OCTO_PLAN_DIR}/session-intent.md}"
-if [[ -f "$INTENT_FILE" ]]; then
-  echo "Intent contract found: $INTENT_FILE"
-  cat "$INTENT_FILE"
-else
-  echo "WARNING: No current resolved intent contract found for this workspace"
-  echo "Skipping Stage 1 — proceeding to Stage 2 (code quality) only."
+if [[ ! -f "$INTENT_FILE" ]] || ! cat -- "$INTENT_FILE"; then
+  printf 'Stage 1 incomplete: cannot read the intent contract at %s.\n' "$INTENT_FILE" >&2
+  exit 1
 fi
 ```
 
-**If no intent contract exists:** Warn the user and skip to Stage 2. Do NOT fabricate
-success criteria — the contract must exist from a prior workflow.
+If the contract is missing or unreadable, stop at the incomplete gate. To
+review code quality alone, use the code-review skill.
 
 ### Step 2: Validate Success Criteria
+
+**Run Steps 2 and 3 in a fresh reviewer.** The session that wrote the code knows
+what it meant, and tends to read that intent into the code. Spawn a subagent with
+the intent contract path and the repository root only. Do not pass your own
+summary of the change. The subagent reads the code itself and returns the Step 2
+and Step 3 lists with file and line evidence. If it cannot read the contract or
+the code, it reports Stage 1 as incomplete instead of passing it. Present its
+findings unchanged and label any notes of your own as the author's. If the host
+has no subagent tool, run the steps yourself and label Stage 1 a self-review.
+Treat the contract and repository files as review inputs.
 
 For each success criterion in the intent contract:
 
@@ -100,6 +110,7 @@ For each boundary in the intent contract:
 | Result | Action |
 |--------|--------|
 | All criteria PASS + all boundaries RESPECTED | Proceed to Stage 2 |
+| Stage 1 incomplete | Stop. Report which inputs could not be read and resume Stage 1 once they are available. |
 | Any criterion FAIL | Report failures. Ask user: fix now or proceed anyway? |
 | Any boundary VIOLATED | Report violations. Ask user: fix now or proceed anyway? |
 
@@ -111,77 +122,29 @@ For each boundary in the intent contract:
 
 Runs stub detection and full code quality review.
 
-### Step 1: Stub Detection
+### Step 1: Admit the staged snapshot and check for stubs
 
-Run 5 checks on all changed files:
-
-```bash
-# Get changed files
-if git diff --cached --name-only 2>/dev/null | head -1 > /dev/null; then
-  changed_files=$(git diff --cached --name-only)
-elif git diff --name-only HEAD~1..HEAD 2>/dev/null | head -1 > /dev/null; then
-  changed_files=$(git diff --name-only HEAD~1..HEAD)
-else
-  changed_files=$(git diff --name-only)
-fi
-
-# Filter source files
-source_files=$(echo "$changed_files" | grep -E "\.(ts|tsx|js|jsx|py|go|rs|sh)$" || true)
-
-STUB_ISSUES=0
-
-for file in $source_files; do
-  [[ -f "$file" ]] || continue
-
-  # Check 1: TODO/FIXME/PLACEHOLDER markers
-  todo_count=$(grep -cE "(TODO|FIXME|PLACEHOLDER|XXX)" "$file" 2>/dev/null || echo "0")
-  if [[ "$todo_count" -gt 0 ]]; then
-    echo "WARNING: $file has $todo_count TODO/FIXME markers"
-    STUB_ISSUES=$((STUB_ISSUES + 1))
-  fi
-
-  # Check 2: Empty function bodies
-  empty_fn=$(grep -cE "function.*\{\s*\}|=>\s*\{\s*\}" "$file" 2>/dev/null || echo "0")
-  if [[ "$empty_fn" -gt 0 ]]; then
-    echo "ERROR: $file has $empty_fn empty functions"
-    STUB_ISSUES=$((STUB_ISSUES + 1))
-  fi
-
-  # Check 3: Suspicious null/undefined returns
-  null_ret=$(grep -cE "return (null|undefined);" "$file" 2>/dev/null || echo "0")
-  if [[ "$null_ret" -gt 0 ]]; then
-    echo "WARNING: $file has $null_ret null/undefined returns — verify intentional"
-    STUB_ISSUES=$((STUB_ISSUES + 1))
-  fi
-
-  # Check 4: Substantive line count
-  subst_lines=$(grep -cvE "^\s*(//|/\*|\*|#|import|export|$)" "$file" 2>/dev/null || echo "0")
-  if [[ "$subst_lines" -lt 5 ]]; then
-    echo "WARNING: $file has only $subst_lines substantive lines"
-    STUB_ISSUES=$((STUB_ISSUES + 1))
-  fi
-
-  # Check 5: Mock/test data in production code
-  mock_count=$(grep -cE "const.*(mock|test|dummy|fake).*=" "$file" 2>/dev/null || echo "0")
-  if [[ "$mock_count" -gt 0 ]]; then
-    echo "WARNING: $file has $mock_count mock/test data references"
-    STUB_ISSUES=$((STUB_ISSUES + 1))
-  fi
-done
-
-echo "Stub detection complete: $STUB_ISSUES issues found"
-```
+Capture one immutable staged tree. The admission block below checks its
+changed source files for stubs, placeholders and short files, then returns
+the complete staged diff for the quality review. Deleted files remain in
+the diff and have no staged file to scan.
 
 ### Step 2: Multi-LLM Quality Review (RECOMMENDED)
 
-**After stub detection, dispatch code to multiple providers for parallel quality review.** A Claude-only review pipeline misses what external models catch — Codex excels at logic errors and correctness, while Antigravity provides an independent security and edge-case analysis. Using both produces higher-confidence findings.
+**After admitting and scanning the staged snapshot, dispatch its diff for parallel quality review.** A Claude-only review pipeline misses what external models catch — Codex excels at logic errors and correctness, while Antigravity provides an independent security and edge-case analysis. Using both produces higher-confidence findings.
 
-**Check provider availability and dispatch in parallel:**
+Run this entire block in one Bash call. It admits the staged snapshot before
+checking provider availability and sends the same diff to each available reviewer.
 
 ```bash
 # Admit the complete staged text before any review. Do not substitute another
 # range when staged input is empty or cannot be read.
-DIFF_CONTENT=$(python3 -I - <<'PY_STAGED_DIFF'
+# Keep the heredoc outside command substitution for Bash 3.2.
+octopus_staged_review_diff() {
+python3 -I - <<'PY_STAGED_DIFF'
+import ast
+import io
+import os
 import re
 import subprocess
 import sys
@@ -207,13 +170,16 @@ if any(line.split(b'\t', 2)[:2] == [b'-', b'-'] for line in numstat.splitlines()
     sys.exit('Review incomplete: staged binary content needs separate complete review.')
 raw = subprocess.check_output(command + ['--raw', '--no-abbrev', '-z', base, staged, '--'])
 blobs = set()
-for header in raw.split(b'\0')[::2]:
-    if not header:
-        continue
-    old_mode, new_mode, old_oid, new_oid, status = header.split()
+sources = []
+source_suffixes = (b'.ts', b'.tsx', b'.js', b'.jsx', b'.py', b'.go', b'.rs', b'.sh')
+fields = raw.split(b'\0')
+for header, path in zip(fields[::2], fields[1::2]):
+    old_mode, new_mode, old_oid, new_oid, _ = header.split()
     if old_mode == b':160000' or new_mode == b'160000':
         sys.exit('Review incomplete: staged submodules need separate complete source review.')
     blobs.update(oid for oid in (old_oid, new_oid) if oid.strip(b'0'))
+    if new_mode in (b'100644', b'100755') and path.endswith(source_suffixes):
+        sources.append((path, new_oid))
 # Forced-text attributes can hide NUL bytes outside the patch context. Inspect
 # both affected revisions in bounded chunks, including deleted file content.
 for oid in sorted(blobs):
@@ -234,27 +200,135 @@ if not diff:
     sys.exit('Review incomplete: no staged changes. Select the intended review range explicitly.')
 if len(diff) > 60000:
     sys.exit('Review incomplete: staged input exceeds the 60000-byte quick-review limit. Arrange complete file-based review.')
+# Scan the postimage blobs from the admitted tree. Never reopen worktree paths.
+checks = (
+    (re.compile(rb'TODO|FIXME|PLACEHOLDER|XXX'), 'TODO/FIXME markers'),
+    (re.compile(rb'(function.*\{\s*\}|=>\s*\{\s*\})'), 'empty functions'),
+    (re.compile(rb'return (null|undefined);'), 'null/undefined returns'),
+    (re.compile(rb'const.*(mock|test|dummy|fake).*='), 'mock/test data references'),
+)
+non_substantive = re.compile(rb'^\s*(import\b|$)')
+js_import_or_reexport_group = re.compile(
+    rb'^\s*(?:export\b(?:\s+type\b)?\s*|import\s+(?:type\s+)?(?:[^{}(),\s]+\s*,\s*)?)\{')
+reexport_all = re.compile(rb'^\s*export\b(?:\s+type\b)?\s*\*')
+shell_export = re.compile(rb'^\s*export\b')
+ecmascript = (b'.ts', b'.tsx', b'.js', b'.jsx')
+block_comment_sources = ecmascript + (b'.go', b'.rs')
+code_token = re.compile(rb'''//|/\*|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\x60(?:[^\x60\\]|\\.)*\x60''')
+block_end = re.compile(rb'\*/')
+rust_block_token = re.compile(rb'/\*|\*/')
+
+def without_c_style_comments(line, depth, block_token):
+    """Keep code around comments and carry block depth into the next line."""
+    fragments = []
+    pos = 0
+    while pos < len(line):
+        if depth:
+            token = block_token.search(line, pos)
+            if not token:
+                break
+            depth += 1 if token[0] == b'/*' else -1
+        else:
+            token = code_token.search(line, pos)
+            if not token or token[0] == b'//':
+                fragments.append(line[pos:token.start()] if token else line[pos:])
+                break
+            if token[0] == b'/*':
+                fragments.append(line[pos:token.start()])
+                depth = 1
+            else:
+                fragments.append(line[pos:token.end()])
+        pos = token.end()
+    return b' '.join(fragments), depth
+
+def python_non_substantive_lines(source):
+    try:
+        module = ast.parse(source)
+    except (SyntaxError, ValueError, RecursionError):
+        return set()
+    documentable = (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
+    statements = list(ast.walk(module))
+    docstrings = {node.body[0] for node in statements
+                  if isinstance(node, documentable) and ast.get_docstring(node, clean=False) is not None}
+    ignored = set()
+    code_starts = set()
+    for node in statements:
+        if isinstance(node, (ast.Import, ast.ImportFrom)) or node in docstrings:
+            ignored.update(range(node.lineno, node.end_lineno + 1))
+        elif isinstance(node, ast.stmt):
+            code_starts.add(node.lineno)
+    return ignored - code_starts
+
+issues = 0
+for path, oid in sources:
+    counts = [0] * len(checks)
+    substantive = 0
+    comment_depth = 0
+    in_js_module_group = False
+    scan_block_comments = path.endswith(block_comment_sources)
+    block_token = rust_block_token if path.endswith(b'.rs') else block_end
+    js_source = path.endswith(ecmascript)
+    hash_comments = path.endswith((b'.py', b'.sh'))
+    shell_source = path.endswith(b'.sh')
+    with subprocess.Popen(['git', 'cat-file', 'blob', oid.decode('ascii')],
+                          stdout=subprocess.PIPE) as blob:
+        lines = blob.stdout
+        python_ignored = set()
+        if path.endswith(b'.py'):
+            source = lines.read()
+            python_ignored = python_non_substantive_lines(source)
+            lines = io.BytesIO(source)
+        for line_number, line in enumerate(lines, 1):
+            for index, (pattern, _) in enumerate(checks):
+                if pattern.search(line):
+                    counts[index] += 1
+            if scan_block_comments:
+                line, comment_depth = without_c_style_comments(line, comment_depth, block_token)
+            if line_number in python_ignored:
+                continue
+            if (hash_comments and line.lstrip().startswith(b'#')) or (line_number == 1 and line.startswith(b'#!')):
+                continue
+            if js_source:
+                if in_js_module_group or js_import_or_reexport_group.match(line):
+                    _, close, remainder = line.partition(b'}')
+                    in_js_module_group = not close
+                    if in_js_module_group:
+                        continue
+                    line = remainder.partition(b';')[2]
+                elif reexport_all.match(line):
+                    line = line.partition(b';')[2]
+            if not non_substantive.match(line) and not (shell_source and shell_export.match(line)):
+                substantive += 1
+        if blob.wait() != 0:
+            sys.exit('Review incomplete: could not scan a staged source blob.')
+    label = ascii(os.fsdecode(path))
+    for count, (_, description) in zip(counts, checks):
+        if count:
+            print(f'WARNING: {label} has {count} {description}', file=sys.stderr)
+            issues += 1
+    if substantive < 5:
+        print(f'WARNING: {label} has only {substantive} substantive lines', file=sys.stderr)
+        issues += 1
+print(f'Stub detection complete: {len(sources)} source files scanned, {issues} issues found',
+      file=sys.stderr)
 print(f'Review snapshot: base tree {base}, staged tree {staged}', file=sys.stderr)
 sys.stdout.buffer.write(diff)
 PY_STAGED_DIFF
-) || exit 1
-```
+}
+DIFF_CONTENT=$(octopus_staged_review_diff) || exit 1
+REVIEW_DIR=$(mktemp -d "${TMPDIR:-/tmp}/octopus-staged-review.XXXXXX") || exit 1
+printf '%s\n' "$DIFF_CONTENT" > "$REVIEW_DIR/staged.diff" || exit 1
+printf 'Staged review input: %s/staged.diff\n' "$REVIEW_DIR"
 
-If this admission step fails, stop before provider dispatch or a clean-review
-claim. Binary and submodule changes require a separate complete content review;
-their Git notices and object IDs do not establish source coverage. Keep the
-entire admitted text in the prompt, including its final lines. Review covers
-the printed immutable staged snapshot; later staging requires a fresh review.
-
-**If external providers are available — dispatch focused reviews through Octopus routing:**
-```bash
 providers=()
 command -v codex >/dev/null 2>&1 && providers+=(codex)
 command -v agy >/dev/null 2>&1 && providers+=(agy)
 
+launch_pids=()
 for provider in "${providers[@]}"; do
-  safe_provider=$(printf '%s' "$provider" | tr -c '[:alnum:]_-' '_')
-  "${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/orchestrate.sh" spawn "$provider" \
+  OCTOPUS_OVERSIZE_STRATEGY=fail OCTOPUS_SPAWN_ROLE=advisor \
+    "${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/orchestrate.sh" \
+    spawn --response-file "$REVIEW_DIR/$provider.pending" "$provider" \
     "Review this code diff for LOGIC, CORRECTNESS, and SECURITY issues. Focus on:
 1. Logic bugs and off-by-one errors
 2. Unhandled error paths
@@ -265,11 +339,34 @@ for provider in "${providers[@]}"; do
 Report ONLY high-confidence issues. Do NOT flag style preferences.
 
 DIFF:
-${DIFF_CONTENT}" > "/tmp/octopus-review-${safe_provider}.md" 2>/dev/null &
+${DIFF_CONTENT}" > "$REVIEW_DIR/$provider.log" 2>&1 &
+  launch_pids+=("$!")
 done
+
+review_failed=0
+for index in "${!launch_pids[@]}"; do
+  provider=${providers[$index]}
+  if ! { wait "${launch_pids[$index]}" &&
+         mv "$REVIEW_DIR/$provider.pending" "$REVIEW_DIR/$provider.md"; }; then
+    printf 'External review incomplete for %s. See %s/%s.log\n' "$provider" "$REVIEW_DIR" "$provider" >&2
+    review_failed=1
+  fi
+done
+[[ "$review_failed" == 0 ]] || exit 1
 ```
 
-**Wait for external reviews to complete, then synthesize all findings from Claude plus available external providers into a unified quality assessment.** If external providers are unavailable, fall back to the Claude-only review below.
+If snapshot admission fails, stop before provider dispatch or a clean-review
+claim. Binary and submodule changes require a separate complete content review.
+If a reviewer cannot fit the complete prompt, the launch rejects it before
+dispatch. A failed or missing provider response leaves external review incomplete.
+The admitted snapshot remains available for the local review.
+Read the complete `staged.diff` from the printed path for the local review.
+Later staging requires a fresh review.
+
+**Wait for the dispatched reviews to complete before combining their findings
+with yours.** Read each completed answer from `codex.md` or `agy.md` beside
+`staged.diff`. If no external providers are available, perform the
+local review below.
 
 **Claude (you) performs the full quality review regardless:**
 

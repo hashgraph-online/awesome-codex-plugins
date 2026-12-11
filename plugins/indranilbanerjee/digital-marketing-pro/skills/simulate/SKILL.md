@@ -1,6 +1,7 @@
 ---
 name: simulate
 description: "Simulate scenarios by Monte Carlo: P10-P90 revenue, odds of target. Quick estimate → what-if. \"simulate next quarter's revenue\""
+effort: high
 ---
 
 # /digital-marketing-pro:simulate

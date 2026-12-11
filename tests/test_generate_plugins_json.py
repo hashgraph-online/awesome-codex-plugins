@@ -320,6 +320,22 @@ class GeneratedBundleCleanupTests(unittest.TestCase):
         )
         self.assertEqual(selected, paths)
 
+    def test_telbox_mirror_retains_launcher_and_bridge(self):
+        root = MODULE.PurePosixPath("archive/codex/telbox-ai")
+        paths = {
+            ".codex-plugin/plugin.json", ".mcp.json", "bin/launch.mjs",
+            "lib/telbox_coding_bridge/__main__.py",
+            "lib/telbox_coding_bridge/icons/codex.png",
+            "skills/telbox-ai/SKILL.md",
+        }
+        selected = MODULE.collect_selected_paths(
+            {"skills": "./skills/", "mcpServers": "./.mcp.json"},
+            {f"{root}/{path}" for path in paths | {"tests/test_bridge.py"}},
+            root,
+            {"owner": "TelboxAI", "repo": "telbox-ai-plugins"},
+        )
+        self.assertEqual(selected, paths)
+
     def test_branch_qualified_readme_entry_uses_source_branch_metadata(self):
         with tempfile.TemporaryDirectory() as scratch:
             readme = Path(scratch) / "README.md"

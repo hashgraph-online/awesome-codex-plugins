@@ -9,8 +9,17 @@ Agent execution operations.
 **`agents.enqueue(agent_name: str, input: dict[str, Any] | None = None, output_schema: dict[str, Any] | None = None, run_as: str | None = None) -> AgentRunHandle`**
   Queue an agent and return as soon as the run is accepted.
 
+**`agents.get_addressed_result(receipt_id: str) -> AgentAddressedResult`**
+  Read the committed result referenced by an agent event.
+
 **`agents.get_run(run_id: str) -> AgentRun`**
   Get the current status and result for an agent run.
+
+**`agents.receive(address: AgentConversationAddress, external_message_id: str, author_user_id: str, content: str, agent_name: str | None = None, input_request_id: str | None = None, reply_workflow_id: str | None = None, organization_id: str | None = None, respondent_user_id: str | None = None) -> AgentReceiveReceipt`**
+  Accept a verified external message or answer without waiting for execution.
+
+**`agents.record_sent(address: AgentConversationAddress, external_message_id: str, content: str, organization_id: str | None = None) -> AgentSentReceipt`**
+  Record a connector message that was sent to an addressed conversation.
 
 **`agents.run(agent_name: str, input: dict[str, Any] | None = None, output_schema: dict[str, Any] | None = None, timeout: float | None = None, run_as: str | None = None) -> dict[str, Any] | str | AgentRunPending`**
   Run an agent and wait for the result.
@@ -113,6 +122,8 @@ Event publishing operations (async).
 
 **`files.read_bytes(path: str, location: str = 'workspace', mode: Mode = 'cloud', scope: str | None = None) -> bytes`**
 
+**`files.read_versioned(path: str, location: str = 'workspace', mode: Mode = 'cloud', scope: str | None = None, solution: str | None = None) -> dict[str, str]`**
+
 **`files.search(query: str, is_regex: bool = False, case_sensitive: bool = False, include_pattern: str | None = None, source: str = 'all', solution_id: str | None = None, output_mode: str = 'content', context_lines: int = 1, limit: int = 25, cursor: str | None = None) -> dict`**
 
 **`files.stat(path: str, location: str = 'workspace', mode: Mode = 'cloud', scope: str | None = None) -> dict`**
@@ -133,17 +144,17 @@ Event publishing operations (async).
 
 
 
-**`integrations.delete_mapping(name: str, scope: str) -> bool`**
+**`integrations.delete_mapping(name: str, scope: str, instance: str | None = None) -> bool`**
 
-**`integrations.find_mapping(name: str, entity_id: str) -> IntegrationMappingFindResult | None`**
+**`integrations.find_mapping(name: str, entity_id: str, instance: str | None = None) -> IntegrationMappingFindResult | None`**
 
-**`integrations.get(name: str, scope: str | None = None, oauth_scope: str | None = None) -> IntegrationData | None`**
+**`integrations.get(name: str, scope: str | None = None, oauth_scope: str | None = None, instance: str | None = None, on_missing: Literal['fail', 'default'] = 'fail') -> IntegrationData | None`**
 
-**`integrations.get_mapping(name: str, scope: str | None = None, entity_id: str | None = None) -> IntegrationMappingResponse | None`**
+**`integrations.get_mapping(name: str, scope: str | None = None, entity_id: str | None = None, instance: str | None = None) -> IntegrationMappingResponse | None`**
 
-**`integrations.list_mappings(name: str, scope: str | None = None) -> list[IntegrationMappingResponse] | None`**
+**`integrations.list_mappings(name: str, scope: str | None = None, instance: str | None = None) -> list[IntegrationMappingResponse] | None`**
 
-**`integrations.upsert_mapping(name: str, scope: str, entity_id: str, entity_name: str | None = None, config: dict | None = None) -> IntegrationMappingResponse`**
+**`integrations.upsert_mapping(name: str, scope: str, entity_id: str, entity_name: str | None = None, config: dict | None = None, instance: str | None = None) -> IntegrationMappingResponse`**
 
 ### knowledge
 
@@ -159,7 +170,7 @@ Event publishing operations (async).
 
 **`knowledge.search(query: str, namespace: str | list[str] = 'default', limit: int = 5, min_score: float | None = None, metadata_filter: dict[str, Any] | None = None, scope: str | None = None, fallback: bool = True) -> list[KnowledgeDocument]`**
 
-**`knowledge.store(content: str, namespace: str = 'default', key: str | None = None, metadata: dict[str, Any] | None = None, scope: str | None = None) -> str`**
+**`knowledge.store(content: str, namespace: str = 'default', key: str | None = None, metadata: dict[str, Any] | None = None, scope: str | None = None, images: dict[str, KnowledgeImageUpload] | None = None) -> str`**
 
 **`knowledge.store_many(documents: list[dict[str, Any]], namespace: str = 'default', scope: str | None = None, timeout: float | None = 300.0) -> list[str]`**
 
@@ -189,11 +200,20 @@ Event publishing operations (async).
 
 **`roles.delete(role_id: str) -> None`**
 
+**`roles.exclude(role_id: str, included_role_id: str) -> None`**
+  Remove an included role from another role.
+
 **`roles.get(role_id: str) -> Role`**
+
+**`roles.include(role_id: str, included_role_id: str) -> None`**
+  Include a role in another role.
 
 **`roles.list() -> list[Role]`**
 
 **`roles.list_forms(role_id: str) -> list[str]`**
+
+**`roles.list_inclusions(role_id: str) -> dict[str, Any]`**
+  List direct, reverse, and effective role inclusions for a role.
 
 **`roles.list_users(role_id: str) -> list[str]`**
 
@@ -237,11 +257,17 @@ Event publishing operations (async).
 
 **`users.create(email: str, name: str, is_superuser: bool = False, org_id: str | None = None, is_active: bool = True, base_role_id: str | None = None) -> UserPublic`**
 
+**`users.create_magic_link(target_user_id: str, redirect_path: str = '/', expires_in: int | None = None, display_name: str | None = None, branding_app_slug: str | None = None) -> MagicLoginLink`**
+  Issue a sign-in link. Pass its URL directly to the delivery integration.
+
 **`users.delete(user_id: str) -> bool`**
 
 **`users.get(user_id: str) -> UserPublic | None`**
 
 **`users.list(org_id: str | None = None, include_inactive: bool = False) -> list[UserPublic]`**
+
+**`users.revoke_magic_link(link_id: str) -> None`**
+  Revoke an unused sign-in link.
 
 **`users.update(user_id: str, updates: Any) -> UserPublic`**
 

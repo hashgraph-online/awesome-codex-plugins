@@ -1,6 +1,7 @@
 ---
 name: client-report
 description: "Write a white-labeled report for one client from tracked data. All clients → agency-dashboard. \"prepare the monthly client report\""
+effort: medium
 ---
 
 # /digital-marketing-pro:client-report

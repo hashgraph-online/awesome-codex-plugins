@@ -1,6 +1,7 @@
 ---
 name: counter-narrative
 description: "Build a counter-narrative playbook for a competitor's rebrand, category claim or attack. \"respond to their attack campaign\""
+effort: high
 ---
 
 # /digital-marketing-pro:counter-narrative

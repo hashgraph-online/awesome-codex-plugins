@@ -33,8 +33,7 @@ not a law of nature. A professor's logged reason — "this derivation cannot be 
 without destroying it" — legitimately overrides it; the skill then recommends a
 chaptered single video with markers.
 
-**In practice:** segmenter_agent defaults to 6–9-minute episodes sized by word count;
-storyboard_agent recommends talking-head alternation points; deviations require a
+**In practice:** `media_planner_scripter_agent` defaults to 6–9-minute episodes sized by word count and recommends talking-head alternation points; deviations require a
 logged reason, not silence.
 
 ## 2. Mayer's multimedia principles, operationalized for recorded lectures
@@ -50,7 +49,7 @@ From Mayer, *Multimedia Learning* (cognitive-load grounding in Pedagogy Foundati
 | **Segmenting** | Learner-paced chunks beat continuous flow | Episodes are the chunks; within an episode, the retrieval pause is a designed stopping point — the pause button is a feature to script for |
 | **Personalization** | Conversational style beats formal | Direct address ("you," "let's"), contractions in the professor's natural register — the script sounds like the professor talking to one student |
 
-**In practice:** script_writer enforces the rules in drafting; storyboard_agent
+**In practice:** `media_planner_scripter_agent` enforces these rules in drafting and
 enforces coherence and signaling in the shot table; violations are flagged with the
 principle named, then the professor decides.
 
@@ -87,21 +86,29 @@ verifies):
 - No editing suite required: single-take-friendly storyboards, cuts only at section
   boundaries
 
-**In practice:** storyboard_agent flags shots needing skills/tools beyond this list
+**In practice:** `media_planner_scripter_agent` flags shots needing skills/tools beyond this list
 and offers simpler alternatives; the skill never makes studio production a
 prerequisite for shipping a teaching video.
 
-## 5. Accessibility standards (Pedagogy Foundations §7; Quality Gate U1)
+## 5. Accessibility standards & language-aware pacing (Pedagogy Foundations §7; Quality Gate U1)
 
-Built in from the script, not retrofit after recording:
+Built in from the script, not retrofit after recording (check `course.region_preset` and
+`ts/shared/regional_presets.md` for language defaults):
 
-- **Captions**: accurate (terminology verified, gaps marked over guessed), ≤2 lines,
-  ~42 characters/line, sense-unit breaks, non-speech information annotated
-  (`[equation appears]`), speakers labeled in multi-voice recordings.
-- **Audio description by construction**: narration that *describes* visuals ("the
-  red curve flattens past n = 1000") instead of pointing ("as you can see") serves
-  blind and low-vision students without a separate description track — which is why
-  "this graph" is a banned string, not a style nit.
+- **Spoken delivery rate (for timing estimates)**:
+  - **English**: `~120–150 wpm` (use ~130–145 wpm default; never assume 180 wpm to cram).
+  - **Chinese (简体中文)**: `~180–240 字/分` (use ~200 字/分 default; applying English wpm to
+    Chinese character counts inflates runtime estimates by ~40%).
+- **Captions**: accurate (terminology verified against glossary, gaps marked over guessed),
+  ≤2 lines, sense-unit breaks, non-speech information annotated (`[equation appears]`),
+  speakers labeled in multi-voice recordings:
+  - **English**: `≤42 characters/line`
+  - **Chinese**: `≤16–20 汉字/行` (aligned with `ts/bilingual-courseware/references/emi_conventions.md`)
+- **Audio description by construction (R9 color-independent)**: narration *describes*
+  visuals using shape, position, or label — never color alone ("the upper solid curve,
+  Method A, flattens past n = 1000", NOT "the red curve" and NOT "as you can see here").
+  That serves blind, low-vision, and colorblind students without a separate track — which
+  is why "this graph" and color-only pointers are banned strings.
 - **Transcripts**: a readable, paragraphed, headed transcript ships with every video
   — first-class output, required for deaf-blind students using braille displays, and
   the artifact every student studies from at review time.

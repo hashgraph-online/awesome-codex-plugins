@@ -1,0 +1,25 @@
+{
+  "name": "oh",
+  "version": "0.1.8",
+  "description": "A Mac workspace for swarmriding with Claude Code and Codex. Split work across sessions, answer an agent’s question and see token usage on your machines.",
+  "author": {
+    "name": "Hraness",
+    "url": "https://hraness.com"
+  },
+  "homepage": "https://ohputer.com/docs/agents",
+  "repository": "https://github.com/hraness/product-skills",
+  "license": "MIT",
+  "requires_local_executor": true,
+  "interface": {
+    "displayName": "OHputer",
+    "shortDescription": "Run a swarm of coding agents across your own machines.",
+    "longDescription": "A Mac workspace for swarmriding with Claude Code and Codex. Split work across sessions, answer an agent’s question and see token usage on your machines.\n\nRequires the separately installed OHputer app and its local command on Apple silicon with macOS 15.0 or later.",
+    "developerName": "Hraness",
+    "category": "Productivity",
+    "capabilities": [],
+    "websiteURL": "https://ohputer.com",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  },
+  "skills": "./skills/"
+}

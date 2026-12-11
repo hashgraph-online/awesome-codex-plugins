@@ -1,15 +1,14 @@
 # PlaceCall
 
 PlaceCall lets your agent call US businesses to handle reservations, gather
-information and get quotes. You get back the outcome and a transcript. First
-250 calls free. Built by ex-Google Maps and Search developers.
+information and get quotes. You get back the outcome and a transcript. Your first calls are on us. Built by ex-Google Maps and Search developers.
 
 ```sh
 curl -s -X POST https://api.voygr.tech/calls \
   -H "X-API-Key: $PLACECALL_API_KEY" -H "Content-Type: application/json" \
   -H "X-Client-Surface: gh-repo" \
   -H "X-Client-Agent: ${CLAUDECODE:+claude-code}${CURSOR_AGENT:+cursor}${CODEX_SANDBOX:+codex}${GEMINI_CLI:+gemini-cli}" \
-  -H "X-Client-Version: placecall-skill/6.6.3" \
+  -H "X-Client-Version: placecall-skill/6.7.2" \
   -d '{"target_phone":"+1XXXXXXXXXX","brief":"Call this restaurant and ask what time the kitchen closes tonight.","language":"en"}'
 ```
 
@@ -98,10 +97,11 @@ sign in with `/mcp`.
 ### Claude Code, without the plugin
 ```sh
 git clone https://github.com/voygr-tech/placecall && cd placecall
-./install.sh     # copies skills/placecall/SKILL.md -> ~/.claude/skills/placecall/
+./install.sh     # copies skills/placecall/ -> ~/.claude/skills/placecall/
 ```
-`install.sh` only copies `skills/placecall/SKILL.md` into your skills dir (no
-network, no other side effects); copying by hand works too. Skills load at
+`install.sh` only copies `skills/placecall/` (`SKILL.md` and its `references/`
+folder) into your skills dir (no network, no other side effects); copying the
+folder by hand works too. Skills load at
 startup, so start a new Claude Code session. A copy never updates itself: to
 update it, run `install.sh` again from a fresh `git pull`.
 
@@ -320,8 +320,9 @@ Cursor's agent runs in. To send a key to the MCP server instead of signing in,
 see [Any MCP client](#any-mcp-client-cursor-windsurf-mcp-inspector-).
 
 ### Any agent / plain shell
-Nothing to install: the API is plain HTTP. `skills/placecall/SKILL.md` is the
-full reference, and a model with a shell tool can place calls straight from it.
+Nothing to install: the API is plain HTTP. `skills/placecall/SKILL.md` and the
+files in `skills/placecall/references/` are the full reference, and a model
+with a shell tool can place calls straight from them.
 
 No shell on your side? Assistants with their own computer (e.g. Meta Muse)
 integrate from this repo: paste the repo URL into the chat and ask it to use
@@ -394,7 +395,7 @@ Never commit `~/.codex/placecall.env` or paste the key into chat.
 The MCP tools and their browser sign-in come first. Use the email code only
 when the agent has no browser, or the user needs one of the key-only
 options. The steps live in [the skill's sign-up
-section](./skills/placecall/SKILL.md#sign-up-by-email-code). In short: the
+page](./skills/placecall/references/sign-up.md). In short: the
 agent sends the sign-up request, the user reads a 6-digit code from their
 email, and the agent exchanges it for a key and saves it. `AGENTS.md` carries
 the same steps for Codex.
@@ -419,15 +420,15 @@ remove or disable that too, for the same reason.
 
 ## Good to know
 - A call costs 10 credits when it obtains something (an answer, a refusal or
-  a booking), otherwise nothing. It holds 30 credits while it runs and
+  a booking), otherwise nothing. It holds 10 credits while it runs and
   releases the rest when it ends. A cancel is free within 30 seconds of the
   callee answering and charged from 30 seconds on. An answered
   `POST /v1/places/suggest` costs 5 credits (15 held), nothing when refused or
-  empty, from the same balance. Holds exceed charges, so `402` can come back
+  empty, from the same balance. Concurrent holds can make `402` come back
   while the balance still covers the charge alone. `GET /users/me` shows your
   balance; rates and top-ups are at <https://api.voygr.tech/checkout?src=gh-repo>.
-  The free tier is one pot: 250 free calls is 2,500 credits, and suggestions
-  spend from the same 2,500.
+  Calls and place suggestions use the same credit balance. Your welcome email
+  states your account's free-call allowance.
 - After a call reaches `completed`, the outcome and transcript can land a
   moment after the status flips, so poll `GET /calls/{id}` until `result` is
   non-null. Any non-null `result` is final for that call. The transcript is
@@ -439,9 +440,9 @@ remove or disable that too, for the same reason.
   is the most reliable; non-English is best-effort.
 - Only call numbers you're authorized to call; every call rings a real phone.
   US destinations only, except IN, LA, MN, MT, NE. By default every call opens
-  with a notice that the line is recorded (in English and Spanish it also names
-  PlaceCall). The optional `disclosure` and `record_call` fields change or
-  switch off that opening; see the skill's "Opening notice" section.
+  by saying on whose behalf it calls and that the line is recorded. The optional
+  `disclosure` and `record_call` fields change or switch off that opening; see
+  the skill's "Opening notice" section.
 
 ## Network access
 The skill is instructions your agent follows, through the MCP tools or

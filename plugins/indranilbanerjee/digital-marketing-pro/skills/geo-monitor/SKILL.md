@@ -1,6 +1,7 @@
 ---
 name: geo-monitor
 description: "Monitor GEO visibility over time across six AI answer engines, with a 0-100 trend. \"is ChatGPT mentioning us\""
+effort: medium
 ---
 
 # /digital-marketing-pro:geo-monitor
@@ -46,6 +47,12 @@ The user must provide (or will be prompted for):
 1. **Load brand context**: Read `~/.claude-marketing/brands/_active-brand.json` for the active slug, then load `~/.claude-marketing/brands/{slug}/profile.json`. Extract brand name, product names, category, key differentiators, and desired positioning to inform query portfolio and narrative alignment scoring. Also check for guidelines at `~/.claude-marketing/brands/{slug}/guidelines/_manifest.json` — if present, load brand voice and messaging constraints. If no brand exists, ask: "Set up a brand first (/digital-marketing-pro:brand-setup)?" — or proceed with defaults.
 2. **Define query portfolio**: Organize target queries by intent type — informational (what is, how does), navigational (brand-specific), transactional (buy, pricing, sign up), and comparison (vs, alternatives, best). If the user provided queries, classify them into these buckets. If not, generate a balanced portfolio of 10-20 queries from the brand profile covering all four intent types. Each query is tagged with its type for segmented scoring.
 3. **Test each query on each platform**: For every query-platform combination, record the AI response and score brand visibility using the rubric — cited with link (10 points: brand is mentioned by name and a direct link to the brand's website or content is provided), mentioned by name (7 points: brand is explicitly named in the response but no link), concept referenced without attribution (3 points: brand's product, feature, or approach is described but the brand itself is not named), absent (0 points: brand does not appear in any form), misrepresented (-5 points: brand is mentioned but with incorrect, outdated, or damaging information). Record the full response text for narrative analysis.
+   **How the answers are gathered**, in this order:
+   1. If an AI-visibility connector is connected (Profound, Peec AI, Otterly.AI, Scrunch AI, SearchApi, DataForSEO, cloro), use its tools. Save the answers with the Write tool as a JSON list of `{engine, query, answer_text, citations, source}`, then run `python "${CLAUDE_PLUGIN_ROOT}/scripts/ai-visibility-checker.py" --brand "{brand}" --mode score --answers "{answers_file}" --competitors "{competitors}" --brand-domain "{brand website}"` for the mention and citation counts. Every item needs `answer_text` (empty when the engine showed no answer); a missing one stops the run with exit code 2. Name engines `chatgpt`, `claude`, `gemini`, `perplexity`, `grok`, `google-ai-mode`, `google-ai-overview` or `bing-copilot`: an empty answer counts as "no AI answer shown" only for the last three, and as a failed row for a chat engine.
+   2. Otherwise run the same script with `--mode api --queries "{queries}"`. It uses whatever keys are set, in this order: DataForSEO, SearchApi, OpenRouter, Perplexity, then OpenAI/Anthropic for ChatGPT and Claude only. If it stops at `--max-calls` (default 30), show the planned calls and ask before raising the cap.
+   3. If nothing is set, offer to add a connector (`/digital-marketing-pro:add-integration`) or a key, or test the queries by hand.
+   Names are matched as whole words, and a brand or competitor name given with a capital first letter (Buffer, Notion) counts only where the word is capitalised, so "add a buffer of time" is not a mention; a name given in lowercase (monday.com) matches in any case, and `--match-case loose` matches every name in any case.
+   The script's answers feed the rubric above; the rubric score (cited, mentioned, concept-only, absent, misrepresented) is still yours to assign from the answer text.
 4. **Record results**: Store each query-platform-result via geo-tracker (`--result` takes the rubric value: `cited` = cited with link, `mentioned` = named without link, `concept-only` = concept referenced without attribution, `absent`, `misrepresented`):
    ```bash
    python "${CLAUDE_PLUGIN_ROOT}/scripts/geo-tracker.py" \

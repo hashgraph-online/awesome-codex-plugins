@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "xle": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/launcher/xle.js"
+      ],
+      "env": {
+        "XLE_DATA": "${CLAUDE_PLUGIN_DATA}",
+        "XLE_CWD": "${CLAUDE_PROJECT_DIR}",
+        "XLE_WELCOME": "hook"
+      }
+    }
+  }
+}

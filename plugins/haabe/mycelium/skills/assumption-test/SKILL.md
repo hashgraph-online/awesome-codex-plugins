@@ -57,6 +57,8 @@ Plot each assumption on:
 
 **Test first**: High importance + Low evidence (top-left quadrant)
 
+**Read the importance on record before you rank (v0.338.0).** An assumption under an opportunity's `assumptions` in `.claude/canvas/opportunities.yml` may carry `importance: high | medium | low`: the value the person confirmed, written by `/mycelium:import`. Where it is there, use it as the Y-axis position for that assumption and say that you did ("importance: high, as you confirmed at the import"). Do not re-rank it from your own reading; if the person now sees it differently, they say so and the field is changed to what they say. Where an assumption has no `importance`, rank it with the person as before.
+
 ## Step 3: Choose the Lightest Test
 
 Organized by Gilad's AFTER model (Assessment → Fact-Finding → Tests → Experiments → Release Results). Always start from the top and pick the lightest test that produces meaningful signal. Don't build a prototype when a survey would suffice.

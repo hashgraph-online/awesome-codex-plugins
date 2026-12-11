@@ -42,6 +42,7 @@ export type RewriteOptions = {
   auto?: { currentTurn: number };
   // v0.8: the feature line note and an id label on every image sent.
   features?: boolean;
+  allowRef?: boolean;
 };
 
 export function rewriteItems(
@@ -51,8 +52,8 @@ export function rewriteItems(
   pixelHash: (ref: ImageRef) => string | null,
   options: Lang | RewriteOptions = "zh",
 ): { items: Json[]; report: RewriteReport } {
-  const { lang = "zh", copies = new Map<string, string>(), auto, features = false }: RewriteOptions = typeof options === "string" ? { lang: options } : options;
-  const refs = findImages(items);
+  const { lang = "zh", copies = new Map<string, string>(), auto, features = false, allowRef = false }: RewriteOptions = typeof options === "string" ? { lang: options } : options;
+  const refs = findImages(items, allowRef);
   // A copy the model fetched this turn is known by the line our fetch tool writes before it.
   const plan = planRewrite(refs, describe, unchecked, pixelHash, { lang, copies, auto, features, fetched: (ref) => !!ref.fetchedId });
   if (!plan.changed) return { items, report: plan.report };

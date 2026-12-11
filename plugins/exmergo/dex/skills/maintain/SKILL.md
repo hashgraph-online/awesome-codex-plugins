@@ -1,6 +1,6 @@
 ---
 name: maintain
-description: 'Use this to find out whether an existing dbt project or semantic layer (dbt, Ossie, SLayer or Cube) is correct against its warehouse, and if not, why. `maintain verify` checks the project as it stands; against a .dex/ snapshot, `maintain check` finds schema, volume, grain, and semantic drift and `maintain reconcile` proposes the fix. Reach for it whenever an existing project is suspected wrong, whether or not anything is known to have changed: "this model is wrong, work out why", "the numbers look too high", "some rows are missing", "this column is empty", "duplicates in my fact table", "the project is broken", "diagnose why this test fails", "a test fails and nobody changed the model", "which models have no tests", "how good is our test coverage", "did anything drift", "the metric definition changed". Read-only; fixes come back as reviewable diffs and never overwrite hand-written work. Writing the fix, or repairing a model you just edited, is transform''s; a data question with no project is explore''s.'
+description: 'Use this to find out whether an existing dbt project or semantic layer (dbt, Ossie, SLayer or Cube) is correct against its warehouse, and if not, why. `maintain verify` checks the project as it stands; against a .dex/ snapshot, `maintain check` finds schema, volume, grain, and semantic drift and `maintain reconcile` proposes the fix. Reach for it whenever an existing project is suspected wrong, changed or not: "this model is wrong, work out why", "the numbers look too high", "some rows are missing", "this column is empty", "duplicates in my fact table", "the project is broken", "diagnose why this test fails", "when did this test start failing", "what changed when it broke", "a test fails and nobody changed the model", "which models have no tests", "how good is our test coverage", "did anything drift", "the metric definition changed". Read-only; fixes come back as reviewable diffs. Writing the fix, or repairing a model you just edited, is transform''s; a data question with no project is explore''s.'
 compatibility: 'Needs a local shell and uv. On first use, uv builds the exmergo-dex-core engine from the source bundled with the plugin, or installs it from PyPI at the version scripts/run.py pins when no source is bundled. Runs in Claude Code or another agent that loads Agent Skills and has a shell, not in claude.ai chat.'
 ---
 
@@ -176,7 +176,14 @@ the project edits, migrations and dev builds described below.
    re-drive the model from the child table. A change of driving relation or
    parent is `redriven` in `data.change_scope`, settled only at `request` or
    `contract` tier.
-6. **Maintain.** `dex maintain verify` checks the project as it stands;
+6. **Maintain.** When a test fails or a model is wrong, run
+   `dex maintain incidents` first, then `dex maintain diagnose` for an open
+   incident's cause and `dex maintain verify` on the models whose tests they
+   name. Where its `data.sources` reports Elementary `missing` or `refused`,
+   the run history was not read, which is not a clean history: the source's
+   `reason_code` says why, and for a project without the package
+   `data.next_steps` names the install `dex init` offers, which starts it.
+   `dex maintain verify` checks the project as it stands;
    `dex maintain check` compares it with the last `dex maintain snapshot`;
    `dex maintain reconcile` proposes the fix as a plan for `transform apply`.
 
@@ -419,7 +426,11 @@ fetches the engine's dependencies from PyPI or your configured index.
 
 ## Maintaining, step by step
 
-1. **Pick the entry point.** With a baseline, start at `maintain check`: it
+1. **Pick the entry point.** When a test fails or a model is wrong ("when did
+   this test start failing", "what changed when it broke"), start at
+   `maintain incidents`, then `maintain diagnose` for an open incident's cause
+   (both below), then `maintain verify` on the models whose tests they name.
+   Otherwise, and after them, with a baseline start at `maintain check`: it
    sweeps every axis and ranks findings by blast radius. With no baseline, or on
    a project whose numbers were never right, start at `maintain verify`, the one
    command here that needs no snapshot: it answers "is this right" rather than
@@ -457,6 +468,46 @@ stale and missing score at once, run `maintain coverage --mutate`. It takes 25
 models at most per run, and runs again on the rest. It is priced and confirmed
 once for the whole batch on a metered connector, under the same spending rules
 as any confirmation.
+
+For a question about a test's run history ("since when has this test failed",
+"is it still failing", "did it flap"), run `maintain incidents [<model>]`. It
+reads Elementary's tables over the newest 20 invocations (`--invocations <n>`
+widens it) and dbt's last run results, and folds them into incidents. Read
+`data.sources` first: each source is `read`, `missing` or `refused` with a
+reason code, and an empty `incidents` list means no failure only where a source
+reads `read`, and only where no note names a test a failed parent left
+unobserved; relay such a note's failed node and run. Relay
+`first_observed: unknown` as an unknown start, never as
+the first run read. A source `refused` for `outside_allowlist` names the
+`dex config set` that would add the schema; that change is the person's, under
+the same rules as any config change. On a metered connector the read is priced
+first, under the same spending rules as any confirmation.
+
+For "why is this test failing" or "what broke it", run
+`maintain diagnose [<model>]`. Each entry of `data.diagnoses` is one open
+incident. Relay its `verdict`: with `cause`, name the cause, its owner, the
+`check` and `finding` that confirmed it and its `evidence`; with `no_cause`,
+say no cause was confirmed, list `ruled_out` and the `unseen` windows, and
+never offer the likeliest candidate as the cause. A candidate `not_checked` was
+not ruled out. Every owner is answered: the loader (a duplicate delivery, a
+retyped source column, or rows that landed after the run read them,
+`source_arrived_late`, from the source's `loaded_at_field` against the run's
+start), the project (a model the range changed, judged by `maintain verify`), a
+package (a version `package-lock.yml` moved), a seed (its file hash) and the
+schedule (a parent model built after its child, from Elementary's build times);
+relay each `not_checked` reason, such as `unpinned`, `no_measured_before`,
+`no_capture_time` or `skipped_by_failed_parent` (kind `parent_build_failed`:
+the latest build skipped the test, with the failed node under
+`evidence.caused_by` and the run under `evidence.run`), as what the evidence
+could not show. A late source's repair
+is a rebuild once the rows have landed, and the incident read again; where the
+delay recurs, suggest a declared `freshness.deadline` or a later schedule,
+which is the orchestrator's change and not a project file. `snapshots.series: none` means no baseline was committed, so a
+confirmed cause is present now and when it entered the break is unseen. The
+repair in `next_steps` is a `transform` plan for the transform workflow to
+author; diagnosis writes nothing. Each step also carries a `code` naming the
+repair (`keep_one_row_per_key`, `verify_changed_models`, ...), which is what a
+Dagster asset's `dex_diagnosis` entry holds in place of the command.
 
 Per-axis fields and finding codes are in
 `${CLAUDE_SKILL_DIR}/references/axes.md`. Read it when a finding's code or field

@@ -76,13 +76,16 @@ Keep the token secret. `rotate_token` replaces it and `revoke_token` revokes it.
 | `set_listing` | List a site in the public gallery, or remove it. |
 | `site_analytics` | Cookieless view counts, top paths, referrers, and AI crawler counts for a site. 90 days per request on Free and Hobby; 365 days and CSV on Pro. |
 | `site_visits` | Owner-only human page views and daily unique visitors for a slug. 7 days on Free, 30 on Hobby, 90 on Pro. |
-| `add_domain` | Attach a custom domain and get the DNS records to create. |
+| `check_domain` | Check if a domain is available, with the first-year price, the yearly renewal price, and alternatives. |
+| `buy_domain` | After the user confirms the exact domain and prices, start a secure checkout. deed.page registers the domain, sets DNS and HTTPS, and connects it to the site; failures are refunded. |
+| `domain_order` | Track a domain purchase until the domain serves the site. |
+| `add_domain` | Attach a domain you already own and get the DNS records to create. |
 | `list_domains` | List custom domains. |
 | `domain_status` | Check and refresh a custom domain's verification and certificate status. |
 | `remove_domain` | Remove a custom domain. |
 | `whoami` | Show the plan, limits, and usage for the token. |
 | `get_upgrade_link` | Get a checkout link for a paid plan. |
-| `set_badge` | Set the "Published with deed.page" badge. Only a paid plan (Hobby $3/mo or Pro) removes it. |
+| `set_badge` | Set the "Published with deed.page" badge. Only a paid plan (Hobby $2.99/mo or Pro) removes it. |
 | `claim_share_credit` | Free only, once per token: send the URL of the user's public X or Reddit post about deed.page for +25 sites and 50 MB per site. An X post that links to deed.page (at most 7 days old) also turns the badge off for 30 days, once per account. |
 | `rotate_token` | Issue a new owner token; every site carries over. |
 | `revoke_token` | Revoke the current token or all tokens. |
@@ -95,7 +98,7 @@ Keep the token secret. `rotate_token` replaces it and `revoke_token` revokes it.
 
 Ask your agent to "publish this folder to deed.page" or "host this report and give me a link". The agent calls `publish_site` with the files and answers with the live URL. A request that only says "make a website" or "build a page" stays a local draft until you ask to publish or confirm the public URL and the exact file list. An unattended run publishes only when its instructions explicitly say to. To change the site later, it calls `update_site` with the same slug and token.
 
-Free plan: 25 sites, 25 MB per site, 60 publishes per hour. Free sites are public, so do not publish secrets. Static files only. Free sites show a small "Published with deed.page" badge; Hobby ($3/mo) and Pro never do.
+Free plan: 25 sites, 25 MB per site, 60 publishes per hour. Free sites are public, so do not publish secrets. Static files only. Free sites show a small "Published with deed.page" badge; Hobby ($2.99/mo) and Pro never do.
 
 ## Skill and plugins
 
