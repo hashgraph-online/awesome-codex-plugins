@@ -1,0 +1,67 @@
+{
+  "name": "forge-anything",
+  "version": "4.17.2",
+  "description": "Forge anything with AI agents.",
+  "type": "module",
+  "main": "./.opencode/plugins/forge-anything.js",
+  "exports": {
+    ".": "./.opencode/plugins/forge-anything.js",
+    "./server": "./.opencode/plugins/forge-anything.js"
+  },
+  "bin": {
+    "f-smoke": "scripts/smoke.sh"
+  },
+  "scripts": {
+    "test": "bash scripts/smoke.sh",
+    "sync": "python3 scripts/sync-skills-manifest.py"
+  },
+  "keywords": [
+    "forge-anything",
+    "mcp",
+    "model-context-protocol",
+    "ai-agents",
+    "agent-skills",
+    "skills",
+    "commands",
+    "claude-code",
+    "codex",
+    "cursor",
+    "opencode",
+    "hermes",
+    "rust",
+    "pi-package"
+  ],
+  "author": "Galyarder Labs",
+  "license": "GPL-3.0-or-later",
+  "pi": {
+    "extensions": [
+      "./.pi/extensions/forge-anything.ts"
+    ],
+    "skills": [
+      "./.agents/skills"
+    ]
+  },
+  "omp": {
+    "extensions": [
+      "./.pi/extensions/forge-anything.ts"
+    ]
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/galyarderlabs/forge-anything.git"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "files": [
+    ".opencode",
+    ".agents/skills",
+    "agents",
+    "docs",
+    "scripts",
+    "AGENTS.md",
+    "CHANGELOG.md",
+    "RELEASE-NOTES.md",
+    "WORKFLOW.md"
+  ]
+}

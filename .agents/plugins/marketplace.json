@@ -1595,6 +1595,21 @@
       "description": "Pick one of 300 verified figure types for a paper, slide, poster, or video frame, then export HTML or SVG."
     },
     {
+      "name": "forge-anything",
+      "displayName": "Forge Anything",
+      "source": {
+        "source": "local",
+        "path": "./plugins/galyarderlabs/forge-anything"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Agent skills, commands, and an MCP server for planning, building, and reviewing software across compatible coding agents.",
+      "icon": "./plugins/galyarderlabs/forge-anything/docs/assets/favicon.webp"
+    },
+    {
       "name": "frappe-agent",
       "displayName": "Frappe Agent",
       "source": {
