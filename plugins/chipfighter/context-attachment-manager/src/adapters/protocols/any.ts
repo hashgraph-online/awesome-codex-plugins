@@ -9,7 +9,7 @@
 
 import { createHash } from "node:crypto";
 import { decodeBody, encodeBody, hasUnsafeInteger, type ParsedBody } from "../../core/engine/transport.ts";
-import { CORE_FETCH_ID, fetchedIdIn, type ImageDigest, type ImageKind } from "../../core/images.ts";
+import { CAM_FETCH_NAME, CORE_FETCH_ID, fetchedIdIn, type ImageDigest, type ImageKind } from "../../core/images.ts";
 import type { Lang } from "../../core/lang.ts";
 import type { RewriteReport } from "../../core/plan.ts";
 import { pixelHashOfData } from "../../core/pixels.ts";
@@ -38,7 +38,6 @@ type AnyImage = ImageDigest & { key: string; kind: ImageKind; replaceable: boole
 type Rewrite = (describe: (image: AnyImage) => Described | undefined, leaveOut: Set<string>, pixels: (image: AnyImage) => string | null, options: { lang: Lang; copies: Map<string, string>; auto: { currentTurn: number }; fetched: (image: AnyImage) => boolean }) => { body: Json; report: RewriteReport };
 type Read = { images: AnyImage[]; turns: number; first: string; rewrite: Rewrite };
 
-const CAM_FETCH_NAME = /(?:^|[:/_.-])cam_view_image$/i;
 const DATA_URL = /^data:[^;,]+;base64,(.*)$/s;
 
 // A tool definition comes from this request's actual MCP client. Older stdio versions can only fetch bare ids.

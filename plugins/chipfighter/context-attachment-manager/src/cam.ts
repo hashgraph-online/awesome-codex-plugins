@@ -280,25 +280,30 @@ async function main(): Promise<void> {
     const ours = plan?.current ? /^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/__cam\/routes\/([a-f0-9]{32})/.exec(plan.current) : null;
     const baseUrl = flag("--base-url") ?? (ours ? readRoute(ours[1], root)?.baseUrl ?? null : plan?.current) ?? plan?.fallback ?? platform.upstream;
     if (!baseUrl) throw new Error(`${platform.title}: give the address its requests go to now, with --base-url (e.g. https://api.anthropic.com/v1)`);
-    try { validateBaseUrl(baseUrl, port); } catch (error) { throw localized(error); }
-    const route = registerRoute({ platform: platform.name, baseUrl }, root);
-    const url = routeBaseUrl(port, route.id).replace("localhost", "127.0.0.1");
+    let url: string;
+    try {
+      validateBaseUrl(baseUrl, port);
+      const route = registerRoute({ platform: platform.name, baseUrl }, root);
+      url = routeBaseUrl(port, route.id).replace("localhost", "127.0.0.1");
+    } catch (error) { throw localized(error); }
     const env: Record<string, string> = { CAM_HOST: platform.name };
     if (port !== DEFAULT_PORT) env.CAM_ENGINE_PORT = String(port);
     if (process.env.CAM_DATA_DIR?.trim() || !samePath(root, dataDir({}))) env.CAM_DATA_DIR = root;
     const mcp = { command: stableNode(), args: [join(import.meta.dirname, "plugin-server.ts")], env };
+    const info = { url, mcp, lang };
     if (apply && plan?.manual) {
-      console.log([`${platform.title}: ${plan.manual}.`, `${url} -> ${baseUrl}`, ...platform.connect({ url, mcp }).map((step, at) => `${at + 1}. ${step}`)].join("\n"));
+      console.log([`${platform.title}: ${plan.manual}.`, `${url} -> ${baseUrl}`, ...platform.connect(info).map((step, at) => `${at + 1}. ${step}`)].join("\n"));
       return;
     }
     if (apply) {
       if (!plan) throw new Error(`${platform.title}: its settings are not in a file this command writes; set them by hand: cam connect ${platform.name}`);
-      const files = applyEdits(platform.name, plan.edits({ url, mcp }), root);
-      console.log([`${platform.title}: requests go through the engine to ${baseUrl}.`, `Changed: ${files.join(", ")}`, ...(plan.note ? [plan.note] : []), `Restart ${platform.title}. To undo: cam disconnect ${platform.name}`].join("\n"));
+      const files = applyEdits(platform.name, plan.edits(info), root);
+      const next = plan.launch?.(info) ?? [`Restart ${platform.title}. To undo: cam disconnect ${platform.name}`];
+      console.log([`${platform.title}: requests go through the engine to ${baseUrl}.`, `Changed: ${files.join(", ")}`, ...(plan.note ? [plan.note] : []), ...next].join("\n"));
       return;
     }
     // Plain lines, to copy from: inside JSON the paths' backslashes would be escaped twice.
-    console.log([`${platform.title}: ${url} -> ${baseUrl}`, ...platform.connect({ url, mcp }).map((step, at) => `${at + 1}. ${step}`)].join("\n"));
+    console.log([`${platform.title}: ${url} -> ${baseUrl}`, ...platform.connect(info).map((step, at) => `${at + 1}. ${step}`)].join("\n"));
     return;
   }
   if (!command || !threadId) throw new Error("usage: cam.ts install [--port N] | setup [--port N] | uninstall | status | detect | connect|disconnect <platform> [--apply] [--provider NAME] [--base-url URL] | list|uncheck|check|check-all <thread id> [IMG-…]");

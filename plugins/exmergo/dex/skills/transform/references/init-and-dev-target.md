@@ -120,6 +120,27 @@ adopt it later with `transform macro generate_schema_name`. dbt warns about
 "unused configuration paths" until the first model lands in each layer folder;
 that resolves itself.
 
+### `--orchestrator dagster`
+
+Writes a Dagster Components project around the dbt project, under
+`orchestration.path` (`orchestration` by default), as create diffs: a `dg`
+`pyproject.toml`, the package `dg dev` loads, the Dex component's `defs.yaml`
+over the dbt project, and an empty `dex_schedule.yml`. With a name it writes
+both projects in one command; on a repository that already has a dbt project,
+run the flag alone, `transform init --orchestrator dagster`, which refuses
+`--layered-schemas` and `--in-place` (they shape a new dbt project) and an
+unknown `--connector`. Only `dagster` is accepted.
+
+It never overwrites. An existing `dg` project at the path is refused, naming
+the adoption route: commit its folder as `orchestration.path` and run the
+command again, which then writes the component's `defs.yaml` and nothing else.
+It writes no config either: relay `data.orchestration.config.command`, the
+`dex config set` for `orchestration.vendor` and `orchestration.path`, which
+writes only once run with `--confirm`, and every warning (an unpinned engine,
+no committed connector, no `dbt_prod_target`, so the target is read from
+`DBT_TARGET`). `dex init` lists the same command as an optional next step and
+writes none of it; scaffold only when the user asks for orchestration.
+
 ### The namespace warning
 
 Init checks, free and metadata-only, whether each namespace the project would

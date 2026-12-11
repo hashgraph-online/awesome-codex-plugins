@@ -855,6 +855,21 @@
       "icon": "./plugins/ADanMan/clueless/assets/icon.svg"
     },
     {
+      "name": "cocomem",
+      "displayName": "cocomem",
+      "source": {
+        "source": "local",
+        "path": "./plugins/cocoindex-io/cocomem"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Full-text search over the local session logs of Claude Code, Codex, Gemini CLI, opencode and Cursor, through a CLI, an agent skill and a stdio MCP server.",
+      "icon": "./plugins/cocoindex-io/cocomem/assets/cocomem-logo.svg"
+    },
+    {
       "name": "codebase-recon",
       "displayName": "Codebase Recon",
       "source": {
@@ -1369,7 +1384,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Development & Workflow",
-      "description": "Three Markdown skills (EN and RU) for chat, changelogs, and READMEs that drop file-path recaps, hedging, and unasked critic-gates.",
+      "description": "Five Markdown skills (EN and RU) for chat, planning, engineering & UI, changelogs, and READMEs that drop file-path recaps, regex crutches, hedging, and unasked critic-gates.",
       "icon": "./plugins/AnnenkovLabs/dopamine-talk/assets/icon.png"
     },
     {
@@ -1385,6 +1400,21 @@
       },
       "category": "Development & Workflow",
       "description": "Bounded-autonomy plugin that asks only the decisions that belong to the user, builds nothing before the intent is approved, verifies with checks that actually ran, and keeps project decisions as plain Markdown across Codex, Claude Code, Grok Build, Copilot CLI, and Antigravity CLI."
+    },
+    {
+      "name": "dsh-sw-cad",
+      "displayName": "dsh-sw-cad",
+      "source": {
+        "source": "local",
+        "path": "./plugins/27painter/dsh-sw-cad"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "AutoCAD and SolidWorks automation that verifies the delivery, not just the tool calls: `deliver` reads back DXF dimensions, units and sheets, PDF page size and text layer, and STEP bounding boxes, while a half-delivery mode rejects material and fit values outside a standards table.",
+      "icon": "./plugins/27painter/dsh-sw-cad/assets/icon.png"
     },
     {
       "name": "e2e",
@@ -1578,6 +1608,21 @@
       "category": "Development & Workflow",
       "description": "Frappe and ERPNext coding, customization, bench, and review intelligence for Codex.",
       "icon": "./plugins/Dkm0315/frappe-agent/assets/frappe-agent-icon.svg"
+    },
+    {
+      "name": "awesome-game-skill",
+      "displayName": "GameSkill",
+      "source": {
+        "source": "local",
+        "path": "./plugins/gdfsdjj145/awesome-game-skill"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "33 MIT game-feel, combat, 3D optimization, and roguelike Agent Skills with live 60fps browser sandboxes for Godot 4, Unity, and Web/TypeScript.",
+      "icon": "./plugins/gdfsdjj145/awesome-game-skill/assets/logo.svg"
     },
     {
       "name": "gcf-proxy",
@@ -2406,6 +2451,21 @@
       "category": "Development & Workflow",
       "description": "Read-only pre-launch web security (Supabase RLS and JS secrets), SPF/DKIM/DMARC email DNS, 78-TLD domain RDAP, and /llms.txt audit skills with a zero-auth hosted MCP server.",
       "icon": "./plugins/zColdWater/omniforge-codex-plugin/assets/icon.svg"
+    },
+    {
+      "name": "omniforge-skills",
+      "displayName": "OmniForge Pre-Launch Audit Skills",
+      "source": {
+        "source": "local",
+        "path": "./plugins/zColdWater/omniforge-skills"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "50 zero-dependency, read-only pre-launch audit skills for Codex covering web/AI app security (Supabase/Firebase RLS, Next.js, client secret leaks, CSP/HSTS), SPF/DKIM/DMARC email DNS, 100% free 78-TLD domain + USPTO trademark checks, and /llms.txt AI search via free hosted APIs and MIT CLIs.",
+      "icon": "./plugins/zColdWater/omniforge-skills/assets/icon.svg"
     },
     {
       "name": "ontoly",
@@ -3384,6 +3444,21 @@
       "category": "Development & Workflow",
       "description": "Solana token risk scoring for AI trading agents via MCP: safety score, insider wallet cluster detection, mint/freeze authority, honeypot risk, and LP-lock status in one call.",
       "icon": "./plugins/menantonio83-hue/codex-plugin-tnt-risk-api/assets/icon.svg"
+    },
+    {
+      "name": "todox",
+      "displayName": "todox",
+      "source": {
+        "source": "local",
+        "path": "./plugins/beydemirfurkan/todox"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Shared task log over MCP: briefs a Codex session with the repository's decisions, dead ends and open tasks, and asks for a handoff before it finishes.",
+      "icon": "./plugins/beydemirfurkan/todox/assets/icon.svg"
     },
     {
       "name": "token-optimizer",
@@ -7621,7 +7696,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Tools & Integrations",
-      "description": "Official Taplio plugin: connects Codex to the hosted Taplio MCP server (OAuth) to write, schedule and analyze LinkedIn posts, find inspiration, draft comments and replies, like posts and send connection requests, with 26 LinkedIn skills.",
+      "description": "Official Taplio plugin: connects Codex to the hosted Taplio MCP server (OAuth) to search Taplio's lead database for prospects, write, schedule and analyze LinkedIn posts, find inspiration, draft comments and replies, like posts and send connection requests, with 27 LinkedIn skills.",
       "icon": "./plugins/TaplioOfficial/taplio-linkedin-plugin/assets/icon.png"
     },
     {

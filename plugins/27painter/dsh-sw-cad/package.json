@@ -1,0 +1,92 @@
+{
+  "name": "dsh-sw-cad",
+  "version": "3.3.2",
+  "description": "Drives the installed AutoCAD and SolidWorks desktop apps from dsh or Codex: two on-demand skills plus two MCP servers, both using their upstream's own tool discovery (2 and 3 entry tools instead of 242 and 66).",
+  "type": "module",
+  "license": "MIT",
+  "author": "27painter",
+  "homepage": "https://github.com/27painter/dsh-sw-cad",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/27painter/dsh-sw-cad.git"
+  },
+  "bugs": {
+    "url": "https://github.com/27painter/dsh-sw-cad/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "mcp",
+    "autocad",
+    "solidworks",
+    "cad",
+    "com",
+    "windows",
+    "ai-agent"
+  ],
+  "bin": {
+    "dsh-sw-cad": "bin/dsh-sw-cad.mjs"
+  },
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./lib/*": "./lib/*",
+    "./package.json": "./package.json"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-mcp-client": ">=0.2.0-rc.1 <0.3.0-0"
+  },
+  "files": [
+    ".agents/",
+    ".antigravity-plugin/",
+    ".codex-plugin/",
+    ".mcp.json",
+    "mcp_config.json",
+    "hooks.json",
+    "bin/",
+    "lib/",
+    "scripts/",
+    "skills/",
+    "docs/",
+    "assets/",
+    "patches/",
+    "hooks/",
+    "cordis.patch.yml",
+    "bootstrap.ps1",
+    "install.ps1",
+    "codex-config.snippet.toml",
+    "README.md",
+    "README.zh.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "SECURITY.md",
+    "THIRD-PARTY-NOTICES.md",
+    "!**/__pycache__",
+    "!**/*.pyc",
+    "!**/*.pyo"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "os": [
+    "win32"
+  ],
+  "devDependencies": {
+    "@deepseek-ai/dsh-mcp-client": "0.2.0-rc.2",
+    "@modelcontextprotocol/client": "2.0.0"
+  },
+  "scripts": {
+    "check": "node bin/dsh-sw-cad.mjs doctor",
+    "test": "node test/plugin.test.mjs && node test/deliver.test.mjs && node test/codex-plugin.test.mjs && node test/antigravity-plugin.test.mjs && node test/pins-and-paths.test.mjs",
+    "test:serve": "node test/serve-handshake.mjs autocad && node test/serve-handshake.mjs solidworks",
+    "deliver": "node bin/dsh-sw-cad.mjs deliver",
+    "preversion": "npm test",
+    "prepublishOnly": "npm test"
+  }
+}

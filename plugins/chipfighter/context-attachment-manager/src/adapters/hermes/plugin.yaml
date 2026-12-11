@@ -1,5 +1,5 @@
 name: context-attachment-manager
-version: "0.14.0"
+version: "0.15.1"
 description: "Context Attachment Manager for Hermes Agent: earlier turns' images leave each model request as short placeholders, and the model fetches originals back on demand with cam_view_image."
 author: "Context Attachment Manager"
 hooks: []

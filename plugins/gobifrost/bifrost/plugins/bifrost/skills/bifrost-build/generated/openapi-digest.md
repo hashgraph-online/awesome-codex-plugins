@@ -60,6 +60,7 @@
 | GET | `/api/agent-runs/metadata-values` |
 | GET | `/api/agent-runs/receipts/{receipt_id}` |
 | POST | `/api/agent-runs/receive` |
+| POST | `/api/agent-runs/record-sent` |
 | GET | `/api/agent-runs/{run_id}` |
 | POST | `/api/agent-runs/{run_id}/cancel` |
 | POST | `/api/agent-runs/{run_id}/dry-run` |

@@ -5,6 +5,7 @@
 // are in-process plugins of their own with no proxy route, so they are not in CORE_PLATFORMS; `cam detect` still names them.
 // Input: none. Output: the registry, and which platform a shell command runs in.
 
+import { antigravity } from "./adapters/antigravity/platform.ts";
 import { cherryStudio } from "./adapters/cherry-studio/platform.ts";
 import { cline } from "./adapters/cline/platform.ts";
 import { geminiCli } from "./adapters/gemini-cli/platform.ts";
@@ -16,7 +17,7 @@ import { qwenCode } from "./adapters/qwen-code/platform.ts";
 import { workbuddy } from "./adapters/workbuddy/platform.ts";
 import type { CorePlatform } from "./core/platform.ts";
 
-export const CORE_PLATFORMS: CorePlatform[] = [workbuddy, opencode, geminiCli, pi, qwenCode, cline, kiloCode, cherryStudio, goose];
+export const CORE_PLATFORMS: CorePlatform[] = [workbuddy, opencode, geminiCli, pi, qwenCode, cline, kiloCode, cherryStudio, goose, antigravity];
 export const PANEL_PLATFORMS = ["codex", "claude"] as const;
 
 export const corePlatformOf = (name: string | null | undefined): CorePlatform | null => CORE_PLATFORMS.find((platform) => platform.name === name) ?? null;

@@ -26,9 +26,14 @@ agents: deterministic, self-correcting (errors carry a machine code, a prose `fi
   authored ids (`id=`) it does not name. `archlang impact plan.arch --set W=3600 --lock bedroom`
   previews a change to a `let` and writes nothing; `archlang impact new.arch --against plan.arch
   --lock bedroom` checks an edited copy. Exit `2` is `E_LOCKED_ELEMENT_CHANGED` (change the edit, not
-  the lock) or `E_LOCK_UNNAMED` (the lock names no authored id, or one only above the lowest storey,
+  the lock; if no edit keeps the locks still, the request contradicts the plan, below) or `E_LOCK_UNNAMED` (the lock names no authored id, or one only above the lowest storey,
   which locks do not compare yet). Put sizes a brief may change in `let`s inside `plan`, so a resize
   is one `--set`, not a coordinate hunt.
+- **A request that contradicts the plan changes nothing.** When the numbers do not add up (a 6 m
+  and a 7 m room in a 12 m outline, on centrelines), a room would leave the outline or a door does
+  not fit its wall, undo any edit already made, then name the two numbers and the gap and offer the
+  choices. Change nothing until the user picks one; if they skip or do not answer, the file stays as
+  it was and you report the contradiction as open. Do not pick a default for them.
 - **A number the brief fixes is a `keep`** (`keep min clear living 3800`): it moves nothing, and a
   broken one is `W_KEEP_VIOLATED` with a signed residual, failing `validate --strict`.
 - **A straight `stair` is entered at one end:** with `dir up` the end of its long axis with the
@@ -172,6 +177,7 @@ Never run a bare `arch`: on Linux, macOS and Git Bash coreutils owns that name, 
    furniture, so `changed: false` with only such notes means the plan is finished (`--only
    furnish`/`--only sheet` runs one step;
    `--reissue` lets it replace a `paper`/`scale` the drawing does not fit).
+   Without `paper`, a declared `scale` prints NOT TO SCALE on the drawing.
 11. **Show the user:** `archlang preview plan.arch -o plan.png` renders a PNG (`--install` fetches the
    optional renderer if missing). To hand the user the plan itself, rendered and with nothing to
    install, run `archlang link plan.arch`: it prints a playground URL that opens the plan; `--json` adds the embed URL.

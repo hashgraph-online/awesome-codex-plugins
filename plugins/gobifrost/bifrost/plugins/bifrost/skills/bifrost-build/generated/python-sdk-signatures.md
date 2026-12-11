@@ -18,6 +18,9 @@ Agent execution operations.
 **`agents.receive(address: AgentConversationAddress, external_message_id: str, author_user_id: str, content: str, agent_name: str | None = None, input_request_id: str | None = None, reply_workflow_id: str | None = None, organization_id: str | None = None, respondent_user_id: str | None = None) -> AgentReceiveReceipt`**
   Accept a verified external message or answer without waiting for execution.
 
+**`agents.record_sent(address: AgentConversationAddress, external_message_id: str, content: str, organization_id: str | None = None) -> AgentSentReceipt`**
+  Record a connector message that was sent to an addressed conversation.
+
 **`agents.run(agent_name: str, input: dict[str, Any] | None = None, output_schema: dict[str, Any] | None = None, timeout: float | None = None, run_as: str | None = None) -> dict[str, Any] | str | AgentRunPending`**
   Run an agent and wait for the result.
 

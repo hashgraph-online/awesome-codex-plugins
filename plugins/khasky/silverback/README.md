@@ -74,7 +74,7 @@ Asks you first:
 | `git push` | `push` |
 | any other recursive delete | `delete` |
 | a history rewrite: `commit --amend`, `rebase`, `branch -D` | `history` |
-| a commit whose `Co-Authored-By` names an AI agent (a human co-author passes) | always on |
+| a commit whose `Co-Authored-By` names an AI agent (a human co-author passes) | `attribution` |
 | a command the guard cannot read | always on |
 
 ### guard-files
@@ -91,7 +91,7 @@ It also asks about an edit whose target it cannot read, unless all three switche
 
 ### verify
 
-A file edit marks the turn; any shell command or a new prompt clears the mark. A turn that ends with the mark still set, files edited and nothing run since, is sent back once: the agent runs the check that exercises the change, or says which check did not run and why. A read-only command clears the mark too, so the hook proves that something ran, not that it was a test.
+A file edit marks the turn; a check or a new prompt clears the mark. A check is a shell command that names a test, build, lint or type check (`npm test`, `pytest`, `cargo test`, `go vet`, `tsc`, `make`, a `lint` script); a command that only reads, moves or commits files (`cat test.log`, `grep lint`, `git commit -m "tests"`) is not one. A turn that ends with the mark still set, files edited and no check run since, is sent back once: the agent runs the check that exercises the change, or says which check did not run and why. The hook recognises a check by its words, so it proves that a check ran, not that the check covers the change.
 
 ### compact
 
@@ -107,16 +107,17 @@ Asks the summary to keep the task and the user's constraints, the files changed,
 | `agents` | `on`, `off` | edits to agent files go through without asking |
 | `memory` | `on`, `off` | edits to memory files go through without asking |
 | `git` | `on`, `off` | edits to git files go through without asking |
+| `attribution` | `on`, `off` | the core goes out without its rule against an assistant trace in commits, and a commit naming an AI agent as co-author goes through without the guard asking |
 | `verify` | `on`, `observe`, `off` | `observe` logs the turn to `~/.silverback/verify.log` instead of sending it back; `off` does neither |
 | `rules` | `on`, `off` | `load-core`, `subagent` and `compact` print nothing; every guard keeps its own switch |
 
-Every switch starts `on`. A call a switch lets through still goes through your agent's usual permission settings; the block list and the co-author prompt stay on.
+Every switch starts `on`. A call a switch lets through still goes through your agent's usual permission settings; the block list stays on.
 
 Two commands set the switches. The `guard-switch` hook answers them itself, without a model turn:
 
 ```text
 /silverback:guard                          show every guard switch
-/silverback:guard <switch> on|off          push, delete, history, agents, memory, git
+/silverback:guard <switch> on|off          push, delete, history, agents, memory, git, attribution
 /silverback:guard verify on|observe|off
 /silverback:rules                          show the rules switch
 /silverback:rules on|off
@@ -132,7 +133,7 @@ A bare `/guard` or `/rules` passes untouched, since that name may belong to anot
 
 - Codex runs the hooks only after you trust them at the next interactive start ("Hooks need review"). It does not act on a request to ask (codex-cli 0.169), so every prompt above blocks the call instead and names the switch that turns it off; `compact` prints nothing there.
 - Kimi Code has no way to ask either, so prompts block and `verify` sends a turn back through exit code 2. It loads the core from the manifest, so `rules=off` does not unload it. `/reload` applies the plugin; the `tree/main` URL selects the branch, since a plain URL selects the latest release, which may predate the manifest.
-- GitHub Copilot CLI reads the root `plugin.json` (Agent Plugins 1.0) and runs `com.github.copilot/hooks/hooks.json`; a CLI without Agent Plugins support falls back to `.github/plugin/plugin.json`, which points at the same file; the scripts find the plugin through `PLUGIN_ROOT`, then `CLAUDE_PLUGIN_ROOT`. It drops a prompt hook's output, so the two commands do not work there: write the lines into `~/.silverback/guard` yourself (`push=off`, `verify=observe`, `rules=off`).
+- GitHub Copilot CLI reads the root `plugin.json` (Agent Plugins 1.0) and runs `com.github.copilot/hooks/hooks.json`; a CLI without Agent Plugins support falls back to `.github/plugin/plugin.json`, which points at the same file; the scripts find the plugin through `PLUGIN_ROOT`, then `CLAUDE_PLUGIN_ROOT`. It drops a prompt hook's output, so the two commands do not work there: write the lines into `~/.silverback/guard` yourself (`verify=observe`, `rules=off`). Copilot CLI asks before a shell call itself, so there the guard runs its block list, which holds under `--allow-all-tools` too, and of its prompts only the co-author one, which Copilot's own prompt does not single out: the `push`, `delete` and `history` switches have no effect there. `attribution=off` lets an attribution trailer through.
 - Grok Build reads `.grok-plugin/plugin.json` ahead of `.claude-plugin/plugin.json` and runs `hooks/grok-hooks.json`. On Windows it puts `${CLAUDE_PLUGIN_ROOT}` into a command with its backslashes stripped and ignores `commandWindows`, so these commands leave the path to bash as `${GROK_PLUGIN_ROOT:-}`, a form Grok does not substitute, and need Git Bash as the hook shell (`GROK_SHELL=bash`).
 - Qwen Code runs the hooks from `qwen-extension.json` through `bash`, so on Windows Git Bash must be on `PATH`. It reads the core itself, so `rules off` stops only the subagent hook.
 - The Copilot, Grok, Qwen and Kimi hooks follow each agent's documentation and have not been run in those agents yet. Gemini CLI gets the core only, without hooks.

@@ -25,7 +25,7 @@ flag; `archlang spec` describes the `paper` and `scale` statements.
    agrees, write the result to a copy and leave their file as it is:
    `archlang finish plan.arch --only sheet -o plan.sheet.arch`. Then export from `plan.sheet.arch`.
    If the user would rather not add them, export `plan.arch` as it is and say the sheet has no paper
-   size of its own.
+   size of its own. A declared scale then prints as NOT TO SCALE.
 3. **If the user names a paper size or a scale,** set the `paper` and `scale` statements in a
    copy of the plan, not in the user's file, and compile the copy again. If the drawing does not
    fit the sheet the plan declares,

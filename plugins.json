@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-12-11",
-  "total": 556,
+  "total": 561,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -582,6 +582,16 @@
       "install_url": "https://raw.githubusercontent.com/ADanMan/clueless/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "cocomem",
+      "url": "https://github.com/cocoindex-io/cocomem",
+      "owner": "cocoindex-io",
+      "repo": "cocomem",
+      "description": "Full-text search over the local session logs of Claude Code, Codex, Gemini CLI, opencode and Cursor, through a CLI, an agent skill and a stdio MCP server.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/cocoindex-io/cocomem/HEAD/plugin.json"
+    },
+    {
       "name": "Codebase Recon",
       "url": "https://github.com/yujiachen-y/codebase-recon-skill",
       "owner": "yujiachen-y",
@@ -926,7 +936,7 @@
       "url": "https://github.com/AnnenkovLabs/dopamine-talk",
       "owner": "AnnenkovLabs",
       "repo": "dopamine-talk",
-      "description": "Three Markdown skills (EN and RU) for chat, changelogs, and READMEs that drop file-path recaps, hedging, and unasked critic-gates.",
+      "description": "Five Markdown skills (EN and RU) for chat, planning, engineering & UI, changelogs, and READMEs that drop file-path recaps, regex crutches, hedging, and unasked critic-gates.",
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/AnnenkovLabs/dopamine-talk/HEAD/.codex-plugin/plugin.json"
@@ -940,6 +950,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/prekuter/dryforge/HEAD/agent-plugin/plugin.json"
+    },
+    {
+      "name": "dsh-sw-cad",
+      "url": "https://github.com/27painter/dsh-sw-cad",
+      "owner": "27painter",
+      "repo": "dsh-sw-cad",
+      "description": "AutoCAD and SolidWorks automation that verifies the delivery, not just the tool calls: `deliver` reads back DXF dimensions, units and sheets, PDF page size and text layer, and STEP bounding boxes, while a half-delivery mode rejects material and fit values outside a standards table.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/27painter/dsh-sw-cad/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "e2e",
@@ -1070,6 +1090,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/Dkm0315/frappe-agent/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "GameSkill",
+      "url": "https://github.com/gdfsdjj145/awesome-game-skill",
+      "owner": "gdfsdjj145",
+      "repo": "awesome-game-skill",
+      "description": "33 MIT game-feel, combat, 3D optimization, and roguelike Agent Skills with live 60fps browser sandboxes for Godot 4, Unity, and Web/TypeScript.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/gdfsdjj145/awesome-game-skill/HEAD/plugin.json"
     },
     {
       "name": "GCF Proxy",
@@ -1631,6 +1661,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/zColdWater/omniforge-codex-plugin/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "OmniForge Pre-Launch Audit Skills",
+      "url": "https://github.com/zColdWater/omniforge-skills",
+      "owner": "zColdWater",
+      "repo": "omniforge-skills",
+      "description": "50 zero-dependency, read-only pre-launch audit skills for Codex covering web/AI app security (Supabase/Firebase RLS, Next.js, client secret leaks, CSP/HSTS), SPF/DKIM/DMARC email DNS, 100% free 78-TLD domain + USPTO trademark checks, and /llms.txt AI search via free hosted APIs and MIT CLIs.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/zColdWater/omniforge-skills/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "Ontoly",
@@ -2292,6 +2332,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/menantonio83-hue/codex-plugin-tnt-risk-api/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "todox",
+      "url": "https://github.com/beydemirfurkan/todox",
+      "owner": "beydemirfurkan",
+      "repo": "todox",
+      "description": "Shared task log over MCP: briefs a Codex session with the repository's decisions, dead ends and open tasks, and asks for a handoff before it finishes.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/beydemirfurkan/todox/HEAD/plugin/.codex-plugin/plugin.json"
     },
     {
       "name": "token-optimizer",
@@ -5152,7 +5202,7 @@
       "url": "https://github.com/TaplioOfficial/taplio-linkedin-plugin",
       "owner": "TaplioOfficial",
       "repo": "taplio-linkedin-plugin",
-      "description": "Official Taplio plugin: connects Codex to the hosted Taplio MCP server (OAuth) to write, schedule and analyze LinkedIn posts, find inspiration, draft comments and replies, like posts and send connection requests, with 26 LinkedIn skills.",
+      "description": "Official Taplio plugin: connects Codex to the hosted Taplio MCP server (OAuth) to search Taplio's lead database for prospects, write, schedule and analyze LinkedIn posts, find inspiration, draft comments and replies, like posts and send connection requests, with 27 LinkedIn skills.",
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/TaplioOfficial/taplio-linkedin-plugin/HEAD/plugin.json"

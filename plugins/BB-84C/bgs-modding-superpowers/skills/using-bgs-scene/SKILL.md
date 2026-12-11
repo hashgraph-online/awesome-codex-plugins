@@ -27,7 +27,7 @@ Everything is zero-configuration once you pass the xEdit **session id** (`xs_…
 ## Do Not Use It For
 
 - Reading or editing records without caring about visuals — use `xedit-automation` / `xedit_read_record` / `xedit_call` directly.
-- Outdoor exteriors are supported in TES5 and FO4 through one call: scene_view {session, worldspace, grid} (see step 2b). LOD rings and distant terrain are still limited, and Starfield exteriors use the separate BTD source.
+- For outdoor exteriors, use `scene_view {session, worldspace, grid}` (step 2b); TES5/FO4 read LAND and Starfield reads supported fixed BTDB v6 overlays.
 - Anything that must persist. `bgs-scene` never saves plugins. In-memory edits die with the xEdit session.
 - MO2 asset-priority questions — that is `mo2_assets_resolve`.
 
@@ -35,7 +35,7 @@ Everything is zero-configuration once you pass the xEdit **session id** (`xs_…
 
 **Rotation units.** `cell.references` reports rotation in **degrees** (explicit in the reply since contract 0.33); a `bgs-scene-cpu-package` takes **radians**. Convert exactly once — miss it and orientation is ~57× too large, do it twice and the object barely turns. `xedit_read_record` on a REFR already returns radians.
 
-**What the render is not.** Lighting, weather, sun/sky, imagespace, post-processing and FX are not simulated; the renderer uses a flat default setup, so an evenly lit or flat-looking frame is expected rather than a broken bake. `preset: "interior"` is a local rig just inside the cell (doorway height), not a panorama camera; widen with `scene_camera {orbit: {distance: 340, pitch: -6}}` or an absolute `camera`.
+**What the render is not.** Lighting, weather, sun/sky, imagespace, post-processing and FX are not simulated; the renderer uses a flat default setup, so an evenly lit or flat-looking frame is expected rather than a broken bake. `preset: "interior"` is a local rig just inside the cell (doorway height), not a panorama camera; reframe with `scene_camera {orbit: {distance: 340, pitch: -6}}` (sets a 340-unit eye-to-target distance) or an absolute `camera`.
 
 **Changing only the span.** `span` may go alone or together with `orbit`/`move`, e.g. `{"session": "sc_…", "orbit": {"yaw": 25, "distance": 340}, "span": 520}`.
 
@@ -130,8 +130,7 @@ scene_start({ "session": "xs_…", "record": ["Skyrim.esm:0010E323"] })
 ### 2b. Look at an exterior (TES5 / FO4)
 
 One call renders an inclusive cell grid of a worldspace: the near LAND block, its ground
-pages and every drawn reference, with a grid-centre eye-level camera aimed at the placed
-objects.
+pages and the placed objects, with a grid-centre overview camera aimed toward the busiest side.
 
 ```json
 // Tamriel at Riverwood, cells x 4..6, y -12..-10
@@ -142,7 +141,7 @@ scene_view({ "session": "xs_…", "worldspace": "0000003C", "grid": [6, 6, 8, 8]
 
 - **Grid order** is `[x0, y0, x1, y1]`, inclusive; both corners of the grid matter more than
   the cell count (9 cells is the tested size).
-- The receipt carries `camera` (grid centre, ground height + 180 units, level view, fov 70),
+- The receipt carries `camera` (grid centre, ground + 750 units, 5° down, fov 70 by default),
   `roster` (rows, models, instances, markers skipped), `land` (cells, layers), `pages`
   (resolved of total) and `ring` (per-band tiles/textures). Read the image before describing it.
 - To aim it yourself pass `camera: {eye, look_at, up, fov}` (or `fov` alone). The camera's
@@ -163,7 +162,7 @@ scene_view({ "session": "xs_…", "worldspace": "0000003C", "grid": [6, 6, 8, 8]
   camera instead. `scene_close` still removes the session's work directory.
 - First call on a fresh instance costs minutes (roster + ground pages + archive freeze + export
   + two ring bands + a Godot job); a repeat of the same grid reuses whatever is already frozen.
-- Starfield is not served by this path (it uses the BTD terrain source); `--cdb` is rejected.
+- For Eleos Retreat use `scene_view({"session":"xs_…","worldspace":"Starfield.esm:0017910E","grid":[0,0,0,0]})`. The worker follows the winning WRLD Surface Block to its authored BTD, reads the requested live CELL roster, and resolves base pages through LTEX and the material database. Current BTDB v6 scope is the centered 5×5 fixed-world overlay, at most seven terrain colour pages and 4,096 native placements per request; Starfield does not take a classic `ring`. The host supplies `bgs-scene-btd` beside the exporter or as `BGS_SCENE_BTD`.
 - Failures name the stage: `worldspace_data` (session has no Data directory), `worldspace_grid`
   (bad grid), `worldspace_ring` (bad ring document), `worldspace_build` (the chain failed — the
   message carries the builder's own output, not a one-line summary), `exterior_failed` (the
@@ -172,9 +171,9 @@ scene_view({ "session": "xs_…", "worldspace": "0000003C", "grid": [6, 6, 8, 8]
 ### 3. Move the camera
 
 ```json
-scene_camera({ "session": "sc_…", "look_at": "Skyrim.esm:0010E323" })   // frame that REFR
+scene_camera({ "session": "sc_…", "look_at": "Skyrim.esm:0010E323" })   // translate the rig to aim at that REFR
 scene_camera({ "session": "sc_…", "orbit": { "yaw": 35, "pitch": 8 } })  // swing around the look-at point
-scene_camera({ "session": "sc_…", "orbit": { "distance": 300 } })        // pull back / push in
+scene_camera({ "session": "sc_…", "orbit": { "distance": 300 } })        // set the eye-to-target distance to 300 units
 scene_camera({ "session": "sc_…", "move": { "right": 40, "forward": 60, "up": 0 } })
 scene_camera({ "session": "sc_…", "preset": "interior" })                // the hall camera computed for this session
 ```
@@ -183,9 +182,10 @@ Absolute form still works when you need an exact rig: `{ "camera": { "eye": [x,y
 
 Notes that save a round trip:
 
-- `look_at` as a **string** is a record selector (`"FILE:FORMID"`). `look_at` as an **array** is a camera position. Do not mix them.
-- `look_at` keeps the current view direction and distance and only moves the aim, so it is safe to chain after `orbit` / `move`.
+- `look_at` as a **string** selects a placed record (`"FILE:FORMID"`). It translates **both** the eye and the target by the same offset, preserving their direction and separation; it does not pivot the camera in place. As an **array** in an absolute camera it is the target coordinate, independent of `eye`.
+- `orbit.distance` is the **absolute** eye-to-target distance, not an increment. Setting it to `300` moves closer if the current distance is greater than 300, and farther away if it is less. `yaw` and `pitch` are relative angles.
 - `orbit`/`move` need a previous camera; a fresh session already has one from its first frame.
+- `scene_view {record: [...]}` renders only the selected records. A cell session renders the surrounding geometry too: at the same camera a wall, floor or neighboring prop can fully hide an otherwise visible record. Use the isolated view to inspect the object and a cell capture to judge its actual visibility in context.
 - Units are world units (Skyrim units: roughly 70 per metre) and degrees. `span` is the vertical view span; keep the session's default unless the shot is too tight or too wide.
 
 ### 4. Capture
@@ -253,13 +253,15 @@ xedit_stop({ "session": "xs_…" })
 
 **A worker outlives the MCP.** If the MCP restarts (plugin reload, crash), the next process reads the on-disk session registry (`<BGS_SCENE_WORK_ROOT>\\sessions\\<sc_…>.json`), re-attaches a worker that still answers, and keeps the same `sc_…` id; a session whose worker and MCP are both gone is closed best-effort, its work directory removed, and it is listed under `reclaimedAtStartup` in `scene_status`. So after a restart, run `scene_status({})` and look for `adoptedAtStartup` / the session list before starting a new session — starting a second worker on the same GPU is avoidable.
 
+A normal one-shot `scene_view` removes its private `sv_…` work directory after returning the PNG inline. Pass `out` to keep the PNG and receipt on disk; receipt paths under the private work directory are not durable. `keepSession` / `keepPackage` explicitly retain work files. The frozen asset cache keeps at most 2 GiB at rest by evicting least recently used idle entries; entries last observed without a live xEdit session for an hour are removed even below the cap. A render actively using an entry is never evicted.
+
 `xedit_stop` closes the daemon. It **refuses while the session has unsaved or pending-shutdown state** (`xedit_dirty` shows it) — `force: true` abandons that state and is never proof of durability. Under `stock-owned-edit` there is no pending save at all: the edits are in-memory and stop discards them (no save dialog, nothing written). If the same Data directory is shared with other agents, stop promptly — a live daemon blocks the next editor on that Data.
 
 ## Common Errors
 
 | Error you see | What it means | What to do |
 |---|---|---|
-| `refused … pid N holds the same Data directory` on `xedit_start` | Another daemon already holds that Data (yours from a previous turn, another agent's, or an adopted session after an MCP restart) | `xedit_status({})` (or `xedit_status({"session":"xs_…"})`) to find the live session, `xedit_stop` the one you own, then start again. Never kill an xEdit process by name. |
+| `data_occupied` (in `xedit_status` after `xedit_start`), or `pid N holds the same Data directory` on older builds | The Stock launcher found an editor or game using that Data and did not start a second process. The failure names its PID and executable | Match the PID to a session in `xedit_status`. Reuse a compatible session you own, or resolve pending changes and stop it normally before retrying. If it belongs to someone else, coordinate with the owner or use another approved Data directory. Never kill an xEdit process by name. |
 | `Data parent "…" is not one of the host's allowed Stock roots: …` | The Data directory's parent is outside the roots this host approved (or the path is spelled differently from the approved one) | The message lists the approved roots; use the Data directory under one of them. Do not edit the host's allow-list from inside a task. |
 | `code: "invalid_frame"`, `sessionClosed: true` on `scene_capture` | The frame had no visible shaded geometry — a camera move or a record edit took everything out of view. The worker closed itself; the `sc_…` session is gone | `scene_camera({ "look_at": "<the record you moved>" })` or `preset: "interior"` first; if the session is already closed, `scene_start` again. For edits, keep the movement small enough that the object stays in frame. |
 | `mutation_not_allowed` | You tried to edit a game master | Patch plugin + `records.copy_into` override (step 5), then edit the override. |
@@ -270,7 +272,7 @@ xedit_stop({ "session": "xs_…" })
 | `code: "retained_owned_process"` | An earlier owned attempt left a process whose close was not confirmed; the latch is held | Inspect the `residual` evidence in the receipt (`occupancyFile`, pid); stop that session (`xedit_stop`) or, if it is not in any session table, close it by its recorded pid — never by process name. |
 | `ambiguous_session` | More than one xEdit session exists and `session` was omitted | Pass `session: "xs_…"` explicitly. |
 | `code: "worldspace_grid"` | The grid was missing, not four integers, or inverted | Pass `grid: [x0, y0, x1, y1]` with `x0 <= x1` and `y0 <= y1`. |
-| `code: "unsupported_game"` (worldspace) | Starfield or an unknown game mode | Starfield exteriors need the BTD terrain source; use TES5 or FO4 for `worldspace`. |
+| `code: "unsupported_game"` (worldspace) | An unrecognized game mode | Match the session to a supported Starfield/TES5/FO4 product profile. |
 | `code: "worldspace_ring"` | The pinned LOD4 ring document is stale or not pinned | Regenerate it with the LOD owner (fo4-world / scene-data); this tool verifies pins, it never repairs them. |
 | `code: "exterior_finite"` on `scene_camera`/`scene_capture` | The `sc_…` session came from an exterior job, which has no resident worker | Call `scene_view` (or `scene_start`) with `worldspace` + `grid` and the camera you want. |
 | `code: "assets"` on an exterior | The xEdit session records neither an MO2 instance nor a Data directory | Start the session with an explicit `dataPath` (stock) or a bound MO2 instance. |
@@ -279,6 +281,10 @@ xedit_stop({ "session": "xs_…" })
 | Cell view fails with a script-execution or consent refusal | The daemon is older than contract 0.30, so the cell roster had to fall back to a Pascal script and the session is read-only | Start the session with `stock-owned-edit` + `iKnowWhatImDoing: true` (view-only work is still in-memory), or use a newer daemon. |
 | `unsupported_raster*` / material notes in the receipt | The renderer degraded an unsupported material instead of failing | Keep the frame; report the annotation. Do not reject the whole scene over one material. |
 
+If a frame is entirely black or filled with a single material, first suspect that the eye is inside a wall, floor or another mesh. Reset to `preset: "interior"` or set an absolute eye in clear space and capture again before diagnosing assets or lighting. `look_at: "FILE:FORMID"` does not avoid collisions.
+
+**Isolate standalone exterior probes.** A probe starting its own xEdit and scene MCP processes must set `BGS_XEDIT_SESSION_REGISTRY` to the **same private directory for both servers**, and set `XEDIT_CLIENT_SESSION_BASE_PATH` for its xEdit client to a private directory. Give the probe `BGS_SCENE_WORK_ROOT` of its own as well. Sharing a production registry can let another host's startup reclaim invalidate the probe's live `xs_…` during rendering. These are launcher environment variables for standalone probes, not arguments to tools in a configured client. This isolates bookkeeping, not the game's Data directory: a real same-Data conflict still has to be resolved separately.
+
 ## Support Matrix
 
 | Game | xEdit session | `scene_view` / `scene_start` (record or cell) | Resident session + `apply_records` | Notes |
@@ -286,7 +292,7 @@ xedit_stop({ "session": "xs_…" })
 | TES5 classic (SE 1.5.97) | ✅ | ✅ record and cell verified (cell `000133C6`: **484 placed references**, of which **145 distinct models** enter the package as **390 instances** — markers and model-less refs are not drawn) | ✅ verified (camera moves + edit pushed live) | Reference target; use it to check a suspected tool bug first. |
 | TES5 NG (SE 1.7.x) | ✅ | ✅ cell verified (same cell: 484 references → 145 models / 390 instances) and interactive session + capture verified, 2026-12-10 | ⚠️ `apply_records` not yet exercised on NG | Same engine generation and record set; expects the classic behavior. |
 | FO4 | ✅ | ⚠️ package mode only (`scene_start { "package": "<scene.json>" }`) | ⚠️ package mode: camera/capture work; `apply_records` unverified | Zero-config cell/record export for FO4 is still being brought up. |
-| Starfield | ✅ | ⚠️ package mode only; NIF BS175 assets | ⚠️ package mode: camera/capture work | Starfield exteriors use the BTD terrain source, not the worldspace grid path. |
+| Starfield | ✅ | ⚠️ package mode only; NIF BS175 assets | ⚠️ package mode: camera/capture work | `worldspace` grid reads a fixed BTDB v6 overlay; no classic LOD ring. |
 
 **Read-only sessions can render.** `stock-read-only` is enough for both records and cells: record placement comes from native `elements.get` reads, and on contract 0.30+ the cell roster comes from the native `cell.references` command. Only on an older (0.29) daemon does the cell roster fall back to a Pascal script, which needs an editing session (`stock-owned-edit`); the receipt's `rosterSource` says which path answered (`cell.references` or `script`). If a cell view fails with a script/consent error, that daemon is older than 0.30 — start an editing session instead of reading a master.
 

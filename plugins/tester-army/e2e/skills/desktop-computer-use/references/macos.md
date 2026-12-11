@@ -50,7 +50,7 @@ open_session {engine: {package: "@e2e-dev/desktop", options: {attach: true}}, ap
 - A copy with no window open, such as Finder, gets the reopen event that a
   Dock click sends, in the background, and the session opens on the window
   it shows. It gets none while another copy of the app runs, and a menu bar
-  app may open none: the screen is then empty.
+  app may open none: the screen then holds its status items alone.
 
 ## Limits
 
@@ -71,6 +71,9 @@ open_session {engine: {package: "@e2e-dev/desktop", options: {attach: true}}, ap
 - The arrow keys, alone or with `Shift` or `ControlOrMeta`, move the cursor
   and select text, in the background too.
 - The menu bar is not in the tree. Trigger a menu item by its key shortcut.
+- A row scrolled out of its list reads as hidden and empty: `getByText` and
+  `getByTestId` don't find text or a control inside it until it is on
+  screen. Scroll it into view, or sort or search the list, to read it.
 - Some apps draw which option is chosen but do not tell the tree. In System
   Settings > Displays, the resolution options are buttons, and none shows
   `[selected]`, `[checked]`, or a value; `isChecked` fails on them. Do not

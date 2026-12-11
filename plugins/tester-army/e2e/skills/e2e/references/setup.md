@@ -338,11 +338,13 @@ export default {
 - `press` on a device takes `Enter`, `Space`, `Backspace`, or one character;
   `Tab`, other named keys, and modifiers are `UNSUPPORTED_CAPABILITY`. With
   no locator for the field, `context.keyboard.type(text)` and
-  `context.keyboard.press(key)` go to whatever field holds focus. `Backspace`
-  is `UNSUPPORTED_CAPABILITY` on a control that is not an enabled, editable
-  text field, on an Android device from BrowserStack, TestMu AI, or Revyl, and
-  on Revyl iOS, where typing into the focused field fails at all: use
-  `fill()` with the shorter text there.
+  `context.keyboard.press(key)` go to whatever field holds focus. A tap cannot
+  focus a disabled text field, so `locator.press` with a character, `Space`,
+  or `Enter` on one without focus is `ACTION_FAILED`. `Backspace` is
+  `UNSUPPORTED_CAPABILITY` on a control that is not an enabled, editable text
+  field, on an Android device from BrowserStack, TestMu AI, or Revyl, and on
+  Revyl iOS, where typing into the focused field fails at all: use `fill()`
+  with the shorter text there.
 - A node the soft keyboard covers is hidden, so `toBeVisible()` fails and a
   tap fails `ACTION_FAILED` naming the cover: dismiss the keyboard or scroll
   the target clear.
