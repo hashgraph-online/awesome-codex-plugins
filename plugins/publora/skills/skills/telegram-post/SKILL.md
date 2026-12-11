@@ -25,17 +25,17 @@ Create and schedule posts to Telegram channels and groups using the Publora MCP 
    - Public channel: `@username` or `t.me/username`
    - Private channel: its `-100…` chat ID, or the `t.me/c/…` link of any message in it (Copy Link on the message)
    - Invite links (`t.me/+…`) are rejected: the Bot API cannot identify a channel from them
-6. **Get an API key** at [app.publora.com/dashboard/api](https://app.publora.com/dashboard/api), only if your agent cannot sign in with OAuth or you will use the REST API fallback below
-7. **Connect your agent** to the MCP server at `https://mcp.publora.com/mcp`:
+6. **Connect your agent** to the MCP server at `https://mcp.publora.com/mcp`:
    - **Upgrading a manual connection without `/mcp`:** Claude treats `https://mcp.publora.com` as a different server from the bundled one. Change that existing connection to `https://mcp.publora.com/mcp` in its current scope, preserving its authentication and chosen account; sign in again if requested. Alternatively, verify the bundled connection uses the intended account, then remove only the old manual entry. Do not add a second entry or delete credentials automatically.
    - **Publora tools already available** (the `publora-skills` plugin or the Publora connector in Claude): nothing to set up. Claude asks you to sign in to Publora the first time a tool runs.
+   <!-- claude-package:omit -->
    - **Agents that support OAuth** (Claude Code, Cursor, and the Claude and ChatGPT apps): add the server by URL and sign in, no API key needed. In Claude Code, add it and then run `/mcp` to sign in:
 
 ```bash
 claude mcp add --transport http --scope user publora https://mcp.publora.com/mcp
 ```
 
-   - **Agents without OAuth:** send the API key as `Authorization: Bearer sk_YOUR_API_KEY`:
+   - **Agents without OAuth:** get an API key at [app.publora.com/dashboard/api](https://app.publora.com/dashboard/api) and send it as `Authorization: Bearer sk_YOUR_API_KEY`:
 
 ```bash
 claude mcp add --transport http --scope user publora https://mcp.publora.com/mcp \
@@ -43,7 +43,9 @@ claude mcp add --transport http --scope user publora https://mcp.publora.com/mcp
 ```
 
    Claude Desktop, Cursor, Codex, OpenClaw and the claude.ai connector each need a different config file or flow: see [client setup](https://docs.publora.com/mcp/client-setup) for the exact path and snippet.
+<!-- /claude-package:omit -->
 
+<!-- claude-package:omit -->
 ### REST API Fallback
 
 If the MCP server is unavailable or returns errors, use the REST API directly:
@@ -67,8 +69,9 @@ curl -X POST "https://api.publora.com/api/v1/create-post" \
     "scheduledTime": "2026-03-25T10:00:00Z"
   }'
 ```
+<!-- /claude-package:omit -->
 
-**Platform ID Format:** `telegram-{chat_id}` where `{chat_id}` is the channel/group numeric ID from `/platform-connections`. A bot connection's chat ID is negative (`-100…`), so the ID has a double dash. Copy it verbatim; never rebuild it.
+**Platform ID Format:** `telegram-{chat_id}` where `{chat_id}` is the channel/group numeric ID from `list_connections`. A bot connection's chat ID is negative (`-100…`), so the ID has a double dash. Copy it verbatim; never rebuild it.
 
 Example IDs: `telegram--1001234567890`, `telegram--1002345678901`
 
@@ -129,9 +132,9 @@ List your connected accounts with their platform IDs. Call this first and copy t
 ### list_posts / get_post / update_post / delete_post
 Manage scheduled and draft posts. `update_post` also patches `content` and `platforms` on a draft or scheduled post, so fixing a typo or retargeting no longer means delete and recreate. `delete_media` and `prune_media_reference` clean up uploaded files.
 
-## Post Options (via REST API)
+## Post Options
 
-Telegram-specific options available via REST API `platformSettings.telegram`:
+Telegram-specific options available via `platformSettings.telegram`:
 
 | Option | Description |
 |--------|-------------|
@@ -141,7 +144,7 @@ Telegram-specific options available via REST API `platformSettings.telegram`:
 
 Caption-above-media is **not** settable: `showCaptionAboveMedia` is not an accepted key and sending it returns `400 PLATFORM_SETTING_UNKNOWN`.
 
-Note: `platformSettings` is accepted by the MCP `create_post` and `update_post` tools as well as over REST. The schema is **strict**: a mistyped platform or key is rejected with a validation error rather than silently dropped.
+Note: `platformSettings` is accepted by the MCP `create_post` and `update_post` tools. The schema is **strict**: a mistyped platform or key is rejected with a validation error rather than silently dropped.
 
 ## Examples
 

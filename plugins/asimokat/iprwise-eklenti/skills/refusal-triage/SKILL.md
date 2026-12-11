@@ -1,6 +1,6 @@
 ---
 name: refusal-triage
-description: Use when a user receives a WIPO Madrid provisional refusal or a national IP office action - inspecting the registration and refusal record, calculating the statutory response deadline, checking office refusal patterns and specification wording, verifying local agent and power of attorney rules, and shortlisting local counsel with an instruction brief. Uses the IPRwise connector.
+description: Use when a user receives a WIPO Madrid provisional refusal or a national IP office action - inspecting the registration and refusal record, calculating the statutory response deadline, checking office refusal patterns and specification wording, verifying local IP lawyer/agent and power of attorney rules, and shortlisting local counsel with an instruction brief. Uses the IPRwise connector.
 ---
 
 # Madrid provisional refusal and office action triage

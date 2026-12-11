@@ -15,17 +15,17 @@ Create and schedule posts on Meta's Threads using the Publora MCP server. Suppor
 
 1. **Create account** at [publora.com/register](https://publora.com/register) (free)
 2. **Connect Threads** via Instagram OAuth in [Publora Dashboard](https://app.publora.com/dashboard)
-3. **Get an API key** at [app.publora.com/dashboard/api](https://app.publora.com/dashboard/api), only if your agent cannot sign in with OAuth or you will use the REST API fallback below
-4. **Connect your agent** to the MCP server at `https://mcp.publora.com/mcp`:
+3. **Connect your agent** to the MCP server at `https://mcp.publora.com/mcp`:
    - **Upgrading a manual connection without `/mcp`:** Claude treats `https://mcp.publora.com` as a different server from the bundled one. Change that existing connection to `https://mcp.publora.com/mcp` in its current scope, preserving its authentication and chosen account; sign in again if requested. Alternatively, verify the bundled connection uses the intended account, then remove only the old manual entry. Do not add a second entry or delete credentials automatically.
    - **Publora tools already available** (the `publora-skills` plugin or the Publora connector in Claude): nothing to set up. Claude asks you to sign in to Publora the first time a tool runs.
+   <!-- claude-package:omit -->
    - **Agents that support OAuth** (Claude Code, Cursor, and the Claude and ChatGPT apps): add the server by URL and sign in, no API key needed. In Claude Code, add it and then run `/mcp` to sign in:
 
 ```bash
 claude mcp add --transport http --scope user publora https://mcp.publora.com/mcp
 ```
 
-   - **Agents without OAuth:** send the API key as `Authorization: Bearer sk_YOUR_API_KEY`:
+   - **Agents without OAuth:** get an API key at [app.publora.com/dashboard/api](https://app.publora.com/dashboard/api) and send it as `Authorization: Bearer sk_YOUR_API_KEY`:
 
 ```bash
 claude mcp add --transport http --scope user publora https://mcp.publora.com/mcp \
@@ -33,7 +33,9 @@ claude mcp add --transport http --scope user publora https://mcp.publora.com/mcp
 ```
 
    Claude Desktop, Cursor, Codex, OpenClaw and the claude.ai connector each need a different config file or flow: see [client setup](https://docs.publora.com/mcp/client-setup) for the exact path and snippet.
+<!-- /claude-package:omit -->
 
+<!-- claude-package:omit -->
 ### REST API Fallback
 
 If MCP is unavailable, use the REST API directly:
@@ -57,8 +59,9 @@ curl -X POST "https://api.publora.com/api/v1/create-post" \
     "scheduledTime": "2026-03-25T10:00:00Z"
   }'
 ```
+<!-- /claude-package:omit -->
 
-**Platform ID Format:** `threads-{id}` (from `/platform-connections`)
+**Platform ID Format:** `threads-{id}` (from `list_connections`)
 
 📖 **Docs:** [docs.publora.com](https://docs.publora.com)
 
@@ -118,7 +121,7 @@ There is no `parts` array and no numbering or threading switch in MCP or REST: `
 
 ## Reply Control
 
-Control who can reply to your posts via REST API `platformSettings`:
+Control who can reply to your posts via `platformSettings.threads.replyControl`:
 
 | Value | Description |
 |-------|-------------|
@@ -127,7 +130,7 @@ Control who can reply to your posts via REST API `platformSettings`:
 | `"accounts_you_follow"` | Only accounts you follow can reply |
 | `"mentioned_only"` | Only mentioned accounts can reply |
 
-Note: `platformSettings` is accepted by the MCP `create_post` and `update_post` tools as well as over REST. The schema is **strict**: a mistyped platform or key is rejected with a validation error rather than silently dropped.
+Note: `platformSettings` is accepted by the MCP `create_post` and `update_post` tools. The schema is **strict**: a mistyped platform or key is rejected with a validation error rather than silently dropped.
 
 ## Important Restrictions
 

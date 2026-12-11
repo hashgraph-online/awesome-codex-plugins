@@ -185,6 +185,54 @@ judges it, so the user does at acceptance. "Must not crash" is written as
 what is observed instead: the reply the program gives, or its exit status.
 An outcome in the quoted words that has no THEN line is not checked.
 
+### Eval markers
+
+Two optional list items tell write-eval what only the Spec author knows. They
+are not steps: no GIVEN, WHEN or THEN text includes them, and changing them
+needs no new confirmation.
+
+```markdown
+#### Scenario: New pages are posted
+
+- **PATH** success
+- **GIVEN** two pages were added since the last run
+- **WHEN** the digest runs
+- **THEN** one message is posted to the Slack channel
+- **EVIDENCE** slack
+- **AND** the digest reads naturally
+- **EVIDENCE** human
+```
+
+- `- **PATH** success` or `- **PATH** branch`, once per scenario. `success`:
+  the scenario walks the requirement's intended outcome. `branch`: a
+  failure, alternative or error-handling scenario.
+- `- **EVIDENCE** <value>` directly after the THEN or AND line it annotates
+  (blank lines may sit between). `<value>` is a service id in lowercase
+  letters, digits and `-`, as the user names the service (`slack`, `notion`,
+  `github`); `reply` when only the program's own answer shows the result;
+  `human` when only a person can judge it (tone, quality, the meaning of
+  free text).
+- `- **EVIDENCE** reply <path> [<path> ...]` when only the reply shows the
+  result and the launch contract makes that reply JSON, for example
+  `reply leads.0.author leads.1.author`. A path is segments joined by `.`,
+  each one or more characters other than spaces and dots; digits index list
+  items, which fixes their order, and `*` stands for every item of a list
+  whose order the line leaves free (`reply signals.*.url` when the line asks
+  only that the signals include certain posts). Each named path is part of the contract: the program's JSON reply
+  carries it with the meaning the THEN line states, and both the implementer
+  and the eval writer read it. Name the narrowest paths that show the
+  outcome. Plain `reply` means the reply shows it but fixes no field; its
+  exit status can still be ruled on.
+
+A marker in another form, value or place is `marker_malformed`: an unknown
+PATH value, a second PATH, an EVIDENCE value outside the grammar (such as
+`reply.` or a path with an empty segment), an
+EVIDENCE that does not directly follow a THEN or AND line of the outcome,
+a marker outside a scenario, or a line such as `- PATH success` or
+`Evidence: slack`. A missing marker is a warning of `spec validate` and
+`spec export`, naming the scenarios and lines: write-eval then decides them
+itself. OpenSpec strict ignores the markers.
+
 ## Updates and limits
 
 Use `ADDED Requirements` for a new rule. Use `MODIFIED Requirements` to change
@@ -366,7 +414,11 @@ rewritten. Its fields are these:
   `state`, `basis` (`source`, `kind`, `ref`, `quote`), `confirmation` when
   confirmed (`by`, `ref`, and the user's `quote` and `delegated` when
   recorded), `statement`, and `scenarios` (`name`, with `given`, `when` and
-  `then` as lists of lines).
+  `then` as lists of lines; `path` when the scenario has a PATH, and
+  `evidence`, one entry per `then` line with `null` where none is given,
+  when it has any EVIDENCE; an entry is the value as written, with single
+  spaces, such as `"reply leads.0.author leads.1.author"`). The markers are part of the export and its
+  digest, not of what a confirmation covers.
 - `impact`: the checked entries and their problems.
 - `excluded`: each left-out requirement with its reason and questions.
 - for an import, `source: "import"` and `imported` (the file and its digest).
@@ -396,7 +448,9 @@ evals. It does not mean an executable task package exists.
     optionally `quote` and `delegated`;
   - at least one scenario with a unique `name` and `given`, `when` and `then`
     lists. Each scenario has a GIVEN or WHEN step and a THEN step, and no step
-    is empty.
+    is empty. Optional `path` (`success` or `branch`) and `evidence` (one
+    entry per `then` line: a service id, `human`, `reply` with or without
+    paths, or `null`); another value is `marker_malformed`.
 - Optional `specs` (`path`, `content`, optional `sha256` and `revision`),
   `impact` (`entries`) and `open_questions`, read as above.
 

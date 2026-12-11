@@ -1,0 +1,1545 @@
+{
+  "note": "Notion API (versions 2022-06-28 and 2025-09-03). $NOTION_URL stands for https://api.notion.com, so paths start with /v1 (notion-client: Client(auth=token, base_url=NOTION_URL); @notionhq/client: new Client({auth: token, baseUrl: NOTION_URL})). The variable names are defaults: a project whose launch contract names others sets url_env and token_env. Ids are UUIDs, accepted with or without dashes. A page is set through PATCH /v1/pages/{id}, whose properties merge property by property; a property is addressed by its name. Databases are queried by database id (2022-06-28) or data source id (2025-09-03); pages are created under either. genesis_parent_id on a page created here is the stand-in's own field: the database or data source id it was created under. Creates answer 200, as Notion does. A select, status or multi_select set by id or by name is stored as the whole option of the schema of the page's data source or database, and a property addressed by its id is stored under its name, as Notion does. A query keeps the pages its filter keeps, and search the pages whose title holds its query. A page create or update whose property names no property of the page's data source or database, or whose value lacks the property's type key (\"下一步\": \"text\" for a rich_text property), is refused with 400 validation_error and stores nothing, as Notion does.",
+  "url_env": "NOTION_URL",
+  "token_env": "NOTION_TOKEN",
+  "headers": {
+    "authorization": "Bearer genesis-test-notion"
+  },
+  "collections": {
+    "users": [
+      {
+        "object": "user",
+        "id": "6f0e5d4c-3b2a-4190-8f7e-6d5c4b3a2910",
+        "type": "person",
+        "name": "Alice Chen",
+        "avatar_url": null,
+        "person": {
+          "email": "alice@example.com"
+        }
+      },
+      {
+        "object": "user",
+        "id": "9a0b1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+        "type": "bot",
+        "name": "Genesis Test",
+        "avatar_url": null,
+        "bot": {
+          "owner": {
+            "type": "workspace",
+            "workspace": true
+          },
+          "workspace_name": "Genesis Test"
+        }
+      }
+    ],
+    "databases": [
+      {
+        "object": "database",
+        "id": "2a8f1c3e-9b7d-4e2f-8c1a-0b9d8e7f6a5b",
+        "created_time": "2026-11-02T09:00:00.000Z",
+        "last_edited_time": "2026-12-08T16:20:00.000Z",
+        "title": [
+          {
+            "type": "text",
+            "text": {
+              "content": "Leads",
+              "link": null
+            },
+            "plain_text": "Leads",
+            "href": null
+          }
+        ],
+        "parent": {
+          "type": "workspace",
+          "workspace": true
+        },
+        "url": "https://www.notion.so/2a8f1c3e9b7d4e2f8c1a0b9d8e7f6a5b",
+        "archived": false,
+        "in_trash": false,
+        "data_sources": [
+          {
+            "id": "1f2e3d4c-5b6a-4789-8abc-def012345678",
+            "name": "Leads"
+          }
+        ],
+        "properties": {
+          "Name": {
+            "id": "title",
+            "name": "Name",
+            "type": "title",
+            "title": {}
+          },
+          "Stage": {
+            "id": "%3AUPp",
+            "name": "Stage",
+            "type": "select",
+            "select": {
+              "options": [
+                {
+                  "id": "4b0f7a3e-2c4d-4f8b-9e1a-6d5c3b2a1f01",
+                  "name": "New",
+                  "color": "gray"
+                },
+                {
+                  "id": "4b0f7a3e-2c4d-4f8b-9e1a-6d5c3b2a1f02",
+                  "name": "Contacted",
+                  "color": "blue"
+                },
+                {
+                  "id": "4b0f7a3e-2c4d-4f8b-9e1a-6d5c3b2a1f03",
+                  "name": "Won",
+                  "color": "green"
+                }
+              ]
+            }
+          },
+          "Status": {
+            "id": "Bx%5Cu",
+            "name": "Status",
+            "type": "status",
+            "status": {
+              "options": [
+                {
+                  "id": "8d7c6b5a-0000-4000-8000-000000000001",
+                  "name": "Not started",
+                  "color": "default"
+                },
+                {
+                  "id": "8d7c6b5a-0000-4000-8000-000000000002",
+                  "name": "In progress",
+                  "color": "blue"
+                },
+                {
+                  "id": "8d7c6b5a-0000-4000-8000-000000000003",
+                  "name": "Done",
+                  "color": "green"
+                }
+              ]
+            }
+          },
+          "Email": {
+            "id": "WoX%40",
+            "name": "Email",
+            "type": "email",
+            "email": {}
+          },
+          "Follow-up": {
+            "id": "f%3Bdt",
+            "name": "Follow-up",
+            "type": "date",
+            "date": {}
+          },
+          "Replied": {
+            "id": "c%3Fkd",
+            "name": "Replied",
+            "type": "checkbox",
+            "checkbox": {}
+          },
+          "Deal size": {
+            "id": "n%7Dsz",
+            "name": "Deal size",
+            "type": "number",
+            "number": {
+              "format": "dollar"
+            }
+          },
+          "Notes": {
+            "id": "n%3Ftx",
+            "name": "Notes",
+            "type": "rich_text",
+            "rich_text": {}
+          },
+          "Tags": {
+            "id": "t%40gs",
+            "name": "Tags",
+            "type": "multi_select",
+            "multi_select": {
+              "options": [
+                {
+                  "id": "6a5b4c3d-0000-4000-8000-000000000001",
+                  "name": "enterprise",
+                  "color": "purple"
+                },
+                {
+                  "id": "6a5b4c3d-0000-4000-8000-000000000002",
+                  "name": "referral",
+                  "color": "yellow"
+                }
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "data_sources": [
+      {
+        "object": "data_source",
+        "id": "1f2e3d4c-5b6a-4789-8abc-def012345678",
+        "parent": {
+          "type": "database_id",
+          "database_id": "2a8f1c3e-9b7d-4e2f-8c1a-0b9d8e7f6a5b"
+        },
+        "title": [
+          {
+            "type": "text",
+            "text": {
+              "content": "Leads",
+              "link": null
+            },
+            "plain_text": "Leads",
+            "href": null
+          }
+        ],
+        "properties": {
+          "Name": {
+            "id": "title",
+            "name": "Name",
+            "type": "title",
+            "title": {}
+          },
+          "Stage": {
+            "id": "%3AUPp",
+            "name": "Stage",
+            "type": "select",
+            "select": {
+              "options": [
+                {
+                  "id": "4b0f7a3e-2c4d-4f8b-9e1a-6d5c3b2a1f01",
+                  "name": "New",
+                  "color": "gray"
+                },
+                {
+                  "id": "4b0f7a3e-2c4d-4f8b-9e1a-6d5c3b2a1f02",
+                  "name": "Contacted",
+                  "color": "blue"
+                },
+                {
+                  "id": "4b0f7a3e-2c4d-4f8b-9e1a-6d5c3b2a1f03",
+                  "name": "Won",
+                  "color": "green"
+                }
+              ]
+            }
+          },
+          "Email": {
+            "id": "WoX%40",
+            "name": "Email",
+            "type": "email",
+            "email": {}
+          }
+        }
+      }
+    ],
+    "pages": [
+      {
+        "object": "page",
+        "id": "59833787-2cf9-4fdf-8782-e53db20768a5",
+        "created_time": "2026-12-01T09:00:00.000Z",
+        "last_edited_time": "2026-12-01T09:00:00.000Z",
+        "archived": false,
+        "in_trash": false,
+        "parent": {
+          "type": "database_id",
+          "database_id": "2a8f1c3e-9b7d-4e2f-8c1a-0b9d8e7f6a5b",
+          "data_source_id": "1f2e3d4c-5b6a-4789-8abc-def012345678"
+        },
+        "url": "https://www.notion.so/Acme-Corp-598337872cf94fdf8782e53db20768a5",
+        "properties": {
+          "Name": {
+            "id": "title",
+            "type": "title",
+            "title": [
+              {
+                "type": "text",
+                "text": {
+                  "content": "Acme Corp",
+                  "link": null
+                },
+                "plain_text": "Acme Corp",
+                "href": null
+              }
+            ]
+          },
+          "Stage": {
+            "id": "%3AUPp",
+            "type": "select",
+            "select": {
+              "id": "4b0f7a3e-2c4d-4f8b-9e1a-6d5c3b2a1f01",
+              "name": "New",
+              "color": "gray"
+            }
+          },
+          "Status": {
+            "id": "Bx%5Cu",
+            "type": "status",
+            "status": {
+              "id": "8d7c6b5a-0000-4000-8000-000000000001",
+              "name": "Not started",
+              "color": "default"
+            }
+          },
+          "Email": {
+            "id": "WoX%40",
+            "type": "email",
+            "email": "ops@acme.example"
+          },
+          "Follow-up": {
+            "id": "f%3Bdt",
+            "type": "date",
+            "date": null
+          },
+          "Replied": {
+            "id": "c%3Fkd",
+            "type": "checkbox",
+            "checkbox": false
+          },
+          "Deal size": {
+            "id": "n%7Dsz",
+            "type": "number",
+            "number": 12000
+          },
+          "Notes": {
+            "id": "n%3Ftx",
+            "type": "rich_text",
+            "rich_text": []
+          },
+          "Tags": {
+            "id": "t%40gs",
+            "type": "multi_select",
+            "multi_select": [
+              {
+                "id": "6a5b4c3d-0000-4000-8000-000000000002",
+                "name": "referral",
+                "color": "yellow"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "object": "page",
+        "id": "b3c4d5e6-f7a8-4b9c-8d0e-1f2a3b4c5d6e",
+        "created_time": "2026-12-02T10:30:00.000Z",
+        "last_edited_time": "2026-12-05T14:00:00.000Z",
+        "archived": false,
+        "in_trash": false,
+        "parent": {
+          "type": "database_id",
+          "database_id": "2a8f1c3e-9b7d-4e2f-8c1a-0b9d8e7f6a5b",
+          "data_source_id": "1f2e3d4c-5b6a-4789-8abc-def012345678"
+        },
+        "url": "https://www.notion.so/Globex-b3c4d5e6f7a84b9c8d0e1f2a3b4c5d6e",
+        "properties": {
+          "Name": {
+            "id": "title",
+            "type": "title",
+            "title": [
+              {
+                "type": "text",
+                "text": {
+                  "content": "Globex",
+                  "link": null
+                },
+                "plain_text": "Globex",
+                "href": null
+              }
+            ]
+          },
+          "Stage": {
+            "id": "%3AUPp",
+            "type": "select",
+            "select": {
+              "id": "4b0f7a3e-2c4d-4f8b-9e1a-6d5c3b2a1f02",
+              "name": "Contacted",
+              "color": "blue"
+            }
+          },
+          "Status": {
+            "id": "Bx%5Cu",
+            "type": "status",
+            "status": {
+              "id": "8d7c6b5a-0000-4000-8000-000000000002",
+              "name": "In progress",
+              "color": "blue"
+            }
+          },
+          "Email": {
+            "id": "WoX%40",
+            "type": "email",
+            "email": "buyer@globex.example"
+          },
+          "Follow-up": {
+            "id": "f%3Bdt",
+            "type": "date",
+            "date": {
+              "start": "2026-12-12",
+              "end": null,
+              "time_zone": null
+            }
+          },
+          "Replied": {
+            "id": "c%3Fkd",
+            "type": "checkbox",
+            "checkbox": true
+          },
+          "Deal size": {
+            "id": "n%7Dsz",
+            "type": "number",
+            "number": 48000
+          },
+          "Notes": {
+            "id": "n%3Ftx",
+            "type": "rich_text",
+            "rich_text": [
+              {
+                "type": "text",
+                "text": {
+                  "content": "Proposal sent 5 Dec",
+                  "link": null
+                },
+                "plain_text": "Proposal sent 5 Dec",
+                "href": null
+              }
+            ]
+          },
+          "Tags": {
+            "id": "t%40gs",
+            "type": "multi_select",
+            "multi_select": []
+          }
+        }
+      },
+      {
+        "object": "page",
+        "id": "7e1f0c2a-3b4d-4e5f-9a6b-7c8d9e0f1a2b",
+        "created_time": "2026-11-20T08:00:00.000Z",
+        "last_edited_time": "2026-12-08T16:20:00.000Z",
+        "archived": false,
+        "in_trash": false,
+        "parent": {
+          "type": "workspace",
+          "workspace": true
+        },
+        "url": "https://www.notion.so/Launch-notes-7e1f0c2a3b4d4e5f9a6b7c8d9e0f1a2b",
+        "properties": {
+          "title": {
+            "id": "title",
+            "type": "title",
+            "title": [
+              {
+                "type": "text",
+                "text": {
+                  "content": "Launch notes",
+                  "link": null
+                },
+                "plain_text": "Launch notes",
+                "href": null
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "blocks": [
+      {
+        "object": "block",
+        "id": "d1e2f3a4-b5c6-4d7e-8f9a-0b1c2d3e4f5a",
+        "parent": {
+          "type": "page_id",
+          "page_id": "59833787-2cf9-4fdf-8782-e53db20768a5"
+        },
+        "created_time": "2026-12-01T09:05:00.000Z",
+        "has_children": false,
+        "archived": false,
+        "in_trash": false,
+        "type": "paragraph",
+        "paragraph": {
+          "rich_text": [
+            {
+              "type": "text",
+              "text": {
+                "content": "Met at the expo; wants a demo in January.",
+                "link": null
+              },
+              "plain_text": "Met at the expo; wants a demo in January.",
+              "href": null
+            }
+          ],
+          "color": "default"
+        }
+      },
+      {
+        "object": "block",
+        "id": "e2f3a4b5-c6d7-4e8f-9a0b-1c2d3e4f5a6b",
+        "parent": {
+          "type": "page_id",
+          "page_id": "7e1f0c2a-3b4d-4e5f-9a6b-7c8d9e0f1a2b"
+        },
+        "created_time": "2026-11-20T08:05:00.000Z",
+        "has_children": false,
+        "archived": false,
+        "in_trash": false,
+        "type": "to_do",
+        "to_do": {
+          "rich_text": [
+            {
+              "type": "text",
+              "text": {
+                "content": "Publish the changelog",
+                "link": null
+              },
+              "plain_text": "Publish the changelog",
+              "href": null
+            }
+          ],
+          "checked": false,
+          "color": "default"
+        }
+      }
+    ],
+    "comments": [
+      {
+        "object": "comment",
+        "id": "a9b8c7d6-e5f4-4a3b-9c2d-1e0f9a8b7c6d",
+        "parent": {
+          "type": "page_id",
+          "page_id": "b3c4d5e6-f7a8-4b9c-8d0e-1f2a3b4c5d6e"
+        },
+        "discussion_id": "f0e1d2c3-b4a5-4968-8776-655443322110",
+        "created_time": "2026-12-05T14:00:00.000Z",
+        "created_by": {
+          "object": "user",
+          "id": "6f0e5d4c-3b2a-4190-8f7e-6d5c4b3a2910"
+        },
+        "rich_text": [
+          {
+            "type": "text",
+            "text": {
+              "content": "Sent the proposal.",
+              "link": null
+            },
+            "plain_text": "Sent the proposal.",
+            "href": null
+          }
+        ]
+      }
+    ]
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/v1/users/me",
+      "body": {
+        "object": "user",
+        "id": "9a0b1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+        "type": "bot",
+        "name": "Genesis Test",
+        "avatar_url": null,
+        "bot": {
+          "owner": {
+            "type": "workspace",
+            "workspace": true
+          },
+          "workspace_name": "Genesis Test"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/{id}",
+      "action": "get",
+      "collection": "users",
+      "key_ignore": "-"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users",
+      "action": "list",
+      "collection": "users",
+      "body": {
+        "object": "list",
+        "results": "{items}",
+        "next_cursor": null,
+        "has_more": false,
+        "type": "user",
+        "user": {}
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/v1/search",
+      "action": "list",
+      "collection": "pages",
+      "body": {
+        "object": "list",
+        "results": "{items}",
+        "next_cursor": null,
+        "has_more": false,
+        "type": "page_or_data_source",
+        "page_or_data_source": {}
+      },
+      "search": {
+        "from": "body.query",
+        "field": "properties.*.title"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/databases/{id}",
+      "action": "get",
+      "collection": "databases",
+      "key_ignore": "-"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/databases/{id}/query",
+      "action": "list",
+      "collection": "pages",
+      "match": {
+        "parent.database_id": "path.id"
+      },
+      "key_ignore": "-",
+      "body": {
+        "object": "list",
+        "results": "{items}",
+        "next_cursor": null,
+        "has_more": false,
+        "type": "page_or_database",
+        "page_or_database": {}
+      },
+      "filter": {
+        "from": "body.filter",
+        "all": "and",
+        "any": "or",
+        "field": [
+          "properties.{property}",
+          "{timestamp}"
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/data_sources/{id}",
+      "action": "get",
+      "collection": "data_sources",
+      "key_ignore": "-"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/data_sources/{id}/query",
+      "action": "list",
+      "collection": "pages",
+      "match": {
+        "parent.data_source_id": "path.id"
+      },
+      "key_ignore": "-",
+      "body": {
+        "object": "list",
+        "results": "{items}",
+        "next_cursor": null,
+        "has_more": false,
+        "type": "page_or_data_source",
+        "page_or_data_source": {}
+      },
+      "filter": {
+        "from": "body.filter",
+        "all": "and",
+        "any": "or",
+        "field": [
+          "properties.{property}",
+          "{timestamp}"
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/pages/{id}",
+      "action": "get",
+      "collection": "pages",
+      "key_ignore": "-"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/pages/{id}",
+      "action": "update",
+      "collection": "pages",
+      "key_ignore": "-",
+      "merge": [
+        "properties"
+      ],
+      "complete": [
+        {
+          "keys": "properties",
+          "list": "properties",
+          "by": "id",
+          "from": [
+            {
+              "collection": "data_sources",
+              "key_from": "parent.data_source_id"
+            },
+            {
+              "collection": "databases",
+              "key_from": "parent.database_id"
+            }
+          ]
+        },
+        {
+          "values": "properties.*.select",
+          "list": "properties.*.select.options",
+          "by": [
+            "id",
+            "name"
+          ],
+          "from": [
+            {
+              "collection": "data_sources",
+              "key_from": "parent.data_source_id"
+            },
+            {
+              "collection": "databases",
+              "key_from": "parent.database_id"
+            }
+          ]
+        },
+        {
+          "values": "properties.*.status",
+          "list": "properties.*.status.options",
+          "by": [
+            "id",
+            "name"
+          ],
+          "from": [
+            {
+              "collection": "data_sources",
+              "key_from": "parent.data_source_id"
+            },
+            {
+              "collection": "databases",
+              "key_from": "parent.database_id"
+            }
+          ]
+        },
+        {
+          "values": "properties.*.multi_select",
+          "list": "properties.*.multi_select.options",
+          "by": [
+            "id",
+            "name"
+          ],
+          "from": [
+            {
+              "collection": "data_sources",
+              "key_from": "parent.data_source_id"
+            },
+            {
+              "collection": "databases",
+              "key_from": "parent.database_id"
+            }
+          ]
+        }
+      ],
+      "check": [
+        {
+          "keys": "properties",
+          "list": "properties",
+          "type": "type",
+          "by": "id",
+          "from": [
+            {
+              "collection": "data_sources",
+              "key_from": "parent.data_source_id"
+            },
+            {
+              "collection": "databases",
+              "key_from": "parent.database_id"
+            }
+          ]
+        }
+      ],
+      "invalid": {
+        "status": 400,
+        "body": {
+          "object": "error",
+          "status": 400,
+          "code": "validation_error",
+          "message": "{problem}"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/v1/pages",
+      "when": {
+        "body.parent.database_id": null
+      },
+      "action": "create",
+      "collection": "pages",
+      "id_prefix": "c0ffee00-0000-4000-8000-00000000000",
+      "status": 200,
+      "set": {
+        "object": "page",
+        "archived": false,
+        "in_trash": false,
+        "genesis_parent_id": "{body.parent.data_source_id}"
+      },
+      "complete": [
+        {
+          "keys": "properties",
+          "list": "properties",
+          "by": "id",
+          "from": [
+            {
+              "collection": "data_sources",
+              "key_from": "parent.data_source_id"
+            },
+            {
+              "collection": "databases",
+              "key_from": "parent.database_id"
+            }
+          ]
+        },
+        {
+          "values": "properties.*.select",
+          "list": "properties.*.select.options",
+          "by": [
+            "id",
+            "name"
+          ],
+          "from": [
+            {
+              "collection": "data_sources",
+              "key_from": "parent.data_source_id"
+            },
+            {
+              "collection": "databases",
+              "key_from": "parent.database_id"
+            }
+          ]
+        },
+        {
+          "values": "properties.*.status",
+          "list": "properties.*.status.options",
+          "by": [
+            "id",
+            "name"
+          ],
+          "from": [
+            {
+              "collection": "data_sources",
+              "key_from": "parent.data_source_id"
+            },
+            {
+              "collection": "databases",
+              "key_from": "parent.database_id"
+            }
+          ]
+        },
+        {
+          "values": "properties.*.multi_select",
+          "list": "properties.*.multi_select.options",
+          "by": [
+            "id",
+            "name"
+          ],
+          "from": [
+            {
+              "collection": "data_sources",
+              "key_from": "parent.data_source_id"
+            },
+            {
+              "collection": "databases",
+              "key_from": "parent.database_id"
+            }
+          ]
+        }
+      ],
+      "check": [
+        {
+          "keys": "properties",
+          "list": "properties",
+          "type": "type",
+          "by": "id",
+          "from": [
+            {
+              "collection": "data_sources",
+              "key_from": "parent.data_source_id"
+            },
+            {
+              "collection": "databases",
+              "key_from": "parent.database_id"
+            }
+          ]
+        }
+      ],
+      "invalid": {
+        "status": 400,
+        "body": {
+          "object": "error",
+          "status": 400,
+          "code": "validation_error",
+          "message": "{problem}"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/v1/pages",
+      "action": "create",
+      "collection": "pages",
+      "id_prefix": "c0ffee00-0000-4000-8000-00000000000",
+      "status": 200,
+      "set": {
+        "object": "page",
+        "archived": false,
+        "in_trash": false,
+        "genesis_parent_id": "{body.parent.database_id}"
+      },
+      "complete": [
+        {
+          "keys": "properties",
+          "list": "properties",
+          "by": "id",
+          "from": [
+            {
+              "collection": "data_sources",
+              "key_from": "parent.data_source_id"
+            },
+            {
+              "collection": "databases",
+              "key_from": "parent.database_id"
+            }
+          ]
+        },
+        {
+          "values": "properties.*.select",
+          "list": "properties.*.select.options",
+          "by": [
+            "id",
+            "name"
+          ],
+          "from": [
+            {
+              "collection": "data_sources",
+              "key_from": "parent.data_source_id"
+            },
+            {
+              "collection": "databases",
+              "key_from": "parent.database_id"
+            }
+          ]
+        },
+        {
+          "values": "properties.*.status",
+          "list": "properties.*.status.options",
+          "by": [
+            "id",
+            "name"
+          ],
+          "from": [
+            {
+              "collection": "data_sources",
+              "key_from": "parent.data_source_id"
+            },
+            {
+              "collection": "databases",
+              "key_from": "parent.database_id"
+            }
+          ]
+        },
+        {
+          "values": "properties.*.multi_select",
+          "list": "properties.*.multi_select.options",
+          "by": [
+            "id",
+            "name"
+          ],
+          "from": [
+            {
+              "collection": "data_sources",
+              "key_from": "parent.data_source_id"
+            },
+            {
+              "collection": "databases",
+              "key_from": "parent.database_id"
+            }
+          ]
+        }
+      ],
+      "check": [
+        {
+          "keys": "properties",
+          "list": "properties",
+          "type": "type",
+          "by": "id",
+          "from": [
+            {
+              "collection": "data_sources",
+              "key_from": "parent.data_source_id"
+            },
+            {
+              "collection": "databases",
+              "key_from": "parent.database_id"
+            }
+          ]
+        }
+      ],
+      "invalid": {
+        "status": 400,
+        "body": {
+          "object": "error",
+          "status": 400,
+          "code": "validation_error",
+          "message": "{problem}"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/blocks/{id}/children",
+      "action": "list",
+      "collection": "blocks",
+      "match": {
+        "parent.page_id": "path.id"
+      },
+      "key_ignore": "-",
+      "body": {
+        "object": "list",
+        "results": "{items}",
+        "next_cursor": null,
+        "has_more": false,
+        "type": "block",
+        "block": {}
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/blocks/{id}/children",
+      "action": "create",
+      "collection": "appended_blocks",
+      "id_prefix": "ab000000-0000-4000-8000-00000000000",
+      "status": 200,
+      "set": {
+        "parent": {
+          "type": "page_id",
+          "page_id": "{path.id}"
+        }
+      },
+      "body": {
+        "object": "list",
+        "results": "{body.children}",
+        "next_cursor": null,
+        "has_more": false,
+        "type": "block",
+        "block": {}
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/blocks/{id}",
+      "action": "get",
+      "collection": "blocks",
+      "key_ignore": "-"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/blocks/{id}",
+      "action": "update",
+      "collection": "blocks",
+      "key_ignore": "-"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/comments",
+      "action": "create",
+      "collection": "comments",
+      "id_prefix": "c0e00000-0000-4000-8000-00000000000",
+      "status": 200,
+      "set": {
+        "object": "comment",
+        "created_by": {
+          "object": "user",
+          "id": "9a0b1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/comments",
+      "action": "list",
+      "collection": "comments",
+      "match": {
+        "parent.page_id": "query.block_id"
+      },
+      "key_ignore": "-",
+      "body": {
+        "object": "list",
+        "results": "{items}",
+        "next_cursor": null,
+        "has_more": false,
+        "type": "comment",
+        "comment": {}
+      }
+    }
+  ],
+  "operations": {
+    "set_option": {
+      "params": {
+        "page_id": "page id",
+        "property": "property name, such as Stage",
+        "kind": "select or status: the property's type",
+        "option": "option name, such as Contacted",
+        "option_id": "that option's id in the database's properties"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "notion",
+        "method": "PATCH",
+        "path": "/v1/pages/{id}",
+        "where": {
+          "response.id": {
+            "equals": "{page_id}",
+            "compare": "id"
+          },
+          "body.properties.{property}.{kind}": {
+            "in": [
+              {
+                "name": "{option}"
+              },
+              {
+                "id": "{option_id}"
+              },
+              {
+                "id": "{option_id}",
+                "name": "{option}"
+              }
+            ]
+          }
+        }
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/v1/pages/{page_id}",
+        "body": {
+          "properties": {
+            "{property}": {
+              "{kind}": {
+                "name": "{option}"
+              }
+            }
+          }
+        }
+      }
+    },
+    "set_property": {
+      "params": {
+        "page_id": "page id",
+        "property": "property name",
+        "field": "the property's type key: checkbox, number, url, email or phone_number",
+        "value": "the value (JSON type kept: true, 3, \"https://...\")"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "notion",
+        "method": "PATCH",
+        "path": "/v1/pages/{id}",
+        "where": {
+          "response.id": {
+            "equals": "{page_id}",
+            "compare": "id"
+          },
+          "body.properties.{property}.{field}": "{value}"
+        }
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/v1/pages/{page_id}",
+        "body": {
+          "properties": {
+            "{property}": {
+              "{field}": "{value}"
+            }
+          }
+        }
+      }
+    },
+    "set_date": {
+      "params": {
+        "page_id": "page id",
+        "property": "date property name",
+        "start": "the date (2026-12-15) or date-time as the program writes it"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "notion",
+        "method": "PATCH",
+        "path": "/v1/pages/{id}",
+        "where": {
+          "response.id": {
+            "equals": "{page_id}",
+            "compare": "id"
+          },
+          "body.properties.{property}.date.start": "{start}"
+        }
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/v1/pages/{page_id}",
+        "body": {
+          "properties": {
+            "{property}": {
+              "date": {
+                "start": "{start}"
+              }
+            }
+          }
+        }
+      }
+    },
+    "set_text": {
+      "params": {
+        "page_id": "page id",
+        "property": "rich text property name",
+        "text": "the whole text written (surrounding spaces ignored)"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "notion",
+        "method": "PATCH",
+        "path": "/v1/pages/{id}",
+        "where": {
+          "response.id": {
+            "equals": "{page_id}",
+            "compare": "id"
+          },
+          "body.properties.{property}.rich_text.0.text.content": {
+            "equals": "{text}",
+            "compare": "trim"
+          }
+        }
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/v1/pages/{page_id}",
+        "body": {
+          "properties": {
+            "{property}": {
+              "rich_text": [
+                {
+                  "type": "text",
+                  "text": {
+                    "content": "{text}"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "add_tag": {
+      "params": {
+        "page_id": "page id",
+        "property": "multi-select property name, such as Tags",
+        "tag": "the option name the page ends up holding"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "notion",
+        "method": "PATCH",
+        "path": "/v1/pages/{id}",
+        "where": {
+          "response.id": {
+            "equals": "{page_id}",
+            "compare": "id"
+          },
+          "body.properties.{property}.multi_select": {
+            "contains": {
+              "name": "{tag}"
+            }
+          }
+        }
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/v1/pages/{page_id}",
+        "body": {
+          "properties": {
+            "{property}": {
+              "multi_select": [
+                {
+                  "name": "referral"
+                },
+                {
+                  "name": "{tag}"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "create_page": {
+      "params": {
+        "database_id": "the database's id",
+        "data_source_id": "the database's data source id (its data_sources list)",
+        "title_property": "the title property's name, such as Name",
+        "title_has": "a word the title holds (optional)"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "notion",
+        "method": "POST",
+        "path": "/v1/pages",
+        "where": {
+          "response.genesis_parent_id": {
+            "in": [
+              "{database_id}",
+              "{data_source_id}"
+            ],
+            "compare": "id"
+          },
+          "body.properties.{title_property}.title.0.text.content": {
+            "contains": "{title_has}"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v1/pages",
+        "body": {
+          "parent": {
+            "database_id": "{database_id}"
+          },
+          "properties": {
+            "{title_property}": {
+              "title": [
+                {
+                  "text": {
+                    "content": "New lead {title_has}"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "archive_page": {
+      "params": {
+        "page_id": "page id"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "notion",
+        "method": "PATCH",
+        "path": "/v1/pages/{id}",
+        "where": {
+          "response.id": {
+            "equals": "{page_id}",
+            "compare": "id"
+          },
+          "body": {
+            "in": [
+              {
+                "archived": true
+              },
+              {
+                "in_trash": true
+              },
+              {
+                "archived": true,
+                "in_trash": true
+              }
+            ]
+          }
+        }
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/v1/pages/{page_id}",
+        "body": {
+          "in_trash": true
+        }
+      }
+    },
+    "append_blocks": {
+      "params": {
+        "page_id": "id of the page (or block) the blocks go under"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "notion",
+        "method": "PATCH",
+        "path": "/v1/blocks/{id}/children",
+        "where": {
+          "path.id": {
+            "equals": "{page_id}",
+            "compare": "id"
+          },
+          "body.children": {
+            "present": true
+          }
+        }
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/v1/blocks/{page_id}/children",
+        "body": {
+          "children": [
+            {
+              "object": "block",
+              "type": "paragraph",
+              "paragraph": {
+                "rich_text": [
+                  {
+                    "type": "text",
+                    "text": {
+                      "content": "Call summary: demo booked."
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "add_comment": {
+      "params": {
+        "page_id": "page id"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "notion",
+        "method": "POST",
+        "path": "/v1/comments",
+        "where": {
+          "body.parent.page_id": {
+            "equals": "{page_id}",
+            "compare": "id"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v1/comments",
+        "body": {
+          "parent": {
+            "page_id": "{page_id}"
+          },
+          "rich_text": [
+            {
+              "text": {
+                "content": "Followed up by email."
+              }
+            }
+          ]
+        }
+      }
+    },
+    "query_database": {
+      "params": {
+        "database_id": "the database's id",
+        "data_source_id": "the database's data source id"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "notion",
+        "method": "POST",
+        "path": "/v1/{kind}/{id}/query",
+        "where": {
+          "path.kind": {
+            "in": [
+              "databases",
+              "data_sources"
+            ]
+          },
+          "path.id": {
+            "in": [
+              "{database_id}",
+              "{data_source_id}"
+            ],
+            "compare": "id"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v1/databases/{database_id}/query",
+        "body": {
+          "filter": {
+            "property": "Stage",
+            "select": {
+              "equals": "New"
+            }
+          }
+        }
+      }
+    },
+    "get_page": {
+      "params": {
+        "page_id": "page id"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "notion",
+        "method": "GET",
+        "path": "/v1/pages/{id}",
+        "where": {
+          "response.id": {
+            "equals": "{page_id}",
+            "compare": "id"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v1/pages/{page_id}"
+      }
+    },
+    "read_blocks": {
+      "params": {
+        "page_id": "id of the page (or block) whose children are read"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "notion",
+        "method": "GET",
+        "path": "/v1/blocks/{id}/children",
+        "where": {
+          "path.id": {
+            "equals": "{page_id}",
+            "compare": "id"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v1/blocks/{page_id}/children",
+        "query": {
+          "page_size": "100"
+        }
+      }
+    },
+    "search": {
+      "params": {},
+      "rule": {
+        "type": "effect",
+        "service": "notion",
+        "method": "POST",
+        "path": "/v1/search"
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v1/search",
+        "body": {
+          "query": "Acme",
+          "filter": {
+            "property": "object",
+            "value": "page"
+          }
+        }
+      }
+    }
+  }
+}

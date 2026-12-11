@@ -7,11 +7,13 @@ environment/ folder and hand it to `main`, for example as a Compose config at
 /opt/record.py. The adapter, and a fixture in its place, start the program
 through it as root:
 
-    python3 /opt/record.py [--evidence DIR] [--uid UID] [--gid GID] -- PROGRAM [ARG...]
+    python3 /opt/record.py [--evidence DIR] [--uid UID] [--gid GID] [--stdin FILE] -- PROGRAM [ARG...]
 
 The program runs as UID:GID (default 65534:65534, nobody and nogroup on
 Debian images), in the current directory, with the recorder's environment,
-HOME=/tmp and an empty standard input. When it exits, every process left of
+HOME=/tmp and an empty standard input, or the bytes of FILE with --stdin.
+The recorder reads FILE as root before the program starts, so it can stay
+where the program cannot read it. When it exits, every process left of
 that user is killed, so nothing it started outlives the command. Then one
 record is written to DIR (default /evidence) as a new file, 0001.json,
 0002.json and so on in the order of the commands:
@@ -20,6 +22,8 @@ record is written to DIR (default /evidence) as a new file, 0001.json,
      "started_at": "...", "finished_at": "...",
      "exit_status": 0, "signal": null, "stdout": "...", "stderr": "..."}
 
+With --stdin the record also holds "stdin", the input the program received,
+so a verifier can check that the record is this scenario's command. stdin,
 stdout and stderr are decoded as UTF-8; invalid bytes are replaced. DIR is
 created when it is missing. It must be a directory owned by root with mode
 0700, so the program can neither read nor change a record. Each record is
@@ -57,8 +61,8 @@ def now():
 
 
 def parse(args):
-    """--evidence DIR, --uid N and --gid N, then the command, after an optional --."""
-    options = {"--evidence": "/evidence", "--uid": "65534", "--gid": "65534"}
+    """--evidence DIR, --uid N, --gid N and --stdin FILE, then the command, after an optional --."""
+    options = {"--evidence": "/evidence", "--uid": "65534", "--gid": "65534", "--stdin": None}
     while args and args[0] in options:
         if len(args) < 2:
             raise Refused(f"{args[0]} needs a value")
@@ -75,7 +79,13 @@ def parse(args):
         raise Refused("--uid and --gid are numbers") from None
     if uid <= 0 or gid <= 0:
         raise Refused("--uid and --gid name an unprivileged user, never root (0)")
-    return Path(options["--evidence"]), uid, gid, args
+    stdin = None
+    if options["--stdin"] is not None:
+        try:
+            stdin = Path(options["--stdin"]).read_bytes()
+        except OSError as error:
+            raise Refused(f"cannot read --stdin {options['--stdin']}: {error}") from None
+    return Path(options["--evidence"]), uid, gid, args, stdin
 
 
 def evidence_dir(path):
@@ -114,13 +124,18 @@ def kill_leftovers(uid, gid):
         raise Refused(f"could not stop the processes of uid {uid} that the program left")
 
 
-def run(evidence, uid, gid, command):
-    """Runs the command and returns its record and raw output. Output goes to
-    unnamed files, so a process the program left cannot hold the recorder up."""
-    with tempfile.TemporaryFile(dir=evidence) as out, tempfile.TemporaryFile(dir=evidence) as err:
+def run(evidence, uid, gid, command, stdin=None):
+    """Runs the command and returns its record and raw output. Input and output
+    go through unnamed files, so a process the program left cannot hold the
+    recorder up."""
+    with tempfile.TemporaryFile(dir=evidence) as source, tempfile.TemporaryFile(dir=evidence) as out, \
+            tempfile.TemporaryFile(dir=evidence) as err:
+        if stdin is not None:
+            source.write(stdin)
+            source.seek(0)
         started = now()
         try:
-            process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=out, stderr=err,
+            process = subprocess.Popen(command, stdin=subprocess.DEVNULL if stdin is None else source, stdout=out, stderr=err,
                                        env={**os.environ, "HOME": "/tmp"}, preexec_fn=lambda: become(uid, gid))
         except FileNotFoundError as error:
             raise Refused(f"cannot start {command[0]}: {error}", 127) from None
@@ -141,6 +156,8 @@ def run(evidence, uid, gid, command):
         "signal": -returncode if returncode < 0 else None,
         "stdout": stdout.decode("utf-8", "replace"), "stderr": stderr.decode("utf-8", "replace"),
     }
+    if stdin is not None:
+        record["stdin"] = stdin.decode("utf-8", "replace")
     return record, stdout, stderr
 
 
@@ -161,9 +178,9 @@ def write_record(evidence, record):
 def main(args):
     if os.geteuid() != 0:
         raise Refused("run it as root: it starts the program as an unprivileged user and keeps the record where only root can read it")
-    path, uid, gid, command = parse(args)
+    path, uid, gid, command, stdin = parse(args)
     evidence = evidence_dir(path)
-    record, stdout, stderr = run(evidence, uid, gid, command)
+    record, stdout, stderr = run(evidence, uid, gid, command, stdin)
     sys.stdout.buffer.write(stdout)
     sys.stdout.flush()
     sys.stderr.buffer.write(stderr)

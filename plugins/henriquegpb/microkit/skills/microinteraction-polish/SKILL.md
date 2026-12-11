@@ -47,11 +47,20 @@ Use this map; it covers the cases that matter most.
 | Irreversible destructive action (delete account, drop data) | A safeguard that is not a modal | `@microkit/hold-to-delete-button` |
 | Reversible destructive action (archive, remove from list) | An undo window instead of a confirm dialog | `@microkit/fuse-undo-button` |
 | Todo or checklist item | Any response to completion | `@microkit/bounce-checkbox` |
-| Task with a running status (sync, upload, job) | Progress, then a clear result | `@microkit/progress-ring-check` |
+| Task with a running status (sync, job) | Progress, then a clear result | `@microkit/progress-ring-check` |
+| File upload | A drop target that reacts, progress, and a tap-to-browse path on touch | `@microkit/upload-dropzone` |
+| Copy button (API key, command, share link, code) | Proof the copy happened | `@microkit/copy-confirm-button` |
+| Saved or completed action with no visible result (settings saved, invite sent) | A confirmation that does not block | `@microkit/stacking-toasts` |
+| Editor or form that saves on its own | Saving and saved states the user can trust | `@microkit/autosave-status` |
+| Content that loads (profile, feed, card, table row) | A placeholder shaped like the content, then no layout shift | `@microkit/skeleton-reveal` |
+| Notifications or inbox entry point | An unread count that reacts when it changes | `@microkit/notification-badge-bell` |
+| Settings with on/off options | A switch that responds to the press, not only to the result | `@microkit/squish-toggle-switch` |
+| Form submitted with an invalid value | An error that is felt and explained, next to the field | `@microkit/shake-error-field` |
+| Sign-up or password change | Live strength and the rules still missing | `@microkit/password-strength-field` |
+| User-ordered list (priorities, playlist, steps) | Reordering by drag and by keyboard | `@microkit/drag-reorder-list` |
 | Quantity input (cart, seats, guests) | Feedback on each step; hold to repeat | `@microkit/rolling-number-stepper` |
 | Continuous numeric value (size, opacity, spacing) | A faster way than typing | `@microkit/scrub-number-field` |
 | Metrics and stats on a landing page | Arrival; numbers just sit there | `@microkit/count-up-number` |
-| Text input | A visible focus state | `@microkit/focus-input` |
 | Tabs with content panels | A selection that travels | `@microkit/sliding-content-tabs` |
 | Underline tabs | Same | `@microkit/sliding-underline-tabs` |
 | Filter chips or segmented control, maybe overflowing | Same, plus keeping the selection in view | `@microkit/glide-pill-tabs` |

@@ -68,3 +68,21 @@ Include this workspace's local branches in every spring-clean review, whether us
 
 When due, request a spring-clean plan in Plan mode. With Toolkit available, use `$toolkit:perform spring-clean`; otherwise make the equivalent Plan-mode request directly. Only verified implementation advances completion. No schedule, popup, deletion, job or publication is authorized by this task.
 ````
+
+## tasks/software-updates.md
+
+When recurring software maintenance is selected, create this permanent task and link it under Recurring maintenance in tasks/README.md.
+
+```markdown
+# Recurring software updates
+
+Keep this task permanently. The [read-only checker](../automation/scripts/software-updates/README.md) reports whether a review is due or blocked. The [local policy](../config/software-updates.json) owns cadence choices. The [local inventory](software-updates.json) owns review state. Read the host's operating rules and applicable topic notes before preparing work.
+
+- On each review, reconcile installation methods against the installation record, topic notes, and scoped read-only inventory. Propose changes to the record for newly observed, retired, or unclassified items. Investigate due items and any explicitly named additions. Record concrete security or compatibility triggers that warrant an earlier review.
+- Use `$toolkit:perform software-updates` in a High-effort Plan-mode chat when available, or request the equivalent plan directly. Gather live facts without applying updates. For each batch, show exact targets and sources, implications, recovery and verification, and which actions the user must perform. Follow local restrictions on release upgrades, devices, hosts and cleanup.
+- Execute only after the required approvals and a fresh preflight. Compare actual transactions with the approved scope and obtain approval for consequential changes. Hand off unsupported or manual operations with numbered steps. Verify results before recording changes or advancing checkpoints. Preserve incomplete verification and deferred work.
+- For routine graphical app updates, verify installation independently where practical and accept ordinary next use. Request a manual post-update check only when there is a specific, material uncertainty that cannot be resolved independently. Name the uncertainty and the smallest check that resolves it.
+- The task-list action consumes the checker's single category and summary. Include the detailed status behind that entry; retain the permanent task after every run. The review schedule is advisory and starts no timers or background jobs.
+
+Add the workspace's actual host-specific execution and approval rules to this task. Leave the policy and inventory empty until their settings and sources are selected, and never infer host data from another workspace.
+```

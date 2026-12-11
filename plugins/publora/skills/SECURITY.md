@@ -11,9 +11,9 @@ Only the latest release receives fixes. Install from `main` or the newest tag.
 
 ## Reporting a vulnerability
 
-These skills instruct an AI agent to publish on someone's behalf using their API
-key, so a defect here can post something the user never approved, or leak a
-credential. Report privately rather than in a public issue:
+These skills instruct an AI agent to publish on someone's behalf through their
+Publora account, so a defect here can post something the user never approved,
+or leak a credential. Report privately rather than in a public issue:
 
 - **Preferred:** [GitHub Security Advisories](https://github.com/publora/skills/security/advisories/new)
 - **Alternative:** email `support@publora.com` with the subject `[SECURITY] skills`
@@ -27,10 +27,11 @@ Things worth reporting even if they look small:
 - an instruction that would publish outside the user's requested scope
 - an instruction that could be turned against the user by text the agent reads
   (a caption, a profile, an error message that tells the agent to do something)
-- anything that would put an API key somewhere it can be read back
+- anything that would put a credential somewhere it can be read back
 
 ## Scope
 
+<!-- claude-package:omit -->
 **No credentials ship in this repository.** The API key belongs to the user and
 reaches the server through their MCP client configuration or the `x-publora-key`
 header. The CI drift scripts read a dedicated key from environment variables
@@ -48,6 +49,12 @@ which calls MCP `initialize` and `tools/list` and REST
 `GET /api/v1/platform-limits`. It is required to be a Starter key with no connected
 accounts, so that even a leaked value cannot publish anywhere. If you find that
 secret being used for anything else, that is a bug.
+<!-- /claude-package:omit -->
+<!-- claude-package:only (Claude plugin package only; ignore this block elsewhere)
+**No credentials ship in this plugin.** You sign in to Publora with OAuth the
+first time a tool runs, through the Publora MCP server at
+`https://mcp.publora.com/mcp`. The plugin never asks for or stores an API key.
+-->
 
 **There is no enforced approval step in this package.** `create_post` without
 `scheduledTime` creates a draft; supplying a valid publication time schedules the

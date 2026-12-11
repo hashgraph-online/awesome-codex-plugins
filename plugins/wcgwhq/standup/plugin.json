@@ -1,0 +1,48 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "standup",
+  "version": "0.10.0",
+  "description": "Writes your standup update from your git commits and your coding agents' sessions, on your disk.",
+  "author": {
+    "name": "What Could Go Wrong",
+    "url": "https://wcgw.fun"
+  },
+  "homepage": "https://standup.wcgw.fun",
+  "repository": "https://github.com/wcgwhq/standup",
+  "license": "MIT",
+  "keywords": [
+    "standup",
+    "eod",
+    "weekly",
+    "git",
+    "tokens",
+    "cost"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Standup",
+        "shortDescription": "Your standup update, from git",
+        "longDescription": "You start three things before lunch, an agent finishes two of them, and another runs in a worktree you forgot about. By the end of the day \"what did you work on?\" is a hard question.\n\nStandup answers it. Say \"write my standup update\" and it reads your git commits and the session files your coding agents keep on your disk, then writes four to six lines you can paste into Slack or say at standup. Ask for this week or this month and it covers every day in the range.\n\nBehind the update are the numbers: commits per repository, projects with work and no commit yet, tokens by type, and an estimated cost at API list prices.\n\nIt reads git plus eight agents. Claude Code, Codex, Grok, Gemini CLI, opencode, Cowork, Cursor and Antigravity give tokens and cost (estimated for Cursor's editor chats, which keep no counts). Work run in T3 Code, Superconductor, Conductor or any other tool's worktrees is counted under its real repository.\n\nIn apps that can show it, the report opens in the chat as an app: a poster of the day, the update in six voices, an hour-by-hour map of your agents' work and a receipt of the tokens and cost. Change the period in place, copy the update for Slack or Teams, or save any card as a picture. In a terminal, the same app opens in your browser.\n\nFive voices are built in if plain is too plain: pirate, Gen Z, corporate, one-liner and observational. A Slack markup style adds bold names and inline code.\n\nIts scripts are plain Python with no packages, and they open no network connection unless you turn on GitHub.",
+        "developerName": "What Could Go Wrong",
+        "category": "Productivity",
+        "capabilities": [
+          "Read local git history",
+          "Read coding agents' session files",
+          "Write a standup update"
+        ],
+        "websiteURL": "https://standup.wcgw.fun",
+        "supportURL": "https://github.com/wcgwhq/standup/issues",
+        "privacyPolicyURL": "https://standup.wcgw.fun/privacy/",
+        "defaultPrompt": [
+          "Write my standup update",
+          "Write my standup update for this week",
+          "How many tokens did we use today?"
+        ],
+        "brandColor": "#C8380F",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png"
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 ---
 name: foreign-associate
-description: Use when a user needs a trademark, patent or design attorney in another country (a foreign associate or local agent) - checking that country's rules, statutory deadlines and official fees, shortlisting attorneys on IPRwise and writing the instruction letter. Uses the IPRwise connector.
+description: Use when a user needs to find an IP lawyer, trademark attorney or patent attorney abroad (local counsel, foreign associate or law firm) - checking country IP rules, statutory deadlines and official trademark filing costs/fees, shortlisting verified IP lawyers and attorneys on IPRwise and writing the instruction letter. Uses the IPRwise connector.
 ---
 
 # Choosing and instructing a foreign associate

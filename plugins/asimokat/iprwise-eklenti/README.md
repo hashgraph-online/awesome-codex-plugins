@@ -8,7 +8,7 @@
 
 ![IPRwise](assets/iprwise-512.png)
 
-This repository connects AI coding tools, IDEs, and desktop agents to **[IPRwise](https://www.iprwise.com)** ([iprwise.com/ai](https://www.iprwise.com/ai)), the global network of trademark and patent attorneys, via the hosted remote MCP server at `https://www.iprwise.com/mcp` (**27 read-only tools**, **5 skills**, and always-on citation guardrails).
+This repository connects AI coding tools, IDEs, and desktop agents to **[IPRwise](https://www.iprwise.com)** ([iprwise.com/ai](https://www.iprwise.com/ai)), the global network of IP lawyers and trademark/patent attorneys for brand, patent, and industrial design protection, via the hosted remote MCP server at `https://www.iprwise.com/mcp` (**27 read-only tools**, **5 skills**, and always-on citation guardrails).
 
 Multiple plugin manifests live side by side in this single repository so each client reads its native format automatically. For Claude's dedicated plugin marketplace format, see [asimokat/iprwise-claude-eklenti](https://github.com/asimokat/iprwise-claude-eklenti).
 
@@ -141,12 +141,12 @@ Ask your assistant: `"Is Türkiye a member of the Madrid Protocol, and since whe
 - **Remote MCP only:** This plugin connects solely to `https://www.iprwise.com/mcp` over HTTPS. It bundles no local servers, binaries, or lifecycle hooks.
 - **No query-text logging:** Question text and tool arguments are not stored. Server logs record only tool name, duration, response size, error flag, client name, and a shortened account ID.
 - **Read-only scope:** All 27 tools have `readOnlyHint: true`. The connector cannot edit your profile or watch list and cannot access private messages, private task attachments, or payment details.
-- **Retention & rate limits:** Daily call counters (300 calls/day per account, up to 60/day per live search tool, resetting at 00:00 UTC) expire after 12 months; OAuth codes/tokens are stored only as SHA-256 hashes and purged within 30 days of expiry.
+- **Retention & rate limits:** Daily call counters (300 calls/day per account; within that, up to 20 calls/day for directory tools (`find_attorneys`, `attorney_profile`; `find_attorneys` pagination `offset <= 200`), and up to 60/day per live search tool, resetting at 00:00 UTC) expire after 12 months; OAuth codes/tokens are stored only as SHA-256 hashes and purged within 30 days of expiry.
 - **Policies & support:** [AI Overview](https://www.iprwise.com/ai) · [FAQ & Support](https://www.iprwise.com/legal?doc=faq) (`info@iprwise.com`) · [Privacy Policy (Section 4)](https://www.iprwise.com/privacy) · [Terms of Service](https://www.iprwise.com/terms)
 
 ## Türkçe
 
-Bu depo, [IPRwise](https://www.iprwise.com) ([iprwise.com/ai](https://www.iprwise.com/ai)) küresel fikri mülkiyet vekilleri ağını, WIPO ve Avrupa Patent Ofisi (EPO OPS v3.2) veri araçlarını tüm modern yapay zekâ istemcilerine bağlayan çok biçimli eklentidir (`https://www.iprwise.com/mcp` üzerinde **27 salt okunur alet**, **5 skill** ve her zaman açık doğrulama kuralları). Claude'un kendi eklenti pazarı biçimi için: [asimokat/iprwise-claude-eklenti](https://github.com/asimokat/iprwise-claude-eklenti).
+Bu depo, [IPRwise](https://www.iprwise.com) ([iprwise.com/ai](https://www.iprwise.com/ai)) küresel marka koruma, fikri mülkiyet avukatları ve marka/patent vekilleri ağını, WIPO ve Avrupa Patent Ofisi (EPO OPS v3.2) veri araçlarını tüm modern yapay zekâ istemcilerine bağlayan çok biçimli eklentidir (`https://www.iprwise.com/mcp` üzerinde **27 salt okunur alet**, **5 skill** ve her zaman açık doğrulama kuralları). Claude'un kendi eklenti pazarı biçimi için: [asimokat/iprwise-claude-eklenti](https://github.com/asimokat/iprwise-claude-eklenti).
 
 ### Hızlı Kurulum (Türkçe)
 

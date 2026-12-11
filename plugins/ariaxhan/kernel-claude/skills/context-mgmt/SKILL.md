@@ -69,6 +69,14 @@ Watch for reasoning degradation BEFORE the token meter shows a problem:
 Any one of these → compact or hand off NOW, even if fill is below 60% of the /autocompact window.
 </fidelity_signals>
 
+<continue_rewind_compact_clear>
+Pick per turn (Anthropic, session-management post):
+- Failed attempt, useful reads before it → REWIND (Esc Esc, `/rewind`) to just after the reads; re-prompt with what you learned. Don't correct in-thread: the dead end stays in context. "Summarize from here" leaves a note of what didn't work.
+- Same task, bloated → `/compact <what comes next>`. Bad compacts happen when the summarizer can't predict your direction (an unrelated next request gets dropped), and it runs at peak context rot. Compact proactively, with the hint, before the fidelity signals appear.
+- Genuinely new task → `/clear` with a brief.
+- Will you need the tool output again, or only the conclusion? Conclusion only → subagent.
+</continue_rewind_compact_clear>
+
 <what_to_preserve>
 Never compact away:
 - Current task context and goal

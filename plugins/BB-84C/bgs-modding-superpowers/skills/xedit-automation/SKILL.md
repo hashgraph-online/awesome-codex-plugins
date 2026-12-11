@@ -18,7 +18,9 @@ corresponding `system.capabilities.supports.*` key is present.
   anything. `xedit_session({})` can auto-start on idle hosts with configured defaults;
   call it only after `ready`. Verify that the running target matches the task,
   then call `xedit_list_capabilities` once for the command digest,
-  `contractVersionExpected`, and r6 `supports.*` anchors.
+  `contractVersionExpected`, and the daemon's live `data.supports`. The expected
+  version belongs to the curated digest; `drift.onlyInLive` lists usable native
+  commands not yet in that digest, not a compatibility failure.
 - **Reading records & conflicts** — `xedit_find_record`, `xedit_read_record`,
   `xedit_inspect_conflicts`. These are the W2 (conflict audit) backbone; branch
   to atomic passthrough when W2 needs an r6 response block that no intent tool
@@ -29,7 +31,9 @@ corresponding `system.capabilities.supports.*` key is present.
   the values are exactly what `xedit_call('elements.set_value')` takes, so an entry can
   be fed straight back to undo the change. The record header is excluded; a record that
   is not an override answers `isOverride:false` with `diffCount 0`. Use `limit`
-  (default 400, ceiling 4000) on a large record and check `truncated`.
+  (default 400, ceiling 4000) on a large record and check `truncated`. If an
+  older Stock launcher refuses this read, use `xedit_read_record` to inspect the
+  winning override. Do not change launch mode or use a save operation to get a diff.
 - **Using `records.referenced_by` in a lazy session** — since contract 0.34 the daemon
   does not build the reverse-reference table at startup (cold start dropped from ~80 s to
   ~11 s). Two ways to get it: `xedit_start({buildRefs:true})` when you know up front, or
@@ -457,9 +461,11 @@ When in doubt, load it.
      For a custom load order, pass `pluginsFile` from the selected profile or
      an agent-owned artifact prepared using `writing-bgs-load-order`.
    - **Physical stock data:** If the host exposes and enables `stock-read-only`,
-     call `xedit_start({ launchMode: "stock-read-only", launcherPath, gameMode, dataPath, pluginsFile })`
-     with the host's trusted executable, an allowed physical `Data` directory,
-     and a roster of physical files. Do not pass `moRoot`, `moProfile`, mutation
+     call `xedit_start({ launchMode: "stock-read-only", gameMode, dataPath })`
+     with a host-approved physical `Data` directory. The host supplies its trusted
+     executable and the server derives the roster of official plugins by default.
+     Pass `launcherPath` or `pluginsFile` only to select an explicit compatible
+     executable or roster. Do not pass `moRoot`, `moProfile`, mutation
      consent or save-unlock flags. This route does not project MO2 mods and
      does not substitute for readback of a modded load order.
 3. Poll `xedit_status` only while starting. Read back mode, roster and a known
@@ -511,10 +517,12 @@ write is durable. The MCP exposes these lifecycle helpers:
   in-band rename remains queued for one final normal exit-time retry. Start a
   fresh daemon and read the plugin back before deciding whether a partial result
   became durable.
-- `xedit_stop({ force?: true })` — if the session is dirty or the MCP has a
-  pending-shutdown save and `force` is not set, refuses with `code:
+- `xedit_stop({ force?: true })` — on the MO2 route, if the session is dirty or
+  the MCP has a pending-shutdown save and `force` is not set, refuses with `code:
   "dirty_state"` or `"pending_save"` respectively. `force:true` remains an
-  explicit abandonment and returns an auditable risk record. If the dirty-state
+  explicit abandonment and returns an auditable risk record. `stock-owned-edit`
+  is intentionally in-memory: stopping that session discards the edits without
+  `force` and cannot save them. If the dirty-state
   probe itself fails, normal lifecycle action refuses with
   `dirty_state_unavailable`; retry `xedit_dirty` instead of guessing.
 - `xedit_restart({ launcherPath?, gameMode?, dataPath?, pluginsFile?, moProfile?, force?: true })`

@@ -86,7 +86,8 @@ reference.
   to watch or keep the app, when opening fails because the app opened no
   window in the background, or when you will edit a document: format text,
   save, or close it. An app may turn off those commands while it is in the
-  background. `headed` brings the app to the front, and the user's pointer
+  background. On macOS, Select All, Copy, Cut, and Paste work in a
+  focused text field in the background, with the limits its reference lists. `headed` brings the app to the front, and the user's pointer
   stays free; tell the user that their typing goes to that app while it is
   in front.
 - To pass engine options, write `engine` as an object:

@@ -57,16 +57,78 @@ carries `--allow-env`, `--without-env` or `--yes`: add the names the user
 allowed, and no others. A suggested baseline carries `--expect` with the expectations file
 when that file is there.
 
-Runs need a running Docker daemon with the Compose plugin, and Harbor 0.27.0.
+Local runs need a running Docker daemon with the Compose plugin and Harbor 0.27.0.
 The CLI runs `harbor` from `PATH`, or the command in `GENESIS_EDD_HARBOR` as a
 JSON array, such as
 `GENESIS_EDD_HARBOR='["uvx","--from","harbor==0.27.0","harbor"]'`. Missing
 ones are `harbor_missing` and `docker_unavailable` (owner agent, layer
 machine): a machine problem, never a failing check.
 
-A run adds a few seconds per package to what the program itself takes, once
+Choose the execution environment after authoring. A bare `run start` returns two options and exits 2 without starting a run. Pass `--env docker` for local Docker or `--env instabox` for the hosted runner. Recording an unavailable baseline does not start a run.
+
+### InstaBox
+
+Use `--env instabox` for hosted runs. The CLI submits one sealed package per
+attempt. The machine running the skill needs Python 3.10+ and a Genesis
+ticket. Set `GENESIS_EDD_RUNNER_URL` to the operator's trusted HTTPS origin
+and `GENESIS_EDD_RUNNER_TOKEN` to the ticket, or install the operator-issued
+JSON file at `~/.config/genesis-edd/runner.json` with mode 0600. Never put a
+ticket in the application repository. Check the staged build inputs and
+exclude secrets with `.dockerignore` before sending a project to the cloud.
+
+```sh
+edd workflow status <change> --env instabox --repo <app>
+edd run start <change> --env instabox --trial --result --jobs 1 --repo <app>
+```
+
+The hosted runner starts Harbor 0.27.0 inside a fresh VM. It supports
+generated sealed tasks with a Python adapter and no host variables. Slack,
+Gmail and Notion use the hosted catalog with collection seeds. Their method
+contracts come from that catalog. Other generated services use the kit's
+engine in the VM. The main container reads sealed evidence through a
+read-only mount. Browser tasks requesting desktop capture keep their actual
+display recording. The CLI verifies the controller's digest before publishing
+trial results. Check `logs/attempt-1/receipt.json` for deletion status and
+`logs/attempt-1/remote/twins.json` for server events and initial and final
+states. A runner error or missing evidence is an infrastructure failure.
+Use local Docker for build-identity selection with `--affected`.
+
+### Daytona
+
+Use Python 3.12 or newer. Install with
+`uv tool install --python 3.12 'harbor[daytona]==0.27.0'` or set
+`export GENESIS_EDD_HARBOR='["uvx","--python","3.12","--from","harbor[daytona]==0.27.0","harbor"]'`.
+Provide `DAYTONA_API_KEY` or both `DAYTONA_JWT_TOKEN` and
+`DAYTONA_ORGANIZATION_ID` to the runner. Reserve `DAYTONA_*` for Harbor.
+
+```sh
+edd workflow status <change> --env daytona --repo <app>
+edd run start <change> --env daytona --trial --result --repo <app>
+```
+
+Harbor creates a sandbox for each attempt, runs Compose there, retrieves
+the logs and removes the sandbox. The CLI stages each selected package in
+a private temporary directory. A project-root Compose build using
+`${GENESIS_EDD_REPO}` gets Git-visible source filtered by Docker ignore
+rules, plus its Dockerfile. Kit references under `${GENESIS_EDD_HARNESS}`
+use the kit's `environment/` and `standins/` directories. Keep secrets
+out of the task and source. Use portable base images or build their
+dependencies in the Dockerfile. A local image tag needs a registry
+accessible from the sandbox. Project links and private configuration in
+the task can block staging. The CLI removes its temporary copy on exit.
+
+Daytona runs record `environment_ref.backend` and report `backend` in
+the result. A local run uses Docker. Older records can omit the backend field.
+`--affected` uses local Docker build identities. On Daytona use a full run
+or select packages with `--case`. Fixture proofs through `eval check` still
+run locally. If authentication fails, report the execution error and
+unknown checks. After an interrupted cloud run, check the sandbox in Daytona.
+
+### Timing and concurrency
+
+A local run adds a few seconds per package to what the program itself takes, once
 its image is built, and packages run at the same time. The first build of an
-image, a slow program or a model call takes longer. Before a run starts, the
+image, a slow program or a model call takes longer. Before a local run starts, the
 CLI builds the image of every package it could run, to record each package's
 build identity ([build-identity.md](build-identity.md)); Harbor's own build then finds the layers
 built, and the builds count in the run's minutes. Progress goes to stderr
@@ -76,7 +138,7 @@ host's wait operation across tool yields. Give progress updates while
 waiting; do not launch repeated status commands or duplicate runs. Read
 redirected output as complete only after the process exits.
 `--timeout MIN` is the time each attempt of a package may take (default 30).
-A run that is stopped midway can leave Harbor's containers behind:
+A local run that is stopped midway can leave Harbor's containers behind:
 `edd run cleanup <change> --run <id>` removes the containers, networks and
 volumes of that run's Harbor projects, and nothing else.
 

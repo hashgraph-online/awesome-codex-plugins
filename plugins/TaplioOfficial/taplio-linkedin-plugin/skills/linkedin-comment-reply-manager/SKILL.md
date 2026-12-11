@@ -85,7 +85,7 @@ AFTER GO
 
 Once connected, use these tools to ground this skill in real LinkedIn data instead of guessing.
 
-1. Call `get_me` first. Read `name`, `username`, and `ai_settings` (language, role, target audience, topics, description). The username tells you which posts are the user's own, and the target audience drives the lead-signal bucket.
+1. Call `get_me` first. Read `name`, `username`, and the AI context (language, role, target audience, topics, description). The username tells you which posts are the user's own, and the target audience drives the lead-signal bucket.
 2. List the user's recent posts with `find_posts_to_comment(source="my_posts", limit=10)`. Each item has the `post_urn`, `text`, `posted_at`, and `metrics.comments`. Keep posts with comments, newest first. For a specific window, `list_posts(status="sent", from="<date>", to="<date>")` lists the same posts with their ids.
 3. Pull the waiting comments with `find_comments_to_reply(post_ids="<urn1>,<urn2>,<urn3>", limit=50)`. Pass 3 to 5 posts per call, never more : each post costs one upstream call. The tool already filters out comments the user answered, wrote, or hid, so what comes back is the real backlog. Each comment has `comment_urn`, `post_urn`, `text`, `commenter` (name, headline, linkedin_url), `posted_at`, `reply_count`, and `pinned`. Do not use the `url` parameter : it needs the Enterprise plan, and `post_ids` does the job.
 4. Triage and draft per the buckets and the output format.

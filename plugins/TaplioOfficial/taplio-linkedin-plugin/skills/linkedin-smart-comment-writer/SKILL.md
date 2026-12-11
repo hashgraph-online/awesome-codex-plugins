@@ -80,7 +80,7 @@ DRAFT STATUS
 
 Once connected, use these tools to ground this skill in real LinkedIn data instead of guessing.
 
-1. Call `get_me` first. Read `ai_settings` (language, role, industry, topics, target audience, description) so the 3 options sound like the user, not like an LLM.
+1. Call `get_me` first. Read the AI context (language, role, industry, topics, target audience, description) so the 3 options sound like the user, not like an LLM.
 2. Resolve the target post :
    - A `post_urn` from the Comment Opportunity Finder : use it as is.
    - A LinkedIn url : extract the activity id. Urls look like `https://www.linkedin.com/feed/update/urn:li:activity:<id>/` or `https://www.linkedin.com/posts/<slug>-activity-<id>-<suffix>`. The urn is `urn:li:activity:<id>`.

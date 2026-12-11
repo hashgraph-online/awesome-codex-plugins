@@ -175,7 +175,9 @@ routine mail without restarting a running wake (`amq wake config`).
 
 AMQ is for local agent coordination, not a distributed broker. The optional
 [bridge companion](cmd/amq-bridge/README.md) exchanges messages between hosts;
-each host keeps control of its own queue.
+each host keeps control of its own queue. The optional
+[zap companion](cmd/amq-zap/README.md) moves dirty Git worktrees between
+directories or hosts.
 
 ## Remote control
 

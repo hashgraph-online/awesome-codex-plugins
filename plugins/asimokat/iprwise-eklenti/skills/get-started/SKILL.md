@@ -5,7 +5,7 @@ description: Shows a user who has just connected IPRwise what it can do and sugg
 
 # Getting started with IPRwise
 
-IPRwise is a global network of trademark and patent attorneys. Its 27 read-only tools return checked reference data with sources: country IP rules across 191 jurisdictions, international filing routes, statutory deadlines and official trademark filing fees, EPO Open Patent Services (OPS) global patent search and INPADOC family and legal status dossiers, the IPRwise attorney directory and open cross-border IP requests, IP office announcements, Nice Classification 2027 checks, and Madrid, Hague and PCT data from WIPO, including lists for the member's own office.
+IPRwise connects brand and patent owners and IP professionals to a global network of verified IP lawyers, trademark attorneys and patent attorneys for international brand protection, patents and designs. Its 27 read-only tools return checked reference data with sources: country IP rules across 191 jurisdictions, international filing routes, statutory deadlines and official trademark filing costs and fees, EPO Open Patent Services (OPS) global patent search and INPADOC family and legal status dossiers, the IPRwise directory of 25,000+ IP lawyers and attorneys and open cross-border IP requests, IP office announcements, Nice Classification 2027 checks, and Madrid, Hague and PCT data from WIPO, including lists for the member's own office.
 
 ## First connection
 

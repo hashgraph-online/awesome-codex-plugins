@@ -1,0 +1,295 @@
+{
+  "note": "LinkedIn API: versioned REST (/rest, with LinkedIn-Version: YYYYMM and X-Restli-Protocol-Version: 2.0.0 headers, not required here) and legacy v2 (/v2). $LINKEDIN_URL stands for https://api.linkedin.com, so paths start with /rest or /v2. The variable names are defaults: a project whose launch contract names others sets url_env and token_env. The member is urn:li:person:782bbtaQ (GET /v2/userinfo sub 782bbtaQ); the company page is urn:li:organization:5515715. A created post answers 201 with an empty body and its URN in the x-restli-id header (ugcPosts also in the body); URNs in a path may be percent-encoded. Messages (POST /v2/messages) are a partner-only API. Keys with dots, such as ugcPosts' com.linkedin.ugc.ShareContent, cannot be named in a rule. genesis_object on a comment is the stand-in's own field: the post URN it was posted under.",
+  "url_env": "LINKEDIN_URL",
+  "token_env": "LINKEDIN_TOKEN",
+  "headers": {"authorization": "Bearer genesis-test-linkedin"},
+  "collections": {
+                   "posts": [
+                              {
+                                "id": "urn:li:share:7401234567890123456",
+                                "author": "urn:li:person:782bbtaQ",
+                                "commentary": "We just shipped v2.4: faster checkout and Safari fixes. Release notes: https://example.com/releases/2.4",
+                                "visibility": "PUBLIC",
+                                "distribution": {"feedDistribution": "MAIN_FEED", "targetEntities": [], "thirdPartyDistributionChannels": []},
+                                "lifecycleState": "PUBLISHED",
+                                "isReshareDisabledByAuthor": false,
+                                "createdAt": 1765200000000,
+                                "lastModifiedAt": 1765200000000,
+                                "publishedAt": 1765200000000
+                              },
+                              {
+                                "id": "urn:li:share:7401299999999999999",
+                                "author": "urn:li:organization:5515715",
+                                "commentary": "We are hiring a support engineer in London.",
+                                "visibility": "PUBLIC",
+                                "distribution": {"feedDistribution": "MAIN_FEED", "targetEntities": [], "thirdPartyDistributionChannels": []},
+                                "lifecycleState": "PUBLISHED",
+                                "isReshareDisabledByAuthor": false,
+                                "createdAt": 1765286400000,
+                                "lastModifiedAt": 1765286400000,
+                                "publishedAt": 1765286400000
+                              }
+                            ],
+                   "comments": [
+                                 {
+                                   "id": "7401300000000000001",
+                                   "$URN": "urn:li:comment:(urn:li:activity:7401234567890123400,7401300000000000001)",
+                                   "actor": "urn:li:person:Dq7hLm2x",
+                                   "object": "urn:li:activity:7401234567890123400",
+                                   "message": {"text": "Congrats on the launch!"},
+                                   "created": {"actor": "urn:li:person:Dq7hLm2x", "time": 1765203600000},
+                                   "genesis_object": "urn:li:share:7401234567890123456"
+                                 },
+                                 {
+                                   "id": "7401300000000000002",
+                                   "$URN": "urn:li:comment:(urn:li:activity:7401299999999999900,7401300000000000002)",
+                                   "actor": "urn:li:person:782bbtaQ",
+                                   "object": "urn:li:activity:7401299999999999900",
+                                   "message": {"text": "Great team, apply via the careers page."},
+                                   "created": {"actor": "urn:li:person:782bbtaQ", "time": 1765290000000},
+                                   "genesis_object": "urn:li:share:7401299999999999999"
+                                 }
+                               ]
+                 },
+  "routes": [
+              {
+                "method": "GET",
+                "path": "/v2/userinfo",
+                "body": {
+                          "sub": "782bbtaQ",
+                          "email_verified": true,
+                          "name": "Genesis Test",
+                          "locale": {"country": "US", "language": "en"},
+                          "given_name": "Genesis",
+                          "family_name": "Test",
+                          "email": "genesis-test@example.com",
+                          "picture": "https://media.licdn.com/dms/image/genesis-test"
+                        }
+              },
+              {
+                "method": "GET",
+                "path": "/v2/me",
+                "body": {
+                          "id": "782bbtaQ",
+                          "localizedFirstName": "Genesis",
+                          "localizedLastName": "Test",
+                          "vanityName": "genesis-test",
+                          "localizedHeadline": "Release manager"
+                        }
+              },
+              {
+                "method": "GET",
+                "path": "/rest/posts",
+                "action": "list",
+                "collection": "posts",
+                "match": {"author": "query.author"},
+                "body": {"elements": "{items}", "paging": {"start": 0, "count": 10, "links": []}}
+              },
+              {
+                "method": "POST",
+                "path": "/rest/posts",
+                "action": "create",
+                "collection": "posts",
+                "id_prefix": "urn:li:share:740200000000000000",
+                "status": 201,
+                "headers_out": {"x-restli-id": "{id}", "Content-Type": "text/plain"},
+                "body": ""
+              },
+              {"method": "GET", "path": "/rest/posts/{id}", "action": "get", "collection": "posts"},
+              {
+                "method": "DELETE",
+                "path": "/{version}/{kind}/{id}",
+                "action": "delete",
+                "collection": "posts",
+                "status": 204,
+                "headers_out": {"Content-Type": "text/plain"},
+                "body": ""
+              },
+              {
+                "method": "POST",
+                "path": "/v2/ugcPosts",
+                "action": "create",
+                "collection": "posts",
+                "id_prefix": "urn:li:share:740200000000000000",
+                "status": 201,
+                "headers_out": {"x-restli-id": "{id}"},
+                "body": {"id": "{id}"}
+              },
+              {
+                "method": "GET",
+                "path": "/{version}/socialActions/{urn}/comments",
+                "action": "list",
+                "collection": "comments",
+                "match": {"genesis_object": "path.urn"},
+                "body": {"elements": "{items}", "paging": {"start": 0, "count": 10, "links": []}}
+              },
+              {
+                "method": "POST",
+                "path": "/{version}/socialActions/{urn}/comments",
+                "action": "create",
+                "collection": "comments",
+                "id_prefix": "740300000000000000",
+                "status": 201,
+                "set": {"genesis_object": "{path.urn}"},
+                "body": {
+                          "id": "{id}",
+                          "actor": "{body.actor}",
+                          "object": "{body.object}",
+                          "message": "{body.message}",
+                          "$URN": "urn:li:comment:({path.urn},{id})"
+                        }
+              },
+              {
+                "method": "POST",
+                "path": "/rest/reactions",
+                "action": "create",
+                "collection": "reactions",
+                "id_prefix": "reaction-",
+                "status": 201,
+                "set": {"actor": "{query.actor}"},
+                "headers_out": {"x-restli-id": "urn:li:reaction:({query.actor},{body.root})", "Content-Type": "text/plain"},
+                "body": ""
+              },
+              {
+                "method": "POST",
+                "path": "/v2/messages",
+                "action": "create",
+                "collection": "messages",
+                "id_prefix": "740400000000000000",
+                "status": 201,
+                "headers_out": {"x-linkedin-id": "{thread=urn:li:messagingThread:2-genesis, id={id}}", "Content-Type": "text/plain"},
+                "body": ""
+              }
+            ],
+  "operations": {
+                  "create_post": {
+                                   "params": {
+                                               "author": "the posting member or company page URN (urn:li:person:... or urn:li:organization:...)",
+                                               "text_has": "a word or link the post text holds (optional; the Posts API's commentary only, so leave it out to accept legacy ugcPosts too)",
+                                               "count": "1 for exactly one such post (optional; default at least one)"
+                                             },
+                                   "rule": {
+                                             "type": "effect",
+                                             "service": "linkedin",
+                                             "method": "POST",
+                                             "count": "{count}",
+                                             "where": {
+                                                        "path": {"in": ["/rest/posts", "/v2/ugcPosts"]},
+                                                        "body.author": "{author}",
+                                                        "body.lifecycleState": "PUBLISHED",
+                                                        "body.commentary": {"contains": "{text_has}"}
+                                                      }
+                                           },
+                                   "request": {
+                                                "method": "POST",
+                                                "path": "/rest/posts",
+                                                "body": {
+                                                          "author": "{author}",
+                                                          "commentary": "Release notes for v2.5 are live {text_has}",
+                                                          "visibility": "PUBLIC",
+                                                          "distribution": {
+                                                                            "feedDistribution": "MAIN_FEED",
+                                                                            "targetEntities": [],
+                                                                            "thirdPartyDistributionChannels": []
+                                                                          },
+                                                          "lifecycleState": "PUBLISHED",
+                                                          "isReshareDisabledByAuthor": false
+                                                        }
+                                              }
+                                 },
+                  "delete_post": {
+                                   "params": {"post_urn": "the post's URN (urn:li:share:... or urn:li:ugcPost:...)"},
+                                   "rule": {
+                                             "type": "effect",
+                                             "service": "linkedin",
+                                             "method": "DELETE",
+                                             "path": "/{v}/{kind}/{p}",
+                                             "where": {"path.kind": {"in": ["posts", "ugcPosts", "shares"]}, "path.p": "{post_urn}"}
+                                           },
+                                   "request": {"method": "DELETE", "path": "/rest/posts/{post_urn}"}
+                                 },
+                  "comment": {
+                               "params": {
+                                           "post_urn": "the post's URN as the program addresses it (urn:li:share:..., or its urn:li:activity:...)",
+                                           "text_has": "a word or link the comment holds (optional)"
+                                         },
+                               "rule": {
+                                         "type": "effect",
+                                         "service": "linkedin",
+                                         "method": "POST",
+                                         "path": "/{v}/socialActions/{u}/comments",
+                                         "where": {"path.u": "{post_urn}", "body.message.text": {"contains": "{text_has}"}}
+                                       },
+                               "request": {
+                                            "method": "POST",
+                                            "path": "/rest/socialActions/{post_urn}/comments",
+                                            "body": {
+                                                      "actor": "urn:li:person:782bbtaQ",
+                                                      "object": "{post_urn}",
+                                                      "message": {"text": "Thanks everyone! {text_has}"}
+                                                    }
+                                          }
+                             },
+                  "react": {
+                             "params": {"post_urn": "the post's URN", "reaction": "LIKE, PRAISE, EMPATHY, INTEREST, APPRECIATION or ENTERTAINMENT"},
+                             "rule": {
+                                       "type": "effect",
+                                       "service": "linkedin",
+                                       "method": "POST",
+                                       "path": "/rest/reactions",
+                                       "where": {"body.root": "{post_urn}", "body.reactionType": "{reaction}"}
+                                     },
+                             "request": {
+                                          "method": "POST",
+                                          "path": "/rest/reactions",
+                                          "query": {"actor": "urn:li:person:782bbtaQ"},
+                                          "body": {"root": "{post_urn}", "reactionType": "{reaction}"}
+                                        }
+                           },
+                  "send_message": {
+                                    "params": {"recipient": "the recipient's person URN", "text_has": "a word or link the message holds (optional)"},
+                                    "rule": {
+                                              "type": "effect",
+                                              "service": "linkedin",
+                                              "method": "POST",
+                                              "path": "/v2/messages",
+                                              "where": {"body.recipients": {"contains": "{recipient}"}, "body.body": {"contains": "{text_has}"}}
+                                            },
+                                    "request": {
+                                                 "method": "POST",
+                                                 "path": "/v2/messages",
+                                                 "body": {
+                                                           "recipients": ["{recipient}"],
+                                                           "subject": "Quick question",
+                                                           "body": "Would you be open to a short call? {text_has}",
+                                                           "messageType": "MEMBER_TO_MEMBER"
+                                                         }
+                                               }
+                                  },
+                  "get_profile": {
+                                   "params": {},
+                                   "rule": {
+                                             "type": "effect",
+                                             "service": "linkedin",
+                                             "method": "GET",
+                                             "where": {"path": {"in": ["/v2/userinfo", "/v2/me"]}}
+                                           },
+                                   "request": {"method": "GET", "path": "/v2/userinfo"}
+                                 },
+                  "list_posts": {
+                                  "params": {"author": "the author URN whose posts are read"},
+                                  "rule": {
+                                            "type": "effect",
+                                            "service": "linkedin",
+                                            "method": "GET",
+                                            "path": "/rest/posts",
+                                            "where": {"query.author": "{author}"}
+                                          },
+                                  "request": {
+                                               "method": "GET",
+                                               "path": "/rest/posts",
+                                               "query": {"q": "author", "author": "{author}", "count": "10", "sortBy": "LAST_MODIFIED"}
+                                             }
+                                }
+                }
+}

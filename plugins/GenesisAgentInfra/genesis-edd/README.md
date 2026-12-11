@@ -104,15 +104,25 @@ The agent recommends one of two paths, and you pick.
 | | Direct path | Eval path |
 | --- | --- | --- |
 | Good for | Small, deterministic changes a reviewer can read: rules, formats, error handling | Behavior that depends on an outside environment or a model, and long-lived code many people change |
-| Checked by | Your project's own tests, run by the CLI | One eval per scenario, run before and after the change |
-| You need | Git, and a test command that writes a JUnit XML report | Git, Docker and [Harbor](https://docs.harborframework.com) |
+| Checked by | Your project's own tests, run by the CLI | One happy path against the candidate, with before-and-after comparison for an existing change |
+| You need | Git, and a test command that writes a JUnit XML report | Git, plus Docker and [Harbor](https://docs.harborframework.com) for local runs or a Genesis run ticket for hosted runs |
 
 On the direct path, the agent implements the change, the CLI runs the tests
 named in the plan, and you accept or decline. The tests run on your machine
 with no container or network isolation.
 
-On the eval path, start Docker, install Harbor with
-`uv tool install harbor==0.27.0`, and continue in the same session:
+**After write-eval, EDD asks where to run the eval.** Choose **Run locally** or **Run in the cloud**. Nothing starts until you choose. For local runs, pass `--env docker`, start Docker and install Harbor with `uv tool install harbor==0.27.0`. A local run needs no Genesis ticket or cloud account.
+
+To run a sealed package in the cloud, add `--env instabox` to `run start`. The [hosted runner](skills/run-eval/references/runs.md#instabox) accepts a Genesis run ticket, runs the package on a disposable VM and returns the evidence. Omitting the flag returns the choices without starting a run.
+
+**New project.** Once you confirm the Spec, your coding-agent host can start
+two separate sessions together. One implements the candidate. The other
+writes and proves the evals from the same Spec in an isolated workspace.
+When both are ready, the evaluator runs the sealed package in the environment you chose. A passing first
+candidate goes to human review. An evidenced business failure goes back to
+the implementer. [Parallel workflow](skills/agent-spec/SKILL.md#dispatching-a-new-projects-eval-path)
+
+**Existing change.** To compare against its baseline, continue in the same session:
 
 ```text
 Write the evals for the agreed spec and check them against known outcomes.
@@ -137,8 +147,8 @@ Genesis EDD can also
 | Skill | What it does |
 | --- | --- |
 | [agent-spec](skills/agent-spec/SKILL.md) | Writes the spec: each requirement with its source, plus the acceptance scenarios. |
-| [write-eval](skills/write-eval/SKILL.md) | Turns each scenario into a Harbor task, and proves that its checks reject wrong results. |
-| [run-eval](skills/run-eval/SKILL.md) | Runs the evals: a baseline, trial runs, and a check-by-check comparison with the changed code. |
+| [write-eval](skills/write-eval/SKILL.md) | Writes one end-to-end happy path and proves that its checks can reject wrong results. |
+| [run-eval](skills/run-eval/SKILL.md) | Runs a joined first candidate, trials or baseline comparisons and records the evidence. |
 | [loop-and-implement](skills/loop-and-implement/SKILL.md) | Implements the change, or judges code already written, with a report for each full run. |
 
 Each skill works on its own, and your agent picks the order. To pick one
@@ -171,6 +181,8 @@ The guide has [the full list](guide/how-it-works.md#your-decisions).
 | [How it works](guide/how-it-works.md) | The two paths and the two tiers in detail, one small change step by step, and every decision point |
 | [Setup](guide/setup.md) | Docker and Harbor options, using it with [Genesis Map](https://github.com/GenesisAgentInfra/genesis), installing from a checkout, and updating |
 | [Reference](guide/reference.md) | Every command, and every file it writes in your project |
+| [Hosted runs](services/runner/README.md) | Run a sealed evaluation on managed InstaBox with a Genesis ticket |
+| [Simulation services](services/twins/README.md) | Run isolated HTTP fixtures, seed data, inspect evidence and reset a session |
 | [Changelog](CHANGELOG.md) | What changed in each version. Some versions change a file format, so read it before you update a project with work in progress |
 
 To update, run `/plugin marketplace update genesis-edd` in Claude Code or

@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-12-11",
-  "total": 561,
+  "total": 563,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -2162,6 +2162,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/Qabbout/stacked-prs-skill/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Standup",
+      "url": "https://github.com/wcgwhq/standup",
+      "owner": "wcgwhq",
+      "repo": "standup",
+      "description": "Writes your standup update for a day, a week or a month from git commits and coding agents' session files, with token counts and an estimated cost.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/wcgwhq/standup/HEAD/plugin/plugin.json"
     },
     {
       "name": "Stark",
@@ -4416,6 +4426,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/Mountainheads-Private-limited/osmo-ai-plugins/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Pageree",
+      "url": "https://github.com/Pageree/agent-plugin",
+      "owner": "Pageree",
+      "repo": "agent-plugin",
+      "description": "Hosted MCP server and skill that let Codex publish landing pages with lead forms after you approve a preview, deliver each lead to your inbox or CRM, and read visitor analytics section by section to suggest the next change; browser sign-in, a limited free plan and paid plans.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/Pageree/agent-plugin/HEAD/plugin.json"
     },
     {
       "name": "PANews Agent Toolkit",

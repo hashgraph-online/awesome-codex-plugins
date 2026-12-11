@@ -1,6 +1,6 @@
 # MicroKit catalog
 
-Generated from the registry by `npm run registry:build`; do not edit by hand. 59 interactions, each installed to `components/microkit/<id>.tsx`. "Trigger" is the input the interaction responds to. The exports list the component and, when there is one, the demo wrapper that shows how it is meant to be used.
+Generated from the registry by `npm run registry:build`; do not edit by hand. 68 interactions, each installed to `components/microkit/<id>.tsx`. "Trigger" is the input the interaction responds to. The exports list the component and, when there is one, the demo wrapper that shows how it is meant to be used.
 
 ## Click feedback
 
@@ -30,6 +30,15 @@ A Complete button that shrinks only in width into a circle while a ring spinner 
 - Exports: `CompleteSpinnerButton`
 - Trigger: Click · Dependencies: none
 - Preview: https://microkit.co/components/complete-spinner-button
+
+### Copy Confirm Button
+
+A command pill whose copy button writes to the clipboard and answers in place: the button floods orange, the copy icon pops into a check and "Copied" rolls up over "Copy", then it all settles back, with every repeat click replaying the check and restarting the wait.
+
+- Install: `npx shadcn@latest add @microkit/copy-confirm-button`
+- Exports: `CopyConfirmButton`
+- Trigger: Click · Dependencies: `lucide`, `morphicons`
+- Preview: https://microkit.co/components/copy-confirm-button
 
 ### Cursor Follow Share Button
 
@@ -393,14 +402,50 @@ A layered blue download button with a luminous rim, directional shadow, and blen
 
 ## Inputs
 
-### Focus Field
+### Shake Error Field
 
-An input with a clean animated focus treatment.
+An email field that shakes its head at an invalid address: the pill jolts side to side and settles, its ring turns red and a hint slides in underneath, then everything calms the moment you start typing again and a valid address turns the button into a green check.
 
-- Install: `npx shadcn@latest add @microkit/focus-input`
-- Exports: `FocusField`
-- Trigger: Focus · Dependencies: none
-- Preview: https://microkit.co/components/focus-input
+- Install: `npx shadcn@latest add @microkit/shake-error-field`
+- Exports: `ShakeErrorField`
+- Trigger: Click · Dependencies: `lucide`, `morphicons`
+- Preview: https://microkit.co/components/shake-error-field
+
+### Password Strength Field
+
+A password field whose four-segment meter fills one bar at a time as you type, warming from red through amber and orange to green, while a checklist of rules ticks each one off with a small springy check and an eye button reveals what you typed.
+
+- Install: `npx shadcn@latest add @microkit/password-strength-field`
+- Exports: `PasswordStrengthField`
+- Trigger: Typing · Dependencies: `lucide`, `morphicons`
+- Preview: https://microkit.co/components/password-strength-field
+
+### Upload Dropzone
+
+A dashed dropzone that lifts toward a dragged file, turning solid orange while its cloud icon bobs, then becomes a file row whose bar fills as the upload runs and lands on a check; tapping it opens the file picker, so it works the same on a phone.
+
+- Install: `npx shadcn@latest add @microkit/upload-dropzone`
+- Exports: `UploadDropzone`
+- Trigger: Drag · Dependencies: `lucide`, `morphicons`
+- Preview: https://microkit.co/components/upload-dropzone
+
+### Squish Toggle Switch
+
+A switch whose thumb stretches toward where it is about to go while you press it, by finger, mouse or Space, then springs across with a little overshoot as the track fills orange on release.
+
+- Install: `npx shadcn@latest add @microkit/squish-toggle-switch`
+- Exports: `SquishToggleSwitch`
+- Trigger: Click · Dependencies: none
+- Preview: https://microkit.co/components/squish-toggle-switch
+
+### Drag Reorder List
+
+A task list you reorder by its grip: the picked item lifts with an orange edge and follows your finger or pointer while its neighbours slide aside to open the gap, then settles into place without a jump; Space, the arrow keys and Escape do the same from the keyboard.
+
+- Install: `npx shadcn@latest add @microkit/drag-reorder-list`
+- Exports: `DragReorderList`
+- Trigger: Drag · Dependencies: `lucide-react`
+- Preview: https://microkit.co/components/drag-reorder-list
 
 ### Bounce Checkbox
 
@@ -540,3 +585,41 @@ A stat that counts up from zero the first time it scrolls into view, easing out 
 - Exports: `CountUpNumber`, `CountUpStat`
 - Trigger: Scroll · Dependencies: none
 - Preview: https://microkit.co/components/count-up-number
+
+## Status
+
+### Stacking Toasts
+
+Toasts that spring up from below and settle into a deck, older ones shrinking and peeking out behind the newest; tap, focus or hover fans them into a list and pauses their timers, and each one can be swiped sideways or closed to dismiss it.
+
+- Install: `npx shadcn@latest add @microkit/stacking-toasts`
+- Exports: `StackingToasts`
+- Trigger: Click · Dependencies: `lucide-react`
+- Preview: https://microkit.co/components/stacking-toasts
+
+### Autosave Status
+
+A status pill beside a field that reads Editing while you type, waits for a pause to spin into Saving, draws an orange check on Saved and then settles into a muted Saved just now, its width gliding between each label so the field never moves.
+
+- Install: `npx shadcn@latest add @microkit/autosave-status`
+- Exports: `AutosaveStatus`
+- Trigger: Typing · Dependencies: `lucide`, `morphicons`
+- Preview: https://microkit.co/components/autosave-status
+
+### Skeleton Reveal
+
+A profile card that loads as a shimmering skeleton cut to the exact shape of its content, then crossfades row by row into the real avatar, name and stats without a pixel of layout shift.
+
+- Install: `npx shadcn@latest add @microkit/skeleton-reveal`
+- Exports: `SkeletonReveal`
+- Trigger: Load · Dependencies: none
+- Preview: https://microkit.co/components/skeleton-reveal
+
+### Notification Badge Bell
+
+A bell that rings when a notification lands: its orange badge pops in from nothing, rolls each new count up into place and caps at 99+, then shrinks away the moment you open it.
+
+- Install: `npx shadcn@latest add @microkit/notification-badge-bell`
+- Exports: `NotificationBadgeBell`
+- Trigger: Click · Dependencies: `lucide-react`
+- Preview: https://microkit.co/components/notification-badge-bell

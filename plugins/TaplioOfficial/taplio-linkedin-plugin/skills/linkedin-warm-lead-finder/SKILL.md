@@ -82,7 +82,7 @@ Say "save replies" to draft and schedule the replies above, or "invite 1" to wri
 
 Once connected, use these tools to ground this skill in real LinkedIn data instead of guessing.
 
-1. Call `get_me` first. Read `ai_settings.target_audience`, `industry`, `role`, `description`, and `language` : this is the fit filter and the voice of the replies. Note `username` to recognize the user's own posts.
+1. Call `get_me` first. Read the `target_audience` field of the AI context, `industry`, `role`, `description`, and `language` : this is the fit filter and the voice of the replies. Note `username` to recognize the user's own posts.
 2. List the user's posts with `find_posts_to_comment(source="my_posts", limit=25)` (use `cursor` for more). Each item has the `post_urn`, `text`, `posted_at`, and `metrics.comments`. Keep the ones with comments in the window, ranked by comment count. To see which posts drew the most comments over up to 90 days, `get_post_analytics(from, to, limit=100)` gives per-post comment counts.
 3. Pull the commenters with `find_comments_to_reply(post_ids="<urn1>,<urn2>,<urn3>", limit=100)`, 3 to 5 posts per call (each post costs one upstream call). Each comment returns `commenter` (name, headline, linkedin_url, urn), `text`, `posted_at`, `reply_count`, and `pinned`. Only comments the user has not answered yet come back : say so in the report. Do not use the `url` parameter (Enterprise plan only).
 4. Score, merge duplicates on `commenter.linkedin_url`, and build the list per the output format.

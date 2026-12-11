@@ -50,7 +50,8 @@ function outside(cli, repo) {
 // once, inside the package; a later plugin update starts from a fresh folder.
 // Returns whether it installed them now.
 function dependencies(root) {
-  if (['yaml', '@fission-ai/openspec'].every((name) => existsSync(path.join(root, 'node_modules', name, 'package.json')))) return false;
+  const { dependencies } = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
+  if (Object.keys(dependencies).every((name) => existsSync(path.join(root, 'node_modules', name, 'package.json')))) return false;
   const command = 'npm ci --ignore-scripts --omit=dev --no-audit --no-fund';
   console.error(`Genesis EDD: installing its pinned dependencies once, in ${root}`);
   const result = spawnSync(command, { cwd: root, shell: true, stdio: ['ignore', process.stderr, process.stderr] });

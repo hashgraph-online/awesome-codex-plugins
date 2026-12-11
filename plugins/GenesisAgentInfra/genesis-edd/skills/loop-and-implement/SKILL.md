@@ -1,6 +1,6 @@
 ---
 name: loop-and-implement
-description: Implement or judge a change in a Genesis EDD loop. The Spec export, the confirmed eval packages, the baseline on the start code and the run plan stay fixed while the code changes; every run is recorded and counted, the budget stops the loop, and only the user accepts, declines or ends it. Use when a change has the user's confirmation of its checks and a baseline, and the user wants the code written, fixed, or judged as it already is; or, on the direct path the user chose, to implement an exported Spec against the project's own tests run by the CLI. It does not write specs or eval packages.
+description: Implement the first candidate from a frozen Spec in a new project's parallel eval workflow, or implement or judge a change in a Genesis EDD loop. The Spec export, the confirmed eval packages, the baseline on the start code and the run plan stay fixed while the code changes; every run is recorded and counted, the budget stops the loop, and only the user accepts, declines or ends it. Use when a change has the user's confirmation of its checks and a baseline, and the user wants the code written, fixed, or judged as it already is; or, on the direct path the user chose, to implement an exported Spec against the project's own tests run by the CLI. It does not write specs or eval packages.
 ---
 
 # Loop and Implement
@@ -33,7 +33,30 @@ you need not read again; after the context is compacted, reread only the
 section of the step you are on. Read [references/causes.md](references/causes.md)
 before you classify a check that does not hold.
 
+## First candidate in a new project
+
+When dispatched as A by `parallel start`, implement from the frozen Spec
+in your dedicated workspace while B writes the eval independently. Use the
+public launch contract and your own development tests. A path an EVIDENCE
+marker names after `reply` (in the handoff, a scenario's `evidence` entry
+such as `reply leads.0.author`) is part of the program's reply contract, so
+the JSON reply carries it with the meaning its THEN line states. Keep B's evals,
+fixtures, verdicts and chat outside this workspace. Return the runnable
+application, its build or launch instructions and the dispatch Spec digest
+to the host. The host places the candidate in the orchestration checkout
+and runs `edd parallel candidate <change> --repo <app> --spec <digest>`.
+This finishes A's first submission regardless of B's status.
+
+If B's first run establishes a business failure, use its Spec clause and
+observed evidence for the repair. Follow the repair action in
+`workflow status`. Keep B's package sealed. The host submits the repaired
+candidate with `--replaces <prior candidate digest>` and B runs it again.
+A blocked dependency goes to the environment owner. A verifier defect goes
+to B. A passing first candidate goes directly to user review.
+
 ## The main path
+
+For a baseline-based loop:
 
 1. **Start the loop.**
    `edd loop start <change> --repo <app> [--by <name> --ref <where they said so>]`.
@@ -47,7 +70,7 @@ before you classify a check that does not hold.
 2. **Change the code.** Read the failing cases' evidence, classify each
    check that does not hold, and make the smallest change that meets the
    requirement as written (Judgment, below). Try it locally first.
-3. **Run.** `edd run start <change> --repo <app>` makes a full head run of
+3. **Run.** For a real eval, carry the user’s local or cloud choice into `--env`. If they have not chosen, show both options and wait. `edd run start <change> --repo <app>` makes a full head run of
    the loop with the loop's plan. In the light tier each package runs once.
    With more than one attempt of a live package, each iteration's full run
    is a screen run, and once one passes on the code as it is, the next full
@@ -179,7 +202,7 @@ containers: [references/loop.md](references/loop.md#the-cli).
   login wall, as the verifier marked it) counts as `unknown`. It is no fault
   of the code: tell the user what access is missing, and do not change code
   for it.
-- **A new project** starts on the entry skeleton the packages are connected
+- **A baseline-based loop in a new project** starts on the entry skeleton the packages are connected
   to; build the behaviour on it like any other change.
 - **A check you think is wrong** is disputed, not edited: `edd loop dispute
   <change> --check CASE:CHECK --evidence <file>` records the evidence, and
@@ -227,7 +250,8 @@ containers: [references/loop.md](references/loop.md#the-cli).
 - Never make a check easier to hide a defect in the code. When you propose a
   change to a package or a verifier, tell the user what is wrong, the
   evidence, and which checks failed before.
-- Do not change application code before the baseline unless the user knows.
+- In a baseline-based workflow, tell the user before changing code ahead
+  of the baseline. A dispatched parallel implementation starts from the Spec.
 - Never run Harbor yourself on the application code with this change's
   packages: a recorded run or trial does that, and its results count. Before
   the baseline, do not run the packages, their verifier or their inputs

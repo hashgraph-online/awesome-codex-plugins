@@ -88,8 +88,54 @@ See `amq-cli` ("Ask the owner without stopping") and [message-format.md](../amq-
 - **Two-way door (undoable):** decide yourself and record `--kind decision` (`door: two-way`, `decided`, `task_ref`, one decision per record — never batch) before acting; the owner has 24h to overrule.
 - **One-way door (irreversible):** ask `user` (`--kind question`, `door: one-way`, `task_ref`) and wait before finishing (an agent never sends `decided` on one; reaching In review/Shipped without an answered question raises `door_without_go`).
 - **Owner-only decision:** send as a question or `decision` bead, never a Backlog task.
+
 - **Ruling:** when work would block on an undoable choice, label `ruling` with undo path and 24h clock and act now.
 - **No default, ever,** for deleting, publishing, deploying, spending, or speaking for the owner. Ask with no follow-up clock and continue other work.
+
+### Owner review audit (opt-in)
+
+Enable this only in the user's `~/.amq/board.json`, with
+`{"owner_audit":{"enabled":true,"max_findings":5}}`. The cap is 1–10.
+Neither `sync` nor the gate sends a question or starts a timer. After a fresh
+sync, run `amq-board retro --gate owner-audit --json`: exit 0 means due, 3
+means not due, and 1 means error. When due, obtain the batch once with
+`amq-board retro --owner-audit-batch --json` and send exactly its `subject`,
+`context`, and `question_text`:
+
+```sh
+amq send --from-session '<batch session>' --session '<owner session>' --me lead --to user --kind question --labels owner-audit --follow-up 48h --subject '<subject>' --context '<context JSON>' --body '<exact question_text>'
+```
+
+The emitted `session` and `context.owner_audit.session` are the same public
+session handle; an empty handle means the base root. Send from that session
+to the session containing `user`. Omit `--from-session` for an empty handle,
+and omit `--session` when the owner is in the base root. Never replace the
+handle with a filesystem path or edit the emitted context. The `owner-audit`
+label is required, and you must be the unique declared lead of the batch
+session. The board accepts only a retained question and review copy for that
+session. The owner's exact sent record proves the answer; its exact question
+reference then joins it to the batch's review root. The question must have an
+owner copy in that proved sent root. Identical message IDs in two sessions
+do not join, and retained copies do not duplicate a ledger finding. New
+batches require a unique declared lead. Later roster changes never rewrite
+proved decisions, and every recognized audit question still suppresses a
+duplicate proposal even if its session can no longer receive controls.
+
+Do not add finding prose. Each Inbox finding shows its task-tag miss name and
+severity, starts at 1, and links to the exact retained review text. The
+owner gets three choices per finding and sends one typed
+`review_disposition` decision; browser-only context fields are dropped. The
+CLI equivalent is in the exact question text. Declining uses a decision
+labelled `owner-audit-declined,done`, with no dispositions.
+
+Every quality-loop owner question carries the `quality-loop` label. The
+existing `quality-proposal` label also marks a tuner question. Open audit or
+quality-loop questions suppress a new batch; an answered one does not. An
+open or declined batch also retains the seven-day cooldown. Do not bypass a
+not-due reason. A board carrying a harness session marker refuses only
+owner-proof audit decisions and declines with `Restart the board from the
+service or an owner terminal`. Plain answers, sends, dispatch, and retro fixes
+keep their normal behavior. Do not strip the marker.
 
 ## Completion check
 

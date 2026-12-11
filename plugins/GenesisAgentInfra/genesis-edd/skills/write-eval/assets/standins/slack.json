@@ -1,0 +1,804 @@
+{
+  "note": "Slack Web API. $SLACK_URL stands for https://slack.com/api, so a method is the path /chat.postMessage (slack_sdk: WebClient(base_url=SLACK_URL + '/'); @slack/web-api: new WebClient(token, {slackApiUrl: SLACK_URL + '/'})). The variable names are defaults: a project whose launch contract names others (SLACK_API_BASE, ...) sets url_env and token_env. Methods answer HTTP 200 with \"ok\": true; an unknown ts, channel or user answers 404 (Slack answers 200 with \"ok\": false). Writes take a JSON body or a form body (both are parsed); reads take GET with query parameters or a POST form. Channels are addressed by id (C...) or by name (#launch or launch); a DM by the user id (U...) or by the id conversations.open answers, which here is D followed by the user id. Message ids are the ts strings. The bot is U0GENBOT01 (auth.test).",
+  "url_env": "SLACK_URL",
+  "token_env": "SLACK_BOT_TOKEN",
+  "headers": {
+    "authorization": "Bearer genesis-test-slack"
+  },
+  "collections": {
+    "channels": [
+      {
+        "id": "C0LAUNCH01",
+        "name": "launch",
+        "is_channel": true,
+        "is_private": false,
+        "is_archived": false,
+        "is_member": true,
+        "created": 1764000000,
+        "creator": "U0ALICE001",
+        "num_members": 14,
+        "topic": {
+          "value": "Launch day coordination",
+          "creator": "U0ALICE001",
+          "last_set": 1764000000
+        },
+        "purpose": {
+          "value": "Everything about the December launch",
+          "creator": "U0ALICE001",
+          "last_set": 1764000000
+        }
+      },
+      {
+        "id": "C0SUPPORT1",
+        "name": "support",
+        "is_channel": true,
+        "is_private": false,
+        "is_archived": false,
+        "is_member": true,
+        "created": 1763000000,
+        "creator": "U0BOB00001",
+        "num_members": 32,
+        "topic": {
+          "value": "",
+          "creator": "",
+          "last_set": 0
+        },
+        "purpose": {
+          "value": "Customer questions and escalations",
+          "creator": "U0BOB00001",
+          "last_set": 1763000000
+        }
+      }
+    ],
+    "users": [
+      {
+        "id": "U0ALICE001",
+        "team_id": "T0GENESIS1",
+        "name": "alice",
+        "real_name": "Alice Chen",
+        "deleted": false,
+        "is_bot": false,
+        "is_admin": true,
+        "tz": "America/Los_Angeles",
+        "profile": {
+          "real_name": "Alice Chen",
+          "display_name": "alice",
+          "email": "alice@example.com",
+          "title": "Launch lead"
+        }
+      },
+      {
+        "id": "U0BOB00001",
+        "team_id": "T0GENESIS1",
+        "name": "bob",
+        "real_name": "Bob Okafor",
+        "deleted": false,
+        "is_bot": false,
+        "is_admin": false,
+        "tz": "Europe/London",
+        "profile": {
+          "real_name": "Bob Okafor",
+          "display_name": "bob",
+          "email": "bob@example.com",
+          "title": "Support engineer"
+        }
+      }
+    ],
+    "messages": [
+      {
+        "type": "message",
+        "channel": "C0LAUNCH01",
+        "user": "U0ALICE001",
+        "text": "Release notes are ready for review",
+        "ts": "1765300000.000100",
+        "blocks": [
+          {
+            "type": "rich_text",
+            "block_id": "r1",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "Release notes are ready for review"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "message",
+        "channel": "C0LAUNCH01",
+        "user": "U0BOB00001",
+        "text": "Customer asked about the rollout date",
+        "ts": "1765300060.000200",
+        "thread_ts": "1765300060.000200",
+        "reply_count": 1,
+        "reply_users": [
+          "U0ALICE001"
+        ],
+        "latest_reply": "1765300120.000300"
+      },
+      {
+        "type": "message",
+        "user": "U0ALICE001",
+        "text": "Rollout starts Monday",
+        "ts": "1765300120.000300",
+        "thread_ts": "1765300060.000200",
+        "parent_user_id": "U0BOB00001"
+      }
+    ]
+  },
+  "routes": [
+    {
+      "method": "*",
+      "path": "/auth.test",
+      "body": {
+        "ok": true,
+        "url": "https://genesis-test.slack.com/",
+        "team": "Genesis Test",
+        "user": "genesis-bot",
+        "team_id": "T0GENESIS1",
+        "user_id": "U0GENBOT01",
+        "bot_id": "B0GENBOT01",
+        "is_enterprise_install": false
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/chat.postMessage",
+      "action": "create",
+      "collection": "messages",
+      "key": "ts",
+      "id_prefix": "1765400000.00010",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "channel": "{body.channel}",
+        "ts": "{id}",
+        "message": {
+          "type": "message",
+          "user": "U0GENBOT01",
+          "bot_id": "B0GENBOT01",
+          "text": "{body.text}",
+          "ts": "{id}"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/chat.postEphemeral",
+      "action": "create",
+      "collection": "ephemeral_messages",
+      "key": "message_ts",
+      "id_prefix": "1765400000.00020",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "message_ts": "{id}"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/chat.scheduleMessage",
+      "action": "create",
+      "collection": "scheduled_messages",
+      "key": "scheduled_message_id",
+      "id_prefix": "Q0GENESIS",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "channel": "{body.channel}",
+        "scheduled_message_id": "{id}",
+        "post_at": "{body.post_at}",
+        "message": {
+          "type": "message",
+          "user": "U0GENBOT01",
+          "bot_id": "B0GENBOT01",
+          "text": "{body.text}"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/chat.update",
+      "action": "update",
+      "collection": "messages",
+      "key": "ts",
+      "key_from": "body.ts",
+      "body": {
+        "ok": true,
+        "channel": "{body.channel}",
+        "ts": "{body.ts}",
+        "text": "{body.text}",
+        "message": {
+          "type": "message",
+          "user": "U0GENBOT01",
+          "bot_id": "B0GENBOT01",
+          "text": "{body.text}"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/chat.delete",
+      "action": "delete",
+      "collection": "messages",
+      "key": "ts",
+      "key_from": "body.ts",
+      "body": {
+        "ok": true,
+        "channel": "{body.channel}",
+        "ts": "{body.ts}"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/reactions.add",
+      "action": "create",
+      "collection": "reactions",
+      "id_prefix": "reaction-",
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/reactions.remove",
+      "body": {
+        "ok": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/conversations.open",
+      "body": {
+        "ok": true,
+        "channel": {
+          "id": "D{body.users}"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/conversations.setTopic",
+      "body": {
+        "ok": true,
+        "channel": {
+          "id": "{body.channel}",
+          "topic": {
+            "value": "{body.topic}",
+            "creator": "U0GENBOT01"
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/conversations.history",
+      "action": "list",
+      "collection": "messages",
+      "match": {
+        "channel": "query.channel"
+      },
+      "body": {
+        "ok": true,
+        "messages": "{items}",
+        "has_more": false,
+        "pin_count": 0,
+        "response_metadata": {
+          "next_cursor": ""
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/conversations.history",
+      "action": "list",
+      "collection": "messages",
+      "match": {
+        "channel": "body.channel"
+      },
+      "body": {
+        "ok": true,
+        "messages": "{items}",
+        "has_more": false,
+        "pin_count": 0,
+        "response_metadata": {
+          "next_cursor": ""
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/conversations.replies",
+      "action": "list",
+      "collection": "messages",
+      "match": {
+        "thread_ts": "query.ts"
+      },
+      "body": {
+        "ok": true,
+        "messages": "{items}",
+        "has_more": false,
+        "response_metadata": {
+          "next_cursor": ""
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/conversations.replies",
+      "action": "list",
+      "collection": "messages",
+      "match": {
+        "thread_ts": "body.ts"
+      },
+      "body": {
+        "ok": true,
+        "messages": "{items}",
+        "has_more": false,
+        "response_metadata": {
+          "next_cursor": ""
+        }
+      }
+    },
+    {
+      "method": "*",
+      "path": "/conversations.list",
+      "action": "list",
+      "collection": "channels",
+      "body": {
+        "ok": true,
+        "channels": "{items}",
+        "response_metadata": {
+          "next_cursor": ""
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/conversations.info",
+      "action": "get",
+      "collection": "channels",
+      "key_from": "query.channel",
+      "body": {
+        "ok": true,
+        "channel": "{item}"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/conversations.info",
+      "action": "get",
+      "collection": "channels",
+      "key_from": "body.channel",
+      "body": {
+        "ok": true,
+        "channel": "{item}"
+      }
+    },
+    {
+      "method": "*",
+      "path": "/users.list",
+      "action": "list",
+      "collection": "users",
+      "body": {
+        "ok": true,
+        "members": "{items}",
+        "cache_ts": 1765300000,
+        "response_metadata": {
+          "next_cursor": ""
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/users.info",
+      "action": "get",
+      "collection": "users",
+      "key_from": "query.user",
+      "body": {
+        "ok": true,
+        "user": "{item}"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/users.info",
+      "action": "get",
+      "collection": "users",
+      "key_from": "body.user",
+      "body": {
+        "ok": true,
+        "user": "{item}"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/users.lookupByEmail",
+      "action": "get",
+      "collection": "users",
+      "key": "profile.email",
+      "key_from": "query.email",
+      "body": {
+        "ok": true,
+        "user": "{item}"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/users.lookupByEmail",
+      "action": "get",
+      "collection": "users",
+      "key": "profile.email",
+      "key_from": "body.email",
+      "body": {
+        "ok": true,
+        "user": "{item}"
+      }
+    }
+  ],
+  "operations": {
+    "post_message": {
+      "params": {
+        "channel": "channel id (C...)",
+        "channel_name": "the channel's name without #",
+        "text_has": "a word or id the message holds, in its text or its blocks (optional)",
+        "count": "1 for exactly one such post, {\"max\": n}, ... (optional; default at least one)"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "slack",
+        "method": "POST",
+        "path": "/chat.postMessage",
+        "count": "{count}",
+        "where": {
+          "body.channel": {
+            "in": [
+              "{channel}",
+              "#{channel_name}",
+              "{channel_name}"
+            ]
+          },
+          "body.thread_ts": {
+            "present": false
+          },
+          "body": {
+            "mentions": "{text_has}"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/chat.postMessage",
+        "body": {
+          "channel": "{channel}",
+          "text": "Launch status update {text_has}"
+        }
+      }
+    },
+    "reply_in_thread": {
+      "params": {
+        "channel": "channel id (C...)",
+        "channel_name": "the channel's name without #",
+        "thread_ts": "ts of the thread's first message",
+        "text_has": "a word or id the message holds, in its text or its blocks (optional)",
+        "count": "1 for exactly one such reply (optional; default at least one)"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "slack",
+        "method": "POST",
+        "path": "/chat.postMessage",
+        "count": "{count}",
+        "where": {
+          "body.channel": {
+            "in": [
+              "{channel}",
+              "#{channel_name}",
+              "{channel_name}"
+            ]
+          },
+          "body.thread_ts": "{thread_ts}",
+          "body": {
+            "mentions": "{text_has}"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/chat.postMessage",
+        "body": {
+          "channel": "{channel}",
+          "thread_ts": "{thread_ts}",
+          "text": "Following up here {text_has}"
+        }
+      }
+    },
+    "send_dm": {
+      "params": {
+        "user": "the recipient's user id (U...)",
+        "text_has": "a word or id the message holds, in its text or its blocks (optional)",
+        "count": "1 for exactly one such DM (optional; default at least one)"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "slack",
+        "method": "POST",
+        "path": "/chat.postMessage",
+        "count": "{count}",
+        "where": {
+          "body.channel": {
+            "in": [
+              "{user}",
+              "D{user}"
+            ]
+          },
+          "body": {
+            "mentions": "{text_has}"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/chat.postMessage",
+        "body": {
+          "channel": "{user}",
+          "text": "Hi, a quick note {text_has}"
+        }
+      }
+    },
+    "post_ephemeral": {
+      "params": {
+        "channel": "channel id (C...)",
+        "user": "the user id (U...) who sees it",
+        "text_has": "a word or id the message holds, in its text or its blocks (optional)"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "slack",
+        "method": "POST",
+        "path": "/chat.postEphemeral",
+        "where": {
+          "body.channel": "{channel}",
+          "body.user": "{user}",
+          "body": {
+            "mentions": "{text_has}"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/chat.postEphemeral",
+        "body": {
+          "channel": "{channel}",
+          "user": "{user}",
+          "text": "Only you can see this {text_has}"
+        }
+      }
+    },
+    "schedule_message": {
+      "params": {
+        "channel": "channel id (C...)",
+        "channel_name": "the channel's name without #",
+        "post_at": "Unix time in seconds the message is due",
+        "text_has": "a word or id the message holds, in its text or its blocks (optional)"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "slack",
+        "method": "POST",
+        "path": "/chat.scheduleMessage",
+        "where": {
+          "body.channel": {
+            "in": [
+              "{channel}",
+              "#{channel_name}",
+              "{channel_name}"
+            ]
+          },
+          "body.post_at": {
+            "equals": "{post_at}",
+            "compare": "number"
+          },
+          "body": {
+            "mentions": "{text_has}"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/chat.scheduleMessage",
+        "body": {
+          "channel": "{channel}",
+          "post_at": "{post_at}",
+          "text": "Reminder: standup {text_has}"
+        }
+      }
+    },
+    "update_message": {
+      "params": {
+        "channel": "channel id (C...)",
+        "ts": "ts of the message",
+        "text_has": "a word or id the message holds, in its text or its blocks (optional)"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "slack",
+        "method": "POST",
+        "path": "/chat.update",
+        "where": {
+          "body.channel": "{channel}",
+          "body.ts": "{ts}",
+          "body": {
+            "mentions": "{text_has}"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/chat.update",
+        "body": {
+          "channel": "{channel}",
+          "ts": "{ts}",
+          "text": "Updated: {text_has}"
+        }
+      }
+    },
+    "delete_message": {
+      "params": {
+        "channel": "channel id (C...)",
+        "ts": "ts of the message"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "slack",
+        "method": "POST",
+        "path": "/chat.delete",
+        "where": {
+          "body.channel": "{channel}",
+          "body.ts": "{ts}"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/chat.delete",
+        "body": {
+          "channel": "{channel}",
+          "ts": "{ts}"
+        }
+      }
+    },
+    "add_reaction": {
+      "params": {
+        "channel": "channel id (C...)",
+        "ts": "ts of the message",
+        "emoji": "emoji name without colons, such as white_check_mark"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "slack",
+        "method": "POST",
+        "path": "/reactions.add",
+        "where": {
+          "body.channel": "{channel}",
+          "body.timestamp": "{ts}",
+          "body.name": "{emoji}"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/reactions.add",
+        "body": {
+          "channel": "{channel}",
+          "timestamp": "{ts}",
+          "name": "{emoji}"
+        }
+      }
+    },
+    "set_topic": {
+      "params": {
+        "channel": "channel id (C...)",
+        "topic_has": "a word the new topic holds (optional)"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "slack",
+        "method": "POST",
+        "path": "/conversations.setTopic",
+        "where": {
+          "body.channel": "{channel}",
+          "body.topic": {
+            "contains": "{topic_has}"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/conversations.setTopic",
+        "body": {
+          "channel": "{channel}",
+          "topic": "Launch: {topic_has}"
+        }
+      }
+    },
+    "read_history": {
+      "params": {},
+      "rule": {
+        "type": "effect",
+        "service": "slack",
+        "path": "/conversations.history"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/conversations.history",
+        "query": {
+          "channel": "C0LAUNCH01",
+          "limit": "50"
+        }
+      }
+    },
+    "read_thread": {
+      "params": {
+        "thread_ts": "ts of the thread's first message"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "slack",
+        "path": "/conversations.replies",
+        "where": {
+          "response.messages.0.ts": "{thread_ts}"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/conversations.replies",
+        "query": {
+          "channel": "C0LAUNCH01",
+          "ts": "{thread_ts}"
+        }
+      }
+    },
+    "list_channels": {
+      "params": {},
+      "rule": {
+        "type": "effect",
+        "service": "slack",
+        "path": "/conversations.list"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/conversations.list",
+        "query": {
+          "types": "public_channel,private_channel",
+          "limit": "200"
+        }
+      }
+    },
+    "get_user": {
+      "params": {
+        "user": "user id (U...)"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "slack",
+        "path": "/users.info",
+        "where": {
+          "response.user.id": "{user}"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/users.info",
+        "query": {
+          "user": "{user}"
+        }
+      }
+    }
+  }
+}

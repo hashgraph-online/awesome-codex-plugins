@@ -1,0 +1,48 @@
+{
+  "name": "pageree",
+  "version": "1.1.0",
+  "description": "Pageree lets your AI assistant create and publish pages, forms, quizzes, presentations, demos and courses, deliver every response, and improve what it made from how people use it.",
+  "author": {
+    "name": "Pageree",
+    "email": "support@pageree.com",
+    "url": "https://pageree.com"
+  },
+  "homepage": "https://pageree.com",
+  "repository": "https://github.com/Pageree/agent-plugin",
+  "license": "MIT",
+  "keywords": [
+    "pages",
+    "forms",
+    "quizzes",
+    "presentations",
+    "demos",
+    "courses",
+    "landing pages",
+    "pageree"
+  ],
+  "interface": {
+    "displayName": "Pageree",
+    "shortDescription": "Publish pages, forms and demos",
+    "longDescription": "Pageree gives your assistant a place to publish what it makes: a page, a form or a quiz, an online CV, a presentation, a narrated demo or a short course, each at its own link.\n\nThe assistant shows you a private preview first and publishes only when you approve. Every publish is a version you can roll back to, and your own domain works too. Form submissions are checked for spam and delivered to your email, a webhook or your CRM. Demos and courses play scene by scene, with a voice-over in any of 91 languages and music from Pageree's own library.\n\nAsk how it's doing, and the assistant reads traffic, sources and what visitors do in each section, scene or lesson, then proposes one change for you to approve.",
+    "developerName": "Pageree",
+    "category": "Business & Operations",
+    "capabilities": [
+      "MCP",
+      "Skills"
+    ],
+    "websiteURL": "https://pageree.com/",
+    "supportURL": "https://pageree.com/support/",
+    "privacyPolicyURL": "https://pageree.com/privacy/",
+    "termsOfServiceURL": "https://pageree.com/terms/",
+    "defaultPrompt": [
+      "Make a short narrated demo of my bakery, ending with a link to order a cake.",
+      "Turn my sourdough method into a short course with a voice-over.",
+      "Build a page for my bakery's wedding-cake tastings, with a form that sends each booking request to my email."
+    ],
+    "brandColor": "#693BDA",
+    "composerIcon": "./assets/logo.svg",
+    "logo": "./assets/logo.svg"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

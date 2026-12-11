@@ -1,0 +1,1021 @@
+/* Standup report view: toggles on top, then a deck of receipts of one size. Built from the
+   website's own parts: the brand bar and logo, the segmented picker, the well and the
+   raised surface, the key, the receipt paper, the voices' moulded characters. paint() sets
+   the colours from the hour. */
+.su {
+  --sans: 'Allo', ui-sans-serif, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --well-shade: color-mix(in srgb, var(--ink), var(--sun) 35%);
+  --surface-well: color-mix(in srgb, var(--well-shade) 9%, transparent);
+  --surface-raised: light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.07));
+  --slip: light-dark(color-mix(in srgb, var(--paper), #fff 62%), color-mix(in srgb, var(--paper), #fff 6%));
+  /* The machine's colour: agents' work is printed in the Alibi's orange. */
+  --agent: light-dark(#f0501c, #ff6a3a);
+  --color-ink: var(--ink); --color-paper: var(--paper);
+  --color-printer: #ff5a2b; --color-printer-light: #ff8d5e; --color-printer-dark: #c8380f; --color-printer-deep: #4a1405;
+  --color-gear: #2e3038; --color-gear-light: #555965; --color-gear-dark: #17181c; --color-gear-ink: #ecebe6; --color-gear-muted: #a9a8a0;
+  --color-lamp-amber: #ffc04d;
+  position: relative;
+  overflow: hidden;
+  container-type: inline-size;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+}
+.su * { box-sizing: border-box; }
+.su-in { position: relative; max-width: 54rem; margin: 0 auto; padding: 24px 28px 22px; }
+.su button { font: inherit; color: inherit; }
+.su b, .su strong { font-weight: 600; }
+.su :where(code, kbd, pre, samp) { letter-spacing: 0; }
+.su-muted { color: var(--muted); font-weight: 400; }
+.su-small { font-size: 0.875rem; }
+
+/* The sky behind everything: a glow and rays from wherever the sun is, stars at night. */
+.su-sky { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.su-glow, .su-rays, .su-stars { position: absolute; inset: 0; }
+.su-glow {
+  background: radial-gradient(circle 70cqi at var(--sun-x, 50%) var(--sun-y, 100%), color-mix(in srgb, var(--sun) 22%, transparent), transparent);
+  opacity: calc(0.4 + var(--rays, 0) * 5);
+}
+.su[data-night='true'] .su-glow { background: radial-gradient(circle 60cqi at var(--sun-x, 50%) var(--sun-y, 100%), color-mix(in srgb, var(--ink) 10%, transparent), transparent); opacity: 1; }
+.su-rays {
+  background:
+    repeating-conic-gradient(from 4deg at var(--sun-x, 50%) var(--sun-y, 100%), var(--sun) 0deg 2.5deg, transparent 2.5deg 13deg),
+    repeating-conic-gradient(from 0deg at var(--sun-x, 50%) var(--sun-y, 100%), var(--sun) 0deg 5deg, transparent 5deg 23deg);
+  opacity: var(--rays, 0);
+  mask-image: radial-gradient(circle 120cqi at var(--sun-x, 50%) var(--sun-y, 100%), #000 4%, transparent 70%);
+}
+.su-stars i { position: absolute; border-radius: 50%; background: var(--ink); opacity: 0; transition: opacity 0.6s ease-out; }
+.su[data-night='true'] .su-stars i { opacity: 0.6; }
+.su[data-night='true'] .su-stars .tw { animation: su-twinkle 3.6s ease-in-out infinite alternate; }
+@keyframes su-twinkle { from { opacity: 0.2; } to { opacity: 1; } }
+
+/* The bar: the mark and name. */
+/* One height for the whole header row: the logo square grows to the controls' height. */
+/* The header: the logo and name alone on the left, with room; the controls together on the right. */
+.su-bar { --bar-h: 2.5rem; position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 0.5rem; }
+.su-name { display: inline-flex; align-items: baseline; gap: 0.3em; margin-right: 1rem; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.025em; line-height: 1; }
+/* The mark is a letter of the name: 1.2 times the height of its s, centred on the s. */
+.su-logo { display: block; width: 0.68em; height: 0.68em; flex: none; translate: 0 0.07em; }
+/* While the questions are asked, the header is the logo alone: nothing else on it applies yet. */
+.su-bar.is-setup > :not(.su-name), .su-foot.is-setup .su-skyk { display: none; }
+.u-head { align-items: center; padding-bottom: 6px; }
+.u-tail { display: flex; align-items: center; gap: 1rem; min-width: 0; }
+.rc-lock { display: flex; margin: -6px 0 0.6rem; }
+.su-voices { display: flex; align-items: center; gap: 0; margin: -6px -6px -4px 0; }
+.voice-now { margin-right: 6px; font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); }
+.su-voices button { all: unset; position: relative; display: grid; place-items: center; width: 34px; height: 36px; border-radius: 0.55rem; cursor: pointer; box-sizing: border-box; transition: background-color 0.15s ease-out; }
+.su-voices button:hover { background: var(--surface-well); }
+.su-voices button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.su-voices button[aria-pressed='true']::after { content: ''; position: absolute; bottom: 1px; left: 50%; width: 0.9rem; height: 2px; margin-left: -0.45rem; border-radius: 1px; background: var(--ink); }
+.voice-icon { width: 28px; height: 24px; overflow: visible; filter: grayscale(1); opacity: 0.55; transition: translate 0.15s ease-out, rotate 0.15s ease-out, opacity 0.15s, filter 0.15s; }
+.su-voices button:hover .voice-icon, .su-voices button[aria-pressed='true'] .voice-icon { filter: none; opacity: 1; translate: 0 -2px; rotate: -6deg; }
+
+/* When: one segmented control in a recessed well, the period on show raised out of it. */
+/* Static, so the calendar hangs from the whole header, not from the keys. */
+.su-when { z-index: 5; display: flex; flex: none; margin: 0 0 0 auto; }
+/* Under the cards: the sun on the left (the hour the colours are painted for; it opens the dial),
+   the four cards in the middle, save on the right. */
+.su-foot { --bar-h: 2.5rem; position: relative; z-index: 6; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.5rem; }
+.su-foot > .su-skyk { grid-column: 1; justify-self: start; display: flex; }
+.su-foot > .su-mini { grid-column: 2; }
+/* Make it yours and save, together at the right. */
+.su-foot > .su-acts { grid-column: 3; justify-self: end; display: flex; gap: inherit; }
+/* Save, beside the sun in the same well: an arrow into a tray, a tick once the card is kept. */
+.su-skybtn.su-save { padding: 0; gap: 0.4rem; color: var(--ink); }
+.su-save[data-state] { padding: 0 0.8rem 0 0.7rem; }
+.su-skybtn.su-save svg { width: 1.05rem; height: 1.05rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.su-skybtn.su-save:hover svg { rotate: none; translate: 0 1px; }
+.su-save .k-tick, .su-save[data-state='saved'] .k-sheets, .su-save[data-state='copied'] .k-sheets { display: none; }
+.su-save[data-state='saved'] .k-tick, .su-save[data-state='copied'] .k-tick { display: inline; }
+.su-save[data-state='busy'] { opacity: 0.55; cursor: progress; }
+.sv-say { font-family: var(--mono); letter-spacing: 0; font-size: 0.8125rem; line-height: 1; }
+/* Make it yours: sliders, the same key as save. */
+.su-skybtn.su-mine { padding: 0; color: var(--ink); }
+.su-skybtn.su-mine svg { width: 1.05rem; height: 1.05rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.su-skybtn.su-mine:hover svg { rotate: none; }
+.sv-say:empty { display: none; }
+/* Named only in the phone's toolbar, and only while it has nothing to say. */
+.sv-name { display: none; }
+/* A card saved as a picture: the card alone on its paper, without the controls on it. */
+.is-picture .su-voices, .is-picture .slip-foot, .is-picture .rc-more, .is-picture .su-key { display: none; }
+.is-picture .slip { cursor: auto; }
+.su-bar { flex-wrap: nowrap; container: bar / inline-size; }
+/* Always one line. Where the picker doesn't fit whole, the quick keys not on show step out,
+   Yesterday first; then a long period name ends in an ellipsis. seg() in view.js picks the fit. */
+.su-bar[data-fit='no-y'] .seg-y[aria-pressed='false'], .su-bar[data-fit='no-quick'] :is(.seg-t, .seg-y)[aria-pressed='false'] { display: none; }
+.su-bar[data-fit='no-quick'] .su-when { flex: 0 1 auto; min-width: 0; }
+/* Same well as the time picker: same height, corners and inset, so the row reads as one. */
+.su-skybtn { all: unset; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; height: var(--bar-h); min-width: var(--bar-h); padding: 0 0.7rem 0 0.4rem; border-radius: 0.7rem; cursor: pointer; box-sizing: border-box;
+  background: var(--surface-well); box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.14); transition: background-color 0.15s ease-out; }
+.su-skybtn:hover, .su-skybtn[aria-expanded='true'] { background: color-mix(in srgb, var(--ink) 10%, var(--surface-well)); }
+.su-skybtn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.su-skybtn svg { display: block; width: 1.6rem; height: 1.6rem; flex: none; overflow: visible; }
+.su-skybtn .sd-sun .sd-air > circle:first-child, .su-skybtn .sd-moon .sd-air { display: none; }
+.su-skybtn[data-sky='night'] .sd-sun, .su-skybtn:not([data-sky='night']) .sd-moon { display: none; }
+.su-skybtn:hover svg { rotate: -8deg; }
+.su-skybtn svg { transition: rotate 0.2s ease-out; }
+.sk-time { font-family: var(--mono); letter-spacing: 0; font-size: 0.8125rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.su-pop.su-skypop { top: auto; left: 0; right: auto; width: min(36rem, 100%); max-width: none; margin: 0; padding: 0; overflow: hidden; transform-origin: 10% 100%; }
+.su-skypop[hidden] { display: none; }
+/* In the popover the whole day shows, midnight to midnight, the arc drawn rounder to fit. */
+.su-skypop { container-type: inline-size; }
+.su-skypop .su-dial { --w: calc(100cqi - 64px); --arc: calc(var(--w) * 0.28); --ball: 2.6rem; width: 100%; margin: 0; cursor: pointer; }
+.su-skypop .su-dial.is-pulling { cursor: grabbing; }
+.su-skypop .sd-cloud { width: 3.4rem; }
+.su-skypop .sd-cloud-far { width: 2.4rem; }
+.su-seg {
+  position: relative; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 2px; padding: 3px; max-width: 100%; box-sizing: border-box; min-height: var(--bar-h); line-height: 1; font-size: 0.9375rem;
+  border-radius: 0.7rem; background: var(--surface-well); box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.14);
+}
+.seg-pill {
+  position: absolute; left: 0; top: 0; border-radius: 0.5rem; background: var(--surface-raised); pointer-events: none;
+  box-shadow: 0 0 0 1px var(--rule), 0 1px 0 1px rgb(0 0 0 / 0.06), 0 3px 6px -2px rgb(0 0 0 / 0.25);
+}
+.seg-k {
+  all: unset; position: relative; display: flex; align-items: center; min-height: calc(var(--bar-h) - 6px); padding: 0 0.65rem; border-radius: 0.5rem; cursor: pointer;
+  font-weight: 500; color: var(--muted); white-space: nowrap; transition: color 0.15s ease-out;
+}
+.seg-k:hover, .seg-k[aria-pressed='true'] { color: var(--ink); }
+.seg-k[aria-pressed='true'] { font-weight: 600; cursor: default; }
+.seg-cal { gap: 0.4rem; min-width: 0; padding: 0 0.6rem; }
+.seg-cal[aria-pressed='true'] { cursor: pointer; }
+.seg-cal span { overflow: hidden; text-overflow: ellipsis; }
+.seg-cal svg { width: 1rem; height: 1rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+/* A segmented control: a recessed track, the chosen segment raised out of it like a key. */
+.su-picker {
+  display: flex; gap: 3px; padding: 3px; margin: 0;
+  border-radius: 0.75rem; background: var(--surface-well); box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.14);
+  font-size: 0.9375rem;
+}
+.su-picker button {
+  all: unset; flex: 1 0 auto; display: flex; align-items: center; justify-content: center;
+  min-height: 2.5rem; padding-inline: 0.8rem; border-radius: 0.55rem; cursor: pointer;
+  color: var(--muted); font-weight: 500; white-space: nowrap;
+  transition: background-color 0.15s ease-out, color 0.15s ease-out, box-shadow 0.15s ease-out;
+}
+.su-picker button:hover { color: var(--ink); }
+.su-picker button[aria-pressed='true'] {
+  background: var(--surface-raised); color: var(--ink);
+  box-shadow: 0 0 0 1px var(--rule), 0 1px 0 1px rgb(0 0 0 / 0.06), 0 3px 6px -2px rgb(0 0 0 / 0.25);
+}
+.su button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* The pile: four cards of one size, stacked. The top one is yours to throw; the ones under
+   it peek out below, a little lower, smaller and turned, like a real stack on a desk. */
+.su-pile {
+  position: relative; z-index: 1; margin: 1.4rem 0 0; aspect-ratio: 4 / 3; margin-bottom: 34px;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none; outline: none;
+}
+.su-pile:focus-visible .slip[aria-hidden='false'] { outline: 2px solid var(--accent); outline-offset: 3px; }
+.slip {
+  --shade: 0; --lift: 0;
+  position: absolute; inset: 0; display: flex; flex-direction: column; min-height: 0; padding: 18px 26px 22px;
+  border-radius: 14px; background: var(--slip); color: var(--ink); cursor: grab; will-change: transform;
+  /* Paper, lit from above: a hairline cut edge, the top edge catching the light, a tight contact
+     shadow where it meets the desk and two softer ones under it that open up as the card is lifted. */
+  --rim: light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.6));
+  --gloss: light-dark(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.08));
+  box-shadow:
+    inset 0 1px 0 var(--gloss),
+    0 0 0 0.5px var(--rim),
+    0 1px 1px rgb(0 0 0 / 0.05),
+    0 2px 3px -1px rgb(0 0 0 / 0.07),
+    0 calc(6px + var(--lift) * 12px) calc(10px + var(--lift) * 20px) -4px rgb(0 0 0 / calc(0.08 + var(--lift) * 0.06)),
+    0 calc(16px + var(--lift) * 30px) calc(32px + var(--lift) * 48px) calc(-12px - var(--lift) * 6px) rgb(0 0 0 / calc(0.2 + var(--lift) * 0.18));
+}
+/* Cards under the top one sit in its shade, and their print fades, so the pile reads as paper
+   and the top card as the thing to read. Both follow --shade, so a rising card comes into focus. */
+.slip:not(.slip-receipt) > * { opacity: clamp(0, 1 - var(--shade) * 12, 1); }
+/* Cards under the top one sit in its shade. */
+.slip::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--ink); opacity: var(--shade); pointer-events: none; }
+.su.is-dragging .slip, .su.is-dragging .su-pile { cursor: grabbing; }
+.slip-head {
+  display: flex; justify-content: space-between; gap: 1rem; padding-bottom: 10px; border-bottom: 1px dashed var(--rule);
+  font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); white-space: nowrap;
+}
+/* The head is one line: the logo keeps its size, the date ends in an ellipsis. */
+.ps-head > span:last-child, .u-tail > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Measured as laid out, not as an entrance has them moved. */
+.is-fitting .ps * { transform: none !important; translate: none !important; }
+.slip-title { margin: 14px 0 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
+.slip-body {
+  flex: 1; min-height: 0; margin-top: 14px; overflow-y: auto; scrollbar-width: thin;
+  mask: linear-gradient(#000 calc(100% - 18px), transparent);
+  padding-bottom: 14px;
+}
+.slip-foot { display: flex; align-items: center; justify-content: flex-end; gap: 0.9rem; padding-top: 14px; border-top: 1px dashed var(--rule); }
+/* The copy key and the app it copies for: one key in two parts. What happened is said beside it. */
+.cp-say { flex: 1; min-width: 0; font-size: 0.875rem; line-height: 1.35; color: var(--muted); text-align: right; text-wrap: pretty; }
+.su-cp { position: relative; display: inline-flex; }
+.su-cp > .su-key[data-act='copy'] { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.su-cp > .su-apps { margin-left: -1px; padding: 0 0.55rem; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.su-cp > .su-apps[aria-expanded='true'] { color: var(--ink); }
+.su-key[data-state='nocopy'] { color: var(--ink); }
+.su-pop.su-appmenu { top: auto; bottom: calc(100% + 8px); right: 0; width: 12.5rem; padding: 0.35rem; transform-origin: 85% 100%; }
+.su-appmenu button { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; width: 100%;
+  min-height: 2.25rem; padding: 0 0.6rem; border-radius: 0.45rem; font-size: 0.9375rem; cursor: pointer; }
+.su-appmenu button:hover, .su-appmenu button:focus-visible { background: var(--surface-well); }
+.su-appmenu svg { width: 1rem; height: 1rem; visibility: hidden; }
+.su-appmenu [aria-checked='true'] svg { visibility: visible; }
+
+/* The update, as it will paste. */
+.u-text { font-size: 1.0625rem; line-height: 1.5; text-wrap: pretty; overflow-wrap: anywhere; }
+.u-text p { margin: 0; }
+.u-title { font-family: var(--mono); letter-spacing: 0; font-size: 0.875rem; font-weight: 700; margin-bottom: 0.4rem !important; }
+.u-item { padding-left: 1em; text-indent: -1em; margin-top: 0.7rem !important; }
+.u-item b { font-weight: 600; }
+.u-sub { padding-left: 2.1em; text-indent: -0.9em; margin-top: 0.15rem !important; color: var(--muted); }
+.u-proj { font-weight: 600; margin-top: 1.1rem !important; }
+.u-proj + .u-item { margin-top: 0.3rem !important; }
+.u-note { margin-top: 1.1rem !important; color: var(--muted); }
+/* Where the app won't let the card copy, the text is selected for the keyboard instead. */
+.u-text.is-sel { user-select: text; -webkit-user-select: text; cursor: text; }
+.slip-empty { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.35rem; mask: none; }
+.slip-empty p { margin: 0; }
+.slip-empty p:first-child { font-size: 1.75rem; font-weight: 600; letter-spacing: -0.01em; }
+.slip-empty .su-key { margin-top: 0.9rem; }
+.slip-empty p.su-muted { font-size: 1.0625rem; max-width: 34ch; }
+
+/* The summary: the count is the picture, a deadpan line beside it. */
+/* The summary poster. One flat sheet per period, ruled cells in the sheet's one ink; the rules
+   are the gaps of the grid showing the ink behind. Type is the brand's two faces at a medium
+   weight; the big number fills its cell. Colours are the Wrapped posters' own. Ink on sheet passes
+   AA for the small mono labels on all three. */
+.slip-poster { --sheet: #ecebe6; --pk: #1450dc; gap: 12px; background: var(--sheet); color: var(--pk); }
+.slip-poster .slip-head { color: var(--pk); border-bottom: 0; padding-bottom: 0; }
+/* The summary's head: the mark and name on the left, in the sheet's own two colours; the date right. */
+.ps-head { align-items: center; }
+.slip-poster .ps-lock { --ink: var(--pk); --paper: var(--sheet); }
+.ps-lock { display: inline-flex; align-items: baseline; gap: 0.28rem; font-size: 0.9375rem; text-transform: none; letter-spacing: 0; }
+.ps-lock b { color: var(--ink); font-family: var(--sans); font-size: 0.9375rem; font-weight: 600; letter-spacing: -0.025em; line-height: 1; }
+.ps {
+  flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) auto auto;
+  gap: 1.5px; background: var(--pk); border: 1.5px solid var(--pk);
+}
+/* A cell never pushes the grid: what doesn't fit is cut at its edge, and text ends in an ellipsis. */
+.ps-cell { display: flex; flex-direction: column; min-width: 0; padding: 10px 12px 11px; background: var(--sheet); overflow: clip; }
+/* The summary sheets never go past semibold: every big number and every set of caps uses this one weight. */
+.ps { --w-big: 600; }
+.ps-big { grid-column: span 2; justify-content: flex-end; padding: 0 8px; overflow: hidden; container-type: size; }
+.ps .su-num { font-size: min(100cqh, calc(170cqw / var(--len))); font-weight: var(--w-big); line-height: 0.74; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; margin-bottom: 0.04em; }
+.ps-what { justify-content: safe flex-end; font-family: var(--mono); font-size: 0.75rem; line-height: 1.3; letter-spacing: 0.04em; text-transform: uppercase; text-wrap: balance; }
+.ps-hook { justify-content: safe flex-end; }
+.ps-hook p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; margin: 0; font-size: clamp(1.05rem, 2.7cqi, 1.5rem); font-weight: 500; line-height: 1.1; letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: anywhere; }
+.ps-stat { justify-content: space-between; gap: 0.6rem; min-height: 4.6rem; }
+.ps-stat b { overflow-clip-margin: 0.15em; font-size: clamp(1.35rem, 4.4cqi, 2.1rem); font-weight: 500; line-height: 0.95; letter-spacing: -0.01em; white-space: nowrap; overflow: clip; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.ps-stat span, .ps-cap, .ps-rail p { font-family: var(--mono); letter-spacing: 0; font-size: 0.75rem; line-height: 1.25; }
+.ps-rail { grid-column: span 2; gap: 6px; }
+.ps-rail svg { display: block; width: 100%; height: 40px; margin-top: auto; overflow: visible; }
+.ps-rail rect { fill: none; stroke: var(--pk); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ps-rail rect.pk { fill: var(--pk); }
+.ps-rail p { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; }
+/* A cell with nothing to say is struck through, never left blank. */
+.ps-x { background: linear-gradient(to top right, transparent calc(50% - 0.75px), var(--pk) calc(50% - 0.75px) calc(50% + 0.75px), transparent calc(50% + 0.75px)), var(--sheet); }
+.hi {
+  padding: 0.04em 0.34em; border-radius: 0.4em; background: color-mix(in srgb, var(--sun) 26%, transparent);
+  color: var(--ink); font-family: var(--mono); letter-spacing: 0; font-size: 0.86em; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+
+/* The map. */
+.su-mapbox { position: relative; flex: 1; min-height: 0; }
+.su-mapbox svg { display: block; overflow: visible; }
+.su-legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1.25rem; margin: 0 0 0.6rem; font-size: 0.875rem; color: var(--muted); }
+.su-legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.su-legend svg { width: 14px; height: 14px; overflow: visible; }
+.su .map-t0 { fill: color-mix(in srgb, var(--ink) 6%, transparent); }
+.su .map-t1 { fill: color-mix(in oklab, var(--agent) 24%, var(--slip)); }
+.su .map-t2 { fill: color-mix(in oklab, var(--agent) 48%, var(--slip)); }
+.su .map-t3 { fill: color-mix(in oklab, var(--agent) 74%, var(--slip)); }
+.su .map-t4 { fill: var(--agent); }
+.su .map-you { fill: var(--ink); }
+.su .map-you.on-dark { fill: var(--slip); }
+.su .map-commit { fill: var(--ink); stroke: var(--slip); stroke-width: 1.5; paint-order: stroke; }
+.su .map-commit-bar { fill: var(--ink); }
+.su .map-hbg { fill: color-mix(in srgb, var(--agent) 10%, var(--slip)); }
+.su .map-hl { fill: var(--agent); }
+.su .lane { stroke: var(--rule); stroke-width: 0.75; }
+.su .map-ahead { fill: none; stroke: var(--rule); stroke-width: 0.75; stroke-dasharray: 2 2; }
+.su .map-bar { fill: var(--agent); }
+.su .map-grid { stroke: var(--rule); stroke-width: 0.75; stroke-dasharray: 2 3; }
+.su .map-scale { font-family: var(--mono); letter-spacing: 0; font-size: 11px; fill: var(--muted); }
+.su .cross { fill: color-mix(in srgb, var(--ink) 7%, transparent); opacity: 0; pointer-events: none; transition: opacity 0.1s; }
+.su .is-pointing .cross { opacity: 1; }
+.su .map-peak { fill: none; stroke: var(--ink); stroke-width: 1.25; }
+.su .map-pin { fill: var(--ink); }
+.su .map-call { font-family: var(--sans); font-size: 14px; font-weight: 600; fill: var(--ink); letter-spacing: -0.01em; }
+.su .map-label { font-family: var(--mono); letter-spacing: 0; fill: var(--muted); }
+.su .map-label.now { fill: var(--ink); font-weight: 600; }
+.su .map-label.weekend { opacity: 0.7; }
+.su .map-tot { font-family: var(--mono); letter-spacing: 0; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.su .hour { font-family: var(--mono); letter-spacing: 0; font-size: 12px; fill: var(--muted); }
+.su .hit { fill: transparent; }
+
+/* The map on the summary's sheet: the same flat colour and ruled cells, its ink the sheet's ink.
+   The map's own colours are tokens, so pointing them at the sheet repaints every tile, label and
+   tick; agent work is the ink in four strengths, the sky strip becomes a plain rule. */
+.slip-map {
+  --ink: var(--pk); --slip: var(--sheet); --paper: var(--sheet); --agent: var(--pk);
+  --rule: color-mix(in srgb, var(--pk) 38%, var(--sheet)); --muted: color-mix(in srgb, var(--pk) 72%, var(--sheet));
+  gap: 12px;
+}
+.ps-map { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); grid-template-areas: 'title legend' 'map map'; }
+.ps-map.no-legend { grid-template-areas: 'title title' 'map map'; }
+.ps-mt { justify-content: center; }
+.ps-mt h3 { margin: 0; font-size: clamp(1.15rem, 2.9cqi, 1.6rem); font-weight: 500; line-height: 1; letter-spacing: -0.01em; }
+.ps-lg { justify-content: center; }
+.ps-lg .su-legend { margin: 0; gap: 0.3rem 1rem; font-family: var(--mono); letter-spacing: 0; font-size: 0.75rem; color: var(--pk); }
+.ps-mapcell { padding: 10px 12px 6px; }
+.ps-mapcell .su-mapbox { flex: 1; display: flex; align-items: center; }
+.slip-map .map-call { font-weight: 500; letter-spacing: -0.01em; }
+.slip-map .map-clock { fill: color-mix(in srgb, var(--pk) 12%, var(--sheet)); stroke: var(--pk); stroke-width: 0.75; }
+.mm-poster.mm-map { align-items: center; justify-content: center; padding: 0; }
+.mm-map .mm-tiles i { background: color-mix(in srgb, var(--pk) calc(var(--a) * 100%), color-mix(in srgb, var(--pk) 10%, var(--sheet))); }
+
+/* Fallbacks without hours: the barcode and the month of plates. */
+.su .rail { stroke: var(--rule); stroke-width: 1; }
+.su .future { stroke-dasharray: 2 4; }
+.su .day-name { font-family: var(--mono); letter-spacing: 0; font-size: 11.5px; fill: var(--muted); }
+.su .day-num { font-family: var(--sans); font-weight: 600; letter-spacing: -0.01em; fill: var(--ink); }
+.su-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.su-cal .wd { font-family: var(--mono); letter-spacing: 0; font-size: 11px; color: var(--muted); padding: 0 0 2px 2px; }
+.su-cal .d { aspect-ratio: 1 / 0.62; border-radius: 0.45rem; padding: 4px 6px; display: flex; flex-direction: column; justify-content: space-between; background: var(--surface-well); }
+.su-cal .d.on { background: color-mix(in srgb, var(--ink) var(--k), var(--slip)); }
+.su-cal .d.deep { color: var(--slip); }
+.su-cal .d.ahead { background: none; box-shadow: inset 0 0 0 1px var(--rule); }
+.su-cal .d.out { visibility: hidden; }
+.su-cal .n { font-family: var(--mono); letter-spacing: 0; font-size: 10px; opacity: 0.7; }
+.su-cal .c { font-weight: 600; font-size: clamp(0.9rem, 3.6cqi, 1.5rem); line-height: 0.9; letter-spacing: -0.01em; }
+
+/* The receipt is not a card: it is a strip of thermal paper, narrower than the others, torn top
+   and bottom, with the grain of the paper in it. It stays paper-coloured at night, a little dimmer,
+   the way a receipt looks under a lamp. Its shadow follows the torn shape.
+   The slip is a window the height of the pile; the paper inside it is as long as it needs to be
+   and moves up and down in it (see deck()). Where it runs on past an edge, the window fades it. */
+.slip.slip-receipt {
+  left: max(0px, calc(50% - 12rem)); right: max(0px, calc(50% - 12rem)); top: -12px; bottom: auto;
+  padding: 0; border-radius: 0; background: none; box-shadow: none;
+  filter: drop-shadow(0 0 0.5px rgb(0 0 0 / 0.3)) drop-shadow(0 calc(6px + var(--lift) * 22px) calc(8px + var(--lift) * 18px) rgb(0 0 0 / calc(0.2 + var(--lift) * 0.2)));
+}
+.slip.slip-receipt::after { display: none; }
+.slip-receipt.is-long { touch-action: none; }
+.rc {
+  --ink: #2b2925; --muted: #6f6b61; --rule: #aaa496; --paper: #fbfaf5;
+  position: relative; height: 100%; overflow: hidden; color: var(--ink);
+}
+/* Where the paper runs on past the window it bends away out of sight: the print fades into the
+   paper and the paper darkens a touch at the very edge, the way a curl catches less light. */
+.rc::before, .rc::after {
+  content: ''; position: absolute; left: 0; right: 0; z-index: 1; pointer-events: none;
+  filter: brightness(calc(1 - var(--shade) * 1.4));
+}
+.rc::before { top: 0; height: var(--fa, 0px); background: linear-gradient(to top, rgb(250 248 242 / 0), #f9f7f0 72%, #ebe7dc); }
+.rc::after { bottom: 0; height: var(--fb, 0px); background: linear-gradient(rgb(246 243 234 / 0), #f6f3ea 62%, #e9e5d9); }
+.slip-receipt.is-long .rc { cursor: grab; }
+.su.is-pulling .rc { cursor: grabbing; }
+.su.is-pulling { user-select: none; -webkit-user-select: none; }
+.su[data-night='true'] .rc { filter: brightness(0.86) sepia(0.08); }
+.rc-paper {
+  --solid: linear-gradient(#000, #000);
+  position: relative; padding: 24px 24px 26px; will-change: transform;
+  font-family: var(--mono); letter-spacing: 0; font-size: 0.8125rem; line-height: 1.55; font-variant-numeric: tabular-nums;
+  /* Thermal print: the ink is never quite black and bleeds a hair into the paper. */
+  text-shadow: 0 0 0.4px rgb(43 41 37 / 0.55);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.32 0 0 0 0 0.25 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.33'/%3E%3C/svg%3E"),
+    linear-gradient(90deg, rgb(0 0 0 / 0.045), transparent 9% 91%, rgb(0 0 0 / 0.05)),
+    linear-gradient(#fbfaf5, #f6f3ea);
+  -webkit-mask: var(--tear-top, var(--solid)) top / 100% 8px no-repeat, var(--solid) center / 100% calc(100% - 14px) no-repeat, var(--tear-bot, var(--solid)) bottom / 100% 8px no-repeat;
+  mask: var(--tear-top, var(--solid)) top / 100% 8px no-repeat, var(--solid) center / 100% calc(100% - 14px) no-repeat, var(--tear-bot, var(--solid)) bottom / 100% 8px no-repeat;
+}
+/* Under the top of the pile it sits in shade like the rest. */
+.rc-paper::after { content: ''; position: absolute; inset: 0; background: #000; opacity: calc(var(--shade) * 1.4); pointer-events: none; }
+.rc-paper p { margin: 0; }
+.rc-top { display: flex; flex-direction: column; align-items: center; padding: 0.4rem 0 0.4rem; text-align: center; }
+/* Double height, the one size a till printer has besides its own. */
+.rc-brand { font-size: 1rem; font-weight: 700; letter-spacing: 0.18em; margin-right: -0.18em !important; transform: scaleY(1.9); line-height: 1; margin-block: 0.45rem 0.7rem !important; }
+.rc-kind { letter-spacing: 0.06em; }
+.rc-kv { display: flex; justify-content: space-between; align-self: stretch; gap: 1rem; margin-top: 0.15rem !important; }
+.rc-kv:first-of-type { margin-top: 0.8rem !important; }
+.rc-dim { color: var(--muted); }
+.rc-paper section { padding-top: 0.95rem; }
+/* A section's name runs a dotted line to the edge; that is the only separator. */
+.rc-paper h4 { display: flex; align-items: baseline; gap: 0.5rem; margin: 0 0 0.25rem; font-size: inherit; font-weight: 700; letter-spacing: 0.08em; }
+.rc-paper h4::after { content: ''; flex: 1; border-bottom: 1px dotted var(--ink); opacity: 0.55; translate: 0 -0.3em; }
+.rc-row { display: flex; align-items: baseline; gap: 0.4rem; }
+.rc-row span { white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.rc-row i { flex: 1; min-width: 1rem; border-bottom: 1px dotted var(--rule); translate: 0 -0.3em; }
+.rc-row b { font-weight: 400; white-space: nowrap; }
+.rc-row.rc-dim b { color: var(--muted); }
+.rc-total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 1.3rem; padding-bottom: 0.4rem; font-weight: 700; }
+.rc-total span { font-size: 0.9375rem; letter-spacing: 0.12em; }
+.rc-total b { font-size: 1.75rem; letter-spacing: -0.02em; }
+.rc-note { color: var(--muted); font-size: 0.75rem; }
+.rc-code { margin: 1.1rem 0 0; }
+.rc-code svg { display: block; width: 100%; height: 38px; fill: var(--ink); }
+.rc-code figcaption { margin-top: 0.35rem; color: var(--muted); font-size: 0.6875rem; text-align: center; letter-spacing: 0.02em; }
+.rc-bye { margin-top: 1rem !important; text-align: center; font-weight: 700; letter-spacing: 0.14em; font-size: 0.75rem; }
+/* What is left below, and which way to pull. It sits outside the fade, and goes at the end. */
+.rc-more {
+  position: absolute; left: 50%; bottom: 12px; z-index: 2; translate: -50% 0; margin: 0;
+  display: flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.75rem 0.3rem 0.55rem; border-radius: 999px;
+  background: rgb(255 253 247 / 0.94); border: 1px solid #ddd8cb; box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+  font: 0.75rem/1.2 var(--mono); color: #6f6b61; white-space: nowrap; pointer-events: none; opacity: 0;
+}
+.rc-more svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.rc-more span:empty { display: none; }
+
+/* The key, as on the site: small and quiet, a hairline box that takes ink when pointed at.
+   The copy key's two sheets turn into a tick when it has copied. */
+.su-key {
+  all: unset; position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
+  min-height: 2.25rem; padding: 0 0.8rem; box-sizing: border-box;
+  border: 1px solid var(--rule); border-radius: 0.45rem; background: var(--surface-raised); color: var(--muted);
+  font-family: var(--sans); font-size: 0.9375rem; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer;
+  transition: color 0.12s ease-out, border-color 0.12s ease-out, translate 0.1s ease-out;
+}
+.su-key:hover { border-color: color-mix(in srgb, var(--ink) 45%, var(--rule)); color: var(--ink); }
+.su-key:active { translate: 0 1px; }
+.su-key svg { flex: none; width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.su-key .k-tick { display: none; }
+.su-key[data-state='copied'] { color: var(--ink); }
+.su-key[data-state='copied'] .k-sheets { display: none; }
+.su-key[data-state='copied'] .k-tick { display: inline; stroke-width: 1.8; }
+
+/* The arrows stand either side of the cards, halfway up them. Where the view is wide they sit
+   in the margin; narrower, they lap over the card's edge; on a phone you swipe. */
+.su-stage { position: relative; }
+.su-arrow {
+  position: absolute; top: 50%; z-index: 3; width: 2.5rem; min-height: 2.5rem; padding: 0; translate: 0 -50%;
+  border-radius: 50%; box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 4px 12px -4px rgb(0 0 0 / 0.2);
+}
+.su-arrow:active { translate: 0 calc(-50% + 1px); }
+.su-arrow[data-dir='-1'] { left: -1.1rem; }
+.su-arrow[data-dir='1'] { right: -1.1rem; }
+@container (min-width: 1000px) {
+  .su-arrow[data-dir='-1'] { left: -4rem; }
+  .su-arrow[data-dir='1'] { right: -4rem; }
+}
+
+/* The minimap: the four cards in small. The one on top is lifted, ringed in ink and named in ink. */
+.su-mini { position: relative; z-index: 1; display: flex; justify-content: center; gap: 1.1rem; }
+.su-mini button {
+  all: unset; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding: 0.3rem; cursor: pointer;
+  font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
+}
+.mm {
+  position: relative; display: grid; place-items: center; width: 4.75rem; aspect-ratio: 4 / 3; container-type: inline-size; border-radius: 6px;
+  background: var(--slip); box-shadow: 0 1px 1px rgb(0 0 0 / 0.06), 0 3px 6px -2px rgb(0 0 0 / 0.14); overflow: hidden;
+  opacity: 0.72; transition: translate 0.25s cubic-bezier(.2,.8,.2,1), box-shadow 0.2s ease-out, opacity 0.2s ease-out;
+}
+/* The edge is drawn over the picture, as on the cards: a hairline, and light along the top. */
+.mm::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 0.5px light-dark(rgb(0 0 0 / 0.16), rgb(255 255 255 / 0.1)), inset 0 1px 0 light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.1)); }
+.su-mini button:hover { color: var(--ink); }
+.su-mini button:hover .mm { opacity: 1; translate: 0 -2px; }
+.su-mini button:focus-visible .mm { outline: 2px solid var(--accent); outline-offset: 2px; }
+.su-mini button:is([aria-current='true'], [aria-pressed='true']) { color: var(--ink); font-weight: 600; }
+.su-mini button:is([aria-current='true'], [aria-pressed='true']) .mm {
+  opacity: 1; translate: 0 -5px;
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.06), 0 3px 5px -2px rgb(0 0 0 / 0.14), 0 10px 16px -6px rgb(0 0 0 / 0.32);
+}
+.mm-poster { position: absolute; inset: 0; display: flex; align-items: flex-end; padding: 0 0 4px 6px; background: var(--sheet); color: var(--pk);
+  background-image: linear-gradient(var(--pk), var(--pk)), linear-gradient(var(--pk), var(--pk)); background-size: 1px 100%, 100% 1px; background-position: 62% 0, 0 70%; background-repeat: no-repeat; }
+.mm-poster b { font-size: min(1.35rem, 28cqi); font-weight: 500; line-height: 0.8; letter-spacing: -0.05em; margin-bottom: 30%; }
+.mm-text { display: grid; gap: 4px; width: 70%; }
+.mm-text i { height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 55%, transparent); }
+.mm-text i:first-child { width: 55%; background: var(--ink); }
+.mm-text i:nth-child(3) { width: 85%; } .mm-text i:last-child { width: 60%; }
+.mm-tiles { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; width: 74%; }
+.mm-tiles i { aspect-ratio: 1; border-radius: 1px; background: color-mix(in srgb, var(--s1) calc(var(--a) * 100%), color-mix(in srgb, var(--ink) 8%, transparent)); }
+.mm-strip {
+  position: absolute; bottom: 0; left: 50%; translate: -50% 0; rotate: 4deg; transform-origin: 50% 100%; transition: rotate 0.25s cubic-bezier(.2,.8,.2,1);
+  display: grid; align-content: center; gap: 4px; width: 56%; aspect-ratio: 5 / 8; padding: 0 6px; box-sizing: border-box; background: #fbfaf5;
+  clip-path: polygon(0 4px, 8% 0, 16% 4px, 25% 0, 33% 4px, 42% 0, 50% 4px, 58% 0, 67% 4px, 75% 0, 83% 4px, 92% 0, 100% 4px, 100% calc(100% - 4px), 92% 100%, 83% calc(100% - 4px), 75% 100%, 67% calc(100% - 4px), 58% 100%, 50% calc(100% - 4px), 42% 100%, 33% calc(100% - 4px), 25% 100%, 16% calc(100% - 4px), 8% 100%, 0 calc(100% - 4px));
+}
+.mm-strip i { height: 0; border-bottom: 1.5px dotted #6f6b61; }
+/* The receipt goes without a frame: the paper alone in the thumbnail's place, at a receipt's
+   proportions, taller than the others and set down askew. It stands straight when it is on top or
+   pointed at; on top it is lifted with a deeper shadow, and the dot under it says so. */
+.mm:has(.mm-strip) { background: none; box-shadow: none; overflow: visible; filter: drop-shadow(0 0 0.5px rgb(0 0 0 / 0.35)) drop-shadow(0 2px 3px rgb(0 0 0 / 0.18)); }
+.mm:has(.mm-strip)::after { display: none; }
+.su-mini button:is([aria-current='true'], [aria-pressed='true'], :hover) .mm-strip { rotate: 0deg; }
+.su-mini button:is([aria-current='true'], [aria-pressed='true']) .mm:has(.mm-strip) {
+  box-shadow: none;
+  filter: drop-shadow(0 0 0.5px rgb(0 0 0 / 0.35)) drop-shadow(0 6px 8px rgb(0 0 0 / 0.3));
+}
+
+/* The dock: the row under the cards stands on one shelf of glass, like the macOS dock: a pale tint,
+   what is behind it blurred and saturated, a bright rim along its top and a hairline catching the
+   light at two corners. It is pulled up over the foot of the pile, so the cards under the top one
+   show through. The cards in small go without their names: a dot under the one on top, and the
+   pointer's card swells with its neighbours, its name above it. Wrapped's keys stand on the same
+   glass, as .su-dock, and its posters to share are the cards in small, aria-pressed when picked. */
+:is(.su-foot:has(> .su-mini), .su-dock)::before, :is(.su-foot:has(> .su-mini), .su-dock)::after {
+  /* Concentric with the keys: their radius (0.7rem, .su-skybtn) plus the 0.5rem the shelf holds round them. */
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: calc(0.7rem + 0.5rem); pointer-events: none;
+}
+:is(.su-foot:has(> .su-mini), .su-dock)::before {
+  background: linear-gradient(180deg, light-dark(rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.1)), light-dark(rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.03)));
+  -webkit-backdrop-filter: blur(14px) saturate(1.8); backdrop-filter: blur(14px) saturate(1.8);
+  box-shadow:
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.2)),
+    inset 0 -1px 0 light-dark(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.35)),
+    0 1px 2px rgb(0 0 0 / 0.08), 0 18px 36px -18px rgb(0 0 0 / 0.45);
+}
+:is(.su-foot:has(> .su-mini), .su-dock)::after {
+  padding: 1px; box-sizing: border-box;
+  background: linear-gradient(120deg, light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.4)), transparent 30%, transparent 70%, light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.18)));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.dk-tip { display: none; }
+.su-mini button { position: relative; gap: 0.375rem; }
+.su-mini button::after { content: ''; width: 4px; height: 4px; border-radius: 50%; background: var(--ink); opacity: 0; transition: opacity 0.2s ease-out; }
+.su-mini button:is([aria-current='true'], [aria-pressed='true'])::after { opacity: 0.8; }
+.su-mini .mm-name {
+  position: absolute; bottom: calc(100% + 0.9rem); left: 50%; translate: -50% 4px; padding: 0.3rem 0.5rem; border-radius: 0.45rem;
+  background: var(--ink); color: var(--paper); font-size: 0.6875rem; font-weight: 500; white-space: nowrap;
+  opacity: 0; pointer-events: none; transition: opacity 0.15s ease-out, translate 0.15s ease-out;
+}
+.su-mini button:is(:hover, :focus-visible) .mm-name { opacity: 1; translate: -50% 0; }
+.su-mini .mm { transform-origin: 50% 100%; transition: translate 0.25s cubic-bezier(.2,.8,.2,1), scale 0.25s cubic-bezier(.2,.8,.2,1), rotate 0.25s cubic-bezier(.2,.8,.2,1), box-shadow 0.2s ease-out, opacity 0.2s ease-out; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .su-mini button:hover .mm { scale: 1.16; translate: 0 -3px; }
+  .su-mini button:has(+ button:hover) .mm, .su-mini button:hover + button .mm { scale: 1.06; opacity: 1; }
+}
+/* Wider than a phone, the dock is as wide as what is on it, centred, 12px from the foot of the view.
+   The shelf is shorter than the cards in small: they stand on it and rise past its top, each set
+   down a little askew, the one on top straight and lifted. After a divider come the sun, setup and Export. */
+@container (min-width: 521px) {
+  .su-in { padding-bottom: 12px; }
+  .su-foot:has(> .su-mini) {
+    /* One measure, 0.5rem, sets the shelf: round the keys (40px in 56px), between them, and under the
+       cards in small, whose dot sits in that margin. */
+    --shelf: 3.5rem; display: flex; align-items: flex-end; gap: 0.5rem; width: fit-content; max-width: 100%; box-sizing: border-box;
+    margin: -1rem auto 0; padding: 0 0.5rem;
+  }
+  .su-foot:has(> .su-mini)::before, .su-foot:has(> .su-mini)::after { inset: auto 0 0; height: var(--shelf); }
+  /* In a narrow view the cards in small and the keys shrink together, so the dock still fits. */
+  .su-foot:has(> .su-mini) > .su-mini { padding-bottom: 2px; gap: min(1rem, 2cqi); }
+  .su-foot:has(> .su-mini) > .su-mini button { padding: 0.3rem 0 0; gap: 2px; }
+  .su-foot:has(> .su-mini) .mm { width: min(4.75rem, 9.5cqi); }
+  /* The divider stands centred in the shelf, 0.75rem from the last card and from the sun. */
+  .su-foot:has(> .su-mini) > .su-mini::after { content: ''; align-self: flex-end; width: 1px; height: 1.75rem; margin: 0 0.25rem calc((var(--shelf) - 1.75rem) / 2 - 2px) calc(0.75rem - min(1rem, 2cqi)); background: color-mix(in srgb, var(--ink) 16%, transparent); }
+  .su-foot:has(> .su-mini) > .su-skyk { order: 1; }
+  .su-foot:has(> .su-mini) > .su-acts { order: 2; gap: 0.5rem; }
+  .su-foot:has(> .su-mini) > :is(.su-skyk, .su-acts) { margin-bottom: calc((var(--shelf) - var(--bar-h)) / 2); }
+  .su-mini button:nth-child(1) .mm { rotate: -3deg; }
+  .su-mini button:nth-child(2) .mm { rotate: 2.5deg; }
+  .su-mini button:nth-child(3) .mm { rotate: -2deg; }
+  .su-mini button:is([aria-current='true'], [aria-pressed='true'], :hover) .mm { rotate: 0deg; }
+  /* The keys keep their wells and sit in the shelf; setup and Export are named above them on hover. */
+  :is(.su-foot:has(> .su-mini), .su-dock) :is(.su-mine, .su-save, :has(> .dk-tip)) { position: relative; }
+  :is(.su-foot:has(> .su-mini), .su-dock) :is(.su-skybtn .dk-tip, .su-save .sv-name) {
+    display: block; position: absolute; bottom: calc(100% + 0.6rem); left: 50%; translate: -50% 4px; padding: 0.3rem 0.5rem; border-radius: 0.45rem;
+    background: var(--ink); color: var(--paper); font-family: var(--mono); font-size: 0.6875rem; font-weight: 500; line-height: 1.2;
+    letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.15s ease-out, translate 0.15s ease-out;
+  }
+  :is(.su-foot:has(> .su-mini), .su-dock) :is(.su-mine, .su-save, :has(> .dk-tip)):is(:hover, :focus-visible) :is(.dk-tip, .sv-name) { opacity: 1; translate: -50% 0; }
+  .su-foot:has(> .su-mini) .su-save:has(.sv-say:not(:empty)) .sv-name { display: none; }
+  }
+}
+
+/* The horizon: the site's sun dial, seen up close along the foot of the view, edge to edge. A
+   dotted arc is the day, midnight to midnight; the sun (or the moon) stands on it at the minute the
+   report was read, the day so far drawn solid in the sun's colour. The arc is several views wide,
+   so what shows is the sky around the sun; pull the sky sideways to move the hour (see horizon()). */
+.su-dial {
+  /* --arc is how tall the day stands: the arc is drawn flatter than the site's, so the footer
+     stays a footer, well under the height of the cards. */
+  --w: clamp(48rem, 130cqi, 72rem); --arc: calc(var(--w) * 0.1); --fx: 0px; --rail: 2.1rem; --ball: 3.4rem;
+  position: relative; z-index: 0; width: 100cqi; margin: -0.25rem calc(50% - 50cqi) 0;
+  height: calc(var(--arc) + var(--ball) / 2 + var(--rail) + 1.7rem); overflow: hidden;
+  user-select: none; -webkit-user-select: none; cursor: grab; touch-action: pan-y;
+}
+.su-dial.is-pulling { cursor: grabbing; }
+.sd-field { position: absolute; left: var(--fx); width: var(--w); bottom: var(--rail); height: var(--arc); }
+.sd-arcs { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sd-arc, .sd-trail { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 1 7; vector-effect: non-scaling-stroke; }
+.sd-trail { stroke: var(--sun); stroke-width: 2; stroke-dasharray: none; }
+.sd-wash { fill: color-mix(in srgb, var(--sun) 14%, transparent); }
+.su-dial[data-sky='night'] .sd-wash { fill: color-mix(in srgb, var(--ink) 6%, transparent); }
+.sd-cloud { position: absolute; width: 4.4rem; translate: -50% 0; transition: opacity 0.4s ease-out; animation: sd-drift 46s ease-in-out infinite alternate; }
+.sd-cloud-far { width: 3.1rem; opacity: 0.85; animation-duration: 64s; animation-direction: alternate-reverse; }
+.sd-cloud svg { display: block; width: 100%; }
+.su-dial[data-sky='night'] .sd-cloud { opacity: 0; }
+@keyframes sd-drift { from { transform: translateX(-2.5rem); } to { transform: translateX(2.5rem); } }
+.sd-body {
+  position: absolute; left: calc(var(--t, 0.5) * 100%); bottom: calc(var(--h, 1) * 100%); width: var(--ball); height: var(--ball);
+  translate: -50% 50%; z-index: 2; pointer-events: none;
+}
+.sd-shape { display: block; width: 100%; height: 100%; overflow: visible; }
+.sd-air { pointer-events: none; }
+.sd-rays { opacity: 0.55; transform-box: view-box; transform-origin: 24px 24px; animation: sd-turn 120s linear infinite, sd-breathe 7s ease-in-out infinite alternate; }
+@keyframes sd-turn { to { rotate: 360deg; } }
+@keyframes sd-breathe { from { scale: 0.94; opacity: 0.4; } to { scale: 1.05; opacity: 0.65; } }
+.sd-ember { opacity: calc((1 - var(--h, 1)) * 0.85); }
+.su-dial[data-sky='day'] .sd-moon, .su-dial[data-sky='dawn'] .sd-moon, .su-dial[data-sky='dusk'] .sd-moon, .su-dial[data-sky='night'] .sd-sun { display: none; }
+.sd-tag {
+  position: absolute; bottom: calc(100% - 0.1rem); left: 50%; display: flex; align-items: baseline; gap: 0.5rem;
+  padding: 0.12rem 0.5rem; border: 1px solid var(--rule); border-radius: 0.5rem; background: var(--paper);
+  font-size: 0.75rem; white-space: nowrap; translate: calc(-50% + var(--shift, 0px)) 0; pointer-events: none;
+}
+.sd-time { font-family: var(--mono); letter-spacing: 0; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.sd-hint { color: var(--muted); }
+.su-dial[data-used] .sd-hint { display: none; }
+.sd-now {
+  all: unset; position: relative; color: var(--muted); cursor: pointer; pointer-events: auto;
+  text-decoration: underline 1px color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 0.24em;
+}
+.sd-now[hidden] { display: none; }
+.sd-now::after { content: ''; position: absolute; inset: -0.8rem -0.6rem; }
+.sd-now:hover { color: var(--ink); }
+.sd-range { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.su-dial:has(.sd-range:focus-visible) .sd-shape { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 50%; }
+/* While you pull, the sun grows a touch, as if picked up. */
+.sd-shape { transition: scale 0.25s cubic-bezier(.2,.8,.2,1); }
+.su-dial.is-pulling .sd-shape, .su-dial:hover .sd-shape { scale: 1.06; }
+.su-dial.is-pulling .sd-shape { scale: 1.12; }
+/* The poster changes colour with the hour, softly. */
+.slip-poster, .ps, .ps-cell, .mm-poster { transition: background-color 0.5s ease-out, color 0.5s ease-out; }
+.sd-rail {
+  position: absolute; inset: auto 0 0; height: var(--rail); pointer-events: none;
+  background: linear-gradient(to bottom, transparent 1px, var(--rule) 1px 2px, transparent 2px) no-repeat;
+}
+.sd-burn {
+  position: absolute; top: 0; left: max(0px, var(--fx)); height: 3px; width: calc(var(--fx) + var(--t, 0.5) * var(--w) - max(0px, var(--fx)));
+  background: linear-gradient(to bottom, var(--color-printer-light) 0 2px, var(--color-printer) 2px, var(--color-printer-dark));
+}
+.sd-tick {
+  position: absolute; top: 3px; left: calc(var(--fx) + var(--at) * var(--w)); translate: -50% 0; padding-top: 0.45rem;
+  color: var(--muted); font-family: var(--mono); letter-spacing: 0; font-size: 0.75rem; line-height: 1;
+}
+.sd-tick::before { content: ''; position: absolute; top: 0; left: 50%; width: 1px; height: 0.3rem; background: var(--muted); }
+
+.su-tip {
+  position: absolute; left: 0; top: 0; pointer-events: none; z-index: 3; max-width: 260px; padding: 0.5rem 0.65rem; border-radius: 0.55rem;
+  background: var(--slip); color: var(--ink); box-shadow: 0 0 0 1px var(--rule), 0 6px 16px -6px rgb(0 0 0 / 0.35);
+  font-family: var(--mono); letter-spacing: 0; font-size: 0.8125rem; line-height: 1.45; opacity: 0; transition: opacity 0.12s ease-out;
+}
+.su-tip b { display: block; font-family: var(--sans); font-size: 0.9375rem; font-weight: 600; }
+.su-tip .dim { color: var(--muted); }
+
+
+/* The calendar: a raised sheet under the key. Days with work carry a dot, darker for more. */
+.su-pop {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; width: 19.5rem; padding: 0.75rem 0.75rem 0.85rem;
+  border-radius: 0.9rem; background: var(--slip); color: var(--ink);
+  box-shadow: 0 0 0 0.5px var(--rule), 0 2px 4px rgb(0 0 0 / 0.06), 0 18px 36px -14px rgb(0 0 0 / 0.4);
+  transform-origin: 85% 0;
+}
+/* The calendar's own tabs: what a press picks, a day, a week or a month. All of it sits at the foot. */
+.cal-tabs { margin-bottom: 0.6rem; font-size: 0.875rem; }
+.cal-tabs button { min-height: 2rem; padding-inline: 0.6rem; }
+.cal-all { all: unset; box-sizing: border-box; display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; width: 100%; margin-top: 0.6rem; padding: 0.6rem 0.65rem;
+  border-radius: 0.5rem; background: var(--surface-well); cursor: pointer; font-size: 0.9375rem; }
+.cal-all b { font-weight: 600; }
+.cal-all span { font-family: var(--mono); letter-spacing: 0; font-size: 0.75rem; color: var(--muted); }
+.cal-all:hover { background: color-mix(in srgb, var(--ink) 10%, var(--surface-well)); }
+.cal-all[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+.cal-all[aria-pressed='true'] span { color: inherit; opacity: 0.75; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.4rem; }
+.cal-head b { font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; }
+.cal-nav { all: unset; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; color: var(--muted); cursor: pointer; }
+.cal-nav svg { width: 1rem; height: 1rem; }
+.cal-nav:hover:not([disabled]) { color: var(--ink); background: var(--surface-well); }
+.cal-nav[disabled] { opacity: 0.3; cursor: default; }
+.cal-dow, .cal-row { display: grid; grid-template-columns: repeat(7, 1fr); }
+.cal-dow span { text-align: center; font-family: var(--mono); letter-spacing: 0; font-size: 0.75rem; color: var(--muted); padding-bottom: 0.25rem; }
+.cal-grid { display: grid; gap: 2px; }
+.cal-b, .cal-row:is(button), .cal-m { all: unset; cursor: pointer; border-radius: 0.5rem; box-sizing: border-box; }
+.cal-row:is(button) { display: grid; grid-template-columns: repeat(7, 1fr); }
+.cal-d { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 2.4rem;
+  font-size: 0.9375rem; font-weight: 500; font-variant-numeric: tabular-nums; border-radius: 0.5rem; }
+.cal-d i, .cal-m i { width: 4px; height: 4px; margin-top: 3px; border-radius: 50%; background: var(--ink); opacity: 0; }
+.cal-d[data-h='1'] i, .cal-m[data-h='1'] i { opacity: 0.28; }
+.cal-d[data-h='2'] i, .cal-m[data-h='2'] i { opacity: 0.6; }
+.cal-d[data-h='3'] i, .cal-m[data-h='3'] i { opacity: 1; width: 5px; height: 5px; }
+.cal-d.is-out { color: var(--muted); opacity: 0.55; }
+.cal-d.is-today { box-shadow: inset 0 0 0 1.5px var(--rule); }
+.cal-b:hover:not([disabled]) .cal-d, .cal-row:is(button):hover:not([disabled]) { background: var(--surface-well); }
+.cal-b[aria-pressed='true'] .cal-d, .cal-row[aria-pressed='true'], .cal-m[aria-pressed='true'] { background: var(--ink) !important; color: var(--paper); }
+.cal-b[aria-pressed='true'] .cal-d i, .cal-row[aria-pressed='true'] .cal-d i, .cal-m[aria-pressed='true'] i { background: var(--paper); }
+.cal-row[aria-pressed='true'] .cal-d.is-out { color: var(--paper); }
+.cal-b[disabled], .cal-row[disabled], .cal-m[disabled] { cursor: default; opacity: 0.32; }
+.cal-b:focus-visible, .cal-row:focus-visible, .cal-m:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cal-months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.cal-m { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 3.4rem; font-weight: 500; }
+.cal-m:hover:not([disabled]) { background: var(--surface-well); }
+
+/* The four sheets. Big caps in the brand face. */
+.ps .cx { font-weight: var(--w-big); letter-spacing: -0.01em; text-transform: uppercase; }
+.ps .su-num { font-variant-numeric: tabular-nums; }
+.ps-stat b { font-variant-numeric: tabular-nums; }
+
+/* Day: the number, the line, and the day in eight three-hour blocks. */
+.ps-day { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) auto auto; grid-template-areas: 'num num list list' 'what hook list list' 's1 s2 s3 s4'; }
+.ps .ps-prog { padding: 0; }
+.ps-prog .ps-cap { padding: 10px 12px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pr { flex: 1; display: grid; grid-template-rows: repeat(8, minmax(0, 1fr)); gap: 1.5px; background: var(--pk); border-top: 1.5px solid var(--pk); }
+.pr-row, .wk-row { display: grid; align-items: center; gap: 0 10px; padding: 0 12px; background: var(--sheet); font-family: var(--mono); letter-spacing: 0; font-size: 0.75rem; line-height: 1; min-height: 0; min-width: 0; overflow: clip; }
+/* The hours: as the row narrows the name gives way first (to an ellipsis), then the bar; the time and
+   the value keep their width, the same in every row so the bars line up. */
+.pr-row { grid-template-columns: 3.7rem minmax(0, 6.9rem) minmax(1.5rem, 1fr) 3.5rem; }
+.pr-h, .pr-row b { white-space: nowrap; }
+.pr-n, .wk-d { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pr-row i, .wk-row i { height: 7px; border: 1px solid currentColor; border-radius: 1px; background: linear-gradient(90deg, currentColor calc(var(--v) * 100%), transparent 0); }
+.pr-row b, .wk-row b { text-align: right; font-weight: var(--w-big); font-variant-numeric: tabular-nums; }
+.pr-row.is-peak, .wk-row.is-peak { background: var(--pk); color: var(--sheet); }
+.pr-row.is-none i, .wk-row.is-none i { border-style: dashed; opacity: 0.45; }
+.pr-row.is-ahead, .wk-row.is-ahead { color: color-mix(in srgb, var(--pk) 50%, var(--sheet)); }
+.pr-row.is-ahead i, .wk-row.is-ahead i { visibility: hidden; }
+.ps-cap { display: block; }
+
+/* Week: the weekdays stacked as bands, each as tall as its work, the name as big as it allows. */
+.ps-week { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto auto auto auto;
+  grid-template-areas: 'bands num' 'bands what' 'bands s1' 'bands s2' 'bands s3' 'bands s4'; }
+.ps .wk-bands { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; grid-template-rows: repeat(7, minmax(0, 1fr)) auto;
+  gap: 1.5px 0; padding: 0; background: var(--pk); }
+.wb { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; column-gap: 18px; min-height: 0; padding: 0 14px; overflow: hidden; background: var(--sheet); font-size: clamp(1.1rem, 3.3cqi, 2.3rem); }
+.wb-n, .wb-v { line-height: 0.8; font-size: 1em; white-space: nowrap; }
+.wb-n { font-weight: var(--w-big); text-transform: uppercase; letter-spacing: 0; }
+.wb-abbr { display: none; }
+.wb-v { justify-self: end; font-weight: 300; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.wb-h { display: block; width: 100%; height: 0.8em; fill: currentColor; overflow: visible; }
+.wb-base { stroke: currentColor; stroke-width: 0.3; opacity: 0.35; vector-effect: non-scaling-stroke; }
+.wb.is-pk { background: var(--pk); color: var(--sheet); }
+.wb.is-none .wb-n { text-decoration: line-through; text-decoration-thickness: 0.06em; }
+.wb.is-none, .wb.is-ahead { color: color-mix(in srgb, var(--pk) 55%, var(--sheet)); }
+.wb.is-ahead .wb-v { font-family: var(--mono); letter-spacing: 0; font-weight: 400; font-size: 0.75rem; }
+.wb-axis { padding-block: 6px 7px; font-size: 1rem; }
+.wb-ax { container-type: inline-size; display: flex; justify-content: space-between; font-family: var(--mono); letter-spacing: 0; font-size: 0.6875rem; line-height: 1; }
+.wb-ax i { font-style: normal; width: 0; display: flex; justify-content: center; white-space: nowrap; }
+.wb-ax i:first-child { justify-content: flex-start; }
+.wb-ax i:last-child { justify-content: flex-end; }
+@container (max-width: 190px) { .wb-ax i:is(:nth-child(2), :nth-child(4)) { visibility: hidden; } }
+@container (max-width: 80px) { .wb-ax i:nth-child(3) { visibility: hidden; } }
+.wk-num { justify-content: safe flex-end; gap: 6px; }
+.wk-num .su-num { font-size: clamp(3rem, 11cqi, 6.4rem); font-weight: var(--w-big); line-height: 0.78; letter-spacing: -0.055em; }
+.wk-num span { font-family: var(--mono); font-size: 0.75rem; line-height: 1.3; text-transform: uppercase; letter-spacing: 0.04em; text-wrap: balance; }
+.wk-hook p { margin: 0; font-size: clamp(1rem, 2.4cqi, 1.3rem); font-weight: 500; line-height: 1.1; letter-spacing: -0.01em; }
+.wk-hook b { font-weight: var(--w-big); }
+.ps-week .ps-stat { flex-direction: row-reverse; align-items: center; justify-content: space-between; min-height: 0; padding: 7px 12px; }
+.ps-week .ps-stat b { font-size: 1.15rem; }
+
+/* Month: a calendar, a ruled cell a day, shaded by the day's work on the map's four steps. */
+.ps-month { --s1: color-mix(in oklab, var(--pk) 20%, var(--sheet)); --s2: color-mix(in oklab, var(--pk) 42%, var(--sheet)); --s3: color-mix(in oklab, var(--pk) 68%, var(--sheet));
+  grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(2.5rem, 0.8fr) auto minmax(0, 3fr) auto;
+  grid-template-areas: 'num num hook hook' 'what what key key' 'cal cal cal cal' 's1 s2 s3 s4'; }
+.ps .mo-key { flex-direction: row; align-items: center; justify-content: flex-end; gap: 3px; padding: 8px 12px; }
+.mo-k { font-family: var(--mono); letter-spacing: 0; font-size: 0.75rem; margin: 0 4px; }
+.mc-sw { width: 14px; height: 14px; flex: none; }
+.ps .mo-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1.5px; padding: 0; background: var(--pk); }
+.mc-h { padding: 5px 8px; background: var(--sheet); font-family: var(--mono); font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.mc { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: 0; padding: 6px 8px; background: var(--sheet); overflow: hidden; container-type: size; }
+.mc-d { font-family: var(--mono); letter-spacing: 0; font-size: 0.75rem; font-weight: 400; line-height: 1; }
+.mc-v { align-self: flex-end; font-style: normal; font-size: clamp(0.8rem, 16cqi, 1.3rem); font-weight: 300; line-height: 0.9; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.s1 { background: var(--s1); } .s2 { background: var(--s2); } .s3 { background: var(--s3); color: var(--sheet); } .s4 { background: var(--pk); color: var(--sheet); }
+.mc-sw.s3, .mc-sw.s4 { color: inherit; }
+.mc.is-pk { box-shadow: inset 0 0 0 3px var(--pk), inset 0 0 0 4.5px var(--sheet); }
+.mc.is-pk .mc-v { font-weight: var(--w-big); }
+.mc.is-out { background: linear-gradient(to top right, transparent calc(50% - 0.6px), color-mix(in srgb, var(--pk) 45%, var(--sheet)) calc(50% - 0.6px) calc(50% + 0.6px), transparent calc(50% + 0.6px)), var(--sheet); }
+.mc.is-ahead { color: color-mix(in srgb, var(--pk) 50%, var(--sheet)); }
+.mc.is-none .mc-d { color: color-mix(in srgb, var(--pk) 60%, var(--sheet)); }
+@container (max-height: 40px) { .mc-v { position: absolute; right: 6px; bottom: 5px; } }
+@container (max-height: 26px) or (max-width: 54px) { .mc-v { display: none; } }
+
+/* All of it: ALL · OF · IT in cells, the numbers under them, the hours as digits, the weeks. */
+.ps-all { grid-template-columns: repeat(9, minmax(0, 1fr)); grid-template-rows: minmax(2.5rem, 1.15fr) auto auto minmax(2.5rem, 0.9fr) auto; grid-template-areas: none; }
+.ps .al-l, .ps .al-d { align-items: center; justify-content: center; padding: 0; container-type: size; }
+.al-l span, .al-d span { font-weight: var(--w-big); line-height: 0.8; font-size: min(78cqh, 120cqw); }
+.al-d span { letter-spacing: -0.05em; font-size: min(84cqh, 105cqw); }
+.al-s { grid-column: span var(--span, 1); justify-content: space-between; gap: 8px; min-height: 0; padding: 7px 10px 9px; }
+.al-s span { font-family: var(--mono); letter-spacing: 0; font-size: 0.75rem; line-height: 1.2; }
+.al-s b { overflow: clip; overflow-clip-margin: 0.15em; text-overflow: ellipsis; font-size: clamp(1.15rem, 3.4cqi, 2rem); font-weight: 500; line-height: 1; letter-spacing: -0.01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.al-what { justify-content: safe flex-end; gap: 4px; }
+.al-what b { font-weight: var(--w-big); text-transform: uppercase; font-size: clamp(1.8rem, 6cqi, 3.4rem); line-height: 0.82; }
+.al-what span { font-family: var(--mono); letter-spacing: 0; font-size: 0.75rem; }
+.al-strip { grid-column: 1 / -1; gap: 6px; }
+.al-strip span { font-family: var(--mono); letter-spacing: 0; font-size: 0.75rem; }
+.al-strip svg { display: block; width: 100%; height: 40px; fill: var(--pk); }
+
+/* Nothing to show: the message big, one key that inverts the sheet, the rest struck. */
+.ps-blank { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto; grid-template-areas: 'msg msg msg x1' 'msg msg msg x2' 'go go alt alt'; }
+.ps-blank.no-alt { grid-template-areas: 'msg msg msg x1' 'msg msg msg x2' 'go go go alt'; }
+/* Safe: when the words outgrow the cell, the title stays and the end is cut, not the other way round. */
+.ps-msg { justify-content: safe flex-end; gap: 0.6rem; padding: 14px 16px 16px; }
+.ps-title { margin: 0; font-size: clamp(1.9rem, 6.2cqi, 3.4rem); font-weight: 500; line-height: 0.95; letter-spacing: -0.01em; text-wrap: balance; }
+.ps-line { margin: 0; max-width: 40ch; font-family: var(--mono); letter-spacing: 0; font-size: 0.8125rem; line-height: 1.4; }
+.su .ps-go, .su .ps-alt { all: unset; box-sizing: border-box; display: flex; cursor: pointer; min-height: 4.4rem; padding: 12px 14px; }
+.su .ps-go { align-items: center; justify-content: space-between; gap: 1rem; background: var(--pk); color: var(--sheet); font-size: clamp(1.15rem, 3cqi, 1.6rem); font-weight: 500; letter-spacing: -0.01em; transition: background-color 0.4s ease-out; }
+.ps-go svg { width: 1.6rem; height: 1.6rem; flex: none; transition: translate 0.15s ease-out; }
+.ps-go:hover svg { translate: 4px 0; }
+.su .ps-alt { flex-direction: column; justify-content: space-between; gap: 0.4rem; background: var(--sheet); color: var(--pk); }
+.ps-alt span { font-family: var(--mono); letter-spacing: 0; font-size: 0.75rem; }
+.ps-alt b { font-size: 1.05rem; font-weight: 500; letter-spacing: -0.01em; }
+.ps-alt:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.ps-go:focus-visible, .ps-alt:focus-visible { outline: 2px solid var(--pk); outline-offset: -5px; }
+.ps-go:focus-visible { outline-color: var(--sheet); }
+.su-pile.is-blank .slip { cursor: default; }
+/* Make it yours: the question big, its answers as ruled cells that invert when chosen, Next across
+   the foot. The cells are the sheet's own grid, so the card reads like the summary it sits on. */
+.ps-setup { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: 'msg msg msg back' 'opts opts opts opts' 'go go go go'; }
+.ps-setup .ps-title { font-size: clamp(1.7rem, 5.2cqi, 2.9rem); }
+.ps-setup .ps-line { max-width: 52ch; font-size: 0.875rem; }
+.ps-opts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(min-content, auto); gap: 1.5px; min-height: 0; overflow-y: auto; scrollbar-width: thin; background: var(--pk); }
+.ps-su-audience .ps-opts, .ps-su-voice .ps-opts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ps-su-projects .ps-opts { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(7.5rem, 1fr); }
+.ps-su-learned .ps-opts { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; align-content: start; }
+.su .ps-opt { all: unset; position: relative; box-sizing: border-box; min-height: 4.4rem; display: flex; flex-direction: column; justify-content: flex-end; gap: 0.3rem; padding: 12px 14px; background: var(--sheet); color: var(--pk); cursor: pointer;
+  transition: background-color 0.18s ease-out, color 0.18s ease-out; }
+.ps-opt b { font-size: clamp(1.05rem, 2.6cqi, 1.35rem); font-weight: 500; letter-spacing: -0.01em; line-height: 1.1; }
+.ps-opt span { font-family: var(--mono); letter-spacing: 0; font-size: 0.75rem; line-height: 1.35; }
+.su .ps-opt:hover { background: color-mix(in srgb, var(--pk) 10%, var(--sheet)); }
+.su .ps-opt[aria-pressed='true'] { background: var(--pk); color: var(--sheet); }
+.ps-opt:focus-visible { outline: 2px solid var(--pk); outline-offset: -5px; }
+.ps-opt[aria-pressed='true']:focus-visible { outline-color: var(--sheet); }
+/* The radio mark: a ring that fills with a dot on the chosen answer. */
+.ps-mark { position: absolute; top: 12px; right: 12px; width: 1rem; height: 1rem; box-sizing: border-box; border: 1.5px solid currentColor; border-radius: 50%; opacity: 0.5; transition: opacity 0.15s; }
+.su .ps-opt:hover .ps-mark { opacity: 0.85; }
+.su .ps-opt[aria-pressed='true'] .ps-mark { opacity: 1; background: radial-gradient(circle, currentColor 0 30%, transparent 36%); }
+/* The welcome names the four questions; they read as the sheet's cells, not as keys. */
+.ps-intro { justify-content: space-between; gap: 0.5rem; padding: 12px 14px; }
+.ps-intro span { font-family: var(--mono); letter-spacing: 0; font-size: 0.75rem; }
+.ps-intro b { font-size: clamp(1.05rem, 2.6cqi, 1.35rem); font-weight: 500; letter-spacing: -0.01em; line-height: 1.1; }
+/* The learned list sits on the sheet, ruled under each row, so a short list leaves paper, not a dark block. */
+.ps-su-learned .ps-opts { gap: 0; background: var(--sheet); }
+.ps-su-learned .ps-proj { border-bottom: 1.5px solid var(--pk); }
+/* A short row of answers is finished with blank cells, so the grid stays ruled to the edge. */
+.ps-pad { pointer-events: none; }
+/* Ink spreads from the press under the cell's words (view.js ink()). */
+.ps-opt, .ps-tile { isolation: isolate; }
+.ps-ink { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+/* Words that change roll in their own line (view.js roll()). */
+.ps-roll { display: inline-grid; overflow: hidden; vertical-align: bottom; }
+.ps-setup .ps-title { display: grid; overflow: hidden; padding-bottom: 0.1em; margin-bottom: -0.1em; }
+.ps-roll > *, .ps-setup .ps-title > * { grid-area: 1 / 1; display: block; }
+.ps-voice { justify-content: flex-start; }
+.ps-voice .voice-icon { width: 2.6rem; height: 2.2rem; margin-bottom: 0.2rem; }
+.ps-voice:hover .voice-icon, .ps-voice[aria-pressed='true'] .voice-icon { filter: none; opacity: 1; rotate: -6deg; }
+.ps-voice span { font-family: var(--sans); font-size: 0.875rem; line-height: 1.3; text-wrap: pretty; flex: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.ps-proj { flex-direction: row; align-items: center; gap: 0.75rem; padding: 8px 10px 8px 14px; }
+.ps-proj p { flex: 1; margin: 0; font-size: 0.9375rem; line-height: 1.35; }
+/* A project is a tile: the whole tile flips it between work and personal (personal is inked, like
+   a chosen answer); its name, at the foot, is the field it is renamed in. */
+.ps-tile { position: relative; justify-content: space-between; gap: 0.75rem; padding: 12px 14px; color: var(--pk); transition: background-color 0.18s ease-out, color 0.18s ease-out; }
+.ps-tile.is-on { background: var(--pk); color: var(--sheet); }
+.su .ps-flip { all: unset; position: absolute; inset: 0; cursor: pointer; }
+.ps-tile:not(.is-on):has(.ps-flip:hover) { background: color-mix(in srgb, var(--pk) 10%, var(--sheet)); }
+.ps-flip:focus-visible { outline: 2px solid currentColor; outline-offset: -5px; }
+.ps-kind { align-self: flex-start; font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; pointer-events: none; }
+/* The switch: a track and a knob that crosses to the inked side. */
+.ps-switch { position: absolute; top: 12px; right: 12px; width: 1.9rem; height: 1.05rem; box-sizing: border-box; border: 1.5px solid currentColor; border-radius: 1rem; pointer-events: none; }
+.ps-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: calc(1.05rem - 7px); height: calc(1.05rem - 7px); border-radius: 50%; background: currentColor; opacity: 0.6;
+  transition: translate 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s; }
+.ps-tile.is-on .ps-switch::after { translate: calc(1.9rem - 1.05rem) 0; opacity: 1; }
+.ps-name { position: relative; z-index: 1; min-width: 0; display: flex; align-items: center; gap: 0.3rem; cursor: text; }
+.ps-name input { all: unset; flex: 1; min-width: 0; box-sizing: border-box; height: 2.25rem; padding: 0 0.4rem; margin-left: -0.4rem; border-radius: 0.4rem;
+  font-family: var(--sans); font-size: clamp(1.05rem, 2.6cqi, 1.35rem); font-weight: 500; letter-spacing: -0.01em; color: inherit; cursor: text; text-overflow: ellipsis; }
+.ps-name input:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+.ps-name input:focus { background: color-mix(in srgb, currentColor 10%, transparent); outline: none; box-shadow: inset 0 -1.5px 0 currentColor; }
+.ps-pencil { order: 2; flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; opacity: 0.55; }
+.ps-name:hover .ps-pencil, .ps-name:focus-within .ps-pencil { opacity: 1; }
+.su .ps-tog { all: unset; flex: none; box-sizing: border-box; display: inline-flex; align-items: center; height: 2.25rem; padding: 0 0.8rem; border: 1.5px solid var(--pk); border-radius: 0.45rem;
+  font-size: 0.9375rem; font-weight: 500; color: var(--pk); cursor: pointer; transition: background-color 0.15s ease-out, color 0.15s ease-out; }
+.su .ps-tog[aria-pressed='true'] { background: var(--pk); color: var(--sheet); }
+.su .ps-tog[disabled] { opacity: 0.55; cursor: default; }
+.ps-tog:focus-visible { outline: 2px solid var(--pk); outline-offset: 2px; }
+.ps-learn.is-gone p { text-decoration: line-through; opacity: 0.55; }
+/* The head's rail: a tick for each question, full once answered; this one fills as it arrives. */
+.ps-where { display: inline-flex; align-items: center; gap: 0.75rem; }
+.ps-steps { display: inline-flex; gap: 3px; }
+.ps-steps i { --f: 0; position: relative; width: 1.1rem; height: 3px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, currentColor 28%, transparent); }
+.ps-steps i::after { content: ''; position: absolute; inset: 0; background: currentColor; transform: scaleX(var(--f)); transform-origin: left; }
+.ps-steps .is-done, .ps-steps .is-now { --f: 1; }
+/* The key: pressed, it gives; saving, a bar runs along its foot. */
+.su .ps-go { position: relative; overflow: hidden; transition: background-color 0.4s ease-out, scale 0.12s ease-out; }
+.su .ps-go:active { scale: 0.995; }
+.ps-go:active svg { translate: 2px 0; }
+.ps-setup .ps-go[data-state] { cursor: progress; }
+.ps-setup .ps-go[data-state='busy']::after { content: ''; position: absolute; left: 0; bottom: 0; width: 35%; height: 3px; background: var(--sheet); animation: su-sweep 1s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+@keyframes su-sweep { from { translate: -100% 0; } to { translate: 290% 0; } }
+.ps-setup .ps-go[data-state='done'] svg { translate: none; transform-origin: center; }
+
+/* Asking the agent: what to do on top, the prompt, then send or copy. Back sits beside the title. */
+.ps-ask { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) auto auto; grid-template-areas: 'msg msg msg back' 'pr pr pr pr' 'go go cp cp'; }
+.ps-ask.is-local { grid-template-areas: 'msg msg msg back' 'pr pr pr pr' 'go go go go'; }
+.ps-ask .ps-title { font-size: clamp(1.7rem, 5.2cqi, 2.9rem); }
+.ps-ask .ps-line { max-width: 52ch; font-size: 0.875rem; overflow-wrap: anywhere; }
+.ps-prc { gap: 0.35rem; }
+.ps-prc > span { font-family: var(--mono); letter-spacing: 0; font-size: 0.75rem; }
+.ps-pr { margin: 0; font-family: var(--mono); letter-spacing: 0; font-size: 0.9375rem; line-height: 1.45; user-select: all; -webkit-user-select: all; cursor: text; overflow-wrap: anywhere; }
+.ps-ask [data-state='busy'] { opacity: 0.6; cursor: progress; }
+.ps-ask .ps-go[data-state='done'] svg { translate: none; }
+.su-pile.is-blank + .su-mini { display: none; }
+
+@container (max-width: 760px) {
+  .su-pop { left: 0; right: 0; width: auto; max-width: 22rem; margin-left: auto; }
+  .su .ps-opt { min-height: 2.9rem; }
+  /* Too short a card for the sample lines: each voice is its icon beside its name. */
+  .su .ps-voice { flex-direction: row; justify-content: flex-start; align-items: center; gap: 0.6rem; padding-right: 2.4rem; }
+  .su .ps-voice .voice-icon { flex: none; width: 2rem; height: 1.8rem; margin: 0; }
+  .su .ps-voice .ps-mark { top: 50%; translate: 0 -50%; }
+  .ps-voice span { display: none; }
+}
+
+@container (max-width: 520px) {
+  .su-in { padding: 18px 16px 12px; }
+  .su-name { font-size: 1.15rem; margin-right: 0; }
+  /* A phone: the rows a little tighter. */
+  .su-bar, .su-foot { --bar-h: 2.25rem; gap: 0.375rem; }
+  .seg-k { padding: 0 0.55rem; font-size: 0.875rem; }
+  /* On a phone the six voices sit three by two, every name in full. */
+  .su-name bdi { display: inline; }
+  .su-pop.su-skypop { width: 100%; max-width: none; }
+  .u-head { flex-wrap: wrap; row-gap: 4px; }
+  .u-tail { flex-wrap: wrap; justify-content: flex-end; row-gap: 4px; }
+  .su-voices { margin: 0 -6px 0 auto; }
+  .su-voices button { width: 30px; }
+  .voice-now { display: none; }
+  .su-pile { aspect-ratio: 3 / 4.3; margin-bottom: 30px; }
+  .slip { padding: 16px 18px 20px; }
+  .u-text { font-size: 1rem; }
+  /* The poster on a phone: two columns. The number takes the top; what it counts sits beside the line. */
+  .ps { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) auto auto auto auto auto; }
+  .ps-big, .ps-rail { grid-column: 1 / -1; }
+  .ps-map { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'title' 'legend' 'map'; grid-template-rows: auto auto minmax(0, 1fr); }
+  .ps-map.no-legend { grid-template-areas: 'title' 'map'; grid-template-rows: auto minmax(0, 1fr); }
+  .ps-mapcell { padding: 8px 8px 4px; }
+  /* The hours keep a readable height on a phone; the big number gives way to them. */
+  .ps.ps-day { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: 'num num' 'what hook' 'list list' 's1 s2' 's3 s4'; grid-template-rows: minmax(2.75rem, 0.7fr) auto minmax(min-content, 2fr) auto auto; }
+  .pr { grid-template-rows: repeat(8, minmax(0.875rem, 1fr)); }
+  .ps-ask .ps-title { font-size: 1.6rem; }
+  .ps-ask .ps-line { font-size: 0.8125rem; }
+  .pr-row { grid-template-columns: 3.7rem minmax(1.5rem, 1fr) 4.3rem; }
+  .pr-n { display: none; }
+  .ps.ps-week { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto minmax(0, 1fr) auto auto; grid-template-areas: 'num num' 'what what' 'bands bands' 's1 s2' 's3 s4'; }
+  .wk-num { flex-direction: row; align-items: flex-end; gap: 10px; }
+  .wk-num .su-num { font-size: 3.2rem; }
+  .ps-week .ps-stat { padding: 6px 10px; }
+  .ps-week .ps-stat b { font-size: 1rem; flex-shrink: 0; max-width: 72%; }
+  .wb { column-gap: 10px; padding: 0 10px; }
+  .wb { font-size: 1.15rem; }
+  .wb-full { display: none; }
+  .wb-abbr { display: inline; }
+  .ps.ps-month { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(2.75rem, 0.55fr) auto auto minmax(min-content, 2.6fr) auto auto; grid-template-areas: 'num num' 'what hook' 'key key' 'cal cal' 's1 s2' 's3 s4'; }
+  .mo-cal { --mc-min: 1.15rem; }
+  .mc { padding: 3px 5px; }
+  .mc-d { font-size: 0.6875rem; }
+  .mc-v { display: none; }
+  .mc-h { padding: 4px 5px; }
+  .ps .mo-key { justify-content: flex-start; }
+  .ps.ps-all { grid-template-columns: repeat(9, minmax(0, 1fr)); grid-template-rows: minmax(2.25rem, 1fr) auto auto auto minmax(2.25rem, 0.9fr) auto; }
+  .al-s { grid-column: span 3; min-height: 0; padding: 5px 6px; gap: 4px; }
+  .al-s b { font-size: 1.15rem; }
+  .al-what b { font-size: 1.6rem; }
+  .al-strip svg { height: 26px; }
+  .ps-blank { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'msg' 'go' 'alt'; grid-template-rows: minmax(0, 1fr) auto auto; }
+  .ps-blank.no-alt { grid-template-areas: 'msg' 'go'; grid-template-rows: minmax(0, 1fr) auto; }
+  .ps-blank .ps-x { display: none; }
+  .ps-ask { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) auto auto auto; grid-template-areas: 'msg msg' 'pr pr' 'go go' 'cp back'; }
+  .ps-ask.is-local { grid-template-areas: 'msg msg' 'pr pr' 'go go' 'back back'; }
+  .ps-setup { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'msg' 'opts' 'go' 'back'; grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  .ps-opts, .ps-su-audience .ps-opts, .ps-su-voice .ps-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ps-su-audience .ps-opts { grid-template-columns: minmax(0, 1fr); }
+  .ps-su-projects .ps-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(6rem, 1fr); }
+  .ps-cell { padding: 7px 10px 8px; }
+  .ps-stat { min-height: 3.1rem; gap: 0.3rem; }
+  .ps-stat b { font-size: 1.35rem; }
+  .ps-hook p { font-size: 1rem; }
+  .ps-rail { gap: 4px; }
+  .ps-rail svg { height: 22px; }
+  .slip.slip-receipt { left: 6px; right: 6px; }
+  .su-arrow { display: none; }
+  /* A phone: the cards in small take a row of their own, and under them, in the shelf, a toolbar:
+     the sky at the left, setup and Export at the right. */
+  .su-foot:has(> .su-mini) { grid-template-columns: auto 1fr; grid-template-areas: 'mini mini' 'sky acts'; row-gap: 0.625rem; padding: 0 0.5rem 0.5rem; margin-top: 0; }
+  /* The shelf starts a third of the way down the cards in small, so they stand on it and rise past its top. */
+  .su-foot:has(> .su-mini)::before, .su-foot:has(> .su-mini)::after { inset: 1.5rem 0 0; }
+  .su-foot:has(> .su-mini) > .su-acts { gap: 0.5rem; }
+  .su-foot:has(> .su-mini) > .su-mini { grid-area: mini; }
+  .su-foot:has(> .su-mini) > .su-skyk { grid-area: sky; }
+  .su-foot:has(> .su-mini) > .su-acts { grid-area: acts; }
+  .su-skybtn.su-save { padding: 0 0.8rem 0 0.7rem; }
+  .su-save:not(:has(.sv-say:not(:empty))) .sv-name { display: inline; font-size: 0.875rem; }
+  .su-mini { gap: 0.5rem; min-width: 0; container: minis / inline-size; }
+  .su-mini button { flex: 1 1 0; min-width: 0; padding: 0.3rem 0; font-size: 0.625rem; letter-spacing: 0.02em; }
+  /* The cards in small fill their row, edge to edge with the keys under them. */
+  .mm { width: 100%; }
+  .su-dial { --ball: 3rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .su *, .su *::before, .su *::after { animation: none !important; transition: none !important; }
+}
+
+/* Too narrow for the four names side by side: the thumbnails alone, the one on top still lifted, the dot under it. */
+@container minis (max-width: 200px) { .mm-name { display: none; } }

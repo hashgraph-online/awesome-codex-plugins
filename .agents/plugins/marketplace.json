@@ -3194,6 +3194,21 @@
       "icon": "./plugins/Qabbout/stacked-prs-skill/assets/icon.svg"
     },
     {
+      "name": "standup",
+      "displayName": "Standup",
+      "source": {
+        "source": "local",
+        "path": "./plugins/wcgwhq/standup"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Writes your standup update for a day, a week or a month from git commits and coding agents' session files, with token counts and an estimated cost.",
+      "icon": "./plugins/wcgwhq/standup/assets/icon.png"
+    },
+    {
       "name": "stark",
       "displayName": "Stark",
       "source": {
@@ -6528,6 +6543,21 @@
       "category": "Tools & Integrations",
       "description": "Lets Codex place real phone calls to businesses and helplines through OsmO's hosted MCP server after you confirm each one, and read back the summary and transcript; 50 free credits for new users in the US, Canada, UK and Australia, paid after that; with free credits, OsmO calls businesses and toll-free numbers; calling your contacts and scheduling calls need an OsmO app plan.",
       "icon": "./plugins/Mountainheads-Private-limited/osmo-ai-plugins/assets/logo.png"
+    },
+    {
+      "name": "pageree",
+      "displayName": "Pageree",
+      "source": {
+        "source": "local",
+        "path": "./plugins/Pageree/agent-plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Hosted MCP server and skill that let Codex publish landing pages with lead forms after you approve a preview, deliver each lead to your inbox or CRM, and read visitor analytics section by section to suggest the next change; browser sign-in, a limited free plan and paid plans.",
+      "icon": "./plugins/Pageree/agent-plugin/assets/logo.svg"
     },
     {
       "name": "panews",

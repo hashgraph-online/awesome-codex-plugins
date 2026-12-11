@@ -1,6 +1,6 @@
 ---
 name: filing-strategy
-description: Use when a user wants to protect a trademark, patent or design in several countries - choosing between national filings, Madrid, Hague, PCT and regional systems, computing priority and national phase deadlines, quoting official trademark fees, and laying out a country-by-country plan. Uses the IPRwise connector.
+description: Use when a user wants international brand protection or to protect a trademark, patent or industrial design in several countries - choosing between national filings, Madrid, Hague, PCT and regional systems, computing priority and national phase deadlines, quoting official trademark filing costs and fees, checking EPO/INPADOC patent families, and laying out a country-by-country plan. Uses the IPRwise connector.
 ---
 
 # International filing plan

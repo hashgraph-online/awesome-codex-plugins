@@ -95,7 +95,7 @@ The repo carries the materialized plugin tree at `plugins/bgs-modding-superpower
 
 ### DeepSeek Harness (Windows)
 
-Follow the [DSH adapter guide](scripts/dsh/README.md) to prepare one local bundle for MO2, xEdit, the KB, and skills. Select the MO2 instance and xEdit target when calling the tools, not by installing a bundle for each game.
+Follow the [DSH adapter guide](scripts/dsh/README.md) to prepare one local bundle for MO2, xEdit, the KB, scene rendering, and skills. Select the game at runtime. After installation, [render a Skyrim interior and move the camera](docs/dsh-quickstart.md) without modifying game files.
 
 ## First run
 

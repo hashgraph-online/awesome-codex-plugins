@@ -1,7 +1,7 @@
 {
   "name": "genesis-edd",
-  "version": "0.12.0",
-  "description": "Turn a feature request into a testable spec and eval packages, then implement it in a loop until its checks pass against a baseline",
+  "version": "0.16.0",
+  "description": "Turn a feature request into a testable spec, build and evaluate a candidate, and use recorded evidence to review or repair it",
   "author": {
     "name": "Genesis Agent Infra",
     "url": "https://github.com/GenesisAgentInfra"
@@ -20,8 +20,8 @@
   "hooks": "./hooks/codex.json",
   "interface": {
     "displayName": "Genesis EDD",
-    "shortDescription": "Specs and evals before you build",
-    "longDescription": "Clarify a feature request into a spec with acceptance scenarios, turn each scenario into a Harbor eval package, compare runs before and after a change, and implement the change in a loop until the checks pass, with the user accepting the result.",
+    "shortDescription": "Build and evaluate from a shared spec",
+    "longDescription": "Confirm a spec, run implementation and eval authoring independently for a new project, and review the tested candidate. For an existing change, compare a baseline with the updated code.",
     "developerName": "Genesis Agent Infra",
     "category": "Developer Tools",
     "capabilities": [
@@ -32,7 +32,7 @@
     "defaultPrompt": [
       "Help me write the spec and acceptance scenarios for this feature.",
       "Write evals for the exported spec.",
-      "Record the baseline, then implement the change until the evals pass."
+      "Implement and write evals in parallel for this new project, then run them on the candidate."
     ],
     "composerIcon": "./assets/readme/favicon.svg",
     "logo": "./.claude-plugin/icon.png",

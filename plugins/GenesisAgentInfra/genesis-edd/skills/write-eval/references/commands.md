@@ -1,196 +1,208 @@
 # Commands, gaps and status
 
-The detail behind the main path of [SKILL.md](../SKILL.md): what this module
-reads and writes, the CLI, every command in full, the gaps, what a running
-loop holds fixed, and `workflow status`. Read the part you need.
-
-## Inputs and outputs
-
-Inputs are these:
-
-- the current export of the change's Spec, or, with `eval new --draft`, a
-  Spec draft that validates;
-- the project kit;
-- the application code, its Genesis Map copy and the handoff's `impact`,
-  as evidence of where a scenario enters and what it touches.
-
-The Spec decides what is expected. Code and the Map never add or change an
-expected result.
-
-Outputs:
-
-| Path | What it holds | In Git |
-| --- | --- | --- |
-| `.genesis/edd/harness/` | The kit: `harness.json`, `PROJECT.md`, the adapter, `environment/`, `verifier/` | yes |
-| `.genesis/edd/<change>/evals/<case>/` | One package per scenario ([task-package.md](task-package.md)) | yes, except `tests/genesis.sh` and `tests/shared/`, the copies `eval sync` writes |
-| `.genesis/edd/<change>/spec-drafts/` | The Spec drafts packages were written against | yes |
-| `.genesis/edd/<change>/review.json` | The reviewer's answers ([review.md](review.md)) | yes |
-| `.genesis/edd/<change>/checks/<case>/` | What `eval check` proved, with Harbor's logs of the trials that did not get what they expect | no, this machine only |
-
-Readiness, coverage and the tier are worked out by the CLI from these files.
-An author never declares them.
+Look up a command or a gap code when you need it.
 
 ## Running the CLI
 
-Start the CLI through this skill's own launcher:
-`node <absolute path of this skill>/scripts/run.mjs`. Every skill carries the
-same launcher, and it runs every command. Below, `edd` stands for that
-command. To keep it in a shell, define a function,
+`edd` is `node <absolute path of this skill>/scripts/run.mjs`. Every skill
+carries the same launcher. In a shell, define a function,
 `edd() { node "<absolute path>/scripts/run.mjs" "$@"; }`: a variable that
-holds the whole command is one word in zsh and does not run.
-`edd --version` shows the version. The launcher finds the CLI in one of two
-ways:
+holds the whole command does not run in zsh. `edd --version` shows the
+version. The launcher finds the CLI through `scripts/runtime.json`, which
+`init` writes, or in a plugin install from the package that holds the skill.
+It never uses a CLI on PATH or in the project, and refuses one inside the
+project it judges (`runtime_inside_project`, owner user).
 
-- through `scripts/runtime.json`, which `init` writes on every run;
-- in a plugin install, from the package that holds the skill.
-
-It never looks the CLI up on PATH or in the project. It refuses a CLI inside
-the project it would judge (`runtime_inside_project`, owner user). In a
-plugin install, the first run may install the pinned npm dependencies inside
-the Genesis EDD package. That needs network access, and outside a sandbox it
-may need the user's approval.
-
-A plugin's first use installs those packages and then Genesis Map, a separate
-and optional tool, once: the Map CLI with `uv tool install`, into uv's own
-folders, and its skill into `~/.claude/skills/genesis` or
-`~/.agents/skills/genesis`. Where a sandbox blocks the network or those
-folders, that install fails and no command does. The result that follows
-carries what happened once, under `must_show.map_tool`: tell the user its
-`message`. `edd map status` shows what is installed, and `edd map install`
-installs it or tries again.
+A plugin's first use installs its pinned npm dependencies
+and then Genesis Map, a separate and optional tool, once: the Map CLI with
+`uv tool install` and its skill in `~/.claude/skills/genesis` or
+`~/.agents/skills/genesis`. It needs the network and may need the user's
+approval outside a sandbox. Where it fails, no command fails. The result that
+follows carries what happened once, under `must_show.map_tool`: tell the user
+its `message`. `edd map status` shows what is installed; `edd map install`
+tries again.
 
 Every command prints JSON and takes `--repo <app>`. A refusal prints
-`{ error, code, gaps[, must_show] }` and exits 1. Each gap has these fields:
-`code`, `owner` (`agent` or `user`), `layer` (`spec`, `package`, `kit`,
-`confirmation`, `machine`, …), `message`, and the `case`, `path` or `digest`
-involved. A gap the user owns is cleared by the user's decision. Editing a
-package does not clear it. `eval review`, `eval confirm`, `eval check`, `loop status`, `loop accept` and
-`workflow status` print a short shape by default, which leaves out what they
-repeat or echo but nothing of `must_show`, `must_decide`, gaps or warnings;
-`--full` prints the whole result. The JSON is on one line unless stdout is a
-terminal.
+`{ error, code, gaps[, must_show] }` and exits 1. Each gap has `code`,
+`owner` (`agent` or `user`), `layer`, `message`, and the `case`, `path` or
+`digest` involved. Only the user's decision clears a gap the user owns.
+`eval review`, `eval confirm`, `eval check`, `loop status`, `loop accept` and
+`workflow status` print a short shape that keeps `must_show`, `must_decide`,
+gaps and warnings; `--full` prints everything.
 
-A `LOCAL.md` beside the skill's SKILL.md, when present, holds the project's
-own additions to this skill. Read it too. `init` never writes or changes it.
+A `LOCAL.md` beside SKILL.md holds the project's own additions. `init` never
+writes it.
 
 ## The commands
 
-- `edd eval new <change> [--draft] [--trace-input PATH]` writes one package for each scenario that
-  no package names. A new package gets these:
-  - one gating check per THEN or AND line, whose `then` is the line and whose
-    `expect` starts as its text;
-  - a sealed `environment/docker-compose.yaml` (`main` with
-    `network_mode: none`, and no image yet);
-  - an `instruction.md` template;
-  - a `tests/test.sh` template;
-  - the shipped helper and a copy of the kit's `verifier/`.
-
-  Supply `--trace-input /path/in/container.json` when the caller supplies a
-  trusted JSON object read-only at that container path. New packages get a
-  sealed Python environment, an instruction from the scenario's WHEN, a
-  verifier entry point and an editable `tests/assess.py`. Implement
-  `evaluate(trace)` there, returning each Spec check ID mapped to
-  `(result, evidence)`. The runner reads `tests/checks.json` for the ordered
-  checks and writes EDD's `check-results.json` and `reward.json` plus
-  `business.json` and `reward.txt` in the verifier output directory.
-  `eval sync` restores the shipped `tests/test.sh` launcher and
-  `tests/trace.py` runner if either is missing or changed. Only
-  `tests/assess.py` implements the scenario's grading rules.
-  Supply evidence in a verifier-controlled path outside `/logs/agent` and `/logs/verifier`.
-  Live-agent integration still requires a separately configured adapter.
-
-  It starts the kit's `PROJECT.md` when there is none. It never rewrites an
-  existing package and never renames a folder: a scenario inserted before
-  another one takes the next free number. While a folder's `checks.json`
-  cannot be read or names no scenario, no package is written for the
-  scenarios of the requirement its name starts with (`skipped`). With
-  `--draft`, the packages are bound to the Spec draft by the digest its
-  export would have, and the draft is kept under `spec-drafts/`. You can
-  validate and prove them; nothing confirms, baselines or runs them.
-- `edd eval validate <change>` is read-only. It exits 1 when the packages, or
-  the Spec they are read against, are invalid. It returns `cases[]`, each
-  with its status, its integration (`missing` and `detail`), `sealed`,
-  `live`, its adapter, dependencies, steps, code tests, judges (each with its
-  `case`), `code_patches` (the fixtures that are code patches) and digests.
-  A package with steps also gives `check_at`, the step each check is read
-  at. It also returns `coverage`, `then_lines`, `tier`, `gaps` and
-  `warnings`.
-- `edd eval rebind <change>` binds packages written for an earlier export, or
-  a draft, to the current export when their requirement text and every line
-  of their scenario read the same, and every line they name still exists. It
-  records `rebound` in `checks.json` and keeps the proofs of the fixtures and
-  the probe, and the verdicts: a reviewer's verdict carries over only while
-  the check and its line read the same. A proof by the baseline is of one
-  export: the baseline of the new export proves the line again. It
-  lists the others as `stale`, with why, and exits 1 while there are any. A
-  re-binding is shown to the user at confirmation (`package_rebound`),
-  unless the package is carried over: its scenario reads the same in both
-  exports, and its THEN lines and content, fixtures included, are as the
-  confirmation of the earlier export recorded them, so `eval review` lists
-  it under `must_show.carried`, with its verdicts and where they came from,
-  and only new or changed packages need new verdicts.
-- `edd eval sync <change> [--case <id>]...` writes the shipped helper and the
-  kit's `verifier/` into packages where they differ or are missing, and
-  removes copies under a step's `tests/`. A package whose `checks.json` lists
-  `shared` gets only those modules (see the `shared` field in
-  [task-package.md](task-package.md)). It changes those packages. Git does
-  not hold these copies, so a clone runs it once: the packages then have the
-  digests their records name, as long as the installed release ships the
-  same helper.
+- `edd eval new <change> --journey` writes the journey package,
+  `evals/journey`, and never rewrites it: `checks.json` 1.2 with one gating
+  check per THEN or AND line (`then` the line, `expect` its text); a sealed
+  compose skeleton; an `instruction.md` template; a `tests/test.sh`
+  skeleton; and the shipped copies. When the handoff carries the Spec's
+  markers, `journey` holds the scenarios with `path` `success` or none, in
+  Spec order, `out_of_scope` those with `branch` (reason `"branch"`), each
+  check carries its line's `evidence` (with `reply <path> ...`, `evidence`
+  `reply` and those paths as `reply_fields`), and a line marked `human` is in
+  `journey[].manual` instead of a check. Without markers every scenario is in
+  `journey`: move each branch scenario to `out_of_scope`, delete its checks
+  and give each check `evidence`
+  ([task-package.md](task-package.md#the-journey-package)).
+  `--case-brief` returns the success lines, launch contract and available services without creating a package.
+  With `--journey --case-file case.json`, bind the exact caller input, world and result at creation. For example:
+  ```json
+  {"instruction":"Find the current status of reservation R7.","world":"R7 is in the reservations service.","expected":"Return the status recorded for R7."}
+  ```
+  Use the kit's public instruction format. Optional fields are `services` (an array of additional stand-in names) and `desktop` (true to capture the candidate display). Reusing the same case is idempotent. All authors share it.
+- `edd eval lint-part <change> --part <number|world>` checks the named draft without touching another author's files. For a shared case with stand-ins, the environment author writes only `parts/world.json`, in the form `{"seed":{"service":{"collection":[records]}}}`. Numbered parts contain assertions and manual judgments. The lead runs sync on the final set before combining review.
+- `edd eval new <change> [--draft] [--trace-input PATH]`, without
+  `--journey`, writes one package per scenario that no package names, with
+  one gating check per line, a sealed compose file (`main` with
+  `network_mode: none`), an `instruction.md` and a `tests/test.sh` template.
+  It never rewrites a package or renames a folder. With `--draft` the
+  packages bind to a valid Spec draft (kept under `spec-drafts/`): they can
+  be validated and proved, never confirmed or run.
+  - `--trace-input /path/in/container.json`: the caller supplies a JSON
+    object read-only at that path. Implement `evaluate(trace)` in
+    `tests/assess.py`, returning each check id mapped to
+    `(result, evidence)`; the shipped `tests/test.sh` and `tests/trace.py`
+    do the rest, and `eval sync` restores them. Keep the trace outside
+    `/logs/agent` and `/logs/verifier`.
+- `edd eval plan <change> [--group-size <n>]` needs the current export and
+  at least one package.
+  - Kit: for each service a check's `evidence` (or the Spec's EVIDENCE for
+    its line) names without a kit config, it copies the shipped library
+    config into `.genesis/edd/harness/standins/`, never over an existing one
+    (`kit_copied`). `kit_missing` lists the services the library has no
+    config for, and `errors` two kit configs with the same `url_env`; then
+    it stops there, with no compose file, briefs or agents: write or fix
+    the configs ([environment.md](environment.md#stand-in-services)) and
+    run `eval plan` again. With `errors` it exits 1.
+  - Per package it writes `environment/docker-compose.yaml` when it is
+    absent, still `eval new`'s skeleton, or starts with
+    `# written by eval plan` (any other compose file is kept): `main` built
+    from the project with the kit's Dockerfile, `<SVC>_URL` and
+    `<SVC>_TOKEN` for each stand-in; one `standin.py` service per kit config
+    on `standin_image`, with the package's seed file when present; the
+    `/evidence/services` volume (read-only in `main`); an internal network.
+    It writes `tests/test.sh` while it is `eval new`'s template, and the
+    kit's `PROJECT.md` and the package's `Task.md` from the kit and
+    `checks.json` while each is missing, still a template, or starts with
+    the line `<!-- written by eval plan: ... -->` (remove it to keep your
+    edits); `notes` lists them.
+  - Groups: the journey's scenarios in journey order, each whole, in
+    groups holding up to `<n>` (1) lines with checks (a scenario with more
+    is a group of its own; one with none joins its neighbour), counted from
+    1. Per group
+    `.genesis/edd/<change>/briefs/worker-<n>.md` (its scenarios with check
+    ids and evidence, the kit adapter's own account of how it starts the
+    program from `instruction.md`, the operations and one sample item of its
+    services, how the stand-in updates an item, the rule table, its parts
+    file, the seed id prefix `g<n>-` and what done means), `briefs/review-<n>.md`
+    (the same scenarios, services, adapter account, rule table and part form,
+    with a section where `eval sync` writes the part and the checks it gives
+    as merged, each time it merges the part), and the
+    answer file `.genesis/edd/<change>/review/<n>.json`, a template of that
+    group's lines inside the project (each with `verdict` and `note`; the
+    reviewer amends the part of a line it judges not faithful and answers
+    for the rules as it leaves them). A line without evidence shows
+    "evidence: not given", and its worker sees every kit service. `groups`
+    lists each group's scenarios, checks and parts file. Running `eval plan`
+    again keeps the verdicts in `review/<n>.json`, even of lines that moved
+    to another group.
+  - Once a gating check has a rule, it writes the generated fixture as
+    `eval sync` does (`generated`).
+  - It prints `agents`, one entry per worker and reviewer:
+    `{ "role": "worker" | "reviewer", "group", "brief", "answer", "start":
+    "now" | "after_worker", "model": { "claude": "haiku" | "main", "codex":
+    "luna" | "main" }, "effort": "low" | "medium", "prompt" }`, `effort` the
+    reasoning effort to start it at, `prompt` the one line to start it with
+    (its brief, which names the project); `now` starts with the plan, `after_worker` as soon
+    as that group's worker has reported and `eval sync` merged its part
+    without problems, whatever the other groups are doing. Also `packages` (each with `written` and `kept`), `briefs`,
+    `standins`, `kit_copied`, `kit_missing`, `errors` and `warnings`: no or
+    a non-local `standin_image`, no kit stand-in configs, no kit
+    `standin.py` (`eval sync` copies it) or Dockerfile, an unreadable
+    config.
+- `edd eval sync <change> [--case <id>]... [--part <n>]` copies into each package the
+  shipped `tests/genesis.sh`, `tests/checks.py` (1.2 packages) and the kit's
+  `verifier/` as `tests/shared/` (only the modules `shared` lists); when the
+  kit has `standins/`, it copies `standin.py` to
+  `.genesis/edd/harness/environment/`. Git holds none of these copies, so a
+  clone runs it once. In the journey package it then:
+  - merges `evals/journey/parts/<n>.json` in group order
+    ([checks.md](checks.md#parts-files)): rules and recipes into the checks,
+    manual entries into `journey[].manual`, seed items into
+    `environment/standins/<svc>.json` (an item two parts give alike, same
+    key and content, is kept once; the same key with other content is a
+    problem), instructions into `instruction.md` (each non-empty line must
+    match the kit's `harness.json` `instruction_line`, when it gives one).
+    Parts stay the source, and merging again changes nothing. Each part
+    merged, with the checks it gives as merged, goes into its group's
+    `briefs/review-<n>.md`, for the reviewer. `merged` says
+    what each part set, and its `rule_problems` what `eval validate` reports
+    of each rule a part gives (part, check, text); `problems` lists a bad
+    part with its file and check, and then `eval sync` exits 1: that part
+    is left out of the merge (`merged`'s `left_out`) and the others merge,
+    unless a problem belongs to no one part, which merges nothing; with
+    `--part N` it prints only what it found of `parts/N.json` (`ok`, its
+    `problems`, the `rule_problems` of its rules, its checks under
+    `unsatisfied` or `waiting`, `package_unsatisfied`,
+    `other_parts_with_problems`) and exits 1 when that part is not `ok`;
+  - writes each check's `rule` from its `recipe` and the kit config's
+    `operations` ([checks.md](checks.md#recipes)); a check without `recipe`
+    keeps its rule;
+  - when the package has no steps and no author fixture of its own, writes
+    `tests/fixtures/journey.sh` and its `fixtures` entry `journey` (origin
+    `author`, note "generated from the rules", `pass` for every gating
+    check): for each rule a request that satisfies it, to `$<url_env>` with
+    `$<token_env>`, and a recorded reply for a `reply` rule. It first runs
+    the requests against `standin.py` and has `checks.py` judge them;
+    `generated` lists what it wrote, under `unsatisfied` each gating
+    check they did not pass, with the evidence, and under `waiting` the
+    gating checks no part gives a rule yet. To write that part by hand,
+    edit `journey.sh` and give the entry a note of your own: the fixture is
+    then the author's, and no command rewrites it.
+- `edd eval validate <change>` is read-only and exits 1 when a package or the
+  Spec is invalid. It checks each rule's shape: a known type, its fields,
+  services that have a kit config, and paths that match a route (a warning
+  otherwise), recipes and parts not yet merged (`case_invalid`).
+  `rule_field_unknown`, a warning, names a `where` field of a request
+  matcher (`body.*`, `query.*`, `response.*`) or a state rule that no route,
+  operation, sample or seed item of the service has: usually an invented
+  field name. A warning also names a check whose rule reads other services
+  than its `evidence`. It returns `cases[]`, `coverage`, `then_lines`,
+  `tier`, `gaps` and `warnings`.
 - `edd eval check <change> [--case <id>]... [--timeout <minutes>] [--jobs <n>] [--keep-logs]`
-  proves each package through Harbor in local Docker, with up to `--jobs`
-  Harbor calls at the same time (by default the CPUs Docker reports, at most
-  4):
-  - it runs each fixture in the agent's place, then the real verifier;
-  - in both tiers it also runs the probe, with Harbor's nop agent;
-  - a fixture `eval validate` lists in `code_patches` is applied to a copy
-    of the code outside the project, and only such a fixture is.
-
-  A package missing only `check`, or `review`, is checked. A fixture or probe
-  whose record still holds is kept, and `already_proved` lists packages that
-  need nothing. `--case` names a package and may be given more than once:
-  each package named is checked, a ready one included, and all its fixtures
-  run again; its probe is kept while it holds. A package that cannot be
-  checked is listed under `skipped` with why, and the others go on. A
-  package that changes while it is checked keeps no proof
-  (`package_changed_during_check`). A package whose shared code differs is
-  refused, with one `shared_code_mismatch` gap for that package. The result
-  says what did not hold: `failed.probe_judged`, `probe_errored`,
-  `fixture_failed` and `package_changed_during_check`. A fixture or probe
-  that got what it expects keeps its results and drops Harbor's logs; one
-  that did not keeps them, and `--keep-logs` keeps all. Each package is one
-  entry of `cases`: `passed`, `recorded`, the fixtures that ran (`ran`) and
-  were kept (`kept`), only those that did not get what they expect
-  (`failed`, with `expect`, `got` and `execution`), `probe` as `{ ok: true }`
-  unless it did not hold, and `usage` without empty fields; `--full` gives
-  each package as `check.json` records it. When a checked package has a
-  live dependency, `live_not_contacted` names those packages (`cases`) and
-  its `message` says that the check ran the fixtures, not the program, so
-  the program did not call the dependency. Whether it can be reached with
-  the credentials the user allows shows only in a run. A judge or a fixture
-  script that calls a service itself is not covered by that statement. It needs Docker and
-  Harbor (`docker_unavailable`, `harbor_missing`, layer machine). It exits 1 unless every checked package passed. Host variables
-  that a package declares, in `task.toml` or by naming them in a file
-  Compose fills ([harbor-live.md](harbor-live.md#host-variables)), are passed only with `--yes`, which passes all
-  of them, or `--allow-env NAME[,NAME]`, which passes the named ones. One
-  that is not passed takes the default its declaration gives
-  (`${NAME:-default}`, an empty one included), so a package whose fixtures
-  and probe stand in for a dependency is proved with no key. `eval check`
-  never refuses for a live dependency's missing key; `run start` does
-  (`live_env_withheld`). One declared
-  without a default and not passed is refused before any fixture runs
-  (`host_env_withheld`, which names the variables and their packages): the
-  user allows it, or the package gives it a default. One the user allowed
-  that has no default and is not set on the machine is refused as
-  `host_env_unset`. Harbor reads no other form there: `${NAME-word}` is
-  refused as `host_env_unread`, and a `task.toml` that cannot be read as
-  TOML and holds a `$` as `host_env_unparsed`. A declared variable that
-  Harbor and Docker run with themselves, such as `PATH`, is refused until
-  the user allows it (`host_env_in_use`).
+  proves each package through Harbor in local Docker: each fixture in the
+  agent's place, then the verifier; the probe with Harbor's nop agent, which
+  must leave every gating check but a code test `unknown`; and, for each
+  rule that passed on a fixture, the generated near misses, which must get
+  what they expect (`near_miss_failed`, one gap per check, names the
+  fixture and mutations). Proofs that still hold are kept (`already_proved`);
+  `--case` runs that package's fixtures again. The result lists what failed
+  (`probe_judged`, `probe_errored`, `fixture_failed`,
+  `package_changed_during_check`) and keeps Harbor's logs only for those.
+  `live_not_contacted` says the program did not run, so it called no live
+  dependency. It needs Docker and Harbor (`docker_unavailable`,
+  `harbor_missing`). Host variables pass only with `--yes` or
+  `--allow-env NAME[,NAME]`; one not passed takes its default
+  ([harbor-live.md](harbor-live.md#host-variables) has the refusals).
+- `edd eval rebind <change>` binds packages written for an earlier export or
+  a draft to the current export when their scenario reads the same. It keeps
+  their proofs and the verdicts whose check and line read the same, and
+  lists the rest as `stale`.
 - `edd eval review <change> [--template <file>]` is read-only but for the
-  template file. It gives the reviewer's brief and answer template (written
-  to the file `--template` names, which must be outside the project), `must_decide` and `must_show`: the data the user must see
-  before confirming. See [review.md](review.md).
+  template, which must be outside the project. It gives the reviewer's brief,
+  the answer template, `must_decide` and `must_show` ([review.md](review.md)).
+  `edd eval review <change> --combine` merges the reviewers' answer files,
+  `.genesis/edd/<change>/review/*.json`, into
+  `.genesis/edd/<change>/review.json`, with each package's current
+  `run_digest` where an answer gives none, and prints `file`, `lines`,
+  `answered`, `unanswered` (package and line), `origin`, `warnings` and
+  `must_decide` as the combined verdicts leave it (each item's `code`,
+  `package`, `then` and `why`); `suggestion` gives
+  `eval confirm` once every line is answered.
 
 Each Harbor call of `eval check` adds a few seconds to what its fixture
 takes, and calls run at the same time. An image that has to build first can
@@ -204,83 +216,63 @@ project names start with the package id, cut to 32 characters.
 `docker compose ls --all` lists them, and
 `docker compose -p <project> down` removes one.
 
-To see how a package behaves with the real adapter before it is proved, use
-a trial run (`run start --trial`). It is recorded, it counts its failures,
-and it is never a baseline, a proof or an accepted run. Trials made before
-the first baseline are shown to the user at confirmation. A trial that calls
-a model before any confirmation needs the user's cost approval
-(`--approved-by`, `--ref`).
+`run start --trial` shows how a package behaves with the real adapter. It is
+recorded and never a proof or baseline; one before the first baseline is
+shown to the user, and one that calls a model before any confirmation needs
+the user's cost approval (`--approved-by`, `--ref`). `eval check` never runs
+the adapter, so a broken adapter first shows in a trial or baseline.
 
-In the light tier, none of the steps before the baseline runs the adapter or
-starts the program through it. The probe uses Harbor's nop agent, and a
-fixture runs a script in the adapter's place. So a broken adapter first
-shows at the baseline. A baseline that ends in an execution error is not a
-baseline (`is_baseline: false`): fix what failed, usually the adapter, and
-run the baseline again. An edit to the adapter keeps the proofs. To check a
-new adapter before the baseline, use `run start --trial`. The user then sees
-that trial at confirmation (`trial_before_baseline`).
+## Outputs
+
+| Path | Holds | In Git |
+| --- | --- | --- |
+| `.genesis/edd/harness/` | The kit: `harness.json`, `PROJECT.md`, the adapter, `environment/`, `standins/`, `verifier/` | yes |
+| `.genesis/edd/<change>/evals/<case>/` | A package ([task-package.md](task-package.md)) | yes, except the copies `eval sync` writes |
+| `.genesis/edd/<change>/briefs/` | The briefs `eval plan` writes, one worker and one reviewer per group | yes |
+| `.genesis/edd/<change>/evals/journey/parts/` | The workers' parts, merged by `eval sync` | yes |
+| `.genesis/edd/<change>/review/` | One reviewer's answers per group | yes |
+| `.genesis/edd/<change>/review.json` | The combined answers ([review.md](review.md)) | yes |
+| `.genesis/edd/<change>/checks/<case>/` | What `eval check` proved, with logs of what failed | no |
 
 ## Gaps
 
 | Gap | Owner, layer | Meaning | Refused by |
 | --- | --- | --- | --- |
-| `cases_missing`, `scenario_uncovered` | agent, package | A scenario has no package | `eval confirm` |
-| `case_invalid` | agent, package | A package file is wrong; the message says what and, for a `then`, lists the lines to copy. Also a package naming a scenario the Spec no longer has, or a requirement the Spec leaves out. | `eval confirm`; `eval check` and runs skip it |
-| `expected_results_exposed` | agent, package | The environment can hand the program expected results or the verifier: a build context, mount, config, secret or COPY that reaches `.genesis/edd`, the project root or a `checks.json` | as `case_invalid` |
-| `then_uncovered` | agent, package | No gating check of the scenario's packages verifies the line, and none lists it in `scenario.manual`. A diagnostic check covers no line. | `eval confirm` |
-| `then_conflict` | agent, package | One package checks a line that another leaves to the user | `eval confirm` |
-| `requirement_uncovered` | agent, package | An accepted requirement has no gating check anywhere | `eval confirm` |
-| `case_stale` | agent, package | The package is bound to another export or draft than the one read now | `eval confirm`; `eval check` and runs skip it |
-| `draft_bound` | agent, package | The package is bound to the current Spec draft | `eval confirm`, runs |
+| `cases_missing`, `scenario_uncovered` | agent, package | A scenario is in no package; a scenario in `out_of_scope` is covered | `eval confirm` |
+| `case_invalid` | agent, package | A package file is wrong; the message says what, and for a `then` lists the lines to copy. Also a scenario `journey` and `out_of_scope` name twice, name nowhere or do not know, a bad rule, a recipe with an unknown operation or a missing or unknown argument, and a rule service with no kit config | `eval confirm`; checks and runs skip it |
+| `expected_results_exposed` | agent, package | An environment file can hand the program expected results: a build context, mount, config, secret or COPY reaching `.genesis/edd`, the project root or a `checks.json` | as `case_invalid` |
+| `then_uncovered` | agent, package | A line has no gating check and is not manual | `eval confirm` |
+| `then_conflict` | agent, package | One package checks a line another leaves to the user | `eval confirm` |
+| `requirement_uncovered` | agent, package | An accepted requirement has no gating check and not every scenario of it is out of scope | `eval confirm` |
+| `case_stale` | agent, package | Bound to another export or draft | `eval confirm`; checks and runs skip it |
+| `draft_bound` | agent, package | Bound to the current Spec draft | `eval confirm`, runs |
 | `case_draft` | user, spec | `status: draft`: an expectation the Spec does not state | `eval confirm` |
-| `integration_pending` | agent, package (kit when only the adapter is missing) | Not runnable yet. `missing` lists `instruction`, `environment`, `verifier`, `kit`, `fixtures` and `review` (full tier), or `check`. | runs skip the package |
-| `shared_code_mismatch` | agent, package | `tests/genesis.sh` or `tests/shared/` differs from the shipped helper or the kit's `verifier/`, or is missing, as on a clone. One gap per package, naming the files. | `eval check`, `eval confirm`, `run start` |
-| `network_undeclared` | agent, package | Not sealed, and no live dependency declared | `eval confirm` |
-| `credentials_undeclared` | agent, package | A dependency's `access` names a `credentials` or `browser_state` variable the package does not declare in `task.toml` `[environment.env]` or the file Compose fills. `variables` lists `case`, `dependency` and `names`. Declare each as `NAME = "${NAME:-}"`. | `eval confirm` |
-| `line_unproven` | agent, package | Light tier: a gating line with neither a real failure before the change nor a proved counterexample. Either tier: a line whose judge check the user made gating, with no such proof. | `eval confirm`, `loop accept` |
+| `integration_pending` | agent, package | Not runnable; `missing` lists `instruction`, `environment`, `verifier`, `kit`, `fixtures`, `review` or `check` | runs skip it |
+| `shared_code_mismatch` | agent, package (kit for `environment/standin.py`) | A copy `eval sync` writes (`tests/genesis.sh`, `tests/checks.py`, `tests/shared/`, the kit's `standin.py`) differs or is missing; run `eval sync` | `eval check`, `eval confirm`, `run start` |
+| `network_undeclared` | agent, package | Not sealed and no live dependency declared | `eval confirm` |
+| `credentials_undeclared` | agent, package | `access` names a variable the package does not declare; declare `NAME = "${NAME:-}"` | `eval confirm` |
+| `near_miss_failed` | agent, package | A generated near miss of a rule did not get what it expects: the rule is too loose or too strict | `eval check` |
+| `line_unproven` | agent, package | A gating line with no proof that it can fail: no failure before the change, no proved near miss of a rule, no reviewer's counterexample | `eval confirm`, `loop accept` |
 | `then_unbound` | agent, package | A package still in `checks.json` 1.0 | `eval confirm`, `loop start` |
-| `gating_missing` | user | Every line of the change is left to the user, so no run can pass | `loop start` |
-| `handoff_missing`, `handoff_invalid` and other Spec gaps | spec | No current export to read. `eval new --draft` still works on a valid draft. | `eval new` without `--draft`, `eval check` except of draft-bound packages, `eval review`, `eval confirm`, `eval rebind` |
+| `gating_missing` | user | Every line is left to the user, so no run can pass | `loop start` |
+| `handoff_missing`, `handoff_invalid` | spec | No current export; `eval new --draft` still works | most eval commands |
 
-What the codes never permit:
-
-- A `then` is copied from the Spec. Deleting a check, or making it
-  diagnostic, uncovers its line again.
-- A requirement is never dropped to clear `requirement_uncovered`.
-- `case_stale` is never cleared by carrying an old expectation over unread.
-  For a package whose scenario changed, update its checks against the current
-  scenario before binding it. Set `spec_ref.sha256` to the current export and
-  remove `spec_ref.scenario_sha256`. Or delete the package and let `eval new`
-  write it again.
-- `case_draft` is never cleared by setting `status` to `confirmed`. That is
-  the user's decision, settled in the Spec.
+Never clear a gap by deleting a check, making it diagnostic, dropping a
+requirement, setting `status` to `confirmed`, or carrying an old expectation
+over unread. For a stale package whose scenario changed, update its checks,
+set `spec_ref.sha256` to the current export and remove
+`spec_ref.scenario_sha256`, or delete it and run `eval new` again.
 
 ## While a loop runs
 
-A loop holds its packages and kit fixed. Changing either ends the loop
-(`packages_changed`): a check, the input, the verifier, the environment, the
-adapter, a stand-in, an `eval sync`, an `eval rebind`. Adding or editing a
-fixture does not. `workflow status` shows this as
-`packages.editing_ends_loop`, and as `effect: ends_loop` on the actions. A
-new loop needs the user's go-ahead, a checks confirmation of the changed
-packages, and a baseline that ran them. Once the user has accepted a loop, a
-package change no longer ends it; tell the user what changed and why.
-
-Finish packages before the baseline. A package changed after a baseline makes
-that baseline compare nothing with it.
+A loop holds its packages and kit fixed: a change to a check, input,
+verifier, environment, adapter, stand-in, `eval sync` or `eval rebind` ends
+it (`packages_changed`); a fixture does not. Finish packages before the
+baseline.
 
 ## Where a change stands
 
-`edd workflow status <change> --repo <app>` is read-only, optional and always
-exits 0. Its `packages` layer gives these facts:
-
-- what the packages are read against (`read_against`: the export or a draft);
-- validity and readiness, and each case's integration, sealing and adapter;
-- coverage and the tier;
-- unpackaged scenarios and unnamed folders;
-- packages that are stale, draft-bound, out of line with the kit, or waiting
-  for `eval check`;
-- whether editing ends a running loop.
-
-Its `actions` list every allowed command with `blocked_by`, `needs` and
-`effect`. At most one `suggestion` comes with them. The order is yours.
+`edd workflow status <change>` is read-only and always exits 0. Its
+`packages` layer gives what they are read against, validity, coverage, tier,
+unpackaged scenarios, and stale or unchecked packages. Its `actions` list
+every allowed command with `blocked_by`, `needs` and `effect`.

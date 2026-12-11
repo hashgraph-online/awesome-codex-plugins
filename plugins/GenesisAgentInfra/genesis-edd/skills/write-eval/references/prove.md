@@ -1,45 +1,30 @@
-# Prove and review the package
+# Prove a package in a baseline-based change
 
-Follow the next allowed action in `edd workflow status`. The light tier normally proceeds as follows.
+Read this only for a change without `parallel start`. Follow the next allowed
+action in `edd workflow status`; the light tier usually goes:
 
-1. **The probes.** `edd eval check <change>` runs each package with
-   Harbor's nop agent: every gating check but a code test must come out
-   `unknown`. For a package with a live dependency, the result says that
-   the program did not run, so it did not call the dependency
-   (`live_not_contacted`). Tell the user. It prints only its final JSON on stdout and takes a few
-   seconds per call, minutes when an image builds: keep the host task handle
-   and wait for completion, including across tool yields. Give progress
-   updates; do not end the task or start another check while it is active. In the
-   light tier an author fixture is optional: write one only for a reason you
-   state, such as proving that the verifier reads its evidence.
-2. **The baseline.** Write `.genesis/edd/<change>/baseline-expectations.json`,
-   one entry per check, `{ "case", "check", "expected": "fail" | "pass" |
-   "any", "reason" }`, from what the change does, then record the baseline
-   with the command `workflow status` gives (`edd run start <change>
-   --baseline --expect <that file>`). A line whose checks fail there as
-   expected is, as a rule, proved able to fail. A base record that ended in
-   an execution error is not a baseline: fix what failed, usually the
-   adapter. The run-eval skill owns runs; read its references only when a
-   record looks wrong.
-3. **The counterexamples.** `edd eval review <change>` lists in
-   `reviewer_brief.lines` only the lines still without a proof. A reviewer
-   in a fresh context gets `reviewer_brief` and nothing else, writes a
-   counterexample for each of those lines without reading the verifier, and
-   `edd eval check <change>` proves them
+1. **Probe and near misses.** `edd eval check <change>`, once, keeping its host task handle and waiting for completion across yields. The probe must leave every gating check
+   but a code test `unknown`; the positive fixture must pass and its
+   generated near misses get what they expect. Tell the user when
+   `live_not_contacted` names a package.
+2. **Baseline.** Write `.genesis/edd/<change>/baseline-expectations.json`,
+   one `{ "case", "check", "expected": "fail" | "pass" | "any", "reason" }`
+   per check, from what the change does, and run the command
+   `workflow status` gives (`edd run start <change> --baseline --expect
+   <file>`). A baseline that ends in an execution error is none: fix what
+   failed, usually the adapter. run-eval owns runs.
+3. **Counterexamples**, only for lines still without a proof
+   (`reviewer_brief.lines`; rule lines have their near misses). A fresh
+   reviewer writes them from `reviewer_brief` and `eval check` proves them
    ([review.md](review.md#which-lines-need-a-counterexample)).
-4. **The verdicts.** The reviewer then reads the verifier and answers every
-   line into `.genesis/edd/<change>/review.json`, written from the template
-   `edd eval review <change> --template <file>` writes (an absolute path
-   outside the project, in a temporary folder; the CLI refuses one inside
-   it). The user's confirmation follows, in run-eval.
+4. **Verdicts** into `review.json` from the `eval review <change> --template
+   <file outside the project>` file. The user's confirmation follows, in
+   run-eval.
 
-In the full tier every line a program checks needs a reviewer's
-counterexample, and a check that asserts absence or belongs to a package
-with a live dependency a fixture that leaves it `unknown` with the scenario
-run and its evidence missing, before a package is ready; the baseline comes
-after them. In a new project every line needs a counterexample.
-[readiness.md](readiness.md) gives every condition,
-the tiers and the new project.
+In the full tier the counterexamples and `unknown` fixtures
+([readiness.md](readiness.md)) come before the baseline. A verdict holds
+while its package's `run_digest` does, so after a fix ask only about the
+packages whose digest changed.
 
 A failed `eval check`: a fixture that got another result points at the
 verifier, the environment or the fixture script; a counterexample that does

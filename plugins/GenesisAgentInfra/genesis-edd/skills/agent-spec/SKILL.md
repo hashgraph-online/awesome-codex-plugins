@@ -62,7 +62,22 @@ is installed; `edd map install` installs it or tries again
    ([references/spec-format.md](references/spec-format.md)). Ask the
    questions whose answer changes acceptance (Judgment, below). `edd spec
    validate <change>` checks the draft; `edd spec instructions <change>`
-   gives OpenSpec's template and the project's rules.
+   gives OpenSpec's template and the project's rules. When the change will
+   get an eval (you recommend the eval path, or the user chose it), mark
+   every scenario: `- **PATH** success` when it walks the requirement's
+   intended outcome, `- **PATH** branch` for a failure, alternative or error
+   case; and after every THEN and AND line `- **EVIDENCE** <value>`: the
+   service where the result shows, as the user names it (`slack`, `notion`),
+   `reply` when only the program's own answer shows it, `human` when only a
+   person can judge it (tone, quality, the meaning of free text). When only
+   the reply shows it and the launch contract makes the reply JSON, name the
+   narrowest fields that show it: `reply leads.0.author leads.1.author`
+   (positions where the line fixes an order, `signals.*.url` where it does not).
+   Each named path joins the contract: the JSON reply carries it with the
+   meaning the THEN line states, and both the implementer and the eval
+   writer read it. Plain `reply` fixes no field. You decide this once, so
+   write-eval does not guess; markers need no confirmation
+   ([grammar](references/spec-format.md#eval-markers)).
 4. Before you export, send the closing message (next section). Export only
    after the user's answer, recorded with `spec confirm`.
 5. `edd spec export <change>` validates again and writes the handoff. Show
@@ -117,7 +132,38 @@ Record the user's one reply with the same `--ref` three ways:
 direct path, `edd loop start <change> --direct --by <name> --ref <where>
 --runner ...`. That reply is also the user's go-ahead to implement: once the
 loop starts, go straight on with the loop-and-implement skill in the same
-turn, without asking again. For the eval path, go on to the write-eval skill.
+turn, without asking again. For the eval path, read the workflow's next
+action. On a new project, start the parallel workflow described below.
+Continue an existing baseline-based workflow with write-eval.
+
+## Dispatching a new project's eval path
+
+After the user chooses Eval, run `edd parallel start <change> --repo <app>`.
+Give each role in `dispatch` its copy of the named frozen handoff and retain
+the returned `spec` digest. The host starts both roles before awaiting either.
+A uses loop-and-implement to build the first candidate. B uses write-eval
+to author and prove the checks. Use separate Codex or Claude Code sessions
+with fresh contexts and isolated file access. The host keeps the orchestration
+checkout, other chats, candidate and eval artifacts outside the workers'
+readable directories. A shared checkout or a prompt alone cannot enforce
+this boundary.
+
+Both roles may receive a public launch contract, such as an executable name,
+JSON on stdin/stdout and the names of service endpoints. Set it before
+dispatch, using the project's existing interface where available. Keep business
+outcomes in the Spec. For each outside effect or reply the Spec requires,
+the contract also names where it can be observed and the identifier both
+roles carry through it: for example, the service an approval request goes
+to and the draft identifier its action carries, or the field of the reply
+that holds a ranked list. It names no expected value and no internal field.
+Without it, B cannot tell a missing behavior from a different spelling, and
+falls back on guessing from free text. Give A its own implementation workspace and B its own
+EDD authoring workspace with the same frozen change, its parallel start
+record and the toolchain. When a role
+finishes, the host copies only its outputs into the orchestration checkout and
+submits its receipt. Reuse the dispatch digest for both receipts. When either
+receipt returns `ready_to_run`, the host shows the two `next_run` options and waits for the user to choose local Docker or cloud InstaBox. Reuse an explicit selection for this run. Give B the selected command to run the sealed eval on that candidate.
+The CLI records state. The host launches and resumes the workers.
 
 - Only `spec confirm` records a confirmation: it writes `state: confirmed`
   and the confirmation into the frontmatter and appends the user's words to
@@ -232,8 +278,8 @@ change them. Keep unrelated scenarios and stable headings.
 ## References
 
 - [references/spec-format.md](references/spec-format.md): frontmatter,
-  provenance, states, `confirmations.jsonl`, open questions, steps,
-  `genesis.json`, `impact.md`, the handoff.
+  provenance, states, `confirmations.jsonl`, open questions, steps, eval
+  markers, `genesis.json`, `impact.md`, the handoff.
 - [references/commands.md](references/commands.md): inputs and outputs, the
   CLI and `init`, what must hold at export, Maps and the Map tool, adopting
   and importing,
@@ -278,8 +324,9 @@ These hold whatever path you take.
 - Do not special-case evaluation inputs in application code. Do not use a
   stand-in for what the change modifies. Do not shape packages to get a tier.
   Make no behavior-free edits to get a new code identity.
-- Do not change application code before the baseline unless the user knows.
-  This module writes the Spec and `impact.md` only.
+- This module writes the Spec and `impact.md`. In a parallel workflow, A
+  begins implementation after dispatch. In a baseline-based workflow,
+  tell the user before changing application code ahead of the baseline.
 - Do not run Harbor directly on application code for this change's packages.
   Before the baseline, do not run the packages, their verifier or their
   inputs against the application outside the CLI by hand either:

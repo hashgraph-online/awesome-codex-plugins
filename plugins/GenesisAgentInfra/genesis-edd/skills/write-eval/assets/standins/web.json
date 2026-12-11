@@ -1,0 +1,100 @@
+{
+  "note": "Any website's HTML pages. $WEB_URL stands for the site's root (https://acme.example), so a page is the path the site gives it: /pricing, /blog/launch-v2-4; the query string is ignored. The variable names are defaults: a project whose launch contract names others sets url_env and token_env. Pages need no token (public pages); the token variable is unused. A page item's path has no leading slash ('' is the home page), slashes are ignored when a request is looked up (so /pricing/ is /pricing), and its html is served as text/html; a path with no page answers 404. Form posts to any path are recorded (submissions, with genesis_path the path posted to) and answered with a thank-you page. A program that fetches absolute URLs of several sites needs one stand-in per site.",
+  "url_env": "WEB_URL",
+  "token_env": "WEB_TOKEN",
+  "collections": {
+                   "pages": [
+                              {
+                                "path": "",
+                                "title": "Acme - Uptime monitoring",
+                                "html": "<!DOCTYPE html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>Acme - Uptime monitoring</title></head>\n<body>\n<header><nav><a href=\"/pricing\">Pricing</a> <a href=\"/blog\">Blog</a></nav></header>\n<main><h1>Know when your site goes down</h1><p>Acme checks your endpoints every minute and alerts Slack, email or SMS.</p></main>\n</body>\n</html>\n"
+                              },
+                              {
+                                "path": "pricing",
+                                "title": "Pricing - Acme",
+                                "html": "<!DOCTYPE html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>Pricing - Acme</title></head>\n<body>\n<main><h1>Pricing</h1>\n<table id=\"plans\"><tr><th>Plan</th><th>Monitors</th><th>Price</th></tr>\n<tr class=\"plan\" data-plan=\"starter\"><td>Starter</td><td>10</td><td>$9/mo</td></tr>\n<tr class=\"plan\" data-plan=\"team\"><td>Team</td><td>100</td><td>$49/mo</td></tr></table></main>\n</body>\n</html>\n"
+                              },
+                              {
+                                "path": "blog/launch-v2-4",
+                                "title": "Acme 2.4: Slack alerts - Acme Blog",
+                                "html": "<!DOCTYPE html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>Acme 2.4: Slack alerts - Acme Blog</title></head>\n<body>\n<article><h1>Acme 2.4: Slack alerts</h1><time datetime=\"2026-12-08\">8 December 2026</time>\n<p>Alerts can now go straight to a Slack channel.</p></article>\n</body>\n</html>\n"
+                              }
+                            ]
+                 },
+  "routes": [
+              {
+                "method": "GET",
+                "path": "/robots.txt",
+                "headers_out": {"Content-Type": "text/plain; charset=utf-8"},
+                "body": "User-agent: *\nAllow: /\n"
+              },
+              {
+                "method": "GET",
+                "path": "/*",
+                "action": "get",
+                "collection": "pages",
+                "key": "path",
+                "key_from": "path._rest",
+                "key_ignore": "/",
+                "answer_field": "html",
+                "headers_out": {"Content-Type": "text/html; charset=utf-8"}
+              },
+              {
+                "method": "POST",
+                "path": "/*",
+                "action": "create",
+                "collection": "submissions",
+                "id_prefix": "submission-",
+                "status": 200,
+                "set": {"genesis_path": "{path._rest}"},
+                "headers_out": {"Content-Type": "text/html; charset=utf-8"},
+                "body": "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Thank you</title></head><body><p>Thanks, we received your message.</p></body></html>\n"
+              }
+            ],
+  "operations": {
+                  "fetch_page": {
+                                  "params": {"path": "the page's path without the leading slash, such as pricing ('' for the home page)"},
+                                  "rule": {
+                                            "type": "effect",
+                                            "service": "web",
+                                            "method": "GET",
+                                            "path": "/*",
+                                            "where": {"path._rest": {"in": ["{path}", "{path}/"]}}
+                                          },
+                                  "request": {"method": "GET", "path": "/{path}"}
+                                },
+                  "fetch_any": {
+                                 "params": {},
+                                 "rule": {
+                                           "type": "effect",
+                                           "service": "web",
+                                           "method": "GET",
+                                           "path": "/*",
+                                           "where": {"path._rest": {"not": "robots.txt"}}
+                                         },
+                                 "request": {"method": "GET", "path": "/"}
+                               },
+                  "submit_form": {
+                                   "params": {
+                                               "path": "the path the form posts to, without the leading slash, such as contact",
+                                               "field": "a form field's name, such as email",
+                                               "value": "that field's value (surrounding spaces ignored)"
+                                             },
+                                   "rule": {
+                                             "type": "effect",
+                                             "service": "web",
+                                             "method": "POST",
+                                             "path": "/*",
+                                             "where": {
+                                                        "path._rest": {"in": ["{path}", "{path}/"]},
+                                                        "body.{field}": {"equals": "{value}", "compare": "trim"}
+                                                      }
+                                           },
+                                   "request": {
+                                                "method": "POST",
+                                                "path": "/{path}",
+                                                "form": {"{field}": "{value}", "message": "Please send a quote for 50 monitors."}
+                                              }
+                                 }
+                }
+}
