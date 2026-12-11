@@ -740,6 +740,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [Zabbix AI Skills](https://github.com/initMAX/zabbix-ai-skills) - 46 skills for operating Zabbix through the Zabbix MCP Server: status, incident history, host investigation, graphs, reports, capacity, audits and maintenance.
 - [Zenifra](https://github.com/zenifra/zenifra-codex-plugin) - Deploy and manage apps, scheduled Jobs, managed databases and AI API keys on Zenifra, a Brazilian cloud with servers in Brazil, through the Zenifra CLI.
 - [Zotero Research Tools](https://github.com/summer521521/Zotero_Research_plugin) - Connects Codex to Zotero Desktop for local-library search, citation export, collection and tag inspection, and research workflow support.
+- [SpecStream](https://specstream.ai): Live web data engine and MCP server for cited web search, page extraction, and structured B2B dataset queries.
 
 ## Plugin Development
 
