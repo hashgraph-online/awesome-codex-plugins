@@ -17,9 +17,9 @@ npx skills add wiltodelta/remove-ai-watermarks    # agent skill for Claude Code,
 ```
 
 Video support covers provenance identification, complete visible-plus-metadata
-cleaning, directory batches, 23 visible AI video marks (including Sora, Veo,
+cleaning, directory batches, visible AI video marks (including Sora, Veo,
 Seedance, Doubao, Dola, Hailuo AI, Vidu, Wan, Qwen, PixVerse, Luma AI, HeyGen,
-Sync Labs, TikTok AI, and Kling AI) with selective GOP stream-copy, and
+sync. labs, TikTok AI, and Kling AI) with selective GOP stream-copy, and
 oracle-certified native-resolution 2D VAE and 3D `Wan 2.1`
 regeneration for video SynthID and Seedance removal.
 
@@ -27,6 +27,14 @@ regeneration for video SynthID and Seedance removal.
 > included and nothing to install. Visible mark and metadata removal at Standard
 > output up to 12 MP are free there; original resolution above 12 MP and invisible
 > watermark removal are paid. [Project page](https://wiltodelta.com/projects/raiw/) · by [Victor Kuznetsov](https://wiltodelta.com/).
+
+> **Looking only for AI image detection & generator attribution?** The companion
+> standalone model [`wiltodelta/raiw-source-classify`](https://github.com/wiltodelta/raiw-source-classify)
+> ([Hugging Face](https://huggingface.co/wiltodelta/raiw-source-classify) ·
+> [20-detector leaderboard](https://huggingface.co/spaces/wiltodelta/ai-image-detector-leaderboard))
+> runs on CPU (`67 MB`, `Apache-2.0`, no PyTorch, Docker HTTP API included) with
+> `0.0%` FPR on 200 real photos, UI screenshots, science diagrams, and scanned
+> documents.
 
 [![PyPI](https://img.shields.io/pypi/v/remove-ai-watermarks?logo=pypi&logoColor=white)](https://pypi.org/project/remove-ai-watermarks/)
 [![Python](https://img.shields.io/pypi/pyversions/remove-ai-watermarks?logo=python&logoColor=white)](https://pypi.org/project/remove-ai-watermarks/)
@@ -85,8 +93,8 @@ An explicitly configured API rewriter is available through the
 locally served Ollama model. Review generated prose for factual fidelity.
 See the [text CLI](https://github.com/wiltodelta/remove-ai-watermarks/blob/main/docs/cli.md#identify-and-clean-text).
 
-Experimental public VideoSeal, PixelSeal, and ChunkySeal video checks and processing
-use [`video message`](https://github.com/wiltodelta/remove-ai-watermarks/blob/main/docs/cli.md#public-model-video-messages-experimental).
+Public VideoSeal, PixelSeal, and ChunkySeal video checks and processing
+use [`video message`](https://github.com/wiltodelta/remove-ai-watermarks/blob/main/docs/cli.md#public-model-video-messages).
 Known-message checks and processing require an independently known encoder
 message; `video message detect` is a blind presence check. Neither certifies
 arbitrary unknown marks or provider deployments.
@@ -236,6 +244,10 @@ remove-ai-watermarks video visible hailuo.mp4 --mark hailuo -o hailuo_clean.mp4
 remove-ai-watermarks video visible kling.mp4 --mark kling -o kling_clean.mp4
 ```
 
+For portrait exports with verified CapCut C2PA, the video path recognizes the
+standalone `Ai` sparkle. With `--invisible --profile auto`, it also selects the
+Seedance pixel profile for that export.
+
 This path scans the complete sequence before changing pixels. It accepts only a
 mark that repeats at a stable position across adjacent frames, then reuses the
 same OpenCV, MI-GAN, or LaMa fill backends as image removal. Audio is copied
@@ -383,7 +395,7 @@ remove-ai-watermarks all data/fixtures/provenance/google-gemini-omni-app.mp4 -o 
 remove-ai-watermarks all data/fixtures/provenance/dreamina-seedance-2-mini.mp4 -o seedance_clean.mp4
 remove-ai-watermarks video message marked.mp4 -o clean.mp4 --scheme videoseal
 
-# Audio (AudioSeal, WavMark, Perth, SilentCipher, Google SynthID, ElevenLabs, Cartesia)
+# Audio (AudioSeal, WavMark, Perth, SilentCipher, Google SynthID, Producer.ai, ElevenLabs, Cartesia)
 remove-ai-watermarks all track.wav -o track_clean.wav
 remove-ai-watermarks all speech.mp3 -o speech_clean.mp3 --vendor elevenlabs
 ```
@@ -450,17 +462,22 @@ remove-ai-watermarks batch ./images --mode all
 Visible mark support includes:
 
 - Google Gemini and Nano Banana visible sparkle watermark;
-- Doubao, the Jimeng wordmark and top-left `AI生成` layouts, Qwen, Kling AI,
+- Doubao, the Jimeng wordmark and top-left `AI生成` layouts, Qwen, Wan, Kling AI,
   Yuanbao, Dola, WorkBuddy, Baidu, LiblibAI's bottom-center wordmark and compact
-  top-left pill, and RunningHub labels;
+  top-left pill, RunningHub, MindVideo AI, Higgsfield AI, CapCut AI, and
+  Jianying AI (`剪映AI`) labels;
+- the Meta AI wordmark, Dreamina badge and wordmark, TikTok `AI-generated` pill,
+  and vivo's top-right sparkle `AI` badge;
 - calibrated Microsoft top-right white and beige AI-badge layouts;
-- calibrated Italian and Korean Samsung Galaxy AI disclosures;
+- calibrated Italian, Korean, Russian, English, Spanish, French, and Japanese
+  Samsung Galaxy AI disclosures;
 - a generic brand-less bottom-right `AI生成` fallback for OS/gallery-level
   AI-edit stamps that carry no vendor wordmark of their own (vivo and Xiaomi
   Gallery confirmed); synthetic-only calibration, weaker evidence than the
   vendor-tuned detectors above;
 - the OpenArt and Genspark center-frame marks, placed at the frame center rather
-  than a corner (provisional calibration; see the supported-signals matrix).
+  than a corner (provisional calibration; see the supported-signals matrix), and
+  Genspark's small bottom-right copy.
 
 Metadata and provenance inspection covers C2PA, EXIF, XMP, IPTC, common
 generator parameters in image and video containers, China TC260 AIGC labels,
@@ -524,16 +541,16 @@ synthid_cleaned = raiw.remove_video_invisible("input.mp4", "synthid_clean.mp4")
 auto_cleaned = raiw.remove_video_invisible(
     "input.mp4", "auto_clean.mp4", profile="auto"
 )  # routes ByteDance/Seedance vs SynthID and prefers CUDA Wan 2.1 when available
-seedance_experiment = raiw.remove_video_seedance_experimental(
+seedance_cleaned = raiw.remove_video_seedance(
     "owned-label-cleaned.mp4", "seedance_clean.mp4", quality="delivery"
-)  # experimental pixel reconstruction; handle visible labels first
+)  # Seedance pixel reconstruction; handle visible labels first
 seedance_complete = raiw.remove_video_all(
     "input.mp4", "seedance-clean.mp4",
-    include_invisible=True, invisible_profile="seedance-experimental",
-)  # supported visible removal, then experimental reconstruction
-wan_synthid = raiw.remove_video_wan_experimental(
-    "owned-veo.mp4", "veo_wan_clean.mp4", profile="wan21-synthid-experimental"
-)  # optional CUDA 3D Wan 2.1 video diffusion at native resolution (multi-window >193 frames)
+    include_invisible=True, invisible_profile="seedance",
+)  # supported visible removal, then Seedance pixel reconstruction
+wan_synthid = raiw.remove_video_wan(
+    "owned-veo.mp4", "veo_wan_clean.mp4", profile="wan21-synthid"
+)  # CUDA/MPS 3D Wan 2.1 video diffusion at native resolution (multi-window >193 frames)
 print(synthid_cleaned.visual_invisible_action, synthid_cleaned.audio.watermark_status)
 visible = raiw.remove_video_visible("input.mp4", "clean.mp4")
 print(visible.mark)

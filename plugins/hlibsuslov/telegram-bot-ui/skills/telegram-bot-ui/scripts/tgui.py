@@ -24,7 +24,7 @@ Tools (pass-through to the skill's scripts; every group takes --help):
   emoji    library search|pick|facets, resolve|suggest|verify|capture|apply|strip   premium emoji packs
   commands scan|audit|plan|diff                        the command menu: handlers vs setMyCommands
   widget   build|preview|lint|design                    HTML widgets
-  miniapp  lint|rework|layout|style|preview|star        Mini Apps
+  miniapp  lint|rework|layout|style|hig|preview|star        Mini Apps
   data     SPEC                                         data views split into messages
   patterns list|find|show|render|check               notification and message patterns
   agent    notify|progress|ask|approve|send-file|report|listen   the agent's own bot
@@ -78,7 +78,7 @@ SUB = {
     "widget": {"build": "build_widget.py", "preview": "preview_widget.py", "lint": "widget_lint.py",
                "design": "widget_design.py"},
     "miniapp": {"lint": "miniapp_lint.py", "rework": "miniapp_rework.py", "layout": "miniapp_layout.py",
-                "style": "miniapp_style.py", "preview": "preview_miniapp.py", "star": "fetch_telegram_star.py"},
+                "style": "miniapp_style.py", "hig": "miniapp_hig.py", "preview": "preview_miniapp.py", "star": "fetch_telegram_star.py"},
     "sync": {"bot-api": "sync_bot_api.py", "webapp": "webapp_lookup.py"},
 }
 TELEGRAM_EXT = {".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".go", ".php", ".rb", ".java", ".kt", ".cs", ".json",

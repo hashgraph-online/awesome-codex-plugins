@@ -86,6 +86,8 @@ configured secrets are redacted (topic `writing-tests`).
 - `--headed`, `--video`, `--trace`, `--debug`, and `--ai-trace` mean what
   they mean for `e2e run`. The exploration is one attempt, so a retry mode
   records nothing: pass `--trace on`.
+- Config logs go to stderr and are redacted once the config's secrets
+  are known.
 
 The replay cache is off and retries are zero for the exploration. Per-step
 action and model-call budgets default to 40 each; `agents.<name>.maxSteps`
@@ -113,10 +115,13 @@ instructions or `screen.*` actions, and `expected` is the assertion.
 
 ## When it does not fit
 
-The agents entry's `tools` and `system` carry over to the explorer. An
-`@e2e-dev/acp` executor (`claudeCode()`, `codex()`) explores itself and needs
-no model; a hand-rolled `StepExecutor` without `extend` is replaced by the
-built-in agent for the run, with a notice on stderr, and needs a `model` on
-the entry (or the executor's) or explore fails before it starts. Findings are the model's claims
+The agents entry's `tools`, `system`, and `context` carry over to the
+explorer. To keep findings the team already dismissed out of a run, list them
+in an agent's `context` and explore as that agent. See "Leave out findings
+you already reviewed" in `docs/explore.mdx`. An `@e2e-dev/acp` executor
+uses the coding agent's own model. For a custom `StepExecutor` without
+`extend`, e2e prints a notice on stderr and uses the built-in agent. In that
+case, explore needs a `model`
+on the entry or the executor before it can start. Findings are the model's claims
 plus evidence, not verified reproductions: read `actual` against the
 screenshot before filing a bug.

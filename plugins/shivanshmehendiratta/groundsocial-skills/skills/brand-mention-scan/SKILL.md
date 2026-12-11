@@ -26,18 +26,19 @@ volume by platform, what people praise and complain about, the threads that matt
 This skill reads public data through the [Groundsocial](https://groundsocial.dev) API.
 
 - **MCP connected?** If tools named like `reddit_search_posts` or `prism_mentions_get` are available, the
-  Groundsocial MCP server (`https://api.groundsocial.dev/mcp`) is connected. Call the tool with the same name as the
-  endpoint id below (dots become underscores) and the same parameters.
+  Groundsocial MCP server (`https://api.groundsocial.dev/mcp`) is connected. Call the MCP tool listed for each
+  call in the Endpoints table at the end, with the same parameters.
 - **Otherwise use REST.** Needs `GROUNDSOCIAL_API_KEY` (100 free credits at
-  https://groundsocial.dev/app/sign-in?new=1, or see the `groundsocial-api` skill for agent self-signup). Define:
+  https://groundsocial.dev/app/sign-in?new=1), set by the user as an environment variable, never in repo files.
+  Agent signup only with the user's explicit OK; see the `groundsocial-api` skill. Define:
 
 ```bash
 gs() { curl -sS -G "https://api.groundsocial.dev$1" -H "Authorization: Bearer $GROUNDSOCIAL_API_KEY" "${@:2}"; }
-# usage: gs /v1/reddit/search/posts --data-urlencode "q=my product" -d sort=new
+# usage: gs /v1/reddit/search/posts --data-urlencode "q=my product" -d sort=top -d t=week
 ```
 
-Errors come back as `{"error": {"code", "message", "hint", "retryable"}}`. Follow the `hint`; failed calls are not
-charged. Tell the user before a run that will cost more than about 200 credits.
+Errors come back as `{"error": {"code", "message", "hint", "retryable"}}`. Use the `hint` to correct the request;
+failed calls are not charged. Tell the user before a run that will cost more than about 200 credits.
 
 ## Workflow
 
@@ -82,8 +83,34 @@ gs /v1/prism/brand-mentions -d keyword=supabase -d date_from=2026-10-01 -d date_
 - **Reply candidates:** open questions or complaints where an answer from the brand would help, with the link.
 - **Competitors named:** brands mentioned alongside it.
 
+## Worked example (run live on 2026-12-04, 5 credits)
+
+`gs /v1/prism/mentions --data-urlencode "name=Supabase" -d platforms=reddit,hackernews,bluesky,youtube -d since=2026-11-27`
+returned 123 mentions in one week: Bluesky 93, YouTube 23, Reddit 5, Hacker News 2. The conversation was builders,
+not complaints: "How would you improve this Lovable + Supabase + Claude workflow?" (r/lovable), an indie developer
+upgrading to the Pro plan "Revenue is still $0" (posted in English and Japanese), and a "25 Databases of December"
+series. Reply candidate: the r/lovable workflow thread, an open question in Supabase's own space.
+
+## Cost
+
+`prism/mentions` is metered per platform searched: about 1 to 2 credits a platform (5 for the run above). Add 2 per
+Reddit comment search and 1 per thread opened; a weekly brief is usually 10 to 40 credits.
+
 ## Notes
 
 - Mentions come from each platform's public search, so they are a sample, not a census. Say so in the brief.
 - Quote people exactly; don't paraphrase complaints into something milder.
 - Don't include usernames in a report the user will publish unless they're public figures or brands.
+
+## Endpoints
+
+Generated from the live catalogue (https://api.groundsocial.dev/v1/platforms) by `scripts/validate.py --write`. Metered calls charge for the work done, usually well under the maximum.
+
+| Endpoint | MCP tool | Method and path | Credits |
+|---|---|---|---|
+| `prism.mentions.get` | `prism_mentions_get` | `GET /v1/prism/mentions` | up to 9 (metered) |
+| `search.forums.get` | `search_forums_get` | `GET /v1/search/forums` | up to 10 (metered) |
+| `reddit.search.comments` | `reddit_search_comments` | `GET /v1/reddit/search/comments` | 2 |
+| `hackernews.search.stories` | `hackernews_search_stories` | `GET /v1/hackernews/search` | 1 |
+| `prism.brand_mentions.get` | `prism_brand_mentions_get` | `GET /v1/prism/brand-mentions` | up to 50 (metered) |
+| `reddit.post.get` | `reddit_post_get` | `GET /v1/reddit/posts/{id}` | 1 |

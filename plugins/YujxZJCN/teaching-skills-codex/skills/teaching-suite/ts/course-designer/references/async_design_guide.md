@@ -1,6 +1,6 @@
 # Async & Online Course Design Guide
 
-Evidence base for `async_designer_agent`. Online/async is not in-person delivered through a
+Evidence base for `syllabus_delivery_agent` (`async-design` mode). Online/async is not in-person delivered through a
 screen — synchrony, the room, and ambient presence are design defaults that disappear and
 must be deliberately rebuilt. Agents cite this guide and Pedagogy Foundations §§7, 9 when
 justifying a restructuring choice; artifacts stay citation-free.

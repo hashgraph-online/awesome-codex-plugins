@@ -1,6 +1,6 @@
 ---
 name: okdata-aliexpress
-description: "Public AliExpress data through okdata: products. 3 endpoints, $0.002 a call. Use when a task needs AliExpress data. 通过 okdata 取速卖通公开数据：products。3 个接口，每次 $0.002。"
+description: "Public AliExpress data through okdata: products. 2 endpoints, $0.002 a call. Use when a task needs AliExpress data. 通过 okdata 取速卖通公开数据：products。2 个接口，每次 $0.002。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Product search and buyer reviews, priced in US dollars. (速卖通：商品搜索和买家评价，价格以美元计。)
 
-3 endpoints, $0.002 a call. Nothing here needs an AliExpress account, cookie or QR login.
+2 endpoints, $0.002 a call. Nothing here needs an AliExpress account, cookie or QR login.
 
 ## Which endpoint answers which question
 

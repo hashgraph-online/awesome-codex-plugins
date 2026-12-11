@@ -1,6 +1,7 @@
 ---
 name: churn-risk
 description: "Score churn risk per segment by script, with tiered retention playbooks. \"which customers are about to churn\""
+effort: high
 ---
 
 # /digital-marketing-pro:churn-risk

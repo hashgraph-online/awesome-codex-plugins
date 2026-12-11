@@ -1,6 +1,6 @@
 ---
 name: okdata-twitch
-description: "Public Twitch data through okdata: live. 1 endpoints, $0.004 a call. Use when a task needs Twitch data. 通过 okdata 取Twitch公开数据：live。1 个接口，每次 $0.004。"
+description: "Public Twitch data through okdata: live. 2 endpoints, $0.004 a call. Use when a task needs Twitch data. 通过 okdata 取Twitch公开数据：live。2 个接口，每次 $0.004。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Live streaming: whether a streamer is live now, with viewers, stream title, game and start time. (Twitch：直播平台：主播此刻是否在直播，以及在线人数、直播标题、游戏分类和开播时间。)
 
-1 endpoints, $0.004 a call. Nothing here needs a Twitch account, cookie or QR login.
+2 endpoints, $0.004 a call. Nothing here needs a Twitch account, cookie or QR login.
 
 ## Which endpoint answers which question
 

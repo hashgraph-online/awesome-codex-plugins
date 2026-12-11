@@ -273,6 +273,21 @@
       "icon": "./plugins/AgiFlow/ai-plugin/assets/icon.png"
     },
     {
+      "name": "agy",
+      "displayName": "agy-harnessless",
+      "source": {
+        "source": "local",
+        "path": "./plugins/CLYEH/agy-harnessless"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Zero-dependency Codex plugin and bridge invoking the official local Antigravity CLI (`agy`) for hardened read-only code reviews, adversarial critique, multimodal audio/video/OCR/image-gen offload (`$agy-media`), and cross-workspace session search and resume.",
+      "icon": "./plugins/CLYEH/agy-harnessless/assets/agy-icon.svg"
+    },
+    {
       "name": "harness-daily",
       "displayName": "AI Coding Daily Report",
       "source": {
@@ -301,6 +316,21 @@
       "category": "Development & Workflow",
       "description": "Six-stage SDLC in committed Markdown where hooks enforce the loop at the tool-call level: an artifact gate refuses source writes no approved plan covers and keeps a change declared low-risk away from sensitive paths, with 8 skills and 2 read-only subagents.",
       "icon": "./plugins/ghiaog123/ai-native-sdlc/assets/icon.svg"
+    },
+    {
+      "name": "aiapipk-check",
+      "displayName": "AIAPIPK Check",
+      "source": {
+        "source": "local",
+        "path": "./plugins/yiios/llm-api-purity-check"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Three-tier LLM API relay audit plugin with a local zero-upload CLI for prompt injection, model substitution, silent downgrade, and fake Prompt Caching detection, plus zero-key 412+ provider benchmark lookup.",
+      "icon": "./plugins/yiios/llm-api-purity-check/assets/icon.svg"
     },
     {
       "name": "aiboarding",
@@ -466,6 +496,21 @@
       "description": "Application-layer AST and argument policy gate for agent tool calls that checks configured rules before Python execution; complements, but does not replace, operating-system sandbox isolation."
     },
     {
+      "name": "awesome-agent-skills",
+      "displayName": "Awesome Agent Skills",
+      "source": {
+        "source": "local",
+        "path": "./plugins/khasky/awesome-agent-skills"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "50 Agent Skills for code review, read-only security and performance audits, test writing, debugging and git history work, each ending with the check that proves its claim.",
+      "icon": "./plugins/khasky/awesome-agent-skills/assets/icon.svg"
+    },
+    {
       "name": "babok_analyst",
       "displayName": "BABOK Analyst",
       "source": {
@@ -585,6 +630,21 @@
       "icon": "./plugins/dooly6276/claude-bulkhead/.claude-plugin/icon.png"
     },
     {
+      "name": "cachescope",
+      "displayName": "cachescope",
+      "source": {
+        "source": "local",
+        "path": "./plugins/TranHoaiPhu/cachescope"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Offline prompt cache analyzer, root-cause waste debugger (`ttl_expired`, `prefix_mutation`, `uncached_tail`, `model_switch`), and 5m vs 1h TTL break-even simulator for Claude Code, Pi, and Codex CLI transcripts.",
+      "icon": "./plugins/TranHoaiPhu/cachescope/assets/icon.svg"
+    },
+    {
       "name": "casefile",
       "displayName": "Casefile",
       "source": {
@@ -643,6 +703,21 @@
       "category": "Development & Workflow",
       "description": "AQ checkup that reads your local Claude Code, Codex, and Gemini CLI records and settings, scores how you set up and use them, and turns off unused Claude Code and Codex skills and MCP servers with your approval and undo.",
       "icon": "./plugins/yeunlee1/chunsik-garage/skills/aq/assets/composer-icon.png"
+    },
+    {
+      "name": "clamshell",
+      "displayName": "Clamshell",
+      "source": {
+        "source": "local",
+        "path": "./plugins/matyasrathonyi/clamshell-for-mac"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Lets Codex check status, arm Clamshell before closing the lid for long local runs, explain refusals, and disarm when finished to keep a MacBook awake with no external display, sudo or admin rights; requires Clamshell for Mac, a paid app with a free 7-day trial for Apple Silicon MacBooks on macOS 14 or later.",
+      "icon": "./plugins/matyasrathonyi/clamshell-for-mac/assets/icon.png"
     },
     {
       "name": "claude-code",
@@ -778,6 +853,21 @@
       "category": "Development & Workflow",
       "description": "Responsibility-flip mode for when the user cannot review the output: irreversible steps first, one verification step, every default named with its alternative, at most three questions only the user can answer.",
       "icon": "./plugins/ADanMan/clueless/assets/icon.svg"
+    },
+    {
+      "name": "cocomem",
+      "displayName": "cocomem",
+      "source": {
+        "source": "local",
+        "path": "./plugins/cocoindex-io/cocomem"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Full-text search over the local session logs of Claude Code, Codex, Gemini CLI, opencode and Cursor, through a CLI, an agent skill and a stdio MCP server.",
+      "icon": "./plugins/cocoindex-io/cocomem/assets/cocomem-logo.svg"
     },
     {
       "name": "codebase-recon",
@@ -1294,7 +1384,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Development & Workflow",
-      "description": "Three Markdown skills (EN and RU) for chat, changelogs, and READMEs that drop file-path recaps, hedging, and unasked critic-gates.",
+      "description": "Five Markdown skills (EN and RU) for chat, planning, engineering & UI, changelogs, and READMEs that drop file-path recaps, regex crutches, hedging, and unasked critic-gates.",
       "icon": "./plugins/AnnenkovLabs/dopamine-talk/assets/icon.png"
     },
     {
@@ -1312,6 +1402,21 @@
       "description": "Bounded-autonomy plugin that asks only the decisions that belong to the user, builds nothing before the intent is approved, verifies with checks that actually ran, and keeps project decisions as plain Markdown across Codex, Claude Code, Grok Build, Copilot CLI, and Antigravity CLI."
     },
     {
+      "name": "dsh-sw-cad",
+      "displayName": "dsh-sw-cad",
+      "source": {
+        "source": "local",
+        "path": "./plugins/27painter/dsh-sw-cad"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "AutoCAD and SolidWorks automation that verifies the delivery, not just the tool calls: `deliver` reads back DXF dimensions, units and sheets, PDF page size and text layer, and STEP bounding boxes, while a half-delivery mode rejects material and fit values outside a standards table.",
+      "icon": "./plugins/27painter/dsh-sw-cad/assets/icon.png"
+    },
+    {
       "name": "e2e",
       "displayName": "e2e",
       "source": {
@@ -1325,6 +1430,21 @@
       "category": "Development & Workflow",
       "description": "Write, run, and debug end-to-end tests for web and mobile apps with agent skills and an MCP server.",
       "icon": "./plugins/tester-army/e2e/assets/icon.png"
+    },
+    {
+      "name": "echo",
+      "displayName": "Echo",
+      "source": {
+        "source": "local",
+        "path": "./plugins/romene-dev/echo"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Review your code and designs by the documented principles of people like John Carmack and Dieter Rams, or your own tech lead, with a source on every point.",
+      "icon": "./plugins/romene-dev/echo/assets/icon.svg"
     },
     {
       "name": "ejentum",
@@ -1490,6 +1610,21 @@
       "icon": "./plugins/Dkm0315/frappe-agent/assets/frappe-agent-icon.svg"
     },
     {
+      "name": "awesome-game-skill",
+      "displayName": "GameSkill",
+      "source": {
+        "source": "local",
+        "path": "./plugins/gdfsdjj145/awesome-game-skill"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "33 MIT game-feel, combat, 3D optimization, and roguelike Agent Skills with live 60fps browser sandboxes for Godot 4, Unity, and Web/TypeScript.",
+      "icon": "./plugins/gdfsdjj145/awesome-game-skill/assets/logo.svg"
+    },
+    {
       "name": "gcf-proxy",
       "displayName": "GCF Proxy",
       "source": {
@@ -1518,6 +1653,21 @@
       "category": "Development & Workflow",
       "description": "13 skills for image, video, and audio generation using 100+ models - FLUX, Midjourney v7, Veo3, Kling 3.0, Suno, and HunyuanVideo via muapi.ai.",
       "icon": "./plugins/SamurAIGPT/Generative-Media-Skills/assets/icon.svg"
+    },
+    {
+      "name": "genesis-edd",
+      "displayName": "Genesis EDD",
+      "source": {
+        "source": "local",
+        "path": "./plugins/GenesisAgentInfra/genesis-edd"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Spec- and eval-driven development plugin for Codex and Claude Code that turns OpenSpec scenarios into isolated before/after acceptance evals and a Git-only direct test path.",
+      "icon": "./plugins/GenesisAgentInfra/genesis-edd/assets/readme/favicon.svg"
     },
     {
       "name": "gitranks-contribute",
@@ -1846,6 +1996,21 @@
       "icon": "./plugins/goul4rt/lgpd-skills/assets/icon.png"
     },
     {
+      "name": "lgui",
+      "displayName": "LGUI",
+      "source": {
+        "source": "local",
+        "path": "./plugins/LumioGames/LGUI"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Engine-agnostic, browser-first FairyGUI game UI framework for AI agents with TypeScript MVC workflows, browser verification, and Unity 6 + PuerTS export (source-available).",
+      "icon": "./plugins/LumioGames/LGUI/assets/icon.svg"
+    },
+    {
       "name": "lightkeeper",
       "displayName": "Lightkeeper",
       "source": {
@@ -1904,6 +2069,21 @@
       "category": "Development & Workflow",
       "description": "Runs independent Codex code reviews, optionally adds configured Claude reviewers, then verifies and consolidates evidence for working trees, commits, and pull requests.",
       "icon": "./plugins/pallgeuer/la-dev-codex-plugins/plugins/la-review/assets/composer-icon.svg"
+    },
+    {
+      "name": "lumio",
+      "displayName": "LumioAgentSpec",
+      "source": {
+        "source": "local",
+        "path": "./plugins/LumioGames/LumioAgentSpec"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Spec-driven multi-agent development and adversarial review framework for Codex and Claude Code with structured knowledge management, methodology skills, and lint gates.",
+      "icon": "./plugins/LumioGames/LumioAgentSpec/assets/icon.svg"
     },
     {
       "name": "macbox",
@@ -2039,6 +2219,21 @@
       "description": "Markdown-first long-term memory for Codex that searches, recalls, saves and indexes project notes, and resumes work from a handoff another session or agent wrote."
     },
     {
+      "name": "microkit",
+      "displayName": "MicroKit",
+      "source": {
+        "source": "local",
+        "path": "./plugins/henriquegpb/microkit"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Audits a React interface for missing interaction feedback and fixes each gap with an accessible component from the MicroKit shadcn registry.",
+      "icon": "./plugins/henriquegpb/microkit/.claude-plugin/icon.png"
+    },
+    {
       "name": "minicut",
       "displayName": "MiniCut",
       "source": {
@@ -2124,6 +2319,49 @@
       },
       "category": "Development & Workflow",
       "description": "A plugin that keeps you and your AI coding agent focused on building the right thing, from first idea to market."
+    },
+    {
+      "name": "nemus",
+      "displayName": "Nemus",
+      "source": {
+        "source": "local",
+        "path": "./plugins/nemus-fyi/nemus-agent-kit"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "The human-agent collaboration platform: plan, connect and ship work with your team and your agents in one shared workspace."
+    },
+    {
+      "name": "neocore",
+      "displayName": "NeoCore",
+      "source": {
+        "source": "local",
+        "path": "./plugins/VincentPorquet777/neocore"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "One local long-term memory shared by Codex, Claude Code, Cursor, Hermes and other agents, through hooks and a local MCP server; recall runs on your machine with zero model calls and quotes what you said, with dates."
+    },
+    {
+      "name": "nicodeen",
+      "displayName": "nicodeen",
+      "source": {
+        "source": "local",
+        "path": "./plugins/zagrosi-code/nicodeen"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Habit-forming project decomposition, planning and test-first implementation for Codex and Claude Code (formerly Zagrosi Forge).",
+      "icon": "./plugins/zagrosi-code/nicodeen/assets/icon.svg"
     },
     {
       "name": "nightshift",
@@ -2215,6 +2453,21 @@
       "icon": "./plugins/zColdWater/omniforge-codex-plugin/assets/icon.svg"
     },
     {
+      "name": "omniforge-skills",
+      "displayName": "OmniForge Pre-Launch Audit Skills",
+      "source": {
+        "source": "local",
+        "path": "./plugins/zColdWater/omniforge-skills"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "50 zero-dependency, read-only pre-launch audit skills for Codex covering web/AI app security (Supabase/Firebase RLS, Next.js, client secret leaks, CSP/HSTS), SPF/DKIM/DMARC email DNS, 100% free 78-TLD domain + USPTO trademark checks, and /llms.txt AI search via free hosted APIs and MIT CLIs.",
+      "icon": "./plugins/zColdWater/omniforge-skills/assets/icon.svg"
+    },
+    {
       "name": "ontoly",
       "displayName": "Ontoly",
       "source": {
@@ -2242,6 +2495,21 @@
       "category": "Development & Workflow",
       "description": "Local-first MIT dynamic multi-agent workflows for Codex, OpenCode, Antigravity, Cursor, and VS Code with a daemon, MCP bridge, Codex skills, OpenCode plugin, and bring-your-own-model support.",
       "icon": "./plugins/Suraj1235/open-dynamic-workflows/assets/icon.svg"
+    },
+    {
+      "name": "ordewell",
+      "displayName": "Ordewell",
+      "source": {
+        "source": "local",
+        "path": "./plugins/ordewell/ordewell-codex-plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Plan a goal into an editable task graph and run it on your coding agents, with each command approved by you.",
+      "icon": "./plugins/ordewell/ordewell-codex-plugin/assets/icon.png"
     },
     {
       "name": "toolkit",
@@ -2600,6 +2868,20 @@
       "description": "Generate reviewable HTML documents, serve previews, collect inline review comments, and feed review outcomes back into agent workflows."
     },
     {
+      "name": "rhost",
+      "displayName": "rhost",
+      "source": {
+        "source": "local",
+        "path": "./plugins/starfield17/rhost"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Operate SSH-reachable Linux hosts over standard OpenSSH with recoverable background runs, SHA-256 compare-and-swap file edits with rollback, bounded reads, and persistent tmux sessions (zero remote daemon or Python)."
+    },
+    {
       "name": "river-review",
       "displayName": "River Review",
       "source": {
@@ -2626,7 +2908,7 @@
       },
       "category": "Development & Workflow",
       "description": "Evidence-backed ROADMAP.md workflows for AI coding agents with validation, sync, and roadmap generation across any tech stack.",
-      "icon": "./plugins/PapiScholz/roadmapsmith/legacy/assets/palette.png"
+      "icon": "./plugins/PapiScholz/roadmapsmith/assets/palette.png"
     },
     {
       "name": "runtype-skills",
@@ -2687,6 +2969,21 @@
       "category": "Development & Workflow",
       "description": "Session orchestration for Claude Code, Codex, and Cursor IDE — structured planning, wave-based execution, VCS integration (GitLab + GitHub), quality gates, and clean session close-out with issue tracking.",
       "icon": "./plugins/Kanevry/session-orchestrator/assets/icon.svg"
+    },
+    {
+      "name": "silverback",
+      "displayName": "Silverback",
+      "source": {
+        "source": "local",
+        "path": "./plugins/khasky/silverback"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Loads an AGENTS.md ruleset at session start and adds hooks that block destructive commands and deny a push, a recursive delete or a history rewrite until the user turns that check off.",
+      "icon": "./plugins/khasky/silverback/assets/icon.svg"
     },
     {
       "name": "simple-man",
@@ -2762,6 +3059,21 @@
       "icon": "./plugins/liuyewang/skill-sync-publisher/assets/skill-sync-publisher.svg"
     },
     {
+      "name": "slimepulse",
+      "displayName": "SlimePulse",
+      "source": {
+        "source": "local",
+        "path": "./plugins/waterdolphinkiller/slimepulse"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "3D WebGL2 desktop pet and visual lie-detector for Codex CLI, Claude Code, Cursor, and Gemini CLI with 4-color Truth Core, dangerous-command guard, and 5-tool stdio MCP server.",
+      "icon": "./plugins/waterdolphinkiller/slimepulse/assets/icon.svg"
+    },
+    {
       "name": "smart-glasses-skills",
       "displayName": "Smart Glasses Skills",
       "source": {
@@ -2790,6 +3102,21 @@
       "category": "Development & Workflow",
       "description": "Peer review, delegation, handoff and self-improvement skills that give Codex and Claude Code the working habits of a real team.",
       "icon": "./plugins/sno-ai/sno-station-skills/.claude-plugin/icon.png"
+    },
+    {
+      "name": "somnia",
+      "displayName": "Somnia",
+      "source": {
+        "source": "local",
+        "path": "./plugins/Cliping2077/somnia"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Sleep-stage long-term memory for Codex and other agents that consolidates idle sessions into scoped, quote-verified memories with a cited Dream Journal and restorable snapshots.",
+      "icon": "./plugins/Cliping2077/somnia/assets/somnia-icon.png"
     },
     {
       "name": "spec-driven",
@@ -3015,7 +3342,7 @@
       "icon": "./plugins/frumu-ai/tandem-codex-plugin/assets/icon.png"
     },
     {
-      "name": "design",
+      "name": "business",
       "displayName": "Tartiner Labs",
       "source": {
         "source": "local",
@@ -3042,6 +3369,21 @@
       },
       "category": "Development & Workflow",
       "description": "Role-based team delivery framework — Tech Lead-orchestrated 8-role system with 195+ skills, 27 specialist agents, 80+ commands, hooks, and ECC harness for Claude Code, Codex, and OpenCode."
+    },
+    {
+      "name": "telbox-ai",
+      "displayName": "Telbox AI",
+      "source": {
+        "source": "local",
+        "path": "./plugins/TelboxAI/telbox-ai-plugins"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Send Codex check-ins and approval requests to the Telbox mobile app and reply to the coding session from your phone.",
+      "icon": "./plugins/TelboxAI/telbox-ai-plugins/assets/logo.png"
     },
     {
       "name": "telegram-bot-ui",
@@ -3102,6 +3444,21 @@
       "category": "Development & Workflow",
       "description": "Solana token risk scoring for AI trading agents via MCP: safety score, insider wallet cluster detection, mint/freeze authority, honeypot risk, and LP-lock status in one call.",
       "icon": "./plugins/menantonio83-hue/codex-plugin-tnt-risk-api/assets/icon.svg"
+    },
+    {
+      "name": "todox",
+      "displayName": "todox",
+      "source": {
+        "source": "local",
+        "path": "./plugins/beydemirfurkan/todox"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Shared task log over MCP: briefs a Codex session with the repository's decisions, dead ends and open tasks, and asks for a handoff before it finishes.",
+      "icon": "./plugins/beydemirfurkan/todox/assets/icon.svg"
     },
     {
       "name": "token-optimizer",
@@ -3221,6 +3578,21 @@
       "icon": "./plugins/noamshorts22-prog/usage-engineer/.codex-plugin/assets/composer-icon.svg"
     },
     {
+      "name": "variantgate",
+      "displayName": "VariantGate approvals",
+      "source": {
+        "source": "local",
+        "path": "./plugins/Clensh/variantgate-agent"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "PreToolUse hook that sends each shell command Codex wants to run to a person for approval from an inbox, Slack, Teams, Telegram or email, blocks it on a no or no answer, and records every decision.",
+      "icon": "./plugins/Clensh/variantgate-agent/assets/icon.png"
+    },
+    {
       "name": "velith",
       "displayName": "Velith",
       "source": {
@@ -3234,6 +3606,21 @@
       "category": "Development & Workflow",
       "description": "AI-native publishing system with a 6-phase pipeline from ideation to EPUB/PDF across 8 genres.",
       "icon": "./plugins/epicsagas/Velith/assets/icon.svg"
+    },
+    {
+      "name": "vibe-gaming",
+      "displayName": "Vibe Gaming",
+      "source": {
+        "source": "local",
+        "path": "./plugins/TripoGrowthLab/vibe-gaming-interactive-playbook"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Step-by-step playbook for making a small 3D browser game (three.js + Vite) with Tripo 3D models, which the bundled Tripo MCP can generate for you after you sign in with your own Tripo account.",
+      "icon": "./plugins/TripoGrowthLab/vibe-gaming-interactive-playbook/.claude-plugin/icon.png"
     },
     {
       "name": "vpai",
@@ -3338,6 +3725,21 @@
       "description": "Makes TikTok slideshows and Instagram carousels in your brand's style through the hosted Wavegrain MCP server, with a content calendar and posting you confirm."
     },
     {
+      "name": "whydone",
+      "displayName": "whydone",
+      "source": {
+        "source": "local",
+        "path": "./plugins/chevgan/whydone"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Decision log in your repo: a Stop hook asks to log finished work, the log skill writes what changed and why to `.whydone/`, and the recall skill loads relevant past entries before new work.",
+      "icon": "./plugins/chevgan/whydone/docs/assets/whydone-icon.svg"
+    },
+    {
       "name": "wingman",
       "displayName": "Wingman",
       "source": {
@@ -3396,6 +3798,21 @@
       "icon": "./plugins/SupportPages-io/wtfm/assets/icon.png"
     },
     {
+      "name": "box",
+      "displayName": "XenoCI Box",
+      "source": {
+        "source": "local",
+        "path": "./plugins/Xeno-CI/box-cli"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Builds, tests and screenshots iOS and Android apps on a real Mac or Android machine from Codex on any computer, with an MCP server and a skill; results come back to the project folder.",
+      "icon": "./plugins/Xeno-CI/box-cli/logo.png"
+    },
+    {
       "name": "yylo",
       "displayName": "YYLO",
       "source": {
@@ -3408,21 +3825,6 @@
       },
       "category": "Development & Workflow",
       "description": "Command-line orchestrator for coding agents that creates a dedicated branch/worktree per task, delegates to Pi and Codex subagents, and enforces typed task, validation, merge, and release-readiness boundaries with receipt-backed repository changes."
-    },
-    {
-      "name": "zagrosi-forge",
-      "displayName": "Zagrosi Forge",
-      "source": {
-        "source": "local",
-        "path": "./plugins/zagrosi-code/zagrosi-forge"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "category": "Development & Workflow",
-      "description": "Decompose broad project briefs into researched plans and implement sectioned work with TDD, quality gates, and traceability.",
-      "icon": "./plugins/zagrosi-code/zagrosi-forge/assets/icon.svg"
     },
     {
       "name": "codex-zcode-bridge",
@@ -3438,6 +3840,21 @@
       "category": "Development & Workflow",
       "description": "Delegate development tasks from Codex to a local ZCode runtime, follow progress, and review the resulting changes.",
       "icon": "./plugins/Sandyzzx/codex-zcode-bridge/assets/icon.png"
+    },
+    {
+      "name": "aymu",
+      "displayName": "Aymu",
+      "source": {
+        "source": "local",
+        "path": "./plugins/aymu-dev/aymu-agent-kit"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Search Astro + Tailwind CSS website templates and sections through Aymu's hosted MCP server with OAuth sign-in, compare previews, and install the pick with a verified CLI that never overwrites files without approval.",
+      "icon": "./plugins/aymu-dev/aymu-agent-kit/assets/logo-512.png"
     },
     {
       "name": "call-me",
@@ -3629,7 +4046,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Tools & Integrations",
-      "description": "Search a curated catalog of AI-enabled scientific discoveries and AI-found vulnerabilities through a hosted, read-only MCP server.",
+      "description": "Search AI-enabled scientific discoveries, open research problems, AI math attack results and public vulnerabilities through a hosted, read-only MCP server.",
       "icon": "./plugins/marcello-pichini/ai-science-tracker/assets/icon.png"
     },
     {
@@ -3750,6 +4167,21 @@
       "description": "Local Apple Calendar and Reminders tooling for macOS with Codex plugin adapters."
     },
     {
+      "name": "archlang",
+      "displayName": "ArchLang",
+      "source": {
+        "source": "local",
+        "path": "./plugins/ChanMeng666/archlang"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Floor plans as code: Codex writes a plain-text `.arch` file and the compiler draws a dimensioned plan (SVG, DXF, PDF) and reports what is wrong, through agent skills and a hosted MCP server with no sign-in (MIT).",
+      "icon": "./plugins/ChanMeng666/archlang/assets/icon.png"
+    },
+    {
       "name": "arcmira",
       "displayName": "Arcmira: YouTube Transcript Search",
       "source": {
@@ -3776,8 +4208,23 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Tools & Integrations",
-      "description": "Complete App Store Optimization platform for the App Store and Google Play, in your AI assistant through skills and an MCP server and in a web dashboard: keyword research, daily ranks, competitor keywords, a listing audit and review replies for your own apps.",
+      "description": "Complete App Store Optimization platform for the App Store and Google Play, in your AI assistant through skills and an MCP server and in a web dashboard: keyword research, daily ranks, competitor keywords, a listing audit and review replies for your own apps. Website: https://asoscan.com",
       "icon": "./plugins/ASOScan/aso-skills/assets/composer-icon.png"
+    },
+    {
+      "name": "auditdeck",
+      "displayName": "AuditDeck",
+      "source": {
+        "source": "local",
+        "path": "./plugins/danielneuron/auditdeck"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "100% local-first 5-pillar Git repository auditor and handover PDF generator via zero-dependency stdio MCP server: masked secret scanning, lockfile hygiene, CI/test checks, Git bus-factor, and remediation exports.",
+      "icon": "./plugins/danielneuron/auditdeck/docs/icon-400.png"
     },
     {
       "name": "autocad-tianzheng-tools",
@@ -3807,21 +4254,6 @@
       },
       "category": "Tools & Integrations",
       "description": "Runtime governance for Codex with policy enforcement on terminal commands, advisory checks for non-terminal tools via skills, PII/secret detection, and compliance-grade audit trails. Self-hosted via Docker."
-    },
-    {
-      "name": "b2b-ai-mcp-skills",
-      "displayName": "B2B Market & Lead Intelligence",
-      "source": {
-        "source": "local",
-        "path": "./plugins/truonggiang0111/b2b-ai-mcp-skills"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "category": "Tools & Integrations",
-      "description": "15 portable B2B intelligence Agent Skills, zero-key public pipelines (Google News URL decoding, UK Gov Tenders, ClinicalTrials.gov), n8n/Make blueprints, and optional APIFY_TOKEN batch scrapers.",
-      "icon": "./plugins/truonggiang0111/b2b-ai-mcp-skills/icons/google-news.png"
     },
     {
       "name": "babeldoc-pdf-translate",
@@ -3913,6 +4345,21 @@
       "icon": "./plugins/avivsinai/bitbucket-cli/assets/bkt-icon.svg"
     },
     {
+      "name": "blue-pencil",
+      "displayName": "Blue Pencil",
+      "source": {
+        "source": "local",
+        "path": "./plugins/danjdewhurst/blue-pencil"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Edits prose so it reads clear, specific, and human, without inventing facts.",
+      "icon": "./plugins/danjdewhurst/blue-pencil/assets/logo.svg"
+    },
+    {
       "name": "bowmark",
       "displayName": "Bowmark",
       "source": {
@@ -3941,6 +4388,21 @@
       "category": "Tools & Integrations",
       "description": "Skill and remote MCP server that publish HTML, Markdown, files and static sites from Codex to an expiring BrewPage HTTPS link with no account or API key.",
       "icon": "./plugins/kochetkov-ma/brewpage-codex-plugin/assets/icon.svg"
+    },
+    {
+      "name": "browsercontrol",
+      "displayName": "BrowserControl",
+      "source": {
+        "source": "local",
+        "path": "./plugins/adityasasidhar/browsercontrol"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Local MCP server and skill that give Codex a real Chromium browser through Playwright, acting on numbered Set-of-Marks screenshots instead of CSS selectors.",
+      "icon": "./plugins/adityasasidhar/browsercontrol/assets/icon.svg"
     },
     {
       "name": "build-remote-agent",
@@ -3986,6 +4448,20 @@
       "category": "Tools & Integrations",
       "description": "Remote MCP server and skill for YouTube transcripts of one video, a whole channel or a playlist, plus YouTube search and new-upload tracking.",
       "icon": "./plugins/pratie/bulktranscripts-mcp/assets/icon.png"
+    },
+    {
+      "name": "bull-estate",
+      "displayName": "Bull Estate",
+      "source": {
+        "source": "local",
+        "path": "./plugins/bullestate/bull-estate"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Turn listing photos, floor plans and architectural renders into Blender 3D models, virtual staging and narrated real-estate tour videos through a hosted MCP server with OAuth sign-in."
     },
     {
       "name": "burpsuite-mcp-bridge",
@@ -4090,6 +4566,21 @@
       "category": "Tools & Integrations",
       "description": "Hosted librarian for agent Markdown memory via host MCP.",
       "icon": "./plugins/zeyu-j/centricmem-skill/assets/icon.svg"
+    },
+    {
+      "name": "chordsi",
+      "displayName": "ChordSI",
+      "source": {
+        "source": "local",
+        "path": "./plugins/tuantqse90/chordsi"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Web3 skills from Chord for token safety checks, wallet PnL, smart money, market maps and swaps that the user's own wallet signs, with a hosted MCP server to search and install them.",
+      "icon": "./plugins/tuantqse90/chordsi/assets/icon.svg"
     },
     {
       "name": "chrome-devtools",
@@ -4503,7 +4994,7 @@
       },
       "category": "Tools & Integrations",
       "description": "Web and product analytics: traffic, funnels, errors, Web Vitals, replays, and why a metric moved, through a hosted MCP server with OAuth sign-in, plus a skill for adding Databuddy tracking to an app.",
-      "icon": "./plugins/databuddy-analytics/skills/assets/logo.png"
+      "icon": "./plugins/databuddy-analytics/skills/.claude-plugin/icon.png"
     },
     {
       "name": "dataxapi",
@@ -4521,11 +5012,11 @@
       "icon": "./plugins/data-x-api/skills/assets/icon.svg"
     },
     {
-      "name": "oh",
+      "name": "textmock",
       "displayName": "Dawn",
       "source": {
         "source": "local",
-        "path": "./plugins/hraness/product-skills/plugins/oh"
+        "path": "./plugins/hraness/product-skills/plugins/textmock"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -4533,7 +5024,7 @@
       },
       "category": "Tools & Integrations",
       "description": "Compose, arrange and render original songs offline with the Dawn TypeScript music SDK and headless CLI; needs an authorized Dawn private-preview install.",
-      "icon": "./plugins/hraness/product-skills/plugins/oh/assets/icon.png"
+      "icon": "./plugins/hraness/product-skills/plugins/textmock/assets/icon.png"
     },
     {
       "name": "dchub",
@@ -4639,6 +5130,21 @@
       "category": "Tools & Integrations",
       "description": "Search real UI design references from shipped websites and apps, analyze design patterns across the library, and fetch ready-made design systems as Tailwind, CSS variables, shadcn/ui or DESIGN.md through Devault's hosted MCP server.",
       "icon": "./plugins/devault-design/chatgpt-plugin/assets/logo.png"
+    },
+    {
+      "name": "devplan",
+      "displayName": "Devplan (devplan.com)",
+      "source": {
+        "source": "local",
+        "path": "./plugins/devplaninc/devplan-plugins"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Hosted MCP server with OAuth sign-in and skills that give Codex a team's product memory: what customers asked for, what the team decided and what actually shipped, with every answer traced to its source.",
+      "icon": "./plugins/devplaninc/devplan-plugins/assets/icon.png"
     },
     {
       "name": "dex",
@@ -4758,7 +5264,7 @@
       },
       "category": "Tools & Integrations",
       "description": "131 evidence-based education skills for curriculum design, lesson planning, and assessment, with transparent evidence ratings and MCP server.",
-      "icon": "./plugins/GarethManning/education-agent-skills/assets/education-agent-skills-icon.svg"
+      "icon": "./plugins/GarethManning/education-agent-skills/assets/icon.png"
     },
     {
       "name": "eigenheim-market",
@@ -4851,6 +5357,21 @@
       "icon": "./plugins/krmisystems/fantasy-football-manager/plugins/fantasy-football-manager/assets/icon.svg"
     },
     {
+      "name": "feedmcp",
+      "displayName": "FeedMCP",
+      "source": {
+        "source": "local",
+        "path": "./plugins/FeedMCP/codex-feedmcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Query public posts, comments, creators, ad libraries, trends, and transcripts across 21 global and Chinese social platforms (Xiaohongshu, Douyin, WeChat, Weibo, Bilibili, Zhihu, TikTok, YouTube, X, Instagram, Reddit) from Codex via a hosted Streamable HTTP MCP server and price-aware skill; pay per call from $0.0003, failed calls free.",
+      "icon": "./plugins/FeedMCP/codex-feedmcp/assets/logo.png"
+    },
+    {
       "name": "feishu2codex",
       "displayName": "Feishu to Codex",
       "source": {
@@ -4864,6 +5385,35 @@
       "category": "Tools & Integrations",
       "description": "Connect Codex to Feishu/Lark workflows for Docs, Messenger, Drive, Sheets, Base, Calendar, Tasks, Meetings, Mail, approvals, and more through the official Lark CLI.",
       "icon": "./plugins/zlsbksdxl/codex-lark/assets/logo.svg"
+    },
+    {
+      "name": "feraterra",
+      "displayName": "FeraTerra",
+      "source": {
+        "source": "local",
+        "path": "./plugins/FeraTerra/quant-execution-skill"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Quantitative execution skill and hosted Streamable HTTP MCP server for deterministic C++23 L3 FIFO Polymarket and Hyperliquid order-book backtesting, Tardis/S3 replay, and cancel-latency markout auditing.",
+      "icon": "./plugins/FeraTerra/quant-execution-skill/assets/icon.svg"
+    },
+    {
+      "name": "fetchproof",
+      "displayName": "Fetchproof",
+      "source": {
+        "source": "local",
+        "path": "./plugins/fetchproof/skill"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Four skills on live public social data: creator teardowns for YouTube, TikTok, Instagram and X, outlier videos with their opening hooks, Meta Ad Library competitor research, and YouTube transcripts. Needs a Fetchproof API key (100 free credits at signup)."
     },
     {
       "name": "firecrawl",
@@ -4892,6 +5442,21 @@
       },
       "category": "Tools & Integrations",
       "description": "Debug, build, and operate Power Automate flows via FlowStudio MCP with action-level inputs and outputs."
+    },
+    {
+      "name": "fontego",
+      "displayName": "Fontego",
+      "source": {
+        "source": "local",
+        "path": "./plugins/fontego-ai/fontego-plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Connects Codex to your own self-hosted Fontego server through its MCP server and a skill for the fontego CLI, for shared workspaces with history and permissions and conversations with the agents of your team.",
+      "icon": "./plugins/fontego-ai/fontego-plugin/assets/icon.png"
     },
     {
       "name": "foundry",
@@ -4968,6 +5533,36 @@
       "description": "Create GitHub repositories from Codex with inferred defaults, native menus, explicit confirmation, and deterministic local cloning."
     },
     {
+      "name": "global-database",
+      "displayName": "Global Database",
+      "source": {
+        "source": "local",
+        "path": "./plugins/global-database/mcp-server"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Company search and verification, KYB ownership (officers, shareholders, beneficial owners, group structure), filed financials and B2B prospecting from 400+ official company registries through the hosted Global Database MCP server with OAuth sign-in, plus due diligence, company snapshot and prospect list skills.",
+      "icon": "./plugins/global-database/mcp-server/assets/logo.png"
+    },
+    {
+      "name": "gmv-ecommerce-skills",
+      "displayName": "GMV E-Commerce Skills",
+      "source": {
+        "source": "local",
+        "path": "./plugins/gmvdotdev/skills"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "28 MIT-licensed, read-only e-commerce Agent Skills for Shopify, Amazon, Etsy, TikTok Shop, and WooCommerce covering store analytics, Shopify Liquid UI, lifecycle email, catalog SEO, shopping feed QA, ops compliance, ad creatives, Amazon A+ modules, studio photography, and promo video reels.",
+      "icon": "./plugins/gmvdotdev/skills/assets/icon.svg"
+    },
+    {
       "name": "groundsocial-skills",
       "displayName": "Groundsocial",
       "source": {
@@ -4980,6 +5575,36 @@
       },
       "category": "Tools & Integrations",
       "description": "Eight read-only social research skills (brand mentions, competitor audits, creator vetting, subreddit research, TikTok trends, YouTube transcripts, comment mining) on public data from Reddit, X, TikTok, YouTube and 70+ more platforms through the hosted Groundsocial MCP server."
+    },
+    {
+      "name": "growthrouter",
+      "displayName": "GrowthRouter",
+      "source": {
+        "source": "local",
+        "path": "./plugins/thoufeekx/growthrouter-codex"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Find people asking for what you built on Reddit, X, Hacker News, YouTube, forums and Google, and draft replies you send yourself, through the hosted GrowthRouter MCP server (API key; it never posts or sends for you).",
+      "icon": "./plugins/thoufeekx/growthrouter-codex/assets/icon.png"
+    },
+    {
+      "name": "use-hemmingway",
+      "displayName": "Hemmingway",
+      "source": {
+        "source": "local",
+        "path": "./plugins/lukeckprobierts/hemmingway-skills"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Humanize, edit, proofread, shorten, simplify, re-tone, or check text for AI tells with Hemmingway-1 through the Hemmingway API.",
+      "icon": "./plugins/lukeckprobierts/hemmingway-skills/assets/icon.svg"
     },
     {
       "name": "hermes-tweet",
@@ -5010,6 +5635,80 @@
       "category": "Tools & Integrations",
       "description": "Publishes files, sites and apps with a shared database to a link you can share, and manages them through a remote MCP server.",
       "icon": "./plugins/host0-ai/skills/assets/icon.png"
+    },
+    {
+      "name": "imagera",
+      "displayName": "Imagera",
+      "source": {
+        "source": "local",
+        "path": "./plugins/alexadams6ix/imagera-skills"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Generate and edit images, video, voice and music through the hosted Imagera MCP server (OAuth sign-in) and 37 skills, with the credit cost stated before each run. Website: https://imagera.ai/mcp",
+      "icon": "./plugins/alexadams6ix/imagera-skills/assets/logo.svg"
+    },
+    {
+      "name": "imba-agent",
+      "displayName": "IMBA Wallet Agent MCP",
+      "source": {
+        "source": "local",
+        "path": "./plugins/IMBAwallet/agent-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "MCP server and Agent Skill (keyless Streamable HTTP docs + Ed25519 prepaid spend) for virtual Visa/Mastercard cards, 150+ country travel eSIMs, and ~20,000 gift cards."
+    },
+    {
+      "name": "imzala",
+      "displayName": "imzala",
+      "source": {
+        "source": "local",
+        "path": "./plugins/asimokat/imzala-eklenti"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Search 11.6M+ daily-updated Turkish court and regulatory decisions, verify verbatim quotes and citations, traverse bidirectional citation graphs, run a 19-mode deterministic legal/tax calculator, and export offline UYAP `.udf` petitions through the hosted imzala.net MCP server (OAuth 2.1 or API key) and 3 skills.",
+      "icon": "./plugins/asimokat/imzala-eklenti/assets/icon.png"
+    },
+    {
+      "name": "installtally",
+      "displayName": "InstallTally",
+      "source": {
+        "source": "local",
+        "path": "./plugins/InstallTally/installtally-ai-plugins"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Set up free app install measurement from your app repo: one link per campaign and daily Google Play and App Store reports, with no SDK.",
+      "icon": "./plugins/InstallTally/installtally-ai-plugins/assets/icon.png"
+    },
+    {
+      "name": "iprwise",
+      "displayName": "IPRwise",
+      "source": {
+        "source": "local",
+        "path": "./plugins/asimokat/iprwise-eklenti"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Verify IP statutes and Paris/PCT/Madrid/Hague treaties across 191 jurisdictions, compute holiday-aware deadlines (12 IP offices), quote official trademark & Madrid CHF fees (13 offices), audit Nice 2027 terms, and search 25,000+ IP attorneys through the hosted read-only IPRwise MCP server (OAuth 2.1 or API key) and 5 skills.",
+      "icon": "./plugins/asimokat/iprwise-eklenti/assets/icon.png"
     },
     {
       "name": "jk",
@@ -5325,6 +6024,21 @@
       "icon": "./plugins/colibird-ai/local-mcp-releases/assets/logo.png"
     },
     {
+      "name": "logbrew",
+      "displayName": "LogBrew",
+      "source": {
+        "source": "local",
+        "path": "./plugins/LogBrewCo/skills"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Error tracking, logs, traces, and product analytics your agent can read through LogBrew's hosted MCP server, with skills to debug a production error, add error tracking to an app, read product analytics, and check whether a release is safe. Generous free tier, no card needed.",
+      "icon": "./plugins/LogBrewCo/skills/assets/icon.png"
+    },
+    {
       "name": "long-form-distribution",
       "displayName": "Long-form Distribution",
       "source": {
@@ -5505,6 +6219,36 @@
       "icon": "./plugins/mnemoverse/claude-plugin/assets/logo-400.png"
     },
     {
+      "name": "mimikflow",
+      "displayName": "MimikFlow",
+      "source": {
+        "source": "local",
+        "path": "./plugins/mohamedalani/mimikflow-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Work your hot leads (dated buying signals, post engagers, profile visitors) across LinkedIn, email and WhatsApp (plus a call list of found phone numbers) through MimikFlow's hosted MCP server with OAuth sign-in and two skills, a daily hot-leads rundown and a follow-up that confirms before anything is sent; MimikFlow is a paid service with a 14-day free trial.",
+      "icon": "./plugins/mohamedalani/mimikflow-mcp/assets/icon.png"
+    },
+    {
+      "name": "mint",
+      "displayName": "Mint",
+      "source": {
+        "source": "local",
+        "path": "./plugins/mintdotgg/mint-agent-skills"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Search 8,573+ free CC0 1.0 GLB 3D models and generate or revise PBR 3D assets through Mint's hosted MCP server (`https://mcp.mint.gg/mcp`) with OAuth 2.1 and companion Codex skills.",
+      "icon": "./plugins/mintdotgg/mint-agent-skills/assets/mint_icon_mint.png"
+    },
+    {
       "name": "mobazha",
       "displayName": "Mobazha",
       "source": {
@@ -5590,6 +6334,21 @@
       },
       "category": "Tools & Integrations",
       "description": "AI news tracking skill that monitors 80+ entities across 6 sources (Reddit, HN, GitHub, Hugging Face, arXiv, X) and generates scored daily reports with infographics and message digests."
+    },
+    {
+      "name": "movekit",
+      "displayName": "MoveKit",
+      "source": {
+        "source": "local",
+        "path": "./plugins/movekit-dev/agent-skills"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Search hundreds of looping 3D exercise animations, display workout cards with audited form cues, and import self-hosted clips via a keyless hosted MCP server and cross-platform app skill.",
+      "icon": "./plugins/movekit-dev/agent-skills/assets/icon.png"
     },
     {
       "name": "nia-teams-agent-bridge",
@@ -5682,6 +6441,21 @@
       "icon": "./plugins/okdataapi/skills/assets/icon.svg"
     },
     {
+      "name": "omnifire",
+      "displayName": "OmniFire",
+      "source": {
+        "source": "local",
+        "path": "./plugins/EasyJoy-Technologies/omnifire-agent-plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Draft, preview, schedule and publish social media posts, reply to comments and reviews, and track results through OmniFire's hosted MCP server and a bundled skill.",
+      "icon": "./plugins/EasyJoy-Technologies/omnifire-agent-plugin/assets/icon.png"
+    },
+    {
       "name": "openproject-codex",
       "displayName": "OpenProject Codex",
       "source": {
@@ -5738,7 +6512,7 @@
       },
       "category": "Tools & Integrations",
       "description": "MCP access and initiative-aware skills for organizational workflows.",
-      "icon": "./plugins/useorgx/orgx-codex-plugin/assets/icon.png"
+      "icon": "./plugins/useorgx/orgx-codex-plugin/assets/logo.png"
     },
     {
       "name": "osmo",
@@ -5798,6 +6572,21 @@
       "category": "Tools & Integrations",
       "description": "Lets Codex see and operate Android phones, emulators, the iOS Simulator and iPhones through a local MCP server and its skill, and asks you before any tap that pays.",
       "icon": "./plugins/hridaya423/phonedriver/assets/icon.png"
+    },
+    {
+      "name": "pinnfeed",
+      "displayName": "PinnFeed",
+      "source": {
+        "source": "local",
+        "path": "./plugins/pinnfeed/pinnfeed-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Read Pinnacle prematch and live odds, no-vig fair prices, recent price drops and closing odds through PinnFeed's hosted MCP server and a skill; read-only, needs a PinnFeed API key (free plan: REST, 30-second delay; paid plans for real-time).",
+      "icon": "./plugins/pinnfeed/pinnfeed-mcp/assets/logo.png"
     },
     {
       "name": "placecall",
@@ -5913,6 +6702,21 @@
       },
       "category": "Tools & Integrations",
       "description": "Route image-generation prompts to 30+ models (DALL-E, Stable Diffusion, Flux, Midjourney, and more) through a single MCP interface. Install: `npm install -g prompt-to-asset`."
+    },
+    {
+      "name": "promptbill",
+      "displayName": "PromptBill",
+      "source": {
+        "source": "local",
+        "path": "./plugins/danielneuron/promptbill"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "100% local-first AI coding token tracker and client invoice generator for Codex CLI, Claude Code, Gemini CLI, Cline, and Roo Code, with per-Git-repo attribution, zero-dependency stdio MCP server, and PDF/CSV export.",
+      "icon": "./plugins/danielneuron/promptbill/docs/icon-400.png"
     },
     {
       "name": "pronounce",
@@ -6107,6 +6911,21 @@
       "icon": "./plugins/olegvg/resume-tailor-plugin/assets/icon.svg"
     },
     {
+      "name": "restosignals",
+      "displayName": "RestoSignals",
+      "source": {
+        "source": "local",
+        "path": "./plugins/paperandbeyond23-gif/restosignals-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Hosted MCP server and skill for US restaurants and bars 1-6 months before they open: liquor-license, food-permit and business filings fused into one venue, scored 0-100, with owner contact from the filings, plus liquor-license lookup.",
+      "icon": "./plugins/paperandbeyond23-gif/restosignals-mcp/assets/icon.png"
+    },
+    {
       "name": "revid",
       "displayName": "Revid",
       "source": {
@@ -6150,6 +6969,21 @@
       "category": "Tools & Integrations",
       "description": "Skills and a local MCP server for portfolio risk on supplied data, with VaR, Expected Shortfall, backtests, stress tests and counterparty, credit and FRTB figures.",
       "icon": "./plugins/Iman/agent-driven-risk-desk-and-skills/assets/openai-composer-icon.png"
+    },
+    {
+      "name": "rockdesk",
+      "displayName": "RockDesk",
+      "source": {
+        "source": "local",
+        "path": "./plugins/rockdesk-io/rockdesk-skill"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "AI-native remote control skill and 18-tool stdio MCP server (`codex mcp add rockdesk -- rds mcp`) for controlling remote Windows, macOS, Linux, and Android machines by 9-digit device ID: shell with real exit codes, file copy/sync, 1-RTT folder mount, screenshots, mouse/keyboard, and TCP/serial/USB forwarding (peer-to-peer E2E encrypted, no public IP or open ports).",
+      "icon": "./plugins/rockdesk-io/rockdesk-skill/assets/icon.png"
     },
     {
       "name": "roomcomm",
@@ -6257,6 +7091,21 @@
       "icon": "./plugins/JiaqiLi1024/s2f-agent/assets/icon.svg"
     },
     {
+      "name": "safetocall",
+      "displayName": "SafeToCall",
+      "source": {
+        "source": "local",
+        "path": "./plugins/AvrahamAdvisory/safetocall-plugins"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Read-only check of an EVM contract before you send a transaction to it (recent proxy upgrade, queued timelock change and its ETA, who can change it) through the hosted SafeToCall MCP server and the check-before-send skill, with no sign-in or key; not an audit.",
+      "icon": "./plugins/AvrahamAdvisory/safetocall-plugins/assets/icon.png"
+    },
+    {
       "name": "scrapely",
       "displayName": "Scrape.ly",
       "source": {
@@ -6284,6 +7133,36 @@
       "category": "Tools & Integrations",
       "description": "AI-powered web scraping CLI to search, scrape, extract structured JSON, crawl, and monitor web pages via the ScrapeGraph AI API.",
       "icon": "./plugins/ScrapeGraphAI/just-scrape/assets/icon.svg"
+    },
+    {
+      "name": "scrapingbee-cli",
+      "displayName": "ScrapingBee",
+      "source": {
+        "source": "local",
+        "path": "./plugins/ScrapingBee/scrapingbee-cli"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Scrape any page with JavaScript rendering and anti-bot handling, get Google, Amazon, Walmart and YouTube results as JSON, and crawl sites from Codex with the ScrapingBee CLI skill.",
+      "icon": "./plugins/ScrapingBee/scrapingbee-cli/assets/icon.png"
+    },
+    {
+      "name": "screenhawk",
+      "displayName": "Screenhawk",
+      "source": {
+        "source": "local",
+        "path": "./plugins/trollwick/screenhawk"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Designed page and app templates and components as code (HTML/CSS or React + Tailwind), with design tokens and motion, through the Screenhawk MCP and a skill.",
+      "icon": "./plugins/trollwick/screenhawk/assets/icon.png"
     },
     {
       "name": "sectionsight",
@@ -6331,6 +7210,21 @@
       "icon": "./plugins/seltz-ai/seltz-codex-plugin/assets/logo.svg"
     },
     {
+      "name": "sendbird-client",
+      "displayName": "Sendbird Client Plugin",
+      "source": {
+        "source": "local",
+        "path": "./plugins/sendbird/sendbird-client-plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Adds Sendbird Chat, UIKit, and Calls to iOS, Android, React, and React Native apps from Codex, writing code from Sendbird documentation and the SDK installed in the project.",
+      "icon": "./plugins/sendbird/sendbird-client-plugin/.claude-plugin/icon.png"
+    },
+    {
       "name": "sendpaper",
       "displayName": "Sendpaper",
       "source": {
@@ -6342,8 +7236,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Tools & Integrations",
-      "description": "Send real postcards and letters to US addresses from Codex, with an exact print preview, payment only with your approval, and USPS First-Class mailing via a hosted MCP server.",
-      "icon": "./plugins/ryan-tish/sendpaper-plugin/assets/icon.png"
+      "description": "Send real postcards and letters to US addresses from Codex, with an exact print preview, payment only with your approval, and USPS First-Class mailing via a hosted MCP server."
     },
     {
       "name": "sendsets",
@@ -6420,6 +7313,36 @@
       "icon": "./plugins/flreey/sfxmint-mcp/assets/icon.png"
     },
     {
+      "name": "shellway",
+      "displayName": "Shellway",
+      "source": {
+        "source": "local",
+        "path": "./plugins/sandeepkumar466/shellway-agent"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Adds the hosted Shellway MCP server (`https://mcp.getshellway.com/mcp`, OAuth sign-in) and a skill to Codex, so the agent can run commands and work with files on your own Windows, Mac or Linux computers and servers, which connect outbound only with read-only mode, allowed folders and blocked commands enforced on the machine.",
+      "icon": "./plugins/sandeepkumar466/shellway-agent/assets/logo.png"
+    },
+    {
+      "name": "shipkey",
+      "displayName": "shipkey",
+      "source": {
+        "source": "local",
+        "path": "./plugins/chekusu/shipkey-agent-plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Gets your agent short-lived, passkey-approved grants from your own self-hosted shipkey gateway, so it calls model APIs without holding your real API keys.",
+      "icon": "./plugins/chekusu/shipkey-agent-plugin/assets/icon.png"
+    },
+    {
       "name": "shopify-liquid-ai-seo",
       "displayName": "Shopify AI SEO & Liquid",
       "source": {
@@ -6463,6 +7386,20 @@
       "category": "Tools & Integrations",
       "description": "Search sourced profiles of AI startups, founders and funding, rank the companies most likely to buy a product from its website, and keep outreach lists through a hosted MCP server with OAuth sign-in.",
       "icon": "./plugins/phnx-labs/svatlas-mcp/assets/logo.png"
+    },
+    {
+      "name": "slatebox",
+      "displayName": "Slatebox",
+      "source": {
+        "source": "local",
+        "path": "./plugins/Slatebox/slatebox-plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Free, open-source team canvas for people and agents: draw mind maps, flowcharts, project plans, smart boards and presentations as slates your team edits live, then read them back and comment, through the hosted Slatebox MCP server with OAuth sign-in and seven skills."
     },
     {
       "name": "sofya",
@@ -6510,11 +7447,56 @@
       "icon": "./plugins/Erfouni/solidworks-GPT-plugin/assets/icon.svg"
     },
     {
-      "name": "sponge",
+      "name": "sonnaru-human-help",
+      "displayName": "Sonnaru",
+      "source": {
+        "source": "local",
+        "path": "./plugins/angelon000/sonnaru-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Find people in Korea for the parts of AI work that need a human, such as native Korean review of AI-generated text, through Sonnaru's hosted read-only MCP server (three tools, no sign-in, no orders or payments) and a Korean text self-check skill.",
+      "icon": "./plugins/angelon000/sonnaru-mcp/assets/logo.svg"
+    },
+    {
+      "name": "spaicely",
+      "displayName": "Spaicely",
+      "source": {
+        "source": "local",
+        "path": "./plugins/spaicely/agent-plugins"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Hosts static websites in the EU on your own domain: your AI searches and registers domains, publishes sites, connects DNS and sets up forms, a shop and mail through the remote MCP server.",
+      "icon": "./plugins/spaicely/agent-plugins/assets/icon.png"
+    },
+    {
+      "name": "spellwarden",
+      "displayName": "Spellwarden scanner",
+      "source": {
+        "source": "local",
+        "path": "./plugins/spellwarden-ai/agent-plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Skills that run the open-source Spellwarden scanner on your machine to check an agent skill, plugin, marketplace or MCP server before you install it, judge whether its findings are real, review an update before you take it, check your own content before you publish it and set up the scan in CI.",
+      "icon": "./plugins/spellwarden-ai/agent-plugin/assets/icon.png"
+    },
+    {
+      "name": "textmock",
       "displayName": "Sponge",
       "source": {
         "source": "local",
-        "path": "./plugins/hraness/product-skills/plugins/sponge"
+        "path": "./plugins/hraness/product-skills/plugins/textmock"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -6522,7 +7504,7 @@
       },
       "category": "Tools & Integrations",
       "description": "Search, cite and annotate the articles and PDFs in your own Sponge reading library through its local CLI and MCP server.",
-      "icon": "./plugins/hraness/product-skills/plugins/sponge/assets/icon.png"
+      "icon": "./plugins/hraness/product-skills/plugins/textmock/assets/icon.png"
     },
     {
       "name": "stalkchain",
@@ -6538,6 +7520,21 @@
       "category": "Tools & Integrations",
       "description": "Research public crypto trader wallets, token holders, and on-chain trade flow through a hosted OAuth MCP with metered account credits and optional price alerts that require confirmation.",
       "icon": "./plugins/StalkC/stalkchain-plugin/assets/icon.png"
+    },
+    {
+      "name": "staticbox-staging-checks",
+      "displayName": "StaticBox Staging Checks",
+      "source": {
+        "source": "local",
+        "path": "./plugins/staticbox-co/staticbox-staging-checks"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Run a Chrome smoke check of a verified deploy preview and get HTTP status, browser errors, failed assets, and a screenshot.",
+      "icon": "./plugins/staticbox-co/staticbox-staging-checks/assets/icon-256.png"
     },
     {
       "name": "story-skills",
@@ -6699,7 +7696,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Tools & Integrations",
-      "description": "Official Taplio plugin: connects Codex to the hosted Taplio MCP server (OAuth) to write, schedule and analyze LinkedIn posts, find inspiration, draft comments and replies, like posts and send connection requests, with 26 LinkedIn skills.",
+      "description": "Official Taplio plugin: connects Codex to the hosted Taplio MCP server (OAuth) to search Taplio's lead database for prospects, write, schedule and analyze LinkedIn posts, find inspiration, draft comments and replies, like posts and send connection requests, with 27 LinkedIn skills.",
       "icon": "./plugins/TaplioOfficial/taplio-linkedin-plugin/assets/icon.png"
     },
     {
@@ -6791,6 +7788,21 @@
       "icon": "./plugins/hraness/product-skills/plugins/textmock/assets/icon.png"
     },
     {
+      "name": "thalius-hippocampus",
+      "displayName": "Thalius Hippocampus",
+      "source": {
+        "source": "local",
+        "path": "./plugins/thalius-ai/hippocampus-plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Search, read and quote a team's documents with their page and link, and save notes back, through Thalius's hosted Hippocampus MCP server with OAuth sign-in and a free plan.",
+      "icon": "./plugins/thalius-ai/hippocampus-plugin/assets/icon.png"
+    },
+    {
       "name": "thermal-fluid-research-workflow",
       "displayName": "Thermal-Fluid Research Workflow",
       "source": {
@@ -6804,6 +7816,21 @@
       "category": "Tools & Integrations",
       "description": "Thermal-fluid mechanical engineering research workflow for literature review, technical writing, data analysis, presentations, proposals, coding, and AI/ML tools.",
       "icon": "./plugins/hanhuark/mechanical-engineering-research-skill/assets/icon.svg"
+    },
+    {
+      "name": "threadfox-lite",
+      "displayName": "ThreadFox Lite",
+      "source": {
+        "source": "local",
+        "path": "./plugins/amflimited/threadfox-lite"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Read-only Reddit research tools and the reddit-rules-first skill for Codex.",
+      "icon": "./plugins/amflimited/threadfox-lite/icon.png"
     },
     {
       "name": "tokenchronicle",
@@ -6849,6 +7876,20 @@
       "category": "Tools & Integrations",
       "description": "Make AI videos from Codex through Treza's hosted MCP server: one clip from a description, edits to media you have, and pipelines that render and post to YouTube and TikTok on a schedule.",
       "icon": "./plugins/treza-labs/treza-plugin/assets/treza-logo-400.png"
+    },
+    {
+      "name": "tweakidea",
+      "displayName": "TweakIdea",
+      "source": {
+        "source": "local",
+        "path": "./plugins/eph5xx/tweakidea"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Evaluates startup ideas across 14 weighted dimensions with cited web research, assumption tracking, idea rewrites, run diffs, Hacker News opportunity discovery, and shareable HTML reports."
     },
     {
       "name": "tweetapi",
@@ -6984,6 +8025,21 @@
       "icon": "./plugins/CarrotGamesStudios/vidseeds-mcp/assets/icon.png"
     },
     {
+      "name": "viewlify",
+      "displayName": "Viewlify TikTok data",
+      "source": {
+        "source": "local",
+        "path": "./plugins/benjaminb10/viewlify-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Hosted MCP server and three skills for public TikTok data: videos beating their creator's usual views, trending hashtags and sounds by niche, and video ideas built from them.",
+      "icon": "./plugins/benjaminb10/viewlify-mcp/assets/icon.png"
+    },
+    {
       "name": "voicemoat-skills",
       "displayName": "VoiceMoat Skills",
       "source": {
@@ -7058,6 +8114,21 @@
       "icon": "./plugins/Webly-AI/webly-plugin/assets/logo.svg"
     },
     {
+      "name": "webmcp-gate",
+      "displayName": "WebMCP Gate",
+      "source": {
+        "source": "local",
+        "path": "./plugins/hon2be/webmcp-gate"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Lets Codex use the tools of a logged-in browser tab through a local relay with a per-session pairing code, while approval for risky actions stays in the page.",
+      "icon": "./plugins/hon2be/webmcp-gate/assets/icon.svg"
+    },
+    {
       "name": "wiro-ai",
       "displayName": "Wiro AI",
       "source": {
@@ -7073,6 +8144,36 @@
       "icon": "./plugins/wiroai/Wiro-Plugin/assets/logo.png"
     },
     {
+      "name": "worklittle-jobs",
+      "displayName": "Worklittle Jobs",
+      "source": {
+        "source": "local",
+        "path": "./plugins/worklittle/jobs-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Search 7.5M+ jobs from company career pages by role, place, pay, remote and visa sponsorship, and apply to them for the user through the hosted Worklittle MCP server (no sign-in to search, OAuth to apply).",
+      "icon": "./plugins/worklittle/jobs-mcp/assets/logo.png"
+    },
+    {
+      "name": "workouter",
+      "displayName": "Workouter",
+      "source": {
+        "source": "local",
+        "path": "./plugins/workouter-co/agent-plugins"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Connects Codex to the hosted Workouter MCP server with OAuth sign-in to build structured workouts and training plans and send them to Apple Watch.",
+      "icon": "./plugins/workouter-co/agent-plugins/assets/icon.svg"
+    },
+    {
       "name": "worktable",
       "displayName": "Worktable",
       "source": {
@@ -7086,6 +8187,21 @@
       "category": "Tools & Integrations",
       "description": "Connects Codex to a Worktable workspace through a hosted MCP server and six skills to create and revise docs, interactive HTML, drawings, records, annotations, and threads shared by people and agents.",
       "icon": "./plugins/worktable/worktable-plugin/assets/composer-icon.png"
+    },
+    {
+      "name": "wunderlust",
+      "displayName": "Wunderlust",
+      "source": {
+        "source": "local",
+        "path": "./plugins/wunderlustxyz/wunderlust"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Search hand-picked sites, UI components, motion and 3D tools and AI tools through a free hosted MCP server and a skill, with the idea worth exploring and the caveats of each.",
+      "icon": "./plugins/wunderlustxyz/wunderlust/assets/composer-icon.png"
     },
     {
       "name": "x-skills",
@@ -7116,6 +8232,20 @@
       "category": "Tools & Integrations",
       "description": "X/Twitter data, monitored workflows, HMAC webhooks, and MCP access through the Xquik REST API with confirmation-gated write guidance.",
       "icon": "./plugins/Xquik-dev/x-twitter-scraper/assets/icon.svg"
+    },
+    {
+      "name": "xle",
+      "displayName": "xle",
+      "source": {
+        "source": "local",
+        "path": "./plugins/kodatahq/xle"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Read, edit, calculate, audit, compare and create Excel workbooks (.xlsx, .xlsm) through a local MCP server with a prebuilt engine, changing only the cells asked for and copying every other part of the file byte for byte."
     },
     {
       "name": "yandex-direct-for-all",

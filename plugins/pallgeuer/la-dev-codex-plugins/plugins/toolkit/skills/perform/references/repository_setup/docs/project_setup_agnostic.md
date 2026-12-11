@@ -4,6 +4,8 @@ Use this guide after completing [Marketplace plugin installation](https://github
 
 For Python tooling, complete this guide and then use [Python project setup](project_setup_python.md). After setup, see [AI-supported repository development](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/ai_supported_development.md) for the normal development loop. For a new empty or essentially empty repository, follow the [New repository setup recipe](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/new_repo_recipe.md). With Toolkit installed and enabled, start it in a Plan-mode chat with `$toolkit:perform setup-new-repo`.
 
+With Toolkit installed and enabled, run `$toolkit:perform audit-project-setup[agnostic]` to audit an existing repository against this guide without editing files. The action reports actionable findings and distinguishes required, conditional, and optional setup. For Python projects, use `$toolkit:perform audit-project-setup[python]` to audit both this guide and the Python guide together.
+
 ## 1. Create the root project documents
 
 Create `README.md` with the headings that apply:
@@ -186,7 +188,7 @@ Create `.codex/config.toml`:
 
 ```toml
 approval_policy = "on-request"
-model_reasoning_effort = "medium"
+model_reasoning_effort = "high"
 plan_mode_reasoning_effort = "high"
 sandbox_mode = "workspace-write"
 web_search = "live"
@@ -199,7 +201,7 @@ writable_roots = [
 ]
 ```
 
-The file records project defaults and enables repository-local Perform actions. Its writable_roots list replaces the user/system list, so include every external cache the project needs. Project configuration loads only for trusted projects; see [Project trust](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/recommended_setup.md#project-trust). Disable search/network access if your security requirements prohibit it.
+The file records project defaults and enables repository-local Perform actions. Use the [recommended reasoning defaults](recommended_setup.md#user-level-configuration) only when supported by the selected model, preserving existing explicit choices during migration. Its writable_roots list replaces the user/system list, so include every external cache the project needs. Project configuration loads only for trusted projects; see [Project trust](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/recommended_setup.md#project-trust). Disable search/network access if your security requirements prohibit it.
 
 ## 5. Create a concise `AGENTS.md`
 
@@ -243,6 +245,8 @@ This repository is for <brief description of the repository's purpose>.
 ```
 
 Keep the template wording unless a project-specific decision requires a change, and adapt the workflow when collaboration needs differ. The ASCII policy is optional for projects that intentionally use Unicode source. Put longer explanations in focused development documents; keep formatter/linter settings in their configuration files. See [AI-supported repository development](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/ai_supported_development.md) for deciding where a convention, decision, or check belongs: a tool, test, specification, instruction, or Perform action.
+
+For projects with long-running tasks, a short AGENTS.md recommendation can point Codex to [Toolkit Watch](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/codex_watch.md): use independent waits within approved work, retain next steps in chat history, and reuse saved conditions with `rearm`. Its trusted plugin hooks handle cancellation and obsolete triggers; no repository hook installation is needed.
 
 ## 6. Install baseline pre-commit checks
 
@@ -343,10 +347,10 @@ When a contextual task recurs, or a project convention cannot be enforced reliab
       "agnostic": {
         "gloss": "Audit the project-specific convention",
         "model": "default",
-        "reasoning_effort": "medium",
+        "reasoning_effort": "high",
         "goal_mode": false,
         "plan_mode": false,
-        "plan_reasoning_effort": "medium",
+        "plan_reasoning_effort": "high",
         "no_edits": true,
         "prompt_vars": {},
         "prompt": "Audit the repository against docs/devel/project_convention.md. Produce an enumerated findings list with exact evidence and concrete corrections.",

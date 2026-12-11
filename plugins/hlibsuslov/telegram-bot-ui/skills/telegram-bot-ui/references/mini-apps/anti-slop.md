@@ -69,6 +69,8 @@ adapted). A Mini App is almost always an **Operate** product (people come to do 
 | "Own typeface for an own world" | a Mini App operates inside Telegram: system font; a brand face only inside the one moment |
 | Corner ribbons on cards (reference) | a quiet tag text, one per card |
 
+HIG against Telegram: the rows H1-H15 in [apple-design.md](apple-design.md) §4.
+
 ## 4. General tells, adapted (unslop, impeccable)
 
 - **Surfaces and colour:** purple-to-blue gradients, glows, blurred blobs, neon borders, many tints of one

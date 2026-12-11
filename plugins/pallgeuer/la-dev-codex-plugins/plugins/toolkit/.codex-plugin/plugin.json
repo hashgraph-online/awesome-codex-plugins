@@ -1,7 +1,7 @@
 {
   "name": "toolkit",
   "version": "0.4.5",
-  "description": "Reusable, configurable development actions for Codex.",
+  "description": "Reusable development actions and independent background watches for Codex.",
   "author": {
     "name": "Philipp Allgeuer",
     "url": "https://github.com/pallgeuer"
@@ -14,20 +14,25 @@
     "development workflows",
     "repository automation",
     "perform",
-    "language-agnostic"
+    "language-agnostic",
+    "background watchers",
+    "automatic continuation"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "Perform Action Toolkit",
-    "shortDescription": "Run reusable Codex actions",
-    "longDescription": "Discover useful built-in actions and run the exact variant you select through Codex. Perform binds required variables from your request and layers system, user, and repository action definitions with defined precedence. It previews the selected selector, notes, and exact prompt before execution and fails safely on unknown strict selectors, missing variables, or incompatible instructions.\n\nPerform runs locally under the user's Codex session and permissions. It has no hosted service, developer authentication flow, telemetry collector, or external data store. A separately installed codex-perform Python companion can launch the same actions from a shell, but it is not included in this plugin package and is secondary to the in-chat workflow.",
+    "shortDescription": "Actions and background waits",
+    "longDescription": "Discover useful built-in Perform actions and run the exact variant you select through Codex. Perform binds variables and layers system, user, and repository action definitions. Watch arranges an independent OS-managed background wait for a deadline, custom condition, or event stream, then queues a compact event to the same chat and posts a native desktop notification. Trusted bundled hooks cancel watches on ordinary new prompts and filter obsolete events. Saved conditions can be rearmed without rewriting code.\n\nToolkit runs locally with the user's permissions. Watch requires explicit per-chat activation, trusted hooks, a supported user service manager and Codex queue/plugin-hook support; notifications are best available and no boot/login automation is installed. Private local state expires automatically. There is no hosted service, developer authentication flow, telemetry collector, or external data store. The optional codex-perform Python companion is installed separately.",
     "developerName": "Philipp Allgeuer",
     "category": "Developer Tools",
     "capabilities": [
       "Discover reusable actions from the effective catalogue",
       "Select and run exact action variants",
       "Bind required action variables from the request",
-      "Layer system, user, and repository action definitions"
+      "Layer system, user, and repository action definitions",
+      "Wait independently for deadlines, scripted conditions, or system events",
+      "Return to the same chat with generation-validated trigger events",
+      "Reuse and cancel saved watches with automatic local cleanup"
     ],
     "websiteURL": "https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/codex_perform.md",
     "privacyPolicyURL": "https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/PRIVACY.md",
@@ -41,7 +46,7 @@
     "defaultPrompt": [
       "$toolkit:perform",
       "$toolkit:perform find-todos",
-      "$toolkit:perform audit-test-performance"
+      "$toolkit:watch"
     ]
   }
 }

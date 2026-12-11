@@ -4,7 +4,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "phonedriver@0.1.8",
+        "phonedriver@0.2.0",
         "mcp"
       ]
     }

@@ -1,7 +1,9 @@
 <p align="center">
   <h1 align="center">Pushary: human-in-the-loop for AI agents</h1>
   <p align="center">
-    Get a ping when your agent needs you. Answer from your phone and the agent picks up where it paused.
+    Get your AI agent's approval requests on your phone. Deny from the notification, or approve once your phone is unlocked; a risky step opens in the app. Turn on calls (beta) to have Pushary ring you when you miss one.
+    <br />
+    Works with Claude Code, Codex, Cursor, Gemini CLI, Hermes, OpenCode, VS Code, ChatGPT, Claude and any MCP client.
     <br />
     <a href="https://pushary.com/ai-agents?utm_source=github&utm_medium=oss-skill&utm_campaign=pushary-skill&utm_content=readme"><strong>Get started</strong></a>
     &nbsp;&middot;&nbsp;
@@ -19,11 +21,29 @@
   <a href="https://glama.ai/mcp/servers/Pushary/pushary-skill"><img src="https://glama.ai/mcp/servers/Pushary/pushary-skill/badges/score.svg" alt="Glama score" /></a>
 </p>
 
+<p align="center">
+  <img src="https://pushary.com/press/readme/agent-approval-light.png" alt="Claude Code stops before git push origin main and asks for approval on your phone, with Approve, Deny and Deny with note" width="720" />
+</p>
+
+<p align="center">
+  <a href="https://pushary.com/try?utm_source=github&utm_medium=readme&utm_campaign=readme_aeo_dec3&utm_content=pushary-skill">Try an approval in your browser, no account needed</a>
+  &nbsp;&middot;&nbsp;
+  <a href="https://pushary.com/docs/agents/quickstart?utm_source=github&utm_medium=readme&utm_campaign=readme_aeo_dec3&utm_content=pushary-skill">Quickstart</a>
+</p>
+
+## Questions this answers
+
+- **How do I approve Claude Code from my phone?** Run `npx -y pushary@latest setup`. Claude Code's permission requests then arrive as a push with Approve and Deny. Codex, Cursor, Gemini CLI and OpenCode work the same way.
+- **Can my AI agent call my phone when it needs an approval?** Yes, on any paid plan; calls are in beta. Turn on calls and confirm your number. If you haven't answered the push after a minute (you can change that), Pushary calls, reads the request and sends your spoken answer back to the agent. Calls work for Claude Code, Codex, Gemini CLI, Hermes and [other agents](https://pushary.com/docs/agents/phone-calls?utm_source=github&utm_medium=readme&utm_campaign=readme_aeo_dec3&utm_content=pushary-skill), not yet Cursor, VS Code, OpenCode, OpenClaw or OpenHands.
+- **How do I get a notification when Codex finishes?** After setup, the agent sends a push when a long task finishes or fails, with what changed and the error.
+- **What happens if I don't answer?** Silence never approves anything, unless you chose auto-approve as a rule's timeout action. Your rule decides the rest: deny it, hand it back to the agent's own prompt, or hold it for your phone as long as the agent's hook allows.
+- **Is it free?** The skill is MIT. Phone delivery needs a Pushary plan, from $9.99 a month on the web. New customers start with a 3-day trial, card required.
+
 ## Start here
 
 Claude Code is writing a fix when you step away. It needs to know which test to run. Pushary sends the question to your phone. With calls enabled, a missed push can turn into a phone call. Say “run the checkout test” and Claude gets your answer in the same session.
 
-[Pair your phone](#personal-setup-phone-first) to try this with your agent. Already paired? [Try it with three agents](examples/which-agent-is-waiting.md) and see which session gets your answer. You can also [try a browser simulation](https://pushary.com/try?utm_source=github&utm_medium=oss-skill&utm_campaign=pushary-skill&utm_content=demo) without signing up.
+[Pair your phone](#personal-setup-phone-first) to try this with your agent. Already paired? [Try it with three agents](examples/which-agent-is-waiting.md) and see which session gets your answer, or [review a draft estimate with an always-on assistant](examples/always-on-estimate.md). You can also [try a browser simulation](https://pushary.com/try?utm_source=github&utm_medium=oss-skill&utm_campaign=pushary-skill&utm_content=demo) without signing up.
 
 | What you want to build | Start with |
 | --- | --- |

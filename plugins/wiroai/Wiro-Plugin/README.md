@@ -16,13 +16,13 @@ This repository packages the hosted Wiro MCP server (`https://mcp.wiro.ai/v1`) a
 
 - **Models**: search the Wiro AI model catalog, read a model's inputs and price, run it, wait for the task and show you the output. It can also upload input files and look through your past tasks.
 - **Workflows**: build workflows that chain models into one graph, run them, resume failed runs and browse the public gallery. The Workflow Agent can design or change a workflow with you in plain language.
-- **Agents**: talk to Studio, Wiro's creative agent, and deploy, configure, run and message your own agents built from templates or from skills.
+- **Agents**: talk to Studio, Wiro's creative agent, and deploy, configure, run and message your own agents built from templates or from skills, and connect them to outside services such as Gmail, Shopify or Google Ads.
 
 Your assistant can also search the Wiro AI docs, and built-in guides tell it the order of calls, what costs money and what needs your approval.
 
 The plugin also comes with ready [slash commands](#slash-commands) for images, image edits, video, speech, music, transcripts, 3D, the model catalog, workflows, agents and tasks. Each one picks a fitting model from the catalog, tells you the price before it runs and can save the results into your project.
 
-The plugin is free. Model runs are billed to your Wiro wallet at the model's listed price, workflow runs for their model steps, and chats with Studio or the Workflow Agent after each reply. An agent plan your assistant starts is paid from the same wallet when it starts and then every 30 days until you cancel it. A plan you pay by card in the Wiro dashboard keeps renewing on that card, and you upgrade or top it up there. Deploying an agent, moving it to a higher plan or buying extra credits shows the price and asks before charging; turning skills on or off is free.
+The plugin is free. Model runs are billed to your Wiro wallet at the model's listed price, workflow runs for their model steps, and chats with Studio or the Workflow Agent after each reply. An agent plan is paid from the same wallet when it starts and then every 30 days until you cancel it, and it includes its price as AI usage each month; after that, the agent's AI usage is paid from the wallet. A plan you paid by card earlier stays on the card until its period ends, then renews from the wallet. Deploying an agent or moving it to a higher plan shows the price and asks before charging; turning skills on or off is free, and so is connecting a connector.
 
 ## Sign in
 
@@ -107,7 +107,7 @@ The repository also has five agent skills:
 - `wiro-ai` in [`skills/wiro-ai/SKILL.md`](./skills/wiro-ai/SKILL.md) shows a coding agent how to use Wiro AI from code: find a model, check its price, run it, get the result, and call LLMs through the OpenAI-compatible endpoint.
 - `wiro-realtime-voice` in [`skills/wiro-realtime-voice/SKILL.md`](./skills/wiro-realtime-voice/SKILL.md) covers live voice conversation, streaming text-to-speech and streaming speech-to-text over the Wiro WebSocket.
 - `wiro-workflows` in [`skills/wiro-workflows/SKILL.md`](./skills/wiro-workflows/SKILL.md) designs, saves, runs, tests and repairs workflows, writes their graphs and drafts or edits them with the Workflow Agent.
-- `wiro-agents` in [`skills/wiro-agents/SKILL.md`](./skills/wiro-agents/SKILL.md) covers agents from template to daily use: plans and prices, deploying, credentials and sign-ins, messages, scheduled tasks, plan changes and removal.
+- `wiro-agents` in [`skills/wiro-agents/SKILL.md`](./skills/wiro-agents/SKILL.md) covers agents from template to daily use: plans and prices, deploying, connectors, chat channels and other credentials, messages, scheduled tasks, plan changes and removal.
 - `wiro-media-assets` in [`skills/wiro-media-assets/SKILL.md`](./skills/wiro-media-assets/SKILL.md) makes images, social cards, icons, short videos, voice-overs and 3D models for a project, sizes them and puts them where the project's framework expects them.
 
 Claude Code, Gemini CLI, Cursor, Devin and Antigravity pick them up with the plugin, and the Kiro power and the Codex plugin carry them too. To add them to other agents that read skills, run:
@@ -213,6 +213,7 @@ In Gemini CLI, type `/wiro:image` instead of `/wiro-ai:image`; in Cursor and Kir
 - "Ask Studio for three logo ideas for a coffee shop"
 - "Which agent templates can manage Instagram? What does each plan cost?"
 - "Deploy the Instagram Manager agent on the Starter plan and tell me what it still needs"
+- "Connect our Shopify store to my support agent"
 - "Tell my support agent to summarize today's tickets"
 
 ## What's in this repository

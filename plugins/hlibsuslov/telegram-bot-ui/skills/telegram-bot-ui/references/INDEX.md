@@ -1,6 +1,6 @@
 ---
 summary: "Every reference file with its one-line summary and the commands that route to it; generated."
-verified: "2026-11-27"
+verified: "2026-12-03"
 bot_api: "10.5"
 ---
 # References index
@@ -88,6 +88,7 @@ Read a file only when its command's playbook points to it; long files open with 
 | `mini-apps/README.md` | Start page for Telegram Mini Apps: routing by task, reading order, sources and labels, offline data and tools, what is not covered yet; the agent's route by request is orchestration.md §1. | mini-app |
 | `mini-apps/accessibility-and-language.md` | Mini App accessibility and language: screen readers, text size, contrast, motion, touch targets, localization, RTL, testing, checklist; read before building or reviewing any Mini App screen. | mini-app |
 | `mini-apps/anti-slop.md` | How a Mini App ends up looking generated and what to do instead: Telegram-specific tells, conflicts and decisions, general AI-UI tells, polish pass, checklist; read when polishing or reviewing. | mini-app |
+| `mini-apps/apple-design.md` | How to use Apple's Human Interface Guidelines in a Mini App: what wins over what, which sections to read per screen, conflicts already decided, an audit, a redesign method, how to cite. | mini-app |
 | `mini-apps/components.md` | Every Mini App component: anatomy, states, kit class, the native Telegram control to use instead, platform differences, TelegramUI mapping; read when choosing or building a component. | mini-app |
 | `mini-apps/decide.md` | Deciding between messages, an HTML widget and a Mini App for a task: signals for and against, decision path, hybrids, per-interface defaults, anti-patterns; read before proposing a Mini App. | mini-app |
 | `mini-apps/design-sources.md` | What the skill takes from each Mini App design source (Telegram guidelines, iOS 27 kit, UI kit, dark-fintech direction): colour, type, shape, Liquid Glass; read to see where design values come from. | mini-app |

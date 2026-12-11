@@ -1,15 +1,8 @@
 ---
 name: loom-memory
 description: >
-  Use when you are about to write something to Loom, when the user states,
-  decides or corrects a fact, and at the END of any substantial task before
-  you report done. Decides what is durable memory versus scratchpad, how to
-  write a fact so a future session can trust it, how to read what Loom hands
-  back (persisted or not, conflict, abstain, verified or stale), and how to
-  run the end-of-task memory review. NOT for code questions (loom-code),
-  NOT for "is this already reported?" / duplicate or bisect checks (call
-  loom_search or loom_tracker_duplicate_check directly — nothing to read first)
-  and NOT for filing loom defects (improve-loom-for-my-repo).
+  Loom memory, not code. Use before you write to Loom, when the user states,
+  decides or corrects a fact to keep, and at the end of a substantial task.
 ---
 
 # loom-memory — write facts a future session can trust
@@ -18,6 +11,11 @@ The plugin's hooks already capture tool calls, errors, the session summary
 and every conversation turn (the Stop hook). Never write the conversation
 yourself. This skill is about the facts only you can identify — a decision,
 a constraint, a correction — and about not poisoning the store with guesses.
+
+Not this skill: a code question is `loom-code`; "is this already reported?",
+a duplicate or a bisect check is a direct `loom_search` or
+`tracker.duplicate_check` call with nothing to read first; a Loom
+defect is `improve-loom-for-my-repo`.
 
 Ops are named by their dotted name. A listed one is the tool `loom_<op>`
 with dots as underscores (`memory.set` → `loom_memory_set`); one your tool
@@ -66,15 +64,18 @@ file rules" in `reference.md` for removing a wrong one.
 
 ## Writing, reading, reviewing
 
-- Read the receipt: `memory_id` and `version` mean it was saved;
-  `status: duplicate` means `duplicate_of` already holds the fact, so leave
-  both rows; `status: conflicted` names a row to revise instead.
+- Read the receipt: it was saved unless `noop` is true; a merge
+  (`noop: true`) wrote nothing: `merged_into_key` holds the fact;
+  `status: duplicate`: leave both rows; a conflict: revise as `next` says.
 - `abstain` and `below_threshold` are answers; `verified: false` or a stale
   `valid_at` means say so; a moved key answers with `canonical_key`.
 - `code_state: changed` means the code the memory is about changed after it
   was written: check the code before relying on it, then `memory.update` it.
   `unresolved` means it was renamed or removed and not followed: find it again;
   `missing` means it is gone.
+- A fact or passage that is wrong or out of date and not yours to change:
+  report it, never rewrite it ("Reporting a problem with knowledge that is
+  not yours to change" in `reference.md`).
 - Before you report done: one pass over what should outlive the session.
 
 The full shape rules, the receipt table, the end-of-task review and the

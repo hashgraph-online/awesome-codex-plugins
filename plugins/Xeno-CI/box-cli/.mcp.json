@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "box": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/npm/bin/box.js",
+        "mcp"
+      ],
+      "env": {
+        "BOX_API_KEY": "${user_config.api_key}"
+      }
+    }
+  }
+}

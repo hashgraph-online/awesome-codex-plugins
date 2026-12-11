@@ -1,6 +1,6 @@
 ---
 name: okdata-wechat-channels
-description: "Public WeChat Channels data through okdata: videos, accounts, comment replies, collections, backup, huxuan, live. 22 endpoints, $0.015–$0.15 a call. Use when a task needs WeChat Channels data. 通过 okdata 取微信视频号公开数据：视频、账号、评论回复、collections、backup、huxuan、live。22 个接口，每次 $0.015–$0.15。"
+description: "Public WeChat Channels data through okdata: videos, accounts, comment replies, collections, backup, huxuan, live. 18 endpoints, $0.015–$0.15 a call. Use when a task needs WeChat Channels data. 通过 okdata 取微信视频号公开数据：视频、账号、评论回复、collections、backup、huxuan、live。18 个接口，每次 $0.015–$0.15。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Channels videos, accounts, comments, live rooms and replays, without a QR login. (微信视频号：视频号的视频、账号、评论、直播和回放，不用扫码。)
 
-22 endpoints, $0.015–$0.15 a call. Nothing here needs a WeChat Channels account, cookie or QR login.
+18 endpoints, $0.015–$0.15 a call. Nothing here needs a WeChat Channels account, cookie or QR login.
 
 ## Which endpoint answers which question
 

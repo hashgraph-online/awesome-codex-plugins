@@ -1,6 +1,6 @@
 ---
 name: okdata-wechat
-description: "Public WeChat Search data through okdata: posts, accounts, index, keywords, miniprograms, backup. 6 endpoints, $0.02–$0.15 a call. Use when a task needs WeChat Search data. 通过 okdata 取微信搜一搜公开数据：帖子、账号、index、keywords、miniprograms、backup。6 个接口，每次 $0.02–$0.15。"
+description: "Public WeChat Search data through okdata: posts, accounts, index, keywords, miniprograms, backup. 5 endpoints, $0.02–$0.15 a call. Use when a task needs WeChat Search data. 通过 okdata 取微信搜一搜公开数据：帖子、账号、index、keywords、miniprograms、backup。5 个接口，每次 $0.02–$0.15。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > WeChat Search across Official Account articles, Channels videos and mini programs. (微信搜一搜：微信搜一搜：公众号文章、视频号视频和小程序。)
 
-6 endpoints, $0.02–$0.15 a call. Nothing here needs a WeChat Search account, cookie or QR login.
+5 endpoints, $0.02–$0.15 a call. Nothing here needs a WeChat Search account, cookie or QR login.
 
 ## Which endpoint answers which question
 

@@ -442,7 +442,9 @@ fetches the engine's dependencies from PyPI or your configured index.
    `data.indeterminate` and decide yourself rather than treating the resolved
    list as exhaustive. Before writing a filter, `CASE` or aggregation on a
    column, ask how the project already treats it:
-   `transform references <model.column> --usage`.
+   `transform references <model.column> --usage`. That index reads the files;
+   when what you derive from it must hold in the graph dbt or an orchestrator
+   runs, `transform graph-check` compares the two edge for edge.
 3. **Author and plan.** Write the content into an edits file and run
    `transform plan "<intent>" --edits-file <path|->`
    (`--scaffold <table>` drafts a staging model from the `.dex/` cache). The
@@ -720,7 +722,10 @@ a field, flag, or macro you need is not described here.
   estimate (`per_table_bytes` names which node drives it, and `upper_bounds`
   names the incremental lines that will likely bill less). `cost.unpriced`
   marks the estimate a floor where the Elementary package runs hooks or tests
-  no compiled node shows; say so when you relay the estimate.
+  no compiled node shows, where a node could not be priced (`build_nodes`, a
+  cold dev target), or where a `--verify` phase could not be (`verification`),
+  and `cost.estimate_quality` is then never `exact`; say so when you relay the
+  estimate.
 - When `.dex/config.yml` commits both `budget.ceiling` and
   `budget.session_ceiling` and the estimate fits `budget.ceiling`, re-issue with
   `--confirm` alone and let `budget.ceiling` bind. Do not pick a `--budget`

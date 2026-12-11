@@ -1,0 +1,28 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "education-agent-skills",
+  "displayName": "Education Agent Skills (Complete Bundle)",
+  "version": "3.2.0",
+  "description": "Complete all-in-one bundle containing all 165 skills across all 20 domains (including student-facing Domain 20). Retained for full backwards compatibility with v3.1.0 installs and offline mirrors — everyday educators should prefer educator-toolkit (or optional modular packs) for a ~6x lighter context footprint and strict Student Study Coach separation.",
+  "author": {
+    "name": "Gareth Manning",
+    "url": "https://github.com/GarethManning"
+  },
+  "homepage": "https://github.com/GarethManning/education-agent-skills",
+  "repository": "https://github.com/GarethManning/education-agent-skills",
+  "license": "CC-BY-SA-4.0",
+  "keywords": [
+    "education",
+    "pedagogy",
+    "curriculum",
+    "assessment",
+    "learning-science",
+    "archive"
+  ],
+  "logo": "assets/icon.png",
+  "suggestedPrompts": [
+    "Plan a 6-week unit on [cells / fractions] for [Year 9] with a spaced retrieval schedule and formative checks.",
+    "Audit my lesson plan for hidden access barriers using UDL without lowering expectations.",
+    "Design a 90-minute active staff PD workshop on [formative questioning] with classroom practice moves."
+  ]
+}

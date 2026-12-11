@@ -41,6 +41,7 @@ TON wallet: [../wallet-and-ton.md](../wallet-and-ton.md). Widgets inside a messa
 | VoiceOver / TalkBack, text size, contrast, touch targets; the user's language, plurals, numbers and dates; right to left | [accessibility-and-language.md](accessibility-and-language.md) | `tma.locale()`, `.tma-sr-only`; stand Language select |
 | Forms, fields and the on-screen keyboard; validation, drafts, closing; loading, cache, errors, retries, doing an action once | [forms-and-data.md](forms-and-data.md) | `tma.api()`, `tma.hideKeyboard()`; stand Network select |
 | Glass and materials as tokens; "modern" / "trendy" / "new iOS look" requests; new CSS features in Telegram's WebViews; what to do when a platform redesigns | [materials-and-trends.md](materials-and-trends.md) | `--tma-glass-*`, `.tma-glass.is-thin / .is-thick`, `.tma-scroll-edge` |
+| Apple's Human Interface Guidelines for a screen: which sections to read, what wins, conflicts decided, a design review, a less generic redesign | [apple-design.md](apple-design.md) | `scripts/miniapp_hig.py` |
 | Read a Figma file (a kit or the person's own design) through the Figma MCP and turn it into rules, tokens or screens | [figma-workflow.md](figma-workflow.md) | — |
 | Make it look like Telegram in light and dark, iOS and Android | [telegram-design-guidelines.md](telegram-design-guidelines.md), [design-sources.md](design-sources.md), [design-system.md](design-system.md) | `examples/mini-apps/_kit` |
 | "Make it look like X", "use our brand", "calmer / denser / fintech", restyle an existing app | [design-system.md](design-system.md) §9 styles, `scripts/miniapp_style.py` | `data/mini-apps/styles.json` |
@@ -65,6 +66,7 @@ TON wallet: [../wallet-and-ton.md](../wallet-and-ton.md). Widgets inside a messa
 |---|---|
 | **[Official]** | core.telegram.org/bots/webapps, including its Design Guidelines |
 | **[API]** | the Bot API page and changelog |
+| **[HIG]** | Apple's Human Interface Guidelines, bundled pages; below Telegram's rules and the kit ([apple-design.md](apple-design.md) §1) |
 | **[Heuristic]** | this skill's decision; can change with evidence |
 | **[Third-party]** | a library outside Telegram (`@tma.js/*`, TelegramUI): its behaviour is its own, not Telegram's |
 
@@ -85,6 +87,8 @@ redistribution). [design-sources.md](design-sources.md) says what was taken from
 | `data/mini-apps/palettes.json` | named brand palettes for new apps: Apple's system colours (light, dark, increased contrast) from the HIG, a starting choice per product type |
 | `scripts/webapp_lookup.py` | `show`, `search`, `since`, `gates`, `theme`, `sync` over the catalog |
 | `data/mini-apps/layouts.json` | layout rules L01-L25 and 16 content types (image ratio, card slots, price, primary action, detail order) |
+| `data/mini-apps/apple-hig/` | 66 HIG pages in Apple's words (Apple's copyright, `NOTICE.md`), topics and left-out pages in `index.json` |
+| `scripts/miniapp_hig.py` | `topics`, `route`, `show`, `search`, `verify` (citations), `check`, `sync` |
 | `scripts/miniapp_layout.py` | `entities`, `show`, `rules`, `review` a screen description (validated against `schema`), `example` |
 | `scripts/miniapp_style.py` | `presets`, `palettes`, `show`, `css`, `check` for styles and brand profiles (`"brand": "teal"` or own colours) |
 | `scripts/miniapp_lint.py` | 44 rules: security, native controls, theme, motion, labels, slop, payments, Telegram's own marks, rework tells (`--json`, `--strict`) |

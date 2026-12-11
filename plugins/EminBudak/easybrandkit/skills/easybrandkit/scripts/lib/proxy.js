@@ -1,17 +1,20 @@
 "use strict";
 
-// The proxy every request of a run's browser goes through: a small HTTP
+// The proxy every request a run's browser sends goes through: a small HTTP
 // proxy of the kit's own on 127.0.0.1, started before the browser, which is
 // started with it as its proxy for every address, this machine's own among
-// them, with every name failing in its own lookup and with its own DNS over
-// HTTPS off (see chrome.js launch). So the browser looks no name up and
-// connects nowhere itself, but to a server of DNS over HTTPS that a Chrome
-// policy names at 127.0.0.1: whatever asks for an address, a page, a frame,
-// a picture, a script, the data a page fetches, a WebSocket, a service
-// worker, a prefetch, the fetch of a site certificate's issuer or a page's
-// WebAuthn check, the request comes here. It takes plain http requests,
-// which the browser sends with the whole address, and CONNECT tunnels, which
-// it opens for https and for WebSockets, and nothing else. Each is judged by
+// them, but those on the host of Chrome's own reports, with every name
+// failing in its own lookup and with its own DNS over HTTPS off (see
+// chrome.js launch). So the browser looks no name up and connects nowhere
+// itself, but to a server of DNS over HTTPS that a Chrome policy names at
+// 127.0.0.1: whatever asks for an address, a page, a frame, a picture, a
+// script, the data a page fetches, a WebSocket, a service worker, a
+// prefetch, the fetch of a site certificate's issuer or a page's WebAuthn
+// check, the request comes here, and one for the host of Chrome's own
+// reports ends inside the browser with nothing sent (see address.js
+// REPORTS_HOST). It takes plain http requests, which the browser sends with
+// the whole address, and CONNECT tunnels, which it opens for https and for
+// WebSockets, and nothing else. Each is judged by
 // the run's rule (see address.js guardFor, route), which looks each name up
 // once a run, and is connected only to an address that rule took for it,
 // without asking the DNS again. What the rule refuses gets a 403 and no
@@ -117,8 +120,8 @@ function answerHeaders(raw) {
 // knows for the status.
 const reasonOf = (text) => (/^[\t\x20-\x7e\x80-\xff]*$/.test(String(text)) ? text : undefined);
 
-// How many refused addresses are kept, each once, and how many failed
-// connections.
+// How many refused addresses are kept, each once a page, and how many
+// failed connections.
 const KEEP_REFUSED = 50;
 const KEEP_FAILED = 100;
 
@@ -170,8 +173,9 @@ const UNREADABLE = "is not an address easybrandkit can read";
 //                through
 //   accepted     how many connections it has taken
 //   reading      the page the kit reads, which the kit sets as it opens one
-//   refused      what it refused: { what, why, page }, each address once,
-//                the first 50, refusedMore saying that there were more
+//   refused      what it refused: { what, why, page }, each address once
+//                a page, the first 50, refusedMore saying that there were
+//                more
 //   failed       the connections it could not make to addresses the rule
 //                took, and those a server reset before it answered:
 //                { n, key, code }, the last 100, key being host:port and n
@@ -204,10 +208,18 @@ function startProxy(guard) {
   // the browser's. Where that cannot be told, as on another system than
   // Linux, it is kept. The table is read before the refusal is answered,
   // while the connection is still there.
+  // Each address is kept once a page, the page the kit read as it was
+  // refused (reading, "" before the kit opened one): kept once a run, a
+  // request the browser made by itself before any page, as the updater's
+  // for a host and port, hid a page's later request for the same one from
+  // the kit's notes, which name only what a page asked for (see chrome.js
+  // proxyNotes). Past KEEP_REFUSED, refusedMore says that there were more:
+  // not for an address kept for a page already, which the notes name.
   const own = process.getuid ? process.getuid() : null;
+  const kept = (what, page) => proxy.refused.some((one) => one.what === what && one.page === page);
   const refuse = async (what, why, socket) => {
     const page = proxy.reading;
-    if (proxy.refused.some((one) => one.what === what) || (proxy.refusedMore && proxy.refused.length >= KEEP_REFUSED)) return;
+    if (kept(what, page) || (proxy.refusedMore && proxy.refused.length >= KEEP_REFUSED)) return;
     if (own !== null && socket) {
       let owner = null;
       try {
@@ -217,9 +229,9 @@ function startProxy(guard) {
       }
       if (owner !== null && owner !== own) return;
     }
-    if (proxy.refused.some((one) => one.what === what)) return;
+    if (kept(what, page)) return;
     if (proxy.refused.length < KEEP_REFUSED) proxy.refused.push({ what, why, page });
-    else proxy.refusedMore = true;
+    else if (!proxy.refused.some((one) => one.what === what && one.page)) proxy.refusedMore = true;
   };
   const failed = (url, err) => {
     proxy.failed.push({ n: ++proxy.failedCount, key: keyOf(url), code: String((err && err.code) || "") });
@@ -351,28 +363,41 @@ function startProxy(guard) {
     }
     if (ownAddress(url)) return socket.end("HTTP/1.1 403 Forbidden\r\ncontent-length: 0\r\n\r\n");
     const what = `${url.hostname}:${portOf(url)}`;
+    // A browser that gives the tunnel up, by closing its end or resetting
+    // it, while its address is judged or its connection is made, ends the
+    // attempts under way, and one not begun yet is not begun: nothing failed
+    // that the run should hear of. Chrome closes its connections as it
+    // builds its certificate verifier anew, and the kit then asks for its
+    // page once more (see chrome.js navigate).
+    const given = new AbortController();
+    const up = () => given.abort();
+    socket.once("end", up);
+    socket.once("close", up);
+    const letGo = () => {
+      socket.removeListener("end", up);
+      socket.removeListener("close", up);
+    };
     // A tunnel carries https, or a WebSocket, to the host and port it
     // names: it is judged as an https address there.
     const { why, addresses } = await route(url.href);
     if (why) {
+      letGo();
       await refuse(what, why, socket);
       return socket.end("HTTP/1.1 403 Forbidden\r\ncontent-length: 0\r\n\r\n");
     }
-    // A browser that gives the tunnel up while it is made ends the attempts
-    // under way.
-    const given = new AbortController();
-    const up = () => given.abort();
-    socket.once("close", up);
     let upstream;
     try {
       upstream = await connect(url, addresses, given.signal);
     } catch (err) {
-      if (given.signal.aborted) return;
-      socket.removeListener("close", up);
+      // The browser has gone, and its end of the tunnel is ended here too:
+      // one it closed with its FIN alone stayed open on this side until the
+      // run's end.
+      if (given.signal.aborted) return socket.destroy();
+      letGo();
       failed(url, err);
       return socket.end("HTTP/1.1 502 Bad Gateway\r\ncontent-length: 0\r\n\r\n");
     }
-    socket.removeListener("close", up);
+    letGo();
     if (socket.destroyed) return upstream.destroy();
     socket.write("HTTP/1.1 200 Connection Established\r\n\r\n");
     if (head && head.length) upstream.write(head);

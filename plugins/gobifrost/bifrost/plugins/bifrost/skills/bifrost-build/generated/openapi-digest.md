@@ -43,6 +43,11 @@
 | PUT | `/api/admin/required-instructions/organizations/{organization_id}` |
 | GET | `/api/admin/roi/settings` |
 | POST | `/api/admin/roi/settings` |
+| GET | `/api/admin/workload-identities` |
+| POST | `/api/admin/workload-identities` |
+| GET | `/api/admin/workload-identities/discover` |
+| DELETE | `/api/admin/workload-identities/{source_id}` |
+| PATCH | `/api/admin/workload-identities/{source_id}` |
 | GET | `/api/agent-runs` |
 | GET | `/api/agent-runs/backfill-eligible` |
 | GET | `/api/agent-runs/backfill-jobs` |
@@ -53,6 +58,9 @@
 | POST | `/api/agent-runs/execute` |
 | GET | `/api/agent-runs/metadata-keys` |
 | GET | `/api/agent-runs/metadata-values` |
+| GET | `/api/agent-runs/receipts/{receipt_id}` |
+| POST | `/api/agent-runs/receive` |
+| POST | `/api/agent-runs/record-sent` |
 | GET | `/api/agent-runs/{run_id}` |
 | POST | `/api/agent-runs/{run_id}/cancel` |
 | POST | `/api/agent-runs/{run_id}/dry-run` |
@@ -85,8 +93,6 @@
 | POST | `/api/applications` |
 | POST | `/api/applications/sdk/update` |
 | POST | `/api/applications/swap-slugs` |
-| DELETE | `/api/applications/{app_id}` |
-| PATCH | `/api/applications/{app_id}` |
 | GET | `/api/applications/{app_id}/bundle-asset/{filename}` |
 | GET | `/api/applications/{app_id}/bundle-manifest` |
 | GET | `/api/applications/{app_id}/dependencies` |
@@ -101,6 +107,7 @@
 | PATCH | `/api/applications/{app_id}/embed-secrets/{secret_id}` |
 | GET | `/api/applications/{app_id}/export` |
 | GET | `/api/applications/{app_id}/files` |
+| POST | `/api/applications/{app_id}/files/move` |
 | DELETE | `/api/applications/{app_id}/files/{file_path}` |
 | GET | `/api/applications/{app_id}/files/{file_path}` |
 | PUT | `/api/applications/{app_id}/files/{file_path}` |
@@ -114,7 +121,9 @@
 | POST | `/api/applications/{app_id}/sdk/update` |
 | GET | `/api/applications/{app_id}/source` |
 | POST | `/api/applications/{app_id}/validate` |
-| GET | `/api/applications/{slug}` |
+| DELETE | `/api/applications/{application_ref}` |
+| GET | `/api/applications/{application_ref}` |
+| PATCH | `/api/applications/{application_ref}` |
 | GET | `/api/audit` |
 | POST | `/api/audit/exports` |
 | GET | `/api/audit/exports/{job_id}/download` |
@@ -141,10 +150,17 @@
 | GET | `/api/chat/conversations/{conversation_id}/attachments/{attachment_id}/content` |
 | GET | `/api/chat/conversations/{conversation_id}/messages` |
 | POST | `/api/chat/conversations/{conversation_id}/messages` |
+| PUT | `/api/chat/conversations/{conversation_id}/space` |
 | GET | `/api/chat/conversations/{conversation_id}/state` |
 | GET | `/api/chat/model-profiles` |
 | POST | `/api/chat/runs` |
 | POST | `/api/chat/runs/{run_id}/cancel` |
+| GET | `/api/chat/spaces` |
+| POST | `/api/chat/spaces` |
+| DELETE | `/api/chat/spaces/{space_id}` |
+| PATCH | `/api/chat/spaces/{space_id}` |
+| GET | `/api/chat/work-preferences` |
+| PUT | `/api/chat/work-preferences` |
 | GET | `/api/claims` |
 | POST | `/api/claims` |
 | DELETE | `/api/claims/{name}` |
@@ -270,8 +286,10 @@
 | POST | `/api/github/app/reuse` |
 | POST | `/api/github/app/select` |
 | GET | `/api/github/app/setup` |
+| DELETE | `/api/github/app/setup/{setup_id}` |
 | GET | `/api/github/app/solution-sources` |
 | DELETE | `/api/github/app/solution-sources/{source_id}` |
+| DELETE | `/api/github/app/solution-sources/{source_id}/credentials` |
 | GET | `/api/github/branches` |
 | POST | `/api/github/changes` |
 | POST | `/api/github/commit` |
@@ -300,6 +318,10 @@
 | POST | `/api/identities` |
 | DELETE | `/api/identities/{identity_id}` |
 | PATCH | `/api/identities/{identity_id}` |
+| GET | `/api/identities/{identity_id}/federated-credentials` |
+| POST | `/api/identities/{identity_id}/federated-credentials` |
+| DELETE | `/api/identities/{identity_id}/federated-credentials/{credential_id}` |
+| PATCH | `/api/identities/{identity_id}/federated-credentials/{credential_id}` |
 | GET | `/api/identity-providers` |
 | POST | `/api/identity-providers` |
 | GET | `/api/identity-providers/domains` |
@@ -377,6 +399,7 @@
 | GET | `/api/maintenance/status` |
 | GET | `/api/mcp-connections` |
 | POST | `/api/mcp-connections` |
+| GET | `/api/mcp-connections/assertion-sources` |
 | DELETE | `/api/mcp-connections/{connection_id}` |
 | GET | `/api/mcp-connections/{connection_id}` |
 | PATCH | `/api/mcp-connections/{connection_id}` |
@@ -426,6 +449,7 @@
 | GET | `/api/notifications/locks/upload` |
 | DELETE | `/api/notifications/{notification_id}` |
 | GET | `/api/notifications/{notification_id}` |
+| GET | `/api/oauth/assertion-sources` |
 | POST | `/api/oauth/callback/{connection_name}` |
 | POST | `/api/oauth/connections` |
 | DELETE | `/api/oauth/connections/{connection_name}` |
@@ -499,6 +523,9 @@
 | GET | `/api/roles/{role_id}/forms` |
 | POST | `/api/roles/{role_id}/forms` |
 | DELETE | `/api/roles/{role_id}/forms/{form_id}` |
+| GET | `/api/roles/{role_id}/inclusions` |
+| DELETE | `/api/roles/{role_id}/inclusions/{included_role_id}` |
+| PUT | `/api/roles/{role_id}/inclusions/{included_role_id}` |
 | GET | `/api/roles/{role_id}/permissions` |
 | PUT | `/api/roles/{role_id}/permissions` |
 | DELETE | `/api/roles/{role_id}/users` |
@@ -638,6 +665,7 @@
 | GET | `/api/users` |
 | POST | `/api/users` |
 | PATCH | `/api/users/bulk` |
+| DELETE | `/api/users/magic-login-links/{link_id}` |
 | DELETE | `/api/users/{user_id}` |
 | GET | `/api/users/{user_id}` |
 | PATCH | `/api/users/{user_id}` |
@@ -648,6 +676,7 @@
 | POST | `/api/users/{user_id}/invite/regenerate` |
 | POST | `/api/users/{user_id}/invite/resend` |
 | POST | `/api/users/{user_id}/invite/send` |
+| POST | `/api/users/{user_id}/magic-login-links` |
 | POST | `/api/users/{user_id}/mfa/reset` |
 | GET | `/api/users/{user_id}/role-assignments` |
 | PUT | `/api/users/{user_id}/role-assignments` |
@@ -699,6 +728,10 @@
 | POST | `/auth/impersonation/end` |
 | POST | `/auth/login` |
 | POST | `/auth/logout` |
+| POST | `/auth/magic-link/presentation` |
+| POST | `/auth/magic-link/redeem` |
+| GET | `/auth/magic-link/settings` |
+| PUT | `/auth/magic-link/settings` |
 | GET | `/auth/me` |
 | DELETE | `/auth/mfa` |
 | POST | `/auth/mfa/login` |

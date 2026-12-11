@@ -5,18 +5,23 @@
 // content, so the same picture keeps its id wherever it appears.
 // Input/Output: under <data dir>/platforms/<platform>/: sessions/<key>.json, e.g. { "images": { "<content id>":
 // { "id": "IMG-001", "mime": "image/png", "turn": 1, "kind": "upload", "width": 640, "height": 480 } } }; images/<content
-// id>, the image as it was sent; latest.json, the session whose conversation went out last (the one a fetch is about).
+// id>, the image as it was sent; refs/<ref>.json, the exact session and original for a model-visible reference.
 
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { closeSync, lstatSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CONTENT_DIGEST } from "./disk-cache.ts";
-import type { ImageKind } from "./images.ts";
+import { CORE_IMAGE_REF, type ImageKind } from "./images.ts";
 import { PLATFORM_NAME } from "./routes.ts";
-import { SESSION_KEY } from "./selection.ts";
+import { SESSION_KEY, sessionKeyOf } from "./selection.ts";
 
-export type Seen = { id: string; mime: string | null; turn: number; kind: ImageKind; width: number | null; height: number | null };
-export type RequestIndex = { platform: string; key: string; images: Map<string, Seen>; changed: boolean };
+export const CORE_FETCH_REF_MARKER = "CAM image references v1";
+export type Seen = { id: string; mime: string | null; turn: number; kind: ImageKind; width: number | null; height: number | null; ref?: string };
+export type RequestIndex = { platform: string; key: string; images: Map<string, Seen>; firstPrompt: boolean; changed: boolean };
+type ImageReference = { session: string; id: string; contentId: string };
+type StoredImage = { seen: Seen; data: string | null };
+
+export const namedRequestSession = (platform: string, named: string): string => sessionKeyOf(`${platform}\n${named}`);
 
 export function platformDirOf(root: string, platform: string): string {
   if (!PLATFORM_NAME.test(platform)) throw new Error(`not a platform name: ${platform}`);
@@ -41,6 +46,7 @@ const writeWhole = (file: string, text: string) => {
 };
 
 const imagesDir = (root: string, platform: string) => join(platformDirOf(root, platform), "images");
+const refsDir = (root: string, platform: string) => join(platformDirOf(root, platform), "refs");
 
 export function hasStoredImage(root: string, platform: string, contentId: string): boolean {
   if (!CONTENT_DIGEST.test(contentId)) return false;
@@ -53,15 +59,22 @@ export function hasStoredImage(root: string, platform: string, contentId: string
 export function openRequestIndex(platform: string, key: string, root: string): RequestIndex {
   const file = sessionFile(root, platform, key);
   let images = new Map<string, Seen>();
+  let firstPrompt = false;
   try {
-    const saved = JSON.parse(readFileSync(file, "utf8")).images;
-    if (!saved || typeof saved !== "object" || Array.isArray(saved)) throw new Error("invalid image index");
-    images = new Map(Object.entries(saved));
+    const saved = JSON.parse(readFileSync(file, "utf8"));
+    if (!saved.images || typeof saved.images !== "object" || Array.isArray(saved.images)) throw new Error("invalid image index");
+    images = new Map(Object.entries(saved.images));
+    firstPrompt = saved.firstPrompt === true;
   } catch (error) {
     // Starting a new index over a damaged or unreadable one could reassign an existing image ID.
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   }
-  return { platform, key, images, changed: false };
+  return { platform, key, images, firstPrompt, changed: false };
+}
+
+export function hasRequestIndex(platform: string, key: string, root: string): boolean {
+  try { return lstatSync(sessionFile(root, platform, key), { throwIfNoEntry: false })?.isFile() ?? false; }
+  catch { return false; }
 }
 
 // The image's id, given the first time its content is seen (with the turn it was seen in), and the image kept once.
@@ -86,35 +99,62 @@ export function saveRequestIndex(index: RequestIndex, root: string): void {
   if (!index.changed) return;
   const file = sessionFile(root, index.platform, index.key);
   mkdirSync(join(platformDirOf(root, index.platform), "sessions"), { recursive: true });
-  writeWhole(file, JSON.stringify({ images: Object.fromEntries(index.images) }, null, 2));
+  writeWhole(file, JSON.stringify({ images: Object.fromEntries(index.images), ...(index.firstPrompt ? { firstPrompt: true } : {}) }, null, 2));
   index.changed = false;
 }
 
-// An image by its id: what is known of it and its base64 data (null once its file is gone).
-export function seenImage(index: RequestIndex, id: string, root: string): { seen: Seen; data: string | null } | null {
-  for (const [contentId, seen] of index.images) {
-    if (seen.id !== id) continue;
-    let data: string | null = null;
-    try {
-      if (hasStoredImage(root, index.platform, contentId)) data = readFileSync(join(imagesDir(root, index.platform), contentId), "utf8");
-    } catch { /* gone */ }
-    return { seen, data };
+function storedImage(index: RequestIndex, contentId: string, seen: Seen, root: string): StoredImage {
+  let data: string | null = null;
+  try {
+    if (hasStoredImage(root, index.platform, contentId)) data = readFileSync(join(imagesDir(root, index.platform), contentId), "utf8");
+  } catch { /* gone */ }
+  return { seen, data };
+}
+
+export function seenImage(index: RequestIndex, id: string, root: string): StoredImage | null {
+  for (const [contentId, seen] of index.images) if (seen.id === id) return storedImage(index, contentId, seen, root);
+  return null;
+}
+
+// The engine owns index writes. Reuse an existing reference only for the exact same assignment.
+export function ensureImageReference(index: RequestIndex, contentId: string, seen: Seen, root: string): string | null {
+  const dir = refsDir(root, index.platform);
+  const entry: ImageReference = { session: index.key, id: seen.id, contentId };
+  try {
+    if (seen.ref !== undefined && !CORE_IMAGE_REF.test(seen.ref)) return null;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const ref = seen.ref ?? randomBytes(12).toString("hex").toUpperCase();
+      const file = join(dir, `${ref}.json`);
+      if (lstatSync(file, { throwIfNoEntry: false })) {
+        if (!seen.ref) continue;
+        const saved = JSON.parse(readFileSync(file, "utf8")) as ImageReference;
+        return saved.session === entry.session && saved.id === entry.id && saved.contentId === entry.contentId
+          ? `${seen.id}-${ref}` : null;
+      }
+      mkdirSync(dir, { recursive: true, mode: 0o700 });
+      writeWhole(file, JSON.stringify(entry));
+      if (!seen.ref) {
+        seen.ref = ref;
+        index.changed = true;
+      }
+      return `${seen.id}-${ref}`;
+    }
+  } catch {
+    return null;
   }
   return null;
 }
 
-// The session whose conversation request went out last, for the model's fetch (its call follows that request).
-export function markLatest(platform: string, key: string, root: string, now = new Date()): void {
-  const dir = platformDirOf(root, platform);
-  mkdirSync(dir, { recursive: true });
-  writeWhole(join(dir, "latest.json"), JSON.stringify({ key, at: now.toISOString() }));
-}
-
-export function latestSession(platform: string, root: string): string | null {
+export function referencedImage(platform: string, id: string, ref: string, root: string, bound: string | null, hostClaim: string | null): (StoredImage & { session: string }) | null {
+  if (!CORE_IMAGE_REF.test(ref)) return null;
   try {
-    const key = JSON.parse(readFileSync(join(platformDirOf(root, platform), "latest.json"), "utf8")).key;
-    return typeof key === "string" && SESSION_KEY.test(key) ? key : null;
-  } catch {
-    return null;
-  }
+    const location = JSON.parse(readFileSync(join(refsDir(root, platform), `${ref}.json`), "utf8")) as ImageReference;
+    if (location.id !== id || !CONTENT_DIGEST.test(location.contentId) || (bound && location.session !== bound)) return null;
+    const index = openRequestIndex(platform, location.session, root);
+    // Without a bridged native session, OpenCode can only use the reference directly for a first-prompt index.
+    if (hostClaim && location.session !== hostClaim && !index.firstPrompt) return null;
+    const seen = index.images.get(location.contentId);
+    if (seen?.id !== id || seen.ref !== ref) return null;
+    return { ...storedImage(index, location.contentId, seen, root), session: location.session };
+  } catch { return null; }
 }

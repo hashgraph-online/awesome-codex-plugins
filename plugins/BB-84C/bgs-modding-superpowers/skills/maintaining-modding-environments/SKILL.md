@@ -342,7 +342,7 @@ bgs_kb_query({ query: "plugins", games: ["Fallout4"], maxResults: 3 })
 
 For custom packs, query a term from one of the custom records and verify hits are tagged with the custom `packId`.
 
-If maintenance touched MO2 or xEdit runtime state, also use the appropriate setup / xEdit skill checks. Do not treat KB health as proof of live load-order or plugin state.
+If maintenance touched MO2 or xEdit runtime state, also use the setup and xEdit skill checks. Do not treat KB health as proof of live load-order or plugin state. On DSH, inspect the existing generic `mo2_session({})` and `xedit_status({})` before binding or launching. A missing target, wrong profile, or wrong roster calls for checking and correcting the inputs, then rerunning the same MCP read. Do not copy a server or launcher for the game. If the daemon is still running, establish ownership and check dirty/pending state before any lifecycle change.
 
 ## Anti-patterns + warnings
 
@@ -716,22 +716,13 @@ This is real-time wall clock for xEdit to:
 2. Hash each plugin's records.
 3. Write the per-plugin `.refcache` file.
 
-The current xedit-mcp `xedit-client.ps1` has a **240-second timeout** for
-daemon readiness. **First-launch on a real-world load order will exceed
-this timeout and fail.**
-
-Workaround options:
-
-1. **Build cache via manual GUI launch first** (preferred for current
-   tooling): run xEdit through MO2's normal launch path (either via
-   `Mo2Mo2RunTool_tool` with the configured customExecutable, or have the
-   user click the MO2 button). Wait until xEdit's window finishes loading
-   (status bar shows "Background Loader: finished" or similar). Close
-   xEdit. Then `xedit_start` will launch in <3 min wall-clock against the
-   warm cache.
-2. **Bump the timeout in xedit-client.ps1** if scripting around step 1 is
-   undesirable. The relevant constant is documented in the xedit-mcp
-   broker source.
+The DSH adapter configures a 900-second readiness window. Other hosts can
+set `BGS_XEDIT_READY_TIMEOUT_SECONDS` on their MCP server. This is separate
+from the handshake and per-RPC budgets. Verify that the launch is using the
+correct executable, profile and roster before diagnosing a timeout as cold
+cache. If a warm-up is actually needed, use the existing authorized MO2 GUI
+route and close it normally before starting a managed MCP daemon. Do not copy
+or patch a launcher to change its timeout.
 
 ### Polling discipline during cold-cache launch
 
@@ -768,10 +759,11 @@ swap correctly OR the daemon picked up the wrong binary path.
 
 ### Clean shutdown — cache preserved
 
-`xedit_stop({})` on a clean dirty state preserves the cache for the next
-launch. Subsequent `xedit_start({})` will hit the warm cache and complete
-in ~3 minutes. Do not delete the cache dir between sessions unless a
-binary upgrade is happening.
+For an owned MO2 daemon with clean, zero-pending readback, normal
+`xedit_stop({})` preserves the cache. To relaunch, pass the same verified target
+explicitly on DSH. On a legacy host, use an argument-free launch only if its
+configured defaults match the intended target. Do not delete the cache dir
+between sessions unless a binary upgrade is happening.
 
 ### See also
 

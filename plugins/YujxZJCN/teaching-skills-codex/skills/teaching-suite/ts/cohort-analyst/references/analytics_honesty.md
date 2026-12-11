@@ -51,7 +51,7 @@ honestly:
   literature is genuinely contested on magnitude and conditions (Slavin, 1990;
   later reviews find small effects for some forms of grouping). What is *not*
   contested: flexible, temporary, task-specific grouping avoids the documented harms
-  while keeping the benefits — which is exactly what `grouping_strategist_agent` is
+  while keeping the benefits — which is exactly what `differentiation_advisor_agent` is
   constrained to produce (rotation, no public ability ranking, no persistent tiers).
 
 Operationally: a "risk score," "predicted grade," "likely to fail" flag, or a
@@ -74,7 +74,7 @@ students least prepared are least able to report it.) Therefore:
   know — a real teaching finding, at cohort level).
 - "Rate your programming ability 1–5" is not evidence of programming ability. "Have
   you written a program of more than 100 lines?" is evidence of exposure. Prefer
-  checkable facts over self-ratings at design time (diagnostic_designer rule).
+  checkable facts over self-ratings at design time (`cohort_diagnostician_agent` rule).
 
 ## 4. Small-N and response-rate rules
 

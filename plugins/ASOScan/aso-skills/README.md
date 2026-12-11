@@ -5,7 +5,7 @@
 ![Works with: Claude · ChatGPT · Cursor · any Agent Skills](https://img.shields.io/badge/works%20with-Claude%20%C2%B7%20ChatGPT%20%C2%B7%20Cursor%20%C2%B7%20any%20Agent%20Skills-047857)
 ![ASO data by ASOScan](https://img.shields.io/badge/ASO%20data-ASOScan-047857)
 
-ASOScan is an ASO skill for Claude, Claude Code and ChatGPT: ask about your own apps in plain words and get your real App Store and Google Play numbers. If you are looking for an aso skill Claude connects to directly, or aso skills Claude can run without an API key, this is it.
+The ASO skill for Claude, Claude Code, Cursor and ChatGPT, from ASOScan, the complete App Store Optimization platform for the App Store and Google Play: ask about your own apps in plain words and get your real App Store and Google Play numbers. If you are looking for an aso skill Claude connects to directly, or aso skills Claude can run without an API key, this is it.
 
 <p align="center">
 
@@ -17,7 +17,7 @@ ASOScan is an ASO skill for Claude, Claude Code and ChatGPT: ask about your own 
 
 ## What it is
 
-ASOScan is App Store Optimization (ASO) software for iOS and Android apps, built and run by one app developer. This repo is the ASOScan plugin for ChatGPT and Claude and a skill pack for coding agents. Connect your ASOScan account and ask about your own apps in plain words.
+ASOScan is a complete App Store Optimization (ASO) platform for iOS and Android apps, used in the web dashboard or as an ASO skill in your AI assistant. This repo is the ASOScan plugin for ChatGPT and Claude and a skill pack for coding agents. Connect your ASOScan account and ask about your own apps in plain words.
 
 - **App store ranking** and **Google Play store ASO**: your ASO score, ASOScan's recommendations and what to fix first.
 - **App keywords**: app store keyword research with search volume and difficulty, keyword opportunities you could rank for, and tracking for the ones you pick.

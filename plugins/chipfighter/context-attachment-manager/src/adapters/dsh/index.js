@@ -8,7 +8,7 @@
 // starts. Marks never revert, so the provider's cached prefix only moves forward. No request goes through the engine.
 // Packaged as a dsh bundle (package.json, cordis.patch.yml): installing it turns dsh's own row off and adds this one.
 // JavaScript, not TypeScript: dsh loads it with its own runtime. Written against dsh's docs and the source of its
-// image-offload plugin (agent/pre-step, agent/request-error, compaction/summary-error, image/offload); not tested live.
+// image-offload plugin (agent/pre-step, agent/request-error, compaction/summary-error, image/offload); live-tested.
 // Input: dsh's events. Output: image/offload events in the session log.
 
 import { IMAGE_OFFLOAD_REQUIRED_CODE, LlmError } from "@deepseek-ai/dsh-llm";

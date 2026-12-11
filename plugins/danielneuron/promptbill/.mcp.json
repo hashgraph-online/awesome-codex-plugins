@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "promptbill": {
+      "command": "npx",
+      "args": ["-y", "github:danielneuron/promptbill", "mcp"]
+    }
+  }
+}

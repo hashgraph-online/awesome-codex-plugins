@@ -4,7 +4,7 @@ NotiBuddy renders native iOS / iPadOS SwiftUI views directly from structured JSO
 
 ## Inline Custom UI Builder (`screen.template`)
 
-Supported on **both local** `notibuddy` MCP/`nb` CLI sessions and the **hosted cloud MCP** (`mcp.notibuddy.app`; `fieldType: "secret"` stays local-only). The relay validates and caches only the content-free structural skeleton while your labels, data, and replies remain end-to-end encrypted. Read the live `notibuddy://screens/builder` MCP resource for full schema rules and structural limits, and pass `dry_run: true` to run full certifier validation and get a phone-width text `preview` plus a single-use `draft_id`.
+Supported on **both local** `notibuddy` MCP/`nb` CLI sessions and the **hosted cloud MCP** (`mcp.notibuddy.app`; `fieldType: "secret"` stays local-only). The relay validates and caches only the content-free structural skeleton while your labels, data, and replies remain end-to-end encrypted on local sessions (and encrypted between the hosted connector and your paired device on `mcp.notibuddy.app`). Read the live `notibuddy://screens/builder` MCP resource for full schema rules and structural limits, and pass `dry_run: true` to run full certifier validation and get a phone-width text `preview` plus a single-use `draft_id`.
 
 ### Top-Level Shape
 

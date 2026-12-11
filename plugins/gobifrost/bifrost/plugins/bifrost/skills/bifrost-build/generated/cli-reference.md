@@ -14,7 +14,8 @@ Options:
   --help  Show this message and exit.
 
 Commands:
-  authz  Inspect runtime credentials and the authority version.
+  authz                Inspect runtime credentials and the authority...
+  workload-identities  Manage outbound OAuth workload identities.
 ```
 
 ### `admin authz`
@@ -46,6 +47,102 @@ Usage: admin authz legacy-status [OPTIONS]
 Options:
   --json  Emit JSON instead of human-readable output.
   --help  Show this message and exit.
+```
+
+### `admin workload-identities`
+
+```
+Usage: admin workload-identities [OPTIONS] COMMAND [ARGS]...
+
+  Manage outbound OAuth workload identities.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+
+Commands:
+  create    Register a JWT for Global integrations or an organization's...
+  delete    Delete an unused workload identity.
+  discover  Show available JWT files and identity hints from the API mount.
+  list      List registered identities and their approved token endpoints.
+  update    Rename an identity in use or edit an unused identity's settings.
+```
+
+#### `admin workload-identities create`
+
+```
+Usage: admin workload-identities create [OPTIONS]
+
+  Register a JWT for Global integrations or an organization's MCP endpoint.
+
+Options:
+  --name TEXT             Display name in connection editors.  [required]
+  --file TEXT             Relative JWT file shown by discover.  [required]
+  --client-id TEXT        OAuth client ID approved for this JWT.  [required]
+  --token-endpoint TEXT   HTTPS endpoint approved to receive the JWT.
+                          [required]
+  --scope TEXT            Space-separated OAuth scopes.
+  --organization-id UUID  Organization ID for an MCP connection.
+  --resource-url TEXT     Approved HTTPS MCP endpoint.
+  --json                  Emit JSON instead of human-readable output.
+  --help                  Show this message and exit.
+```
+
+#### `admin workload-identities delete`
+
+```
+Usage: admin workload-identities delete [OPTIONS] SOURCE_ID
+
+  Delete an unused workload identity.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+```
+
+#### `admin workload-identities discover`
+
+```
+Usage: admin workload-identities discover [OPTIONS]
+
+  Show available JWT files and identity hints from the API mount.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+```
+
+#### `admin workload-identities list`
+
+```
+Usage: admin workload-identities list [OPTIONS]
+
+  List registered identities and their approved token endpoints.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+```
+
+#### `admin workload-identities update`
+
+```
+Usage: admin workload-identities update [OPTIONS] SOURCE_ID
+
+  Rename an identity in use or edit an unused identity's settings.
+
+Options:
+  --name TEXT             New display name.
+  --file TEXT             Relative JWT file shown by discover.
+  --client-id TEXT        OAuth client ID approved for this JWT.
+  --token-endpoint TEXT   HTTPS endpoint approved to receive the JWT.
+  --scope TEXT            Space-separated OAuth scopes; an empty value clears
+                          scopes.
+  --resource-url TEXT     Approved HTTPS MCP endpoint.
+  --global-integration    Allow the Global integration target.
+  --organization-id UUID  Allow this organization's MCP connection.
+  --json                  Emit JSON instead of human-readable output.
+  --help                  Show this message and exit.
 ```
 
 ## `agents`
@@ -1631,6 +1728,72 @@ Options:
   --help                          Show this message and exit.
 ```
 
+## `git connections`
+
+```
+Usage: git connections [OPTIONS] COMMAND [ARGS]...
+
+  List, create, or delete Git connections.
+
+Options:
+  --help  Show this message and exit.
+
+Commands:
+  create  Connect an existing workspace or Solution to a repository.
+  delete  Disconnect Git from Workspace Sync or a Solution install.
+  list    List Workspace Sync and visible Solution Git connections.
+```
+
+### `git connections create`
+
+```
+Usage: git connections create [OPTIONS] REPOSITORY
+
+  Connect an existing workspace or Solution to a repository.
+
+Options:
+  --source [workspace|solution]   [required]
+  --solution TEXT                 Solution install ID or slug.
+  --ref, --branch TEXT            Git ref for the connection.  [default: main]
+  --subpath TEXT                  Path to the Solution in the repository.
+  --git-source-id UUID            Authorized Solution Git source ID.
+  --public                        Connect a public Solution repository without
+                                  an App.
+  --strategy [publish-local|start-from-remote|reconcile]
+                                  Workspace connection strategy.
+  --decision TEXT                 Resolve a Workspace conflict as PATH=local
+                                  or PATH=remote.
+  --confirm-destructive           Allow the Workspace strategy to discard
+                                  reviewed local content.
+  --help                          Show this message and exit.
+```
+
+### `git connections delete`
+
+```
+Usage: git connections delete [OPTIONS]
+
+  Disconnect Git from Workspace Sync or a Solution install.
+
+Options:
+  --source [workspace|solution]  [required]
+  --solution TEXT                Solution install ID or slug.
+  --help                         Show this message and exit.
+```
+
+### `git connections list`
+
+```
+Usage: git connections list [OPTIONS]
+
+  List Workspace Sync and visible Solution Git connections.
+
+Options:
+  --source [workspace|solution]  Omit to list both connection types.
+  --json                         Emit JSON instead of human-readable output.
+  --help                         Show this message and exit.
+```
+
 ## `integrations`
 
 ```
@@ -2277,11 +2440,14 @@ Options:
   --help  Show this message and exit.
 
 Commands:
-  create  Create a new role.
-  delete  Delete a role.
-  get     Get a single role by UUID or name.
-  list    List all roles.
-  update  Update a role.
+  create      Create a new role.
+  delete      Delete a role.
+  exclude     Stop including INCLUDED_REF in REF.
+  get         Get a single role by UUID or name.
+  include     Include INCLUDED_REF in REF.
+  inclusions  Show roles directly and transitively included by REF.
+  list        List all roles.
+  update      Update a role.
 ```
 
 ### `roles create`
@@ -2312,12 +2478,57 @@ Options:
   --help  Show this message and exit.
 ```
 
+### `roles exclude`
+
+```
+Usage: roles exclude [OPTIONS] REF INCLUDED_REF
+
+  Stop including INCLUDED_REF in REF.
+
+  Both arguments accept a UUID or role name. Repeating the command is
+  idempotent.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+```
+
 ### `roles get`
 
 ```
 Usage: roles get [OPTIONS] REF
 
   Get a single role by UUID or name.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+```
+
+### `roles include`
+
+```
+Usage: roles include [OPTIONS] REF INCLUDED_REF
+
+  Include INCLUDED_REF in REF.
+
+  Both arguments accept a UUID or role name. Repeating the command is
+  idempotent.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+```
+
+### `roles inclusions`
+
+```
+Usage: roles inclusions [OPTIONS] REF
+
+  Show roles directly and transitively included by REF.
+
+  ``REF`` is a UUID or role name. The response includes direct inclusions,
+  roles that include this role, and effective roles (excluding REF itself).
 
 Options:
   --json  Emit JSON instead of human-readable output.
@@ -2693,9 +2904,10 @@ Options:
   --help  Show this message and exit.
 
 Commands:
-  connect     Connect an existing install; repository updates become its...
-  disconnect  Disconnect Git so future updates are manual Solution...
-  sources     List authorized private repository source IDs in a scope.
+  connect        Connect an existing install; repository updates become...
+  delete-source  Delete a disconnected Git source and its saved...
+  disconnect     Disconnect Git so future updates are manual Solution...
+  sources        List saved private repository sources, including...
 ```
 
 #### `solution git connect`
@@ -2711,6 +2923,23 @@ Options:
   --git-source-id TEXT  Authorized Solution GitHub App source UUID. Omit for a
                         public repository.
   --help                Show this message and exit.
+```
+
+#### `solution git delete-source`
+
+```
+Usage: solution git delete-source [OPTIONS] SOURCE_ID
+
+  Delete a disconnected Git source and its saved credentials from Bifrost.
+
+Options:
+  --global                        Target global scope (org=NULL). Alias for
+                                  --org global.
+  --org, --organization, --scope TEXT
+                                  Org UUID/name, or 'none'/'global' for global
+                                  scope. Omit = your org. (--organization /
+                                  --scope are synonyms.)
+  --help                          Show this message and exit.
 ```
 
 #### `solution git disconnect`
@@ -2729,7 +2958,7 @@ Options:
 ```
 Usage: solution git sources [OPTIONS]
 
-  List authorized private repository source IDs in a scope.
+  List saved private repository sources, including disconnected sources.
 
 Options:
   --global                        Target global scope (org=NULL). Alias for
@@ -2738,6 +2967,7 @@ Options:
                                   Org UUID/name, or 'none'/'global' for global
                                   scope. Omit = your org. (--organization /
                                   --scope are synonyms.)
+  --json                          Emit JSON instead of human-readable output.
   --help                          Show this message and exit.
 ```
 

@@ -36,3 +36,38 @@ completion, safety or effectiveness.
 The package-readiness and craft scores are legacy advisory compatibility data.
 Do not add content to raise them. To decide which prose earns a place, use the
 admission test in [changing existing text](authoring-doctrine.md#change-existing-text-at-its-owning-layer).
+
+## Fields the source check requires
+
+`heal.sh --check --strict` (`ao skills check-source`) reports a finding unless
+`SKILL.md` starts with YAML frontmatter that parses as a mapping
+(`INVALID_FRONTMATTER`) and the frontmatter meets every row. It checks no
+other frontmatter field.
+
+| Field | Must be | Finding |
+|---|---|---|
+| `name` | the package directory's name: lowercase letters, digits and hyphens, starting with a letter | `NAME_MISMATCH` |
+| `description` | nonempty | `MISSING_DESC` |
+| `skill_api_version` | the number `1`, unquoted | `MISSING_API_VERSION` |
+| `metadata.disposition` | any nonempty text | `MISSING_DISPOSITION` |
+| `metadata.authoring_state` | absent, or anything but `scaffold` | `INCOMPLETE_SCAFFOLD` |
+
+The check accepts any disposition text. AgentOps' own skills use `keep`,
+`keep_specialist`, `keep_strategy`, `keep_optional_adapter` and
+`keep_off_path`; the initializer writes `keep_specialist`. A package written
+by hand passes with this much:
+
+```yaml
+---
+name: <slug>
+description: '<what it does>. Use when: <the request that should load it>.'
+skill_api_version: 1
+metadata:
+  disposition: keep_specialist
+---
+```
+
+Every `references/`, `scripts/` or `assets/` file the body links must also
+exist inside the package and not be a symlink (`DEAD_REF`, `UNSAFE_REF`). This
+is the AgentOps source check; the `portable` audit profile applies its own
+field allowlist ([audit checks](audit-checks.md)).

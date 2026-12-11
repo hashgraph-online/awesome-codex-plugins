@@ -1,6 +1,6 @@
 ---
 name: okdata-weibo
-description: "Public Weibo data through okdata: posts, trending board, accounts, comment replies, backup. 11 endpoints, $0.002–$0.0025 a call. Use when a task needs Weibo data. 通过 okdata 取微博公开数据：帖子、热榜、账号、评论回复、backup。11 个接口，每次 $0.002–$0.0025。"
+description: "Public Weibo data through okdata: posts, trending board, accounts, comment replies, backup. 18 endpoints, $0.002–$0.0025 a call. Use when a task needs Weibo data. 通过 okdata 取微博公开数据：帖子、热榜、账号、评论回复、backup。18 个接口，每次 $0.002–$0.0025。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Posts, accounts and the hot search list. (微博：微博、账号和热搜。)
 
-11 endpoints, $0.002–$0.0025 a call. Nothing here needs a Weibo account, cookie or QR login.
+18 endpoints, $0.002–$0.0025 a call. Nothing here needs a Weibo account, cookie or QR login.
 
 ## Which endpoint answers which question
 

@@ -24,10 +24,15 @@ Keep the whole setup to three short turns.
    `create_list` with a name the person agrees to, then `add_to_list` with
    the slugs they chose, and say how many were added.
 
-Close with where to find things next time. In ChatGPT, Atlas has its own
-entry in the sidebar (search, lists, and company profiles), and **My lists**
+Close with where to find things next time. `daily_brief` gives the
+companies and founders Atlas recommends today, each with why it was picked;
+in ChatGPT, Atlas has its own entry in the sidebar that opens on those picks
+(then search, lists, and company profiles), and **My lists**
 can be opened as a tab beside any conversation. Selecting companies there
-attaches them to the chat. Everything also lives at https://svatlas.io.
+attaches them to the chat. For people, `get_contact` reads how the person
+knows someone, their notes and past touches before anything is drafted, and
+`log_touch` records each message sent. Everything also lives at
+https://svatlas.io.
 
 Search and product matching count toward the account's monthly limit; reading
 profiles and lists does not. If a call reports the monthly limit, say so

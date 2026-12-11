@@ -1,6 +1,6 @@
 ---
 name: okdata-kuaishou
-description: "Public Kuaishou data through okdata: videos, comment replies, accounts, trending board, live. 11 endpoints, $0.002–$0.02 a call. Use when a task needs Kuaishou data. 通过 okdata 取快手公开数据：视频、评论回复、账号、热榜、live。11 个接口，每次 $0.002–$0.02。"
+description: "Public Kuaishou data through okdata: videos, comment replies, accounts, trending board, live. 16 endpoints, $0.002–$0.02 a call. Use when a task needs Kuaishou data. 通过 okdata 取快手公开数据：视频、评论回复、账号、热榜、live。16 个接口，每次 $0.002–$0.02。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Videos, accounts, comments, live rooms and the hot list. (快手：视频、账号、评论、直播和热榜。)
 
-11 endpoints, $0.002–$0.02 a call. Nothing here needs a Kuaishou account, cookie or QR login.
+16 endpoints, $0.002–$0.02 a call. Nothing here needs a Kuaishou account, cookie or QR login.
 
 ## Which endpoint answers which question
 

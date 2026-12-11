@@ -55,7 +55,7 @@ stop and park the recovery for the owner — never guess forward through half-ap
   - Work one bounded cluster per cycle: additive compatibility fixes, config shape alignment in
     repo-owned files, staged code changes with compatibility tests, then item gate and commit.
     Park breaking, irreversible, production-only, or legal/data-authority questions in
-    parking-lot.md with rollback and exact owner decision required.
+    a decision file, with rollback and the exact owner decision required.
   - Review-first is the default for breaking or broad migrations. run-direct may perform only bounded,
     reversible repository changes with compatibility tests, explicit non-goals, and a
     documented rollback path.

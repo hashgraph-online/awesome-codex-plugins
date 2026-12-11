@@ -1,6 +1,6 @@
 ---
 name: okdata-douyin
-description: "Public Douyin data through okdata: videos, accounts, trending board, Xingtu creators, comment replies, hashtags, keywords, index, backup, live, image posts. 44 endpoints, $0.002–$0.043 a call. Use when a task needs Douyin data. 通过 okdata 取抖音公开数据：视频、账号、热榜、星图达人、评论回复、话题、keywords、index、backup、live、image posts。44 个接口，每次 $0.002–$0.043。"
+description: "Public Douyin data through okdata: videos, accounts, trending board, Xingtu creators, comment replies, hashtags, keywords, index, backup, live, image posts. 57 endpoints, $0.002–$0.043 a call. Use when a task needs Douyin data. 通过 okdata 取抖音公开数据：视频、账号、热榜、星图达人、评论回复、话题、keywords、index、backup、live、image posts。57 个接口，每次 $0.002–$0.043。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > China’s TikTok: videos, accounts, comments, live rooms and the hot search board. (抖音：视频、账号、评论、直播和热搜榜。)
 
-44 endpoints, $0.002–$0.043 a call. Nothing here needs a Douyin account, cookie or QR login.
+57 endpoints, $0.002–$0.043 a call. Nothing here needs a Douyin account, cookie or QR login.
 
 ## Which endpoint answers which question
 

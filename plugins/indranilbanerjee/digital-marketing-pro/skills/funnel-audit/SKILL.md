@@ -2,6 +2,7 @@
 name: funnel-audit
 description: "Find funnel drop-offs from stage numbers you give or connected data, benchmarked, ranked by revenue. \"where are we losing people\""
 argument-hint: "[funnel-stage or URL]"
+effort: high
 ---
 
 # /digital-marketing-pro:funnel-audit

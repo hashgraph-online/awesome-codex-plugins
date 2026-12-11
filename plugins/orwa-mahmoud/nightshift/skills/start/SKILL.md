@@ -27,12 +27,14 @@ and no other. Not before a verdict names it.
 
 ## 1. Preflight — one helper, one verdict per line
 
-**With work in the punch list, this command asks nothing.** It reads the list, arms the site and
-works — which is what lets cron run it at 04:00 and lets the watchman revive it after a crash. It
-promotes nothing on its own: what is in the punch list is the shift, exactly as the owner left it.
-
-The one time it speaks is when the punch list is **empty**. Then there is no work to do silently,
-so it looks at waiting plans, staged drafts and pending Hunt orders and asks which to promote.
+**With work in the selected punch list, this command asks nothing.** It reads the list, arms
+the site and works. A scheduled start or revival already selects its run. When no run is
+selected and one run has open work, preflight resumes that run, the only one it could mean: it
+prints one `ok run` line naming it, and every later verdict in that preflight is for that run. Set
+`NIGHTSHIFT_RUN` to that name for every command after it (native Windows: `$env:NIGHTSHIFT_RUN`).
+When several runs have open work, preflight lists only those. Finished runs are never listed.
+When there is no open work, Start looks at waiting plans, staged drafts and pending Hunt orders
+and asks which to promote.
 
 ```bash
 "$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" start-preflight --host claude
@@ -51,6 +53,12 @@ Exit status 0 means the shift may arm; non-zero is a refusal; 2 is a usage error
 just made. An `explain` line says what the verdict means and a `repair` line is the exact action —
 relay them, do not restate them, and never invent an explanation the helper did not print.
 
+On `refuse run-selection`, show each `ok run` line and ask once which of those runs to resume.
+If every listed run is armed, report that and stop. Once the owner names a run, rerun preflight
+and all subsequent commands with `NIGHTSHIFT_RUN=<name>` set. On native Windows, set
+`$env:NIGHTSHIFT_RUN` to the name. The usual preflight checks decide whether that run can arm.
+A run the caller already named stays the run this Start checks.
+
 Two rules are policy rather than mechanics, so they are yours to hold whatever a verdict says:
 never kill a live watchman and never start a second shift beside one; and never clear `STOP` or
 invent a time budget for a paused shift whose deadline has passed.
@@ -64,8 +72,8 @@ only; no detector is required.
 **Permission gaps are parked, never asked.** Run
 `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" preflight-needs` against every item now in
 `## Items`. For each item with a gap, run
-`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" park-needs` to add its entry to
-`$NS/inbox/parking-lot.md` naming the missing category, then append one `$NS/run/shift-log.md` line listing
+`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" park-needs` to record the missing category as a decision,
+then append one `$NS/run/shift-log.md` line listing
 every gapped item. Work everything else. If either helper exits because no JSON parser is
 installed, park the gaps in the skill and continue; neither is on the armed path.
 
@@ -182,8 +190,10 @@ a shift with `shift.isolation` set to `worktree` its own worktree:
 
 `ok worktree <path> branch <branch>` names where this shift works: do every item there, with
 commands run inside that path and files edited under it, never in the owner's checkout. `ok worktree
-none`, `host` or `not-applicable` means the shift works in the work target as usual. A `refuse` arms
-nothing: relay its lines and stop. Then create the marker:
+none`, `host` or `not-applicable` means the shift works in the work target as usual. A `refuse` whose
+detail says `prepare exited` left the worktree and its branch in place: read that output, fix the
+failure in the worktree, and run this phase again. Any other `refuse` arms nothing: relay its lines
+and stop. Then create the marker:
 
 ```bash
 touch "$("$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" path armed)"
@@ -235,40 +245,45 @@ This runs after the probe and before the watchman, on every host:
 "$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" start-preflight --phase bind
 ```
 
-The probe ran every installed Nightshift copy's guard, so the phase first checks that only one copy
-answers this session. `refuse copies` names each copy and its version: remove the markers and reset
-the lease exactly as for `refuse codex-identity` below, append one failed-preflight line to
-`$NS/run/shift-log.md`, and tell the owner to disable the extra copy in that host's plugin settings, leave copies installed by another host enabled, and start a new conversation.
+A refused bind takes this start back itself: it removes `$NS/run/.shift-armed` and the new
+`$NS/run/.shift-session`, resets the lease in the same process, logs the refusal in
+`$NS/run/shift-log.md`, and prints `ok disarmed`. Stop before the watchman or item work.
 
-Codex exposes the current task identity through hook payloads, not as a shell environment variable.
-The phase classifies `$NS/run/.shift-session` line 1 with `ns_codex_identity_kind` (native Windows:
-`Get-NSCodexIdentityKind` after
-`Import-Module "$NIGHTSHIFT_PLUGIN_ROOT\lib\Nightshift.psm1" -Force`).
+The probe ran every installed Nightshift copy's guard, so the phase first checks that only one copy
+answers this session. `refuse copies` names each copy and its version: tell the owner to disable the
+extra copy in that host's plugin settings, leave copies installed by another host enabled, and start
+a new conversation.
+
+Codex exposes the current task identity through hook payloads, not as a shell environment variable,
+so the phase classifies the identity the probe recorded in `$NS/run/.shift-session`.
 
 - `ok codex-identity resumable`, or `not-applicable` on another host — continue.
 - `warn codex-identity missing` — continue with the fresh-session fallback and say plainly that
   same-thread recovery is unavailable until an identity is recorded.
-- `refuse codex-identity` — stop the unattended start.
-  Remove only the markers this start created (`$NS/run/.shift-armed` and its
-  new `$NS/run/.shift-session`) and reset the lease with `ns_lease_reset_stale` in the same Bash call,
-  so no hook call in between can bootstrap the aborted lease again. On native Windows,
-  `Reset-NSStaleLease "$NS"` with no other command between marker removal and the reset. Append one
-  failed-preflight line to `$NS/run/shift-log.md` and stop before the watchman or item work. Never
-  pass the value to Codex, print it, or guess a replacement.
+- `refuse codex-identity` — stop the unattended start. Never pass the value to Codex, print it, or
+  guess a replacement.
 
 This capture-and-check is part of Start, not an owner instruction to remember. An attended session
 that does not request an unattended shift remains unaffected.
 
 ## 5. Heads-up
 
-Surface any still-unanswered entries in `$NS/inbox/parking-lot.md` (read-only) so the owner sees what the
-last shift parked — printed, never waited on. Append a `shift started` line to `$NS/run/shift-log.md`.
+Surface any open decisions on the parking lot and in the project inbox at
+`.nightshift/inbox/decisions/` (read-only) so the owner sees what the last shift parked and what
+a finished run carried forward — printed, never waited on. Append a `shift started` line to `$NS/run/shift-log.md`.
 The preflight rotates that journal itself when it grows past ~500 KB, into the last ended shift's
 archive folder at `run/shift-log.md`, beside anything Archive already filed there, or into a folder
 claimed for today (`date +%Y-%m-%d` on POSIX, `Get-Date -Format yyyy-MM-dd` on native Windows)
 when no shift is on record. Only the
 mechanical journal auto-rotates — `snag-log.md` and `parking-lot.md`
 are the owner's review material, and Archive files those on the owner's order.
+
+When the preflight printed an `ask-owner` verdict, tell the owner what it means in one line.
+`ok ask-owner on`: significant owner decisions are sent to their phone, and the default is applied
+after the stated minutes without a reply. `warn ask-owner`: this host cannot carry a reply back, so
+decisions are parked as usual. `warn ask-owner-phone`: say in one line what is not in place, that
+`/remote-control` connects this session now, and that Customize sets up the rest. Start writes
+neither setting and asks nothing about it.
 
 ## 6. Arm the night watchman
 

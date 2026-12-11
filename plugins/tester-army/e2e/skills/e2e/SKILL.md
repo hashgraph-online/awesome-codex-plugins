@@ -7,10 +7,10 @@ description: Writes, runs, and debugs web, mobile, and desktop end-to-end tests 
 
 e2e runs UI and API tests that mix agent instructions (`agent.act`,
 `agent.assert`, `agent.waitFor`, `agent.extract`) with exact actions and
-checks (`screen`, `app`, `browser`, `device`, `request`, `expect`). Engines:
+checks (`screen`, `app`, `context`, `request`, `expect`). Engines:
 `@e2e-dev/web` (browsers), `@e2e-dev/mobile` (iOS/Android),
-`@e2e-dev/desktop` (macOS prototype), and `@e2e-dev/electron` (Electron
-apps).
+`@e2e-dev/desktop` (macOS and Windows, experimental), and `@e2e-dev/electron` (Electron
+apps, experimental).
 
 ## Start here: pick the reference for the job
 
@@ -45,9 +45,9 @@ examples live at https://github.com/e2e-inc/e2e/tree/main/examples.
    existing fixtures, helpers, and locators instead of duplicating setup. If
    e2e is not installed and the user asked for it, read `setup`.
 2. Read the one matching reference (`writing-tests`: always read "A complete
-   file" and "Structure" first, then only the API sections you need; `mcp`
-   when driving live, writing steps as you walk and preferring `run_code`;
-   `agent` when adding `agent.*` steps).
+   file", "Structure", "Cases", and "Review" first, then only the API sections
+   you need; `mcp` when driving live, writing steps as you walk and preferring
+   `run_code`; `agent` when adding `agent.*` steps).
 3. Shape each file per `writing-tests` ("Structure"): one top-level `describe`
    per feature, one behavior and one goal per test, arrange -> act -> assert
    with every `expect` and `agent.assert` at the end. When `e2e.config.ts`
@@ -100,8 +100,10 @@ examples live at https://github.com/e2e-inc/e2e/tree/main/examples.
   is required.
 - **Imports:** import `test`, `describe`, hooks, `expect`, `credentials`, and
   `secrets` from `e2e`; import `test`, `describe`, and hooks from
-  `@e2e-dev/web`, `@e2e-dev/mobile`, or `@e2e-dev/desktop` when using their
-  engine fixture.
+  `@e2e-dev/web`, `@e2e-dev/mobile`, or `@e2e-dev/desktop` when using what
+  their engine adds to `context`, flat (`context.cookies()`,
+  `context.setLocale()`, `context.closeApp()`). The `browser`, `device`,
+  `desktop`, and `electron` fixtures are deprecated: write `context`.
 - **Secrets:** never put secrets in test code. Declare them under
   `credentials` or `secrets` and pass `credentials.user(name).password` or
   `secrets.get(name)` only to `fill()` or `agent.act` `params`.

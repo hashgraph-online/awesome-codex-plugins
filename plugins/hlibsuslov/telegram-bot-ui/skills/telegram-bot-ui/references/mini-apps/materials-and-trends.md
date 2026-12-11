@@ -217,7 +217,8 @@ A procedure for the next WWDC (June), Google I/O (May), Telegram release or Bot 
 ## 6. Digging deeper
 
 - **Apple:**
-  - HIG Materials, Color, and "Adopting Liquid Glass";
+  - HIG Materials and Color, bundled: `tgui.py miniapp hig route glass` ([apple-design.md](apple-design.md)); on
+    Apple's site "Adopting Liquid Glass";
   - the iOS kit in Figma ([figma-workflow.md](figma-workflow.md));
   - WebKit's blog: each Safari release lists new CSS features, and the Safari version is the iOS
     WKWebView's.

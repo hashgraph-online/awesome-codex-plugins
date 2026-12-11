@@ -3,6 +3,7 @@ name: data-export
 description: "Export marketing data to a warehouse or Sheets, PII-redacted, approval-gated. \"export contacts to a sheet\""
 disable-model-invocation: true
 argument-hint: "[destination]"
+effort: medium
 ---
 
 # /digital-marketing-pro:data-export

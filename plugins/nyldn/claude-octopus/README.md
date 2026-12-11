@@ -13,7 +13,7 @@ Every AI model has blind spots. Claude Octopus supports twelve external provider
 <p align="center">
   <a href="https://claude.ai"><img src="https://img.shields.io/badge/Claude-Built_with_AI-c96442?logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTEyIDJhMTAgMTAgMCAxIDAgMCAyMCAxMCAxMCAwIDAgMCAwLTIwbTAgMS44YTEuMiAxLjIgMCAwIDEgLjg1LjM1bDEuNSA0LjVhLjYuNiAwIDAgMCAuMzUuMzVsNC41IDEuNWExLjIgMS4yIDAgMCAxIDAgMi4yN2wtNC41IDEuNWEuNi42IDAgMCAwLS4zNS4zNWwtMS41IDQuNWExLjIgMS4yIDAgMCAxLTIuMjcgMGwtMS41LTQuNWEuNi42IDAgMCAwLS4zNS0uMzVsLTQuNS0xLjVhMS4yIDEuMiAwIDAgMSAwLTIuMjdsNC41LTEuNWEuNi42IDAgMCAwIC4zNS0uMzVsMS41LTQuNUExLjIgMS4yIDAgMCAxIDEyIDMuOCIvPjwvc3ZnPg==&labelColor=333" alt="Built with Claude"></a>
   <a href="https://github.com/nyldn/claude-octopus/actions/workflows/test.yml"><img src="https://github.com/nyldn/claude-octopus/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
-  <img src="https://img.shields.io/badge/Version-11.30.5-blue" alt="Version 11.30.5">
+  <img src="https://img.shields.io/badge/Version-11.33.4-blue" alt="Version 11.33.4">
   <img src="https://img.shields.io/badge/Claude_Code-v2.1.14+_required-blueviolet" alt="Requires Claude Code v2.1.14+">
   <img src="https://img.shields.io/badge/License-MIT-green" alt="MIT License">
 </p>
@@ -36,6 +36,53 @@ Every AI model has blind spots. Claude Octopus supports twelve external provider
 
 ## What's New
 
+The Codex plugin now ships with zero bundled hooks, so plugin updates no longer
+trigger Codex hook review and reapproval prompts. Claude Code loads lifecycle
+hooks explicitly from `hooks/claude-hooks.json`, and `doctor updates` documents
+recovery steps for legacy or user-configured local Codex hooks.
+
+Factory rejects specifications containing NUL bytes before contacting a
+provider. It checks the saved copy before quality scoring, scenario generation,
+the first implementation, and retries. A missing or changed copy stops Factory
+before it starts one of those steps.
+
+Factory now shows its cost prompt before sending the specification to a provider.
+Runs without a terminal on stdin and runs using `--ci` skip the prompt.
+If Factory cannot archive the previous holdout response, it stops before retrying
+and keeps the saved score. High holdout ratios keep at least one scenario
+visible to the implementation. For example, a 95% holdout on five scenarios
+now holds out four.
+
+Factory assigns the satisfaction verdict from the recorded score, so a score
+just below a threshold keeps its correct verdict. Remediation archives the
+previous holdout response. If that feedback is unusable, Factory keeps the
+previous score and skips the retry. Factory checks the current run's session
+record before publishing its report.
+
+Factory scores specification quality and generates scenarios from the full
+saved specification. It also passes the complete specification into Embrace
+when starting implementation or retrying after a `FAIL` satisfaction verdict.
+The YAML runtime builds implementation requests from up to 8,000 bytes of Define
+output.
+
+Parallel monitors launcher exit status after starting the wave. If it detects a
+failure, it cancels any active siblings, keeps their evidence, and stops before
+the next wave. Design Lineage rejects revision chains with conflicting recorded
+branches, including branch names that share a filename slug. Factory checks
+numeric IDs in generated `### Scenario` headings before implementation starts.
+
+Parallel checks launch files and reports results using the package IDs in the
+saved plan. A malformed dependency list stops the workflow before it sends the
+plan for review. Factory shows the report and scores from the run you just
+completed.
+
+Design Lineage keeps saved designs separate for checkouts with the same name.
+Doctor can read structured decisions that contain line breaks, tabs, and
+backslashes. Quick Mode preserves the task commit and reports a failed state
+write before generating a completion summary. Deliver checks that the report
+still matches the bytes it validated before it records completion or posts a
+pull request summary.
+
 [Council](docs/COUNCIL.md#claude-seat-prompt-caching) can opt native Claude
 seats into prompt cache isolation and records usage when a seat returns an
 error. If a provider becomes unavailable before making edits, Develop can
@@ -50,8 +97,9 @@ resume. Intent contracts retain who does the work and who decides whether to
 proceed. Parallel Agents warns when Claude Code needs an update and can continue
 with a ready non-Claude provider.
 
-Codex CLI 0.171.0 and later can pin GPT-6.2 Sol or Astra explicitly.
-Automatic provider routing keeps its existing defaults.
+Codex now defaults to GPT-6.2 Sol, with GPT-6.1 Terra as fallback, and needs
+Codex CLI 0.171.0 or later. Codex retires GPT-5.6 Sol and Terra on December 23.
+GPT-6.2 Astra remains an explicit pin.
 
 Discover validates external links in fresh shells before fetching them. Expert
 Review keeps valid verdicts when verifier replies include extra metadata. Doc
@@ -71,20 +119,67 @@ Discover shows provider availability once and keeps the session ID visible.
 Research lists Antigravity once and reports the depth actually used. On Linux, the
 scoped Codex refinement judge can start from both native and npm installs.
 Workflow state saves report write failures and preserve concurrent updates.
+If a save fails to refresh the backup, Octopus keeps the last good copy.
+Workflow initialization reports failures, and feature context stays scoped to
+the current project. State summaries and active-blocker queries report malformed
+saved records. Markdown export preserves hard-linked reports.
 
 Define names the provider that wrote its consensus. Status shows saved workflow
 progress with project persistence disabled. Debate asks an advisor to expand a
 thin answer once and checks the reply before using it in synthesis.
 
 Workflow state recovery keeps separate backups when multiple recoveries happen
-in the same second. Design critiques respect your provider allowlist. Code Review
-uses the selected reviewer route and credits only providers that contributed.
+in the same second. See [workflow state recovery](docs/TROUBLESHOOTING.md#workflow-state-recovery)
+for what Octopus preserves when it finds invalid saved data. Design critiques
+respect your provider allowlist. Code Review uses the selected reviewer route
+and credits only providers that contributed.
 Fable reports whether retries are enabled and shows the effective effort ceiling.
 
+Ship reviews the committed delivery diff. Spec carries the same research run
+across shell calls, and Codex Knowledge Work mode saves overrides on older
+configurations.
+
+Develop can use an explicitly named plan outside the project and checks
+that the reviewed plan stays the same before implementation. It accepts
+provider task plans with omitted empty scope lists. Work Slicing uses the
+project's tracker and preserves the remaining work if filing stops partway.
+Content Pipeline reads PDF page ranges with the host's document reader and
+asks for text when it cannot extract those pages.
+
+Octopus uses the provider's reported quota reset to decide when to retry.
+Debate checks whether Sonnet can join before dispatch, and the Council verdict
+starter reads the run you select. Develop explains why it rejected a fallback
+task plan, and Visual Feedback sends new component work to Develop.
+
+Spec and Staged Review use fresh readers for key checks. Design Lineage can
+compare saved designs with current code and flags incomplete revision history.
+Design Shotgun counts usable directions. Start Resume from any subdirectory
+of a checkout to recover the handoff, spec and plan saved for that project.
+Factory checks scenario headings, includes the visible scenarios when building
+the initial implementation prompt, and requires a complete specification
+scorecard. Each run uses its saved specification, and the evaluator returns a
+verdict for every scenario in a multi-scenario holdout.
+When you ask to proceed to the next task, Task Management refreshes
+the queue, checks dependencies, and starts work only after confirming the
+task's status. Define checks its validated report before recording completion.
+
+Workflow updates preserve saved state when the backup path is unusable. Spec
+reports failed saves and tells you where to find an already published draft.
+Writing Plans shows the absolute path of a saved draft on Claude Code and
+Codex.
+
+Finish Branch reports a failed local merge step and retains the feature branch
+and worktree so you can recover. Local merges use the reviewed commit and
+keep a feature branch that moves during the merge.
+
+Discover carries multiline research questions intact to its probe providers.
+Workflow state updates preserve the saved state and backup when a phase or
+provider counter cannot be incremented.
+
 <!-- BEGIN CURRENT RELEASE -->
-> 🆕 **v11.30.5 — Preserve recovery backups, respect design allowlists, and report Code Review contributors and Fable settings.**
+> 🆕 **v11.33.4 — Codex plugin ships with zero bundled hooks so updates stop triggering hook reapprovals; Claude Code loads hooks from hooks/claude-hooks.json.**
 >
-> **Default roster:** Claude Opus 5.5 leads architecture, planning, security reasoning, and final judgment; GPT-5.6 Sol is the independent implementation/review peer; Claude Sonnet 5.5 is the standard Claude seat; Fable 5.1 remains an opt-in judgment escalation. Existing model pins and provider configuration still win. See [the routing strategy](docs/MODEL-ROUTING-STRATEGY.md).
+> **Default roster:** Claude Opus 5.5 leads architecture, planning, security reasoning, and final judgment; GPT-6.2 Sol is the independent implementation/review peer; Claude Sonnet 5.5 is the standard Claude seat; Fable 5.1 remains an opt-in judgment escalation. Existing model pins and provider configuration still win, except for the saved Codex model migration that `/octo:model-config` describes; it also lists the settings and files you must update yourself. See [the routing strategy](docs/MODEL-ROUTING-STRATEGY.md).
 <!-- END CURRENT RELEASE -->
 >
 > ```bash
@@ -105,7 +200,7 @@ Fable reports whether retries are enabled and shows the effective effort ceiling
 
 | Version | Best Features |
 |---------|--------------|
-| **v11.30.5** (new) | Preserve recovery backups, respect design allowlists, and report Code Review contributors and Fable settings. |
+| **v11.33.4** (new) | Codex plugin ships with zero bundled hooks so updates stop triggering hook reapprovals; Claude Code loads hooks from hooks/claude-hooks.json. |
 | **v9.50** | **Claude Code 2026 compatibility layer** — routines manifest (schedule + GitHub-event automations), SubagentStop quality/cost gate, `/octo:usage` cost attribution, `worktree.bgIsolation` opt-out, Claude Agent SDK seat (introduced with Opus 4.8 and now following the current Opus 5 default), starter skills pack, `/plugin browse` manifest with projected context cost. |
 | **v9.41** | **`/octo:council`** promoted to first-class workflow — structured multi-LLM deliberation with goal modes, adversarial/red-team styles, benchmark-aware persona routing, quorum and critical-veto gates, budget preflight, and gated worktree handoff for approved implementation plans. |
 | **v9** | Up to 10 external provider integrations (Codex, Antigravity CLI, Copilot, Qwen, Ollama, Perplexity, OpenRouter, OrcaRouter, OpenCode, and Grok) alongside the Claude Code host. Structured provider debates and configurable multi-LLM councils. Explicit-only activation by default, with an optional smart router. Agent summary tables show which providers actually contributed. Provider-aware prompt preflight prevents silent oversize failures. Research breadth modes fan out light, standard, or exhaustive investigations. Setup aliases and fuzzy `/octo:*` corrections reduce command friction. Opt-in discipline gates and token compression. Two-stage review. Circuit breakers with automatic provider recovery inside active workflows. Cursor + OpenCode + Codex cross-compatibility. `bin/octopus` CLI. 182 Claude Code capability flags through v2.1.219, including Opus 5, Sonnet 5, and dynamic workflow awareness. |
@@ -132,7 +227,7 @@ rollback details.
 <summary>Upgrading to 9.5x</summary>
 
 <!-- BEGIN CURRENT MODEL DEFAULTS -->
-- Current fresh configurations use **GPT-5.6 Sol** for Codex implementation/review, **Claude Opus 5.5** for premium Claude work, and **Claude Sonnet 5.5** for the standard Claude seat. Existing environment, session, and `providers.json` pins remain unchanged; `OCTOPUS_LEGACY_ROLES=1` restores the pre-frontier role mapping.
+- Current fresh configurations use **GPT-6.2 Sol** for Codex implementation/review, **Claude Opus 5.5** for premium Claude work, and **Claude Sonnet 5.5** for the standard Claude seat. Some saved Codex model settings, including GPT-5.6 Sol and Terra pins (retiring 2026-12-23), move to current models; `/octo:model-config` lists which fields migrate and which settings, files and models you must update yourself. `OCTOPUS_LEGACY_ROLES=1` restores the pre-frontier role mapping.
 <!-- END CURRENT MODEL DEFAULTS -->
 - New claude-sdk seat env vars (v9.50): `CLAUDE_SDK_API_KEY`, `OCTOPUS_CLAUDE_SDK_MODEL`, `OCTOPUS_CLAUDE_SDK_MAX_TOKENS`, `OCTOPUS_CLAUDE_SDK_ALLOWED_MODELS`, `OCTOPUS_CLAUDE_SDK_CONTEXT_BUDGET`.
 - Fable guards apply to `claude-fable-5-1` and preserved `claude-fable-5` pins. `OCTOPUS_FABLE5_MAX_EFFORT` raises the default `high` ceiling without disabling the other guards.
@@ -556,7 +651,7 @@ Claude Octopus coordinates twelve external provider integrations alongside the b
 
 | Provider | Role |
 |----------|------|
-| 🔴 Codex (OpenAI, GPT-5.6 Sol/Terra/Luna; explicit GPT-6 Astra) | Code review + implementation — edge-case hunting, terminal-heavy execution, patch/test loops |
+| 🔴 Codex (OpenAI, GPT-6.2 Sol, GPT-6.1 Terra, GPT-5.6 Luna; explicit GPT-6 Astra) | Code review + implementation — edge-case hunting, terminal-heavy execution, patch/test loops |
 | 🧭 Antigravity CLI (`agy`) | Google Antigravity perspective via native stdin print-mode dispatch |
 | 🟣 Perplexity | Live web search — CVE lookups, dependency research, current docs |
 | 🌐 OpenRouter | Alternative model routing — access 100+ models via single API |
@@ -573,7 +668,7 @@ Claude Octopus coordinates twelve external provider integrations alongside the b
 
 Explicit research-breadth, debate, council, and adversarial-review workflows use multiple providers. Generic mergeable work starts with one capable owner and adds another model only for a distinct job. A 75% consensus quality gate prevents questionable work from shipping. Only Claude is required — all others are optional and auto-detected.
 
-**Frontier routing** defaults `architect`, `strategist`, `security-reviewer`, and opt-in `implementer-heavy` to Opus 5.5 on Claude Code v2.1.280+ and Opus 5 on v2.1.219+, with Opus 4.8/4.7/4.6 fallbacks. `code-reviewer` and `implementer` use GPT-5.6 Sol; `synthesizer` uses Sonnet 5.5 on Claude Code v2.1.284+, Sonnet 5 on v2.1.197+, and Sonnet 4.6 on older hosts. Fable 5.1 and GPT-6 Astra remain explicit-only models: Premium mode may admit one configured judgment escalation per run, but neither model becomes a tier default, fallback, review-fleet seat, council seat, security seat, or implementation seat. Existing pins/configs win, and `OCTOPUS_LEGACY_ROLES=1` restores the v9.28 mapping. See [the routing strategy](docs/MODEL-ROUTING-STRATEGY.md).
+**Frontier routing** defaults `architect`, `strategist`, `security-reviewer`, and opt-in `implementer-heavy` to Opus 5.5 on Claude Code v2.1.280+ and Opus 5 on v2.1.219+, with Opus 4.8/4.7/4.6 fallbacks. `code-reviewer` and `implementer` use GPT-6.2 Sol; `synthesizer` uses Sonnet 5.5 on Claude Code v2.1.284+, Sonnet 5 on v2.1.197+, and Sonnet 4.6 on older hosts. Fable 5.1 and GPT-6 Astra remain explicit-only models: Premium mode may admit one configured judgment escalation per run, but neither model becomes a tier default, fallback, review-fleet seat, council seat, security seat, or implementation seat. Existing pins/configs win, except for the saved Codex model migration described in `/octo:model-config`, and `OCTOPUS_LEGACY_ROLES=1` restores the v9.28 mapping. See [the routing strategy](docs/MODEL-ROUTING-STRATEGY.md).
 
 **Native dynamic workflows:** Claude Code v2.1.154+ can run native dynamic workflows for huge single-Claude migrations. Use that path when one Claude workflow is enough; use Octopus when you need multi-provider disagreement, councils, adversarial review, external model validation, or blind-spot coverage.
 
@@ -644,7 +739,7 @@ OAuth users pay nothing beyond their existing subscriptions. Qwen is the excepti
 
 ### What a Typical Run Costs
 
-Illustrative token-only estimates, using standard global API rates checked **2026-09-22**: [GPT-5.6 Sol](https://developers.openai.com/api/docs/models/gpt-5.6-sol) $4/$20, [Sonar Pro](https://docs.perplexity.ai/docs/getting-started/pricing) $3/$15, and [Opus 5.5](https://platform.claude.com/docs/en/about-claude/models/choosing-a-model) $4/$20 per million input/output tokens. The ranges assume roughly 90% input and 10% output tokens, standard (not batch, flex, priority, or fast) processing, no cache discounts, and a representative mix of those models. OAuth/subscription seats (Codex via ChatGPT, Antigravity, Copilot) bill nothing extra; Ollama is free.
+Illustrative token-only estimates, using standard global API rates checked **2026-09-22** (GPT-6.2 Sol on 2026-11-26): [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol) $2/$10, [Sonar Pro](https://docs.perplexity.ai/docs/getting-started/pricing) $3/$15, and [Opus 5.5](https://platform.claude.com/docs/en/about-claude/models/choosing-a-model) $4/$20 per million input/output tokens. The ranges assume roughly 90% input and 10% output tokens, standard (not batch, flex, priority, or fast) processing, no cache discounts, and a representative mix of those models. OAuth/subscription seats (Codex via ChatGPT, Antigravity, Copilot) bill nothing extra; Ollama is free.
 
 The table excludes provider tool charges. Sonar Pro adds a **request fee** of $6-$14 per 1,000 requests depending on search-context size. Fable 5.1 and GPT-6 Astra each cost $10/$50 per million input/output tokens. Astra requests above 272K input tokens apply OpenAI's long-context multipliers to the whole request. Long-context and provider-specific rate rules can push large runs above these bounds, so check the linked rate cards before material spend.
 
@@ -752,7 +847,7 @@ The effective preflight budget is capped by the summarizer provider input ceilin
 
 ## Trust, Safety, and Limits
 
-**Command namespace** — Slash commands are namespaced under `/octo:*` and the `octo` natural-language prefix routes through the plugin's intent detection. Lifecycle hooks (session start/end, prompt submit, tool use, compaction, plan mode, worktrees, task lifecycle, idle, config change, permission events) also attach to Claude Code so multi-provider routing, freeze/discipline modes, and the work-queue watcher can function. See `hooks/hooks.json` for the full list. Uninstall removes every hook.
+**Command namespace** — Slash commands are namespaced under `/octo:*` and the `octo` natural-language prefix routes through the plugin's intent detection. Lifecycle hooks (session start/end, prompt submit, tool use, compaction, plan mode, worktrees, task lifecycle, idle, config change, permission events) also attach to Claude Code so multi-provider routing, freeze/discipline modes, and the work-queue watcher can function. See `hooks/claude-hooks.json` for the full list. Uninstall removes every hook.
 
 **Data locations** — Results in `~/.claude-octopus/results/`, logs in `~/.claude-octopus/logs/`, project state in `.octo/`. Nothing hidden.
 

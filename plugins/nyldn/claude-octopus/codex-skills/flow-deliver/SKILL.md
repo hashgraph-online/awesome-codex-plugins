@@ -19,27 +19,33 @@ disable-model-invocation: true
 
 ## Pre-Delivery: State Check
 
-Before starting delivery:
-1. Read `.octo/STATE.md` to verify Develop phase complete
-2. Update STATE.md:
-   - current_phase: 4
-   - phase_position: "Delivery"
-   - status: "in_progress"
+If `.octo/STATE.md` exists at the project root, check Develop's status and
+mark phase 4 in progress. Stop if either operation fails or the saved phase
+is missing, invalid or past phase 4. Projects using only host state can
+continue without project Markdown. Projects that enable persistence or have
+a roadmap must restore missing project state before continuing.
 
 ```bash
-# Verify Develop phase is complete
+project_state_tool="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/octo-state.sh"
+project_dir=$("$project_state_tool" project_root) || exit 1
+cd -- "$project_dir" || exit 1
 if [[ -f ".octo/STATE.md" ]]; then
-  develop_status=$("${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/octo-state.sh" get_phase_status 3)
+  develop_status=$("$project_state_tool" get_phase_status 3) || exit 1
   if [[ "$develop_status" != "complete" ]]; then
     echo "⚠️ Warning: Develop phase not marked complete. Consider completing development first."
   fi
-fi
 
-# Update state for Delivery phase
-"${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/octo-state.sh" update_state \
-  --phase 4 \
-  --position "Delivery" \
-  --status "in_progress"
+  "$project_state_tool" update_state \
+    --max-current-phase 4 \
+    --phase 4 \
+    --position "Delivery" \
+    --status "in_progress" || exit 1
+elif [[ "${OCTOPUS_PROJECT_PERSISTENCE:-false}" == true ||
+        -e ".octo/STATE.md" || -L ".octo/STATE.md" ||
+        -e ".octo/ROADMAP.md" || -L ".octo/ROADMAP.md" ]]; then
+  printf '%s\n' 'Delivery project state is missing or is not a regular file: .octo/STATE.md' >&2
+  exit 1
+fi
 ```
 
 
@@ -147,9 +153,9 @@ Provider Availability:
 prior_decisions=$("${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" get_decisions "all")
 
 # Get context from all prior phases
-discover_context=$("${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" get_context "discover")
-define_context=$("${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" get_context "define")
-develop_context=$("${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" get_context "develop")
+discover_context=$("${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" get_context "discover") || exit 1
+define_context=$("${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" get_context "define") || exit 1
+develop_context=$("${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" get_context "develop") || exit 1
 
 # Display what you found (validation needs full context)
 echo "📋 Validation Context Summary:"
@@ -196,16 +202,21 @@ from an inferred development checkout.
 ```bash
 # Keep execution and report validation in the same shell invocation.
 OCTO_ROOT="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
+VALIDATION_PLUGIN_ROOT=$(cd -- "$OCTO_ROOT" && pwd -P) || exit 1
+OCTO_ROOT=$VALIDATION_PLUGIN_ROOT
 bash "$OCTO_ROOT/scripts/helpers/ensure-plugin-root.sh" || exit 1
 RUN_MARKER=$(mktemp) || exit 1
 RUN_STATUS=0
 OCTOPUS_WORKFLOW_INVOCATION_ID="${RUN_MARKER##*/}" "$OCTO_ROOT/scripts/orchestrate.sh" deliver "<user's validation request>" || RUN_STATUS=$?
 REPORT_STATUS=0
-VALIDATION_FILE=$("$OCTO_ROOT/scripts/helpers/workflow-result.sh" deliver "$RUN_MARKER" "$RUN_STATUS") || REPORT_STATUS=$?
+REPORT_IDENTITY=$("$OCTO_ROOT/scripts/helpers/workflow-result.sh" deliver "$RUN_MARKER" "$RUN_STATUS" --identity) || REPORT_STATUS=$?
 rm -f "$RUN_MARKER"
 [[ "$REPORT_STATUS" == 0 ]] || exit "$REPORT_STATUS"
-echo "VALIDATION PASSED: $VALIDATION_FILE"
-cat "$VALIDATION_FILE"
+VALIDATION_SHA256=${REPORT_IDENTITY%%$'\n'*}
+VALIDATION_FILE=${REPORT_IDENTITY#*$'\n'}
+"$OCTO_ROOT/scripts/helpers/workflow-result.sh" --read-verified "$VALIDATION_FILE" "$VALIDATION_SHA256" || exit 1
+printf '\nVALIDATION PASSED: %s\nVALIDATION_SHA256=%s\nVALIDATION_PLUGIN_ROOT=%s\n' \
+  "$VALIDATION_FILE" "$VALIDATION_SHA256" "$VALIDATION_PLUGIN_ROOT"
 ```
 
 **CRITICAL: You are PROHIBITED from:**
@@ -241,9 +252,10 @@ Step 4 checks the workflow exit status and validates a fresh
 It rejects missing reports and failed or unknown completion states. The validator
 honors `CLAUDE_PLUGIN_DATA` and `CLAUDE_OCTOPUS_WORKSPACE`.
 
-Use the validated path printed by Step 4. If a later tool call starts a new shell,
-set `VALIDATION_FILE` to that exact path. Do not search for a different report
-or rerun the workflow to recover a shell variable.
+Keep the report path, SHA-256, and installation root printed by Step 4. In a
+new shell, restore them as `VALIDATION_FILE`, `VALIDATION_SHA256`, and
+`VALIDATION_PLUGIN_ROOT`. If a value is missing, the installation is unavailable,
+or the report has changed, stop and report the failed validation handoff.
 
 **If validation fails:**
 1. Report error to user
@@ -264,13 +276,9 @@ would count this phase twice. If only the summary failed, rerun `show_summary`.
 
 ```bash
 # Update deliver phase context with validation summary
-# In a fresh shell, set VALIDATION_FILE to the exact path printed by Step 4.
-if [[ ! -f "${VALIDATION_FILE:-}" ]] ||
-   ! validation_excerpt=$(head -n 30 < "$VALIDATION_FILE") ||
-   [[ -z "$validation_excerpt" ]]; then
-  echo "Cannot read the validated report. Restore the exact path printed by Step 4." >&2
-  exit 1
-fi
+# In a fresh shell, restore the report and installation values printed by Step 4.
+validation_excerpt=$("${VALIDATION_PLUGIN_ROOT:?Restore the installation root printed by Step 4 for the validated report.}/scripts/helpers/workflow-result.sh" --read-verified \
+  "${VALIDATION_FILE:-}" "${VALIDATION_SHA256:-}" 30) || exit 1
 validation_summary=$(
   set -o pipefail
   # A complete report may have no matching summary lines.
@@ -279,17 +287,17 @@ validation_summary=$(
     tail -n 2 | tr '\n' ' '
 ) || exit 1
 
-"${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" update_context \
+"$VALIDATION_PLUGIN_ROOT/scripts/state-manager.sh" update_context \
   "deliver" \
   "$validation_summary" || exit 1
 
 # Update final metrics (completion of full workflow)
-"${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" update_metrics "phases_completed" "1" || exit 1
+"$VALIDATION_PLUGIN_ROOT/scripts/state-manager.sh" update_metrics "phases_completed" "1" || exit 1
 
 # Display final state summary
 echo ""
 echo "📊 Final Session Metrics:"
-"${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" show_summary || exit 1
+"${VALIDATION_PLUGIN_ROOT:?}/scripts/state-manager.sh" show_summary || exit 1
 ```
 
 **DO NOT PROCEED TO STEP 7 until state updated.**
@@ -297,7 +305,13 @@ echo "📊 Final Session Metrics:"
 
 ### STEP 7: Present Validation Report & Post to PR (Only After Steps 1-6 Complete)
 
-Read the validation file and present:
+If the report or installation cannot be verified here, report that completion
+was saved but the PR comment was blocked. Restore the original report bytes
+and validating installation to retry only Step 7. If they cannot be recovered,
+leave the run recorded as completed and report that its PR comment could not
+be published.
+
+Use the verified report displayed in Step 4 and present:
 - Overall status (✅ PASSED / ⚠️ PASSED WITH WARNINGS / ❌ FAILED)
 - Quality score (XX/100)
 - Summary
@@ -330,13 +344,9 @@ if [[ -n "$CURRENT_BRANCH" && "$CURRENT_BRANCH" != "main" && "$CURRENT_BRANCH" !
 fi
 
 if [[ -n "$PR_NUM" ]]; then
-    # In a fresh shell, set VALIDATION_FILE to the exact path printed by Step 4.
-    if [[ ! -f "${VALIDATION_FILE:-}" ]] ||
-       ! REVIEW_SUMMARY=$(head -n 60 < "$VALIDATION_FILE") ||
-       [[ -z "$REVIEW_SUMMARY" ]]; then
-        echo "Cannot read the validated report. Restore the exact path printed by Step 4." >&2
-        exit 1
-    fi
+    # In a fresh shell, restore the report and installation values printed by Step 4.
+    REVIEW_SUMMARY=$("${VALIDATION_PLUGIN_ROOT:?Restore the installation root printed by Step 4 for the validated report.}/scripts/helpers/workflow-result.sh" --read-verified \
+      "${VALIDATION_FILE:-}" "${VALIDATION_SHA256:-}" 60) || exit 1
 
     REPO_SLUG=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
     COMMENT_BODY="## Deliver Phase — Validation Report
@@ -346,7 +356,7 @@ ${REVIEW_SUMMARY}
 ___
 *Multi-AI validation by Claude Octopus (/octo:deliver)*
 *Providers: available external providers + 🔵 Claude*"
-    if ! "${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/safe-gh-comment.sh" \
+    if ! "$VALIDATION_PLUGIN_ROOT/scripts/safe-gh-comment.sh" \
             --repo "$REPO_SLUG" pr-comment "$PR_NUM" - <<< "$COMMENT_BODY"; then
         echo "GitHub write state is unknown; check for the validation report before retrying:" >&2
         gh pr view "$PR_NUM" --repo "$REPO_SLUG" --comments || true
@@ -356,7 +366,7 @@ ___
     echo "Validation report posted to PR #${PR_NUM}"
 
     # Update agent registry
-    REGISTRY="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/agent-registry.sh"
+    REGISTRY="$VALIDATION_PLUGIN_ROOT/scripts/agent-registry.sh"
     if [[ -x "$REGISTRY" ]]; then
         AGENT_ID="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")"
         "$REGISTRY" update "$AGENT_ID" --pr "$PR_NUM" 2>/dev/null || true
@@ -870,7 +880,7 @@ The doc-sync skill will:
 After delivery validation and doc-sync complete, route according to the user's explicit
 request:
 
-- **Ship requested:** update `.octo/STATE.md`, then read and follow
+- **Ship requested:** mark the recorded Deliver phase complete in `.octo/STATE.md`, then read and follow
   `codex-skills/skill-ship/SKILL.md` from the stable plugin root.
 - **Branch wrap-up requested:** read and follow
   `codex-skills/skill-finish-branch/SKILL.md` from the stable plugin root.
@@ -880,6 +890,7 @@ request:
 ```bash
 # Run this block only when the user explicitly requested shipping.
 "${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/octo-state.sh" update_state \
+  --require-current-phase 4 \
   --status "complete" \
   --history "All phases complete, ready to ship" || exit 1
 

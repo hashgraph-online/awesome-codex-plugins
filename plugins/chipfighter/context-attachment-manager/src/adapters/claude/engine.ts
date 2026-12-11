@@ -92,7 +92,19 @@ export function thinkingRejected(status: number, body: string): boolean {
 // once the attempt goes through (null: not the session's conversation); made: the histories its thinking was made
 // after; sure: the record says all its thinking fits, so a refusal means the record misses what went out.
 // prefix: where its cache marks are, to remember once it is sent (anthropic-messages/cache.ts).
-export type ClaudeAttempt = { body: Buffer; report: Json; history: string | null; sent: string | null; made: string[]; sure: boolean; prefix?: SentPrefix };
+export type BuiltClaudeAttempt = { body: Buffer; raw?: Buffer; report: Json; prefix?: SentPrefix; edited: boolean };
+export type ClaudeAttempt = {
+  body: Buffer;
+  report: Json;
+  history: string | null;
+  sent: string | null;
+  made: string[];
+  sure: boolean;
+  prefix?: SentPrefix;
+  edited: boolean;
+  materialized: () => boolean;
+  materialize: (deferEncode?: boolean) => BuiltClaudeAttempt;
+};
 // v0.10: how long a request waits for its newest images to reach the transcript (a long-task eval caught 3 of a turn's
 // images going out without ids, the transcript written a moment after the request; the user's logs had 119 such of
 // 8904 requests). A request whose images never reach it waits the whole time once.
@@ -107,7 +119,7 @@ export const LATE_STEP_MS = 100;
 // v0.12: missed, the contents of images the engine sent before the transcript had them (report.lateContent): in the
 // next turn they go out once more for their feature lines (core/session.ts missedLine).
 // v0.12: `pre`, the body the engine already decoded and parsed (transport.ts, parseBody); it is not parsed again.
-export function rewriteClaudeBody(original: Buffer, encoding: string | undefined, sessionId: string, dir = claudeSelectionDirOf(), home = claudeHome(), env = process.env, thinking: ThinkingRecord | null = null, previous: SentPrefix[] = [], lang: Lang = currentLang(), missed: ReadonlySet<string> = new Set(), pre?: ParsedBody): { body: Buffer; report: Json; attempts: ClaudeAttempt[]; prefix?: SentPrefix } {
+export function rewriteClaudeBody(original: Buffer, encoding: string | undefined, sessionId: string, dir = claudeSelectionDirOf(), home = claudeHome(), env = process.env, thinking: ThinkingRecord | null = null, previous: SentPrefix[] = [], lang: Lang = currentLang(), missed: ReadonlySet<string> = new Set(), pre?: ParsedBody, deferEncode = false): { body: Buffer; report: Json; attempts: ClaudeAttempt[]; prefix?: SentPrefix } {
   const asIs = (report: Json) => ({ body: original, report, attempts: [] });
   const decoded = pre?.decoded ?? decodeBody(original, encoding);
   if (!decoded) return asIs({ skipped: "undecodable body" });
@@ -206,28 +218,63 @@ export function rewriteClaudeBody(original: Buffer, encoding: string | undefined
       .sort((a, b) => a.message - b.message || a.block - b.block)[0];
     return first ?? null;
   };
-  const encode = (list: Json[], extra: Json) => {
+  const encode = (list: Json[], extra: Json, skipCompress: boolean): BuiltClaudeAttempt => {
     const placed = conversation ? keepCacheRead(list, previous, marksOutside(json), volatileIn(list)) : { messages: list, marks: null };
     const out: Json = { ...json, messages: placed.messages };
     const asked = experiment && json.thinking && typeof json.thinking === "object";
     if (asked) out.thinking = { ...json.thinking, block_binding: { prefix_mismatch_behavior: experiment } };
     const next = Buffer.from(JSON.stringify(out), "utf8");
-    const body = encodeBody(next, encoding);
-    return { body, report: { ...summary, ...extra, ...(placed.marks ? { cacheMarks: placed.marks } : {}), ...(asked ? { experiment: { blockBinding: experiment, beta: "thinking-binding-controls-2026-08-01" } } : {}), decodedBefore: decoded.length, decodedAfter: next.length, encodedBefore: original.length, encodedAfter: body.length }, ...(conversation ? { prefix: sentPrefixOf(placed.messages) } : {}) };
+    const body = skipCompress ? next : encodeBody(next, encoding);
+    const report: Json = {
+      ...summary,
+      ...extra,
+      ...(placed.marks ? { cacheMarks: placed.marks } : {}),
+      ...(asked ? { experiment: { blockBinding: experiment, beta: "thinking-binding-controls-2026-08-01" } } : {}),
+      decodedBefore: decoded.length,
+      decodedAfter: next.length,
+      encodedBefore: original.length,
+      ...(skipCompress ? {} : { encodedAfter: body.length }),
+    };
+    return { body, ...(skipCompress ? { raw: next } : {}), report, ...(conversation ? { prefix: sentPrefixOf(placed.messages) } : {}), edited: true };
+  };
+  const makeLazy = (build: (skipCompress: boolean) => BuiltClaudeAttempt, edited: boolean, sent: string | null, sure: boolean): ClaudeAttempt => {
+    let built: BuiltClaudeAttempt | null = null;
+    let builtDeferred = false;
+    const materialize = (skipCompress = false): BuiltClaudeAttempt => {
+      if (!built || (builtDeferred && !skipCompress)) {
+        built = build(skipCompress);
+        builtDeferred = skipCompress;
+      }
+      return built;
+    };
+    return {
+      history,
+      sent: history ? sent : null,
+      made,
+      sure,
+      edited,
+      materialized: () => built !== null,
+      materialize,
+      get body() { return materialize(false).body; },
+      get report() { return materialize(false).report; },
+      get prefix() { return materialize(false).prefix; },
+    };
   };
   const attempts: ClaudeAttempt[] = [];
   const made = fit?.made ?? [];
-  const add = (list: Json[], extra: Json, sent: string, sure: boolean) => attempts.push({ ...encode(list, extra), history, sent: history ? sent : null, made, sure });
-  const asBuilt = (extra: Json, sure: boolean) => attempts.push({ body: original, report: { ...summary, ...extra }, history, sent: history, made, sure, ...(conversation ? { prefix: sentPrefixOf(json.messages) } : {}) });
+  const add = (list: () => Json[], extra: Json, sent: string, sure: boolean) => attempts.push(makeLazy((skipCompress) => encode(list(), extra, skipCompress), true, sent, sure));
+  const asBuilt = (extra: Json, sure: boolean) => attempts.push(makeLazy(() => ({ body: original, report: { ...summary, ...extra }, ...(conversation ? { prefix: sentPrefixOf(json.messages) } : {}), edited: false }), false, history, sure));
   if (!thinking?.strict) {
-    if (changed) add(rewritten, {}, chainOf(rewritten), fit?.left === 0);
+    if (changed) add(() => rewritten, {}, chainOf(rewritten), fit?.left === 0);
     else asBuilt({}, fit!.left === 0);
   }
-  if (fit && (thinking!.strict || fit.left)) add(fit.messages, { thinking: { kept: fit.kept, left: fit.left }, ...(thinking!.strict ? {} : { retry: "thinking-signature" }) }, fit.sent, true);
+  if (fit && (thinking!.strict || fit.left)) add(() => fit.messages, { thinking: { kept: fit.kept, left: fit.left }, ...(thinking!.strict ? {} : { retry: "thinking-signature" }) }, fit.sent, true);
   if (fit?.kept) {
     const bare = fitThinking(json.messages, rewritten, thinking!, false);
-    add(bare.messages, { thinking: { kept: 0, left: bare.left }, retry: "thinking-signature" }, bare.sent, false);
+    add(() => bare.messages, { thinking: { kept: 0, left: bare.left }, retry: "thinking-signature" }, bare.sent, false);
   }
   if (changed || thinking?.strict) asBuilt(changed ? { fallback: "thinking-signature" } : {}, false);
-  return { body: attempts[0].body, report: attempts[0].report, attempts };
+  if (deferEncode) return { body: original, report: summary, attempts };
+  const first = attempts[0].materialize(false);
+  return { body: first.body, report: first.report, attempts };
 }

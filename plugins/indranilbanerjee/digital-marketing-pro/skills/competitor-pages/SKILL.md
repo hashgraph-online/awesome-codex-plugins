@@ -3,6 +3,7 @@ name: competitor-pages
 description: "Build competitor comparison pages: X-vs-Y, alternatives and roundups, with schema. \"create a vs page\""
 argument-hint: "[URL or generate] [competitor]"
 user-invocable: true
+effort: medium
 ---
 
 # /digital-marketing-pro:competitor-pages

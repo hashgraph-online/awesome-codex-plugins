@@ -2,6 +2,7 @@
 name: add-integration
 description: "Add a custom MCP integration: scaffold the server, write .mcp.json, test it. \"add a new MCP server\""
 argument-hint: "[service-name]"
+effort: medium
 ---
 
 # /digital-marketing-pro:add-integration

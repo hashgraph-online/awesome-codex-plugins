@@ -1,7 +1,7 @@
 {
   "name": "lightkeeper",
-  "version": "2.11.2",
-  "description": "Lightkeeper: an Obsidian-compatible knowledge map of your codebase, kept outside the repo and kept honest by hooks: the agent reads the map before it edits and updates it before it stops.",
+  "version": "2.11.3",
+  "description": "Lightkeeper: an Obsidian-compatible knowledge map of your codebase, kept outside the repo and kept honest by hooks: the agent reads the map before it edits and updates it before it stops. Built for systems where one change reaches several places.",
   "author": {
     "name": "Light5566",
     "url": "https://github.com/Light5566"
@@ -33,6 +33,8 @@
     ],
     "websiteURL": "https://github.com/Light5566/claude-lightkeeper",
     "supportURL": "https://github.com/Light5566/claude-lightkeeper/issues",
+    "privacyPolicyURL": "https://github.com/Light5566/claude-lightkeeper/blob/main/PRIVACY.md",
+    "termsOfServiceURL": "https://github.com/Light5566/claude-lightkeeper/blob/main/LICENSE",
     "defaultPrompt": [
       "Which notes in the map own the files I am about to change?",
       "Update the map for what this session changed."

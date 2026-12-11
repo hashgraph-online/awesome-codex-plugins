@@ -1,6 +1,7 @@
 ---
 name: budget-tracker
-description: "Project ad budget pacing by script from live accounts or given numbers: month-end overspend. \"are we overspending this month\""
+description: "Track ad budget pacing by script per platform: who runs hot, month-end forecast, what to shift. \"are we overspending this month\""
+effort: medium
 ---
 
 # /digital-marketing-pro:budget-tracker

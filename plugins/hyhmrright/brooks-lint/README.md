@@ -4,7 +4,7 @@
 
 **English** · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md)
 
-![Source version](https://img.shields.io/badge/version-2.0.0-blue.svg)
+![Source version](https://img.shields.io/badge/version-2.1.0-blue.svg)
 ![MIT](https://img.shields.io/badge/license-MIT-green.svg)
 
 Six focused workflows for code review, architecture, technical debt, test quality, a health dashboard, and scoped repairs — grounded in twelve classic engineering books. The seventh skill checks explicit code contracts with Lean 4.
@@ -32,7 +32,7 @@ This installs the current source into the global Codex skills directory. Start a
 
 Install the latest published package with Node.js 20+: `npx brooks-lint@latest install codex`. See [getting started](docs/getting-started.md) for other installation targets.
 
-For `brooks-verify`, install from the main branch. The published 2.0.0 package contains the six analysis skills.
+Install from npm 2.1.0 or from `main` for all seven skills, including `brooks-verify`. Verify needs Python 3, a trusted Lean 4 executable on PATH and a writable temporary directory.
 
 ## Choose the smallest workflow that fits
 
@@ -45,6 +45,8 @@ For `brooks-verify`, install from the main branch. The published 2.0.0 package c
 | `$brooks-health` | An abbreviated four-dimension assessment and evidence-scoped dashboard. | No |
 | `$brooks-sweep` | Diagnose and apply authorized, verifiable repairs within a bounded scope. | Yes |
 | [`$brooks-verify`](docs/lean-review.md) | Check a supported source file against an independent contract with Lean 4. Get a replayable proof, a certified counterexample, or an explanation of what remains unverified. | No |
+
+For multi-file updates, use Verify as an optional check on new projects. To gate a pinned tool and invocation in CI, require both a source-bound Lean proof and a real CLI replay that checks the exit status, target mutations in order and final bytes. [Experimental results and replay commands](docs/research/001-evidence.md).
 
 Use `$brooks-review` in Codex; other hosts have their own invocation syntax. Natural-language discovery depends on the host and model. Health is a summary, not four exhaustive audits. Sweep requires editing and verification capabilities and respects existing authorization; it does not demand another approval merely because a change spans files.
 
@@ -124,7 +126,7 @@ These are starting prompts and intended deliverables, not additional benchmark w
 | `$brooks-health` | Assess this scope with one finding ledger; separate supported findings, clean dimensions and unknowns. |
 | `$brooks-sweep` | Diagnose and repair this authorized scope within three total rounds; run available checks and report what remains. |
 
-These studies use related development-authored cases and non-independent grading. Repeated answers are not independent projects. Static supplied instructions do not test native skill discovery, all models or the whole current 2.0.0 source tree.
+These studies use related development-authored cases and non-independent grading. Repeated answers are not independent projects. Static supplied instructions do not test native skill discovery, all models or the entire source tree.
 
 | Evidence | What it checks |
 |---|---|
@@ -169,10 +171,10 @@ Copy [`.brooks-lint.example.yaml`](.brooks-lint.example.yaml). The shared contra
 
 ## CI integration is a separate path
 
-The shipped GitHub Action uses an **Anthropic-compatible API**, not Codex login. It supports **review of the collected diff only**, without interactive repository tools or repairs. This historical provider path is not part of current maintainer live verification. Use a published tag in this example.
+The shipped GitHub Action uses an **Anthropic-compatible API**, not Codex login. It supports **review of the collected diff only**, without interactive repository tools or repairs. This historical provider path is not part of current maintainer live verification. Use the example below after its matching tag appears in GitHub Releases.
 
 ```yaml
-- uses: hyhmrright/brooks-lint/.github/actions/brooks-lint@v2.0.0
+- uses: hyhmrright/brooks-lint/.github/actions/brooks-lint@v2.1.0
   with:
     mode: review
     anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}

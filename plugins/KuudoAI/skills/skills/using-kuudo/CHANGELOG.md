@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.6.0] - 2026-11-29
+
+From a product request on the 0.12.0 release pull request, checked against
+the live servers and Kuudo's setup pages on 2026-11-29.
+
+### Added
+
+- Amazon Agent Iris (`https://iris.kuudo.com/mcp`) in the server table, with
+  a link to Managed Iris setup. Iris needs no Amazon authorization: in an A+
+  Content workflow Iris creates the assets and Selling Partner attaches and
+  publishes them. Google-backed generation needs the user's own Google Gemini
+  API key as the `X-API-Token` header in the client's secure connection
+  settings, in addition to the Kuudo sign-in, and the key is never asked for
+  in the conversation.
+- "Already connected" says how to check Iris: `server_status` confirms the
+  connection and reports whether it carries a Google key.
+- The description names the three servers, so a question about connecting
+  Iris loads this skill on hosts where no hook injects it.
+
+### Changed
+
+- Amazon Ads selections. The skill said a selection such as
+  `set_active_profile` lasts the session. It lasts for one `execute` block,
+  per the server's own tool descriptions, and a block run with nothing
+  selected reported no active profile. The skill now says to remember the
+  identity and the profile or account the user confirmed and apply them at
+  the top of every `execute` block that needs them, including a later block
+  that only checks on an asynchronous job.
+- One line says this rule replaces any line in another Kuudo skill that
+  still describes a session-long Amazon Ads selection.
+- Setup steps 2 and 3 say which servers they apply to, because Iris takes a
+  provider key and needs no Amazon authorization.
+
 ## [0.5.0] - 2026-11-25
 
 From a client session on 2026-11-25 with the plugin and the Kuudo Amazon Ads

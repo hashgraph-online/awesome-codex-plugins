@@ -1,6 +1,6 @@
 ---
 name: okdata-baidu
-description: "Public Baidu data through okdata: trending board. 1 endpoints, $0.002 a call. Use when a task needs Baidu data. 通过 okdata 取百度公开数据：热榜。1 个接口，每次 $0.002。"
+description: "Public Baidu data through okdata: trending board. 3 endpoints, $0.002 a call. Use when a task needs Baidu data. 通过 okdata 取百度公开数据：热榜。3 个接口，每次 $0.002。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Baidu’s hot search: what China is searching for right now, with heat. (百度：百度热搜：全国网民当下在搜什么，带热度。)
 
-1 endpoints, $0.002 a call. Nothing here needs a Baidu account, cookie or QR login.
+3 endpoints, $0.002 a call. Nothing here needs a Baidu account, cookie or QR login.
 
 ## Which endpoint answers which question
 

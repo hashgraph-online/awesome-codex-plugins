@@ -4,6 +4,7 @@ description: "Show DMP status for the active brand: profile, engagement progress
 user-invocable: true
 argument-hint: "[--brand <slug>] [--json] [--quiet] [--section brand|engagements|insights|compliance|deps]"
 allowed-tools: Read Glob Grep Bash(python "${CLAUDE_PLUGIN_ROOT}/scripts/dm-status.py" *) Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/dm-status.py" *)
+effort: low
 ---
 
 # /digital-marketing-pro:status — Unified Status Snapshot

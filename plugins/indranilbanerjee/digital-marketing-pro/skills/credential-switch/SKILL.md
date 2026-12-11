@@ -3,6 +3,7 @@ name: credential-switch
 description: "Switch the active credential profile to another client, validating keys first, approval-gated. \"activate Acme's API keys\""
 disable-model-invocation: true
 argument-hint: "[brand-slug]"
+effort: low
 ---
 
 # /digital-marketing-pro:credential-switch

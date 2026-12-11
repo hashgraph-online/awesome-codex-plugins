@@ -1,0 +1,45 @@
+{
+  "name": "rhost",
+  "version": "7.1.2",
+  "description": "Operate SSH-reachable Linux hosts from coding agents via the rhost CLI or stdio MCP tools over standard OpenSSH.",
+  "author": {
+    "name": "starfield17",
+    "url": "https://github.com/starfield17"
+  },
+  "homepage": "https://github.com/starfield17/rhost",
+  "repository": "https://github.com/starfield17/rhost",
+  "license": "BSD-3-Clause",
+  "keywords": [
+    "ssh",
+    "openssh",
+    "mcp",
+    "mcp-server",
+    "remote-execution",
+    "coding-agents",
+    "claude-code",
+    "codex",
+    "agent-skills",
+    "tmux"
+  ],
+  "interface": {
+    "displayName": "rhost",
+    "shortDescription": "Run commands on SSH-reachable hosts",
+    "longDescription": "Use rhost for remote commands, recoverable Runs, file observations and edits, persistent terminals, and OpenSSH tunnels. Configure stdio MCP separately for supported structured operations.",
+    "developerName": "starfield17",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Remote execution",
+      "Recoverable Runs",
+      "File operations",
+      "Persistent sessions",
+      "SSH tunnels"
+    ],
+    "websiteURL": "https://github.com/starfield17/rhost",
+    "defaultPrompt": [
+      "Inspect an SSH-reachable host with rhost.",
+      "Run this command remotely and classify the result.",
+      "Use rhost to transfer or edit a remote file safely."
+    ]
+  },
+  "skills": "./skills/"
+}
