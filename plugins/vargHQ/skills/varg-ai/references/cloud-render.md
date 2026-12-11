@@ -22,7 +22,7 @@ The user's `VARG_API_KEY` (from the `Authorization` header) is automatically use
 
 ```tsx
 const img = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "a cozy cabin in mountains at sunset, warm golden light",
   aspectRatio: "16:9"
 });
@@ -38,7 +38,7 @@ export default (
 
 ```tsx
 const hero = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "cinematic portrait of a warrior princess, golden hour lighting",
   aspectRatio: "9:16"
 });
@@ -86,7 +86,7 @@ Write the TSX code to a local `.tsx` file for reference and iteration:
 ```bash
 cat > video.tsx << 'EOF'
 const img = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "a sunset over mountains",
   aspectRatio: "16:9"
 });
@@ -169,7 +169,7 @@ On failure, the `error` field describes what went wrong:
 }
 ```
 
-Retry a failed render with `POST /v2/jobs/JOB_ID/retry` — cached sub-generations are reused for free.
+Retry a failed render with `POST /v2/jobs/JOB_ID/retry` — cached sub-generations are reused for free. A render that failed with `insufficient_balance` has no top-up link (that comes only with a 402 at submission): the steps that ran are charged and kept, so have the user top up at https://varg.ai/devs/billing, then retry.
 
 ### Alternative: webhook instead of polling
 

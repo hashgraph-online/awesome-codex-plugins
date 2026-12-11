@@ -16,10 +16,12 @@ independence rule: the solution is produced by *solving*, never by transcribing 
 
 ## Procedure
 
-1. **Inputs — student-facing materials only**: handout, starter repo, dataset(s). Do
-   not read the design rationale, the generator code, or ground truth. If they were
-   pasted into your context, say so — the independence claim in the verification record
-   must be honest.
+1. **Inputs — student-facing materials ONLY (Isolated Subagent Preferred):** handout,
+   starter repo, dataset(s). **In hosts that support subagents, dispatch this solve as a
+   clean isolated subagent** passing ONLY the student-facing files — never design notes,
+   generator code, or `instructor_only/ground_truth.md`. If running in a single shared
+   context, state plainly in `verification_record.md`: *"Single-context solve (not
+   context-isolated) — professor should run an independent check."*
 2. **Cold-start first**: follow the README's setup from a fresh environment, exactly as
    written, timing yourself. Every friction point (missing step, ambiguous instruction,
    version conflict) is a logged finding even when you can route around it — students
@@ -30,7 +32,7 @@ independence rule: the solution is produced by *solving*, never by transcribing 
    it — ambiguity you had to resolve is ambiguity forty students will resolve forty
    ways.
 4. **Record the solve time.** Your wall-clock time × the novice multiplier (~3, per
-   lab_designer) becomes the package's time estimate evidence. If that lands far from
+   `lab_builder_agent`) becomes the package's time estimate evidence. If that lands far from
    the arc's provisional estimate, that's a checkpoint finding, not a number to massage.
 5. **Verify dataset recoverability from the outside**: run the intended analysis on
    each dataset variant (or the stated sample plan for large N) and record what *you*

@@ -5,6 +5,10 @@ description: Write or refine Kling AI image prompts, including prompt-only reque
 
 # Kling AI image generation
 
+Use this entry first for routing, including prompt-only requests: follow [official workflow routing](../kling-ai/references/official-skills.md) before applying the creative rules below. If an official Skill is already active or is selected, stop using this Skill and its references for that objective; follow the official package instead. If the catalog is absent or unmatched, continue with the bundled workflow unless the user explicitly required an official Skill. A catalog/read failure does not permit fallback.
+
+If routing selects or retains `direct`, stop here and use the routing reference's direct execution path. None of the prompt guidance, workflow steps, model preferences or quality defaults below apply. Continue an existing `bundled` route without rediscovering the catalog.
+
 For prompt-only work, use [prompt construction](references/prompt-construction.md)
 to decide whether the prompt needs edits, then return the requested prompt.
 Preserve composition requirements such as left-side copy space.
@@ -35,7 +39,7 @@ For a request to continue after recharging, start with the [resume workflow](../
 
 - When the user leaves model selection open, prefer Kling Image 4.0 for `text_to_image` and `image_to_image` if the chosen tool lists it and it meets the request. Otherwise, prefer that tool's compatible `defaultModel`, then another compatible model from the same tool. Honor an explicit model choice, including a request for the tool's default, and explain any unmet requirement before proposing another model.
 - For a continuous image series, select a model that explicitly supports series generation at the requested count and resolution in one task. Set the count using the declared field and send a series switch only if the model declares one. Multiple independent outputs do not fulfill a continuous series. If no model fits, explain the limit before submission.
-- For Kling Image 4.0 Series Mode, enable `story_mode` and set `imageCount` to the requested total when the live tool/model pair declares those fields. Verify that 8K is available with the requested count and mode; the public 8K specification does not establish MCP access. If the requested combination is unavailable, ask before changing the model, resolution, or count.
+- For Kling Image 4.0 Series Mode, enable `story_mode` and set `imageCount` to the requested total when the live tool/model pair declares those fields. Always defer resolution availability to `who_am_i` live declarations; do not assume `4K` or `8K` is supported. If the user requests an unsupported resolution (such as `4K` or `8K`) or combination, explain the limit and ask before changing the model, resolution, or count—never silently downgrade.
 - Element support follows the selected model's declared resource types and binding argument, not the entry point name.
 - Image-to-image may use one or more images with explicit roles. State the purpose of every image when multiple references are present.
 - Before using an Element subject, follow the core asset workflow, call `element_get`, and choose a model that explicitly supports the resource type and binding argument. Check individual and combined reference caps, and bind the exact ID with the model's declared prompt and structured syntax.
@@ -45,7 +49,7 @@ For a request to continue after recharging, start with the [resume workflow](../
 
 ## Quality defaults
 
-- Prefer live-supported `2k` for normal delivery, `4k` for commercial work, advertising, fine materials, or crop-heavy post-production, and `1k` only for drafts, speed, or credit savings. Never lower a higher live default.
+- Prefer live-supported `2k` for normal delivery, live-declared `4k` for commercial work, advertising, fine materials, or crop-heavy post-production, and `1k` only for drafts, speed, or credit savings. Do not assume `4k` or `8k` is supported without `who_am_i` declaration, never lower a higher live default, and never silently downgrade a user-requested unsupported resolution.
 - Infer ratio from destination: `1:1` for square social or product media, `4:5` for portrait feeds, `9:16` for stories or vertical covers, and `16:9` for banners or thumbnails.
 - Generate one image unless the user requests more.
 - Unless the user explicitly requests text inside the generated image, prefer a clean image with intentional copy-safe space.

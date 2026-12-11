@@ -68,7 +68,7 @@ Never run it as a relative `scripts/bootstrap.ps1`. The working directory is usu
 user's project, and a project can contain a script of the same name - running that one
 with `-ExecutionPolicy Bypass` would run someone else's code in the user's name.
 
-It needs nothing installed first: no Python, no administrator rights, no manual download.
+It needs nothing installed first, no administrator rights and no manual download.
 It is safe to run again - that is also the repair path and the upgrade path. Add
 `-NoStartup` if the user does not want it to run at Windows sign-in.
 
@@ -93,8 +93,8 @@ for their Windows user only and without administrator rights. Besides the files 
 `-NoStartup`), a Start Menu entry and a notification sender, an entry in Windows' Apps list and a link handler
 for its notification buttons, and this plugin with Codex.
 
-Nothing this project builds is code-signed, so Smart App Control may block its two small
-programs, and SmartScreen may warn about a downloaded `Install.cmd`. Say so plainly if it
+Nothing this project builds is code-signed, so Smart App Control may block its programs
+(the watcher among them), and SmartScreen may warn about a downloaded `Install.cmd`. Say so plainly if it
 happens, and do not suggest turning either off.
 
 If they would rather do it themselves, the same archive is on the project's GitHub
@@ -110,16 +110,18 @@ installation by hand.
 ## Running commands
 
 Everything below needs the product to be installed, because it runs through the
-interpreter the installer deploys:
+installation's own `runtime\python.exe`. Despite its name it is not Python: it is a small
+program of this product's that hands each of these commands to the installed core,
+`app\bin\codex-auto-resume.exe`, and refuses any command line it does not know:
 
 ```bash
 %USERPROFILE%\.codex-auto-resume\runtime\python.exe %USERPROFILE%\.codex-auto-resume\app\scripts\plugin_setup.py <command>
 ```
 
-If that interpreter is not there, the product is not installed: run the setup script
-above instead of looking for another Python. A system Python can run these files, but it
-would configure a *second*, lesser installation - a different interpreter, no settings
-window, no panel - which is why `setup` refuses to do it.
+If that program is not there, the product is not installed: run the setup script
+above instead of looking for a Python. A system Python cannot stand in for it: the
+installation's `plugin_setup.py` is only a placeholder that earlier versions' updaters
+look for, with nothing in it to run.
 
 Commands:
 
@@ -286,6 +288,18 @@ From v0.6.11 `get_status` also carries, under `watcher.usage`, Codex's usage as 
 it: `read_at`, and each window's `bucket`, `window`, `used_percent`, `window_minutes` and
 `reset_at` - or null until usage has been read. It is only the last reading, made when a recovery
 was due; say how old it is, never present it as current, and never read a count of credits into it.
+
+From v0.6.26 `get_status` also carries, under `watcher.self_check`, the watcher's judgement of its own
+looks - or null when it says nothing. `blocked` is null or one closed word: `recovery_blocked:held_elsewhere`,
+`recovery_blocked:locks_unread`, `recovery_blocked:stale_database` or `recovery_blocked:usage_protocol`
+(Codex changed, so recovery cannot work here), `detection_blocked:engine_missing` or
+`detection_blocked:history_unreadable` (new interruptions are not being detected). `unknown_error` is an
+error code Codex reported that this version does not know, with its `count` in the last day;
+`layout_untested` is the Codex version running in a layout this version was not tested on; `updated_from`
+is the version of this product it was updated from while no look since has paired the app's server. If the
+user asks why nothing recovers, say what it says: nothing is sent because of it, no setting cures it, and an
+update of this product that knows the new Codex does - Check for updates..., or Export diagnostics... and a
+report where none is offered. Never call it a Codex outage and never promise a fix.
 
 Do not restate the reset time the Codex usage-limit notice already shows.
 
@@ -463,7 +477,7 @@ To remove everything, in this order:
    `codex plugin marketplace remove codex-auto-resume-windows`. If it points anywhere else,
    leave it and tell the user where it points.
 4. Tell the user to delete `%USERPROFILE%\.codex-auto-resume`, which still holds the
-   application, the bundled Python and the settings window. If Windows reports a file in use,
+   application's programs and the settings window. If Windows reports a file in use,
    Codex or the Dashboard still has it open: close both and try again. Do not delete it
    for them without asking - if they skipped `--purge` it also holds their pending recoveries.
 

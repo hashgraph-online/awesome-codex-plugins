@@ -29,7 +29,7 @@ disable-model-invocation: true
 
 ## ⚠️ MANDATORY: Visual Indicators Protocol
 
-**BEFORE starting ANY debate, you MUST output this banner:**
+**Before starting a debate, run the Step 1 provider check and show the banner.** Include Sonnet in the participant roster only when that check reports `SONNET_STATUS=available`.
 
 ```
 🐙 **CLAUDE OCTOPUS ACTIVATED** - AI Debate Hub
@@ -38,7 +38,7 @@ disable-model-invocation: true
 Participants:
 🔴 Codex CLI - Technical implementation perspective
 🟡 Antigravity CLI - Ecosystem and strategic perspective
-🟠 Sonnet 5 - Pragmatic implementer perspective if host subagents are available
+🟠 Sonnet - Pragmatic implementer perspective (if available)
 🐙 current host model - Moderator and synthesis
 🟢 Copilot CLI - GitHub-native perspective (if available)
 🟤 Qwen CLI - Alternative model perspective (if available)
@@ -130,6 +130,7 @@ $skill-debate Review the auth flow in src/auth.ts
 |------|-------|---------|-------------|
 | `--rounds N` | `-r N` | 1 | Number of debate rounds (1-10) |
 | `--debate-style STYLE` | `-d STYLE` | quick | Style: `quick`, `thorough`, `adversarial`, `collaborative` |
+| `--mode MODE` | | cross-critique | Advisor exchange: `cross-critique` or `blinded` |
 | `--moderator-style MODE` | `-m MODE` | guided | Mode: `transparent`, `guided`, `authoritative` |
 | `--advisors LIST` | `-a LIST` | auto | Comma-separated list |
 | `--out-dir PATH` | `-o PATH` | `debates/` | Output directory (relative to cwd) |
@@ -215,7 +216,7 @@ When running debates in claude-octopus, the following enhancements are automatic
 **Enhanced behavior** (when `CLAUDE_CODE_SESSION` is set):
 ```
 ~/.claude-octopus/debates/${SESSION_ID}/
-└── NNN-topic-slug/
+└── debate-<unique-id>/
     ├── context.md
     ├── state.json
     ├── synthesis.md
@@ -244,7 +245,7 @@ When running debates in claude-octopus, the following enhancements are automatic
 **Quality Thresholds**:
 - **Score >= 75**: Proceed (high quality)
 - **Score 50-74**: Proceed with warning (flag in synthesis)
-- **Score < 50**: Re-prompt advisor for elaboration
+- **Score < 50**: Request one elaboration and score it before using the response
 
 ### 3. Cost Tracking & Analytics
 
@@ -268,7 +269,15 @@ When the user invokes `$skill-debate`:
 For provider checks, never use `grep -P`; use portable `grep -E`/`case` checks and capture the exit code so missing optional CLIs do not fail open or abort the command.
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/helpers/check-providers.sh"
+OCTO_ALLOWED_PROVIDERS="${OCTO_ALLOWED_PROVIDERS:-}" bash <<'OCTO_BASH'
+plugin_root="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
+bash "$plugin_root/scripts/helpers/check-providers.sh" || exit "$?"
+if source "$plugin_root/scripts/lib/consultative-advisors.sh" && octo_consultative_host_allowed; then
+    printf 'SONNET_STATUS=available\n'
+else
+    printf 'SONNET_STATUS=unavailable\n'
+fi
+OCTO_BASH
 ```
 
 **Use the ACTUAL results below. PROHIBITED: Showing only "🔵 Claude: Available ✓" without listing all providers.**
@@ -283,9 +292,13 @@ Provider Availability:
 🟡 Antigravity CLI: [Available ✓ / Not installed ✗]
 🧭 Antigravity CLI: [Available ✓ / Not installed ✗]
 🤖 Grok CLI (xAI): [Available ✓ / Not installed ✗]
-🟠 Sonnet 5: available only when this Codex session exposes a compatible host subagent tool
+🟠 Sonnet: [status from SONNET_STATUS]
 🐙 current host model: Available ✓ (Moderator and participant)
 ```
+
+For Sonnet, show `Available via the native host subagent tool` only when the check
+prints `SONNET_STATUS=available`. Otherwise show `Unavailable for this host or
+provider allowlist` and omit Sonnet from the participant roster.
 
 > **🧭 Antigravity availability:** Antigravity CLI = the `agy` binary; judge availability only via `command -v agy` (as `check-providers.sh` does), never from the `antigravity` desktop shortcut.
 
@@ -348,10 +361,10 @@ AskUserQuestion({
 })
 ```
 
-**After receiving answers:**
-- If user selected "Cross-critique": use `--mode cross-critique` (default ACH falsification)
-- If user selected "Independent evaluation": use `--mode blinded` (no cross-contamination)
-- Incorporate all other answers into the debate context.
+**After receiving answers:** Set `DEBATE_MODE` from an explicit `--mode` option if
+present. Otherwise, set it to `blinded` for "Independent evaluation" and
+`cross-critique` for "Cross-critique" or when no preference was given.
+Incorporate the other answers into the debate context.
 
 ### Step 3: Parse Arguments & Build Debate Fleet
 
@@ -397,31 +410,34 @@ OCTO_BASH
 
 ### Step 4: Setup Debate Folder
 
-Run this block in a fresh shell. Restore the printed fleet settings and the
-original question and clarifying answers using the literal quoting rule above.
+Run this block in a fresh shell. Restore the printed fleet settings, the mode
+from Step 2, and the original question and clarifying answers using the literal
+quoting rule above.
 
 ```bash
 QUESTION='[Original question from Step 3]'
 ROUNDS='[ROUNDS printed by Step 3]'
 STYLE='[STYLE printed by Step 3]'
+DEBATE_MODE='[DEBATE_MODE from Step 2]'
 ADVISORS='[ADVISORS printed by Step 3]'
 USER_GOAL='[Primary goal from Step 2]'
 USER_PRIORITY='[Priority factor from Step 2]'
 USER_CONSTRAINTS='[Constraints from Step 2]'
-# Create debate directory structure
+# Allocate a new directory even when several debates share a session.
 DEBATE_BASE_DIR="${HOME}/.claude-octopus/debates/${CLAUDE_CODE_SESSION:-./debates}"
-DEBATE_ID="042-redis-vs-memcached"
-DEBATE_DIR="${DEBATE_BASE_DIR}/${DEBATE_ID}"
-
-mkdir -p "${DEBATE_DIR}/rounds"
+mkdir -p "$DEBATE_BASE_DIR" || exit 1
+DEBATE_DIR=$(mktemp -d "${DEBATE_BASE_DIR}/debate-XXXXXXXX") || exit 1
+DEBATE_ID=${DEBATE_DIR##*/}
+mkdir "$DEBATE_DIR/rounds" || exit 1
 
 # Write context.md
-cat > "${DEBATE_DIR}/context.md" <<EOF
+cat > "${DEBATE_DIR}/context.md" <<EOF || exit 1
 # Debate: ${QUESTION}
 
 **Debate ID**: ${DEBATE_ID}
 **Rounds**: ${ROUNDS}
 **Style**: ${STYLE}
+**Mode**: ${DEBATE_MODE}
 **Advisors**: ${ADVISORS}
 **Started**: $(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
@@ -441,18 +457,20 @@ EOF
 
 # Encode user text as JSON data rather than shell-generated JSON syntax.
 python3 -I - "$DEBATE_DIR/state.json" "$DEBATE_ID" "$QUESTION" "$ROUNDS" \
-  "$ADVISORS" "$USER_GOAL" "$USER_PRIORITY" "$USER_CONSTRAINTS" <<'PY_DEBATE_STATE' || exit 1
+  "$DEBATE_MODE" "$ADVISORS" "$USER_GOAL" "$USER_PRIORITY" "$USER_CONSTRAINTS" <<'PY_DEBATE_STATE' || exit 1
 from datetime import datetime, timezone
 from pathlib import Path
 import json
 import sys
-path, run_id, question, rounds, advisors, goal, priority, constraints = sys.argv[1:]
+path, run_id, question, rounds, mode, advisors, goal, priority, constraints = sys.argv[1:]
 rounds = int(rounds)
-if rounds < 1:
-    raise SystemExit('Debate rounds must be positive')
+if not 1 <= rounds <= 10:
+    raise SystemExit('Debate rounds must be between 1 and 10')
+if mode not in ('blinded', 'cross-critique'):
+    raise SystemExit('Debate mode must be blinded or cross-critique')
 state = {
     'debate_id': run_id, 'question': question,
-    'rounds_total': rounds, 'rounds_completed': 0,
+    'rounds_total': rounds, 'rounds_completed': 0, 'mode': mode,
     'advisors': [seat.strip() for seat in advisors.split(',') if seat.strip()],
     'user_context': {'goal': goal, 'priority': priority, 'constraints': constraints},
     'status': 'active',
@@ -467,8 +485,27 @@ printf 'DEBATE_DIR=%s\n' "$DEBATE_DIR"
 
 ### Step 5: Conduct Rounds
 
-For each round, iterate the runtime advisor list and dispatch through Octopus. The launch
-waits for every advisor to finish, often several minutes, so run the block with
+Read the mode from this run's `state.json`. If resuming an older run without a
+saved mode, recover the original choice from the conversation and record it in
+the `mode` field before continuing. If you already read any advisor responses
+in a blinded run, tell the user that independence was lost before proceeding.
+
+#### 5.1: Save Blinded Analysis and Launch External Advisors
+
+In blinded mode, save your analysis for every round before launching any advisors.
+Use only the question and source material. Save the first note as
+`rounds/r001_claude.md` and use the corresponding round number for each later
+note. Confirm all notes are saved before launching external advisors or Sonnet.
+Keep the notes for final synthesis even if a background completion includes
+response text. During the rounds, check completion status and artifact
+presence. Keep advisor responses separate until final synthesis.
+
+In cross-critique mode, write the moderator's analysis after reading the
+current round's responses, as described in Step 5.3.
+
+For each round, iterate the runtime advisor list and dispatch through Octopus.
+The examples use round one. Use the current round number and its `rNNN` prefix
+in the prompts, paths, and calls for later rounds. The launch waits for every advisor to finish, often several minutes, so run the block with
 `run_in_background: true`; a foreground 600000 ms timeout stops it after 10 minutes, while
 the launcher waits up to `OCTOPUS_ADVISOR_WAIT_SECONDS` (default 3600 s). Each answer lands in
 `${DEBATE_DIR}/rounds/r001_<advisor>.md`, with any character other than a letter, digit,
@@ -529,6 +566,9 @@ ${CONTEXT}
 
 Write your analysis (${MAX_WORDS} words) to: ${DEBATE_DIR}/rounds/r001_sonnet.md
 
+Your final reply must contain only a completion status and the artifact path.
+Do not include any analysis, verdict, or summary in the final reply.
+
 Cover: implementation feasibility, hidden gotchas, concrete effort estimates, and what the other approaches miss from a builder's perspective."
 )
 ```
@@ -555,28 +595,69 @@ OCTO_BASH
 
 **Timing**: Launch optional host subagent BEFORE or IN PARALLEL with the external advisor calls. By the time the CLI calls return, Sonnet is usually done too. Check for completion before proceeding to 5.3.
 
-#### 5.3: Write Your Analysis (Opus)
-Use the Read tool to read all advisor responses, then write your independent analysis:
+#### 5.3: Read Advisor Responses and Record the Moderator Analysis
+
+For cross-critique, run the response-reading block after the provider minimum
+passes and the quality follow-ups in Step 5.4 are complete. Then write your own
+analysis to `rounds/r001_claude.md` based on the accepted advisor perspectives.
+For blinded mode, skip this step during the rounds.
+During final synthesis, keep the saved moderator notes as written.
+This block displays the original responses. Use the Step 5.4 results to
+exclude failed answers and read accepted elaborations from their retry files.
+
+Restore the run directory and use the appropriate round prefix in the block.
+
 ```bash
 DEBATE_DIR='[DEBATE_DIR printed by Step 4]'
-# Read what all advisors said
-for response_file in "${DEBATE_DIR}"/rounds/r001_*.md; do
-  printf '\n## %s\n' "$(basename "$response_file" .md)"
-  cat "$response_file"
+ROUND_PREFIX=r001
+state_file="${DEBATE_DIR}/state.json"
+if ! mode=$(jq -er '.mode | select(. == "blinded" or . == "cross-critique")' "$state_file"); then
+    printf '%s\n' 'Recover the saved debate mode before reading advisor responses.' >&2
+    exit 1
+fi
+if [ "$mode" = blinded ]; then
+    rounds=$(jq -er '.rounds_total | select(type == "number" and . == floor and . >= 1 and . <= 10)' "$state_file") || exit 1
+    for ((round = 1; round <= rounds; round++)); do
+        moderator_file="${DEBATE_DIR}/rounds/$(printf 'r%03d_claude.md' "$round")"
+        if [ ! -f "$moderator_file" ] || [ ! -s "$moderator_file" ]; then
+            printf 'Save the blinded moderator analysis for round %s before reading advisor responses.\n' "$round" >&2
+            exit 1
+        fi
+    done
+fi
+for response_file in "${DEBATE_DIR}/rounds/${ROUND_PREFIX}_"*.md; do
+    [ -f "$response_file" ] || continue
+    [ "$response_file" = "${DEBATE_DIR}/rounds/${ROUND_PREFIX}_claude.md" ] && continue
+    printf '\n## %s\n' "$(basename "$response_file" .md)"
+    cat "$response_file" || exit 1
 done
-
-# Write your analysis as moderator
-cat > "${DEBATE_DIR}/rounds/r001_claude.md" <<EOF
-# current host model Analysis - Round 1
-
-[Your independent analysis here, considering but not just summarizing the three advisor perspectives. Note where Sonnet's implementation perspective reveals things the external advisors missed.]
-EOF
 ```
 
 #### 5.4: Quality Gates (Claude-Octopus Enhancement)
-After each advisor responds, evaluate response quality:
+In cross-critique mode, run this step before writing the moderator's analysis.
+In blinded mode, wait until Step 6, after all moderator notes are saved. Set
+`ROUND_PREFIX` to the current round's prefix for each invocation.
+
+For each response marked “Needs elaboration,” create
+`${DEBATE_DIR}/retries/<round>_<advisor>/` before dispatch. Use `mkdir -p`
+for the parent and plain `mkdir` for the attempt directory. Dispatch only
+after creating that directory successfully. A resumed run can score an
+existing reply or report an incomplete retry. Request one elaboration
+using the same advisor, model, and authorized route from Step 5.1 or 5.2. Give
+the original question and ask for the missing evidence or concrete tradeoffs.
+Keep the original answer in `rounds/`. After a successful completion, write
+the new answer to a temporary sibling and rename it to `response.md` in the
+retry directory. Keep unavailable or failed retries without a response file.
+
+Run this block again after the follow-ups. Use the elaboration in synthesis
+when the block accepts it. Flag scores from 50 through 74 in synthesis. Report
+failed or unavailable follow-ups as quality-gate failures and exclude those
+answers. If fewer than two providers have accepted answers, report an
+incomplete round.
+
 ```bash
 DEBATE_DIR='[DEBATE_DIR printed by Step 4]'
+ROUND_PREFIX=r001
 evaluate_response_quality() {
     local response_file="${1}"
     local word_count has_citations has_code addresses_others score=0
@@ -596,19 +677,39 @@ evaluate_response_quality() {
     echo "$score"
 }
 
-for response_file in "${DEBATE_DIR}"/rounds/r001_*.md; do
-    advisor=$(basename "$response_file" .md | sed 's/^r001_//')
+for response_file in "${DEBATE_DIR}/rounds/${ROUND_PREFIX}_"*.md; do
+    [ -f "$response_file" ] || continue
+    response_name=$(basename "$response_file" .md)
+    advisor="${response_name#"${ROUND_PREFIX}_"}"
+    [ "$advisor" = claude ] && continue
     quality_score=$(evaluate_response_quality "$response_file") || exit 1
     if (( quality_score < 50 )); then
-        echo "Low quality response from ${advisor} (score: $quality_score). Re-prompting..."
-        # Re-prompt for more detail
+        retry_dir="${DEBATE_DIR}/retries/${response_name}"
+        retry_file="${retry_dir}/response.md"
+        if [ -s "$retry_file" ] && [ -f "$retry_file" ]; then
+            retry_score=$(evaluate_response_quality "$retry_file") || exit 1
+            if (( retry_score >= 50 )); then
+                printf '%s %s: retry scored %d/100. Use the elaboration.\n' "$ROUND_PREFIX" "$advisor" "$retry_score"
+            else
+                printf '%s %s: retry scored %d/100. Quality gate failed.\n' "$ROUND_PREFIX" "$advisor" "$retry_score"
+            fi
+        elif [ -d "$retry_dir" ]; then
+            printf '%s %s: no completed elaboration. Quality gate failed.\n' "$ROUND_PREFIX" "$advisor"
+        else
+            printf '%s %s: score %d/100. Needs elaboration.\n' "$ROUND_PREFIX" "$advisor" "$quality_score"
+        fi
+    elif (( quality_score < 75 )); then
+        printf '%s %s: score %d/100. Flag limitations in synthesis.\n' "$ROUND_PREFIX" "$advisor" "$quality_score"
     fi
 done
 ```
 
 ### Step 6: Final Synthesis
 
-After all rounds complete, write a comprehensive synthesis:
+After all rounds complete, write a comprehensive synthesis. In blinded mode,
+complete the quality follow-ups in Step 5.4 before using Step 5.3. Use the
+accepted answers, the same round prefix in both steps, and the saved moderator
+analyses when comparing perspectives.
 
 ```bash
 DEBATE_DIR='[DEBATE_DIR printed by Step 4]'
@@ -680,7 +781,7 @@ IMPORTANT: The deliverable is a PROPOSAL. Never auto-apply changes without user 
 User: $skill-debate Should we use Redis or in-memory cache?
 
 Claude:
-1. Creates debate folder at ~/.claude-octopus/debates/${SESSION_ID}/042-redis-vs-memcached/
+1. Creates a unique debate folder under ~/.claude-octopus/debates/${SESSION_ID}/
 2. Writes context.md with question
 3. Round 1:
    - Launches Sonnet via Agent(model: sonnet, run_in_background: true) when the provider allowlist permits it
@@ -754,7 +855,7 @@ Each advisor response is scored before proceeding:
 | Code Examples | 25 pts | Technical examples or code snippets |
 | Engagement | 25 pts | Addresses other advisors' specific points |
 
-Score >= 75: proceed. Score 50-74: proceed with warning. Score < 50: re-prompt for elaboration.
+Use the thresholds and retry procedure in Step 5.4.
 
 ## Cost Tracking
 

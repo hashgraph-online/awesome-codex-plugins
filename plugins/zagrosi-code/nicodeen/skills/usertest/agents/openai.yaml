@@ -1,0 +1,5 @@
+interface:
+  display_name: "nicodeen user test"
+  short_description: "Test a running app the way its users would"
+  brand_color: "#E8551E"
+  default_prompt: "Use $nicodeen:usertest to test this app the way its users would, report what breaks, and fix confirmed bugs with regression checks."

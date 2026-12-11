@@ -136,8 +136,11 @@ repository-level Dex configuration, and onboarding documentation. The dbt projec
 declares the [Elementary](https://github.com/elementary-data/elementary) package,
 disabled on the dev target, so `dex transform deps` (or the first build) fetches it
 from the dbt package hub; `--no-elementary` leaves it out. Reruns preserve
-authored files. The lower-level `dex demo` command remains available for creating
-just the warehouse and config. The data comes from a pinned seed.
+authored files. The lower-level `dex demo` command creates the warehouse and config
+with a smaller dbt project under `demo_project/` and the seeded history of its builds in Elementary's
+tables, in which one test starts failing, so `dex maintain incidents` and
+`dex maintain diagnose` have an incident to read, and a small semantic layer, one
+semantic model of which is keyed on the failing column. The data comes from a pinned seed.
 
 `explore map` maps all 7 tables, infers 5 joins, flags 6 columns as personal data,
 and reports 6 data-quality findings. Every command answers with one JSON envelope.
@@ -249,6 +252,7 @@ baseline needed.
 | <img src="https://www.exmergo.com/connectors/redshift.png" width="20" height="20" alt=""> [**Amazon Redshift**](https://docs.exmergo.com/dex/connectors/redshift) | Cloud warehouse, Serverless-first | ❌ | `redshift` | Compute-seconds, with RPU-hours | The AWS credential chain or `REDSHIFT_*` env |
 | <img src="https://www.exmergo.com/connectors/postgresql.png" width="20" height="20" alt=""> [**Postgres**](https://docs.exmergo.com/dex/connectors/postgres) | Operational database | ✅ | `postgres` | Database-seconds | `pg_service.conf`, `DATABASE_URL`, `PG*` env, or a dbt profile<br>Also works with <img src="assets/supabase-logo.png" width="20" height="20" alt=""> [Supabase](https://supabase.com/), <img src="assets/neon-logo.png" width="20" height="20" alt=""> [Neon](https://neon.com/), and [more managed Postgres platforms](references/postgres.md#managed-postgres-platforms) |
 | <img src="https://www.exmergo.com/connectors/duckdb.png" width="20" height="20" alt=""> [**DuckDB**](https://docs.exmergo.com/dex/connectors/duckdb) | Embedded analytical | ✅ | `duckdb` | Free and local | None, just a file path |
+| [**MotherDuck**](https://docs.exmergo.com/dex/connectors/motherduck) | Hosted DuckDB | ❌ | `motherduck` | Compute-seconds, by instance size | `MOTHERDUCK_TOKEN` in the environment (a read-scaling token)<br>dbt builds locally, into a [mirror](https://docs.exmergo.com/dex/cli/mirror) of the database |
 | <img src="https://www.exmergo.com/connectors/clickhouse.png" width="20" height="20" alt=""> [**ClickHouse**](https://docs.exmergo.com/dex/connectors/clickhouse) | Analytical database | ✅ | `clickhouse` | Compute-seconds on Cloud, database-seconds self-hosted | `CLICKHOUSE_URL`, `CLICKHOUSE_*` env, or a dbt profile |
 | <img src="https://www.exmergo.com/connectors/trino.png" width="20" height="20" alt=""> [**Trino**](https://docs.exmergo.com/dex/connectors/trino) | Federated query engine | ✅ | `trino` | Cluster-seconds| `TRINO_URL`, `TRINO_*` env, or a dbt profile<br>Also works with: <img src="assets/mysql-logo.png" width="20" height="20" alt=""> MySQL, <img src="assets/sqlserver-logo.png" width="20" height="20" alt=""> SQL Server, <img src="assets/mongodb-logo.png" width="20" height="20" alt=""> MongoDB, and [more databases through Trino catalogs](references/trino.md#databases-through-configured-catalogs)  |
 
@@ -258,7 +262,7 @@ recorded in a local ledger ([cost controls](https://docs.exmergo.com/dex/guardra
 Self-hosted databases bill no dollars and are still gated, because an unbounded
 scan on a production Postgres primary is a real cost too.
 
-**Coming next:** MotherDuck, Starburst Galaxy, Microsoft Fabric.
+**Coming next:** Starburst Galaxy, Microsoft Fabric.
 
 ## Semantic layers
 
@@ -305,6 +309,40 @@ Claude Sonnet 5.5 (15 against 20 of 75). The image is an illustrated workflow on
 synthetic data.
 
 [Dex Semantics](references/dex-semantics.md) · [declarations](skills/transform/references/declarations.md) · [the film](https://www.youtube.com/watch?v=-iYwYuzZFg0)
+
+## Dex Telemetry
+
+**Open-source Datadog for analytics.** You set up analytics to monitor your
+business. But who's monitoring your analytics?
+
+A pipeline can run on time, pass its tests and still deliver the wrong number.
+Dex Telemetry watches the pipeline your reports depend on, built on dbt and
+[Elementary](https://github.com/elementary-data/elementary):
+
+- **Record every run.** `dex init` installs Elementary, so every production run
+  keeps its test results, and the rules you declare on your models become dbt
+  tests and anomaly monitors.
+- **Open incidents.** `maintain incidents` folds the run history into
+  incidents by one rule: a failure opens one, two passes close it, and a run
+  that recorded nothing is never read as a pass.
+- **Find the cause.** `maintain diagnose` takes each incident to its cause,
+  such as a source whose rows landed after the run read them, and names the
+  metrics that read the broken column. The fix comes back as a plan, and
+  nothing changes until you approve it.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/telemetry-dark.png" />
+  <img width="760" height="340" alt="Dex Telemetry: Dex remembers every run (on 299 nights the Ithaca ship's record arrived by 03:05; tonight, nothing by the 04:00 report run), Dex opens an incident at 04:01 (his rule: every ship booked tonight appears in the report, even if it's late; missing: Ithaca's 40 t), and nothing changes until he says yes: the agent finds the cause, the fix comes back as a plan, he approves" src="assets/readme/telemetry-light.png" />
+</picture>
+
+The image is an illustrated workflow on synthetic data. Telemetry here means
+monitoring your pipelines: the history stays in your warehouse and repository,
+and nothing is sent to Exmergo. Try it offline with `dex demo`, then
+`dex maintain incidents` and `dex maintain diagnose`: the demo holds two
+incidents, shipments that landed after the run read them and a key the loader
+delivered twice, and diagnosis names the cause of each.
+
+[Dex Telemetry](references/dex-telemetry.md) · [incidents](references/incidents.md) · [the film](https://www.youtube.com/watch?v=RBcf9eyZlaU)
 
 ## See it on a real project
 

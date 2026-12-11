@@ -41,6 +41,20 @@ If the mismatch remains, report that the current connection did not return the r
 - Motion control requires a subject image and exactly one source: `motionId` or a video input. A library preview URL is not a motion ID. Validate source duration and model arguments; do not invent a `duration` parameter.
 - An empty motion library is a valid result. The current tool surface has no motion create, update, or delete operation.
 
+## Audio 1.0 or voice feature not yet enabled (gradual rollout)
+
+- Kling Audio 1.0 (`text_to_audio`, `audio_edit`), voice-library tools (`voice_*`), and `VOICE_ID` input binding in `omni_ref_video` are rolling out gradually by account.
+- If the required tool is absent from live `tools/list` (`tool_list`), `who_am_i` returns no models (or no `VOICE_ID` support) for it, or the server returns a rollout, allowlist, or permission refusal, explain clearly that the feature is rolling out gradually and is not yet enabled for this account, then stop.
+- Do **not** re-login, switch region or channel, retry automatically, upload local voice files unnecessarily, or submit `feedback` for a gradual-rollout refusal.
+
+## Voice asset, audio edit, or stem download rejected
+
+- Personal voice creation (`voice_create`) enforces live preflight rules on name length (≤ 30 characters on Global), source file size (≤ 57,671,680 bytes / 55 MiB), and duration (4,900–30,100 ms inclusive) and requires clear single-speaker speech. Confirm `voice_create` is enabled in `tools/list` and `who_am_i` before calling `file_upload`, then report the exact validation reason if rejected.
+- Official voices (`ttsVoices`) are read-only: only personal `userVoices` can be renamed with `voice_update` or deleted with `voice_delete`.
+- `text_to_audio` and `audio_edit` accept saved voices only as `VOICE_ID` inputs in consecutive slots (`audio_1`..`audio_3` in `fast` mode, `audio_1`..`audio_10` in `pro` mode, or `voice_2`..`voice_11` in `audio_edit`). Raw audio URLs are rejected on `VOICE_ID`-only slots; create a personal voice first when needed.
+- `audio_edit` requires a completed Audio 1.0 professional work with `canEdit=true`; fast-mode audio (`canEdit=false`) cannot be edited. Refresh `query_tasks` first so `source_work` uses a current `workRef` owned by the connected account.
+- Concurrent `query_tasks` calls with `download: {workRef, format}` on the same audio work contend for a per-work download-preparation lock and can return `Too many requests. Please retry later.` (`CC.RateExceed`). Request `MP3` and `WAV` downloads sequentially, waiting for the first response before requesting the second.
+
 ## Task is still running or the result App does not render
 
 Follow [task status refresh](tool-workflows.md#task-status-refresh) for App and headless behavior. When the user reports a missing video, query the original video task once. If the query fails, report the task number and the last confirmed state.

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Run an Ordewell plan"
+  short_description: "Run the plan you reviewed"
+policy:
+  allow_implicit_invocation: false

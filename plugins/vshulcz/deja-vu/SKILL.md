@@ -1,9 +1,9 @@
 ---
 name: deja-vu
-description: Search and recall past AI coding sessions across 52 coding agents (Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Qwen Code, Cline, Zed, and more) on this machine via the deja MCP server or CLI. Use before your first edit, plan, review, or audit, before debugging an error, when concrete file/error/flag names appear mid-task, and before saying something does not exist on this machine.
+description: Search and recall past AI coding sessions across 53 coding agents (Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Qwen Code, Cline, Zed, and more) on this machine via the deja MCP server or CLI. Use before your first edit, plan, review, or audit, before debugging an error, when concrete file/error/flag names appear mid-task, and before saying something does not exist on this machine.
 ---
 
-Search `deja` before re-deriving past work: when the user refers to an earlier session or settled decision, before debugging an error, before recommending a tool or approach, and before telling the user something on this machine does not exist. `deja` indexes local transcripts written by 52 coding agents, including sessions from before `deja` was installed.
+Search `deja` before re-deriving past work: when the user refers to an earlier session or settled decision, before debugging an error, before recommending a tool or approach, and before telling the user something on this machine does not exist. `deja` indexes local transcripts written by 53 coding agents, including sessions from before `deja` was installed.
 
 ## When to search
 
@@ -25,6 +25,9 @@ When the MCP server is wired, expose one tool, `deja`, with a `mode` matched to 
 - `context` — full digest of the best-matching session with code changes once a hit looks relevant.
 - `remember` — save one settled, self-contained decision when corrected by the user or after uncovering a non-obvious gotcha.
 - `handoff` — save or pick up an active task snapshot when switching agents (`id` or harness name).
+- `wip` — before starting or picking up work in a repo, the latest session's active goals, edits, and next steps.
+- `review` — before reviewing local changes or a git revision (`rev`), past sessions and `repo:` notes for the touched files.
+- `origin` — to trace provenance of current changes or a commit/branch (`rev`), which sessions introduced them.
 
 ## CLI fallback
 

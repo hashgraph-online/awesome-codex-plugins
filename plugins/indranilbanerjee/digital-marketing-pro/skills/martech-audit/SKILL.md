@@ -1,6 +1,7 @@
 ---
 name: martech-audit
 description: "Audit the martech stack for gaps, overlaps and wasted spend, with a consolidation plan. \"audit our martech stack\""
+effort: high
 ---
 
 # /digital-marketing-pro:martech-audit

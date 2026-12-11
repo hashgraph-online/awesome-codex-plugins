@@ -14,15 +14,16 @@ touching the subject reads one authoritative account of how it must behave, inst
 re-deriving it from drifting code or from an ADR (which records only *why*). A spec may
 be written **after** code (capture the behavior of what exists) or **before** it
 (specify what to build). One subject per spec — and **one form**: the same six sections
-regardless of subject.
+regardless of subject. The `surface` value adds `###` subsections under Surface only
+(see Surface profiles).
 
 **Routing gate:** if the document answers *"what should we build and why"* (user
-stories, priorities, success metrics), it is a `prd` (or ISO `syrs`/`srs`) — not a spec.
+stories, priorities, success metrics), it is a `prd` — not a spec.
 If it answers *"what behavior can consumers rely on right now"*, it is a spec.
 
 ## When NOT to write a spec
 
-- Requirements / what is needed and why → `prd` (or ISO `syrs` / `srs`)
+- Requirements / what is needed and why → `prd`
 - Task breakdown / execution order → `plan`
 - Rationale / why a choice was made → `adr`
 - Non-normative reference (tables, registries, glossaries) → `doc`
@@ -61,6 +62,47 @@ If it answers *"what behavior can consumers rely on right now"*, it is a spec.
    A spec captured after code MAY carry a check map; a spec without one stays
    conformant. The check map stays outside the body cap.
 
+## Surface profiles
+
+A new spec carries one `surface` value. The value names the main surface of the
+subject and selects the `###` subsections under `## Surface`. The six `##` sections
+stay the same for every value. The Archcore CLI template is the canon for this table:
+`GenerateSpecTemplate` in `@cli/templates/templates.go`.
+
+| `surface` | Subject | `###` subsections under Surface |
+|---|---|---|
+| `behavior` | A feature or flow inside one component | Entry Points · Conditions and Variants |
+| `interface` | A called boundary: API, CLI, library, tool | Operations · Errors · Compatibility and Versioning |
+| `schema` | A stored or exchanged data shape | Entities and Fields · Evolution and Migration |
+| `protocol` | An exchange between two or more parties over time | Parties · Modes and States · Failure Windows |
+| `runtime` | A process, job, or service and how it runs | Configuration · Limits and Health · Modes and States |
+
+Rules for the composing skill:
+
+1. WHEN two values fit one subject, the skill MUST select the first value in the
+   order `protocol` > `schema` > `interface` > `runtime` > `behavior`.
+2. WHEN the version gate below returns `yes`, the skill MUST pass the value as the
+   `surface` parameter of `create_document`.
+3. WHEN the version gate returns `no` or `__NO_CLI__`, the skill MUST compose the
+   subsections of the value in `content`.
+4. WHEN the version gate returns `no` or `__NO_CLI__`, the skill MUST omit the
+   `surface` parameter.
+5. The skill MUST NOT add a `surface` key to an existing spec without the user's
+   confirmation in the review migration batch.
+
+### Version gate
+
+The floor is the first CLI release that ships the `surface` parameter.
+
+```sh
+spec_surface_skill_dir="${CLAUDE_SKILL_DIR:-<absolute dir of the executing SKILL.md>}"
+"$spec_surface_skill_dir/../../bin/cli-gte" 0.16.0
+```
+
+Run the gate once per invocation, before the first `create_document` call for a
+spec. Do not compare versions in prose. If the executor has no shell tool, take
+the `no` branch.
+
 ## Notation
 
 Each numbered line in **Normative Behavior** and **Failure Behavior** follows EARS
@@ -90,6 +132,14 @@ Four rules keep each numbered line strict-EARS conformant:
 4. **One clause, 25 words or fewer.** Past that a clause has usually taken on a
    second obligation, or buried the actor behind subordinate clauses. Split it,
    or move the qualifier into Constraints & Invariants.
+
+**Traceability.** Traceability applies when the `prd` this spec implements
+carries `## Constraints and Compliance`, or when the request asks to trace
+requirements. WHEN traceability applies, each numbered line in **Normative
+Behavior** and **Failure Behavior** MUST end with the reference of the `prd`
+requirement it fulfils, in the form `(<prd slug> R<n>)`, where `<n>` is the
+number of that requirement line in the `prd`. The `implements` relation links
+the two documents; the reference links each clause to its requirement.
 
 Grade with intent: MUST only where required for interoperation or to prevent harm
 (RFC 2119 §6 — sparingly); SHOULD where deviation needs a weighed reason; MAY for
@@ -189,8 +239,8 @@ body is and where its mass sits; it cannot say whether that mass is one contract
 
 ## Rationale
 
-One form, not profiles — one template, varying content: pre-code requirement
-bundles stay in `prd`/`srs`, and `spec` holds the durable behavior contract.
+Pre-code requirement bundles stay in `prd`, and `spec` holds the durable
+behavior contract.
 The notation is a deliberate hybrid: EARS clause templates force the trigger or
 state to be stated explicitly — exactly where LLM agents otherwise guess —
 while BCP 14 keywords add the MUST/SHOULD/MAY grading that plain-`shall` EARS

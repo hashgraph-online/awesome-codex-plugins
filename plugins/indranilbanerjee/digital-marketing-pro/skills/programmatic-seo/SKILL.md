@@ -3,6 +3,7 @@ name: programmatic-seo
 description: "Plan or audit programmatic SEO pages at scale, gated against thin content. \"audit our location pages\""
 argument-hint: "[URL or plan]"
 user-invocable: true
+effort: high
 ---
 
 # /digital-marketing-pro:programmatic-seo
@@ -54,7 +55,7 @@ The user must provide (or will be prompted for):
 
 Google's Scaled Content Abuse policy (introduced March 2024) covers many pages made mainly to rank, "no matter how it's created" (spam policies, updated 2026-08-28). What is on record since:
 
-- Google's Search Status Dashboard (status.search.google.com, read 2026-10-27) lists the December 2025 core update (11-29 Dec), the March 2026 spam (24-25 Mar) and core (27 Mar-8 Apr) updates, the May 2026 core update (21 May-1 Jun), spam updates in June, August and September 2026, and the August 2025 spam update (26 Aug-21 Sep), none with a description of what changed.
+- Google's Search Status Dashboard (status.search.google.com, read 2026-12-01; review by 2027-02-01) lists the December 2026 core update (from 24 Nov, still rolling out on 2026-12-01), the November 2026 core update (from 10 Nov, 13 days 20 hours), the September 2026 spam update (from 24 Sep, 13 days 16 hours), spam updates in June and August 2026, the May 2026 core update (21 May-1 Jun), the March 2026 spam (24-25 Mar) and core (27 Mar-8 Apr) updates, the December 2025 core update (11-29 Dec) and the August 2025 spam update (26 Aug-21 Sep), none with a description of what changed.
 - The 45% figure often quoted is Google's own estimate for its March 2024 core update, not a later one.
 - The one dated 2026 policy change: the site reputation abuse policy is enforced in the EEA from 30 August 2026 (Search Central blog, August 2026).
 

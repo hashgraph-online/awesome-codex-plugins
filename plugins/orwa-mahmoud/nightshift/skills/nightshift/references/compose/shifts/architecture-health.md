@@ -24,7 +24,7 @@ select this entry in artifact mode. Do not `git init` a notes folder to make fin
   - Review first writes the findings report only. Direct mode may apply one small, reversible edit
     per cycle, and only where the finding names the exact files it touches and the item gate covers
     them; never perform broad refactors unattended.
-  - Park ownership disputes, platform choices, and product tradeoffs in parking-lot.md with evidence.
+  - Park ownership disputes, platform choices, and product tradeoffs as decision files, with evidence.
   - Never present architectural preference as proof or claim whole-system health from one pass.
   - Dedupe against snag-log.md under Snag log discipline.
   - Ends when every accepted finding is dispositioned (fixed, rejected, or parked) and no open

@@ -9,7 +9,7 @@
 
 [![Tests](https://github.com/Kanevry/session-orchestrator/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/Kanevry/session-orchestrator/actions/workflows/test.yml)
 [![npm](https://img.shields.io/npm/v/session-orchestrator)](https://www.npmjs.com/package/session-orchestrator)
-[![Version](https://img.shields.io/badge/version-5.21.2-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-5.22.0-blue.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Website](https://img.shields.io/badge/website-session--orchestrator.com-blue)](https://session-orchestrator.com)
 
@@ -24,11 +24,12 @@
 
 - People who run Claude Code, Codex CLI, Cursor IDE or Pi on a git repository and want an agreed plan before the agents start.
 - People who want a check after each round of changes and a written handover to the next session.
-- People who want it free (MIT) and local: it writes plain text into your repository, with no account and no server of its own. By default it only asks npm for updates, and you can switch that off.
+- People who want it free (MIT) and local: it writes plain text into your repository, with no account and no server of its own. By default it makes two background connections, an update check against npm and a security check (Node release index, CISA KEV feed, and the names and versions of your lockfile packages sent to OSV; for GitHub remotes also `gh`); you can switch both off (see [SECURITY.md](SECURITY.md)). Usage telemetry stays off until you consent.
 
 ## What you need
 
 - Node.js 24 or later.
+- macOS or Linux (checked before every release). Windows is best effort: it runs and has a native smoke test in CI, but there is no native acceptance before each release; reported bugs get fixed (details in [docs/install.md](docs/install.md)).
 - A git repository.
 - One of Claude Code, Codex CLI (0.160 or later), Cursor IDE or Pi. Claude Code has no declared minimum version.
 - Optional: `glab` for GitLab or `gh` for GitHub, only if you want issues and merge requests filed there.
@@ -42,6 +43,8 @@ In Claude Code:
 /plugin marketplace add Kanevry/session-orchestrator
 /plugin install session-orchestrator@kanevry
 ```
+
+Not installed yet? Let your agent read the docs first: add the read-only [docs server](https://session-orchestrator.com/mcp) (MCP) with one URL, nothing to install.
 
 Codex CLI, Cursor IDE, Pi, upgrade and uninstall: [docs/install.md](docs/install.md). The guide also covers [installing the Lead add-on](docs/install.md#add-on-lead-session-orchestrator).
 
@@ -87,7 +90,7 @@ On Codex and in headless Claude Code (`claude -p`) some command names differ: [C
 | Look back on a phase | `/plan retro` | What worked, what to change |
 | The same mistakes keep coming back | `/evolve`, then `/reconcile` | Lessons you approve become rules |
 
-[All 33 commands by situation](https://session-orchestrator.com/commands)
+[All 34 commands by situation](https://session-orchestrator.com/commands)
 
 The destructive-command guard has 18 rules. When its hook is active, 14 rules block a command and 4 issue a warning.
 

@@ -1,6 +1,7 @@
 ---
 name: learn
 description: "Log a marketing learning to the brand intelligence graph with confidence, deduplicated. \"save this insight\""
+effort: low
 ---
 
 # /digital-marketing-pro:learn

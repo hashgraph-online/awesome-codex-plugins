@@ -181,7 +181,7 @@ Building a client? [auth.md](https://svatlas.io/auth.md) lists the OAuth steps.
 ## About this repository
 
 These manifests and skills are generated from Atlas's plugin source, version
-1.3.2. The service itself runs at https://svatlas.io; this repository holds no
+1.5.0. The service itself runs at https://svatlas.io; this repository holds no
 application code.
 
 Requires a Google account to sign in to Atlas. Search and product matching

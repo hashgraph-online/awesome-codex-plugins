@@ -39,7 +39,6 @@ skills/orgx-runtime-reporting/SKILL.md
 hooks/hooks.json
 hooks/scripts/hydrate-context-pack.mjs
 hooks/scripts/orgx-work-graph-reconcile.mjs
-assets/icon.png
 assets/logo.png
 scripts/install-codex-hooks.mjs
 scripts/verify-plugin.mjs

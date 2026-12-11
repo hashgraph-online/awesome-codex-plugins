@@ -144,6 +144,7 @@ brand. Source inspection supports source findings, not a rendered visual pass.
 |---|---|
 | Turn a website into an iOS app | `site-to-ios-app` |
 | Build a native Android app to Play Store release | `android-app-factory` |
+| Explain a local APK, DEX, IPA, or Mach-O binary from static evidence | `suede-app-rea` |
 | Ship an Android release through the Play Developer API | `suede-play-release` |
 | App Store and Play listing keywords and screenshots | `suede-aso` |
 

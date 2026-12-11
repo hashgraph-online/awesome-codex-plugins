@@ -1,0 +1,46 @@
+{
+  "name": "ordewell",
+  "version": "0.1.0",
+  "description": "Plan one goal with Ordewell from inside Codex, review the task graph it writes, then run its tasks on Codex, Claude Code, OpenCode and the other coding agents you have, each on its own git worktree. Needs the ordewell command-line tool, installed separately.",
+  "author": {
+    "name": "Alessandro Costanzo Ciano",
+    "url": "https://ordewell.ai"
+  },
+  "homepage": "https://ordewell.ai",
+  "repository": "https://github.com/ordewell/ordewell-codex-plugin",
+  "license": "Apache-2.0",
+  "keywords": [
+    "ordewell",
+    "orchestration",
+    "planning",
+    "coding-agents",
+    "claude-code",
+    "opencode",
+    "parallel",
+    "worktrees"
+  ],
+  "skills": "./skills/",
+  "requires_local_executor": true,
+  "interface": {
+    "displayName": "Ordewell",
+    "shortDescription": "Plan and run agent task graphs",
+    "longDescription": "Ordewell is an open source tool that turns one goal into a plan you can edit before anything runs. Type $ordewell:ordewell-plan and a goal: Ordewell reads your repository and writes a plan, a list of tasks with what each waits for and the coding agent and model each one gets. Change it before it runs. Then $ordewell:ordewell-run runs the tasks side by side, each one an agent session of Codex, Claude Code, OpenCode or another agent you have installed, on its own git branch and worktree. Your branch stays as it is until you merge the run yourself.\n\nThe plugin is two skills: text instructions, with no hooks, no MCP server and no code of its own. It drives the ordewell command-line tool, version 0.14.9 or later, which you install yourself from https://ordewell.ai/docs#install. Ordewell keeps its state in ~/.ordewell and talks to its own local server, which Codex's sandbox blocks, so Codex asks you to approve each ordewell command to run outside the sandbox. No account and no API key.",
+    "developerName": "Ordewell",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://ordewell.ai",
+    "supportURL": "https://github.com/ordewell/ordewell-codex-plugin/issues",
+    "privacyPolicyURL": "https://ordewell.ai/docs#privacy",
+    "defaultPrompt": [
+      "$ordewell:ordewell-plan add a multiply function to math.js, with a test",
+      "$ordewell:ordewell-run"
+    ],
+    "brandColor": "#0891B2",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  }
+}

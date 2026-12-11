@@ -3,17 +3,7 @@
   "mcpServers": {
     "gitranks": {
       "type": "streamable-http",
-      "url": "https://mcp.gitranks.com/mcp",
-      "extensions": {
-        "com.openai": {
-          "auth": {
-            "type": "oauth",
-            "client": {
-              "mode": "dcr"
-            }
-          }
-        }
-      }
+      "url": "https://mcp.gitranks.com/mcp"
     }
   }
 }

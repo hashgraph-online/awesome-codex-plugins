@@ -1,8 +1,8 @@
 {
   "name": "cloudgpu-mcp",
-  "version": "0.16.9",
+  "version": "0.16.10",
   "mcpName": "io.github.cloudgpu-app/cloudgpu-mcp",
-  "description": "MCP server and command-line tool for cloudgpu.app: let Claude Code, Cursor, Cline, opencode, goose and other MCP clients (or you, from a terminal) rent a GPU with explicit billing quotes, run a job, fetch the results and shut it down, with spending limits the platform enforces.",
+  "description": "GPU rental MCP server and CLI for Codex, Claude Code, Cursor and GitHub Copilot. Compare free quotes and run GPU jobs with an owner-approved budget.",
   "type": "module",
   "bin": {
     "cloudgpu-mcp": "src/index.js",

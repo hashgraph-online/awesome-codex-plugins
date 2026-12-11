@@ -1,0 +1,46 @@
+{
+  "name": "promptbill",
+  "version": "1.7.0",
+  "description": "Local-first AI coding cost attribution per Git repository and client invoice PDF/Xero/QuickBooks generator for Codex CLI, Claude Code, Gemini CLI, Cline, and Roo Code.",
+  "author": {
+    "name": "danielneuron",
+    "url": "https://github.com/danielneuron"
+  },
+  "homepage": "https://danielneuron.github.io/promptbill/",
+  "repository": "https://github.com/danielneuron/promptbill",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "mcp",
+    "ai-billing",
+    "token-cost",
+    "invoice",
+    "freelance",
+    "local-first"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "PromptBill",
+    "shortDescription": "Local-first AI coding token tracker per Git repo and client invoice PDF generator",
+    "longDescription": "Scans your local Codex CLI, Claude Code, Gemini CLI, Cline, and Roo Code logs offline, attributes every token to its Git repository, and exports itemized client PDF or CSV invoices. Runs locally with zero runtime dependencies and zero telemetry.",
+    "developerName": "danielneuron",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://danielneuron.github.io/promptbill/",
+    "privacyPolicyURL": "https://github.com/danielneuron/promptbill/blob/main/SECURITY.md",
+    "termsOfServiceURL": "https://github.com/danielneuron/promptbill/blob/main/LICENSE",
+    "supportURL": "https://github.com/danielneuron/promptbill/issues",
+    "defaultPrompt": [
+      "Scan my local AI coding spend across Git repositories for the past 30 days",
+      "Show AI token cost and pass-through estimate for this repository",
+      "Generate a client invoice PDF for this repository with 15% markup"
+    ],
+    "brandColor": "#175CD3",
+    "composerIcon": "./docs/icon-400.png",
+    "logo": "./docs/icon-400.png"
+  }
+}

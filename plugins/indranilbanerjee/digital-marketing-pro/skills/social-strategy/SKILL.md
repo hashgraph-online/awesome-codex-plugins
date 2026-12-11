@@ -2,6 +2,7 @@
 name: social-strategy
 description: "Build a social media strategy per platform: pillars, cadence, KPIs. \"build our social media strategy\""
 argument-hint: "[platform or objective]"
+effort: medium
 ---
 
 # /digital-marketing-pro:social-strategy

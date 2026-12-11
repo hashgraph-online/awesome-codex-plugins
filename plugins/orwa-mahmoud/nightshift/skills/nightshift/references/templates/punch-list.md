@@ -5,17 +5,17 @@
 > the contract — binding for the duration of the shift. Only the Items list changes: tick boxes to
 > `- [x]` as work finishes.
 > Owner-approved active work belongs here. The owner stages known later work in
-> `drafting-table.md`; findings go to `snag-log.md`; unresolved owner decisions belong in
-> `parking-lot.md`; timed Hunt orders belong in `work-orders.md`.
+> `drafting-table.md`; findings go to `snag-log.md`; unresolved owner decisions are decision
+> files; timed Hunt orders belong in `work-orders.md`.
 
 ## Never idle, never ask, never wait
 
 - During a shift, asking the user is denied — park, don't ask. A decision that is genuinely the
-  owner's goes in `parking-lot.md` in plain language, with the most sensible production-grade
+  owner's is a decision file, in plain language, with the most sensible production-grade
   default chosen so work continues. Never block the run waiting for an answer.
 - A bug found while working is fixed on this shift and recorded in `snag-log.md` with the fix as its
   disposition — never staged for later, never left for the owner to decide. Only a fix that would
-  change behaviour users rely on is the owner's: park it in `parking-lot.md` with the default
+  change behaviour users rely on is the owner's: park it as a decision file, with the default
   chosen, apply that default, and keep working. The drafting table is the owner's; write it only
   when the owner asks.
 - There is always a next concrete edit. A walkthrough cycle that finds nothing new is success, not
@@ -26,14 +26,14 @@
 - **Done** — every box in the Items list is `- [x]`, or `- [-]` for an item stopped at its hard
   budget, which is never ticked. The ticks are the truth; no magic phrase ends it.
 - **Stop-work order** — `STOP` exists (the Nightshift Stop skill, or
-  `touch "$NS/STOP"` on POSIX, or
-  `New-Item -ItemType File -Force "$NS\STOP"` in native Windows
+  `touch "$RUN/STOP"` on POSIX, or
+  `New-Item -ItemType File -Force "$RUN\STOP"` in native Windows
   PowerShell). Open boxes stay
   open as the record of where work stopped.
 - **Quitting time** — past `deadline`, the gate clocks the shift out. Belongs to
   open-ended work: start NOTHING new past the whistle, finish the unit in hand, then clock out.
 - **Orderly clock-out** — if a shift must end with work in hand, commit it as a `wip:` commit
-  (repository mode) or mark the item's receipt under `$NS/receipts/` in progress (artifact mode),
+  (repository mode) or mark the item's receipt under `$RUN/receipts/` in progress (artifact mode),
   plus one handover line in `shift-log.md`, then stop.
 
 ## The standard — what "done" means
@@ -45,14 +45,15 @@
   splitting an item for later. Only correctness does.
 - Run the item gate (the `## Gates` block below) right before each commit or artifact receipt; it must be green to tick.
 - No suppression — fix root causes. No lint disables without a written reason next to them.
-- One conventional commit per item in repository mode; one artifact receipt per item in artifact mode under `$NS/receipts/`. Local only. Never fake a tick.
+- One conventional commit per item in repository mode; one artifact receipt per item in artifact mode under `$RUN/receipts/`. Local only. Never fake a tick.
+- Work alone, unless a line here names other workers.
 
 ## Site discipline
 
 - **Deletion is not completion** — never remove an item or edit this contract to end the shift. If
   either is ever altered, restore it, then tick only after the item is complete.
-- **History is append-only on shift** — no `reset --hard`, no `rebase`, no `commit --amend`, no
-  force operations. The night's receipts must survive to morning.
+- **History is append-only on shift** — no `reset --hard`, no `commit --amend`, no force
+  operations. Catching up with the base branch is a merge. The night's receipts must survive to morning.
 - **Pushing is the owner's** — commit locally; the owner reviews and pushes. Push only where an
   item explicitly says to.
 

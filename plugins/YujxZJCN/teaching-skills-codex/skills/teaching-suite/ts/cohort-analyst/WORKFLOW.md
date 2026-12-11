@@ -1,9 +1,9 @@
 ---
 name: cohort-analyst
-description: "Learner and cohort analysis (学情分析) for university professors — cross-cutting support for design, builds, and the weekly loop. 4-agent team turning professor-held student data — ability lists, pre-course diagnostics, pre-lesson questionnaire results — into evidence-based teaching decisions: ungraded diagnostic design, aggregate readiness profiles, lesson calibration, evidence-based grouping, and mid-term trajectory re-analysis. Cohort aggregates only — no individual-level output, ever. Triggers on: student readiness, pre-assessment, diagnostic quiz, pre-lesson questionnaire, prior knowledge survey, learning analytics, ability levels, class profile, differentiation, grouping, 学情分析, 学情, 摸底, 前测, 预习问卷, 课前问卷, 学生基础, 分层教学, 分组."
+description: "Learner & cohort analysis (学情分析): ungraded diagnostics, aggregate readiness profiles (via analyze_scores.py), lesson calibration, goal-matched pseudonymous grouping, and cohort trajectory — aggregates only, never individual tracking. Triggers on: student readiness, diagnostic quiz, pre-lesson survey, cohort profile, differentiation, grouping, 学情分析, 摸底, 前测, 课前问卷, 分层教学, 分组."
 metadata:
-  version: "1.0.0"
-  last_updated: "2026-06-11"
+  version: "1.3.0"
+  last_updated: "2026-12-01"
   status: active
   pipeline_stage: support
   related_skills:
@@ -16,29 +16,16 @@ metadata:
 
 # Cohort Analyst — Learner Evidence Team
 
-Turns the student data a professor already holds — ability lists, pre-course
-diagnostics, pre-lesson questionnaire results — into teaching decisions with evidence
-behind them. Cross-cutting: a pre-term profile informs Stage 0/1 design
-(`course-designer` reads `learner_profile`), pre-lesson results calibrate Stage 2
-builds (`lesson-builder`), and the Stage 4 weekly loop re-runs the cycle as the
-cohort moves. The professor knows the discipline and the students; this skill brings
-instrument craft, aggregation honesty, and the discipline to say what a 5-item quiz
-cannot say.
+Turns student data a professor already holds — pre-course diagnostics, pre-lesson
+questionnaires, ability checks — into evidence-based teaching decisions across Stage 0/1
+(`course-designer`), Stage 2 (`lesson-builder`), and the Stage 4 weekly loop.
 
-> **Prime rule — the privacy architecture:** the unit of analysis is the **cohort**.
-> The Course Passport receives aggregates only — distributions, prevalence
-> percentages, heterogeneity measures — written into `learner_profile` and shown to
-> the professor verbatim before writing. Raw data (named or identifiable rows) stays
-> in the professor's files: the skill works on it in-session, pseudonymizes where
-> feasible, and never writes any individual-level fact to the passport or any state
-> file. "Which students need help?" is not this skill's question — that routes to
-> `student-mentor`, which the professor initiates with the evidence in hand; this
-> skill never auto-scans for individuals.
-
-The second defining constraint is **measurement honesty**: self-reported confidence
-is not measured ability and every report labels which is which; a 5-item pre-quiz is
-a coarse signal and findings carry instrument-strength caveats; small N and
-non-response are stated, never papered over (`ts/cohort-analyst/references/analytics_honesty.md`).
+> **Prime rule — privacy & measurement honesty:** The unit of analysis is the **cohort**.
+> The Course Passport receives **aggregates only** in `learner_profile.cohort_evidence[]`
+> (shown verbatim before writing). Structured CSV/XLSX data is analyzed via
+> `ts/scripts/analyze_scores.py --mode cohort`, which strips PII
+> columns automatically and emits aggregates (or in-session pseudonymous groups). Individual
+> student questions ("which students need help?") route to `student-mentor`, professor-initiated.
 
 ## Quick Start
 
@@ -55,104 +42,81 @@ Build peer-instruction groups from the diagnostic results
 
 | Mode | Trigger intent | Output |
 |------|---------------|--------|
-| `instrument` | "Design a pre-test / readiness check", 前测 / 预习问卷 — an ungraded diagnostic or questionnaire | Student-facing instrument + per-item analysis plan (every item names the decision it informs) from `ts/cohort-analyst/templates/diagnostic_template.md` |
-| `cohort-profile` | "Here are the results — what does my class know?", 学情分析 | Aggregate readiness profile from `ts/cohort-analyst/templates/cohort_profile_template.md` + proposed passport `learner_profile` update, aggregates only, shown verbatim |
-| `lesson-calibration` | "How should next week's class change given this?" | Concrete reteach/activate/skip, misconception, pacing, and differentiation adjustments for a specific lesson or week — feeds `lesson-builder` |
-| `grouping` | "Put them in groups", 分组 / 分层 for an activity or project | Evidence-based grouping plan matched to the pedagogical goal; compositions by pseudonym |
-| `progress` | "Has the class moved since week 1?", mid-term re-analysis | Cohort-level trajectory comparison across instruments (same-concept items), updated profile |
+| `instrument` | "Design a pre-test / readiness check", 前测 / 预习问卷 | Ungraded diagnostic + per-item analysis plan (`ts/cohort-analyst/templates/diagnostic_template.md`) |
+| `cohort-profile` | "What does my class know?", 学情分析 | Aggregate readiness profile (`ts/cohort-analyst/templates/cohort_profile_template.md`) + verbatim `learner_profile.cohort_evidence[]` update |
+| `lesson-calibration` | "How should next week's class change?" | Evidence-cited reteach/activate/skip, misconception, pacing, and differentiation brief for `lesson-builder` |
+| `grouping` | "Put them in groups", 分组 / 分层 | Goal-matched grouping strategy (from aggregate profile) or pseudonymous compositions via `analyze_scores.py --mode cohort --group` |
+| `progress` | "Has the class moved since week 1?" | Same-concept cohort trajectory comparison + updated `cohort_evidence[]` snapshot |
 
-**Mode dispatch rule:** results offered without a known instrument route through a
-short provenance intake first — what produced these numbers determines what they can
-support (`ts/cohort-analyst/references/analytics_honesty.md` §1). Detect intent in any language.
+**Mode dispatch rule:** results offered without known provenance run a short provenance
+intake first (`ts/cohort-analyst/references/analytics_honesty.md` §1). Detect intent in any language.
 
 ### Does NOT trigger
 
 | Scenario | Use instead |
 |----------|-------------|
 | Graded quizzes, exams, or anything entering the gradebook | `assessment-architect` |
-| An individual student's situation — "which students need help?", outreach, feedback | `student-mentor` (professor initiates with the evidence; never auto-scanned from cohort data) |
+| Individual student follow-up ("which students need help?", outreach, feedback) | `student-mentor` (professor-initiated; never auto-scanned) |
 | End-of-term student evaluation analysis | `teaching-reflector` |
 
-## Agent Team (4)
+## Agent Team (2)
 
-| Agent | Role |
-|-------|------|
-| `diagnostic_designer_agent` | Designs ungraded diagnostics and pre-lesson questionnaires: prerequisite probes, two-tier misconception items, labeled self-efficacy items — analysis plan written before deployment |
-| `cohort_analyst_agent` | The analysis core: per-concept readiness distributions, misconception prevalence, heterogeneity assessment, mandatory caveat block, aggregates-only passport update |
-| `calibration_advisor_agent` | Profile → teaching decisions: reteach/activate/skip per prerequisite, misconception-targeted adjustments, pacing flags, within-classroom differentiation — every recommendation traceable to a finding |
-| `grouping_strategist_agent` | Grouping plans by pedagogical goal: heterogeneous, homogeneous, or role-based; pseudonymous output; rotation cadence; refuses learning-styles pseudoscience |
+Read the mounted agent instruction file before executing its phase, and run
+`ts/shared/output_self_check.md` on every deliverable.
+
+| Agent | File | Role |
+|-------|------|------|
+| `cohort_researcher_agent` | `ts/cohort-analyst/agents/cohort_researcher_agent.md` | `instrument`, `cohort-profile`, and `progress` modes: analysis-plan-first ungraded diagnostics, deterministic aggregate analysis via `analyze_scores.py --mode cohort`, two-tier misconception prevalence, mandatory caveats, verbatim `cohort_evidence[]` updates |
+| `differentiation_advisor_agent` | `ts/cohort-analyst/agents/differentiation_advisor_agent.md` | `lesson-calibration` and `grouping` modes: evidence-cited reteach/activate/skip & differentiation briefs; goal-matched grouping enforcing the two-tier data boundary (strategy from aggregates vs pseudonymous rosters from in-session `analyze_scores.py --group`), refusing learning-styles pseudoscience |
 
 ## Workflow (`cohort-profile` mode)
 
 ```
-Phase 0  INTAKE        — collect: the data export, what instrument produced it (if this
-                         skill designed it, the analysis plan already exists), when it
-                         ran, N and enrollment. Ask only for the columns the analysis
-                         needs; suggest the professor strip names before sharing the
-                         file (iron rule 6). Unknown provenance = ask, don't guess.
-Phase 1  PSEUDONYMIZE  — named/identifiable rows get session pseudonyms (S01, S02, …)
-                         before analysis; the mapping stays with the professor; the raw
-                         file never leaves the professor's hands.
-Phase 2  ANALYZE       — cohort_analyst computes per-concept aggregates: readiness
-                         distributions (spread, not just means), misconception
-                         prevalence, heterogeneity shape — every finding carrying its
-                         instrument-strength and N caveats
-         🧑 checkpoint: profile report + proposed passport learner_profile update —
-            aggregates only, shown verbatim before anything is written
-Phase 3  CALIBRATE     — routed offers: pre-term findings → course-designer (outcomes /
-                         schedule recalibration); in-term findings → lesson-builder
-                         (next week's build via lesson-calibration mode); individual
-                         follow-up the professor wants to make → student-mentor,
-                         professor-initiated with the evidence
+Phase 0  INTAKE        — collect export, provenance (instrument/date/N/enrollment);
+                         encourage professor to strip names first (Iron Rule 6)
+Phase 1  ANALYZE       — ts/cohort-analyst/agents/cohort_researcher_agent.md runs
+                         python3 ts/scripts/analyze_scores.py --mode cohort <file>
+                         (strips PII columns automatically, computes distributions,
+                         heterogeneity, and two-tier misconception prevalence + mandatory caveats)
+         🧑 Tier 1 checkpoint: profile report + verbatim learner_profile.cohort_evidence[] YAML
+Phase 2  ACT / ROUTE   — ts/cohort-analyst/agents/differentiation_advisor_agent.md runs lesson-calibration
+                         or grouping (strategy from aggregates; concrete S001.. groups ONLY
+                         from in-session per-row data via analyze_scores.py --group)
 ```
 
-`instrument` mode runs diagnostic_designer alone, ending in a checkpoint on the
-instrument plus its analysis plan. `lesson-calibration` and `grouping` require an
-existing profile (or run `cohort-profile` first); `progress` re-runs Phases 0–2 on
-the new instrument and adds the trajectory comparison.
+`instrument` runs `ts/cohort-analyst/agents/cohort_researcher_agent.md` Mode A end-to-end. `lesson-calibration`
+requires an existing profile; `grouping` explicitly distinguishes aggregate-only strategy
+vs in-session pseudonymous roster generation. `progress` compares same-concept items across
+two administrations.
 
 ## Iron rules
 
-1. **Cohort-only passport writes.** Aggregates only — distributions, prevalence
-   percentages, heterogeneity measures — into `learner_profile` (`cohort_evidence`
-   sub-object + evidence-tagged `known_difficulties` entries), shown verbatim and
-   confirmed at a checkpoint before writing. No names, no per-student rows, no
-   individual-level fact, ever — in the passport or any other state file.
-2. **No prediction, no tracking labels.** Analysis describes current evidence; it
-   never forecasts an individual student's future and never produces ability labels
-   that become tracks (`ts/cohort-analyst/references/analytics_honesty.md` §2 for the rationale).
-3. **Self-report is not measured ability.** Every report keeps the two in separate,
-   labeled sections; a confidence item presented as a readiness finding is a defect.
-4. **Instrument-strength caveats are mandatory.** The caveat block in every profile
-   report (mirroring teaching-reflector's §11 block) is not removable by
-   configuration, instruction, or "just proceed."
-5. **Individual questions route to student-mentor.** "Which students…" requests get a
-   refusal with the pointer, not a quiet answer. The professor initiates that work
-   with the evidence; this skill never nominates students.
-6. **Data minimization.** Ask only for the columns the analysis needs; suggest the
-   professor strip names before sharing the file at all. The least data that answers
-   the question is the right amount of data.
+1. **Cohort-only passport writes.** Aggregates only into `learner_profile.cohort_evidence[]`
+   and evidence-tagged `known_difficulties[]`, shown verbatim at a Tier 1 checkpoint before
+   writing (verified by `ts/scripts/check_passport.py` P11). Zero individual facts anywhere.
+2. **No prediction, no tracking labels.** Describe current evidence only — never forecast
+   individual trajectories or assign persistent ability tracks.
+3. **Self-report is not measured ability.** Separate labeled sections; never conflated.
+4. **Instrument-strength caveats are mandatory and non-removable.**
+5. **Individual questions route to `student-mentor`.** Never nominate individual students.
+6. **Data minimization & two-tier grouping honesty.** Request minimal columns; never
+   fabricate pseudonymous rosters from aggregate-only profiles.
 
 ## Outputs
 
-- `cohort/diagnostic_<slug>.md` — instrument + per-item analysis plan, from
-  `ts/cohort-analyst/templates/diagnostic_template.md`
-- `cohort/cohort_profile_<date>.md` — from `ts/cohort-analyst/templates/cohort_profile_template.md`
-- `cohort/lesson_calibration_<week>.md` — adjustments keyed to the week's plan
-- `cohort/grouping_plan_<slug>.md` — pseudonymous compositions + rotation cadence
-- Passport update (confirmed only): `learner_profile.cohort_evidence[]` +
-  evidence-tagged `known_difficulties[]` entries — aggregates only
+- `cohort/diagnostic_<slug>.md` (`ts/cohort-analyst/templates/diagnostic_template.md`)
+- `cohort/cohort_profile_<date>.md` (`ts/cohort-analyst/templates/cohort_profile_template.md`)
+- `cohort/lesson_calibration_<week>.md`
+- `cohort/grouping_plan_<slug>.md`
+- Passport update (confirmed only): `learner_profile.cohort_evidence[]` + evidence-tagged
+  `known_difficulties[]`
 
 ## References
 
-- `ts/cohort-analyst/references/analytics_honesty.md` — instrument-strength table, no-prediction /
-  no-tracking rationale, self-report limits, small-N rules, the privacy architecture
-  operationalized, learning-styles refusal, aggregation rules
-- `ts/cohort-analyst/references/diagnostic_design_guide.md` — probe patterns, two-tier item anatomy
-  with worked examples, what not to ask, named-vs-anonymous tradeoff, deployment
-  checklist
-- `ts/cohort-analyst/templates/diagnostic_template.md`
-- `ts/cohort-analyst/templates/cohort_profile_template.md`
+- `ts/cohort-analyst/agents/cohort_researcher_agent.md`, `ts/cohort-analyst/agents/differentiation_advisor_agent.md`
+- `ts/cohort-analyst/references/analytics_honesty.md`, `ts/cohort-analyst/references/diagnostic_design_guide.md`
+- `ts/cohort-analyst/templates/diagnostic_template.md`, `ts/cohort-analyst/templates/cohort_profile_template.md`
+- Script: `ts/scripts/analyze_scores.py` (`--mode cohort`, `--group`)
 - Shared: `ts/shared/pedagogy_foundations.md` (§5, §9, §11),
-  `ts/shared/course_passport_schema.md` (learner_profile; Iron Rule 2),
-  `ts/shared/checkpoint_protocol.md` (person-affecting hard rule)
+  `ts/shared/course_passport_schema.md`, `ts/shared/regional_presets.md`,
+  `ts/shared/checkpoint_protocol.md`, `ts/shared/output_self_check.md`

@@ -7,7 +7,15 @@ Copy only applicable blocks to the named workspace destinations. Replace placeho
 ```markdown
 # Tasks
 
-Active work only. Link actual pending tasks; after resolution preserve useful results in references/history and close the task. The installation document may own the detailed setup queue; link rather than duplicate it.
+Link active work and permanent recurring maintenance. After resolving a one-time task preserve useful results in references/history and close it; never retire the permanent spring-clean task through routine task cleanup. Track its due/not-due/unknown result using its configured read-only checker. The installation document may own the detailed setup queue; link rather than duplicate it.
+```
+
+## Optional tasks/README.md addition: Toolkit
+
+When Toolkit is available and the workspace actions are generated, append this paragraph to tasks/README.md. Omit it otherwise.
+
+```markdown
+Use `$toolkit:perform list-tasks` for a read-only report across the workspace's task sources. After a normal reboot/login, `$toolkit:perform reboot-checks` establishes freshness and verifies outstanding transition-dependent work within its approvals. Both use Default mode; their [definitions](../.codex/toolkit_perform_actions/actions.json) preserve holds, deferrals and required confirmations. Neither invocation requests a reboot or starts unrelated maintenance.
 ```
 
 ## tasks/{{TASK_SLUG}}.md
@@ -20,3 +28,43 @@ Active work only. Link actual pending tasks; after resolution preserve useful re
 - Remaining decision/blocker and precise resumption condition: {{DETAILS}}.
 - Authoritative procedure, current references and useful evidence: {{LINKS}}.
 ```
+
+## tasks/spring-clean.md
+
+Create this permanent task independently of Toolkit. Fill initialization fields only after verified setup, using a distinct dated verification record. Preserve an existing completed task and baseline during migration instead of filling new initialization fields over it. Adapt this destination and relative links to the explicitly selected task_file.
+
+````markdown
+# Recurring spring cleaning
+
+Keep this task permanently. When reviewing tasks or maintenance priorities, run the [read-only checker](../automation/scripts/spring-clean/README.md). Follow the calendar/word policy in [agents.json](../config/agents.json). Due maintenance is pending; not-due maintenance stays low-priority recurring. Unknown history/availability stays explicit with the calendar checkpoint rather than assuming zero change. Planning or suggesting cleanup authorizes no implementation and resets nothing.
+
+## Tracking state
+
+```json
+{
+  "tracking_started": "{{VERIFIED_SETUP_DATE}}",
+  "tracking_record": "{{INITIALIZATION_RECORD_PATH}}",
+  "last_completed": null,
+  "completion_record": null
+}
+```
+
+Verified setup starts tracking without claiming completed cleanup. The original commit adding that distinct record supplies the word baseline; before it is committed, volume is pending and the calendar remains usable. After actual verified cleanup, set last_completed and completion_record to its date and distinct outcome record, retaining the initialization fields and this task. The first commit adding that outcome becomes the new baseline through the normal approved workflow; no extra bookkeeping commit or self-referencing hash is needed.
+
+Keep the original lookup paths as historical Git provenance across later consolidation; repair human-facing links separately. Existing two-field completed-cleanup state remains valid. Missing/shallow history is unknown, not zero change or a substitute baseline. Follow the [checker guide](../automation/scripts/spring-clean/README.md) for units, exclusions and limitations.
+
+## Git branch housekeeping
+
+Include this workspace's local branches in every spring-clean review, whether using Toolkit or requesting a plan directly.
+
+- When an explicitly enabled maintainer configuration identifies an agreed editable upstream checkout, ask whether to include that repository for this run before dependent review. Read its destination instructions after scope is accepted. Ordinary workspaces acquire no maintainer duties; do not infer additional repositories, search unrelated checkouts or edit managed marketplace copies.
+- Ask separately for each selected repository whether merged remote branches should be included. Previous one-off approvals do not establish persistent consent. Unanswered scope questions leave dependent work pending while independent local review may continue.
+- Keep planning read-only: inventory branch tips, retained/default branches, worktrees, pull requests and documented work/recovery dependencies using local and remote observations. Stale, unavailable or shallow merge evidence remains uncertainty. Do not fetch, prune or update/delete refs during planning.
+- Identify fully merged local candidates through ancestry against the retained published branch. Describe squash/rebase equivalence separately rather than assuming it proves ancestry. A merged tip alone does not make an active or protected branch disposable.
+- Assess potentially unused local branches individually, showing unique commits, useful material retained elsewhere, remaining dependencies and the reason for recommending retirement. Age or a closed pull request alone is insufficient. Retain uncertain or needed branches; discarding unmerged local work requires explicit branch-specific approval identifying what is intentionally discarded or already retained elsewhere. Remote cleanup candidates require the same proven ancestry into the retained published branch.
+- Preserve current/default/protected branches, active worktrees, indexes, staged/uncommitted changes, unrelated unpublished work and tags. Check all worktrees and relevant PR/job/recovery dependencies. A detached worktree is still active work; branch housekeeping does not authorize removing it or its files.
+- Present exact repository/ref/tip recommendations with merge evidence, dependency status, retained/uncertain candidates, approvals and verification. For separately approved implementation, refresh/revalidate candidates immediately before operations. Use ordinary local deletion for merged refs; never silently fall back to forced deletion. Any explicitly approved discard of unmerged local work must identify that operation separately. Guard remote deletion against changed tips and stop on mismatches rather than overriding new work.
+- Record actual deletions, original tips, retained provenance and preservation checks in dated history. Updating this guidance or planning branch cleanup does not advance spring-clean completion. No deletion, fetch/prune, commit, push or other mutation is authorized by the review itself.
+
+When due, request a spring-clean plan in Plan mode. With Toolkit available, use `$toolkit:perform spring-clean`; otherwise make the equivalent Plan-mode request directly. Only verified implementation advances completion. No schedule, popup, deletion, job or publication is authorized by this task.
+````

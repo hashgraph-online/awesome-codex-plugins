@@ -1,0 +1,5 @@
+interface:
+  display_name: "nicodeen"
+  short_description: "Take a task from request to verified code"
+  brand_color: "#E8551E"
+  default_prompt: "Use $nicodeen:nicodeen to complete this software task with compact planning, clear code, and verified behavior."

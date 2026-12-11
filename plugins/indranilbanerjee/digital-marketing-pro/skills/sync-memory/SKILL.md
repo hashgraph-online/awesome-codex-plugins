@@ -1,6 +1,7 @@
 ---
 name: sync-memory
 description: "Sync session learnings to persistent memory incrementally, with a report. \"save what we learned this session\""
+effort: low
 ---
 
 # /digital-marketing-pro:sync-memory

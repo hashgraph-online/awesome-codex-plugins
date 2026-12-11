@@ -3,6 +3,7 @@ name: redirect-manager
 description: "Create, audit and fix URL redirects on a connected CMS, approval-gated. \"set up a 301 redirect\""
 disable-model-invocation: true
 argument-hint: "[URL or action]"
+effort: medium
 ---
 
 # /digital-marketing-pro:redirect-manager

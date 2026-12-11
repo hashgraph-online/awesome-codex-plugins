@@ -4,7 +4,7 @@ Markdown-first long-term memory shared across your coding agents. This package s
 local memtomem MCP server and adds six memory workflow skills: search, recall, status,
 remember, index, and setup. Notes saved here are searchable from Claude Code, Codex CLI,
 Kimi Code and any other client that uses the same `~/.memtomem` store. The project
-workflows of the other plugins (`handoff`, `brief`, `update`) need a project root, which
+workflows of the other plugins (`handoff`, `brief`, `harvest`) need a project root, which
 Hermes does not start the server in; see
 [Project workflows](../../docs/guides/project-workflows.md) for where they ship.
 
@@ -21,7 +21,7 @@ from `packages/memtomem-plugin-assets/`; edit the sources there, not the files h
   extra to Hermes's environment to fix it.
 - Git on `PATH`, for the commit lookup under [Install](#install).
 - `uv` on `PATH`. The server is started with
-  `uvx --python 3.12 --from 'memtomem[onnx]==0.7.13' --with 'huggingface-hub>=1.20' memtomem-server`.
+  `uvx --python 3.12 --from 'memtomem[onnx]==0.7.17' --with 'huggingface-hub>=1.20' memtomem-server`.
   Without `uv` the plugin still installs and enables, and the server fails at start with
   `missing executable 'uvx'`.
 - Python 3.12. uv uses a 3.12 it can find; if there is none, it downloads one (about 70 MiB)
@@ -122,7 +122,9 @@ falls back to `unicode61` and keeps indexing. One keyword index then holds two t
 forms, and a Korean query with a particle or an ending, such as `예산을` or `결정했다`,
 misses the notes that were indexed the other way. A bare stem such as `예산` still finds
 both, so a quick test can look fine. Ask Hermes for memtomem status: a
-`tokenizer_fallback` warning means this server is affected.
+`tokenizer_fallback` warning means this server is affected, and so does a
+`tokenizer_switch_pending` warning whose detail says kiwipiepy has fallen back or its module
+cannot be found.
 
 The steps below are for a store that is already set to `kiwipiepy`: memtomem status shows
 `search.tokenizer:    kiwipiepy`. They do not switch a `unicode61` store, and the rebuild
@@ -136,7 +138,7 @@ to `config.yaml`. Hermes uses your entry instead of this package's:
 mcp_servers:
   memtomem:
     command: uvx
-    args: ["--python", "3.12", "--from", "memtomem[onnx,korean]==0.7.13", "--with", "huggingface-hub>=1.20", "memtomem-server"]
+    args: ["--python", "3.12", "--from", "memtomem[onnx,korean]==0.7.17", "--with", "huggingface-hub>=1.20", "memtomem-server"]
     env:
       MEMTOMEM_TOOL_MODE: core
       MEMTOMEM_EXTRA_TOOLS: mem_update_coverage
@@ -158,7 +160,8 @@ Then repair the index, in this order:
    and `mm web` re-indexes the files it sees change. That means this entry, your other
    agents' memtomem plugins, which leave the `korean` extra out as well, and any `mm`
    install you use with this store. Then restart the servers, Hermes included. Ask for
-   memtomem status: the `tokenizer_fallback` warning should be gone. It does not report
+   memtomem status: it should show `search.tokenizer` as `kiwipiepy`, with neither a
+   `tokenizer_fallback` nor a `tokenizer_switch_pending` warning. It does not report
    notes that were indexed during the fallback, which is why the next step is needed.
 2. Ask Hermes to rebuild the keyword index through the server, so that it is the store
    and the tokenizer the server uses:
@@ -205,7 +208,7 @@ your own server entry to `config.yaml`:
 mcp_servers:
   memtomem:
     command: uvx
-    args: ["--python", "3.12", "--from", "memtomem[onnx]==0.7.13", "--with", "huggingface-hub>=1.20", "memtomem-server"]
+    args: ["--python", "3.12", "--from", "memtomem[onnx]==0.7.17", "--with", "huggingface-hub>=1.20", "memtomem-server"]
     env:
       MEMTOMEM_TOOL_MODE: core
       MEMTOMEM_EXTRA_TOOLS: mem_update_coverage
@@ -232,7 +235,7 @@ runs as your user, and some of its `mem_do` actions read and write files whereve
   sub-agents, commands, hook settings and MCP server lists in step with a canonical copy
   under `.memtomem/`, in projects and in the agents' own configuration, for example
   `~/.claude.json`, `~/.claude/`, `~/.codex/`, `~/.gemini/` and `~/.kimi-code/`. In
-  memtomem 0.7.13, the version this package runs, only the two reads are `mem_do` actions:
+  memtomem 0.7.17, the version this package runs, only the two reads are `mem_do` actions:
   `context_detect` and `context_diff`. The writes (`context_init`, `context_generate`,
   `context_sync`, `context_pull`, `context_version`, `context_promote`,
   `context_memory_migrate`, `context_artifact_migrate` and `context_artifact_transfer`)

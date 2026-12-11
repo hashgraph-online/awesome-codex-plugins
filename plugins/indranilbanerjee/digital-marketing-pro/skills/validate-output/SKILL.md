@@ -1,6 +1,7 @@
 ---
 name: validate-output
 description: "Validate content structure against a schema: sections, word counts. \"scan for leftover placeholders\""
+effort: low
 ---
 
 # /digital-marketing-pro:validate-output

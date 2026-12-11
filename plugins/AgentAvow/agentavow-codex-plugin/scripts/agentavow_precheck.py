@@ -22,7 +22,9 @@ the 0-100 score; " · Certified" rides beside the answer when the tool carries t
 AGENTAVOW_PRECHECK_DEPS=off turns the pass off. "This project" is the ``cwd`` Claude Code
 passes in the hook payload (the session's folder), so a session moved into a project
 and then cleared (/clear) is graded for that project. Covers both:
-  • Remote HTTP(S) MCP servers  -> scan_mcp_server (the live tool definitions).
+  • Remote HTTP(S) MCP servers  -> scan_mcp_server (the live tool definitions, and the
+    skills the server ships: a line that is not Safe, or whose skills have a finding,
+    says how many skills it ships and the top finding in them).
   • Local stdio servers run from an npm or PyPI package (npx / uvx / pipx / bunx)
     -> scan_package on the resolved package coordinate.
 Local servers that run a hand-written script (node foo.js, python foo.py) have no
@@ -34,7 +36,8 @@ The first time there is nothing to scan at all, the hook shows one line saying s
 (and how to scan a tool on demand), then never repeats it. That line makes no request.
 In a folder with nothing of its own whose servers were all graded before, it says
 once a day what they read ("your 3 tools are fine"), from the cache, no request.
-Each verdict (score, tier, grade, the signed per-tool digests) is kept in the cache
+Each verdict (score, tier, grade, the signed per-tool digests, and for a server that
+ships skills their count, findings and signed manifest digest) is kept in the cache
 file so the per-call gate (agentavow_pretool_gate.py) can act on it without a request.
 How the result reaches the person: Claude Code never displays a SessionStart hook's
 ``additionalContext`` (it goes to the model only), and ``systemMessage`` is not rendered
@@ -46,11 +49,17 @@ Once a UTC day the hook also sends one small "active" request: the anonymous ins
 ID, the plugin version and the app type (desktop, cli, sdk, cloud or other). Nothing
 about your tools, servers, files or code. It lets AgentAvow count machines the plugin
 protects. AGENTAVOW_ANON_ID=off turns it off along with the install ID.
+Its answer names the newest plugin release. When this copy is older, the session start
+shows one line saying so and how to update (through the same systemMessage-plus-context
+channel), at most once a UTC day, and not at all once updated.
 
 In Codex (which runs this same plugin's hooks), the servers come from Codex's own config:
 ``[mcp_servers.<name>]`` in ~/.codex/config.toml ($CODEX_HOME), each ``.codex/config.toml``
 of a project you trusted, and the servers your enabled Codex plugins bring. Codex is
 recognised from the hook payload (see detect_host); everything else is Claude Code.
+In Grok Build (which also runs this plugin's hooks), the servers in ~/.grok/config.toml
+($GROK_HOME) and each project .grok/config.toml are read first, then the Claude Code
+sources above, which Grok Build also loads.
 
 Design guarantees (deliberate):
   • OPT-IN — nothing runs unless YOU install this hook. AgentAvow's MCP server never
@@ -63,11 +72,18 @@ Install / test: https://agentavow.com/docs/auto-scan-claude-code
 """
 from __future__ import annotations
 
+import base64
+import contextlib
+import datetime
+import hashlib
+import hmac
+import io
 import ipaddress
 import json
 import os
 import pathlib
 import re
+import secrets
 import socket
 import sys
 import threading
@@ -76,7 +92,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-__version__ = "0.1.45"
+__version__ = "0.1.64"
 
 API = "https://agentavow.com/api/v1/public/scan"
 WEB = "https://agentavow.com"
@@ -84,6 +100,26 @@ CACHE = pathlib.Path.home() / ".cache" / "agentavow" / "scanned.json"
 TIMEOUT = 8  # seconds per scan; short so startup is never held up
 BUDGET = 20  # seconds for the whole run; stays inside the hook's 30s timeout
 RETRY_UNSCANNABLE = 7 * 24 * 3600  # re-try a server the API refused after a week
+MARKER_SKEW = 300  # seconds of clock skew allowed on a marker's time (gate: the same)
+# The servers AgentAvow denied on a verified grade, kept across sessions beside the
+# grades (the gate's agentavow_pretool_gate.DENIED_FILE_NAME, same format). A marker over
+# a remembered id is not cached, so it is graded again; a newer verified grade that is
+# not Do not connect clears the id. Entries with no verified deny seen for
+# DENIED_MEMORY_MAX_AGE are dropped.
+DENIED_FILE_NAME = "gate-denied.json"
+DENIED_MEMORY_MAX_AGE = 30 * 24 * 3600
+DENIED_MEMORY_MAX_IDS = 500
+# Markers and the denied-server memory carry a local MAC (HMAC-SHA256 under the allow
+# key, the gate's agentavow_pretool_gate.ALLOW_KEY_NAME; same labels and encoding as the
+# gate's seal_marker / _seal_denied). A marker without a valid MAC is graded again; so
+# is every marked server while the memory file is missing or fails its own MAC, which
+# this hook then rewrites whole. This raises the bar for the agent's own tool calls; it
+# does not stop other software running as the same user, which can read the key too.
+ALLOW_KEY_NAME = "allow.key"
+MARKER_MAC_LABEL = b"agentavow-marker-v1"
+DENIED_MAC_LABEL = b"agentavow-denied-v1"
+DENIED_FILE_MAC_LABEL = b"agentavow-denied-file-v1"
+DENIED_FORMAT = 2  # 1: 0.1.49, no MACs
 META_KEY = "_agentavow"  # cache entry holding hook state; never treated as a server name
 # Direct dependencies graded per session start; the rest follow next time. The public
 # scan routes allow 20 requests/min per IP, and the server pass runs first, so 8 keeps
@@ -470,13 +506,18 @@ def _inside(path: object, root: pathlib.Path) -> bool:
 
 
 def detect_host(payload: object) -> str:
-    """"codex" when the hook payload or environment can only come from Codex: a
+    """"grok" for Grok Build: its payload carries the camelCase ``hookEventName`` key
+    (Claude Code and Codex send only ``hook_event_name``). GROK_HOOK_EVENT alone is not
+    enough: it can be inherited by a Claude Code session started from Grok.
+    "codex" when the hook payload or environment can only come from Codex: a
     ``turn_id`` (Codex adds it to every tool hook; Claude Code never sends one), a
     transcript under the Codex home, or a plugin root (PLUGIN_ROOT, which Codex sets
     beside CLAUDE_PLUGIN_ROOT) under the Codex home. "claude" otherwise."""
     forced = os.environ.get(HOST_ENV, "").strip().lower()
-    if forced in ("codex", "claude"):
+    if forced in ("codex", "claude", "grok"):
         return forced
+    if isinstance(payload, dict) and isinstance(payload.get("hookEventName"), str):
+        return "grok"  # the payload alone decides: GROK_HOOK_EVENT can leak into Claude
     home = _codex_home()
     if isinstance(payload, dict):
         if isinstance(payload.get("turn_id"), str) and payload["turn_id"]:
@@ -498,6 +539,108 @@ def _set_host(payload: object) -> None:
 
 def _in_codex() -> bool:
     return _HOST == "codex"
+
+
+# --------------------------------------------------------------------------- #
+# Grok Build (xAI) running this same plugin
+# --------------------------------------------------------------------------- #
+# Grok Build loads a Claude Code plugin's hooks/hooks.json and sets CLAUDE_PLUGIN_ROOT.
+# Its payload keys are camelCase (with snake_case copies of most), its tool names are
+# its own (run_terminal_command, search_replace, write; an MCP tool is
+# "<server>__<tool>"), and its MCP servers live in ~/.grok/config.toml ($GROK_HOME) and
+# each .grok/config.toml from the git root down to the session folder, as
+# [mcp_servers.<name>]. It reads one JSON object from a hook's stdout and does accept
+# "ask". Source: github.com/xai-org/grok-build, crates/codegen/xai-grok-hooks.
+_GROK_EVENTS = {"pre_tool_use": "PreToolUse", "session_start": "SessionStart"}
+_GROK_TOOLS = {"run_terminal_command": "Bash", "write": "Write",
+               "search_replace": "Edit", "hashline_edit": "Edit"}
+_CAMEL_KEYS = (("sessionId", "session_id"), ("toolName", "tool_name"),
+               ("toolInput", "tool_input"), ("toolUseId", "tool_use_id"),
+               ("transcriptPath", "transcript_path"), ("permissionMode", "permission_mode"),
+               ("workspaceRoot", "workspace_root"))
+
+
+def _in_grok() -> bool:
+    return _HOST == "grok"
+
+
+def grok_tool_name(name: object) -> object:
+    """A Grok Build tool name in Claude Code's spelling: its shell and edit tools by
+    their Claude names, and an MCP tool "<server>__<tool>" as "mcp__<server>__<tool>"
+    (the server is the part before the first ``__``; the tool's own name may contain
+    more). A name already in Claude's form, or anything else, is returned as it is."""
+    if not isinstance(name, str):
+        return name
+    if name in _GROK_TOOLS:
+        return _GROK_TOOLS[name]
+    if name.startswith("mcp__"):
+        return name
+    head, sep, tail = name.partition("__")
+    if sep and head and tail:
+        return f"mcp__{name}"
+    return name
+
+
+def normalize_payload(payload: object, host: str | None = None) -> object:
+    """The hook payload with snake_case keys filled in from camelCase ones where only the
+    camelCase key is present, and, when ``host`` is "grok", the tool name in Claude
+    Code's spelling (see grok_tool_name). A Claude Code or Codex payload has no
+    camelCase keys and comes back equal to what was passed in."""
+    if not isinstance(payload, dict):
+        return payload
+    out = dict(payload)
+    for camel, snake in _CAMEL_KEYS:
+        if camel in out and snake not in out:
+            out[snake] = out[camel]
+    event = out.get("hookEventName")
+    if "hook_event_name" not in out and isinstance(event, str):
+        out["hook_event_name"] = _GROK_EVENTS.get(event, event)
+    if not out.get("cwd") and isinstance(out.get("workspace_root"), str):
+        out["cwd"] = out["workspace_root"]
+    if host == "grok" and "tool_name" in out:
+        out["tool_name"] = grok_tool_name(out["tool_name"])
+    return out
+
+
+def _grok_home() -> pathlib.Path:
+    """$GROK_HOME, else ~/.grok (where Grok Build keeps config.toml)."""
+    raw = os.environ.get("GROK_HOME", "").strip()
+    return pathlib.Path(raw).expanduser() if raw else pathlib.Path.home() / ".grok"
+
+
+def grok_servers() -> dict[str, tuple[dict, str]]:
+    """{name: (server table, scope)} for the MCP servers in Grok Build's own config:
+    ``[mcp_servers.<name>]`` in $GROK_HOME/config.toml ("user") and each
+    ``.grok/config.toml`` from the git root down to the session folder ("project";
+    nearer wins). A server switched off (``enabled = false``, or named in the user
+    config's ``disabled_mcp_servers``) is left out. Never raises."""
+    out: dict[str, tuple[dict, str]] = {}
+    disabled: set = set()
+    try:
+        user_path = _grok_home() / "config.toml"
+        user_cfg = _read_toml(user_path)
+        off = user_cfg.get("disabled_mcp_servers")
+        disabled = {n for n in off if isinstance(n, str)} if isinstance(off, list) else set()
+        layers = [(user_cfg, "user")]
+        cwd = _cwd()
+        try:
+            cwd = cwd.resolve()
+        except Exception:
+            pass
+        chain = [cwd, *cwd.parents]
+        root = next((d for d in chain if (d / ".git").exists()), None)
+        upto = chain[:chain.index(root) + 1] if root is not None else [cwd]
+        for d in reversed(upto):
+            path = d / ".grok" / "config.toml"
+            if path.is_file() and os.path.realpath(path) != os.path.realpath(user_path):
+                layers.append((_read_toml(path), "project"))
+        for cfg, scope in layers:
+            for name, server in _codex_server_map(cfg).items():
+                out[name] = (server, scope)
+    except Exception:
+        pass
+    return {k: v for k, v in out.items()
+            if v[0].get("enabled") is not False and k not in disabled}
 
 
 def _toml_load(text: str) -> dict:
@@ -720,10 +863,18 @@ def _targets() -> list[dict]:
     scope (``~/.claude.json`` → ``projects[cwd].mcpServers``), and project scope
     (``./.mcp.json``, ``./.claude/settings*.json``). Servers configured for other
     projects are graded when those projects are opened (see _servers_elsewhere), so
-    the summary matches the list the person can see. In Codex: _codex_targets()."""
+    the summary matches the list the person can see. In Codex: _codex_targets(). In
+    Grok Build: its own config.toml servers first (they win a name clash there), then
+    the Claude Code sources below, which Grok Build also loads."""
     if _in_codex():
         return _codex_targets()
     seen: dict[str, dict] = {}
+    if _in_grok():
+        for name, (server, scope) in grok_servers().items():
+            t = _resolve_target(name, server) if name != META_KEY else None
+            if t:
+                t["scope"] = scope
+                seen[name] = t
     data = _read_json(pathlib.Path.home() / ".claude.json")
     if isinstance(data, dict):
         _take(data.get("mcpServers"), seen, "user")
@@ -1151,7 +1302,7 @@ def _dep_lines_and_graded(cache: dict, deps: list[dict], now: float, started: fl
             unscannable_reason = unscannable_reason.replace("Not scannable: ", "")[:120]
         except _QueuedError:
             # Not graded yet; the API queued it. Ask again in a few minutes, not next week.
-            cache[t["name"]] = {"id": t["id"], "retry_after": now + RETRY_QUEUED}
+            cache[t["name"]] = seal_marker({"id": t["id"], "retry_after": now + RETRY_QUEUED})
             queued += 1
             continue
         except urllib.error.HTTPError as e:
@@ -1162,8 +1313,9 @@ def _dep_lines_and_graded(cache: dict, deps: list[dict], now: float, started: fl
         except Exception:
             continue  # transient; next session
         if r is None:
-            cache[t["name"]] = {"id": t["id"], "retry_after": now + RETRY_UNSCANNABLE,
-                                "reason": unscannable_reason}
+            cache[t["name"]] = seal_marker({"id": t["id"],
+                                            "retry_after": now + RETRY_UNSCANNABLE,
+                                            "reason": unscannable_reason})
             why = f" ({unscannable_reason})" if unscannable_reason else ""
             lines.append(f"➖ dependency '{t['pkg']}' ({_dep_coord(t)}): not scanned — "
                          f"AgentAvow couldn't grade it{why}. Neither safe nor unsafe.")
@@ -1282,11 +1434,13 @@ _LEGEND = ("Legend: each line leads with one of three answers and its reason. �
 
 
 def _quiet_context(cache: dict, targets: list[dict], deps: list[dict],
-                   not_read: list[str] | None = None) -> None:
+                   not_read: list[str] | None = None, message: str = "") -> None:
     """Nothing new since the last start: say nothing to the person (no systemMessage),
     but give Claude the full graded list so "show the AgentAvow pre-check" answers from
     the same rules as the summary instead of guessing from the cache file. ``not_read``:
-    what a cap left unread this start, named at the end of that list."""
+    what a cap left unread this start, named at the end of that list. ``message``: a
+    line for the person (a server that still reads Do not connect), shown as the
+    systemMessage; Claude's context is the same either way."""
     try:
         earlier = _previously_graded(cache, targets, deps, []) + list(not_read or [])
     except Exception:
@@ -1298,8 +1452,11 @@ def _quiet_context(cache: dict, targets: list[dict], deps: list[dict],
         "AgentAvow unless the user asks about it. If they ask for the pre-check, this is the "
         "complete current list:\n" + "\n".join(earlier) + "\n" + _LEGEND
         + " Full reports: https://agentavow.com/check")
-    print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart",
-                                             "additionalContext": context}}))
+    out: dict = {"hookSpecificOutput": {"hookEventName": "SessionStart",
+                                        "additionalContext": context}}
+    if message:
+        out = {"systemMessage": message, **out}
+    print(json.dumps(out))
 
 
 def _servers_elsewhere(here: list[dict]) -> int:
@@ -1362,11 +1519,12 @@ def _decision(data: dict, advisories: int, incident: bool) -> tuple[str, str, bo
     a critical sandbox finding or a malicious package; review on a high finding, an
     advisory for this version, deprecation, or a score under 51; safe otherwise,
     including little code with nothing found (the reason says so). Adoption is never
-    an input."""
+    an input. A repo that holds agent skills also carries ``effective_decision``
+    (see effective_answer), which can only make the API's answer stricter."""
     dec = data.get("decision")
     if dec in DECISION_PHRASES:
-        return (dec, str(data.get("decision_reason") or ""),
-                data.get("decision_final") is not False)
+        dec, why = effective_answer(dec, str(data.get("decision_reason") or ""), data)
+        return dec, why, data.get("decision_final") is not False
     score = int(data.get("trust_score") or 0)
     f = data.get("findings") if isinstance(data.get("findings"), dict) else {}
     items = [i for i in (f.get("items") or []) if isinstance(i, dict)]
@@ -1480,7 +1638,11 @@ def _why(r: dict) -> str:
 
 
 def _answer(r: dict) -> str:
-    """'Review before you connect — one high finding: … · AgentAvow 85/100'."""
+    """'Review before you connect — one high finding: … · AgentAvow 85/100'. When the
+    answer is a skill's (the effective answer), the score is labelled as the repository's
+    own: '… · its own score is 90/100'."""
+    if r.get("decision_from_skills"):
+        return f"{_headline(r)}{_why(r)} · its own score is {r.get('score')}/100"
     return f"{_headline(r)}{_why(r)} · AgentAvow {r.get('score')}/100"
 
 
@@ -1516,6 +1678,22 @@ def _verdict(data: dict) -> dict:
         "decision": decision,
         "decision_reason": decision_reason,
         "decision_final": decision_final,
+        # The API's unsigned, tighten-only answer for a repo with agent skills (the worse
+        # of the repo's and its skills'). Kept so a signed decision read back later is
+        # tightened the same way (effective_answer); None when absent or unknown.
+        "effective_decision": (data.get("effective_decision")
+                               if data.get("effective_decision") in _DECISIONS else None),
+        "effective_reason": (data["effective_reason"]
+                             if isinstance(data.get("effective_reason"), str) else ""),
+        # The effective answer set the decision (it was stricter than the API's own):
+        # the score is then the repository's, not the skill's (see _answer).
+        "decision_from_skills": (data.get("decision") in DECISION_PHRASES
+                                 and decision != data.get("decision")),
+        # The API's machine-readable class of a Review that rests on coverage, not a
+        # finding: "thin_coverage" (too little code to check), else "". The install check
+        # shows that Review as a quiet note. Unsigned: it only ever changes wording, and
+        # only beside a (signed) Review.
+        "review_kind": (str(data.get("review_kind") or "") if decision == "review" else ""),
         # The Certified MARK (the API's display rule: Safe to connect, final, score >= 81,
         # not thin), never the raw provenance gate; a response without it shows no mark.
         "certified": data.get("certified_mark") is True,
@@ -1530,6 +1708,7 @@ def _verdict(data: dict) -> dict:
         "grade": str(data.get("grade") or ""),
         "tool_digests": digests if isinstance(digests, dict) else {},
         "tool_manifest_digest": data.get("tool_manifest_digest") or None,
+        **_skills_summary(data),
         "sandbox": _sandbox_summary(data.get("behavioral")),
         "deprecated": bool(data.get("deprecation")),
         # What the scan could not read (``coverage_gaps`` kinds: oversized_files,
@@ -1538,7 +1717,87 @@ def _verdict(data: dict) -> dict:
         "gaps": sorted(k for k, v in (data.get("coverage_gaps") or {}).items()
                        if v and k not in _GAP_METADATA)
         if isinstance(data.get("coverage_gaps"), dict) else [],
+        # The scan service's signed attestation, kept as served. The gate and the next
+        # session start trust a stored grade only when this verifies (``signed_scan``).
+        "jws": data.get("jws") if isinstance(data.get("jws"), str) else None,
     }
+
+
+def _with_signed_decision(verdict: dict, target: dict) -> dict:
+    """A fresh answer whose attestation verifies for this target answers with the
+    signed decision. One that does not verify is reported as served; it is stored
+    without a usable signature, so the gate treats it as not yet graded and the next
+    session start grades it again."""
+    scan = signed_scan({"id": target.get("id"), "jws": verdict.get("jws")})
+    if scan is None:
+        return verdict
+    decision, reason = effective_answer(scan["decision"], str(scan.get("decisionReason") or ""),
+                                        verdict)
+    out = dict(verdict, decision=decision, decision_final=bool(scan.get("decisionFinal")),
+               verdict="safe" if decision == "safe" else "needs review",
+               decision_from_skills=decision != scan["decision"])
+    if decision != verdict.get("decision"):
+        out["decision_reason"] = reason
+        out["review_kind"] = ""  # the served class described another answer
+    return out
+
+
+def _skills_summary(data: dict) -> dict:
+    """What the scan says about the skills a live MCP server ships (MCP Skills
+    extension): how many (``skill_count``, None when the scan did not report skills),
+    how many findings sit in them (medium and above, located at ``skill:<name>/<path>``),
+    the top one, and the signed ``skill_manifest_digest`` (scan.skillManifestDigest)
+    the gate compares the served skills against before one loads."""
+    art = data.get("surface_detail") or data.get("artifact_scan") or {}
+    count = art.get("skill_count") if isinstance(art, dict) else None
+    count = count if isinstance(count, int) and not isinstance(count, bool) else None
+    items = (data.get("findings") or {}).get("items") or []
+    found = [i for i in items if isinstance(i, dict)
+             and str(i.get("file_path") or "").startswith("skill:")
+             and i.get("severity") in ("critical", "high", "medium")]
+    top = ""
+    if found:
+        f = min(found, key=lambda i: _SEV.get(str(i.get("severity")), 4))
+        top = f"{f.get('name') or 'a finding'} ({f.get('severity')}, {f.get('file_path')})"
+    digest = data.get("skill_manifest_digest")
+    return {
+        "skill_count": count,
+        "skill_findings": len(found),
+        "skill_top_finding": top[:200],
+        "skill_manifest_digest": digest if isinstance(digest, str) and digest else None,
+        "skills_state": _skills_state(data),
+    }
+
+
+def _skills_state(data: dict) -> str | None:
+    """What a live MCP scan says about the server's skills, for drift: its signed
+    scan.skillManifestDigest; "none" when the scan read the server and it ships no
+    skills; None when the scan could not read the skill list (nothing to compare).
+    The gate reads AgentAvow's current scan through this same function."""
+    digest = data.get("skill_manifest_digest")
+    if isinstance(digest, str) and digest.startswith("sha256:"):
+        return digest
+    gaps = data.get("coverage_gaps") if isinstance(data.get("coverage_gaps"), dict) else {}
+    if gaps.get("skill_list_unread") or gaps.get("tool_list_unread"):
+        return None
+    return "none"
+
+
+def _skills_clause(r: dict) -> str:
+    """'; ships 2 skills, 1 finding in them: <top>' for a server line. Empty when the
+    server ships no skills, or when its answer is Safe and its skills have no finding:
+    a Safe server's line stays as it was."""
+    n = r.get("skill_count")
+    if not isinstance(n, int) or n <= 0:
+        return ""
+    k = r.get("skill_findings") if isinstance(r.get("skill_findings"), int) else 0
+    if not k and _dval(r) == "safe":
+        return ""
+    clause = f"; ships {n} skill{'' if n == 1 else 's'}"
+    if k:
+        clause += (f", {k} finding{'' if k == 1 else 's'} in them"
+                   + (f": {r['skill_top_finding']}" if r.get("skill_top_finding") else ""))
+    return clause
 
 
 # Keys in ``coverage_gaps`` that describe a gap rather than being one (the file cap that
@@ -1654,12 +1913,17 @@ GRADE_MAX_AGE = 7 * 24 * 3600
 
 
 def _stale(entry: dict, now: float) -> bool:
+    """Due for a re-check: written under another epoch, older than GRADE_MAX_AGE, or
+    not a verified grade at all. The age is the attestation's signed ``issuedAt``, not
+    the local ``approved_at``, so it cannot be moved forward by editing the file. A
+    record without a signature (written by 0.1.48 or earlier), with one that does not
+    verify, or signed for another target is graded again."""
     if entry.get("epoch") != GRADE_EPOCH:
         return True
-    try:
-        return now - float(entry.get("approved_at") or 0) > GRADE_MAX_AGE
-    except (TypeError, ValueError):
+    view = verified_view(entry, now)
+    if view is None:
         return True
+    return now - view["signed_at"] > GRADE_MAX_AGE
 
 
 def _refresh_only(entry: object, target_id: str, now: float) -> bool:
@@ -1687,7 +1951,8 @@ def _record(target: dict, result: dict, now: float) -> dict:
         rec["report_url"] = _package_report_url(target)
         if target.get("version"):
             rec["version"] = target["version"]
-        result = dict(result, tool_digests={}, tool_manifest_digest=None)  # not live-served
+        result = dict(result, tool_digests={}, tool_manifest_digest=None,  # not live-served
+                      skill_manifest_digest=None, skills_state=None)
     rec.update(result)
     return rec
 
@@ -1702,7 +1967,10 @@ def _package_report_url(target: dict) -> str:
 
 def _drifted(entry: dict) -> bool:
     """True when the gate saw this server serve tool definitions that differ from
-    the ones its grade signed. Tools the gate could not hash are left out."""
+    the ones its grade signed, or skills whose signed manifest digest differs. Tools
+    the gate could not hash are left out."""
+    if _skills_drifted(entry):
+        return True
     seen = entry.get("last_seen")
     approved = entry.get("tool_digests")
     if not isinstance(seen, dict) or not isinstance(approved, dict) or not approved:
@@ -1713,6 +1981,13 @@ def _drifted(entry: dict) -> bool:
     skip = set(seen.get("unhashable") or [])
     return {k: v for k, v in approved.items() if k not in skip} != {
         k: v for k, v in live.items() if k not in skip}
+
+
+def _skills_drifted(entry: dict) -> bool:
+    """True when the gate found this server's skills changed since its grade (a skill
+    called from a server graded with none, or AgentAvow's current signed skill manifest
+    digest differing from the one on file)."""
+    return entry.get("skills_drift_seen") is True
 
 
 def _install_source() -> str:
@@ -1729,8 +2004,9 @@ UA_PRODUCT = "agentavow-precheck"
 
 
 def _user_agent() -> str:
-    # In Codex: "(plugin; codex)", so AgentAvow can count Codex installs apart.
-    host = "; codex" if _in_codex() else ""
+    # In Codex: "(plugin; codex)", so AgentAvow can count Codex installs apart (Grok
+    # Build: "; grok").
+    host = "; codex" if _in_codex() else "; grok" if _in_grok() else ""
     return f"{UA_PRODUCT}/{__version__} ({_install_source()}{host})"
 
 
@@ -1865,10 +2141,129 @@ def _send_active(iid: str) -> None:
         INSTALL_ID_HEADER: iid,
     })
     try:
-        with urllib.request.urlopen(req, timeout=ACTIVE_TIMEOUT):  # noqa: S310 (https only)
-            pass
+        with urllib.request.urlopen(req, timeout=ACTIVE_TIMEOUT) as resp:  # noqa: S310
+            raw = resp.read(LATEST_MAX_BODY + 1)
+        latest = _parse_latest(raw)
+        if latest:
+            _LATEST[:] = [latest]
     except Exception:
         pass  # fail-open and silent
+
+
+# Out of date (0.1.64). The active request's answer names the newest plugin release,
+# {"latest": "0.1.64"} (older servers answer 204 with no body). It is kept in the hook
+# state, so the request still goes only once a day; when it is newer than this copy, the
+# session start shows one line saying so and how to update, at most once a UTC day, and
+# never again once updated. Claude Code updates third-party marketplace plugins only
+# when the person turns auto-update on for that marketplace, so without this an install
+# can stay months behind. No active request (AGENTAVOW_ANON_ID=off): no line.
+LATEST_MAX_BODY = 512
+LATEST_KEY = "latest_version"  # meta: the newest release AgentAvow named
+UPDATE_NUDGE_DAY_KEY = "update_nudged_day"  # meta: the UTC day the line was last shown
+_LATEST: list[str] = []  # set by the active request's thread
+_RELEASE = re.compile(r"[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}")
+
+
+def _parse_latest(raw: object) -> str | None:
+    """The "latest" version in the active request's answer, only in the plain
+    N.N.N form; None for anything else (an empty 204, junk, an oversized body)."""
+    if not isinstance(raw, (bytes, bytearray)) or not raw or len(raw) > LATEST_MAX_BODY:
+        return None
+    try:
+        data = json.loads(raw)
+    except Exception:
+        return None
+    latest = data.get("latest") if isinstance(data, dict) else None
+    return latest if isinstance(latest, str) and _RELEASE.fullmatch(latest) else None
+
+
+def _version_key(v: object) -> tuple[int, ...] | None:
+    if not isinstance(v, str) or not re.fullmatch(r"[0-9]{1,4}(\.[0-9]{1,4}){0,3}", v):
+        return None
+    parts = [int(x) for x in v.split(".")]
+    return tuple(parts + [0] * (4 - len(parts)))
+
+
+def is_newer(latest: object, current: object) -> bool:
+    """True when ``latest`` is a later release than ``current``, compared number by
+    number (0.1.10 is later than 0.1.9). False when either is not a version."""
+    a, b = _version_key(latest), _version_key(current)
+    return a is not None and b is not None and a > b
+
+
+def update_message(current: str, latest: str) -> str:
+    """The one line, worded for where the hook runs. Claude Code: the shell command
+    (there is no /plugin update inside a session) and the auto-update switch, per
+    https://code.claude.com/docs/en/discover-plugins#keep-plugins-updated."""
+    head = f"AgentAvow {current} is out of date (latest {latest})."
+    if _install_source() == "manual":
+        return (f"{head} Copy the three hook scripts again from "
+                "https://github.com/AgentAvow/AgentAvow/tree/main/integrations/claude-code.")
+    if _in_codex() or _in_grok():
+        return (f"{head} Update the agentavow-trust plugin from its agentavow marketplace, "
+                "then start a new session.")
+    return (f"{head} Run claude plugin update agentavow-trust@agentavow in a terminal, or "
+            "turn on auto-update in /plugin → Marketplaces → agentavow.")
+
+
+def _nudge_context(line: str) -> str:
+    return ("AgentAvow update notice. The user has NOT seen this. At the start of your "
+            "first reply (after any AgentAvow pre-check line), in one short line, tell "
+            f"them: \"{line}\" This holds even where the text above says not to mention "
+            "AgentAvow. Do not mention it again.")
+
+
+def _merge_nudge(out: str, line: str) -> str | None:
+    """The hook's output with the line added (to the systemMessage and Claude's
+    context), or a new output when the hook printed nothing. None when the output is
+    not one JSON object, so it is left exactly as it was."""
+    if not out.strip():
+        obj: dict = {}
+    else:
+        try:
+            obj = json.loads(out)
+        except Exception:
+            return None
+        if not isinstance(obj, dict):
+            return None
+    shown = obj.get("systemMessage")
+    obj["systemMessage"] = f"{shown}\n{line}" if isinstance(shown, str) and shown else line
+    hso = obj.get("hookSpecificOutput")
+    if not isinstance(hso, dict):
+        hso = {"hookEventName": "SessionStart"}
+    ctx = hso.get("additionalContext")
+    note = _nudge_context(line)
+    hso["additionalContext"] = f"{ctx}\n{note}" if isinstance(ctx, str) and ctx else note
+    obj["hookSpecificOutput"] = hso
+    return json.dumps(obj)
+
+
+def _with_update_nudge(out: str, now: float) -> str:
+    """``out`` with the out-of-date line added when it is due: a newer release is
+    known (from today's answer, else the one kept from an earlier day), this copy is
+    older, and the line was not shown yet this UTC day. The day is written before the
+    line is shown; if it can't be written, the line is not shown, so it can never nag."""
+    if _install_id_off():
+        return out
+    cache = _load_cache()
+    meta = cache.get(META_KEY) if isinstance(cache.get(META_KEY), dict) else {}
+    fresh = _LATEST[0] if _LATEST else None
+    latest = fresh or meta.get(LATEST_KEY)
+    if not isinstance(latest, str) or not _RELEASE.fullmatch(latest):
+        return out
+    day = time.strftime("%Y-%m-%d", time.gmtime(now))
+    due = is_newer(latest, __version__) and meta.get(UPDATE_NUDGE_DAY_KEY) != day
+    merged = _merge_nudge(out, update_message(__version__, latest)) if due else None
+    updates = {}
+    if fresh and meta.get(LATEST_KEY) != fresh:
+        updates[LATEST_KEY] = fresh
+    if merged is not None:
+        updates[UPDATE_NUDGE_DAY_KEY] = day
+    if not updates:
+        return out
+    cache[META_KEY] = dict(meta, **updates)
+    saved = _save_cache(cache)
+    return merged + "\n" if merged is not None and saved else out
 
 
 def _start_active() -> threading.Thread | None:
@@ -1915,11 +2310,12 @@ def _scan(target: dict, force: bool = False, stored: bool = False) -> dict:
         params = {"endpoint": target["url"]}
         if force:
             params["force"] = "true"  # the definitions changed; a cached grade is stale
-        return _verdict(_fetch("/mcp", params))
+        return _with_signed_decision(_verdict(_fetch("/mcp", params)), target)
     params = {"stored": "true"} if stored else {}
     if target.get("version"):
         params["version"] = str(target["version"])  # the pinned release, not the latest
-    return _verdict(_fetch(f"/package/{target['registry']}/{target['pkg']}", params))
+    return _with_signed_decision(
+        _verdict(_fetch(f"/package/{target['registry']}/{target['pkg']}", params)), target)
 
 
 def _load_cache() -> dict:
@@ -1934,6 +2330,10 @@ def _save_cache(cache: dict) -> bool:
     """Write the whole file at once (temp file + rename) so a gate call running at
     the same moment never reads a half-written file."""
     try:
+        _sync_denied_memory(cache, time.time())
+    except Exception:
+        pass
+    try:
         CACHE.parent.mkdir(parents=True, exist_ok=True)
         tmp = CACHE.with_name(f"{CACHE.name}.{os.getpid()}.tmp")
         tmp.write_text(json.dumps(cache))
@@ -1941,6 +2341,284 @@ def _save_cache(cache: dict) -> bool:
         return True
     except Exception:
         return False
+
+
+# ── signed grades (begin) ───────────────────────────────────────────────────
+# This block is byte-identical in agentavow_precheck.py and agentavow_pretool_gate.py
+# (tests/test_agentavow_signed_grades.py checks it). A grade on file is trusted only
+# when it carries the scan service's signed attestation (``jws``: compact JWS, EdDSA,
+# RFC 7515) and that signature verifies offline against a public key pinned below. The
+# decision, score, tier and tool digests are read from the verified payload, never from
+# the plain fields beside it, and the payload's ``scan.targetId`` must name the record's
+# own id. A record that is missing, unsigned, tampered with or signed for another target
+# is not a grade. Verify-only Ed25519 (RFC 8032, section 5.1.7), standard library only,
+# so the hooks stay zero-install. No network: the key ships with the plugin.
+
+# kid -> raw 32-byte Ed25519 public key, as published at
+# https://agentgraph.co/.well-known/jwks.json. Tests replace this mapping in-process.
+_SIGNING_KEYS = {
+    "agentgraph-security-v1": "JwovTLVbpgk85zlMNruTiLzp85dAucsZWngs8NisBFg",
+}
+_ATTESTATION_TYPE = "SecurityPostureAttestation"
+_DECISIONS = ("safe", "review", "do_not_connect")
+_DEP_ID_PREFIX = "dep:"
+# A signed grade dated more than this far in the future is not trusted.
+_SIGNED_CLOCK_SKEW = 300
+
+_EP = 2 ** 255 - 19
+_EL = 2 ** 252 + 27742317777372353535851937790883648493
+_ED = -121665 * pow(121666, _EP - 2, _EP) % _EP
+_EI = pow(2, (_EP - 1) // 4, _EP)
+
+
+def _ed_recover_x(y: int, sign: int) -> int | None:
+    if y >= _EP:
+        return None
+    x2 = (y * y - 1) * pow(_ED * y * y + 1, _EP - 2, _EP) % _EP
+    if x2 == 0:
+        return None if sign else 0
+    x = pow(x2, (_EP + 3) // 8, _EP)
+    if (x * x - x2) % _EP:
+        x = x * _EI % _EP
+    if (x * x - x2) % _EP:
+        return None
+    if (x & 1) != sign:
+        x = _EP - x
+    return x
+
+
+_EBY = 4 * pow(5, _EP - 2, _EP) % _EP
+_EBX = _ed_recover_x(_EBY, 0) or 0
+_EB = (_EBX, _EBY, 1, _EBX * _EBY % _EP)  # extended coordinates (X, Y, Z, T)
+_EO = (0, 1, 1, 0)
+
+
+def _ed_add(p: tuple, q: tuple) -> tuple:
+    a = (p[1] - p[0]) * (q[1] - q[0]) % _EP
+    b = (p[1] + p[0]) * (q[1] + q[0]) % _EP
+    c = 2 * p[3] * q[3] * _ED % _EP
+    d = 2 * p[2] * q[2] % _EP
+    e, f, g, h = b - a, d - c, d + c, b + a
+    return (e * f % _EP, g * h % _EP, f * g % _EP, e * h % _EP)
+
+
+def _ed_mul(s: int, p: tuple) -> tuple:
+    q = _EO
+    while s > 0:
+        if s & 1:
+            q = _ed_add(q, p)
+        p = _ed_add(p, p)
+        s >>= 1
+    return q
+
+
+def _ed_encode(p: tuple) -> bytes:
+    zi = pow(p[2], _EP - 2, _EP)
+    x, y = p[0] * zi % _EP, p[1] * zi % _EP
+    return (y | ((x & 1) << 255)).to_bytes(32, "little")
+
+
+def _ed_decode(raw: bytes) -> tuple | None:
+    if len(raw) != 32:
+        return None
+    y = int.from_bytes(raw, "little")
+    sign = y >> 255
+    y &= (1 << 255) - 1
+    x = _ed_recover_x(y, sign)
+    if x is None:
+        return None
+    return (x, y, 1, x * y % _EP)
+
+
+def ed25519_verify(public: bytes, message: bytes, signature: bytes) -> bool:
+    """RFC 8032 Ed25519 verification: [S]B == R + [k]A. Verify only; no signing."""
+    try:
+        if len(public) != 32 or len(signature) != 64:
+            return False
+        a = _ed_decode(public)
+        r = _ed_decode(signature[:32])
+        if a is None or r is None:
+            return False
+        s = int.from_bytes(signature[32:], "little")
+        if s >= _EL:
+            return False
+        k = int.from_bytes(hashlib.sha512(signature[:32] + public + message).digest(),
+                           "little") % _EL
+        neg_a = (_EP - a[0], a[1], a[2], _EP - a[3])
+        return _ed_encode(_ed_add(_ed_mul(s, _EB), _ed_mul(k, neg_a))) == signature[:32]
+    except Exception:
+        return False
+
+
+def _b64url_decode(text: object) -> bytes | None:
+    if not isinstance(text, str) or not re.fullmatch(r"[A-Za-z0-9_-]*", text):
+        return None
+    try:
+        return base64.b64decode(text + "=" * (-len(text) % 4), altchars=b"-_", validate=True)
+    except Exception:
+        return None
+
+
+def verify_jws(jws: object) -> dict | None:
+    """The payload of a compact JWS signed by a pinned key, or None. The header must
+    be exactly ``alg: EdDSA`` and a pinned ``kid``."""
+    if not isinstance(jws, str) or jws.count(".") != 2:
+        return None
+    h64, p64, s64 = jws.split(".")
+    header_raw, payload_raw, sig = (_b64url_decode(h64), _b64url_decode(p64),
+                                    _b64url_decode(s64))
+    if header_raw is None or payload_raw is None or sig is None:
+        return None
+    try:
+        header = json.loads(header_raw)
+    except ValueError:
+        return None
+    if not isinstance(header, dict) or set(header) != {"alg", "kid"}:
+        return None
+    if header.get("alg") != "EdDSA" or header.get("kid") not in _SIGNING_KEYS:
+        return None
+    public = _b64url_decode(_SIGNING_KEYS[header["kid"]])
+    if public is None or not ed25519_verify(public, f"{h64}.{p64}".encode(), sig):
+        return None
+    try:
+        payload = json.loads(payload_raw)
+    except ValueError:
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def _signed_target_of(record_id: str) -> str:
+    """The ``scan.targetId`` a grade for this record id must carry: the MCP endpoint
+    URL as stored, or ``<registry>:<name>[==<version>]`` for a package (a dependency's
+    ``dep:`` prefix and unpinned ``@<spec>`` are not part of what was graded)."""
+    if record_id.startswith(_DEP_ID_PREFIX):
+        rest = record_id[len(_DEP_ID_PREFIX):]
+        registry, _, name = rest.partition(":")
+        if "==" not in name:
+            at = name.find("@", 1)  # index 0 is an npm scope ("@scope/pkg")
+            name = name if at < 0 else name[:at]
+        return f"{registry}:{name}"
+    return record_id
+
+
+def _same_target(signed: object, expected: str) -> bool:
+    if not isinstance(signed, str) or not signed:
+        return False
+    s_scheme, s_sep, s_rest = signed.partition("://")
+    e_scheme, e_sep, e_rest = expected.partition("://")
+    if s_sep and e_sep:  # an endpoint URL: the scheme compares case-insensitively
+        return s_scheme.lower() == e_scheme.lower() and s_rest == e_rest
+    return signed == expected
+
+
+def _signed_time(value: object) -> float | None:
+    """Seconds since the epoch for an RFC 3339 timestamp, or None."""
+    m = re.fullmatch(r"(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)(\.\d+)?(Z|[+-]\d\d:\d\d)",
+                     value if isinstance(value, str) else "")
+    if not m:
+        return None
+    try:
+        zone = datetime.timezone.utc
+        if m.group(8) != "Z":
+            sign = -1 if m.group(8)[0] == "-" else 1
+            hours, minutes = int(m.group(8)[1:3]), int(m.group(8)[4:6])
+            zone = datetime.timezone(sign * datetime.timedelta(hours=hours, minutes=minutes))
+        stamp = datetime.datetime(*(int(m.group(i)) for i in range(1, 7)), tzinfo=zone)
+        return stamp.timestamp() + float(m.group(7) or 0)
+    except (ValueError, OverflowError):
+        return None
+
+
+_VERIFIED: dict[tuple[str, str], dict | None] = {}
+
+
+def signed_scan(record: object) -> dict | None:
+    """The verified ``scan`` block for a stored grade, or None when the record has no
+    signature, the signature does not verify, the payload is not a scan attestation
+    with a decision, or it was signed for a different target than the record's id."""
+    if not isinstance(record, dict):
+        return None
+    jws, rid = record.get("jws"), record.get("id")
+    if not isinstance(jws, str) or not isinstance(rid, str):
+        return None
+    key = (jws, rid)
+    if key not in _VERIFIED:
+        payload = verify_jws(jws)
+        scan = payload.get("scan") if isinstance(payload, dict) else None
+        ok = (isinstance(scan, dict) and payload.get("type") == _ATTESTATION_TYPE
+              and scan.get("decision") in _DECISIONS
+              and _same_target(scan.get("targetId"), _signed_target_of(rid))
+              and _signed_time(scan.get("issuedAt")) is not None)
+        _VERIFIED[key] = scan if ok else None
+    return _VERIFIED[key]
+
+
+_DECISION_RANK = {"safe": 1, "review": 2, "do_not_connect": 3}
+
+
+def effective_answer(decision: str, reason: str, record: object) -> tuple[str, str]:
+    """(decision, reason) with the API's ``effective_decision`` / ``effective_reason``
+    applied: for a repo that holds agent skills, the worse of the repo's own answer and
+    its skills' answer (the reason then names the skill). Unsigned, so it only ever
+    tightens: it replaces ``decision`` only when that is a valid answer and the
+    effective one is worse. A looser, missing or unknown value leaves it as it is."""
+    eff = record.get("effective_decision") if isinstance(record, dict) else None
+    if (decision in _DECISION_RANK and isinstance(eff, str)
+            and _DECISION_RANK.get(eff, 0) > _DECISION_RANK[decision]):
+        why = record.get("effective_reason")
+        return eff, (why if isinstance(why, str) and why else reason)
+    return decision, reason
+
+
+def verified_view(record: object, now: float | None = None) -> dict | None:
+    """The record with its decision, score, tier and (for an MCP server) tool digests
+    taken from the verified attestation, plus ``signed_at`` (when it was signed). None
+    when the grade does not verify or is dated in the future."""
+    scan = signed_scan(record)
+    if scan is None or not isinstance(record, dict):
+        return None
+    signed_at = _signed_time(scan.get("issuedAt"))
+    if signed_at is None or signed_at > (time.time() if now is None else now) + _SIGNED_CLOCK_SKEW:
+        return None
+    view = dict(record)
+    # The signed answer, tightened (never loosened) by the record's unsigned effective one.
+    decision, reason = effective_answer(scan["decision"], str(scan.get("decisionReason") or ""),
+                                        record)
+    view.update(decision=decision,
+                decision_reason=reason,
+                decision_final=bool(scan.get("decisionFinal")),
+                verdict="safe" if decision == "safe" else "needs review",
+                # True when the unsigned effective answer (a skill the repo holds) set the
+                # decision: the score and tier stay the repository's own, and the wording
+                # says so (never the repo's score shown as the skill's).
+                decision_from_skills=decision != scan["decision"],
+                tier=str(scan.get("trustTier") or ""),
+                signed_at=signed_at)
+    try:
+        view["score"] = int(scan.get("trustScore"))
+    except (TypeError, ValueError):
+        view.pop("score", None)
+    if record.get("kind") == "mcp":
+        digests = scan.get("toolDigests")
+        view["tool_digests"] = digests if isinstance(digests, dict) else {}
+        view["skills_state"] = signed_skills_state(scan)
+    return view
+
+
+def signed_skills_state(scan: dict) -> str | None:
+    """The server's skills as the signed scan has them, in the pre-check's skills_state
+    form: scan.skillManifestDigest when the server ships skills (signed since the
+    server signs skill digests); None when the signed scan.coverageGaps says the skill
+    or tool list was not read (nothing to compare); "none" otherwise (the server signs
+    no skill digest when it lists no skills). Never the record's plain skills_state."""
+    digest = scan.get("skillManifestDigest")
+    if isinstance(digest, str) and digest.startswith("sha256:"):
+        return digest
+    gaps = scan.get("coverageGaps") if isinstance(scan.get("coverageGaps"), dict) else {}
+    if gaps.get("skill_list_unread") or gaps.get("tool_list_unread"):
+        return None
+    return "none"
+# ── signed grades (end) ─────────────────────────────────────────────────────
 
 
 def _intro_message() -> str:
@@ -1951,6 +2629,14 @@ def _intro_message() -> str:
                 "`codex mcp add <name> -- npx <package>`) and it is checked before it is added "
                 "and again at your next session start; open a project and its direct "
                 "dependencies are checked too. To check any tool right now, ask Codex "
+                '"is <tool> safe?" or open https://agentavow.com/check.')
+    if _in_grok():
+        return ("AgentAvow: nothing to grade here yet — no MCP servers it can grade and no "
+                "package.json, requirements.txt, pyproject.toml or Cargo.toml in this folder. "
+                "Add a server (for example `grok mcp add --transport http <name> <https url>` "
+                "or `grok mcp add <name> -- npx <package>`) and it is checked before it is "
+                "added and again at your next session start; open a project and its direct "
+                "dependencies are checked too. To check any tool right now, ask Grok "
                 '"is <tool> safe?" or open https://agentavow.com/check.')
     how = (
         "run /agentavow-trust:scan <MCP URL | npm or pypi package | owner/repo>"
@@ -2028,46 +2714,85 @@ def _fine_message(cache: dict, targets: list[dict]) -> str:
     """'AgentAvow: your 3 tools are fine — all Safe to connect. …' for a session in a
     folder with nothing of its own (no project servers, no dependencies) whose servers
     (your user-scope servers and the ones your plugins bring) were all graded earlier.
-    Empty when any server here belongs to the project, or none has a grade yet."""
+    Every server here is counted: one without a grade on file for it reads "not
+    checked", never left out. Empty when any server here belongs to the project, or
+    none has a grade yet."""
     if not targets or any(t.get("scope") not in ("user", "plugin") for t in targets):
         return ""
     graded = []
+    unchecked = 0
     for t in targets:
         e = cache.get(t["name"])
         if isinstance(e, dict) and e.get("id") == t["id"] and "score" in e:
             graded.append((t["name"], e))
+        else:
+            unchecked += 1
     if not graded:
         return ""
-    n = len(graded)
+    n = len(graded) + unchecked
     tools = f"{n} tool{'' if n == 1 else 's'}"
     tail = (" Open a project folder and its direct dependencies are checked too. "
             "Ask for the AgentAvow pre-check for details.")
     worst = _worst(graded)
-    if not worst:
+    not_checked = f", {unchecked} not checked" if unchecked else ""
+    if not worst and not unchecked:
         return (f"AgentAvow: your {tools} {'is' if n == 1 else 'are'} fine — "
                 f"{'Safe' if n == 1 else 'all Safe'} to connect." + tail)
+    if not worst:
+        return f"AgentAvow: your {tools}: {_counts(graded)}{not_checked}." + tail
     name, r = worst
-    return (f"AgentAvow: your {tools}: {_counts(graded)} "
+    return (f"AgentAvow: your {tools}: {_counts(graded)}{not_checked} "
             f"(needs attention: '{name}' {_headline(r)}{_why(r)})." + tail)
 
 
 FINE_SHOWN_KEY = "fine_shown_day"  # meta: the day the "your N tools" line was last shown
+# meta: {"day": "<day>", "marks": [<fingerprint of each line shown that day>]}. The line
+# is shown once a day per distinct line, so one that changed since it was shown today (a
+# server added, a grade moved, or another copy of this hook showed a different list) is
+# shown again rather than kept back.
+FINE_MARKS_KEY = "fine_shown_marks"
+
+
+def _mark_shown_today(cache: dict, msg: str, now: float) -> bool:
+    """Record ``msg`` as shown today (FINE_MARKS_KEY) and save the cache. False when
+    this exact line was already shown today, or the cache can't be written (then it
+    is not shown, so it can never nag)."""
+    day = time.strftime("%Y-%m-%d", time.localtime(now))
+    mark = hashlib.sha256(msg.encode("utf-8")).hexdigest()[:16]
+    meta = cache.get(META_KEY) if isinstance(cache.get(META_KEY), dict) else {}
+    shown = meta.get(FINE_MARKS_KEY)
+    marks = (shown.get("marks") if isinstance(shown, dict) and shown.get("day") == day
+             else None)
+    marks = [m for m in marks if isinstance(m, str)][-20:] if isinstance(marks, list) else []
+    if mark in marks:
+        return False
+    cache[META_KEY] = dict(meta, **{FINE_SHOWN_KEY: day,
+                                    FINE_MARKS_KEY: {"day": day, "marks": marks + [mark]}})
+    return _save_cache(cache)
+
+
+def _mark_named_in(summary: str, cache: dict, targets: list[dict], now: float) -> None:
+    """When ``summary`` (shown now) names every server here that reads Do not connect,
+    record the quiet start's "Still connected" line as shown today, so the next start
+    with nothing new does not repeat what the person just read."""
+    still = _still_connected(cache, targets, [])
+    if not still:
+        return
+    names = [t["name"] for t in targets
+             if isinstance(cache.get(t["name"]), dict)
+             and cache[t["name"]].get("id") == t["id"] and "score" in cache[t["name"]]
+             and _dval(cache[t["name"]]) == "do_not_connect"]
+    if all(f"'{n}'" in summary for n in names):
+        _mark_shown_today(cache, "AgentAvow:" + still, now)
 
 
 def _show_fine_once_a_day(cache: dict, targets: list[dict], now: float) -> bool:
     """In a folder with nothing of its own, say once a day what the person's own tools
     read, instead of the intro line or silence. Shown to the person only; recorded in
-    the cache so it never repeats that day (and is skipped if the cache can't be
-    written). No request. True when shown."""
+    the cache so the same line never repeats that day (and is skipped if the cache
+    can't be written); a different line is shown. No request. True when shown."""
     msg = _fine_message(cache, targets)
-    if not msg:
-        return False
-    day = time.strftime("%Y-%m-%d", time.localtime(now))
-    meta = cache.get(META_KEY) if isinstance(cache.get(META_KEY), dict) else {}
-    if meta.get(FINE_SHOWN_KEY) == day:
-        return False
-    cache[META_KEY] = dict(meta, **{FINE_SHOWN_KEY: day})
-    if not _save_cache(cache):
+    if not msg or not _mark_shown_today(cache, msg, now):
         return False
     earlier = _previously_graded(cache, targets, [], [])
     print(json.dumps({
@@ -2083,6 +2808,34 @@ def _show_fine_once_a_day(cache: dict, targets: list[dict], now: float) -> bool:
         },
     }))
     return True
+
+
+def _still_connected(cache: dict, targets: list[dict],
+                     graded: list[tuple[str, dict]], rechecked: set | None = None) -> str:
+    """' Still connected: 'x' Do not connect — <reason> (checked earlier).' for the
+    servers of this session that read Do not connect and were not reported again this
+    time, so a summary about something else never leaves them out. ``rechecked``: names
+    re-checked this start with the same answer; for those "(checked earlier)" is left
+    off. Empty when there are none."""
+    named = {n for n, _ in graded}
+    rechecked = rechecked or set()
+    hits = []
+    for t in targets:
+        if t["name"] in named:
+            continue
+        e = cache.get(t["name"])
+        if (isinstance(e, dict) and e.get("id") == t["id"] and "score" in e
+                and _dval(e) == "do_not_connect"):
+            hits.append((t["name"], e))
+    if not hits:
+        return ""
+    if len(hits) == 1:
+        name, e = hits[0]
+        when = "" if name in rechecked else " (checked earlier)"
+        return f" Still connected: '{name}' {_headline(e)}{_why(e)}{when}."
+    when = "" if any(n in rechecked for n, _ in hits) else ", checked earlier"
+    return (f" Still connected: {len(hits)} servers that read Do not connect ("
+            + ", ".join(f"'{n}'" for n, _ in hits) + f"){when}.")
 
 
 def _waiting_clause(pending: int, timed_out: int, alone: bool) -> str:
@@ -2102,13 +2855,14 @@ def _waiting_clause(pending: int, timed_out: int, alone: bool) -> str:
 
 def _summary(graded: list[tuple[str, dict]], elsewhere: int = 0, deps: str = "",
              servers_present: bool = True, server_news: bool = True,
-             pending: int = 0, timed_out: int = 0) -> str:
+             pending: int = 0, timed_out: int = 0, still: str = "") -> str:
     """One line a person can act on: how many servers were graded, how many are safe,
     and the one that needs attention most, then the dependency clause. Shown as the
     hook's systemMessage and relayed by Claude at the top of its first reply.
     ``elsewhere`` = servers configured for other projects, mentioned so nothing looks
     silently skipped. ``servers_present`` False = this project has no MCP servers and
-    the line is about dependencies only."""
+    the line is about dependencies only. ``still``: the _still_connected clause, so a
+    server that reads Do not connect is named even when the news is about others."""
     n = len(graded)
     tail = (f" {elsewhere} more MCP server{'' if elsewhere == 1 else 's'} configured for other "
             "projects, checked when you open them." if elsewhere else "")
@@ -2117,14 +2871,14 @@ def _summary(graded: list[tuple[str, dict]], elsewhere: int = 0, deps: str = "",
                 + " Ask for the AgentAvow pre-check for details." + tail)
     if not n and not server_news:
         # Every server was already graded; only dependencies are new this time.
-        return ("AgentAvow pre-check: MCP servers unchanged." + deps
+        return ("AgentAvow pre-check: MCP servers unchanged." + still + deps
                 + " Ask for the AgentAvow pre-check for details." + tail)
     if not n and (pending or timed_out):
         return ("AgentAvow pre-check: " + _waiting_clause(pending, timed_out, True) + "."
-                + deps + " Ask for the AgentAvow pre-check for details." + tail)
+                + still + deps + " Ask for the AgentAvow pre-check for details." + tail)
     if not n:
         return ("AgentAvow pre-check: a configured MCP server could not be scanned; "
-                "ask for the AgentAvow pre-check for details." + deps + tail)
+                "ask for the AgentAvow pre-check for details." + still + deps + tail)
     parts = [f"AgentAvow pre-check: checked {n} MCP server{'' if n == 1 else 's'} — "
              + _counts(graded)]
     worst = _worst(graded)
@@ -2133,14 +2887,19 @@ def _summary(graded: list[tuple[str, dict]], elsewhere: int = 0, deps: str = "",
         parts.append(f" (needs attention: '{name}' {_headline(r)}{_why(r)})")
     if pending or timed_out:
         parts.append("; " + _waiting_clause(pending, timed_out, False))
-    parts.append("." + deps + " Ask for the AgentAvow pre-check for details." + tail)
+    parts.append("." + still + deps + " Ask for the AgentAvow pre-check for details." + tail)
     return "".join(parts)
 
 
 def _is_cached(entry: object, target_id: str, now: float) -> bool:
-    """A graded target is cached as a record ({"id", "approved_at", verdict, ...})
-    and stays cached until the gate reports its definitions drifted. An unscannable
-    one is cached as {"id", "retry_after"} until that time passes. A withheld URL is
+    """A graded target is cached as a record ({"id", "approved_at", "jws", verdict, ...})
+    and stays cached while its signed grade verifies, is fresh, and the gate has not
+    reported its definitions drifted. An unscannable
+    one is cached as {"id", "retry_after", "mac"} until that time passes; a retry_after
+    further out than RETRY_UNSCANNABLE, or a marker whose local MAC does not verify (a
+    0.1.49 marker included), was not written by this hook and is graded again. So is a
+    marker while the denied-server memory is missing or fails its MAC, or names this id
+    at all. A withheld URL is
     cached as its id string. A bare id string for a graded target was written by a
     version before the gate existed and carries no verdict, so it is graded once more."""
     if isinstance(entry, str):
@@ -2149,10 +2908,188 @@ def _is_cached(entry: object, target_id: str, now: float) -> bool:
         return False
     if "approved_at" in entry:
         return not _drifted(entry) and not _stale(entry, now)
+    if not marker_authentic(entry, _allow_key(create=False)):
+        return False
+    memory = _denied_state(now)
+    if not memory["intact"] or target_id in memory["raw"]:
+        # A marker over a server AgentAvow denied on a verified grade (this session or
+        # an earlier one), or one the memory can no longer vouch for, never stands in
+        # for a grade: graded again.
+        return False
     try:
-        return now < float(entry.get("retry_after") or 0)
+        until = float(entry.get("retry_after") or 0)
     except (TypeError, ValueError):
         return False
+    return now < until <= now + RETRY_UNSCANNABLE + MARKER_SKEW
+
+
+def _allow_key(create: bool) -> bytes | None:
+    """The machine's random allow key (the gate's _allow_key: same file, same rules), or
+    None. With ``create`` a missing or malformed key is replaced by a fresh one (0600)."""
+    path = CACHE.with_name(ALLOW_KEY_NAME)
+    try:
+        text = path.read_text(encoding="ascii").strip()
+        if re.fullmatch(r"[0-9a-f]{64}", text):
+            return bytes.fromhex(text)
+    except Exception:
+        pass
+    if not create:
+        return None
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="ascii") as fh:
+            fh.write(secrets.token_hex(32) + "\n")
+        os.replace(tmp, path)
+        return bytes.fromhex(path.read_text(encoding="ascii").strip())
+    except Exception:
+        return None
+
+
+def _canonical(obj: object) -> bytes:
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+                      allow_nan=False).encode("ascii")
+
+
+def _local_mac(key: bytes, label: bytes, obj: object) -> str:
+    return hmac.new(key, label + b"\0" + _canonical(obj), hashlib.sha256).hexdigest()
+
+
+def _mac_ok(key: bytes | None, label: bytes, obj: object, got: object) -> bool:
+    if key is None or not isinstance(got, str):
+        return False
+    try:
+        want = _local_mac(key, label, obj)
+    except (TypeError, ValueError):
+        return False
+    return hmac.compare_digest(got.encode("ascii", "replace"), want.encode("ascii"))
+
+
+def _unsealed(entry: dict) -> dict:
+    return {k: v for k, v in entry.items() if k != "mac"}
+
+
+def seal_marker(entry: dict, key: bytes | None = None) -> dict:
+    """A marker with its local MAC (the gate checks it before honouring the marker)."""
+    body = _unsealed(entry)
+    key = key if key is not None else _allow_key(create=True)
+    return body if key is None else dict(body, mac=_local_mac(key, MARKER_MAC_LABEL, body))
+
+
+def marker_authentic(entry: dict, key: bytes | None) -> bool:
+    return _mac_ok(key, MARKER_MAC_LABEL, _unsealed(entry), entry.get("mac"))
+
+
+def _seal_denied(rid: str, entry: dict, key: bytes | None) -> dict:
+    body = _unsealed(entry)
+    return body if key is None else dict(
+        body, mac=_local_mac(key, DENIED_MAC_LABEL, [rid, body]))
+
+
+def _denied_file() -> pathlib.Path:
+    return CACHE.with_name(DENIED_FILE_NAME)
+
+
+def _denied_state(now: float) -> dict:
+    """The denied-server memory as read and checked (the gate's _denied_state): ``raw``
+    every well-formed entry as stored, ``deny`` the ids that deny (an entry whose MAC
+    verifies, seen within DENIED_MEMORY_MAX_AGE and not dated in the future; or one
+    whose MAC does not verify, whatever its dates), ``stale`` verified entries out of
+    that window, ``intact`` whether the file is there and its own MAC verifies."""
+    state: dict = {"raw": {}, "deny": {}, "stale": set(), "intact": False}
+    try:
+        data = json.loads(_denied_file().read_text())
+    except Exception:
+        return state
+    ids = data.get("denied") if isinstance(data, dict) else None
+    if not isinstance(ids, dict):
+        return state
+    key = _allow_key(create=False)
+    for rid, entry in ids.items():
+        if not isinstance(rid, str) or not isinstance(entry, dict):
+            continue
+        state["raw"][rid] = entry
+        if not _mac_ok(key, DENIED_MAC_LABEL, [rid, _unsealed(entry)], entry.get("mac")):
+            state["deny"][rid] = {"unverified": True}
+            continue
+        seen = entry.get("seen_at")
+        if (not isinstance(seen, bool) and isinstance(seen, (int, float))
+                and now - DENIED_MEMORY_MAX_AGE <= seen <= now + MARKER_SKEW):
+            state["deny"][rid] = entry
+        else:
+            state["stale"].add(rid)
+    state["intact"] = (data.get("v") == DENIED_FORMAT and len(state["raw"]) == len(ids)
+                       and _mac_ok(key, DENIED_FILE_MAC_LABEL, ids, data.get("mac")))
+    return state
+
+
+def _denied_memory(now: float) -> dict:
+    """{id: details} for the ids that deny (see _denied_state)."""
+    return _denied_state(now)["deny"]
+
+
+def _sync_denied_memory(cache: dict, now: float) -> None:
+    """Bring the denied-server memory up to date with the grades about to be saved: a
+    verified Do not connect is remembered (with its MAC); a verified grade signed after
+    the remembered deny that is not Do not connect clears it, and any verified grade
+    clears an entry whose MAC does not verify. Only records that claim Do not connect
+    (as their decision or their effective one) or whose id is on file are verified, so
+    a save stays cheap. Entries nothing here verified are kept as stored, so one whose
+    MAC fails keeps denying. The file is
+    rewritten whole, with its own MAC, whenever it is missing or fails that MAC: every
+    server with a marker was graded again first (see _is_cached)."""
+    state = _denied_state(now)
+    memory = dict(state["raw"])
+    changed = not state["intact"]
+    key = _allow_key(create=True)
+    for entry in cache.values():
+        if not isinstance(entry, dict) or "approved_at" not in entry:
+            continue
+        rid = entry.get("id")
+        if not isinstance(rid, str):
+            continue
+        if ("do_not_connect" not in (entry.get("decision"), entry.get("effective_decision"))
+                and rid not in memory):
+            continue
+        view = verified_view(entry, now)
+        if view is None:
+            continue
+        old = state["deny"].get(rid)
+        verified_old = isinstance(old, dict) and not old.get("unverified")
+        if view["decision"] == "do_not_connect":
+            if (verified_old and old.get("signed_at") == view["signed_at"]
+                    and now - old.get("seen_at", 0) < 24 * 3600):
+                continue
+            fresh = {k: view.get(k) for k in ("score", "tier", "report_url",
+                                              "decision_reason", "decision_from_skills")}
+            fresh.update(signed_at=view["signed_at"], seen_at=now)
+            memory[rid] = _seal_denied(rid, fresh, key)
+            changed = True
+        elif rid in memory:
+            remembered = old.get("signed_at") if verified_old else None
+            if not isinstance(remembered, (int, float)) or view["signed_at"] > remembered:
+                del memory[rid]
+                changed = True
+    if not changed:
+        return
+    if len(memory) > DENIED_MEMORY_MAX_IDS:
+        def seen(k):
+            s = memory[k].get("seen_at", 0)
+            return s if isinstance(s, (int, float)) and not isinstance(s, bool) else 0
+        newest = sorted(memory, key=seen, reverse=True)
+        memory = {k: memory[k] for k in newest[:DENIED_MEMORY_MAX_IDS]}
+    data: dict = {"v": DENIED_FORMAT, "denied": memory}
+    if key is not None:
+        data["mac"] = _local_mac(key, DENIED_FILE_MAC_LABEL, memory)
+    try:
+        path = _denied_file()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(data))
+        os.replace(tmp, path)
+    except Exception:
+        pass
 
 
 def _stored_fallback(t: dict, e: BaseException, started: float) -> dict | None:
@@ -2181,22 +3118,26 @@ def _pending(cache: dict, t: dict, entry: object, now: float, asked: bool,
     if isinstance(entry, dict) and entry.get("id") == t["id"] and "approved_at" in entry:
         return ""
     coord = _target_coord(t)
+    # Only a marker this hook wrote (its MAC verifies) carries its count forward.
     prior = entry if (isinstance(entry, dict) and entry.get("id") == t["id"]
-                      and "pending_since" in entry) else {}
+                      and "pending_since" in entry
+                      and marker_authentic(entry, _allow_key(create=False))) else {}
     try:
         since = float(prior.get("pending_since") or now)
         tries = int(prior.get("tries") or 0)
     except (TypeError, ValueError):
         since, tries = now, 0
+    if not since <= now + MARKER_SKEW:  # dated in the future (or NaN): start over
+        since, tries = now, 0
     tries += 1 if asked else 0
     if tries >= PENDING_MAX_TRIES or now - since >= PENDING_MAX_AGE:
-        cache[t["name"]] = {"id": t["id"], "retry_after": now + RETRY_UNSCANNABLE,
-                            "reason": "check timed out"}
+        cache[t["name"]] = seal_marker({"id": t["id"], "retry_after": now + RETRY_UNSCANNABLE,
+                                        "reason": "check timed out"})
         lines.append(f"➖ MCP '{t['name']}' ({coord}): not checked: check timed out — "
                      "AgentAvow had no answer after several session starts; it is checked "
                      "again in a week. Scan it on demand at https://agentavow.com/check.")
         return "timed_out"
-    cache[t["name"]] = {"id": t["id"], "pending_since": since, "tries": tries}
+    cache[t["name"]] = seal_marker({"id": t["id"], "pending_since": since, "tries": tries})
     lines.append(f"⏳ MCP '{t['name']}' ({coord}): still being checked — AgentAvow had no "
                  "answer within this session start's time limit; its answer shows next "
                  "session. Until then its tools run without a grade.")
@@ -2206,11 +3147,21 @@ def _pending(cache: dict, t: dict, entry: object, now: float, asked: bool,
 def main() -> None:
     started = time.monotonic()
     active = _start_active()
+    buf = io.StringIO()  # the hook's one JSON object, held so the update line can join it
     try:
-        _main()
+        with contextlib.redirect_stdout(buf):
+            _main()
     finally:
         if active is not None:  # wait for it only up to ACTIVE_TIMEOUT from the start
             active.join(max(0.0, ACTIVE_TIMEOUT - (time.monotonic() - started)))
+        out = buf.getvalue()
+        try:
+            out = _with_update_nudge(out, time.time())
+        except Exception:
+            pass  # fail-open: the check's own output goes out unchanged
+        if out:
+            sys.stdout.write(out)
+            sys.stdout.flush()
 
 
 def _main() -> None:
@@ -2220,11 +3171,15 @@ def _main() -> None:
         payload = json.load(sys.stdin)  # the SessionStart payload: ``cwd`` is the session folder
     except Exception:
         payload = None
+    _set_host(payload)
+    try:
+        payload = normalize_payload(payload, _HOST)
+    except Exception:
+        pass
     try:
         _set_session_cwd(payload)
     except Exception:
         pass
-    _set_host(payload)
 
     try:
         targets = _targets()
@@ -2251,6 +3206,7 @@ def _main() -> None:
     lines: list[str] = []
     graded: list[tuple[str, dict]] = []  # (server name, verdict) for the summary line
     pending = timed_out = 0  # servers still being checked / given up on, this session
+    rechecked: set[str] = set()  # re-checked this start, same answer as before
     for t in targets:
         entry = cache.get(t["name"])
         if _is_cached(entry, t["id"], now):
@@ -2282,24 +3238,32 @@ def _main() -> None:
                         state = _pending(cache, t, entry, now, asked=True, lines=lines)
                         pending += state == "pending"
                         timed_out += state == "timed_out"
+                    elif not (isinstance(entry, dict) and entry.get("id") == t["id"]
+                              and "approved_at" in entry):
+                        # AgentAvow unreachable: marked, so the gate knows it could not be
+                        # graded (fail-open with a note) rather than never configured.
+                        cache[t["name"]] = seal_marker({"id": t["id"], "unreachable_at": now})
                     continue  # fail-open; no answer, so never cached as graded
                 results[t["id"]] = answer
         result = results[t["id"]]
         if result is None:
-            cache[t["name"]] = {"id": t["id"], "retry_after": now + RETRY_UNSCANNABLE}
+            cache[t["name"]] = seal_marker({"id": t["id"], "retry_after": now + RETRY_UNSCANNABLE})
             lines.append(f"➖ MCP '{t['name']}' ({coord}): not scanned — AgentAvow "
                          "couldn't read it (it may need sign-in).")
             continue
         cache[t["name"]] = _record(t, result, now)
         if refresh and _dval(result) == _dval(entry):
+            rechecked.add(t["name"])
             continue  # routine re-check, same answer: nothing to say
         graded.append((t["name"], result))
-        changed = ("its tool definitions changed since the last grade; re-checked: "
+        changed = ("its skills changed since the last grade; re-checked: "
+                   if regraded and _skills_drifted(entry) else
+                   "its tool definitions changed since the last grade; re-checked: "
                    if regraded else
                    f"updated grade (was: {_answer(entry)}): " if refresh else "")
         sandbox = f"; {result['sandbox']}" if result.get("sandbox") else ""
         lines.append(f"{_flag(result)} MCP '{t['name']}' ({coord}): {changed}"
-                     f"{_answer(result)}{sandbox}.")
+                     f"{_answer(result)}{_skills_clause(result)}{sandbox}.")
 
     server_lines = len(lines)
     dep_clause = ""
@@ -2316,16 +3280,27 @@ def _main() -> None:
             pass  # fail-open: the dependency pass can never break the server report
 
     _save_cache(cache)
+    try:
+        still = _still_connected(cache, targets, graded, rechecked)
+    except Exception:
+        still = ""
     if not lines:
         if install_clause:
-            _print_install_only(install_clause.strip())
+            _print_install_only((install_clause + still).strip())
             return
+        message = ""
         try:
-            if not deps and not _NOT_READ and _show_fine_once_a_day(cache, targets, now):
-                return
+            if not deps and not _NOT_READ and _fine_message(cache, targets):
+                # The "your N tools" line names the worst server; it governs here.
+                if _show_fine_once_a_day(cache, targets, now):
+                    return
+            elif still and _mark_shown_today(cache, "AgentAvow:" + still, now):
+                # A project folder (or a capped read): nothing new, but a connected server
+                # reads Do not connect. Said once a day per wording, never left unsaid.
+                message = "AgentAvow:" + still
         except Exception:
             pass
-        _quiet_context(cache, targets, deps, list(_NOT_READ))
+        _quiet_context(cache, targets, deps, list(_NOT_READ), message)
         return
     lines += _NOT_READ  # what a cap left unread, named (never silent)
 
@@ -2335,7 +3310,7 @@ def _main() -> None:
         elsewhere = 0
     summary = _summary(graded, elsewhere, dep_clause, servers_present=bool(targets),
                        server_news=bool(server_lines), pending=pending,
-                       timed_out=timed_out) + install_clause
+                       timed_out=timed_out, still=still) + install_clause
     try:
         earlier = _previously_graded(cache, targets, deps, lines)
     except Exception:
@@ -2353,6 +3328,10 @@ def _main() -> None:
         + "\n".join(lines)
         + "\n" + _LEGEND + " Full reports: https://agentavow.com/check"
     )
+    try:
+        _mark_named_in(summary, cache, targets, now)
+    except Exception:
+        pass
     print(json.dumps({
         "systemMessage": summary,
         "hookSpecificOutput": {

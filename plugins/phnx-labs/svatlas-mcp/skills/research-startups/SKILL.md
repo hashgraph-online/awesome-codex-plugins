@@ -29,6 +29,10 @@ server. Ask before creating or changing outreach lists.
   for companies on the person's lists.
 - **Missing details:** `enrich_company` or `enrich_founder` queues a refresh.
   Say it was queued; the result appears later, not in this answer.
+- **Not in Atlas:** `register_company` with the company's website adds it and
+  returns its slug; its founders and investors fill in within minutes.
+  `register_founder` with a LinkedIn URL (or a full name) adds a founder the
+  company's own pages do not name.
 
 Every fact in Atlas comes from a public page. Quote the source link when you
 state a number or a date, and say plainly when Atlas has no data on

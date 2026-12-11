@@ -1,6 +1,7 @@
 ---
 name: pdf-report
 description: "Generate a branded PDF report: executive summary, campaign or channel review. \"export this as a branded PDF\""
+effort: medium
 ---
 
 # /digital-marketing-pro:pdf-report

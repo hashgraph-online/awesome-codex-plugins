@@ -16,11 +16,9 @@ More skills will be added here over time.
 ## Prerequisites
 
 The skills drive a live VillageSQL server on your machine. Install one as a
-prebuilt binary or a source build via the server installer:
-
-```bash
-curl -fsSL https://install.villagesql.com | bash
-```
+prebuilt binary or a source build with the server installer. The
+[Quickstart](https://villagesql.com/docs/en/quickstart) gives the install
+command.
 
 The `villagesql/server` Docker image carries the extension SDK, a C++
 toolchain, and a `vsql-build-extension.sh` helper, so you can build and
@@ -33,43 +31,27 @@ on the host. See each skill's README for its full requirements.
 
 ### Quick install
 
-```bash
-curl -sSL https://villagesql.com/skills | bash
-```
+The skills installer on [Agent Skills](https://villagesql.com/agent-skills)
+detects which agents are installed and configures each one. It supports
+Claude Code, agy, Codex, Cursor, Amp, Kiro, OpenCode, and OpenClaw, and
+re-running it updates in place. To override locations, set
+`VILLAGESQL_SKILLS_SRC` (the skills checkout) and `CLAUDE_SKILLS_DIR` (the
+Claude Code skills directory) before you run it.
 
-Detects which agents are installed and configures each one. Supports Claude
-Code, agy, Codex, Cursor, Amp, Kiro, OpenCode, and OpenClaw.
-Re-running updates in place.
+### Claude plugin
 
-Override locations with env vars:
-
-```bash
-VILLAGESQL_SKILLS_SRC=~/code/villagesql-skills \
-CLAUDE_SKILLS_DIR=~/.claude/skills \
-  curl -sSL https://villagesql.com/skills | bash
-```
-
-### Claude Code plugin
-
-From the official Claude Code plugin marketplace:
-
-```
-/plugin install vsql-extension-builder@claude-plugins-official
-```
-
-Or add this repo as a marketplace:
-
-```
-/plugin marketplace add villagesql/villagesql-skills
-/plugin install villagesql@villagesql
-```
+Add **VillageSQL Skills** from the plugin directory in Claude. This repo is
+also a Claude Code plugin marketplace named `villagesql`, with one plugin,
+`villagesql`. To add it, follow the Claude Code instructions for adding a
+marketplace from a GitHub repository, and use `villagesql/villagesql-skills`.
 
 ### Manual install (recommended for contributors)
 
 #### Claude Code
 
+Clone this repository to `~/code/villagesql-skills`, then link the skill:
+
 ```bash
-git clone https://github.com/villagesql/villagesql-skills.git ~/code/villagesql-skills
 mkdir -p ~/.claude/skills
 ln -s ~/code/villagesql-skills/skills/vsql-extension-builder ~/.claude/skills/vsql-extension-builder
 ```
@@ -79,26 +61,25 @@ should appear in the slash command list.
 
 #### agy
 
-```bash
-agy plugin install https://github.com/villagesql/villagesql-skills
-```
-
-agy reads `plugin.json`, discovers skills from the `skills/` subdirectory, and
-adds the VillageSQL docs MCP server from `mcp_config.json`. Check it with
-`agy plugin list`.
+Install this repo as an agy plugin, following the agy instructions for
+installing a plugin from a GitHub URL. agy reads `plugin.json`, discovers
+skills from the `skills/` subdirectory, and adds the VillageSQL docs MCP
+server from `mcp_config.json`. Check it with `agy plugin list`.
 
 #### OpenCode
 
+Clone this repository to `~/code/villagesql-skills`, then link the skill:
+
 ```bash
-git clone https://github.com/villagesql/villagesql-skills.git ~/code/villagesql-skills
 mkdir -p ~/.config/opencode/skills
 ln -s ~/code/villagesql-skills/skills/vsql-extension-builder ~/.config/opencode/skills/vsql-extension-builder
 ```
 
 #### OpenClaw
 
+Clone this repository to `~/code/villagesql-skills`, then link the skill:
+
 ```bash
-git clone https://github.com/villagesql/villagesql-skills.git ~/code/villagesql-skills
 mkdir -p ~/.openclaw/workspace/skills
 ln -s ~/code/villagesql-skills/skills/vsql-extension-builder ~/.openclaw/workspace/skills/vsql-extension-builder
 ```

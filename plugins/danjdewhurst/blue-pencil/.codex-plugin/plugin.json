@@ -1,0 +1,35 @@
+{
+  "name": "blue-pencil",
+  "version": "0.3.0",
+  "description": "Edit, review, and draft prose so it reads clear, specific, and human, without inventing facts or flattening the writer's voice.",
+  "author": {
+    "name": "Daniel Dewhurst",
+    "url": "https://github.com/danjdewhurst"
+  },
+  "homepage": "https://github.com/danjdewhurst/blue-pencil",
+  "repository": "https://github.com/danjdewhurst/blue-pencil",
+  "license": "MIT",
+  "keywords": [
+    "writing",
+    "editing",
+    "prose",
+    "anti-slop",
+    "ai-writing",
+    "humanizer",
+    "style"
+  ],
+  "interface": {
+    "displayName": "Blue Pencil",
+    "shortDescription": "Edit prose so it reads clear, specific, and human",
+    "developerName": "Daniel Dewhurst",
+    "category": "Productivity",
+    "brandColor": "#2459D8",
+    "websiteURL": "https://github.com/danjdewhurst/blue-pencil",
+    "composerIcon": "./assets/logo.svg",
+    "logo": "./assets/logo.svg",
+    "defaultPrompt": [
+      "Use Blue Pencil to edit this draft so it reads clear and specific, without changing the facts."
+    ]
+  },
+  "skills": "./skills/"
+}

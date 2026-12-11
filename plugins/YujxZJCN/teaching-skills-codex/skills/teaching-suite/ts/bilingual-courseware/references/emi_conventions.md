@@ -1,6 +1,6 @@
 # EN ⇄ zh-CN Conventions for Course Materials
 
-Working conventions for `translator_agent` and `terminology_auditor_agent` on the
+Working conventions for `bilingual_producer_agent` and `terminology_auditor_agent` on the
 suite's default language pair. Other pairs: the professor supplies the equivalent
 conventions, recorded per course; this file's *structure* (register, typography,
 authority, equity, layout, code-switching) is the checklist of what those conventions
@@ -38,7 +38,7 @@ Mechanical rules — `terminology_auditor_agent` checks these as facts:
 
 ## Terminology authority hierarchy (zh-CN)
 
-For `glossary_keeper_agent` authority notes — strongest first:
+For `bilingual_producer_agent` (`glossary` mode) authority notes — strongest first:
 
 1. **National term-standardization patterns** — 全国科学技术名词审定委员会 (CNCTST)
    published term lists are the standard reference for discipline terminology in
@@ -116,6 +116,6 @@ when it is *conventional*, which the glossary records per term:
   professor/institution decisions, recorded in the passport
   (`course.language_of_instruction`, `institution_constraints`).
 - **Which side is authoritative** for each artifact pair — a professor decision,
-  recorded per course in the sync register header, applied by `parallel_sync_agent`.
+  recorded per course in the sync register header, applied by `bilingual_producer_agent` (`parallel` mode).
 - **Discipline terminology itself** — this file ranks authorities; it confirms
   nothing. Confirmation is the professor's, entry by entry.
