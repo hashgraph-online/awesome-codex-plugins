@@ -36,10 +36,14 @@ the exit code's meaning instead of calling a timeout a result.
 - **Sandbox from declared effects.** `-s read-only` for review or analysis,
   `workspace-write` only for authorized edits, and network or wider access only
   when the caller explicitly requires those effects. "In case it needs it" is
-  not a declared effect. `-s` limits only Codex's shell commands; the user's
-  `config.toml` still starts its MCP servers. For review and CI add
-  `--ignore-user-config` (auth still loads), or report the inherited MCP
-  servers as undeclared effects. A permission denial inside the run (`EPERM`,
+  not a declared effect. `-s` limits only Codex's shell commands; MCP servers
+  still start from the user's `config.toml` and from installed Codex plugins.
+  For review and CI add `--ignore-user-config` (skips `config.toml`; auth
+  still loads) and, when the run needs no plugin skill, `--disable plugins`.
+  On codex-cli 0.163.0 `--ignore-user-config` alone still started the servers
+  that plugins declare; `--disable plugins` stopped them and also removed
+  every plugin skill from the run. Report any MCP server the run can still
+  start as an undeclared effect. A permission denial inside the run (`EPERM`,
   "Operation not permitted") shows only what the mode blocks, not whether the
   host or the code would fail. Quote it and list the check under
   `not_as_briefed` as sandbox-limited: neither a pass nor a failed check. A

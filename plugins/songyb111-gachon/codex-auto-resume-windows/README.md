@@ -61,7 +61,7 @@ setting, the notification, the command line, the safety model and privacy in ful
 
 ## Install
 
-**Windows 10/11. No Python needed. No administrator rights.**
+**Windows 10/11. Nothing to install first. No administrator rights.**
 
 It comes in two editions, of which you install one. **Standard**, the default and the one the routes
 below install, keeps every one of the project's standards - every promise on this page among them.
@@ -141,8 +141,8 @@ The status light breathes wherever it is shown - on the card, in the Dashboard, 
 Codex and on the notification-area icon - and the pictures below breathe with it.
 
 <p align="center">
-<img src="docs/images/notification-card-motion.png" alt="The notification card as the product shows it, drawn by its own code from sample data: example-project, Codex usage limit reached, this task will resume at 08:42; the card fades out and rises in again beside the notification area" width="388" align="top">
-<img src="docs/images/tray-popup-motion.png" alt="The notification-area popup as the product shows it, drawn by its own code from sample data: waiting, with the next check in a minute and a half and two waiting tasks, each with its kind of interruption, when it is next checked and its Auto-resume switch, and Pause recovery and Open Dashboard buttons; its status light breathes; a mouse pointer comes in and turns the first task's Auto-resume switch off and on again, then the second's, and leaves; the popup stays where it is the whole time" width="360" align="top"><br>
+<img src="docs/images/notification-card-motion.png" alt="The notification card as the product shows it, drawn by its own code from sample data: example-project, Codex usage limit reached, this task will resume at 08:42; it stands above the right end of a taskbar, drawn plainly, over the product's icon in its notification area, breathing as the watcher does; the card fades out and, a moment later, rises in again from just above the taskbar" width="388" align="bottom">
+<img src="docs/images/tray-popup-motion.png" alt="The right end of a taskbar, drawn plainly, with the product's icon in its notification area, and what it opens, drawn by the product's own code from sample data: a mouse pointer comes to the icon and rests on it, and the icon's hover card appears, waiting with the next check in a minute and a half; a click, with a ring where it lands, takes the card away and opens the popup above the taskbar: waiting, with two waiting tasks, each with its kind of interruption, when it is next checked and its Auto-resume switch, and Pause recovery and Open Dashboard buttons; its status light breathes; the pointer turns the first task's Auto-resume switch off and on again, then the second's, then clicks on the taskbar elsewhere, which closes the popup, and leaves" width="360" align="bottom"><br>
 <sub>Left: the notification card, as the product draws it · right: what opens when you click the notification-area icon</sub>
 </p>
 
@@ -200,8 +200,8 @@ gives the threat model and how to report a vulnerability.
 ## Requirements
 
 - Windows 10/11 and the official Windows ChatGPT/Codex desktop app, running.
-- No Python for either install route; the installation brings its own runtime. Python 3.13 or newer
-  is needed only to run it from a source checkout.
+- Nothing to install first on either route: the installation is its own Rust and C# programs, with no Python.
+  Building it needs the Rust toolchain, and its tests Python 3.13 or newer; [the guide](https://github.com/songyb111-gachon/codex-auto-resume-windows/blob/main/docs/GUIDE.md#running-it-from-source) says how.
 
 ## Uninstall
 
@@ -235,7 +235,7 @@ its provenance marker), and Windows registrations that belong to this installati
 
 Built by **songyb111-gachon** with the assistance of two AI development tools, OpenAI Codex and
 Anthropic Claude Code; [CONTRIBUTORS.md](docs/CONTRIBUTORS.md) has the full breakdown. Thanks to everyone who
-reported a problem, suggested a feature, tested a fix or sent one - [@cervinho](https://github.com/cervinho), [@barkshah2002-pixel](https://github.com/barkshah2002-pixel), [@ZionZhang42](https://github.com/ZionZhang42), [@aca22jy](https://github.com/aca22jy), [@Hunweibyn](https://github.com/Hunweibyn), [@TheEleage](https://github.com/TheEleage), [@Zephreo](https://github.com/Zephreo), [@Kdevaulo](https://github.com/Kdevaulo), [@weng-wen-jun](https://github.com/weng-wen-jun), [@kano0222](https://github.com/kano0222), [@CuuuuteBrainGoo](https://github.com/CuuuuteBrainGoo), [@Chen017](https://github.com/Chen017) and [@Amin-Tgz](https://github.com/Amin-Tgz) among them;
+reported a problem, suggested a feature, tested a fix or sent one - [@cervinho](https://github.com/cervinho), [@barkshah2002-pixel](https://github.com/barkshah2002-pixel), [@ZionZhang42](https://github.com/ZionZhang42), [@aca22jy](https://github.com/aca22jy), [@Hunweibyn](https://github.com/Hunweibyn), [@TheEleage](https://github.com/TheEleage), [@Zephreo](https://github.com/Zephreo), [@Kdevaulo](https://github.com/Kdevaulo), [@weng-wen-jun](https://github.com/weng-wen-jun), [@kano0222](https://github.com/kano0222), [@CuuuuteBrainGoo](https://github.com/CuuuuteBrainGoo), [@Chen017](https://github.com/Chen017), [@Amin-Tgz](https://github.com/Amin-Tgz), [@7Magicbunny](https://github.com/7Magicbunny), [@a115599663322](https://github.com/a115599663322), [@harshespop](https://github.com/harshespop), [@godadom](https://github.com/godadom), [@umeyir061](https://github.com/umeyir061) and [@wwwcome2026](https://github.com/wwwcome2026) among them;
 [CONTRIBUTORS.md](docs/CONTRIBUTORS.md) says what each of them helped with, and the [changelog](docs/CHANGELOG.md)
 names them beside the changes it led to.
 

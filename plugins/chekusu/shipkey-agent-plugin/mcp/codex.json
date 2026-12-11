@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "shipkey": {
+      "type": "http",
+      "url": "https://demo.shipkey.dev/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "none"
+          }
+        }
+      }
+    }
+  }
+}

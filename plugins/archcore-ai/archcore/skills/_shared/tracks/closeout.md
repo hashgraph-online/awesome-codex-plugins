@@ -58,6 +58,7 @@ record shape, state rules, and execution rules:
   status value in the kernel means "completed and absorbed".
 - The executing skill MUST NOT edit a code file on this track.
 - The executing skill MUST NOT execute a feature file or an example on this track.
+  The one exception is the revert probe of `skills/_shared/plan-contract.md`.
   Readiness rests on a test-run report in the branch, a scenario body that
   records the confirmation, or the user's confirmation at the gate; the runtime
   infers none. Scope adds `scenario` and `journey` documents only when
@@ -97,7 +98,10 @@ not apply on this track.
   `creates` as `create`, `modifies` as `amend`, `retires` as `retire`,
   `decision` as an `adr` need; the route name and the size label carry no
   verdict. A document-versus-code direction takes
-  its label vocabulary from `skills/_shared/verdict-contract.md`.
+  its label vocabulary from `skills/_shared/verdict-contract.md`. WHEN the
+  scoped plan is proof-tracked per `skills/_shared/plan-contract.md`, judge
+  each checked task by its proof per "Proof verification" in that contract;
+  a legacy plan keeps the judgement above.
 - Entry conditions:
   - skip_when: the branch scope matches no `plan` document — the merge and
     accept gates run over the diff-matched documents alone.
@@ -115,6 +119,12 @@ not apply on this track.
     not-judgeable verdict cites the specific check attempted.
   - blocking: every unfulfilled verdict cites its evidence — the missing
     change, the failing check, or the absent file.
+  - blocking: WHEN the scoped plan is proof-tracked, a checked task that fails
+    "Proof verification" in `skills/_shared/plan-contract.md` is unfulfilled.
+  - blocking: WHEN the scoped plan is proof-tracked, a phase that holds only a
+    `Covers:` line is one unfulfilled task.
+  - advisory: each **Waiting on** bullet goes to `closeout.capture` and carries
+    no verdict.
   - blocking: WHEN the scoped plan carries a `## Declared Delta` section,
     every claim carries one verdict — confirmed by the diff, or missing with
     its evidence; an undeclared change found at this gate is appended to the
@@ -219,32 +229,34 @@ not apply on this track.
 
 ### gate: closeout.discharge
 
-- Purpose: Remove the completed `plan` from the corpus.
+- Purpose: Remove the completed `plan` from the corpus, and each covered
+  `journey`: a scoped `journey` with a covering `spec` and a `scenario` that
+  `implements` it.
 - Entry conditions:
-  - skip_when: the branch scope matches no `plan` document; or a task or
-    acceptance criterion of that plan carries a verdict other than fulfilled. The gate
-    names the unmet condition in the report and exits.
+  - skip_when: the branch scope matches no `plan` and no covered `journey`. The gate names the unmet condition in the report and exits.
+  - A matched plan stays when a task or acceptance criterion of that plan carries a verdict other than fulfilled. The gate still offers each covered `journey`.
   - A staged, unstaged, or untracked plan follows the same completion and
     confirmation checks as a committed plan.
   - `closeout.verify` recorded a verdict for every plan task and acceptance
-    criterion in scope.
+    criterion in scope, or no plan is in scope.
   - `closeout.capture` recorded an outcome for every selected unit, or was
     skipped.
 - Elicitation knobs:
-  - trigger: a plan awaits its removal confirmation.
-    Before requesting confirmation, state whether git history preserves
-    the plan's current content. If the content is not preserved, explain
-    that removal loses that version and that git cannot restore it.
+  - trigger: a plan or a covered `journey` awaits its removal confirmation.
+    Before requesting confirmation, state for each document whether git
+    history preserves its current content. If the content is not preserved,
+    explain that removal loses that version and that git cannot restore it.
   - taxonomy: Completion Signals from `skills/_shared/coverage-taxonomy.md`.
   - budget: 1
 - Produces: none — the gate removes a document via `remove_document`; it
   creates none.
 - Exit checks:
   - blocking: every `remove_document` call was preceded by the user's
-    confirmation naming that specific plan.
-  - blocking: `remove_document` targeted only `plan` documents at this gate.
+    confirmation naming that specific plan or `journey`.
+  - blocking: the confirmation request for a covered `journey` named its covering `spec`, its `scenario`, and the recovery notice of the trigger.
+  - blocking: `remove_document` targeted only `plan` documents and covered `journey` documents.
   - blocking: the executing skill modified no code file.
-  - advisory: the report names each removed plan, the units written at
+  - advisory: the report names each removed plan and `journey`, the units written at
     `closeout.capture` or their absence, and any verified recovery commit.
     If no commit preserves the removed version, state that explicitly.
   - blocking: the report names one outcome per scoped plan — removable,
@@ -259,7 +271,7 @@ not apply on this track.
 
 ## Discharge report
 
-Report only, `plan` excepted. WHEN `closeout.accept` completes its status
+Report only, `plan` and a covered `journey` excepted. WHEN `closeout.accept` completes its status
 transitions, the executing skill MUST list the discharge candidates in the
 final report — the scoped documents whose unique information is absorbed
 elsewhere — per these type defaults:
@@ -274,11 +286,12 @@ elsewhere — per these type defaults:
 - A spike `rnd` keeps only its Findings section.
 - A vision draft in scope — `idea`, `prd`, `rnd`, `research`, `mrd`, `brd`,
   or `urd` — whose exit condition holds per the vision exits of
-  `skills/_shared/tracks/sdd.md`, `skills/_shared/tracks/research.md`, or
-  `skills/_shared/tracks/requirements-cascade.md` is flagged as closable, with
-  the condition that holds.
+  `skills/_shared/tracks/sdd.md` or `skills/_shared/tracks/research.md`, or a
+  legacy `mrd`, `brd`, or `urd` whose consuming `prd` is accepted, is flagged
+  as closable, with the condition that holds.
 
-Only `plan` leaves the corpus on this track, because a completed plan's
+Only `plan` and a covered `journey` leave the corpus on this track; the
+`spec` and its `scenario` hold a covered journey's path. A completed plan's
 statements belong to the `spec` it implements, to the branch commits, and to
 whatever `closeout.capture` wrote — nothing unique survives the work.
 Every other type keeps its residual value. The `archived` status value does not exist in the kernel;

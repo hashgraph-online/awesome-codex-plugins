@@ -1,0 +1,5 @@
+interface:
+  display_name: "Work Slicing"
+  short_description: "Split an agreed plan into independently deliverable tasks"
+policy:
+  allow_implicit_invocation: false

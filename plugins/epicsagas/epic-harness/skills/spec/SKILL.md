@@ -5,7 +5,7 @@ description: "Spec phase. Converts user requirements into a numbered Requirement
 
 # Spec — Define What to Build
 
-**CRITICAL**: Run `HARNESS_DIR=$(epic-harness path)` first. NEVER use `.harness/` in the project directory.
+**CRITICAL**: Run `EPIC_PROJECT_DIR=$(epic-harness path)` first. NEVER use `.harness/` in the project directory.
 
 ## Process
 
@@ -36,7 +36,7 @@ description: "Spec phase. Converts user requirements into a numbered Requirement
 
 ## Output
 
-Save the approved spec to `$HARNESS_DIR/specs/SPEC-{timestamp}.md` using this exact format:
+Save the approved spec to `$EPIC_PROJECT_DIR/specs/SPEC-{timestamp}.md` using this exact format:
 
 ```markdown
 ---
@@ -89,7 +89,7 @@ After saving:
 
 ## Evidence Required
 
-- [ ] Spec file exists at `$HARNESS_DIR/specs/SPEC-{timestamp}.md`
+- [ ] Spec file exists at `$EPIC_PROJECT_DIR/specs/SPEC-{timestamp}.md`
 - [ ] Frontmatter has `status: approved`
 - [ ] Every Requirement has at least one Acceptance Criterion
 - [ ] Readiness gate run once; every gap and its resolution is recorded under `## Readiness Gate` (or `none`)

@@ -21,8 +21,8 @@ directory persists between calls. Each `$NS/...` path below is where the current
 
 Read `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/compose/execution-modes.md` before composing: it
 carries the state map, who selects work, when the clock starts, direct-mode authority, the tooling
-policy, and how several entries become one shift. If `$NS/` does not exist yet, run Setup's flow
-(`skills/setup/SKILL.md`, at most four questions) first, then continue with the same sentence.
+policy, and how several entries become one shift. If `$NS/` does not exist yet, run the Setup skill
+(at most four questions) first, then continue with the same sentence.
 Never send the owner away to run Setup.
 
 ## 0. Read the sentence first
@@ -204,7 +204,7 @@ and run only those; the order holds only the lines the owner keeps. A yes to shi
 goes into tonight's policy under `receipts.evidence`. Evidence shows the work. check off leaves the tick alone, report names a missing file, and block keeps the stop open.
 
 In **run directly**, do not ask again: write the order and immediately cut it into the active
-shift. Record significant discovery and selection decisions in `$NS/inbox/parking-lot.md`.
+shift. Record significant discovery and selection decisions as decision files.
 
 On approval, run `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" scaffold work-orders`, which creates
 `$NS/staging/work-orders.md` from its template the first time and keeps it after, then append to it —
@@ -246,14 +246,13 @@ do not leave an empty order heading behind), put only the item under `## Items` 
   `New-Item -ItemType File -Force (& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1" path armed)` in native Windows PowerShell;
 - log the start and run the binding probe (`: nightshift-binding-probe` on POSIX,
   `$null = 'nightshift-binding-probe'` on native Windows);
-- classify Codex `$NS/run/.shift-session` line 1 with `ns_codex_identity_kind` from
-  `$NIGHTSHIFT_PLUGIN_ROOT/lib/lib.sh`, or `Get-NSCodexIdentityKind` after importing
-  `Nightshift.psm1` on native Windows, before arming the watchman or beginning item work;
+- run `ns start-preflight --phase bind` and act on its verdicts as the Start skill does, before
+  arming the watchman or beginning item work;
 - **arm the watchman** as the Start skill requires, with `ns start-watchman` for this host; never
   begin item work unless it reports the watchman armed.
 
 An empty `## Items` section still keeps the Shift contract and Gates; they bind the cut item.
-Record leftover campaign rules in `$NS/inbox/parking-lot.md` when they are not this order's.
+Record leftover campaign rules as decision files when they are not this order's.
 
 On **later** — the order stays parked in `$NS/staging/work-orders.md` with its hours, costing nothing. It
 arms nothing and the gate stays inert. Start (`/nightshift:start` on Claude Code, or ask Nightshift

@@ -1,11 +1,31 @@
 ---
 name: linkedin-comment-drafter
 description: "Draft a LinkedIn comment on someone else's post from its URL, or reshare (repost) it to your feed with optional commentary. Use when the user pastes a post URL and asks to comment, engage, be first commenter, or repost with their thoughts. Produces 1-3 variants in the user's voice, picks a reaction, and publishes via Publora on approval. Not for replying to existing comments (use linkedin-reply-handler)."
+license: MIT
+metadata:
+  author: Sergey Bulaev
 ---
 
 # LinkedIn Comment Drafter
 
 Produce conversation-provoking comments on any LinkedIn post from a URL. The skill targets the patterns that actually got author replies in 2026 testing and avoids the thesis-restatement patterns that die with zero engagement.
+
+## Before you start
+
+These files are part of this skill, not background. Read them before the
+first draft (paths are from this skill's folder; in a Claude Code plugin the
+bundle root is `${CLAUDE_PLUGIN_ROOT}`):
+
+- `../../references/voice-rules.md`: the voice rules every draft follows.
+- `../../references/operating-rules.md`: the approval flow, how to run the
+  bundle's code, known gotchas.
+- `../../references/precedence.md`: which rule wins when two disagree.
+- The author's Voice Profile and Story Bank: run
+  `python3 "${CLAUDE_SKILL_DIR}/../../scripts/memory.py" where --plugin-data "${CLAUDE_PLUGIN_DATA}"`
+  from the user's working folder (never `cd` into the bundle first: the lookup
+  starts in the current folder) and read the `(read)` paths it prints. Outside a
+  Claude Code plugin use `python3 <bundle root>/scripts/memory.py where`. They
+  live outside the bundle so an update cannot wipe them: `../../references/memory.md`.
 
 ## When to use
 
@@ -30,7 +50,7 @@ Then waits for user approval. On "post", calls Publora to react + comment.
 
 ## Steps
 
-**Voice profile first (all drafts).** If `../../references/voice-profile.md` has `filled: yes`, load it and match the user's voice fingerprint, hard rules, and CTA/link style throughout. If it is not filled, mention once that `linkedin-humanizer --mode profile` can learn their voice from a few posts, then proceed with the generic voice rules. If `../../references/story-bank.md` has `filled: yes`, load it too and take concrete details (numbers, dates, named projects) from there instead of asking mid-draft. Never invent a figure that is not in it; if the bank has nothing that fits, ask the user or offer `linkedin-interviewer`.
+**Voice profile first (all drafts).** If the author's Voice Profile (see *Before you start*) has `filled: yes`, open that file and read all of it before drafting, and match the user's voice fingerprint, hard rules, and CTA/link style throughout. If it is not filled, mention once that `linkedin-humanizer --mode profile` can learn their voice from a few posts, then proceed with the generic voice rules. If the author's Story Bank (see *Before you start*) has `filled: yes`, open that file too and read all of it, and take concrete details (numbers, dates, named projects) from there instead of asking mid-draft. Never invent a figure that is not in it; if the bank has nothing that fits, ask the user or offer `linkedin-interviewer`.
 
 1. **Parse the URL.** Use `lib.url_parser.parse_linkedin_url` to get `post_urn` and, if present, the post's activity ID.
 2. **Fetch the post body.** If `APIFY_TOKEN` is set, call `lib.ApifyClient.fetch_post(url)` for the post body and `fetch_post_comments(post_id=..., max_items=10)` for the top existing comments (so your draft doesn't duplicate an existing take). Both actors are no-cookies and cost roughly $0.001 + $0.005 per call on the Apify free tier. If `APIFY_TOKEN` is not set, ask the user to paste the post text and (optionally) top comments.
@@ -81,7 +101,7 @@ to reshare brand and colleague posts.
 
 ## Hard rules
 
-Global voice rules: see root `SKILL.md` §Voice rules. Additional skill-specific rules:
+Global voice rules: `../../references/voice-rules.md`. Additional skill-specific rules:
 
 - 200-350 chars. Don't exceed.
 - Always capitalize the author's name when addressing them by first name.

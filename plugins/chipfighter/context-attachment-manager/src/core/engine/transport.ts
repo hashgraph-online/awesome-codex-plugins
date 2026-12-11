@@ -5,14 +5,13 @@
 // pages.
 // Output: sockets, buffers; <data dir>/proxy/<date>.jsonl.
 
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { appendFileSync, mkdirSync } from "node:fs";
 import type { IncomingHttpHeaders } from "node:http";
 import net from "node:net";
-import { join } from "node:path";
 import tls from "node:tls";
 import zlib from "node:zlib";
+import { writeDiagnosticLog } from "../diagnostic-log.ts";
 import { proxyLogDirOf } from "../paths.ts";
 
 type Json = Record<string, any>;
@@ -36,13 +35,31 @@ export function outboundProxy(env = process.env, systemSetting = readSystemProxy
 export function readSystemProxy(): string | null {
   try {
     if (process.platform === "win32") {
-      const out = execFileSync("reg", ["query", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings"], { encoding: "utf8" });
+      const out = execFileSync("reg", ["query", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings"], { encoding: "utf8", windowsHide: true });
       if (!/ProxyEnable\s+REG_DWORD\s+0x1/.test(out)) return null;
       return /ProxyServer\s+REG_SZ\s+(\S+)/.exec(out)?.[1] ?? null;
     }
     if (process.platform === "darwin") return macProxy(execFileSync("scutil", ["--proxy"], { encoding: "utf8" }));
   } catch { /* no setting readable: connect directly */ }
   return null;
+}
+
+export function readSystemProxyAsync(timeoutMs = 3000): Promise<string | null> {
+  if (process.platform !== "win32" && process.platform !== "darwin") return Promise.resolve(null);
+  const [file, args] = process.platform === "win32"
+    ? ["reg", ["query", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings"]]
+    : ["scutil", ["--proxy"]];
+  return new Promise((resolve) => {
+    execFile(file, args, { encoding: "utf8", windowsHide: true, timeout: timeoutMs }, (error, stdout) => {
+      if (error) { resolve(null); return; }
+      if (process.platform === "win32") {
+        if (!/ProxyEnable\s+REG_DWORD\s+0x1/.test(stdout)) { resolve(null); return; }
+        resolve(/ProxyServer\s+REG_SZ\s+(\S+)/.exec(stdout)?.[1] ?? null);
+        return;
+      }
+      resolve(macProxy(stdout));
+    });
+  });
 }
 
 // v0.1: `scutil --proxy` lists the macOS system proxies as "Key : value" lines. Only HTTP(S) proxies are usable here
@@ -57,54 +74,121 @@ export function macProxy(scutil: string): string | null {
   return null;
 }
 
-export function connectUpstream(via: { host: string; port: number } | null, upstream: string, signal?: AbortSignal, port = 443, secure = true): Promise<net.Socket> {
-  const startTls = (socket?: net.Socket) => new Promise<net.Socket>((ok, fail) => {
-    if (!secure) {
-      if (socket) { ok(socket); return; }
-      const plain = net.connect({ host: upstream, port, signal }, () => ok(plain));
-      plain.once("error", fail);
-      return;
-    }
-    const cleanup = () => signal?.removeEventListener("abort", abort);
-    const connection = tls.connect({ socket, host: socket ? undefined : upstream, port, servername: net.isIP(upstream) ? undefined : upstream, ALPNProtocols: ["http/1.1"] }, () => { cleanup(); ok(connection); });
-    const abort = () => { cleanup(); connection.destroy(); socket?.destroy(); fail(new Error("upstream connection cancelled")); };
-    connection.once("error", (error) => { cleanup(); fail(error); });
-    signal?.addEventListener("abort", abort, { once: true });
-    if (signal?.aborted) abort();
-  });
-  if (!via) return startTls();
+// v0.12: a connection that is neither up nor refused after this long (an outbound proxy that accepts the connection
+// and then never answers) counts as failed, so the request can be tried again instead of hanging.
+export const CONNECT_TIMEOUT_MS = 20_000;
+const ignore = () => {};
+
+// A TCP connection to the upstream (through the outbound proxy's CONNECT when there is one), then TLS. `alpn`: the
+// protocols offered in the TLS handshake (v0.12: ["h2", "http/1.1"] when the request may go over HTTP/2; the caller
+// reads the server's choice from the socket's alpnProtocol). The signal cancels the setup only: once the connection is
+// up it no longer touches it, since an HTTP/2 connection outlives the request that opened it (upstream.ts).
+export function connectUpstream(via: { host: string; port: number } | null, upstream: string, signal?: AbortSignal, port = 443, secure = true, alpn: string[] = ["http/1.1"], timeoutMs = CONNECT_TIMEOUT_MS): Promise<net.Socket> {
   return new Promise((ok, fail) => {
+    const sockets: net.Socket[] = [];
+    let done = false;
+    const onError = (error: Error) => finish(error);
+    const onAbort = () => finish(new Error("upstream connection cancelled"));
+    const timer = setTimeout(() => finish(new Error("upstream connection timed out")), timeoutMs);
+    const finish = (error: Error | null, socket?: net.Socket) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+      // Errors after this are the caller's to handle; one listener stays so none can go unhandled in between.
+      for (const each of sockets) { each.off("error", onError); each.on("error", ignore); }
+      if (error) { for (const each of sockets) each.destroy(); fail(error); } else ok(socket!);
+    };
+    const track = <T extends net.Socket>(socket: T): T => { sockets.push(socket); socket.on("error", onError); return socket; };
+    if (signal?.aborted) { onAbort(); return; }
+    signal?.addEventListener("abort", onAbort, { once: true });
+    const startTls = (socket?: net.Socket) => {
+      if (!secure) {
+        if (socket) { finish(null, socket); return; }
+        const plain = track(net.connect({ host: upstream, port }, () => finish(null, plain)));
+        return;
+      }
+      const connection = track(tls.connect({ socket, host: socket ? undefined : upstream, port, servername: net.isIP(upstream) ? undefined : upstream, ALPNProtocols: alpn }, () => finish(null, connection)));
+    };
+    if (!via) { startTls(); return; }
     const authority = `${upstream.includes(":") ? `[${upstream}]` : upstream}:${port}`;
-    const socket = net.connect({ port: via.port, host: via.host, signal }, () => socket.write(`CONNECT ${authority} HTTP/1.1\r\nHost: ${authority}\r\n\r\n`));
+    const proxy = track(net.connect({ port: via.port, host: via.host }, () => proxy.write(`CONNECT ${authority} HTTP/1.1\r\nHost: ${authority}\r\n\r\n`)));
     let buffered = Buffer.alloc(0);
     const onData = (chunk: Buffer) => {
       buffered = Buffer.concat([buffered, chunk]);
       const end = buffered.indexOf("\r\n\r\n");
       if (end < 0) return;
-      socket.off("data", onData);
+      proxy.off("data", onData);
       const status = buffered.toString("latin1", 0, end).split(" ")[1];
-      if (status !== "200") { socket.destroy(); fail(new Error(`outbound proxy refused CONNECT (${status})`)); return; }
-      startTls(socket).then(ok, fail);
+      if (status !== "200") { finish(new Error(`outbound proxy refused CONNECT (${status})`)); return; }
+      startTls(proxy);
     };
-    socket.on("data", onData);
-    socket.once("error", fail);
+    proxy.on("data", onData);
   });
 }
 
-export function decodeBody(body: Buffer, encoding: string | undefined): Buffer | null {
+// v0.12: a request body decoded and parsed once by the engine, handed to the rewrite so it does not do it again.
+export type ParsedBody = { decoded: Buffer; text: string; json: Json };
+// Upper bound on decoded request bodies (covers identity too) so a giant or bomb payload falls back to pass-through.
+export const MAX_BODY_DECODE_BYTES = 128 * 1024 * 1024;
+const ZLIB_CONCURRENCY = 4;
+let zlibActive = 0;
+const zlibQueue: Array<() => void> = [];
+
+function withZlibSlot<T>(work: () => Promise<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const run = () => {
+      zlibActive++;
+      work().then(resolve, reject).finally(() => {
+        zlibActive--;
+        const next = zlibQueue.shift();
+        if (next) next();
+      });
+    };
+    if (zlibActive < ZLIB_CONCURRENCY) run();
+    else zlibQueue.push(run);
+  });
+}
+
+export function parseBody(body: Buffer, encoding: string | undefined, maxBytes = MAX_BODY_DECODE_BYTES): { decoded: Buffer | null; parsed: ParsedBody | null } {
+  const decoded = decodeBody(body, encoding, maxBytes);
+  if (!decoded) return { decoded: null, parsed: null };
+  const text = decoded.toString("utf8");
+  try { return { decoded, parsed: { decoded, text, json: JSON.parse(text) } }; } catch { return { decoded, parsed: null }; }
+}
+
+export async function parseBodyAsync(body: Buffer, encoding: string | undefined, maxBytes = MAX_BODY_DECODE_BYTES): Promise<{ decoded: Buffer | null; parsed: ParsedBody | null }> {
+  const decoded = await decodeBodyAsync(body, encoding, maxBytes);
+  if (!decoded) return { decoded: null, parsed: null };
+  const text = decoded.toString("utf8");
+  try { return { decoded, parsed: { decoded, text, json: JSON.parse(text) } }; } catch { return { decoded, parsed: null }; }
+}
+
+export function decodeBody(body: Buffer, encoding: string | undefined, maxBytes = MAX_BODY_DECODE_BYTES): Buffer | null {
   try {
-    if (!encoding || encoding === "identity") return body;
-    if (encoding === "zstd") return zlib.zstdDecompressSync(body);
-    if (encoding === "gzip") return zlib.gunzipSync(body);
-    if (encoding === "br") return zlib.brotliDecompressSync(body);
+    if (!encoding || encoding === "identity") return body.length <= maxBytes ? body : null;
+    if (encoding === "zstd") return zlib.zstdDecompressSync(body, { maxOutputLength: maxBytes });
+    if (encoding === "gzip") return zlib.gunzipSync(body, { maxOutputLength: maxBytes });
+    if (encoding === "br") return zlib.brotliDecompressSync(body, { maxOutputLength: maxBytes });
   } catch { /* fall through */ }
   return null;
 }
 
+export function decodeBodyAsync(body: Buffer, encoding: string | undefined, maxBytes = MAX_BODY_DECODE_BYTES): Promise<Buffer | null> {
+  if (!encoding || encoding === "identity") return Promise.resolve(body.length <= maxBytes ? body : null);
+  if (encoding !== "zstd" && encoding !== "gzip" && encoding !== "br") return Promise.resolve(null);
+  return withZlibSlot(() => new Promise((resolve) => {
+    const done = (error: Error | null, out?: Buffer) => resolve(error || !out ? null : out);
+    if (encoding === "zstd") zlib.zstdDecompress(body, { maxOutputLength: maxBytes }, done);
+    else if (encoding === "gzip") zlib.gunzip(body, { maxOutputLength: maxBytes }, done);
+    else zlib.brotliDecompress(body, { maxOutputLength: maxBytes }, done);
+  }));
+}
+
+// v0.12: never throws. A log line that cannot be written (a full disk, a file another program holds) is lost; it used
+// to stop the engine, and every request going through it.
 export function log(entry: Json): void {
-  const dir = proxyLogDirOf();
-  mkdirSync(dir, { recursive: true });
-  appendFileSync(join(dir, `${new Date().toISOString().slice(0, 10)}.jsonl`), `${JSON.stringify(entry)}\n`);
+  writeDiagnosticLog(proxyLogDirOf(), "proxy", entry);
 }
 
 // P2-1 debugging aid for synthetic test threads only: the request with every inline image reduced to its hash and size.
@@ -127,6 +211,16 @@ export function encodeBody(body: Buffer, encoding: string | undefined): Buffer {
   if (encoding === "gzip") return zlib.gzipSync(body);
   if (encoding === "br") return zlib.brotliCompressSync(body);
   return body;
+}
+
+export function encodeBodyAsync(body: Buffer, encoding: string | undefined): Promise<Buffer> {
+  if (encoding !== "zstd" && encoding !== "gzip" && encoding !== "br") return Promise.resolve(body);
+  return withZlibSlot(() => new Promise((resolve, reject) => {
+    const done = (error: Error | null, out?: Buffer) => (error || !out ? reject(error ?? new Error("encode failed")) : resolve(out));
+    if (encoding === "zstd") zlib.zstdCompress(body, done);
+    else if (encoding === "gzip") zlib.gzip(body, done);
+    else zlib.brotliCompress(body, done);
+  }));
 }
 
 // Number tokens outside strings that JavaScript cannot represent exactly.

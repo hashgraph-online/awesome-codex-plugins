@@ -1,0 +1,5 @@
+interface:
+  display_name: "Ship"
+  short_description: "Finalize validated work, delivery records, and checkpoints"
+policy:
+  allow_implicit_invocation: false

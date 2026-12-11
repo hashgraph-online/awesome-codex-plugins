@@ -1,0 +1,42 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "awesome-agent-skills",
+  "version": "1.19.1",
+  "description": "Skills for AI coding agents: code review, test writing, design docs, debugging, security and dependency audits, git history surgery, refactoring, copywriting, and cleaning up AI-written code and text. Every skill is a plain SKILL.md folder under the open Agent Skills standard, stack-agnostic, and ends with the check that proves its claim.",
+  "author": {
+    "name": "Khasky",
+    "url": "https://github.com/khasky"
+  },
+  "homepage": "https://github.com/khasky/awesome-agent-skills",
+  "repository": "https://github.com/khasky/awesome-agent-skills",
+  "license": "MIT",
+  "keywords": [
+    "code-review",
+    "testing",
+    "security",
+    "audit",
+    "refactoring",
+    "debugging",
+    "git",
+    "documentation",
+    "copywriting",
+    "content",
+    "ai-cleanup"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Awesome Agent Skills",
+        "shortDescription": "Review, test, audit, refactor and write with one skill set",
+        "longDescription": "Skills for AI coding agents: code review, test writing, design docs, debugging, security and dependency audits, git history surgery, refactoring, copywriting, and cleaning up AI-written code and text. Every skill is a plain SKILL.md folder under the open Agent Skills standard, stack-agnostic, and ends with the check that proves its claim.",
+        "developerName": "Khasky",
+        "category": "Coding",
+        "composerIcon": "./assets/icon.svg",
+        "capabilities": [
+          "Instructions"
+        ],
+        "websiteURL": "https://github.com/khasky/awesome-agent-skills"
+      }
+    }
+  }
+}

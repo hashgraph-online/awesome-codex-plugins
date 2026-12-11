@@ -28,21 +28,24 @@ import type { Duplex } from "node:stream";
 import { setTimeout as sleep } from "node:timers/promises";
 import { childOf, recordChild } from "./adapters/codex/children.ts";
 import { claudeHome, loadClaudeIndex } from "./adapters/claude/claude-index.ts";
-import { CLAUDE_HOST, claudeConversationRequest, claudeIdentity, claudeImageSizes, claudeNeedsRewrite, LATE_STEP_MS, LATE_WAIT_MS, rewriteClaudeBody, thinkingRejected, type ClaudeAttempt } from "./adapters/claude/engine.ts";
+import { CLAUDE_HOST, claudeConversationRequest, claudeIdentity, prepareClaudeImageSizes, claudeNeedsRewrite, LATE_STEP_MS, LATE_WAIT_MS, rewriteClaudeBody, thinkingRejected, type ClaudeAttempt } from "./adapters/claude/engine.ts";
 import { claudePanelApi, claudePanelPage, PANEL_PAGE_CSP } from "./adapters/claude/panel-web.ts";
 import { codexHome } from "./adapters/codex/codexconfig.ts";
 import { CODEX_BASE, imageSizesOf, needsRewrite, OPENAI_API_HOST, requestIdentity, rewriteBody, UPSTREAM_HOST, type RequestIdentity } from "./adapters/codex/engine.ts";
 import { connectDirectly, keepRouted, pluginGone, usesEngine } from "./adapters/codex/setup.ts";
 import { setPixelCache } from "./core/pixels.ts";
+import { pruneDiskCaches, prunePlatformOrphans } from "./core/disk-cache.ts";
 import { REMEMBERED, type SentPrefix } from "./adapters/protocols/anthropic-messages/cache.ts";
 import { readThinkingRecord, recordSent, writeThinkingRecord, type ThinkingRecord } from "./adapters/protocols/anthropic-messages/thinking.ts";
-import { connectUpstream, decodeBody, HOP_BY_HOP, log, outboundProxy, ownRequest, readSystemProxy, redactImages } from "./core/engine/transport.ts";
+import { connectUpstream, decodeBodyAsync, encodeBodyAsync, HOP_BY_HOP, log, outboundProxy, ownRequest, parseBodyAsync, readSystemProxyAsync, redactImages, type ParsedBody } from "./core/engine/transport.ts";
+import { sendUpstream } from "./core/engine/upstream.ts";
 import { isEntryPoint } from "./core/entry.ts";
+import { LruCache } from "./core/memory.ts";
 import { migrateDataOnce } from "./core/migrate-data.ts";
 import { claudeRequestStatsDirOf, claudeSelectionDirOf, dataDir, pixelCacheDirOf, selectionDirOf } from "./core/paths.ts";
 import { recordRequest } from "./core/request-stats.ts";
 import { readRoute, registerRoute, routeBaseUrl, routingPort, validateBaseUrl, type Platform } from "./core/routes.ts";
-import { buildOf, DEFAULT_PORT, ENGINE_SERVICE, engineHealth, versionOf, watchForClients } from "./engine.ts";
+import { buildOf, dataDirId, DEFAULT_PORT, ENGINE_SERVICE, probeEngine, startFailureFile, versionOf, watchForClients, type EngineBindFailure } from "./engine.ts";
 import { currentLang } from "./adapters/codex/language.ts";
 import { say } from "./core/messages.ts";
 import { headerOf } from "./core/platform.ts";
@@ -145,10 +148,30 @@ async function main(): Promise<void> {
   const portIndex = process.argv.indexOf("--port");
   const port = Number(portIndex >= 0 ? process.argv[portIndex + 1] : DEFAULT_PORT);
   const providerPort = routingPort(port);
-  // One engine per machine: a second start leaves the running one alone.
-  const running = await engineHealth(port);
-  if (running) {
-    console.log(JSON.stringify({ alreadyRunning: true, pid: running.pid, port }));
+  const root = dataDir();
+  const rootId = dataDirId(root);
+  const waitIndex = process.argv.indexOf("--wait-pid");
+  const waitPid = Number(waitIndex >= 0 ? process.argv[waitIndex + 1] : 0);
+  let previousWriter = Number.isSafeInteger(waitPid) && waitPid > 0 && waitPid !== process.pid ? waitPid : null;
+  const previousWriterAlive = () => {
+    if (previousWriter === null) return false;
+    try { process.kill(previousWriter, 0); } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ESRCH") previousWriter = null;
+    }
+    return previousWriter !== null;
+  };
+  let ready = false;
+  // One engine per machine: a second start leaves the running one alone. v0.12: also one that is busy and answers
+  // late (engine.ts, probeEngine), instead of trying to bind its port for a few seconds and failing.
+  let running = await probeEngine(port, 800, undefined, root);
+  if (running.kind === "busy") running = await probeEngine(port, 5000, undefined, root);
+  if (running.kind === "conflict") {
+    console.error(JSON.stringify({ port, code: "CAM_DATA_DIR_MISMATCH" }));
+    process.exitCode = 1;
+    return;
+  }
+  if (running.kind === "engine" || running.kind === "busy") {
+    console.log(JSON.stringify({ alreadyRunning: true, pid: running.kind === "engine" ? running.health.pid : null, port }));
     return;
   }
   // --force-http answers every Responses WebSocket upgrade with 426, Codex's own signal to use HTTP for the session.
@@ -156,14 +179,59 @@ async function main(): Promise<void> {
   const dumpDir = process.argv.includes("--dump-requests") ? join(dataDir(), "p2", "requests") : null;
   const sessionsDir = join(codexHome(), "sessions");
   setPixelCache(pixelCacheDirOf());
-  const via = outboundProxy(process.env, readSystemProxy, UPSTREAM_HOST);
-  // v0.4: NO_PROXY may name one upstream host and not the other.
-  const vias = new Map([CLAUDE_HOST, OPENAI_API_HOST].map((host) => [host, outboundProxy(process.env, readSystemProxy, host)]));
-  const viaOf = (upstream: string) => {
-    if (!vias.has(upstream)) vias.set(upstream, outboundProxy(process.env, readSystemProxy, upstream));
-    return vias.get(upstream)!;
+  // v0.4: NO_PROXY may name one upstream host and not the other. v0.12: read again after a minute, so turning the
+  // system proxy on or off (a VPN app does) reaches a running engine; it used to keep the setting it started with.
+  // Refresh the OS proxy setting asynchronously in a single background flight so /__cam/health and request paths
+  // never block the event loop on reg.exe / scutil.
+  let systemProxy: string | null = await readSystemProxyAsync(2000);
+  let systemProxyAt = Date.now();
+  let refreshingSystemProxy = false;
+  const vias = new Map<string, { via: ReturnType<typeof outboundProxy>; at: number }>();
+  const refreshSystemProxy = () => {
+    if (refreshingSystemProxy || Date.now() - systemProxyAt < 60_000) return;
+    refreshingSystemProxy = true;
+    void readSystemProxyAsync(3000).then((next) => {
+      if (next !== systemProxy) vias.clear();
+      systemProxy = next;
+      systemProxyAt = Date.now();
+    }).finally(() => { refreshingSystemProxy = false; });
   };
+  const viaSnapshot = (upstream: string) => {
+    const now = Date.now();
+    const known = vias.get(upstream);
+    if (known && now - known.at < 60_000) return known.via;
+    if (vias.size >= 64) {
+      for (const [host, entry] of vias) if (now - entry.at >= 60_000) vias.delete(host);
+      if (vias.size >= 64) vias.delete(vias.keys().next().value!);
+    }
+    const via = outboundProxy(process.env, () => systemProxy, upstream);
+    vias.set(upstream, { via, at: now });
+    return via;
+  };
+  const viaOf = (upstream: string) => {
+    refreshSystemProxy();
+    return viaSnapshot(upstream);
+  };
+  const via = viaSnapshot(UPSTREAM_HOST);
   const startedAt = new Date().toISOString();
+  // v0.12: an error nothing else caught is logged and the engine carries on: each request is on its own, and exiting
+  // ended every request in flight, of every task and session, without a trace (2026-11-22: 238 engines in a month
+  // ended with no log line). Many in a minute means something is badly wrong: then it exits, and a plugin service
+  // starts a fresh engine.
+  const unexpected: number[] = [];
+  const onUnexpected = (kind: string) => (error: unknown) => {
+    const now = Date.now();
+    unexpected.push(now);
+    while (unexpected.length && now - unexpected[0] > 60_000) unexpected.shift();
+    const stack = error instanceof Error && error.stack ? error.stack.split("\n").slice(0, 8).join("\n") : null;
+    log({ at: new Date(now).toISOString(), event: "engine-error", pid: process.pid, kind, error: String(error), stack });
+    if (unexpected.length > 20) {
+      log({ at: new Date().toISOString(), event: "engine-exit", pid: process.pid, reason: "more than 20 unexpected errors in a minute" });
+      process.exit(70);
+    }
+  };
+  process.on("uncaughtException", onUnexpected("uncaught"));
+  process.on("unhandledRejection", onUnexpected("unhandled-rejection"));
   // v0.11: when a plugin service last checked in (engine.ts, watchForClients); a platform other than Codex and Claude
   // Code keeps the engine this way.
   let lastClient = 0;
@@ -171,6 +239,7 @@ async function main(): Promise<void> {
   const build = buildOf();
   const version = versionOf();
   let sequence = 0;
+  let coreWriteGen = 0;
   // v0.7: a subagent's or side chat's request, noted under its task for the task's panel (children.ts).
   const noteChild = (identity: RequestIdentity, at: string) => {
     try {
@@ -190,14 +259,603 @@ async function main(): Promise<void> {
   };
   // v0.10: per session, where the conversation requests sent last had their cache marks, newest first
   // (anthropic-messages/cache.ts); memory only.
-  const sentPrefixes = new Map<string, SentPrefix[]>();
+  const sentPrefixes = new LruCache<SentPrefix[]>(50, (prefixes) =>
+    // Each SHA-256 hex digest has 64 characters, plus the array reference and string overhead.
+    prefixes.reduce((bytes, { hashes, marks }) => bytes + hashes.length * 160 + marks.length * 64, 0),
+  );
+  // v0.12: per session, the contents of images that went out before the transcript had them, so without ids (the
+  // report's lateContent): the next turn sends them once more for their feature lines (core/session.ts missedLine).
+  // Memory only; an engine restarted in between just leaves them out.
+  const missedImages = new Map<string, Set<string>>();
+  const rememberMissed = (sessionId: string, contents: string[]) => {
+    const kept = [...(missedImages.get(sessionId) ?? []), ...contents].slice(-50);
+    missedImages.delete(sessionId);
+    missedImages.set(sessionId, new Set(kept));
+    for (const key of missedImages.keys()) if (missedImages.size > 50) missedImages.delete(key);
+  };
   const rememberPrefix = (sessionId: string, prefix: SentPrefix) => {
     const kept = [prefix, ...(sentPrefixes.get(sessionId) ?? [])].slice(0, REMEMBERED);
-    sentPrefixes.delete(sessionId);
     sentPrefixes.set(sessionId, kept);
-    for (const key of sentPrefixes.keys()) if (sentPrefixes.size > 50) sentPrefixes.delete(key);
   };
   log({ at: startedAt, event: "engine-start", pid: process.pid, port, build, version });
+  // Open WebSocket connections per thread. Over WebSocket Codex only sends new items and the server keeps the rest,
+  // so a thread with unchecked images must move to HTTP: its idle connections are closed, and its next upgrade gets 426.
+  type Live = { client: Duplex; socket: net.Socket; last: number; closedForSelection: boolean; activeWhileUnchecked: boolean; path: string; identity: Json };
+  const live = new Map<string, Set<Live>>();
+  // v0.1-3: a newer plugin's engine takes over. This one stops listening at once, lets idle connections go (Codex
+  // reconnects to the new engine), keeps serving requests and WebSocket turns already under way, then exits.
+  const servers: http.Server[] = [];
+  const sockets = new Set<Live>();
+  let inFlight = 0;
+  let upgrading = 0;
+  const hasWork = () => inFlight > 0 || upgrading > 0 || sockets.size > 0;
+  let retiredAt: number | null = null;
+  const retire = (by: string) => {
+    if (retiredAt !== null) return;
+    retiredAt = Date.now();
+    log({ at: new Date().toISOString(), event: "engine-retire", pid: process.pid, build, by: by || null });
+    for (const server of servers) { server.close(); server.closeIdleConnections(); }
+    setInterval(() => {
+      for (const connection of sockets) {
+        if (Date.now() - connection.last < 1500) continue;
+        connection.socket.destroy();
+        connection.client.destroy();
+      }
+      for (const server of servers) server.closeIdleConnections();
+      const done = !hasWork();
+      if (!done && Date.now() - retiredAt! < 10 * 60_000) return;
+      log({ at: new Date().toISOString(), event: "engine-exit", pid: process.pid, reason: done ? "replaced by a newer engine" : "replaced by a newer engine; connections still open after 10 minutes were dropped" });
+      process.exit(0);
+    }, 250);
+  };
+  setInterval(() => {
+    for (const [threadId, connections] of live) {
+      const forkedFrom = [...connections][0]?.identity.forkedFrom ?? null;
+      if (!needsRewrite(threadId, selectionDir, sessionsDir, forkedFrom)) continue;
+      for (const connection of connections) {
+        if (Date.now() - connection.last < 1500) {
+          // A turn still running here keeps the images the server already holds; noted once so the panel can say so.
+          if (!connection.activeWhileUnchecked) {
+            connection.activeWhileUnchecked = true;
+            recordRequest(threadId, { at: new Date().toISOString(), transport: "websocket", event: "active-while-unchecked", path: connection.path, ...connection.identity });
+          }
+          continue;
+        }
+        connection.closedForSelection = true;
+        connection.socket.destroy();
+        connection.client.destroy();
+      }
+    }
+  }, 500).unref();
+
+  const onRequest = (req: http.IncomingMessage, res: http.ServerResponse) => {
+    if (req.url === "/__cam/health") {
+      if (!ready) { res.writeHead(503).end(); return; }
+      const clientRoot = req.headers["x-cam-data-dir-id"];
+      if (req.headers["x-cam-client"] && (clientRoot === undefined || clientRoot === rootId)) lastClient = Date.now();
+      res.writeHead(200, { "content-type": "application/json" });
+      const now = viaSnapshot(UPSTREAM_HOST);
+      res.end(JSON.stringify({ ok: true, service: ENGINE_SERVICE, pid: process.pid, startedAt, port, build, version, dataDirId: rootId, routingVersion: 1, routingPort: providerPort, upstream: UPSTREAM_HOST, upstreams: [UPSTREAM_HOST, CLAUDE_HOST, OPENAI_API_HOST], via: now ? `${now.host}:${now.port}` : "direct" }));
+      return;
+    }
+    if (req.url === "/__cam/routes") {
+      if (req.method !== "POST" || !ownRequest(req.headers) || req.headers.origin !== undefined || req.headers["x-cam-panel"] !== "1") {
+        req.resume(); res.writeHead(403, { "content-type": "application/json" }); res.end(JSON.stringify({ error: "forbidden" })); return;
+      }
+      const chunks: Buffer[] = [];
+      let size = 0;
+      req.on("data", (chunk: Buffer) => { size += chunk.length; if (size <= 8192) chunks.push(chunk); });
+      req.on("end", () => {
+        try {
+          if (size > 8192) { res.writeHead(413); res.end(); return; }
+          const input = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+          if (!isPlatform(input.platform)) throw new Error("unknown platform");
+          validateBaseUrl(input.baseUrl, port);
+          const route = registerRoute(input);
+          res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+          res.end(JSON.stringify({ id: route.id, baseUrl: routeBaseUrl(port, route.id).replace("localhost", "127.0.0.1") }));
+        } catch { res.writeHead(400, { "content-type": "application/json" }); res.end(JSON.stringify({ error: say(currentLang(), "proxy.invalidRoute") })); }
+      });
+      return;
+    }
+    if (req.url === "/__cam/retire" && req.method === "POST") {
+      const expectedPid = req.headers["x-cam-expected-pid"];
+      const expectedRoot = req.headers["x-cam-data-dir-id"];
+      if ((expectedPid !== undefined && expectedPid !== String(process.pid)) || (expectedRoot !== undefined && expectedRoot !== rootId)) {
+        req.resume();
+        res.writeHead(409, { "content-type": "application/json" });
+        res.end(JSON.stringify({ retiring: false }));
+        return;
+      }
+      res.writeHead(200, { "content-type": "application/json", connection: "close" });
+      res.end(JSON.stringify({ retiring: true, pid: process.pid }));
+      retire(String(req.headers["x-cam-build"] ?? ""));
+      return;
+    }
+    // v0.4: a Claude Code session's panel: the page (panel.html as in Codex, with panel-web.js), and its API.
+    if (req.method === "GET" && (req.url ?? "").split("?")[0] === "/__cam/panel") {
+      if (!ownRequest(req.headers)) { res.writeHead(403, { "content-type": "text/plain" }); res.end("forbidden"); return; }
+      let page: string;
+      try {
+        page = claudePanelPage();
+      } catch (error) {
+        res.writeHead(500, { "content-type": "text/plain" });
+        res.end(String(error));
+        return;
+      }
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": PANEL_PAGE_CSP, "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" });
+      res.end(page);
+      return;
+    }
+    if ((req.url ?? "").startsWith("/__cam/claude/")) {
+      const chunks: Buffer[] = [];
+      let size = 0;
+      req.on("data", (chunk: Buffer) => { size += chunk.length; if (size <= 64 * 1024) chunks.push(chunk); });
+      req.on("end", () => {
+        const answer = claudePanelApi(req.method ?? "GET", req.url ?? "/", req.headers, size <= 64 * 1024 ? Buffer.concat(chunks).toString("utf8") : null, { version });
+        res.writeHead(answer.status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+        res.end(JSON.stringify(answer.body));
+      });
+      return;
+    }
+    inFlight++;
+    res.on("close", () => { inFlight--; });
+    // Once retired, no connection stays open for a next request.
+    if (retiredAt !== null) res.shouldKeepAlive = false;
+    const id = ++sequence;
+    const started = Date.now();
+    const route = routeOf(req.url ?? "/", req.headers);
+    if (!route) {
+      req.resume(); res.writeHead(421, { "content-type": "text/plain; charset=utf-8" }); res.end(say(currentLang(), "proxy.unknownRoute"));
+      log({ at: new Date(started).toISOString(), id, transport: "http", status: 421, reason: "unrecognized or conflicting provider route" });
+      return;
+    }
+    const path = route.clientPath ?? (req.url ?? "/").split("?")[0];
+    if (req.method === "POST" && (formatOf(path) !== null || /\/(responses\/compact|images\/(generations|edits))$/.test(path))) lastClient = Date.now();
+    const upstream = route.host;
+    const platform = route.platform ?? (upstream === CLAUDE_HOST ? "claude" : "codex");
+    const identity = requestIdentity(req.headers);
+    const rewrite = platform === "codex" && req.method === "POST" && /\/responses(\/compact)?$/.test(path) && needsRewrite(identity.threadId, selectionDir, sessionsDir, identity.forkedFrom);
+    // v0.4: a Claude Code request of a session's main conversation (a subagent's loop has its own); rewritten like a
+    // Codex thread's once something is unchecked there.
+    const claude = platform === "claude" ? claudeIdentity(req.headers) : null;
+    const claudeSession = claude?.sessionId && !claude.agentId && req.method === "POST" && path === "/v1/messages" ? claude.sessionId : null;
+    // Once the engine has sent the session a changed history, every request of it is looked at, even with nothing left
+    // out now: thinking made after a changed history no longer fits the history as it was.
+    const thinking = claudeSession ? thinkingOf(claudeSession) : null;
+    const claudeRewrite = claudeNeedsRewrite(claudeSession) || !!thinking?.edited;
+    const claudeFields = claude ? { claudeSessionId: claude.sessionId, claudeAgentId: claude.agentId } : {};
+    // v0.11: a platform using the core alone (platforms.ts): every model request but its side requests, automatic
+    // selection always on (adapters/protocols/any.ts).
+    const core = corePlatformOf(route.platform);
+    const coreRewrite = !!core && req.method === "POST" && formatOf(path) !== null && !core.sideRequest?.(req.headers);
+    const coreSession = core ? core.sessionOf?.(req.headers) ?? headerOf(req.headers, "x-cam-session") : null;
+    const coreFields = core ? { platform: core.name } : {};
+    const chunks: Buffer[] = [];
+    let requestBytes = 0;
+    let responseBytes = 0;
+    let status = 0;
+    let finished = false;
+    let extra: Json = {};
+    const dumpName = (suffix: string) => join(dumpDir!, `${new Date(started).toISOString().replaceAll(":", "-")}-${id}${suffix}`);
+    let decodedBytes: number | null = null;
+    let details: Json = {};
+    let imageSizes: Record<string, number> | null = null;
+    let resolveSizes: ReturnType<typeof prepareClaudeImageSizes> | undefined;
+    // Keep only the counters and image references needed when the response ends.
+    const measure = (decoded: Buffer | null, json: Json | null) => {
+      decodedBytes = decoded?.length ?? null;
+      if (!decoded) return;
+      try {
+        if (!json) throw new Error("unparsed");
+        details = describeBody(path, json);
+        if (/\/responses$/.test(path) && Array.isArray(json.input)) imageSizes = imageSizesOf(json.input);
+        if (claudeSession && Array.isArray(json.messages)) resolveSizes = prepareClaudeImageSizes(json.messages);
+        if (dumpDir && (/\/responses$/.test(path) || path === "/v1/messages")) {
+          mkdirSync(dumpDir, { recursive: true });
+          const headers = Object.fromEntries(Object.entries(req.headers).filter(([name]) => /^(x-codex|session_id|conversation_id|openai-beta|content-|anthropic-(beta|version)|x-claude-code-|user-agent)/.test(name)));
+          writeFileSync(dumpName(".json"), JSON.stringify({ path, headers, body: redactImages(json) }, null, 2));
+        }
+      } catch { details = { kind: "unparsed" }; }
+    };
+    const finish = (error?: string) => {
+      if (finished) return;
+      finished = true;
+      try {
+        if (resolveSizes && claudeSession) {
+          try { imageSizes = resolveSizes(loadClaudeIndex(claudeSession, claudeHome(), stableIdTimes(claudeSelectionDirOf()))); }
+          catch { /* A missing transcript only loses the per-image breakdown. */ }
+        }
+        const entry = { at: new Date(started).toISOString(), id, transport: "http", method: req.method, path, ...(upstream === OPENAI_API_HOST ? { upstream } : {}), status, requestBytes, decodedBytes, contentEncoding: req.headers["content-encoding"] ?? null, responseBytes, ms: Date.now() - started, ...identity, ...claudeFields, ...coreFields, ...details, ...extra, error: error ?? null };
+        log(entry);
+        // Image keys go to the per-thread statistics only, not to the log.
+        if (/\/responses$/.test(path)) {
+          recordRequest(identity.threadId, imageSizes ? { ...entry, imageSizes } : entry);
+          noteChild(identity, entry.at);
+        }
+        if (claudeSession && claudeConversationRequest(details)) recordRequest(claudeSession, imageSizes ? { ...entry, imageSizes } : entry, claudeRequestStatsDirOf());
+      } catch { /* lost: this request's log line and statistics */ }
+    };
+    // What to send, in order: body null streams the request through unchanged. v0.4: Anthropic refusing an attempt's
+    // thinking after the changed history (thinkingRejected) moves on to the next one (see ClaudeAttempt), the last being
+    // the original as Claude Code built it; the statistics say which went out (the panel shows a fallback).
+    type Attempt =
+      | { kind: "claude"; attempt: ClaudeAttempt; waited: number }
+      | { kind: "plain"; body: Buffer | null; raw?: Buffer; report: Json | null; edited: boolean; prefix?: SentPrefix };
+    const connecting = new AbortController();
+    res.once("close", () => {
+      if (!res.writableFinished) { connecting.abort(); finish("client closed before the response ended"); }
+    });
+    // v0.12: the request's body as the client sent it, whole: the client is on this machine, so waiting for all of it
+    // costs nothing, and a request that never reached the service can be sent again (upstream.ts).
+    const hasBody = req.headers["content-length"] !== undefined || req.headers["transfer-encoding"] !== undefined;
+    const send = async (attempts: Attempt[], fallbackBody: Buffer | null, at = 0): Promise<void> => {
+      if (res.destroyed) { attempts.length = 0; return; }
+      const entry = attempts[at];
+      const encoding = req.headers["content-encoding"] as string | undefined;
+      let body: Buffer | null;
+      let raw: Buffer | undefined;
+      let report: Json | null;
+      let edited: boolean;
+      let prefix: SentPrefix | undefined;
+      let meta: Pick<ClaudeAttempt, "history" | "sent" | "made" | "sure"> | null = null;
+      try {
+        if (entry.kind === "claude") {
+          const built = entry.attempt.materialize(true);
+          body = built.body;
+          raw = built.raw;
+          report = entry.waited ? { ...built.report, waitedMs: entry.waited } : built.report;
+          edited = built.edited;
+          prefix = built.prefix;
+          meta = { history: entry.attempt.history, sent: entry.attempt.sent, made: entry.attempt.made, sure: entry.attempt.sure };
+        } else {
+          body = entry.body;
+          raw = entry.raw;
+          report = entry.report;
+          edited = entry.edited;
+          prefix = entry.prefix;
+        }
+        if (raw) {
+          body = await encodeBodyAsync(raw, encoding);
+          if (report) report = { ...report, encodedAfter: body.length };
+        }
+      } catch (error) {
+        body = hasBody ? fallbackBody : null;
+        raw = undefined;
+        report = { skipped: `rewrite failed: ${String(error)}` };
+        edited = false;
+        prefix = undefined;
+        meta = null;
+        attempts.length = 0;
+      }
+      if (res.destroyed) { attempts.length = 0; return; }
+      const outgoing = forwardHeaders(req.headers, upstream, route.platform);
+      const hostname = upstream.includes(":") ? `[${upstream}]` : upstream;
+      outgoing.host = route.port && route.port !== (route.protocol === "http:" ? 80 : 443) ? `${hostname}:${route.port}` : hostname;
+      if (body) outgoing["content-length"] = String(body.length);
+      const beta = report?.experiment?.beta;
+      if (beta) outgoing["anthropic-beta"] = [String(outgoing["anthropic-beta"] ?? ""), beta].filter(Boolean).join(",");
+      if (report) extra = { ...extra, rewrite: report };
+      if (dumpDir && edited && (raw || body) && (/\/responses$/.test(path) || path === "/v1/messages")) {
+        try {
+          const sentJson = raw ? JSON.parse(raw.toString("utf8")) : (await parseBodyAsync(body!, encoding)).parsed?.json;
+          if (sentJson) writeFileSync(dumpName(".sent.json"), JSON.stringify({ path, body: redactImages(sentJson) }, null, 2));
+        } catch { /* optional diagnostics */ }
+      }
+      raw = undefined;
+      const target = { host: upstream, port: route.port ?? (route.protocol === "http:" ? 80 : 443), secure: route.protocol !== "http:", via: viaOf(upstream) };
+      sendUpstream(target, { method: req.method ?? "GET", path: route.url, headers: outgoing, body }, connecting.signal).then((answer) => {
+        // The client can cancel while the request is on its way.
+        if (res.destroyed) { attempts.length = 0; answer.cancel(); return; }
+        status = answer.status;
+        // v0.12: how the request went out, for diagnosing (connectMs is 0 on a connection already open).
+        extra = { ...extra, proto: answer.proto, reused: answer.reused, connectMs: answer.connectMs, ttfbMs: Date.now() - started, ...(answer.retries ? { retries: answer.retries } : {}) };
+        const headers = answer.headers;
+        const stream = answer.body;
+        if (at < attempts.length - 1 && status === 400) {
+          const parts: Buffer[] = [];
+          stream.on("data", (chunk: Buffer) => parts.push(chunk));
+          stream.on("error", (error) => { attempts.length = 0; finish(String(error)); res.destroy(error); });
+          stream.on("end", () => {
+            void (async () => {
+              if (res.destroyed) { attempts.length = 0; return; }
+              const rawError = Buffer.concat(parts);
+              const text = (await decodeBodyAsync(rawError, headers["content-encoding"] as string | undefined))?.toString("utf8") ?? "";
+              if (res.destroyed) { attempts.length = 0; return; }
+              if (thinkingRejected(status, text)) {
+                extra = { ...extra, rejected: [...(extra.rejected ?? []), status] };
+                if (dumpDir) { try { writeFileSync(dumpName(`.rejected-${at}.json`), text); } catch { /* experiments only */ } }
+                // The account checks thinking: from now on the session's rewrites leave out what no longer fits. Refused
+                // although the record said it all fits, the record misses what went out (a lost file, old entries): only
+                // what goes out from now on counts.
+                if (thinking && claudeSession && meta?.history) {
+                  thinking.strict = true;
+                  if (meta.sure) thinking.sent.clear();
+                  try { writeThinkingRecord(claudeSession, thinking); } catch { /* kept in memory */ }
+                }
+                answer.cancel();
+                void send(attempts, fallbackBody, at + 1);
+                return;
+              }
+              attempts.length = 0;
+              if (!writeHead(status, headers)) return;
+              responseBytes += rawError.length;
+              res.end(rawError);
+              finish();
+            })().catch((error) => { attempts.length = 0; finish(String(error)); res.destroy(error as Error); });
+          });
+          return;
+        }
+        attempts.length = 0;
+        body = null;
+        fallbackBody = null;
+        // The thinking the model makes now comes after what this attempt sent.
+        if (status >= 200 && status < 300 && claudeSession && prefix) rememberPrefix(claudeSession, prefix);
+        if (status >= 200 && status < 300 && thinking && claudeSession && meta?.history && meta.sent && recordSent(thinking, meta.history, meta.sent, meta.made ?? [])) {
+          try { writeThinkingRecord(claudeSession, thinking); } catch { /* kept in memory */ }
+        }
+        if (!writeHead(status, headers)) { answer.cancel(); return; }
+        // Experiments only (--dump-requests): the response too, for its usage and what Anthropic changed.
+        const captured: Buffer[] = [];
+        stream.on("data", (chunk: Buffer) => { responseBytes += chunk.length; if (dumpDir && claudeSession && responseBytes <= 8 * 1024 * 1024) captured.push(chunk); });
+        stream.pipe(res);
+        stream.on("end", () => {
+          if (captured.length) {
+            const rawResponse = Buffer.concat(captured);
+            void decodeBodyAsync(rawResponse, headers["content-encoding"] as string | undefined)
+              .then((decodedResponse) => { writeFileSync(dumpName(".response.txt"), decodedResponse ?? rawResponse); })
+              .catch(() => { /* experiments only */ })
+              .finally(() => finish());
+            return;
+          }
+          finish();
+        });
+        // A partial response cannot be ended as if it were complete: propagate the broken stream to Codex.
+        stream.on("error", (error) => { finish(String(error)); res.destroy(error); });
+        // Log once, and release the upstream stream when the client no longer consumes it.
+        res.on("close", () => {
+          if (!res.writableFinished) answer.cancel();
+          finish(res.writableFinished ? undefined : "client closed before the response ended");
+        });
+      }, (error) => {
+        attempts.length = 0;
+        if (!res.destroyed) {
+          if (!res.headersSent) res.writeHead(502, { "content-type": "text/plain" });
+          res.end(`codex-attachment-manager proxy: cannot reach ${upstream}`);
+        }
+        finish(String(error));
+      });
+    };
+    // v0.12: a header value Node will not send (an upstream's odd character) ends this request, not the engine.
+    const writeHead = (code: number, headers: Record<string, string | string[]>): boolean => {
+      try { res.writeHead(code, headers); return true; } catch (error) {
+        if (!res.headersSent) { try { res.writeHead(502, { "content-type": "text/plain" }); } catch { /* already gone */ } }
+        res.end();
+        finish(`unusable response headers: ${String(error)}`);
+        return false;
+      }
+    };
+    req.on("data", (chunk: Buffer) => { chunks.push(chunk); requestBytes += chunk.length; });
+    req.on("error", () => {});
+    req.on("end", async () => {
+      const original = chunks.length === 1 ? chunks[0] : Buffer.concat(chunks, requestBytes);
+      chunks.length = 0;
+      const encoding = req.headers["content-encoding"] as string | undefined;
+      const needsMeasure = req.method === "POST" && (
+        (platform === "codex" && (/\/responses$/.test(path) || /\/images\/(generations|edits)$/.test(path))) ||
+        (platform === "claude" && path === "/v1/messages")
+      );
+      const skipCoreRetiring = coreRewrite && (retiredAt !== null || previousWriterAlive());
+      const needsParse = rewrite || claudeRewrite || (coreRewrite && !skipCoreRetiring) || needsMeasure;
+      const { decoded, parsed } = needsParse ? await parseBodyAsync(original, encoding) : { decoded: null, parsed: null };
+      if (res.destroyed) return;
+      if (needsParse) measure(decoded, parsed?.json ?? null);
+      if (!rewrite && !claudeRewrite && !coreRewrite) {
+        void send([{ kind: "plain", body: hasBody ? original : null, report: null, edited: false }], null);
+        return;
+      }
+      if (skipCoreRetiring) {
+        void send([{ kind: "plain", body: hasBody ? original : null, report: { skipped: "core index writer is retiring" }, edited: false }], null);
+        return;
+      }
+      if (!parsed) {
+        void send([{ kind: "plain", body: hasBody ? original : null, report: { skipped: decoded === null ? "undecodable body" : "unparsable body" }, edited: false }], null);
+        return;
+      }
+      // Reuse the already-decoded body on retries (late images, below), re-parsing a fresh JSON object without re-decompressing.
+      let pre: ParsedBody | undefined = parsed;
+      const nextParsed = (): ParsedBody => {
+        if (pre) { const given = pre; pre = undefined; return given; }
+        return { decoded: parsed.decoded, text: parsed.text, json: JSON.parse(parsed.text) };
+      };
+      const rewriteNow = (): { body: Buffer; raw?: Buffer; report: Json; attempts?: ClaudeAttempt[]; prefix?: SentPrefix } => {
+        const given = nextParsed();
+        // An open request can finish uploading after retire() has handed the listeners over. Only the
+        // current engine may publish an index. Older engines might still write until they exit.
+        if (coreRewrite && (retiredAt !== null || previousWriterAlive())) return { body: original, report: { skipped: "core index writer is retiring" } };
+        try {
+          if (coreRewrite) {
+            coreWriteGen++;
+            return rewritePlatformRequest(core!.name, path, original, encoding, coreSession, root, currentLang(), given, true);
+          }
+          if (claudeRewrite) {
+            return rewriteClaudeBody(original, encoding, claudeSession!, undefined, undefined, undefined, thinking, sentPrefixes.get(claudeSession!) ?? [], currentLang(), missedImages.get(claudeSession!), given, true);
+          }
+          return rewriteBody(original, encoding, identity.threadId!, sessionsDir, selectionDir, identity.turnId, identity.forkedFrom, given, true);
+        } catch (error) {
+          return { body: original, report: { skipped: `rewrite failed: ${String(error)}` } };
+        }
+      };
+      let out = rewriteNow();
+      // v0.10: the newest images not in the transcript yet (core/plan.ts, late): read it again for a moment, so
+      // they go out with their ids now and the model can note them in this reply.
+      let waited = 0;
+      for (; claudeRewrite && out.report?.late && waited < LATE_WAIT_MS; waited += LATE_STEP_MS) {
+        await sleep(LATE_STEP_MS);
+        if (res.destroyed) return;
+        out = rewriteNow();
+      }
+      // v0.12: still not there: they go out without ids, and the next turn sends them once more for their lines.
+      if (claudeRewrite && Array.isArray(out.report?.lateContent) && out.report.lateContent.length) rememberMissed(claudeSession!, out.report.lateContent);
+      const withWait = (report: Json) => (waited ? { ...report, waitedMs: waited } : report);
+      const attempts: Attempt[] = out.attempts?.length
+        ? out.attempts.map((attempt) => ({ kind: "claude", attempt, waited }))
+        : [{ kind: "plain", body: out.body, raw: out.raw, report: withWait(out.report), edited: out.body !== original || !!out.raw, prefix: out.prefix }];
+      void send(attempts, original);
+    });
+  };
+
+  const onUpgrade = (req: http.IncomingMessage, client: Duplex, head: Buffer) => {
+    const id = ++sequence;
+    const started = Date.now();
+    const route = routeOf(req.url ?? "/", req.headers);
+    const path = route?.clientPath ?? (req.url ?? "/").split("?")[0];
+    const identity = requestIdentity(req.headers);
+    // Node takes its own 'error' listener off an upgraded socket. Without one, a client resetting the connection (Codex
+    // can, right after a 426) throws and stops the engine (2026-10-19: four probe engines at once).
+    client.on("error", () => {});
+    if (!route) {
+      client.end("HTTP/1.1 421 Misdirected Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
+      log({ at: new Date(started).toISOString(), id, transport: "websocket", declined: 421, reason: "unrecognized or conflicting provider route" });
+      return;
+    }
+    // A retired engine takes no new WebSocket; Codex opens it again, on the new engine.
+    if (retiredAt !== null) {
+      client.end("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
+      return;
+    }
+    if (formatOf(path) !== null) lastClient = Date.now();
+    if (/\/responses$/.test(path) && (forceHttp || needsRewrite(identity.threadId, selectionDir, sessionsDir, identity.forkedFrom))) {
+      client.end("HTTP/1.1 426 Upgrade Required\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
+      log({ at: new Date(started).toISOString(), id, transport: "websocket", path, declined: 426, reason: forceHttp ? "--force-http" : "thread needs its requests rewritten", ...identity });
+      return;
+    }
+    let up = head.length;
+    let down = 0;
+    let upstreamStatus: string | null = null;
+    upgrading++;
+    connectUpstream(viaOf(route.host), route.host, undefined, route.port, route.protocol !== "http:").then((socket) => {
+      upgrading--;
+      // The client went away while the upstream connected: its close has passed, nothing would close this one.
+      if (client.destroyed) { socket.destroy(); return; }
+      const connection: Live = { client, socket, last: Date.now(), closedForSelection: false, activeWhileUnchecked: false, path, identity };
+      sockets.add(connection);
+      if (identity.threadId) {
+        if (!live.has(identity.threadId)) live.set(identity.threadId, new Set());
+        live.get(identity.threadId)!.add(connection);
+      }
+      // Logged at open as well: a connection that dies with the engine would otherwise leave no trace.
+      const opened = { at: new Date(started).toISOString(), id, transport: "websocket", event: "open", path, ...identity };
+      log(opened);
+      recordRequest(identity.threadId, opened);
+      noteChild(identity, opened.at);
+      const lines = [`${req.method} ${route.url} HTTP/1.1`];
+      const outgoing = forwardHeaders(req.headers, route.host, route.platform);
+      const hostname = route.host.includes(":") ? `[${route.host}]` : route.host;
+      outgoing.host = route.port && route.port !== (route.protocol === "http:" ? 80 : 443) ? `${hostname}:${route.port}` : hostname;
+      outgoing.connection = "Upgrade";
+      outgoing.upgrade = String(req.headers.upgrade ?? "websocket");
+      for (const [name, value] of Object.entries(outgoing)) for (const entry of Array.isArray(value) ? value : [value]) lines.push(`${name}: ${entry}`);
+      socket.write(`${lines.join("\r\n")}\r\n\r\n`);
+      if (head.length) socket.write(head);
+      socket.once("data", (chunk: Buffer) => { upstreamStatus = chunk.toString("latin1", 0, Math.min(chunk.length, 40)).split("\r\n")[0]; });
+      socket.on("data", (chunk: Buffer) => { down += chunk.length; connection.last = Date.now(); });
+      client.on("data", (chunk: Buffer) => { up += chunk.length; connection.last = Date.now(); });
+      socket.pipe(client);
+      client.pipe(socket);
+      let logged = false;
+      const close = () => {
+        if (logged) return;
+        logged = true;
+        socket.destroy();
+        client.destroy();
+        sockets.delete(connection);
+        if (identity.threadId) {
+          const connections = live.get(identity.threadId);
+          if (connections?.delete(connection) && connections.size === 0) live.delete(identity.threadId);
+        }
+        const entry = { at: new Date(started).toISOString(), id, transport: "websocket", path, ...(route.host === OPENAI_API_HOST ? { upstream: route.host } : {}), upstreamStatus, upBytes: up, downBytes: down, ms: Date.now() - started, closedForSelection: connection.closedForSelection, activeWhileUnchecked: connection.activeWhileUnchecked, ...identity };
+        log(entry);
+        recordRequest(identity.threadId, entry);
+      };
+      socket.on("close", close);
+      client.on("close", close);
+      socket.on("error", close);
+      client.on("error", close);
+    }, (error) => {
+      upgrading--;
+      client.end("HTTP/1.1 502 Bad Gateway\r\n\r\n");
+      log({ at: new Date(started).toISOString(), id, transport: "websocket", path, error: String(error), ...requestIdentity(req.headers) });
+    });
+  };
+
+  // Codex may resolve "localhost" to either loopback address, so listen on both (and only on loopback), one after the
+  // other: an engine that loses a start race never holds half of the port. A busy port is tried again for a few
+  // seconds, since an engine retiring for this one may still be letting go of it.
+  const listen = (host: string, listenPort: number, attempt = 0): Promise<EngineBindFailure | null> => new Promise((resolve) => {
+    const allowed = (url: string) => url === "/__cam/health" || url.startsWith("/__cam/routes/") === (listenPort === providerPort);
+    const server = http.createServer((req, res) => {
+      if (allowed(req.url ?? "/")) { onRequest(req, res); return; }
+      req.resume(); res.writeHead(421, { "content-type": "text/plain; charset=utf-8" }); res.end(say(currentLang(), "proxy.isolatedRoute"));
+    });
+    server.on("upgrade", (req, client, head) => {
+      if (allowed(req.url ?? "/") && req.url !== "/__cam/health") { onUpgrade(req, client, head); return; }
+      client.on("error", () => {});
+      client.end("HTTP/1.1 421 Misdirected Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
+    });
+    server.requestTimeout = 0;
+    server.once("error", (error: NodeJS.ErrnoException) => {
+      if (error.code === "EADDRINUSE" && attempt < 20) { setTimeout(() => resolve(listen(host, listenPort, attempt + 1)), 150); return; }
+      console.error(JSON.stringify({ host, error: String(error) }));
+      // Loopback IPv6 may be missing; that is fine. A port another program holds is not.
+      const code = error.code ?? "UNKNOWN";
+      resolve(host === "::1" && ["EAFNOSUPPORT", "EADDRNOTAVAIL"].includes(code) ? null : { port: listenPort, host, code });
+    });
+    server.listen(listenPort, host, () => {
+      servers.push(server);
+      server.on("error", (error) => console.error(JSON.stringify({ host, error: String(error) })));
+      console.log(JSON.stringify({ listening: `http://${host.includes(":") ? `[${host}]` : host}:${listenPort}/${listenPort === providerPort ? "__cam/routes" : "backend-api/codex"}`, upstream: UPSTREAM_HOST, via: via ? `${via.host}:${via.port}` : "direct" }));
+      resolve(null);
+    });
+  });
+  // Bind the provider listener before advertising readiness on the legacy port. Older plugin copies never start
+  // this listener, so they cannot misroute the persisted provider URLs after a mixed-version restart.
+  const bindListeners = async () => {
+    for (const listenPort of [providerPort, port]) for (const host of ["127.0.0.1", "::1"]) {
+      const failure = await listen(host, listenPort);
+      if (failure) return failure;
+    }
+    return null;
+  };
+  const failure = await bindListeners();
+  if (failure) {
+    log({ at: new Date().toISOString(), event: "engine-exit", pid: process.pid, reason: `port ${failure.port} unavailable on ${failure.host}`, code: failure.code });
+    // v0.12: an engine started through WMI (engine.ts) has no channel back: the reason goes into a file too.
+    try {
+      mkdirSync(join(dataDir(), "state"), { recursive: true });
+      writeFileSync(startFailureFile(), JSON.stringify({ pid: process.pid, ...failure, at: new Date().toISOString() }));
+    } catch { /* the plugin service says only that the engine did not start */ }
+    if (process.send && process.connected) process.send(failure, () => process.exit(1));
+    else process.exit(1);
+    return;
+  }
+  ready = true;
+  let sweepingDisk = false;
+  const sweepDisk = async () => {
+    if (!ready || sweepingDisk) return;
+    sweepingDisk = true;
+    try {
+      try { await pruneDiskCaches(root); } catch { /* a cache maintenance failure does not interrupt the proxy */ }
+      try {
+        await prunePlatformOrphans(root, {
+          canWrite: () => retiredAt === null && !previousWriterAlive(),
+          writeGeneration: () => coreWriteGen,
+        });
+      } catch { /* orphan sweep failure does not interrupt the proxy */ }
+    } finally { sweepingDisk = false; }
+  };
+  void sweepDisk();
+  setInterval(sweepDisk, 60_000).unref();
   if (!process.argv.includes("--stay")) {
     // v0.1-5: a plugin removed or turned off without 停用 leaves Codex pointed at an engine nothing will start again.
     // Seen in two checks in a row (or once more as the engine exits, when Codex is gone and cannot be mid-write), Codex
@@ -237,413 +895,11 @@ async function main(): Promise<void> {
     } catch { /* no folder to watch yet: the periodic check still runs */ }
     setInterval(() => { checkPlugin(false); reroute("check"); }, 15_000).unref();
     watchForClients(() => {
+      if (retiredAt !== null) return;
       checkPlugin(true);
       log({ at: new Date().toISOString(), event: "engine-exit", pid: process.pid, reason: "no Codex or Claude Code process left, and no plugin service checked in" });
       process.exit(0);
-    }, { lastClient: () => lastClient });
-  }
-  // Open WebSocket connections per thread. Over WebSocket Codex only sends new items and the server keeps the rest,
-  // so a thread with unchecked images must move to HTTP: its idle connections are closed, and its next upgrade gets 426.
-  type Live = { client: Duplex; socket: net.Socket; last: number; closedForSelection: boolean; activeWhileUnchecked: boolean; path: string; identity: Json };
-  const live = new Map<string, Set<Live>>();
-  // v0.1-3: a newer plugin's engine takes over. This one stops listening at once, lets idle connections go (Codex
-  // reconnects to the new engine), keeps serving requests and WebSocket turns already under way, then exits.
-  const servers: http.Server[] = [];
-  const sockets = new Set<Live>();
-  let inFlight = 0;
-  let retiredAt: number | null = null;
-  const retire = (by: string) => {
-    if (retiredAt !== null) return;
-    retiredAt = Date.now();
-    log({ at: new Date().toISOString(), event: "engine-retire", pid: process.pid, build, by: by || null });
-    for (const server of servers) { server.close(); server.closeIdleConnections(); }
-    setInterval(() => {
-      for (const connection of sockets) {
-        if (Date.now() - connection.last < 1500) continue;
-        connection.socket.destroy();
-        connection.client.destroy();
-      }
-      for (const server of servers) server.closeIdleConnections();
-      const done = inFlight === 0 && sockets.size === 0;
-      if (!done && Date.now() - retiredAt! < 10 * 60_000) return;
-      log({ at: new Date().toISOString(), event: "engine-exit", pid: process.pid, reason: done ? "replaced by a newer engine" : "replaced by a newer engine; connections still open after 10 minutes were dropped" });
-      process.exit(0);
-    }, 250);
-  };
-  setInterval(() => {
-    for (const [threadId, connections] of live) {
-      const forkedFrom = [...connections][0]?.identity.forkedFrom ?? null;
-      if (!needsRewrite(threadId, selectionDir, sessionsDir, forkedFrom)) continue;
-      for (const connection of connections) {
-        if (Date.now() - connection.last < 1500) {
-          // A turn still running here keeps the images the server already holds; noted once so the panel can say so.
-          if (!connection.activeWhileUnchecked) {
-            connection.activeWhileUnchecked = true;
-            recordRequest(threadId, { at: new Date().toISOString(), transport: "websocket", event: "active-while-unchecked", path: connection.path, ...connection.identity });
-          }
-          continue;
-        }
-        connection.closedForSelection = true;
-        connection.socket.destroy();
-        connection.client.destroy();
-      }
-    }
-  }, 500).unref();
-
-  const onRequest = (req: http.IncomingMessage, res: http.ServerResponse) => {
-    if (req.url === "/__cam/health") {
-      if (req.headers["x-cam-client"]) lastClient = Date.now();
-      res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify({ ok: true, service: ENGINE_SERVICE, pid: process.pid, startedAt, port, build, version, routingVersion: 1, routingPort: providerPort, upstream: UPSTREAM_HOST, upstreams: [UPSTREAM_HOST, CLAUDE_HOST, OPENAI_API_HOST], via: via ? `${via.host}:${via.port}` : "direct" }));
-      return;
-    }
-    if (req.url === "/__cam/routes") {
-      if (req.method !== "POST" || !ownRequest(req.headers) || req.headers.origin !== undefined || req.headers["x-cam-panel"] !== "1") {
-        req.resume(); res.writeHead(403, { "content-type": "application/json" }); res.end(JSON.stringify({ error: "forbidden" })); return;
-      }
-      const chunks: Buffer[] = [];
-      let size = 0;
-      req.on("data", (chunk: Buffer) => { size += chunk.length; if (size <= 8192) chunks.push(chunk); });
-      req.on("end", () => {
-        try {
-          if (size > 8192) { res.writeHead(413); res.end(); return; }
-          const input = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-          if (!isPlatform(input.platform)) throw new Error("unknown platform");
-          validateBaseUrl(input.baseUrl, port);
-          const route = registerRoute(input);
-          res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
-          res.end(JSON.stringify({ id: route.id, baseUrl: routeBaseUrl(port, route.id).replace("localhost", "127.0.0.1") }));
-        } catch { res.writeHead(400, { "content-type": "application/json" }); res.end(JSON.stringify({ error: say(currentLang(), "proxy.invalidRoute") })); }
-      });
-      return;
-    }
-    if (req.url === "/__cam/retire" && req.method === "POST") {
-      res.writeHead(200, { "content-type": "application/json", connection: "close" });
-      res.end(JSON.stringify({ retiring: true, pid: process.pid }));
-      retire(String(req.headers["x-cam-build"] ?? ""));
-      return;
-    }
-    // v0.4: a Claude Code session's panel: the page (panel.html as in Codex, with panel-web.js), and its API.
-    if (req.method === "GET" && (req.url ?? "").split("?")[0] === "/__cam/panel") {
-      if (!ownRequest(req.headers)) { res.writeHead(403, { "content-type": "text/plain" }); res.end("forbidden"); return; }
-      let page: string;
-      try {
-        page = claudePanelPage();
-      } catch (error) {
-        res.writeHead(500, { "content-type": "text/plain" });
-        res.end(String(error));
-        return;
-      }
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": PANEL_PAGE_CSP, "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" });
-      res.end(page);
-      return;
-    }
-    if ((req.url ?? "").startsWith("/__cam/claude/")) {
-      const chunks: Buffer[] = [];
-      let size = 0;
-      req.on("data", (chunk: Buffer) => { size += chunk.length; if (size <= 64 * 1024) chunks.push(chunk); });
-      req.on("end", () => {
-        const answer = claudePanelApi(req.method ?? "GET", req.url ?? "/", req.headers, size <= 64 * 1024 ? Buffer.concat(chunks).toString("utf8") : null);
-        res.writeHead(answer.status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
-        res.end(JSON.stringify(answer.body));
-      });
-      return;
-    }
-    inFlight++;
-    res.on("close", () => { inFlight--; });
-    // Once retired, no connection stays open for a next request.
-    if (retiredAt !== null) res.shouldKeepAlive = false;
-    const id = ++sequence;
-    const started = Date.now();
-    const route = routeOf(req.url ?? "/", req.headers);
-    if (!route) {
-      req.resume(); res.writeHead(421, { "content-type": "text/plain; charset=utf-8" }); res.end(say(currentLang(), "proxy.unknownRoute"));
-      log({ at: new Date(started).toISOString(), id, transport: "http", status: 421, reason: "unrecognized or conflicting provider route" });
-      return;
-    }
-    const path = route.clientPath ?? (req.url ?? "/").split("?")[0];
-    const upstream = route.host;
-    const platform = route.platform ?? (upstream === CLAUDE_HOST ? "claude" : "codex");
-    const identity = requestIdentity(req.headers);
-    const rewrite = platform === "codex" && req.method === "POST" && /\/responses(\/compact)?$/.test(path) && needsRewrite(identity.threadId, selectionDir, sessionsDir, identity.forkedFrom);
-    // v0.4: a Claude Code request of a session's main conversation (a subagent's loop has its own); rewritten like a
-    // Codex thread's once something is unchecked there.
-    const claude = platform === "claude" ? claudeIdentity(req.headers) : null;
-    const claudeSession = claude?.sessionId && !claude.agentId && req.method === "POST" && path === "/v1/messages" ? claude.sessionId : null;
-    // Once the engine has sent the session a changed history, every request of it is looked at, even with nothing left
-    // out now: thinking made after a changed history no longer fits the history as it was.
-    const thinking = claudeSession ? thinkingOf(claudeSession) : null;
-    const claudeRewrite = claudeNeedsRewrite(claudeSession) || !!thinking?.edited;
-    const claudeFields = claude ? { claudeSessionId: claude.sessionId, claudeAgentId: claude.agentId } : {};
-    // v0.11: a platform using the core alone (platforms.ts): every model request but its side requests, automatic
-    // selection always on (adapters/protocols/any.ts).
-    const core = corePlatformOf(route.platform);
-    const coreRewrite = !!core && req.method === "POST" && formatOf(path) !== null && !core.sideRequest?.(req.headers);
-    const coreSession = core ? core.sessionOf?.(req.headers) ?? headerOf(req.headers, "x-cam-session") : null;
-    const coreFields = core ? { platform: core.name } : {};
-    const chunks: Buffer[] = [];
-    let requestBytes = 0;
-    let responseBytes = 0;
-    let status = 0;
-    let finished = false;
-    let extra: Json = {};
-    // Synthetic test threads only (--dump-requests): the body as the engine sent it, after a rewrite.
-    let sentBody: Buffer | null = null;
-    const dumpName = (suffix: string) => join(dumpDir!, `${new Date(started).toISOString().replaceAll(":", "-")}-${id}${suffix}`);
-    const collect = () => req.on("data", (chunk: Buffer) => { chunks.push(chunk); requestBytes += chunk.length; });
-    const finish = (error?: string) => {
-      if (finished) return;
-      finished = true;
-      const body = Buffer.concat(chunks);
-      const decoded = req.method === "POST" ? decodeBody(body, req.headers["content-encoding"] as string | undefined) : null;
-      let details: Json = {};
-      let imageSizes: Record<string, number> | null = null;
-      if (decoded) {
-        try {
-          const json = JSON.parse(decoded.toString("utf8"));
-          details = describeBody(path, json);
-          // Measured on the body as Codex sent it, before any rewrite: the panel's "everything sent" baseline.
-          if (/\/responses$/.test(path) && Array.isArray(json.input)) imageSizes = imageSizesOf(json.input);
-          if (claudeSession && Array.isArray(json.messages)) imageSizes = claudeImageSizes(json.messages, loadClaudeIndex(claudeSession, claudeHome(), stableIdTimes(claudeSelectionDirOf())));
-          if (dumpDir && (/\/responses$/.test(path) || path === "/v1/messages")) {
-            mkdirSync(dumpDir, { recursive: true });
-            const headers = Object.fromEntries(Object.entries(req.headers).filter(([name]) => /^(x-codex|session_id|conversation_id|openai-beta|content-|anthropic-(beta|version)|x-claude-code-|user-agent)/.test(name)));
-            writeFileSync(join(dumpDir, `${new Date(started).toISOString().replaceAll(":", "-")}-${id}.json`), JSON.stringify({ path, headers, body: redactImages(json) }, null, 2));
-            if (sentBody) { const sent = decodeBody(sentBody, req.headers["content-encoding"] as string | undefined); if (sent) writeFileSync(join(dumpDir, `${new Date(started).toISOString().replaceAll(":", "-")}-${id}.sent.json`), JSON.stringify({ path, body: redactImages(JSON.parse(sent.toString("utf8"))) }, null, 2)); }
-          }
-        } catch { details = { kind: "unparsed" }; }
-      }
-      const entry = { at: new Date(started).toISOString(), id, transport: "http", method: req.method, path, ...(upstream === OPENAI_API_HOST ? { upstream } : {}), status, requestBytes, decodedBytes: decoded?.length ?? null, contentEncoding: req.headers["content-encoding"] ?? null, responseBytes, ms: Date.now() - started, ...identity, ...claudeFields, ...coreFields, ...details, ...extra, error: error ?? null };
-      log(entry);
-      // Image keys go to the per-thread statistics only, not to the log.
-      if (/\/responses$/.test(path)) {
-        recordRequest(identity.threadId, imageSizes ? { ...entry, imageSizes } : entry);
-        noteChild(identity, entry.at);
-      }
-      if (claudeSession && claudeConversationRequest(details)) recordRequest(claudeSession, imageSizes ? { ...entry, imageSizes } : entry, claudeRequestStatsDirOf());
-    };
-    // What to send, in order: body null streams the request through unchanged. v0.4: Anthropic refusing an attempt's
-    // thinking after the changed history (thinkingRejected) moves on to the next one (see ClaudeAttempt), the last being
-    // the original as Claude Code built it; the statistics say which went out (the panel shows a fallback).
-    type Attempt = { body: Buffer | null; report: Json | null; edited: boolean } & Partial<Pick<ClaudeAttempt, "history" | "sent" | "made" | "sure" | "prefix">>;
-    const connecting = new AbortController();
-    res.once("close", () => {
-      if (!res.writableFinished) { connecting.abort(); finish("client closed before the response ended"); }
-    });
-    const send = (attempts: Attempt[], at = 0): void => {
-      if (res.destroyed) return;
-      connectUpstream(viaOf(upstream), upstream, connecting.signal, route.port, route.protocol !== "http:").then((socket) => {
-      // The client can cancel while CONNECT/TLS is still in progress.
-      if (res.destroyed) { socket.destroy(); return; }
-      const attempt = attempts[at];
-      const outgoing = forwardHeaders(req.headers, upstream, route.platform);
-      const hostname = upstream.includes(":") ? `[${upstream}]` : upstream;
-      outgoing.host = route.port && route.port !== (route.protocol === "http:" ? 80 : 443) ? `${hostname}:${route.port}` : hostname;
-      if (attempt.body) outgoing["content-length"] = String(attempt.body.length);
-      const beta = attempt.report?.experiment?.beta;
-      if (beta) outgoing["anthropic-beta"] = [String(outgoing["anthropic-beta"] ?? ""), beta].filter(Boolean).join(",");
-      if (attempt.report) extra = { ...extra, rewrite: attempt.report };
-      if (dumpDir) sentBody = attempt.edited ? attempt.body : null;
-      // No `agent` option: with agent:false Node ignores createConnection and dials the host directly.
-      const outbound = http.request({ host: upstream, method: req.method, path: route.url, headers: outgoing, createConnection: () => socket }, (answer) => {
-        status = answer.statusCode ?? 0;
-        const headers: Record<string, string | string[]> = {};
-        for (const [name, value] of Object.entries(answer.headers)) if (value !== undefined && !HOP_BY_HOP.has(name)) headers[name] = value;
-        if (at < attempts.length - 1 && status === 400) {
-          const parts: Buffer[] = [];
-          answer.on("data", (chunk: Buffer) => parts.push(chunk));
-          answer.on("error", (error) => { finish(String(error)); res.destroy(error); });
-          answer.on("end", () => {
-            const raw = Buffer.concat(parts);
-            const text = decodeBody(raw, answer.headers["content-encoding"] as string | undefined)?.toString("utf8") ?? "";
-            if (thinkingRejected(status, text)) {
-              extra = { ...extra, rejected: [...(extra.rejected ?? []), status] };
-              if (dumpDir) { try { writeFileSync(dumpName(`.rejected-${at}.json`), text); } catch { /* experiments only */ } }
-              // The account checks thinking: from now on the session's rewrites leave out what no longer fits. Refused
-              // although the record said it all fits, the record misses what went out (a lost file, old entries): only
-              // what goes out from now on counts.
-              if (thinking && claudeSession && attempt.history) {
-                thinking.strict = true;
-                if (attempt.sure) thinking.sent.clear();
-                try { writeThinkingRecord(claudeSession, thinking); } catch { /* kept in memory */ }
-              }
-              socket.destroy();
-              send(attempts, at + 1);
-              return;
-            }
-            res.writeHead(status, headers);
-            responseBytes += raw.length;
-            res.end(raw);
-            finish();
-          });
-          return;
-        }
-        // The thinking the model makes now comes after what this attempt sent.
-        if (status >= 200 && status < 300 && claudeSession && attempt.prefix) rememberPrefix(claudeSession, attempt.prefix);
-        if (status >= 200 && status < 300 && thinking && claudeSession && attempt.history && attempt.sent && recordSent(thinking, attempt.history, attempt.sent, attempt.made ?? [])) {
-          try { writeThinkingRecord(claudeSession, thinking); } catch { /* kept in memory */ }
-        }
-        res.writeHead(status, headers);
-        // Experiments only (--dump-requests): the response too, for its usage and what Anthropic changed.
-        const captured: Buffer[] = [];
-        answer.on("data", (chunk: Buffer) => { responseBytes += chunk.length; if (dumpDir && claudeSession && responseBytes <= 8 * 1024 * 1024) captured.push(chunk); });
-        answer.pipe(res);
-        answer.on("end", () => {
-          if (captured.length) {
-            const raw = Buffer.concat(captured);
-            try { writeFileSync(dumpName(".response.txt"), decodeBody(raw, answer.headers["content-encoding"] as string | undefined) ?? raw); } catch { /* experiments only */ }
-          }
-          finish();
-        });
-        // A partial response cannot be ended as if it were complete: propagate the broken stream to Codex.
-        answer.on("error", (error) => { finish(String(error)); res.destroy(error); });
-      });
-      outbound.on("error", (error) => { if (!res.destroyed) { if (!res.headersSent) res.writeHead(502); res.end(); } finish(String(error)); });
-      // Log once, and release the upstream stream when the client no longer consumes it.
-      res.on("close", () => {
-        if (!res.writableFinished) outbound.destroy();
-        finish(res.writableFinished ? undefined : "client closed before the response ended");
-      });
-      if (attempt.body) outbound.end(attempt.body);
-      else { collect(); req.pipe(outbound); }
-    }, (error) => {
-      if (!res.destroyed) {
-        res.writeHead(502, { "content-type": "text/plain" });
-        res.end(`codex-attachment-manager proxy: cannot reach ${upstream}`);
-      }
-      finish(String(error));
-    }); };
-    if (!rewrite && !claudeRewrite && !coreRewrite) { send([{ body: null, report: null, edited: false }]); return; }
-    collect();
-    req.on("end", async () => {
-      const original = Buffer.concat(chunks);
-      const encoding = req.headers["content-encoding"] as string | undefined;
-      const rewriteNow = (): { body: Buffer; report: Json; attempts?: ClaudeAttempt[]; prefix?: SentPrefix } => {
-        try { return coreRewrite ? rewritePlatformRequest(core!.name, path, original, encoding, coreSession, dataDir(), currentLang()) : claudeRewrite ?rewriteClaudeBody(original, encoding, claudeSession!, undefined, undefined, undefined, thinking, sentPrefixes.get(claudeSession!) ?? [], currentLang()) : rewriteBody(original, encoding, identity.threadId!, sessionsDir, selectionDir, identity.turnId, identity.forkedFrom); }
-        catch (error) { return { body: original, report: { skipped: `rewrite failed: ${String(error)}` } }; }
-      };
-      let out = rewriteNow();
-      // v0.10: the newest images not in the transcript yet (core/plan.ts, late): read it again for a moment, so
-      // they go out with their ids now and the model can note them in this reply.
-      let waited = 0;
-      for (; claudeRewrite && out.report?.late && waited < LATE_WAIT_MS; waited += LATE_STEP_MS) { await sleep(LATE_STEP_MS); out = rewriteNow(); }
-      const withWait = (report: Json) => (waited ? { ...report, waitedMs: waited } : report);
-      const attempts: Attempt[] = out.attempts?.length ? out.attempts.map((attempt) => ({ ...attempt, report: withWait(attempt.report), edited: attempt.body !== original })) : [{ body: out.body, report: withWait(out.report), edited: out.body !== original, prefix: out.prefix }];
-      send(attempts);
-    });
-  };
-
-  const onUpgrade = (req: http.IncomingMessage, client: Duplex, head: Buffer) => {
-    const id = ++sequence;
-    const started = Date.now();
-    const route = routeOf(req.url ?? "/", req.headers);
-    const path = route?.clientPath ?? (req.url ?? "/").split("?")[0];
-    const identity = requestIdentity(req.headers);
-    // Node takes its own 'error' listener off an upgraded socket. Without one, a client resetting the connection (Codex
-    // can, right after a 426) throws and stops the engine (2026-10-19: four probe engines at once).
-    client.on("error", () => {});
-    if (!route) {
-      client.end("HTTP/1.1 421 Misdirected Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
-      log({ at: new Date(started).toISOString(), id, transport: "websocket", declined: 421, reason: "unrecognized or conflicting provider route" });
-      return;
-    }
-    // A retired engine takes no new WebSocket; Codex opens it again, on the new engine.
-    if (retiredAt !== null) {
-      client.end("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
-      return;
-    }
-    if (/\/responses$/.test(path) && (forceHttp || needsRewrite(identity.threadId, selectionDir, sessionsDir, identity.forkedFrom))) {
-      client.end("HTTP/1.1 426 Upgrade Required\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
-      log({ at: new Date(started).toISOString(), id, transport: "websocket", path, declined: 426, reason: forceHttp ? "--force-http" : "thread needs its requests rewritten", ...identity });
-      return;
-    }
-    let up = head.length;
-    let down = 0;
-    let upstreamStatus: string | null = null;
-    connectUpstream(viaOf(route.host), route.host, undefined, route.port, route.protocol !== "http:").then((socket) => {
-      // The client went away while the upstream connected: its close has passed, nothing would close this one.
-      if (client.destroyed) { socket.destroy(); return; }
-      const connection: Live = { client, socket, last: Date.now(), closedForSelection: false, activeWhileUnchecked: false, path, identity };
-      sockets.add(connection);
-      if (identity.threadId) {
-        if (!live.has(identity.threadId)) live.set(identity.threadId, new Set());
-        live.get(identity.threadId)!.add(connection);
-      }
-      // Logged at open as well: a connection that dies with the engine would otherwise leave no trace.
-      const opened = { at: new Date(started).toISOString(), id, transport: "websocket", event: "open", path, ...identity };
-      log(opened);
-      recordRequest(identity.threadId, opened);
-      noteChild(identity, opened.at);
-      const lines = [`${req.method} ${route.url} HTTP/1.1`];
-      const outgoing = forwardHeaders(req.headers, route.host, route.platform);
-      const hostname = route.host.includes(":") ? `[${route.host}]` : route.host;
-      outgoing.host = route.port && route.port !== (route.protocol === "http:" ? 80 : 443) ? `${hostname}:${route.port}` : hostname;
-      outgoing.connection = "Upgrade";
-      outgoing.upgrade = String(req.headers.upgrade ?? "websocket");
-      for (const [name, value] of Object.entries(outgoing)) for (const entry of Array.isArray(value) ? value : [value]) lines.push(`${name}: ${entry}`);
-      socket.write(`${lines.join("\r\n")}\r\n\r\n`);
-      if (head.length) socket.write(head);
-      socket.once("data", (chunk: Buffer) => { upstreamStatus = chunk.toString("latin1", 0, Math.min(chunk.length, 40)).split("\r\n")[0]; });
-      socket.on("data", (chunk: Buffer) => { down += chunk.length; connection.last = Date.now(); });
-      client.on("data", (chunk: Buffer) => { up += chunk.length; connection.last = Date.now(); });
-      socket.pipe(client);
-      client.pipe(socket);
-      let logged = false;
-      const close = () => {
-        if (logged) return;
-        logged = true;
-        socket.destroy();
-        client.destroy();
-        sockets.delete(connection);
-        if (identity.threadId) live.get(identity.threadId)?.delete(connection);
-        const entry = { at: new Date(started).toISOString(), id, transport: "websocket", path, ...(route.host === OPENAI_API_HOST ? { upstream: route.host } : {}), upstreamStatus, upBytes: up, downBytes: down, ms: Date.now() - started, closedForSelection: connection.closedForSelection, activeWhileUnchecked: connection.activeWhileUnchecked, ...identity };
-        log(entry);
-        recordRequest(identity.threadId, entry);
-      };
-      socket.on("close", close);
-      client.on("close", close);
-      socket.on("error", close);
-      client.on("error", close);
-    }, (error) => {
-      client.end("HTTP/1.1 502 Bad Gateway\r\n\r\n");
-      log({ at: new Date(started).toISOString(), id, transport: "websocket", path, error: String(error), ...requestIdentity(req.headers) });
-    });
-  };
-
-  // Codex may resolve "localhost" to either loopback address, so listen on both (and only on loopback), one after the
-  // other: an engine that loses a start race never holds half of the port. A busy port is tried again for a few
-  // seconds, since an engine retiring for this one may still be letting go of it.
-  const listen = (host: string, listenPort: number, attempt = 0): Promise<boolean> => new Promise((resolve) => {
-    const allowed = (url: string) => url === "/__cam/health" || url.startsWith("/__cam/routes/") === (listenPort === providerPort);
-    const server = http.createServer((req, res) => {
-      if (allowed(req.url ?? "/")) { onRequest(req, res); return; }
-      req.resume(); res.writeHead(421, { "content-type": "text/plain; charset=utf-8" }); res.end(say(currentLang(), "proxy.isolatedRoute"));
-    });
-    server.on("upgrade", (req, client, head) => {
-      if (allowed(req.url ?? "/") && req.url !== "/__cam/health") { onUpgrade(req, client, head); return; }
-      client.on("error", () => {});
-      client.end("HTTP/1.1 421 Misdirected Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
-    });
-    server.requestTimeout = 0;
-    server.once("error", (error: NodeJS.ErrnoException) => {
-      if (error.code === "EADDRINUSE" && attempt < 20) { setTimeout(() => resolve(listen(host, listenPort, attempt + 1)), 150); return; }
-      console.error(JSON.stringify({ host, error: String(error) }));
-      // Loopback IPv6 may be missing; that is fine. A port another program holds is not.
-      resolve(host === "::1" && ["EAFNOSUPPORT", "EADDRNOTAVAIL"].includes(error.code ?? ""));
-    });
-    server.listen(listenPort, host, () => {
-      servers.push(server);
-      server.on("error", (error) => console.error(JSON.stringify({ host, error: String(error) })));
-      console.log(JSON.stringify({ listening: `http://${host.includes(":") ? `[${host}]` : host}:${listenPort}/${listenPort === providerPort ? "__cam/routes" : "backend-api/codex"}`, upstream: UPSTREAM_HOST, via: via ? `${via.host}:${via.port}` : "direct" }));
-      resolve(true);
-    });
-  });
-  // Bind the provider listener before advertising readiness on the legacy port. Older plugin copies never start
-  // this listener, so they cannot misroute the persisted provider URLs after a mixed-version restart.
-  for (const listenPort of [providerPort, port]) for (const host of ["127.0.0.1", "::1"]) {
-    if (await listen(host, listenPort)) continue;
-    log({ at: new Date().toISOString(), event: "engine-exit", pid: process.pid, reason: `port ${listenPort} unavailable on ${host}` });
-    process.exit(1);
+    }, { lastClient: () => lastClient, isActive: hasWork });
   }
 }
 

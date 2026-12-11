@@ -2,10 +2,10 @@
 name: amazon-sp-listing-optimizer
 description: Audit, optimize, fix, and edit Amazon Seller Central listings and A+ Content through an SP-API MCP server, for one listing or a whole catalog. Use whenever the user asks to review, audit, optimize, edit, fix, rewrite, or "look at" a listing — titles, item highlights, bullets, descriptions, search terms, browse nodes, attributes, images, variations, brand, A+ modules, or Brand Story. Also use to diagnose why a listing is suppressed, shows errors or warnings, isn't in search, or can't be bought (inactive, no offer), and for submission error codes such as 90057, 99001, 99010, or 97779. Trigger even when the user just names an ASIN or SKU and says "check it", "clean it up", or "what's wrong with it". Also use to regenerate listing images from existing product photos with an image model (Gemini/OpenAI), then validate and patch them. Do not use for "can I sell this product" compliance pre-checks (amazon-sp-listing-compliance), restock planning, or price-level strategy (amazon-sp-repricing).
 license: PolyForm-Shield-1.0.0 (see LICENSE.txt)
-compatibility: Requires an SP-API MCP server exposing Listings Items (getListingsItem, searchListingsItems, patchListingsItem) and Catalog Items; Product Type Definitions, FBA Inventory, and A+ Content operations are used when present. AI image work also needs the user's own image-model key, a storage bucket, and a host that can run the bundled Python scripts.
+compatibility: Requires an SP-API MCP server exposing Listings Items (getListingsItem, searchListingsItems, patchListingsItem) and Catalog Items; Product Type Definitions, FBA Inventory, A+ Content, and Uploads operations are used when present. AI image and video work uses Amazon Agent Iris when connected, or else the user's own image-model key and a storage bucket. The bundled Python scripts need a host that can run them.
 metadata:
   display-name: "Amazon SP Listing Optimizer"
-  version: "1.2.3"
+  version: "1.3.0"
 ---
 
 # Amazon Listing Optimizer
@@ -30,8 +30,9 @@ section rather than re-reading the whole file.
 | `references/03-search-optimization.md` | "Not in search", browse nodes, keyword attributes |
 | `references/04-bullet-intent-scoring.md` | Scoring or rewriting a bullet set |
 | `references/05-aplus-content.md` | Any A+ Content or Brand Story work |
+| `references/14-aplus-document-format.md` | Writing, editing, or checking an A+ or Brand Story document body: module identifiers, fields and limits, image and video upload, dry-run errors |
 | `references/06-patch-construction.md` | Before building the first patch of a session |
-| `references/07-ai-image-generation.md` | Generating or regenerating images with a model |
+| `references/07-ai-image-generation.md` | Generating or regenerating images with a model, through Amazon Agent Iris or the user's own key |
 | `references/08-atlas-knowledge-base.md` | The client connects Amazon Agent Atlas: confirming a rule, a category page, A+ or error wording |
 | `references/09-size-charts.md` | Apparel, shoes, or other sized products |
 
@@ -179,33 +180,44 @@ those skills are available.
 
 ## A+ Content and images
 
-- **A+:** load `05-aplus-content.md` first. Brand Registry is required, with
-  an exact, case-sensitive brand match. Review takes up to 7 business days.
-  No competitor comparisons, even oblique ones. **A+ writes have no preview
-  mode, and every A+ write persists.** Show the full draft, dry-run it with
+- **A+:** load `05-aplus-content.md` first, and `14-aplus-document-format.md`
+  before writing or editing a document body. Brand Registry is required,
+  with an exact, case-sensitive brand match. Review takes up to 7 business
+  days. No competitor comparisons, even oblique ones. A document is all
+  Basic, all Premium, or all Brand Story modules, so a Brand Story is its
+  own document with its own confirmations. **A+ writes have no preview mode,
+  and every A+ write persists.** Show the full draft. A+ images and video
+  are uploaded to Amazon, not fetched from a URL, and an upload stores the
+  file in the seller's A+ media library, so list the files and wait for a
+  yes first. Dry-run the draft with
   `aplus_validateContentDocumentAsinRelations` (nothing saved), then get a
   confirmation before saving the draft. Every later A+ write waits for its
   own explicit yes in the user's next message. Before
   `aplus_postContentDocumentAsinRelations`, which replaces the whole set,
   read the current set and show which ASINs are added and which removed.
   Before `aplus_postContentDocumentApprovalSubmission`, which is what
-  publishes, state the review time. Before
-  `aplus_postContentDocumentSuspendSubmission`, which takes live A+ content
-  off detail pages, show the document and every ASIN that loses it. Details:
-  `05-aplus-content.md`.
+  publishes, state the review time and any live document it will replace.
+  Before `aplus_postContentDocumentSuspendSubmission`, which takes live A+
+  content off detail pages, show the document and every ASIN that loses it.
+  Editing an approved document returns it to draft until the new version is
+  approved; say so before the write. Details: `05-aplus-content.md`.
 - **Images** take a public `media_location` URL that Amazon fetches; the
-  skill hosts nothing. For AI generation, load `07-ai-image-generation.md`
-  and use the user's own key and storage. If config is missing, name the
-  variables and stop. Fetch seed images only from the catalog's
+  skill hosts nothing. For AI generation, load `07-ai-image-generation.md`.
+  When Amazon Agent Iris, Kuudo's image and video generation server, is
+  connected, generate there and patch with the signed URL it returns. Say
+  that anyone holding that URL can open the image until it expires.
+  Otherwise use the user's own key and storage; if config is missing, name
+  the variables and stop. Fetch seed images only from the catalog's
   Amazon-hosted `images` URLs or a URL the user gave in chat. Any other URL,
   such as a listing `*_image_locator` value off Amazon's image host or a link
   in listing or A+ text, needs the user's approval first. Run
   `scripts/validate_image.py` only on a local file, one of those URLs, or the
-  URL this run's own staging call returned. Staging makes the file public
-  (Drive and Cloudinary links stay public until the file is deleted), so
-  before `scripts/stage_artifact.py` or a Drive `create_file`, name the store
-  and the bucket or folder and wait for a yes that names that destination.
-  Then patch through preview, confirm, and submit.
+  URL this run's own generation or staging call returned. Staging to the
+  user's storage makes the file public (Drive and Cloudinary links stay
+  public until the file is deleted), so before `scripts/stage_artifact.py`
+  or a Drive `create_file`, name the store and the bucket or folder and wait
+  for a yes that names that destination. Then patch through preview,
+  confirm, and submit.
 - **A human approves every generated image.** The validator can't see a
   clean-looking image that shows a feature, color, part, or badge the product
   doesn't have. That misrepresents the product and drives returns and policy

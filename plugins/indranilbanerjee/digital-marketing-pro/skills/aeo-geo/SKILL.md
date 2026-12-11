@@ -1,6 +1,7 @@
 ---
 name: aeo-geo
 description: "Plan AEO/GEO strategy to get cited by AI: content, entities, schema, 90-day plan. \"how do we get cited by AI\""
+effort: high
 ---
 
 # AEO/GEO Intelligence
@@ -115,6 +116,11 @@ If the user cannot provide all context, proceed with what is available and flag 
      - Microsoft Copilot
    - Score each result: Cited (direct mention with link), Referenced (mentioned without link), Absent, Misrepresented
    - Capture exact AI-generated text for each query as a baseline
+   - **How the answers are gathered**, in this order:
+     1. If an AI-visibility connector is connected (Profound, Peec AI, Otterly.AI, Scrunch AI, SearchApi, DataForSEO, cloro), use its tools. Save the answers with the Write tool as a JSON list of `{engine, query, answer_text, citations, source}`, then run `python "${CLAUDE_PLUGIN_ROOT}/scripts/ai-visibility-checker.py" --brand "{brand}" --mode score --answers "{answers_file}" --competitors "{competitors}" --brand-domain "{brand website}"`. Every item needs `answer_text` (empty when the engine showed no answer); a missing one stops the run with exit code 2. Name engines `chatgpt`, `claude`, `gemini`, `perplexity`, `grok`, `google-ai-mode`, `google-ai-overview` or `bing-copilot`: an empty answer counts as "no AI answer shown" only for the last three, and as a failed row for a chat engine.
+     2. Otherwise run the same script with `--mode api --queries "{queries}"`. It uses whatever keys are set, in this order: DataForSEO, SearchApi, OpenRouter, Perplexity, then OpenAI/Anthropic for ChatGPT and Claude only. Each row says which route and model answered and whether the answer came from a live web search or from model memory. If it stops at `--max-calls` (default 30), show the planned calls and ask before raising the cap.
+     3. If nothing is set, offer to add a connector (`/digital-marketing-pro:add-integration`) or a key, or run `--mode manual` and test by hand.
+     Names are matched as whole words, and a brand or competitor name given with a capital first letter (Buffer, Notion) counts only where the word is capitalised, so "add a buffer of time" is not a mention; a name given in lowercase (monday.com) matches in any case, and `--match-case loose` matches every name in any case.
 
 3. **Entity Consistency Check**
    - Audit brand name, founding date, leadership, product descriptions, and key claims across all knowledge sources

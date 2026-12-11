@@ -4,6 +4,7 @@ description: "Launch an approved multi-channel campaign: blocker checks, then or
 disable-model-invocation: true
 user-invocable: true
 allowed-tools: Read Glob Grep Bash(python "${CLAUDE_PLUGIN_ROOT}/scripts/connector-status.py" *) Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/connector-status.py" *) Bash(python "${CLAUDE_PLUGIN_ROOT}/scripts/performance-monitor.py" *) Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/performance-monitor.py" *) Bash(python "${CLAUDE_PLUGIN_ROOT}/scripts/execution-tracker.py" *) Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/execution-tracker.py" *) Bash(python "${CLAUDE_PLUGIN_ROOT}/scripts/crm-sync.py" *) Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/crm-sync.py" *)
+effort: medium
 ---
 
 # /digital-marketing-pro:launch-campaign — Multi-Channel Campaign Launch Orchestrator

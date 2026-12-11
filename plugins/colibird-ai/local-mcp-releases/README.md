@@ -10,7 +10,7 @@ Use it with **Claude, ChatGPT, Codex, Cursor** and other compatible MCP clients.
 
 **[Download for Mac or Windows →](https://www.local-mcp.com/download?ref=github-releases)** · **[Explore the product](https://www.local-mcp.com/en#explore)** · **[Setup guides](https://www.local-mcp.com/guides)**
 
-This repository contains release information, documentation and the npm wrapper. The core binary is proprietary; documentation and scripts have their own license — see [LICENSE](LICENSE).
+This repository contains release information, documentation and the npm wrapper. The source files in this repository are MIT-licensed ([LICENSE](LICENSE)); the LMCP binaries and installers in Releases are proprietary ([LICENSE-BINARY.md](LICENSE-BINARY.md)).
 
 ## More than one app's view of your information
 
@@ -72,7 +72,7 @@ Choose one installation path:
 
 Details for agents and each path: **[llms-install.md](llms-install.md)**. After installing, fully restart your AI client; MCP tools load at startup.
 
-Local desktop/CLI clients and web assistants connect differently. The installer configures the compatible local clients it detects. Web assistants (ChatGPT, Claude.ai, Grok, Perplexity) connect through **`https://www.local-mcp.com/mcp`** as a custom connector with OAuth. They need the local app installed and Cloud Data Forwarding enabled in LMCP (off by default); with forwarding off, the connector exposes only `setup_install`. Follow the **[web AI guide](https://www.local-mcp.com/guides/web-ai)** and the **[current guides](https://www.local-mcp.com/guides)**.
+Local desktop/CLI clients and web assistants connect differently. The installer configures the compatible local clients it detects. Web assistants (ChatGPT, Claude.ai, Grok, Perplexity) connect through **`https://www.local-mcp.com/mcp`** as a custom connector with OAuth. They need the local app installed and Cloud Data Forwarding on in LMCP. It is on by default on Mac and off on Windows, and approving a web AI turns it on; it is turned off with "Cloud access", under "Web AI clients" in the LMCP menu. With forwarding off, the connector exposes only `setup_install`. Follow the **[web AI guide](https://www.local-mcp.com/guides/web-ai)** and the **[current guides](https://www.local-mcp.com/guides)**.
 
 An endpoint alone is not a verified connection: complete authorization and check that tools are available in your client.
 
@@ -125,7 +125,7 @@ Compatible tools execute on your computer. Some read native data, local caches o
 ## Local tools, clear data boundaries
 
 - Local execution does not mean a cloud AI receives no data. Your chosen assistant or connected service may receive content needed for your request, including when a desktop client uses a cloud model.
-- Cloud Data Forwarding is optional, off by default, and lets supported web assistants reach tools on your computer. Review its data flow and provider policies before enabling it.
+- Cloud Data Forwarding lets supported web assistants reach tools on your computer. It is on by default on Mac and off on Windows, and approving a web AI turns it on. Turn it off with "Cloud access", under "Web AI clients" in the LMCP menu. Review its data flow and provider policies before you connect a web assistant.
 - Permissions, preview and confirmation support vary by tool. Review behavior and authorize actions before execution; do not assume a universal confirmation dialog.
 - Locally available read operations may work offline. Cloud models, connected services, sending and remote updates can require a network connection.
 
@@ -146,6 +146,6 @@ See **[GitHub Releases](https://github.com/colibird-ai/local-mcp-releases/releas
 - Report a problem through LMCP's available feedback tools or **[open an issue](https://github.com/colibird-ai/local-mcp-releases/issues)**. Include OS and app version, and remove sensitive content from logs.
 - Request a feature through the available feedback tools or GitHub Issues.
 - Contact **[ctpo@colibird.co](mailto:ctpo@colibird.co)** for support; see [SECURITY.md](SECURITY.md) for vulnerabilities.
-- For current availability, see **[the website](https://www.local-mcp.com)**; for license terms, see [LICENSE](LICENSE).
+- For current availability, see **[the website](https://www.local-mcp.com)**; for license terms, see [LICENSE](LICENSE) (source files, MIT) and [LICENSE-BINARY.md](LICENSE-BINARY.md) (binaries).
 
 If LMCP helps you, **[star the repository](https://github.com/colibird-ai/local-mcp-releases)** to help others discover it.

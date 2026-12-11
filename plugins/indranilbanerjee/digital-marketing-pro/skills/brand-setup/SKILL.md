@@ -2,6 +2,7 @@
 name: brand-setup
 description: "Set up or update the brand profile every skill reads: voice, audience, compliance. \"set up a new brand\""
 argument-hint: "[brand-name or --full]"
+effort: medium
 ---
 
 # Brand Setup — Interactive Brand Profiling

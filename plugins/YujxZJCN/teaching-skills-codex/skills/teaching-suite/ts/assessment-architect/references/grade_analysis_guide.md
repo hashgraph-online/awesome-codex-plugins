@@ -1,6 +1,6 @@
 # Grade Analysis Guide
 
-Working reference for `grade_analyst_agent` and professors reviewing its reports. Closing
+Working reference for `assessment_analyst_agent` and professors reviewing its reports. Closing
 a gradebook is a decision the professor owns; this guide makes the decision *informed* —
 it describes distribution shapes, the ethics of setting cutoffs, curving methods and what
 each one trades, and the small-N caveats that keep the report honest. Nothing here sets a
@@ -84,6 +84,6 @@ the same way.
 
 Only aggregates: distribution shape, band counts, who-moves *tallies* per candidate
 cutoff, and any pile-up/fairness finding. **Never** a per-student row, name, or pseudonym
-in `iteration_history`. Per-student matters (a borderline case, a regrade) route to
+in `iteration_evidence[]` (consumed by Stage 6 `iteration_coach_agent` to write `iteration_history[]`). Per-student matters (a borderline case, a regrade) route to
 `student-mentor`, initiated by the professor with the evidence they hold. The mirror is
 exact: this skill describes the cohort's grades, never a student's.

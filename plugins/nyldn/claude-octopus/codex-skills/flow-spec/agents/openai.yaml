@@ -1,0 +1,5 @@
+interface:
+  display_name: "Spec"
+  short_description: "Write a specification with testable acceptance criteria"
+policy:
+  allow_implicit_invocation: false

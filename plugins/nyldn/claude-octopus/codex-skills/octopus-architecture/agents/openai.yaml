@@ -1,0 +1,5 @@
+interface:
+  display_name: "Architecture"
+  short_description: "Compare system designs and simplify component boundaries"
+policy:
+  allow_implicit_invocation: false

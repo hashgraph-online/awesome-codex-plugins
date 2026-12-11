@@ -1,0 +1,5 @@
+interface:
+  display_name: "Skill Authoring"
+  short_description: "Write skills with clear instructions and verification steps"
+policy:
+  allow_implicit_invocation: false

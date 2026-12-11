@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "bull-estate": {
+      "type": "http",
+      "url": "https://app.bullestate.co/mcp"
+    }
+  }
+}

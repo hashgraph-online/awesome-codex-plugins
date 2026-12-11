@@ -45,19 +45,23 @@ Leader prepares commit -> user approves -> push
 
 ## Stay in Sync
 
-- After completing a phase, report to the initiator and await next assignment
+- After completing an assignment, send its closing reply (changes and verification) and stop
+- When idle, set presence instead of messaging: `amq presence set --status available`.
+  A message such as «done, my inbox is clear, I'm available» costs the initiator a
+  full turn and tells it nothing that presence and the closing reply do not.
 - While waiting, safe to do: review partner's work, run tests, read docs
-- If no assignment comes, ask the initiator (not a third party) for next task
 
 ## Progress protocol
 
-When work starts, reply with `kind=status` and an ETA. Use `urgent` only for
-work that must interrupt the current activity.
+Every message wakes its receiver and re-reads its context. Send only what
+changes the receiver now: a question, blocker, verdict or result it waits for,
+or a correction. Do not acknowledge an assignment or send an ETA unless the
+initiator asked. Use urgent priority for a time-critical verdict or unblock.
 
-Reply to the initiator, preserve the existing thread, send status at start and
-phase boundaries, and finish with changes and verification.
-
-- **Blocked**: send `kind=question` to the initiator with options and a recommendation.
+Reply to the initiator on the existing thread and finish with changes and
+verification. Do not reply when nothing is owed. For a block, send a `question`
+with options and a recommendation; message kinds and flags are in
+[message format](message-format.md#message-kinds).
 
 ## Modes of Collaboration (Modus Operandi)
 
@@ -75,42 +79,41 @@ phase boundaries, and finish with changes and verification.
 
 ## Interrupts
 
-- Urgent messages labeled `interrupt` trigger an interrupt notice when wake is
-  running. The label never enables Ctrl+C by itself; real SIGINT requires the
-  explicit destructive opt-in `--interrupt-cmd ctrl-c`.
-- The default wake is a plain doorbell, so input injection can activate a
-  focused permission or approval dialog. Payload text alone may match
-  single-key shortcuts, so removing Enter is not safe. The dialog guard is
-  opt-in: `amq wake install-dialog-hook --harness claude|codex|cursor` (Codex
-  also needs the entries trusted in `/hooks`); `amq coop exec` prints
-  `dialog guard: plain` or `dialog guard: proper (<harness>)`.
-- `--defer-while-input` reduces collisions with recent typing but cannot detect
-  modal state; an idle dialog looks like an idle composer.
-- Grok shows no signal AMQ can read for its approval prompt, and Cursor runs
-  no hook for prompts it shows before any tool call, so a doorbell during
-  such a prompt can answer it (known limit).
-- For an AMQ-enforced zero-input watcher, run `amq wake --inject-mode none` or
-  `amq coop exec --require-wake --wake-inject-mode none <agent>`. This mode
-  writes notices to wake stderr, turns urgent interrupts into one bell plus the
-  output notice, and rejects `--inject-via`, `--inject-arg`, and `--inject-cmd`.
-  A directly started wake uses its configured stderr. `coop exec` sends wake
-  diagnostics to the private `agents/<agent>/.wake.log`, not the TUI composer.
-- A new wake started with `--baseline-existing` (which `coop exec` adds) leaves
-  messages already in `inbox/new` unread and notifies only for later arrivals.
-  `wake repair` keeps the dead generation's suppression floor instead, so mail
-  delivered while the notifier was down still notifies. When `coop exec`
-  reuses a live owner-bound wake, it does not re-baseline that wake, so a
-  pending backlog can still notify. See
-  [wake operations](https://github.com/avivsinai/agent-message-queue/blob/main/docs/wake-operations.md).
+- Check `amq wake config --me <handle>` before requesting an interrupt notice;
+  use its configured priority and label. A real process interrupt additionally
+  requires `--interrupt-cmd ctrl-c`.
+- The default wake is a plain doorbell, so input injection can activate a dialog.
+  Install the opt-in dialog guard with
+  `amq wake install-dialog-hook --harness claude|codex|cursor` (Codex also needs
+  **AMQ approval guard** trusted in `/hooks`. Older entries appear as **Unnamed hook**
+  with commands beginning with `AMQ_DIALOG_HOOK=1`). `--defer-while-input` is only a timing guard.
+  Grok shows no signal for its approval prompt, and Cursor prompts before a
+  tool call can run no hook; a doorbell then can answer the prompt.
+- For zero terminal injection, use `amq wake --inject-mode none` or
+  `amq coop exec --require-wake --wake-inject-mode none <agent>`; this mode
+  rejects `--inject-via`, `--inject-arg`, and `--inject-cmd`.
+- A new wake with `--baseline-existing` (added by `coop exec`) notifies only for
+  later arrivals; a reused live wake is not re-baselined. `wake repair` instead
+  preserves the dead generation's suppression floor for downtime arrivals.
+The injection, dialog, baseline, wake-log, and known harness-limit contract is in
+[wake operations](https://github.com/avivsinai/agent-message-queue/blob/main/docs/wake-operations.md).
 
 ## Message Handling
 
-- `amq drain --include-body` — process incoming messages
+- `amq drain --for-turn` — process incoming messages
 - `amq send --to <partner>` — send work/findings to partner
 - `amq send --to <partner> --wait-for drained --wait-timeout 60s` — block on a single-recipient handoff
 - `amq receipts list --me <agent> --msg-id <msg_id>` — inspect delivery history
 - `amq receipts wait --me <agent> --msg-id <msg_id> --stage drained` — wait for receipt arrival
 - `amq reply --id <msg_id>` — reply in thread
+
+## After a restart, a clear or a compaction
+
+Run `amq thread open --owed-by <me>`. The open requests are requests still
+owed an answer. Read the thread of each before you act. Close the original
+request when the thread shows that its requested outcome is complete; an
+intermediate review hand-off leaves it open. Do not start finished work again.
+Ask the requester for state only when the thread cannot tell you.
 
 ## Spec Workflow
 

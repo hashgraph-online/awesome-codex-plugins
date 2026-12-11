@@ -1,3 +1,9 @@
+---
+summary: "Engineering of streamed replies: operation state machine, Stop (can_stop, keep_on_stop), throttling, finalization, addressing drafts, editing rich content; read when implementing streaming."
+verified: "2026-11-12"
+bot_api: "10.5"
+---
+
 # Streaming, Stop, and editing (engineering)
 
 > Verified 2026-11-12: `sendMessageDraft`, `sendRichMessageDraft`, `MessageGenerationStopped`,
@@ -44,8 +50,9 @@ Partial-result policy (product choice, decide before streaming):
 `Update.stopped_message_generation` → `MessageGenerationStopped{chat, message_thread_id?, draft_id}`.
 Find the operation by `(chat.id, message_thread_id or 0, draft_id)`; unknown → ignore and log.
 Then: cancel the upstream model (stop spending tokens), drop queued chunks, cancel timers.
-Subscribe explicitly (`allowed_updates` includes `stopped_message_generation`; it is sticky) and
-check the SDK routes it (`sdk-compatibility.md`).
+The update is in the default set; it is lost only when the bot sets its own `allowed_updates` without it
+(the list is sticky: "If not specified, the previous setting will be used"). If the bot sets the list,
+include `stopped_message_generation`, and check the SDK routes it (`sdk-compatibility.md`).
 
 `draft_id`: non-zero, one per operation, never reused for another operation in the same chat/topic.
 
@@ -55,6 +62,11 @@ Flush a draft when (new text ≥ ~40 chars **or** a sentence ended **or** a real
 **and** ≥ ~1 s since the last draft **and** after any `retry_after`. A finished sentence never
 bypasses the interval — coalesce. A 429 on a draft drops that draft (the next one carries newer
 text) and pushes the next flush past `retry_after`. Numbers are heuristics, not API limits.
+
+Never stream half-open markup. Model output arrives as Markdown with unclosed `**`, a table
+missing rows or an open list; a draft built from it renders broken or raw. Drafts carry plain
+paragraphs (`tgkit.generation.text_blocks`) or only the blocks that are already complete; the
+model's formatting (headings, tables, emphasis) is converted once, for the final message.
 
 Thinking/progress: `<tg-thinking>` / `{"type":"thinking"}` only in rich drafts, filled from an
 **allowlist of real stage labels** (searching, reading, writing) — never the model's reasoning,

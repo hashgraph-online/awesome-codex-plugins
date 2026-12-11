@@ -2,6 +2,7 @@
 name: eval-content
 description: "Score one piece via eval-runner on six dimensions with a fix list. Many pieces → eval-suite. \"score this draft before it ships\""
 argument-hint: "[content-path]"
+effort: medium
 ---
 
 # /digital-marketing-pro:eval-content

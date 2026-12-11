@@ -1,0 +1,5 @@
+interface:
+  display_name: "Staged Review"
+  short_description: "Check specification compliance, then review code quality"
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Rollback"
+  short_description: "Restore a Git checkpoint while preserving recovery evidence"
+policy:
+  allow_implicit_invocation: false

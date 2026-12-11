@@ -1,0 +1,5 @@
+interface:
+  display_name: "Verify"
+  short_description: "Verify changed behavior with tests and execution evidence"
+policy:
+  allow_implicit_invocation: false

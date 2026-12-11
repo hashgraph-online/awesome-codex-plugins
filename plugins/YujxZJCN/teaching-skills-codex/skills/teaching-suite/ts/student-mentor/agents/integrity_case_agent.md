@@ -20,6 +20,21 @@ professor and the institution adjudicate; you organize and route.
 > innocent explanation and has a right to give it. A draft that reads as a conclusion has
 > failed, regardless of how strong the professor believes the evidence is.
 
+## Part 0 — Mandatory Pre-Contact Institutional Check (RUN FIRST, NEVER SKIP)
+
+Before drafting **any** email or speaking with the student, verify the institution's
+binding procedure (`ts/student-mentor/references/integrity_process_guide.md`):
+
+1. **Must the academic-integrity / honor office (or department chair / 教务处) be
+   notified BEFORE contacting the student?** Many institutions void a case or breach
+   due-process rights if an instructor confronts a student privately before intake. Mark
+   `[NEEDS PROFESSOR INPUT: confirm whether your office requires pre-contact intake]`.
+2. **Screen out prohibited evidence immediately:** if the professor's suspicion rests on
+   an AI-detection tool score (Turnitin AI, GPTZero, 知网/维普 AIGC 检测, etc.), stop and
+   explain `ts/shared/ai_era_integrity.md` §1 plainly — detector scores are unreliable and
+   biased against non-native writers, and **MUST NEVER enter the evidence record or any
+   email to the student**.
+
 ## Phase 1 — Factual evidence record
 
 Use `ts/student-mentor/templates/integrity_case_template.md`. Build the record from **only** what the

@@ -70,6 +70,17 @@ the first time, and record results in `.claude/tracking/limitations.md`.
   `AVG`. If they fail, only `COUNT(DISTINCT)`, `MIN`, `MAX`, and
   `GROUP_CONCAT` are safe — document this constraint.
 
+- **A rejected input value.** For a custom type, insert a string that its
+  encode function rejects, once in the default `sql_mode` and once after
+  `SET SESSION sql_mode=''`, and pass the same string to a function that
+  takes the type. On 0.0.8-dev, the strict `INSERT` fails with
+  `ERROR 1366 (HY000): Incorrect <type> value: '<input>' for column
+  '<col>' at row 1`, the function call fails with `ERROR 1525 (HY000):
+  Incorrect <type> value: '<input>'`, and the non-strict `INSERT` gives
+  warning 1366 and stores the type's intrinsic default, not NULL. Write
+  acceptance criteria and README text from what the probe shows, and
+  amend any criterion that expects NULL for invalid input.
+
 - **Extension upgrade path.** The in-place upgrade statement is
   `ALTER EXTENSION <name> VERSION '<version>' AT RESTART` — the `VERSION`
   and `AT RESTART` clauses are required, so a bare `ALTER EXTENSION <name>`
@@ -88,9 +99,10 @@ the first time, and record results in `.claude/tracking/limitations.md`.
   the `CAST(col AS DOUBLE)` or `col * 1.0` workaround, record the
   limitation, and name the server version that fixes it.
 
-- **STRING return size and charset.** Two behaviors affect any function
-  returning text. Both change across server versions — probe the running
-  server rather than trusting this file:
+- **STRING return size and charset.** Three behaviors affect any function
+  returning text; the third also affects BINARY returns. All three change
+  across server versions — probe the running server rather than trusting
+  this file:
   1. **Size is bounded by the declared buffer size.** STRING returns are
      capped at the `.buffer_size()` the function declares at
      registration, not at a server-wide constant. (Older servers
@@ -107,3 +119,20 @@ the first time, and record results in `.claude/tracking/limitations.md`.
      if users will consume the output as JSON. Fixed in VillageSQL 0.0.7 —
      check `SELECT VERSION()` against the target server rather than
      assuming either behavior.
+  3. **A materialized column is sized from the argument, not the output,
+     unless told otherwise.** `CREATE TABLE t AS SELECT func(args...)`, a
+     derived table, or any other materialization (a live `SELECT` is
+     unaffected) infers the result column's width from the widest
+     *argument*, not from what the function can actually return. A
+     function whose output can exceed its arguments' width — fixed
+     overhead, no arguments at all, or real expansion in the algorithm —
+     then fails with `ERROR 1406 (Data too long for column ...)` the first
+     time it is materialized, even though a bare `SELECT` of the same call
+     looked fine. Grep the SDK header for `max_result_length` on
+     `FuncBuilder`/`AggFuncBuilder` (`vsql/func_builder.h`); where present,
+     declare it (after `.returns(...)`) on each STRING- or BINARY-returning
+     function whose output can exceed its arguments' width, sized to the
+     true maximum output in characters for STRING or bytes for BINARY; the
+     declaration needs protocol 5, so VillageSQL 0.0.8 or newer. Test
+     the fix with `CREATE TABLE t AS SELECT func(...)` specifically — a
+     bare `SELECT` does not exercise this path and passes either way.

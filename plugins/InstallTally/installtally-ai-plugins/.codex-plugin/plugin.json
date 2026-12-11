@@ -1,0 +1,39 @@
+{
+  "name": "installtally",
+  "version": "0.1.10",
+  "description": "Set up privacy-first app acquisition measurement and run read-only readiness diagnostics through MCP.",
+  "author": {
+    "name": "MYMOBI Roman Barzyczak",
+    "url": "https://installtally.com"
+  },
+  "homepage": "https://installtally.com",
+  "license": "Apache-2.0",
+  "keywords": [
+    "app-analytics",
+    "privacy",
+    "mcp",
+    "ios",
+    "android"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "InstallTally",
+    "shortDescription": "Set up app measurement. Diagnose the evidence.",
+    "developerName": "MYMOBI Roman Barzyczak",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write",
+      "CLI"
+    ],
+    "websiteURL": "https://installtally.com",
+    "privacyPolicyURL": "https://installtally.com/privacy/",
+    "defaultPrompt": [
+      "Use the setup skill from the InstallTally plugin to configure this app and load its selected store-report skills.",
+      "Use the doctor skill from the InstallTally plugin to check this app without changing data."
+    ],
+    "logo": "./assets/icon.png"
+  },
+  "repository": "https://github.com/InstallTally/installtally-ai-plugins"
+}

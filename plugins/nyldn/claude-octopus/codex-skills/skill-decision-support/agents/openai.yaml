@@ -1,0 +1,5 @@
+interface:
+  display_name: "Decision Support"
+  short_description: "Compare options and their trade-offs before choosing"
+policy:
+  allow_implicit_invocation: false

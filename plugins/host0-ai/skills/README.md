@@ -28,6 +28,8 @@ Claude Code:
 /plugin install host0 --marketplace host0-ai/skills
 ```
 
+The Claude Code plugin lives in [`plugins/host0`](plugins/host0). Its skill publishes with the [host0 CLI](https://host0.ai/docs#cli), so install that first.
+
 Codex:
 
 ```bash
@@ -66,7 +68,7 @@ The first publish starts a device login: the agent shows a link and a short code
 - **Versions and one-click restore**, cookieless analytics, and a readable URL whenever you rename it.
 - **Any file or folder**: a static site, a single HTML page, a PDF, images, video, Markdown.
 
-There is a free plan. Docs: [host0.ai/docs](https://host0.ai/docs).
+Plans and prices: [host0.ai/pricing](https://host0.ai/pricing). Docs: [host0.ai/docs](https://host0.ai/docs).
 
 ## Skills
 

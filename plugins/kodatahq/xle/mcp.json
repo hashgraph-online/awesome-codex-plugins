@@ -1,0 +1,15 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "xle": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/launcher/xle.js"
+      ],
+      "env": {
+        "XLE_DATA": "${PLUGIN_DATA}"
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "person_type": "public",
+  "source_policy": "supplied-only",
+  "allowed_sources": ["/absolute/path/to/supplied-captions.vtt"],
+  "sources": [
+    {
+      "id": "supplied-captions",
+      "type": "captions",
+      "locator": "/absolute/path/to/supplied-captions.vtt",
+      "source_date": null,
+      "language": "unknown",
+      "automatic_captions": null
+    }
+  ]
+}

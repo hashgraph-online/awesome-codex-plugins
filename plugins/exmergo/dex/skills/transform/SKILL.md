@@ -175,7 +175,14 @@ the project edits, migrations and dev builds described below.
    re-drive the model from the child table. A change of driving relation or
    parent is `redriven` in `data.change_scope`, settled only at `request` or
    `contract` tier.
-6. **Maintain.** `dex maintain verify` checks the project as it stands;
+6. **Maintain.** When a test fails or a model is wrong, run
+   `dex maintain incidents` first, then `dex maintain diagnose` for an open
+   incident's cause and `dex maintain verify` on the models whose tests they
+   name. Where its `data.sources` reports Elementary `missing` or `refused`,
+   the run history was not read, which is not a clean history: the source's
+   `reason_code` says why, and for a project without the package
+   `data.next_steps` names the install `dex init` offers, which starts it.
+   `dex maintain verify` checks the project as it stands;
    `dex maintain check` compares it with the last `dex maintain snapshot`;
    `dex maintain reconcile` proposes the fix as a plan for `transform apply`.
 
@@ -435,7 +442,9 @@ fetches the engine's dependencies from PyPI or your configured index.
    `data.indeterminate` and decide yourself rather than treating the resolved
    list as exhaustive. Before writing a filter, `CASE` or aggregation on a
    column, ask how the project already treats it:
-   `transform references <model.column> --usage`.
+   `transform references <model.column> --usage`. That index reads the files;
+   when what you derive from it must hold in the graph dbt or an orchestrator
+   runs, `transform graph-check` compares the two edge for edge.
 3. **Author and plan.** Write the content into an edits file and run
    `transform plan "<intent>" --edits-file <path|->`
    (`--scaffold <table>` drafts a staging model from the `.dex/` cache). The
@@ -465,7 +474,29 @@ fetches the engine's dependencies from PyPI or your configured index.
    (`vendor`: a MetricFlow model, or a SLayer, Cube, Metric View or Semantic View
    file stored as a second plan whose id is `plan_id`), already planned (`mode: included`) or offered with
    the commands that adopt it (`mode: proposed`), with every gap it could not
-   fill named and every declared field it could not carry in `not_carried`. When the user
+   fill named and every declared field it could not carry in `not_carried`. Relay
+   `data.generated_tests` where present: the tests beyond the built-ins that the
+   declaration renders, each with its cadence tag, only where the project's
+   `declarations.render_tests` turns them on. Never set that switch unasked. Relay
+   `data.monitors` where present: the Elementary monitors a declared time column
+   and each small-domain dimension column write when the project sets
+   `monitors.vendor`, and the column monitors a `fraction` or `percent` unit or
+   a measure's additivity write (one per column, its monitor list the union),
+   and the `data_freshness_sla` a time column's declared daily `deadline`
+   writes (a `max_lag` never becomes one; on a `business` time it warns),
+   filtered to the declared population, or why none was
+   written (the package missing, disabled or unknown on `dbt_prod_target`, a
+   filter it cannot write, a dimension over the bound or flagged as personal
+   data, or one the cache has not profiled, with the profile to run); never set that
+   setting unasked either (`${CLAUDE_SKILL_DIR}/references/declarations.md`).
+   Relay `data.pii_tags` where present: the same setting tags each
+   personal-data column and its model for Elementary. Say what
+   `switch.status` reads before saying anything about samples: only with
+   `added` or `already_on` does every test on a tagged model, the project's
+   own included, keep no sample of its failing rows. `withheld` means a later
+   `transform declare` adds the switch; `set_off_by_project`, `unread` and
+   `not_written` mean the tags change no sample yet. Relay the `rule` where
+   the installed release reads less than both tags. When the user
    wants models that already exist declared, run `transform declare <models>`
    (none selects every model, 25 per plan). It proposes only what each model's
    YAML does not state and lists every model it skipped; relay `data.skipped`
@@ -653,6 +684,11 @@ a field, flag, or macro you need is not described here.
   dropping, redacting or replacing it. Check presence and types with metadata
   and rows with permitted aggregates; keep protected examples out of the diff
   and the report. Redaction needs an applicable instruction or contract.
+- A model the plan creates is stamped with the PII metadata of the flagged
+  columns it passes through (`config.meta.contains_pii`, `pii_category`), with or
+  without a declaration. Relay `data.pii_metadata`: an `unresolved` column (a
+  hash, a concatenation) or a `disagreement` is a person's call, never yours to
+  settle by editing the stamp away.
 - A model pass-through does not authorize a seed export. If the transformation
   itself is prohibited or unsupported, report that limitation without bypassing
   a privacy or dev-target guard. Only a human clears a PII flag.
@@ -661,7 +697,12 @@ a field, flag, or macro you need is not described here.
   looked at: detection reads names and types, never values, so it cannot see
   personal data under a neutral column name.
 - A seed whose header looks like personal data is refused; the refusal names the
-  `pii_overrides` entry a human can add to `.dex/config.yml`. Recommend it. If the
+  `pii_overrides` entry a human can add to `.dex/config.yml`. On a seed file the
+  plan creates, a header-name flag exactly at the threshold (a `*_note` column
+  read as free text, never a column a profile flagged) warns with the same entry
+  instead. Relay the warning and ask the user to review that column's values
+  before applying; never read them yourself, since they may be personal data.
+  Recommend it. If the
   user agrees, propose it with `dex config set pii_overrides '<list>'` (the whole
   list, existing entries included: read them with `dex config get pii_overrides`)
   and let them confirm the diff; never confirm it yourself.
@@ -679,7 +720,12 @@ a field, flag, or macro you need is not described here.
   Dex will not create a database itself.
 - On a billed connector the first call returns `needs_confirmation` with an
   estimate (`per_table_bytes` names which node drives it, and `upper_bounds`
-  names the incremental lines that will likely bill less).
+  names the incremental lines that will likely bill less). `cost.unpriced`
+  marks the estimate a floor where the Elementary package runs hooks or tests
+  no compiled node shows, where a node could not be priced (`build_nodes`, a
+  cold dev target), or where a `--verify` phase could not be (`verification`),
+  and `cost.estimate_quality` is then never `exact`; say so when you relay the
+  estimate.
 - When `.dex/config.yml` commits both `budget.ceiling` and
   `budget.session_ceiling` and the estimate fits `budget.ceiling`, re-issue with
   `--confirm` alone and let `budget.ceiling` bind. Do not pick a `--budget`

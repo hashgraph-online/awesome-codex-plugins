@@ -2,11 +2,11 @@
 name: suede-video
 description: "Plan or produce marketing video with scripts, storyboards, shot and asset lists, consent-aware AI or avatar choices, programmatic rendering, edit decisions, pacing, export specs, and video-search metadata. Use when asked to \"turn this demo into a short video\" or build a repeatable production pipeline. NOT FOR: social calendars (use suede-social), clip-to-guide bridges (use suede-clip-to-guide), paid ad concepts (use suede-ad-creative), still images (use suede-image), or unapproved publishing."
 metadata:
-  display-name: "Suede AI Video Skills"
+  display-name: "Suede Video Skills"
   version: 2.2.1
 ---
 
-# Suede AI Video Skills
+# Suede Video Skills
 
 ## Compatibility
 
@@ -406,6 +406,12 @@ When the video must lead viewers to a written guide, route to
 `suede-seo-audit`.
 
 ---
+
+### Verify the final video-search package
+
+For a search-oriented tutorial or demo, return two precise title options, one honest description, and chapter labels describing the questions answered in the final cut. Replay the video at each proposed chapter start: use timecodes from the actual export, not estimated script positions. Confirm the caption file and embed refer to the same cut.
+
+If a relevant owned page exists, draft the embed and validate its visible video and canonical URL against the corresponding `VideoObject`. Mark absent, not checked, and verified separately. Draft a platform-specific launch hook only when requested; do not publish, invent timestamps, or promise enhanced results.
 
 ## Common Mistakes
 

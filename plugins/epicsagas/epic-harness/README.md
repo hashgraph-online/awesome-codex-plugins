@@ -99,7 +99,7 @@ epic-harness ships as a **plugin** — skills, hooks, and the `harness-mem` MCP 
 /plugin install epic@epicsagas
 ```
 
-Auto-installs the binary, skills, hooks, and the `harness-mem` MCP server in one step.
+Installs skills, hooks, and the `harness-mem` MCP server in one step. On the first session the plugin downloads the `epic` binary from the release matching the plugin version (pinned `v<version>` archive, sha256 checked against the `.sha256` file of the same release; a mismatch installs nothing) into `~/.local/bin`. It never runs a downloaded script. Hooks run `~/.local/bin/epic` by absolute path when it exists. If the `epic` on your PATH (brew, cargo, installer script, manual) is older than the plugin, the plugin installs the pinned copy into `~/.local/bin`, never modifies or downgrades the PATH one, and prints a one-line notice with the command to update your shell copy.
 
 ### Codex CLI
 
@@ -221,7 +221,7 @@ flowchart TD
 **Purple**: human steps: explicit interactive request, 3× check failure pause.
 **Green**: vague request or PRD → council auto-spec; specific actionable request → direct build; both fully autonomous. Evolve runs after ship regardless of CI outcome; green CI only adds reflection context and a success-pattern memory record.
 
-State persisted in `$HARNESS_DIR/orbit/PIPELINE-{timestamp}.json` — survives context compaction.
+State persisted in `~/.harness/projects/{slug}/orbit/PIPELINE-{timestamp}.json` — survives context compaction.
 
 > **Caveats**: The agent may bypass the pipeline when modifying orbit itself or editing docs only. See [Known Issues (Agent Judgment)](#known-issues-agent-judgment).
 
@@ -421,6 +421,7 @@ Run invisibly on every session. Single Rust binary (`epic-harness`) with subcomm
 | **observe** | Every tool use | Log to `~/.harness/projects/{slug}/obs/` for evolution |
 | **snapshot** | Before compact | Save state to `~/.harness/projects/{slug}/sessions/` |
 | **reflect** | Session end | Analyze failures, seed evolved skills, gate |
+| **prompt** | Every prompt (Claude Code, opt-in) | Add task-scoped skill hints and matching project memory (read-only, 1,500 chars, off by default; see `[prompt]` below and ADR 0008) |
 
 Polish feeds back into observe: format failure → `lint_fail`, TypeScript error → `build_fail`. Edit→Error thrashing gets detected even when errors come from polish.
 
@@ -433,7 +434,7 @@ Via `~/.harness/config.toml` or `EPIC_HOOK_PROFILE` env var:
 | Profile | Active hooks |
 |---------|-------------|
 | `minimal` | guard, observe, resume |
-| `standard` (default) | above + polish, reflect, snapshot |
+| `standard` (default) | above + polish, reflect, snapshot, prompt (still needs `[prompt] enabled = true`) |
 | `strict` | all hooks + future strict-only checks |
 
 ### Custom Guard Rules
@@ -516,7 +517,7 @@ All tools share the same `~/.harness/projects/{slug}/` data directory.
 | **Codex CLI** | ✓ Full¹ | ✓ 3 prompts (incl. /orbit) | ✓ 25 | Live³ |
 | **Antigravity** | ✓ Partial² | ✓ 3 commands (incl. /orbit) | ✓ 25 | — |
 
-¹ `plugin_hooks = true` in `~/.codex/config.toml` · ² PreInvocation/PostInvocation only — no PreToolUse (guard/polish unavailable) · ³ via `SubagentStart`/`SubagentStop`
+¹ `plugin_hooks = true` in `~/.codex/config.toml` · ² SessionStart (resume), PreToolUse guard on `run_command`, PostToolUse observe on every tool, and Stop reflect; no polish or snapshot. agy gives hooks no exit code, so a shell command that exits non-zero is recorded as a success; tool errors such as a missing file are recorded as failures. agy fires Stop at the end of every turn, so each turn with at least 3 new observations counts as one session. If epic is missing, outdated or crashes, guard allows the command; if Node cannot start the hook launcher, agy blocks every shell command until the plugin is repaired. Update the epic binary together with the plugin: with an older binary agy tool calls are recorded as `unknown` and guard is inactive. A conversation resumed with `-c`/`--conversation` gets no resume context because agy fires SessionStart only for new conversations · ³ via `SubagentStart`/`SubagentStop`
 
 ### Codex specifics
 
@@ -686,6 +687,12 @@ All tunable parameters in `~/.harness/config.toml`. Absent = hardcoded defaults.
 profile = "standard"         # "minimal" | "standard" | "strict"
 gateguard_hints = false      # static post-edit hints; enable for extra nudges
 
+[prompt]
+enabled = false              # opt-in UserPromptSubmit context (Claude Code only)
+# max_chars = 1500           # 200-4000
+# recall_limit = 3           # 0-5, 0 disables recall
+# timeout_ms = 250           # 50-2000, in-process recall budget
+
 [scoring]
 weights = [0.5, 0.3, 0.2]   # [success, quality, cost]
 
@@ -736,7 +743,13 @@ These were considered for enhancement but kept as-is after evaluation:
 <details>
 <summary>Plugin install path contains spaces or %</summary>
 
-Plugin install paths containing spaces or `%` are not supported by the hook launchers yet (#167, #265); install under a path without them.
+The Claude Code hooks quote the plugin path, which should make a path with spaces, `%` or `&` work there; this is pending confirmation on a real Windows host (#405). The Codex and grok launchers are still unquoted pending Windows checks (#167, #265); install those plugins under a path without them.
+</details>
+
+<details>
+<summary>The plugin did not install the binary, or says epic is outdated</summary>
+
+The bootstrap installs only the archive pinned to the plugin version into `~/.local/bin` and verifies its sha256. On a checksum mismatch, a missing `.sha256`, or a missing `xz` it installs nothing, prints the reason on stderr, and retries that version after an hour. Install manually with the commands under Installation. An `epic` elsewhere on PATH is never replaced automatically (hooks use the `~/.local/bin` copy): update your shell copy with `brew upgrade epic-harness`, `cargo install epic-harness --locked --force`, the installer script under Installation (for a `~/.cargo/bin` copy from the installer script), or `epic update`. Make sure `~/.local/bin` is on your PATH for use outside the plugin hooks.
 </details>
 
 <details>

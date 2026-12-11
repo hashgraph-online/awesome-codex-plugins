@@ -1,0 +1,5 @@
+interface:
+  display_name: "Debate"
+  short_description: "Compare competing approaches through a provider debate"
+policy:
+  allow_implicit_invocation: false

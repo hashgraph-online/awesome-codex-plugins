@@ -1,0 +1,5 @@
+interface:
+  display_name: "Develop"
+  short_description: "Implement an agreed plan and verify the changes"
+policy:
+  allow_implicit_invocation: false

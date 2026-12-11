@@ -30,6 +30,14 @@ NO PRODUCTION CODE WITHOUT A FAILING TEST FIRST. Violating the letter of this pr
 ### Cycle
 Repeat for each behavior. One test, one behavior, one cycle — because scope creep in a single test cycle leads to unverified code.
 
+### Make Behavior Legible
+A test the agent cannot read the result of is a test it will guess about. Before writing the Red test, make the behavior observable as text or data:
+
+- **Fixed randomness and time**: inject the seed and the clock; never read the wall clock or a global RNG inside the unit under test.
+- **Snapshot or golden diffs** for large or visual output (rendered HTML, images, generated files): commit the golden, compare in the test, print the diff on failure.
+- **Headless state**: separate logic from the UI or renderer so the test drives state through a command or API, not through a screen.
+- **Text profiles** for performance claims: record a text profiler or benchmark output, not "it feels faster".
+
 ## When to Trigger
 - `/go` subagents: always — because autonomous agents without TDD produce unverified code
 - New function or method being written

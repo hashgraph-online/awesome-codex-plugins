@@ -1,0 +1,5 @@
+interface:
+  display_name: "UI/UX Design"
+  short_description: "Create a UI design direction, tokens, and component guidance"
+policy:
+  allow_implicit_invocation: false

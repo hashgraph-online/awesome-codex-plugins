@@ -101,8 +101,8 @@ Use the session-less tools above.
 
 <!-- include: _common/branch-selection.md -->
 
-4. **Distill the solution brief.** Write a structured markdown brief whose only job is to seed
-   `brainstorming` — compact, scannable, nothing the implementer won't act on.
+4. **Distill the solution brief.** Seed `brainstorming` with a compact, actionable Markdown brief.
+   Check the working tree for the final Relevant code paths before saving.
 
 <!-- include: solve-task/references/brief-format.md -->
 
@@ -117,8 +117,8 @@ Use the session-less tools above.
   brief from `search_tasks` + `search_codebase`.
 - Empty task corpus (no prior `rag-reviewer:sync-tasks` or reviews) → `search_tasks` is empty; use
   `search_codebase` + the user's formulation and note the missing task context.
-- Postgres down → `search_codebase` / `search_tasks` return empty; build the brief from the user's
-  formulation alone and note the missing task context; still hand off to brainstorming.
+- Postgres down → reuse usable retrieval sections and follow the Step 3 local lexical
+  fallback for missing code. Record the source gap and hand off to brainstorming.
 - Never abort: with any gap, distill what you have, note the deficit in the brief, and still hand off
   to brainstorming.
 - This skill reads task data only through the reviewer store and generic `sync_board`/retry. It

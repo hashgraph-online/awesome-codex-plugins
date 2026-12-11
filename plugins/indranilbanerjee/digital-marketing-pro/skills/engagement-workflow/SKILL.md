@@ -3,8 +3,10 @@ name: engagement-workflow
 description: "Run the 12-Part engagement workflow from intake to growth plan, checkpointed. \"start a new engagement\""
 user-invocable: true
 allowed-tools: Read Write Edit Glob Grep Task Bash(python "${CLAUDE_PLUGIN_ROOT}/scripts/engagement-state.py" *) Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/engagement-state.py" *) Bash(python "${CLAUDE_PLUGIN_ROOT}/scripts/checkpoint-manager.py" *) Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/checkpoint-manager.py" *) Bash(python "${CLAUDE_PLUGIN_ROOT}/scripts/output-publisher.py" *) Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/output-publisher.py" *)
-engagement-part: orchestrator
-view-preference: both
+metadata:
+  engagement-part: orchestrator
+  view-preference: both
+effort: max
 ---
 
 # /digital-marketing-pro:engagement-workflow — 12-Part Engagement Orchestrator

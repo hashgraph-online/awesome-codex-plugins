@@ -1,7 +1,8 @@
 # Context Hygiene
 
-Rules that apply throughout every phase. Read at the start of every phase
-and keep active for the duration of the session.
+Rules that apply throughout every phase. Read this file before Phase 0,
+and again after a resume or a compaction. Its rules hold for the whole
+session.
 
 - **Tracking files are the record; the conversation is the signal.**
   Verbose state (file contents read, agent findings, build output, test

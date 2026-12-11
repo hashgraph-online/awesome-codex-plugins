@@ -71,9 +71,11 @@ through them, one at a time, in this order:
 - `review morning` and `review receipts` — the morning page (under `ns path receipts`) and the
   receipts index (`ns path receipts-index`). Read them first and give the owner the outcome in a few
   lines: what shipped, what did not, what needs a decision.
-- `review parked` — each open decision in the parking lot (`ns path parking-lot`). Show the default
-  the shift chose and why, and ask whether it stands. Record the answer by appending
-  ` · answered: <the owner's decision>` to that entry.
+- `review parked` — each open decision (`ns path parking-lot` lists them). Show the default
+  the shift chose and why, and ask whether it stands. Record the answer in that decision's file
+  (`status`, `by` and the text), or with
+  `ns decide <id> approve|reject|follow-up|ignore [--by NAME] [--note TEXT] [--plan PLAN]`,
+  then run `ns pages`.
 - `review snag` — each snag with no disposition in the snag log (`ns path snag-log`). Ask what to do:
   the owner's decision becomes its disposition (` · rejected-because: <why>` or
   ` · accepted-tradeoff: <why>`), and a snag to fix becomes an item drafted for the next shift (section
@@ -82,9 +84,24 @@ through them, one at a time, in this order:
   in the punch list (`ns path punch-list`). Ask for each: keep it for the next shift as it is, rework
   it (draft the new version, section 6), or drop it. The punch list is the owner's to edit: a box to
   reopen, reword or remove is theirs to change, and the room cannot write it.
+- **Open items back to a plan, once.** When this room is reading one run that is not armed and that
+  run still has open items, unanswered decisions or open snags, offer this once before walking
+  those items: "This run has N open items, N unanswered decisions and N open snags. Carry them
+  forward?" An armed run is never offered — the armed marker is present and the shift has not
+  ended. Ask once in this sitting; do not ask a second time. On a yes, run
 
-Nothing is written without the owner's answer to that entry. The parking lot, the snag log, the
-drafting table, the plan files and the plan record are the only files the room writes; an archived shift reads the
+  ```bash
+  "$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" plan-new --from-run <run>
+  ```
+
+  then file the rest as usual with `archive-receipts --carry-forward`, so the open decisions and
+  snags move to the project inbox. `plan-new` refuses an armed run and writes nothing. A plan that
+  already has the key is kept. On a no, do not run `plan-new`. Filing goes on as usual, and
+  the review continues.
+
+Nothing is written without the owner's answer to that entry. The decision files, the snag log, the
+drafting table, the plan files and the plan record are the only files the room writes, apart from a
+yes that sends open items back to a plan and then files the run. An archived shift reads the
 same way, from what Archive left live.
 
 ## 3. Choose the plan, and how deep — once
@@ -95,20 +112,40 @@ its turn. `plan-enter` prints one `plan file: <key> · <name> · <n> open` line 
 those plans or start a new one, and for a new one, its name; what the owner wants to plan; how they
 want to brainstorm it (an edge-case pass, a pre-mortem, an ordering and risk check, research); and
 whether to suggest evidence lines for each item, and if so whether a missing evidence file is
-hard-checked (`block`), only reported (`report`) or not checked (`off`). The default is none of them. For a new plan, create its file:
+hard-checked (`block`), only reported (`report`) or not checked (`off`); and whether each finished
+item gets a review before it is ticked, and if so by whom (another host or model, or the same model in
+a separate session) and whether after the evidence or without it. The default is none of them.
+When a choice names a host or a model — who reviews, who builds, what it falls back to — run
+`ns hosts` first and offer only what it shows. A host that reads `not installed` is not offered.
+Offer a model only when that host lists it. A host whose only model line is `model default` is
+offered with no model name, so the CLI keeps its own default. Sign-in `unknown` means the CLI
+cannot say; say so when you offer that host. For a new plan, create its file:
 
 ```bash
 "$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" plan-new --name "<the owner's name for it>"
 ```
 
-It copies the punch list's contract and gates into `$NS/staging/plans/<key>.md` under
-`# Punch List — <name>`, and keeps a plan that already has that key. Everything this plan writes
+It writes the shipped contract and an empty gates block into `$NS/staging/plans/<key>.md` under
+`# Punch List — <name>`, and keeps a plan that already has that key. Write this plan's own
+contract and gates there from the planning conversation: its branch, what it may commit or push,
+and the checks it runs. The last shift's punch list is not this plan's contract; read an archived
+punch list only when the owner asks to reuse a decision from it. Everything this plan writes
 goes into that one file, so plans never mix. When `plan-new` says the workspace keeps plans in its
 drafting table, write the plan there under a `## Plan: <title>` heading instead.
 
+That same question also asks who builds an item, who reviews it, and what takes over when that
+worker gets stuck, errors or runs out of usage. Offer only a host `ns hosts` shows as installed.
+A host that reads `not installed` is not offered, and a model is offered only when that host lists
+it. On a yes, write three lines into the contract: `Worker: <host> model <name> effort <level>`,
+leaving model and effort off when they named none; `Review: none`, or the same shape; `Fallback:
+<entry>; <entry>`. Write those lines only when the owner says yes. On a no, write no such line.
+An item's own lines, later, only when the owner asks for them on that item.
+
 Take one answer and do not follow up. Record it in the plan record as
-`Decided: planning depth — none` or one `Decided:` line per option picked. Skip the question when
-resuming an open plan whose record already holds that line.
+`Decided: planning depth — none` or one `Decided:` line per option picked, and
+`Decided: workers — <the lines, or none>`. Skip the question when resuming an open plan whose
+record already holds the planning-depth line. Skip the workers part when the record already holds
+`Decided: workers`.
 
 With none, never raise these options again for that plan; the owner may still ask for any of them
 at any time. With some picked, read
@@ -117,7 +154,10 @@ takes shape: evidence and edge-case lines on each item as it is drafted, researc
 question needs it, the ordering and risk check once there are several items, and the pre-mortem when
 the item list is nearly complete. The owner keeps, edits or drops every line they propose. Evidence
 shows the work. check off leaves the tick alone, report names a missing file, and block keeps the
-stop open.
+stop open. A review the owner picks becomes the `Review:` line, and still one contract sentence when they
+asked for evidence before the tick, for example "Review each finished item with Codex, after its
+evidence, before ticking it"; the shift starts the reviewer, reads what it finds, and still
+decides the tick itself.
 
 ## 4. Think with the owner
 
@@ -140,7 +180,7 @@ templates or a checklist while discussing.
 When the owner says "just do it" or "implement it": the room still holds. Say plainly that nothing
 can be built in this conversation while the plan room is open, and give the exits (section 6). Build
 nothing through any tool, the shell included: no code written into the staging folder to copy out
-later, no scripts that change the project, and no asking another conversation to make the change.
+later, no scripts that change the project, and no handing the change to another conversation.
 
 ## 5. Keep the plan record current
 
@@ -163,6 +203,16 @@ one entry per plan, below the record's rule, in the shape its header shows:
   name the evidence and the earlier reason together.
 - When the owner sets a plan aside, append ` · dropped: <why>` to the entry's first line.
 
+**On a site that shares its decisions**, `plan-enter` prints `decision threads go in <folder>`.
+There each independent question gets a thread file of its own in that folder, named by the plan's
+key and the topic (the CSV export's separator question is export-csv-separator.md), holding one
+entry in the shape above under the plan record's header, instead of an entry in the plan record. Related questions and their answers stay in one thread; an
+unrelated question opens a new file, so teammates working on separate branches never edit the same
+file for different questions. Save a question to its thread the moment it is raised and an answer
+the moment it arrives, so a teammate who pulls sees it before the plan is approved. `plan-enter`
+lists every open thread from the files themselves (`open thread:`), so no index needs an edit. The
+plan's `Record:` line names its threads.
+
 ## 6. Draft as you go — each write on the owner's yes
 
 Planning is continuous. Draft an item as soon as the discussion settles it, and keep going to the
@@ -172,8 +222,10 @@ written, edit it in place and say what changed. Agreement with the item itself i
 with an idea is not. Nothing reaches the plan that the owner has not agreed to.
 
 Keep the plan's notes in a `## Plan` section just above `## Items`, written with its first item and
-kept current as the plan grows. Leave the contract and gates above it as `plan-new` copied them,
-unless the owner changes them, and never touch another plan's file:
+kept current as the plan grows. Keep the contract and gates above it as the planning
+conversation settled them, and never touch another plan's file. The contract's history line says how
+the branch catches up with its base before a pull request: a merge as shipped, or a rebase when the
+owner writes so. Change it only on the owner's word:
 
 ```text
 ## Plan
@@ -197,7 +249,10 @@ Estimate: <the shift-estimate figures for these items, or "no history yet">
 ```
 
 - **Commits follow the owner's contract.** Under the shipped contract each item is one commit, so an
-  item that would need two is two items. Order is dependency order: nothing is built twice.
+  item that would need two is two items. Order is dependency order: nothing is built twice. When an
+  item must wait for others the list order does not show, say so in one plain line of that item,
+  "after item 3" or "after items 4 to 7"; the shift is reminded of it, and of what is still open,
+  when the item starts.
 - **Verify is acceptance, not activity.** Each WHEN/THEN states behaviour someone could observe and a
   test could fail on. "Tests pass" or "it works" is not a scenario. Add the commands that check the
   scenarios.
@@ -234,6 +289,25 @@ Then name the way to build it: leave the plan room by typing `/nightshift:start`
 Claude Code, Codex, and Cursor. With an empty
 punch list, Start offers the waiting plans by name. With open items already in the punch list,
 Start works those, and the plan waits its turn.
+
+## Who proposed it, and who approved it
+
+Each plan keeps a record beside it, written only through
+`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" plan-record --plan "<name>" --action proposed|approved|reviewed [--by <name>]`.
+The name is the one the person signs records with; with no `--by` it is the work target's Git user
+name. The helper stamps the plan's current revision, so an approval names exactly the content it
+reviewed, whatever edit records it later. `ns plan-record --plan "<name>"` prints the plan's revision
+and every line, a line written without a name as `unknown`. A record gates nothing.
+
+- When the owner says the plan is complete, record `proposed` under their name. A solo owner
+  approves their own plan directly: record `approved` too.
+- In a team, approval is a review in Git: the proposer commits and pushes the plan, a teammate
+  reviews it with their own agent and merges it or asks for changes. Record `approved` under the
+  name of whoever approved it, so the record shows who did.
+- A plan changed after an approval shows a new revision in its record and its change in Git; tell
+  the runner when the revision they are about to start is not the one approved.
+- When someone needs proof of a name on a record, check the commit that wrote that line and whether
+  its signature verifies, and report what you find: an unsigned line may not be who it says.
 
 ## 7. Leaving is the owner's
 

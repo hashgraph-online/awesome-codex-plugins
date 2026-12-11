@@ -1,6 +1,7 @@
 ---
 name: growth-engineering
 description: "Engineer growth systems: PLG motions, referrals, viral and retention loops. \"design a referral program\""
+effort: medium
 ---
 
 # Growth Engineering

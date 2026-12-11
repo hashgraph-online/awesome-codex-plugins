@@ -1,0 +1,69 @@
+{
+  "name": "promptbill",
+  "version": "1.7.0",
+  "description": "100% local-first AI coding cost attribution, MCP server & client billing invoice studio for Claude Code, OpenAI Codex CLI, Gemini CLI, Cline, Roo Code, Cursor, Anthropic, OpenAI & OpenRouter.",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "ai-billing",
+    "claude-code",
+    "codex",
+    "gemini-cli",
+    "cline",
+    "roo-code",
+    "cursor",
+    "invoice",
+    "pdf",
+    "freelance",
+    "contractor",
+    "agency",
+    "token-cost",
+    "xero",
+    "quickbooks",
+    "cli",
+    "local-first"
+  ],
+  "homepage": "https://danielneuron.github.io/promptbill/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/danielneuron/promptbill.git"
+  },
+  "bugs": {
+    "url": "https://github.com/danielneuron/promptbill/issues"
+  },
+  "author": "danielneuron",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "promptbill": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "prepare": "npm run build",
+    "build": "tsc -p tsconfig.json && node -e \"require('fs').chmodSync('dist/cli.js', 0o755)\"",
+    "build:test": "tsc -p tsconfig.test.json",
+    "test": "npm run build && npm run build:test && node --test .test-build/tests/*.test.js",
+    "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "clean": "rm -rf dist .test-build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.8.2"
+  }
+}
