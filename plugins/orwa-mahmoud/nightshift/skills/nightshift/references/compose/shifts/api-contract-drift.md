@@ -32,7 +32,7 @@ Never select this entry in artifact mode. Do not `git init` a notes folder to ma
     status codes, or compatibility policy.
   - Repair non-breaking artifact drift one coherent cluster at a time from the established source
     of truth. Run the contract command and item gate, commit.
-  - Record every potentially breaking change as an owner decision in parking-lot.md with the
+  - Record every potentially breaking change as a decision file with the
     affected consumers, evidence, the compatibility question, the rollback path, and the default
     this shift keeps: the public contract as it stands. Do not choose the public contract
     unattended.

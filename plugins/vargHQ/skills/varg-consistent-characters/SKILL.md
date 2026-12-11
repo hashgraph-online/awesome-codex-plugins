@@ -15,7 +15,7 @@ description: >-
 license: MIT
 metadata:
   author: vargHQ
-  version: "1.0.0"
+  version: "1.0.1"
   openclaw:
     requires:
       anyBins:
@@ -72,7 +72,7 @@ Rules that make cards work:
 - **Fix the outfit in the card.** The card's clothes become the outfit for the whole video. Pick it so the script works (e.g. arms or legs visible if scenes point at them). Never re-describe clothes differently later.
 - **Full body, neutral pose, plain studio background**: a clean card composites into any scene; a scene-styled card does not.
 
-The pipeline was first built with Nano Banana Pro edit; `nano_banana_2_1` is its successor and varg's default. For the hardest identity cases try `gpt_image_2_5`.
+The pipeline was first built with Nano Banana Pro edit; `nano_banana_2_1` is its successor and the model this pipeline is tested on (varg's default image model is now `nano_banana_3`). For the hardest identity cases try `gpt_image_2_5`.
 
 ### 1.2 Location card
 

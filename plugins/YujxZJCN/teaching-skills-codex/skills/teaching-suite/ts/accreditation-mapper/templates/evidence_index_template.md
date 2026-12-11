@@ -2,7 +2,7 @@
 
 **Serves matrix:** {{matrix_path}} · standard {{standard_version_year}} · matrix
 confirmed {{matrix_confirmation_date}}
-**Assembled:** {{assembly_date}} by evidence_assembler_agent
+**Assembled:** {{assembly_date}} by compliance_writer_agent
 **Course(s):** {{course_codes}} · **Terms covered:** {{terms}}
 
 > **Privacy note (not removable):** this index contains aggregate data only —

@@ -1,6 +1,6 @@
 # Ahel
 
-Data and tools for your AI agent, from one catalog: company and people enrichment, SEO and SERP data, social media data, official EU business registers and more. One prepaid balance, pay per call, and each call's price is shown before it runs. No provider sign-ups or keys.
+Data and tools for your AI agent, from one catalog: company and people enrichment, SEO and SERP data, social media data, official European business registers and more. One prepaid balance, pay only for what it finds, and each call's price is shown before it runs. No provider sign-ups or keys.
 
 Website: https://ahel.ai · Catalog: https://ahel.ai/catalog · MCP address: `https://mcp.ahel.ai`
 
@@ -9,14 +9,14 @@ Website: https://ahel.ai · Catalog: https://ahel.ai/catalog · MCP address: `ht
 **Claude Code**
 
 ```
-/plugin marketplace add ahel-technologies/ahel
+/plugin marketplace add ahel-org/ahel
 /plugin install ahel@ahel
 ```
 
 **Codex**
 
 ```
-codex plugin marketplace add ahel-technologies/ahel
+codex plugin marketplace add ahel-org/ahel
 ```
 
 Then open `/plugins` in Codex and install **ahel**.

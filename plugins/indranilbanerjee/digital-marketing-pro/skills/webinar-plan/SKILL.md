@@ -2,6 +2,7 @@
 name: webinar-plan
 description: "Plan a webinar end to end: run of show, registration copy, promotion, follow-up. \"plan a webinar on X\""
 argument-hint: "[topic]"
+effort: medium
 ---
 
 # /digital-marketing-pro:webinar-plan

@@ -2,6 +2,7 @@
 name: case-study-plan
 description: "Plan a case study: narrative, interview questions, formats. \"turn this client win into a case study\""
 argument-hint: "[client-name]"
+effort: medium
 ---
 
 # /digital-marketing-pro:case-study-plan

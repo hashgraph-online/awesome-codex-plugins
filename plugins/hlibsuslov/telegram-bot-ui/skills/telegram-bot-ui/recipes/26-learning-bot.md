@@ -1,7 +1,8 @@
 # 26 — Learning bot: course map → lesson → quiz → result → streak → daily reminder
 
 Product recipe (combines mechanisms; no registry row of its own). Uses 10.3 rich blocks (checklist
-items, expandable quotation, button row), 10.3 `disabled` buttons and 9.4 button `style`. Verified
+items, expandable quotation), 10.3 `disabled` buttons and 9.4 button `style`; Start quiz is on the keyboard,
+not a button in the document ([rich-message-buttons.md](../references/rich-message-buttons.md)). Verified
 2026-11-15 against Bot API 10.4 (newest release on that date, 2026-11-09). Index of all product
 recipes: `references/use-case-playbooks.md`. Tags: **[API]** = API requirement, **[official]** =
 official recommendation, **[heuristic]** = design heuristic of this skill.
@@ -16,7 +17,7 @@ official recommendation, **[heuristic]** = design heuristic of this skill.
 2. **Why these features.**
    - Rich Message lesson: `heading`, `paragraph`, `expandable_blockquote` for the long example
      (collapsed by default, so the lesson stays short), and a `buttons` row with *Start quiz*
-     inside the message **[API: InputRichBlockExpandableBlockQuotation, InputRichBlockButtons, 10.3]**.
+     inside the message **[API: InputRichBlockExpandableBlockQuotation (blocks since 10.5), InputRichBlockButtons, 10.3]**.
    - Course map as a `list` whose items carry `has_checkbox` and `is_checked` (done lessons are
      checked) **[API: InputRichBlockListItem]**; the lesson buttons stay in `reply_markup` so each
      lesson is one tap **[heuristic]**.
@@ -36,7 +37,7 @@ official recommendation, **[heuristic]** = design heuristic of this skill.
      only `time_zone_name` in the reference is `BusinessOpeningHours`), so ask once and store it
      **[API, checked in the reference]**; day boundaries, “missed a day” and “once per day” are
      then plain integer arithmetic **[heuristic]**.
-3. **Requirements.** Bot API ≥ 10.3 (button rows, expandable quotation, `disabled`); rich list
+3. **Requirements.** Bot API ≥ 10.3 (expandable quotation, `disabled`); rich list
    items need 10.2. Production. Private chat. A job queue for reminders (the recipe uses the
    in-memory `Scheduler`; use a persistent one) and a stored time zone per user. Telegram does not
    deliver messages to users who blocked the bot, so a failed reminder should mute that user
@@ -55,7 +56,7 @@ official recommendation, **[heuristic]** = design heuristic of this skill.
 
    Key parts:
    ```json
-   {"type": "expandable_blockquote", "text": "git add notes.txt\ngit commit -m \"Add shopping list\"\ngit log --oneline\nThe log prints one line per commit: a short id and its message.", "credit": "Example"}
+   {"type": "expandable_blockquote", "blocks": [{"type": "paragraph", "text": "git add notes.txt\ngit commit -m \"Add shopping list\"\ngit log --oneline\nThe log prints one line per commit: a short id and its message."}], "credit": "Example"}
    {"inline_keyboard": [[{"text": "✗ git clone", "disabled": {}}], [{"text": "git commit", "disabled": {}}], [{"text": "git fetch", "disabled": {}}], [{"text": "Next question", "callback_data": "lr:6:next", "style": "primary"}]]}
    {"type": "paragraph", "text": "██░  2/3"}
    ```

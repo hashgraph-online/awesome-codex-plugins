@@ -50,7 +50,7 @@ be found by the grader.}}
 
 {{do-not-modify list: fixed infrastructure files, graded against the originals}}
 
-## Grading
+## Criteria & Grading
 
 | Component | Points | How assessed |
 |-----------|--------|--------------|
@@ -65,7 +65,7 @@ contracts on further cases.
 
 ## AI use on this lab: Tier {{ai_tier}} — {{tier_label}}
 
-{{tier meaning + the one-line reason, per shared/ai_era_integrity.md — e.g. for D:
+{{tier meaning + the one-line reason, per ts/shared/ai_era_integrity.md — e.g. for D:
 "AI assistance permitted; append a disclosure note: which tool, what you asked, what
 you changed. Disclosure is never penalized." Your dataset is unique to you — answers
 derived from someone else's data will not match yours.}}
@@ -85,8 +85,9 @@ INSTRUCTOR BLOCK — remove this section before distributing to students
 
 ## Instructor notes (do not distribute)
 
-**Ground truth:** {{ground_truth_path}} — planted properties, seeds, seed↔student
-mapping, generator code. Professor-only; nothing from it appears above this line.
+**Ground truth:** `instructor_only/ground_truth.md` — planted properties, seeds,
+seed↔student mapping, generator code. Professor-only (excluded from LMS upload packages);
+nothing from it appears above this line.
 
 **Time estimate evidence:** pilot solve {{pilot_solve_time}} on {{pilot_date}} ×
 {{novice_multiplier}} = {{time_estimate}} h. {{workload_notes}}
@@ -94,10 +95,10 @@ mapping, generator code. Professor-only; nothing from it appears above this line
 **Common-struggle notes:** {{from solution_verifier grading notes — where students
 will stall, misconception vs slip signals, acceptable alternative approaches}}
 
-**Safety / equipment:** {{[NEEDS PROFESSOR INPUT: safety procedures and equipment
-notes are institution- and lab-specific — supply or delete for non-physical labs]}}
+**Safety / equipment:** {{safety procedures and equipment notes — institution/lab-specific;
+delete for non-physical labs}}
 
 **Verification record:** {{verification_record_path}} — what was executed, when, with
 what result: scaffold cold-start, dataset recoverability runs, solution end-to-end,
-grader vs solution (pass) and vs unmodified starter (~0). Items not executed in
-session are listed there with [VERIFY] markers — check them before release.
+grader vs solution (pass) and vs unmodified starter (~0). Any items not executed in
+session are listed there for instructor review before release.

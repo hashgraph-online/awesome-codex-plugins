@@ -54,7 +54,7 @@ candor_write({
     "direct": true
   }
 })
-curl -T EXPORT.csv "UPLOAD_URL"
+curl -T EXPORT.csv "https://api.candor.money/v1/uploads/file/UPLOAD_TOKEN"
 ```
 
 ## Read what Candor found

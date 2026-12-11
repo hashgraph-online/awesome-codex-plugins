@@ -8,11 +8,78 @@ For a new empty or essentially empty repository, follow the [New repository setu
 
 Use the requirements table below for the selected plugin. An existing supported system Python (3.6+) is sufficient for the plugins and the base Python package; no custom interpreter or environment is needed. The optional pytest integration has its own dependency. Installing the Python package is not required to use the marketplace plugins.
 
-For missing plugin tools, see [Codex CLI](https://learn.chatgpt.com/docs/cli/overview), [Git](https://git-scm.com/downloads), and [jq](https://jqlang.org/download/).
+For missing plugin tools, follow the Codex CLI setup below and see [Git](https://git-scm.com/downloads) and [jq](https://jqlang.org/download/).
+
+## Install Codex CLI
+
+Skip installation if a supported stable Codex CLI is already available. For a new macOS/Linux installation, use the [official standalone installer](https://learn.chatgpt.com/docs/codex/cli), which does not require Node.js or npm:
+
+```bash
+curl -fsSL https://chatgpt.com/codex/install.sh | sh
+```
+
+Follow the installer's PATH instructions and open a new terminal if requested. Run the same installer command to update a standalone installation. Verify which executable your shell selects, especially if you previously installed Codex another way:
+
+```bash
+type -a codex
+codex --version
+codex plugin --help
+```
+
+Start `codex` and follow the sign-in flow, then check authentication without displaying credentials:
+
+```bash
+codex login status
+```
+
+### Alternative: Install with npm
+
+If you already manage Node.js and npm, you can install or update Codex through npm instead:
+
+```bash
+npm install -g @openai/codex
+```
+
+Repeat the executable, version, and authentication checks above. With NVM, global npm packages belong to the selected Node installation; switching Node versions can change which `codex` is available. Avoid maintaining competing installations unintentionally, and check `type -a codex` after switching.
+
+### Optional: Node.js for plugins and MCP servers
+
+Standalone Codex does not require a system `node`, but individual plugins or MCP servers can. For example, OpenAI Developers plugin version `1.3.16` launches its `openai-api-key-local-confirmation` MCP server with `node ./mcp/server.mjs`. Its API-key setup helpers also use Node.js. This is a separate dependency of that plugin, not of Loupe or Toolkit.
+
+If you need such a plugin and do not already have a suitable Node installation, install NVM using its maintained [install/update instructions](https://github.com/nvm-sh/nvm#install--update-script). Review the shell-profile changes made by that installer. For its default `~/.nvm` location, initialize NVM in the current Bash/Zsh session, then install and select the current Node.js LTS release:
+
+```bash
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+command -v nvm
+nvm install --lts
+nvm use --lts
+command -v node
+node --version
+npm --version
+```
+
+If you chose another NVM directory, use that location. Keep the initialization in your shell startup file so it runs before launching Codex. On a fresh setup, you can select LTS for future shells with `nvm alias default 'lts/*'`; retain an existing working default unless you deliberately want to change it. Check the plugin's own supported Node versions when choosing a runtime.
+
+After changing PATH, fully restart the affected Codex client or background server from the initialized environment. A GUI launcher or existing background server might not inherit a terminal's NVM setup. Check `command -v node` in the environment that actually launches the server.
+
+A plugin/MCP startup error such as "file not found" can refer to a missing `node`/`npx` executable, a missing script, or an invalid working directory. Inspect the named server's launch command and paths first. Either install/expose its required runtime or disable the affected plugin through `/plugins` if you do not need it. For an independently configured MCP server, set `enabled = false` in its existing `[mcp_servers.SERVER_NAME]` entry in `config.toml`, then restart. Disabling app connectors with `features.apps = false` does not disable every MCP server or plugin. See the [MCP configuration guide](https://learn.chatgpt.com/docs/mcp).
+
+### Optional: Bash completion
+
+Once `codex` is on PATH, add this guarded block to `~/.bashrc`, after any NVM/PATH initialization:
+
+```bash
+if command -v codex >/dev/null 2>&1; then
+    eval "$(codex completion bash)"
+fi
+```
+
+Open a new interactive Bash shell, type `codex `, and press Tab to check completion. The [CLI customization guide](https://learn.chatgpt.com/docs/cli-customization) also covers other shells.
 
 ## Install and verify
 
-These workflows require a stable Codex CLI release at version `0.137.0` or newer. Check the active executable before installation:
+Plugin installation requires stable Codex CLI 0.137.0+; individual skills can require a newer release as listed under [Requirements by skill](#requirements-by-skill). Check the active executable before installation:
 
 ```bash
 codex --version
@@ -70,16 +137,17 @@ Perform the applicable non-destructive check inside the new session:
 - For `la-review`, type `$la-review:loupe` and confirm that skill autocomplete recognizes it, but do not submit the invocation merely as an installation check because that would launch external reviewers.
 - For `toolkit`, submit `$toolkit:perform` with no arguments. It should list the effective actions and stop without executing one.
 
-The plugin is ready when both the command-line listing and its applicable in-session check succeed. Both skills disable implicit invocation: for example, use `$la-review:loupe` explicitly rather than expecting a request such as "review my changes" to select Loupe automatically. Absence from an implicit skill list is therefore normal.
+The plugin is ready when both the command-line listing and its applicable in-session check succeed. Loupe and Perform disable implicit invocation: for example, use `$la-review:loupe` explicitly rather than expecting a request such as "review my changes" to select Loupe automatically. Absence from an implicit skill list is therefore normal. Watch supports normal implicit selection. For a read-only check, review/trust Toolkit's bundled hooks through `/hooks`, then ask for `$toolkit:watch` prerequisite diagnostics (`doctor`) without arming a timer. Normal `start` and `rearm` commands enroll automatically; another prompt is needed only if the helper reports `send-prompt`. See [Watch setup](codex_watch.md#setup) for readiness and updated-hook review recovery.
 
-## Requirements by plugin
+## Requirements by skill
 
-| Plugin              | Required                                                                                                               | Optional or conditional                                                                                                      |
-|---------------------|------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
-| `la-review` / Loupe | Stable Codex CLI 0.137.0+; Python 3.6+; Bash; Git; `jq`; and at least one authenticated `codex` or `claude` executable | Install and authenticate both reviewer CLIs for provider diversity; Loupe still runs when only one is available              |
-| `toolkit` / Perform | Stable Codex CLI 0.137.0+ and Python 3.6+ with the standard library                                                    | Git improves repository-root discovery but has a marker-walk fallback; individual actions can require project-specific tools |
+| Skill               | Required                                                                                                                                                           | Optional or conditional                                                                                                      |
+|---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
+| `la-review` / Loupe | Stable Codex CLI 0.137.0+; Python 3.6+; Bash; Git; `jq`; and at least one authenticated `codex` or `claude` executable                                             | Install and authenticate both reviewer CLIs for provider diversity; Loupe still runs when only one is available              |
+| `toolkit` / Perform | Stable Codex CLI 0.137.0+ and Python 3.6+ with the standard library                                                                                                | Git improves repository-root discovery but has a marker-walk fallback; individual actions can require project-specific tools |
+| `toolkit` / Watch   | Stable Codex CLI 0.166.0+; Python 3.6+ with the standard library; trusted Toolkit hooks; an existing systemd user manager on Ubuntu 18.04+ or launchd on macOS 14+ | An existing Codex daemon for automatic chat continuation; `gdbus` on Linux or `osascript` on macOS for desktop notifications |
 
-The in-chat Perform skill does not require the `la-dev-codex-plugins` Python package. Install that package only when you want the standalone `codex-perform` launcher or the repository's reusable Python tools.
+The in-chat Perform and Watch skills do not require the `la-dev-codex-plugins` Python package. Install that package only when you want the standalone `codex-perform` launcher or the repository's reusable Python tools.
 
 Codex CLI prerelease builds are supported only on a best-effort basis. If the active `codex` executable is older than `0.137.0` or does not expose the `plugin` subcommand, update or switch the Codex installation before following this guide.
 
@@ -106,6 +174,22 @@ prefix_rule(pattern=["/home/YOUR_USER/.codex/plugins/cache/la-dev-codex-plugins/
 ```
 
 See [Loupe's data and trust boundary](loupe.md#data-and-trust-boundary) before deciding whether this persistent permission is suitable for your environment.
+
+## Optional: Auto-allow the Watch helper
+
+The Watch skill calls a bundled Python script that starts independent OS-managed watchers and custom conditions with your normal user permissions. Codex may ask for escalated sandbox permission before invoking it.
+
+To avoid approving that exact script on every Watch command, add the following line to `~/.codex/rules/default.rules`, replacing `YOUR_USER` with your user name and `X.Y.Z` with the installed `toolkit` plugin version:
+
+```text
+prefix_rule(pattern=["/home/YOUR_USER/.codex/plugins/cache/la-dev-codex-plugins/toolkit/X.Y.Z/skills/watch/scripts/watch.py"], decision="allow")
+```
+
+See [Watch's execution boundary](codex_watch.md#lifecycle-and-delivery) before deciding whether this persistent permission is suitable for your environment. It covers custom conditions as well as helper commands; hook trust through `/hooks` remains separate.
+
+Both allow-rule examples use the default Linux installation path. Substitute the actual installed path on macOS or with a custom `CODEX_HOME`, preserve existing rules, and restart Codex after editing.
+
+After an observed or user-reported manually approved helper run, either skill can offer to replace a clearly obsolete helper rule or add a missing one. Explicit requests are also supported. Existing correct rules are not duplicated. Changes require your acceptance, and declined offers are not repeated in that chat. Neither script monitors approvals or manages rules automatically.
 
 ## Troubleshooting
 
@@ -149,7 +233,7 @@ codex plugin add la-review@la-dev-codex-plugins
 codex plugin add toolkit@la-dev-codex-plugins
 ```
 
-After updating `la-review`, also update any version-specific Loupe allow rule you chose to maintain.
+After updating either plugin, update any version-specific [Loupe](#optional-auto-allow-the-loupe-review-script) or [Watch](#optional-auto-allow-the-watch-helper) allow rule whose installed helper path changed. Replace the old helper rule while preserving unrelated rules, verify the replacement, and restart Codex.
 
 ## Uninstall
 
@@ -166,7 +250,7 @@ Keep the marketplace when another installed plugin still uses it. After removing
 codex plugin marketplace remove la-dev-codex-plugins
 ```
 
-Run `codex plugin list` and `codex plugin marketplace list` to verify the resulting state. Plugin removal does not delete user-maintained Toolkit action catalogs or a Loupe allow rule manually added to `~/.codex/rules/default.rules`.
+Run `codex plugin list` and `codex plugin marketplace list` to verify the resulting state. Plugin removal does not delete user-maintained Toolkit action catalogs or Loupe/Watch allow rules manually added to the active Codex home's `rules/default.rules`; remove the corresponding rule when you no longer want that persistent permission.
 
 The separately installed Python package has an independent lifecycle. Remove it from the environment where it was installed with:
 

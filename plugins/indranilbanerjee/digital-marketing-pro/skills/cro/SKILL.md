@@ -1,6 +1,7 @@
 ---
 name: cro
 description: "Plan CRO for pages, forms and checkout with ICE-ranked fixes. One page → landing-page-audit. \"reduce cart abandonment\""
+effort: high
 ---
 
 # CRO (Conversion Rate Optimization)

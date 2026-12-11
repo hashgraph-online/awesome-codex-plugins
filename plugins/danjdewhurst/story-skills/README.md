@@ -192,7 +192,7 @@ The table lists the skills in the same order, with what each one does and a requ
 | **series-continuity**<br>Starts sequels and prequels, and checks shared canon across books | *"Start a prequel to The Last Ember"* |
 | **story-maintenance**<br>Runs the deterministic CLI checks: validation, continuity, reports, and exports | *"Validate my story project"* |
 
-**line-editing** owns the prose pass. For general writing checks as well, add [**better-writing**](https://github.com/forjd/better-writing) with `npx skills add forjd/better-writing`.
+**line-editing** owns the prose pass. For general writing checks as well, add [**blue-pencil**](https://github.com/danjdewhurst/blue-pencil) with `npx skills add danjdewhurst/blue-pencil`.
 
 ## Companion CLI
 

@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "design",
-  "version": "2.13.0",
-  "description": "Design skills — UX psychology, visual design, accessibility, and Apple featuring readiness for web, SaaS, and mobile apps",
+  "name": "business",
+  "version": "2.23.0",
+  "description": "Business skills — monetisation, pricing, idea validation, reporting, fact-checking, and proposals",
   "author": {
     "name": "Tartiner Labs",
     "url": "https://github.com/tartinerlabs"
@@ -11,10 +11,29 @@
   "repository": "https://github.com/tartinerlabs/skills",
   "license": "MIT",
   "keywords": [
-    "ux",
-    "ui",
-    "usability",
-    "psychology",
-    "design"
-  ]
+    "monetisation",
+    "monetization",
+    "business-model",
+    "pricing",
+    "revenue",
+    "validation"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Business",
+        "shortDescription": "Business and pricing skills",
+        "longDescription": "Business skills — monetisation, pricing, idea validation, reporting, fact-checking, and proposals.\n\nIncludes 6 skills: monetisation, pricing, idea-validation, business-report, fact-check, proposal.",
+        "developerName": "Tartiner Labs",
+        "category": "Business & Operations",
+        "websiteURL": "https://github.com/tartinerlabs/skills",
+        "capabilities": [
+          "Read project files",
+          "Research prices and fees on the web"
+        ],
+        "logo": "./assets/icon.svg",
+        "composerIcon": "./assets/icon.svg"
+      }
+    }
+  }
 }

@@ -128,7 +128,6 @@ If `OCTO_ALLOWED_PROVIDERS` is set, treat it as the source of truth for which pr
 
 Provider Availability:
 ${provider_availability}
-🔵 Claude: Available ✓ - Consensus building and synthesis
 
 💰 Estimated Cost: 0.01-0.05 USD
 ⏱️  Estimated Time: 2-5 minutes
@@ -152,7 +151,7 @@ ${provider_availability}
 prior_decisions=$("${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" get_decisions "all")
 
 # Get context from discover phase
-discover_context=$("${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" get_context "discover")
+discover_context=$("${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" get_context "discover") || exit 1
 
 # Display what you found (if any)
 if [[ "$discover_context" != "null" ]]; then
@@ -378,17 +377,25 @@ or rerun the workflow to recover a shell variable.
 **After synthesis is verified, record findings and decisions in state:**
 
 ```bash
+: "${SYNTHESIS_FILE:?Restore the validated report path printed by Step 4}"
+if [[ ! -f "$SYNTHESIS_FILE" || ! -r "$SYNTHESIS_FILE" || ! -s "$SYNTHESIS_FILE" ]]; then
+  printf 'Define report is missing, unreadable, or empty: %s\n' "$SYNTHESIS_FILE" >&2
+  exit 1
+fi
+
 # Extract key definition from synthesis
-key_definition=$(head -50 "$SYNTHESIS_FILE" | grep -A 3 "## Problem Definition\|## Summary" | tail -3 | tr '\n' ' ')
+report_excerpt=$(head -n 50 < "$SYNTHESIS_FILE") || exit 1
+key_definition=$(printf '%s\n' "$report_excerpt" |
+  { grep -E -A 3 '## Problem Definition|## Summary' || [[ $? == 1 ]]; } |
+  tail -n 3 | tr '\n' ' ') || exit 1
 
 # Record any architectural decisions made
 # (You should identify these from the synthesis - e.g., tech stack, approach, patterns)
-decision_made=$(echo "$key_definition" | grep -o "decided to\|chose to\|selected\|using [A-Za-z0-9 ]*" | head -1)
-
-if [[ -n "$decision_made" ]]; then
+decision_pattern='decided to|chose to|selected|using [A-Za-z0-9 ]*'
+if [[ "$key_definition" =~ $decision_pattern ]]; then
   "${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" write_decision \
     "define" \
-    "$decision_made" \
+    "${BASH_REMATCH[0]}" \
     "Consensus from multi-AI definition phase" || exit 1
 fi
 
@@ -421,10 +428,13 @@ Read the synthesis file and present:
 - Requirements checklist
 - Next steps (usually tangle phase for implementation)
 
-**Include attribution:**
+**Include attribution:** Use the `synthesizer:` value in the validated report's
+final consensus footer. The provider that wrote the consensus can differ from
+the host presenting it.
+
 ```
 *Multi-AI Problem Definition powered by Claude Octopus*
-*Providers: available external providers + 🔵 Claude*
+*Consensus source: <provider recorded in the report>*
 *Full problem definition: $SYNTHESIS_FILE*
 ```
 
@@ -440,7 +450,7 @@ The **define** phase clarifies and scopes problems using external CLI providers:
 1. **🔴 Codex CLI** - Technical requirements analysis, edge cases, constraints
 2. **🟡 Antigravity CLI** - User needs, business requirements, context understanding
 3. **🧭 Antigravity CLI** - Additional external-model challenge
-4. **🔵 Claude (You)** - Problem synthesis and requirement definition
+4. **Consensus synthesis** - Antigravity first when available, with Claude as a fallback
 
 This is the **convergent** phase after discovery - we narrow down from broad research to specific problem definition.
 
@@ -475,8 +485,6 @@ Before execution, you'll see a banner in this shape. The provider rows below are
 Provider Availability:
 🟢 codex: Available ✓
 🧭 agy: Degraded ⚠
-🔴 agy: Missing/unavailable ✗
-🔵 Claude: Available ✓ - Consensus building and synthesis
 ```
 
 
@@ -490,12 +498,9 @@ Provider Availability:
 
 ### Stage B: Multi-Provider Problem Definition
 
-The orchestrate.sh script will:
-1. Call **Codex CLI** for technical requirement analysis
-2. Call **Antigravity CLI** for business/user need analysis
-3. Call **Antigravity CLI** for additional external-model challenge
-4. You (the host model) synthesize into clear problem definition
-5. Identify gaps and missing requirements
+The orchestrator gathers a problem statement, success criteria, and constraints.
+It tries Antigravity for consensus when available, then Claude if needed. The
+report records which provider synthesized the result.
 
 ### Stage C: Read Results
 
@@ -581,7 +586,7 @@ After successful execution, present problem definition with:
    ### Antigravity Analysis (Business/User)
    [User needs and business context]
 
-   ### Claude Synthesis
+   ### Consensus Synthesis
    [Integrated problem definition]
 
    ## Requirements Checklist
@@ -685,7 +690,7 @@ Claude:
 - Compliance: GDPR (data deletion), password policies
 - Analytics: Track signup conversion, failed login rates
 
-### Claude Synthesis
+### Consensus Synthesis
 - Hybrid approach: Core auth (P0) first, iterate on P1/P2
 - Security-first: All requirements validated against OWASP
 - User experience: Balance security with convenience
@@ -777,21 +782,21 @@ Grasp workflows typically cost 0.01-0.05 USD per task depending on complexity.
 ## Post-Definition: State Update
 
 After definition completes:
-1. Update `.octo/STATE.md` with completion
-2. Populate `.octo/ROADMAP.md` with defined phases and success criteria
+1. Restore the exact report path printed by Step 4 if this is a fresh shell.
+2. Populate `.octo/ROADMAP.md` with defined phases and success criteria.
+3. Record completion in `.octo/STATE.md` after the roadmap saves.
 
 ```bash
+: "${SYNTHESIS_FILE:?Restore the validated report path printed by Step 4}"
+
+# The roadmap helper requires a readable, nonempty synthesis file.
+"${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/octo-state.sh" update_roadmap \
+  --from-synthesis "$SYNTHESIS_FILE" || exit 1
+
 # Update state after Definition completion
 "${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/octo-state.sh" update_state \
   --status "complete" \
-  --history "Define phase completed"
-
-# Populate ROADMAP.md with defined requirements
-if [[ -f "$SYNTHESIS_FILE" ]]; then
-  echo "📝 Updating .octo/ROADMAP.md with defined phases..."
-  "${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/octo-state.sh" update_roadmap \
-    --from-synthesis "$SYNTHESIS_FILE"
-fi
+  --history "Define phase completed" || exit 1
 ```
 
 

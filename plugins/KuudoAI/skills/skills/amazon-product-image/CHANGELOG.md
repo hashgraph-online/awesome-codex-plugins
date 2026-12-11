@@ -13,6 +13,21 @@ Bump rules:
 
 Every bump also updates the `evals/evals.json` `skill_version`.
 
+## [1.3.0] - 2026-11-28
+
+### Added
+
+- Scope rule for A+ Content and Brand Story module images: they are a
+  different surface from the listing gallery, so this skill's technical
+  requirements (500 px minimum, zoom sizes, accepted formats, white
+  background) are not applied to them. The rule states what differs (JPEG,
+  PNG, or BMP under 2 MB; a minimum size for each module slot; upload instead
+  of an image URL), points to `amazon-sp-listing-optimizer` for module sizes
+  and upload steps, and notes that Amazon Agent Iris serves its own copy of
+  this skill for its image tools. Product identity, claim sourcing, and
+  brand-mark fidelity still apply.
+- One eval, `aplus-module-image-scope`.
+
 ## [1.2.1] - 2026-10-28
 
 ### Added

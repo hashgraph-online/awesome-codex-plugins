@@ -64,5 +64,5 @@ Every factual claim above, sourced:
   e.g., "A1 logistics email due by Friday (2-week rule) — drafted separately"}}
 
 > ⚠️ **Draft only (non-removable):** This skill does not send email. Review the facts
-> above against your own records, fill any [NEEDS PROFESSOR INPUT] markers, and send it
+> above against your own records, fill any open professor-input placeholders, and send it
 > yourself. Status in `comms/comms_calendar.md` moves to `sent` only when you confirm.

@@ -12,7 +12,7 @@
 | {{n}} | {{episode_title}} | {{Bloom-verbed objective + LO id}} | {{source_section}} | {{est_min}} | {{question answerable from this episode that the next builds on; later boundaries may reach back to earlier episodes — spacing per Pedagogy Foundations §5}} | {{planned | scripted | recorded | published}} |
 
 {{Estimated lengths are word-count estimates until scripts exist; reconcile against
-script_writer's real counts after the first draft and surface drift here.}}
+`media_planner_scripter_agent`'s real counts after the first draft and surface drift here.}}
 
 ## Dependency notes
 

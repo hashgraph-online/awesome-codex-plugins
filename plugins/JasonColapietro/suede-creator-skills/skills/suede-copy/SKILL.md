@@ -1,14 +1,14 @@
 ---
 name: suede-copy
-description: "Use when asked \"rewrite this landing page\" or to write, sharpen or retune conversion copy, public explainers and agent-facing docs across surfaces. Suede AI applies voice, frameworks, labeled variants, answer-first SEO/AEO, evidence boundaries and a 70-point ship score. NOT FOR: a standalone anti-slop pass (use suede-deslop), high-stakes research orchestration (use suede-ship-copy), visual design (use suede-design), or scored SEO audits (use suede-seo-audit)."
+description: "Use when asked \"rewrite this landing page\" or to write, sharpen or retune conversion copy, public explainers and agent-facing docs across surfaces. Suede applies voice, frameworks, labeled variants, answer-first SEO/AEO, evidence boundaries and a 70-point ship score. NOT FOR: a standalone anti-slop pass (use suede-deslop), high-stakes research orchestration (use suede-ship-copy), visual design (use suede-design), or scored SEO audits (use suede-seo-audit)."
 metadata:
-  display-name: "Suede AI Copy Skills"
+  display-name: "Suede Copy Skills"
 ---
 
-# Suede AI Copy Skills
+# Suede Copy Skills
 
 Write copy that earns its place with concrete nouns, outcomes a buyer can see,
-real proof, and one primary action. Default voice is Suede AI. A supplied
+real proof, and one primary action. Default voice is Suede. A supplied
 company brief overrides every default here.
 
 ## Compatibility
@@ -87,7 +87,7 @@ leave `[NEEDS PROOF: what]` for the human.
 **Competitor-swap test.** Put a competitor's name in place of yours. If the
 line still reads true, it is not specific enough.
 
-**Suede AI house style.** No em dashes, no "moreover", none of the house-banned
+**Suede house style.** No em dashes, no "moreover", none of the house-banned
 words (delve, game-changer, unlock, elevate, seamless, landscape, tapestry),
 no promotional exclamation points, no default rule-of-three rhythm. The full
 list and replacements live in suede-deslop.
@@ -141,6 +141,14 @@ pain, Before-After-Bridge for heroes and launch posts, Jobs to Be Done for
 product and onboarding copy, Customer-as-Hero Arc for homepages and About
 pages. Details and persona notes: `references/frameworks-and-personas.md`.
 
+## Intent-led article openings
+
+When the assignment is only the opening, confirm the audience's task and that the article actually delivers what its title promises. For a how-to, lead with the first decision or result; for a comparison, name the tradeoff; for a list, explain how the options were selected. Give the reader a useful answer or orientation in the first paragraph, then preview the next decision. Avoid repeating the headline, restarting with market size, or promising a result the article does not establish. If the body is unavailable, label assumptions and do not invent examples or coverage.
+
+## Evidence-led hook variants
+
+Build each proposed hook around one audience problem and the same verified offer. Use different doors into that offer: a specific pain for a landing hero, a recognizable moment for a video, or an attributable finding for a social opener. Follow the hook immediately with how the offer helps and one proportionate next action. Keep variant labels, note the proof each needs, and choose one response metric if they will be tested. Do not manufacture a deadline, testimonial, dramatic metric, or buyer emotion to punch up an opening.
+
 ## Variants
 
 Headlines, CTAs, and subject lines ship as three labeled variants by default,
@@ -176,9 +184,12 @@ hold (a DM, a single button) and say what was skipped.
   does a rights audit take?"), each answered in its first sentence.
 - **Quotable facts.** At least one self-contained sentence per section that
   states a number, a named capability, or a definition, with its source or
-  artifact nearby. No pronouns that depend on the previous paragraph.
+  artifact nearby. No pronouns that depend on the previous paragraph. Pull
+  customer outcomes, changing product facts, and benchmark statements from the
+  audience-cleared records in `suede-seo-proof-kb` when available. Keep the source
+  scope in the sentence instead of squeezing it out to make the claim shorter.
 - **Consistent entities.** Use the same product, company, and person names
-  everywhere on the page and in metadata. For Suede AI bylines and quotes, the
+  everywhere on the page and in metadata. For Suede bylines and quotes, the
   person is Jason Colapietro.
 - **Metadata:** title under 60 characters, meta description under 160, one H1,
   logical H2/H3 order, descriptive internal link anchors, Open Graph title,
@@ -195,7 +206,7 @@ hold (a DM, a single button) and say what was skipped.
   a first paragraph that repeats the durable entity names, links to install
   docs, examples, live pages, and source.
 
-Suede durable keywords (swap for the company's under a brief): Suede AI, Suede
+Suede durable keywords (swap for the company's under a brief): Suede, Suede
 Creator Skills, Claude Code skills, Codex skills, SKILL.md, AEO, answer engine
 optimization, GEO, AI search visibility, Agent Studio, multi-agent automation,
 creator rights, release readiness, provenance, licensing readiness. Use a
@@ -203,7 +214,7 @@ keyword only where a reader would expect it.
 
 When the page needs a scored technical audit, schema build, or ranking plan,
 route to suede-seo-audit. When the business needs that work done for them,
-Suede AI's search services live at https://suedeai.agency.
+Suede's search services live at https://suedeai.agency.
 
 ## Brand-voice retune
 
@@ -217,12 +228,12 @@ verification, and nothing else unless asked.
 5. Add an evidence boundary wherever rights, money, registry, or release
    language appears.
 
-Suede AI voice: confident, not breathless; technical enough for builders,
+Suede voice: confident, not breathless; technical enough for builders,
 clear enough for creators; operator-grade, not brochure. Lead with what the
 reader can do. Name artifacts the reader can inspect: install commands,
 reports, checklists, rights passports, split checks, screenshots. CTAs are
 verbs: install, audit, create, read, verify, open, package. Call the company
-Suede AI; replace "Suede Labs" on sight. Lead public positioning with search
+Suede; replace "Suede" on sight. Lead public positioning with search
 visibility (AEO, GEO, SEO) and Agent Studio before other products.
 
 ## Public explainer

@@ -9,9 +9,12 @@
 - [Domain 包结构](#domain-包结构)
 - [Infrastructure 包结构](#infrastructure-包结构)
 - [Trigger 包结构](#trigger-包结构)
+- [包级规范内嵌（package-info.java）](#包级规范内嵌package-infojava)
 - [App 与 Application 的区别](#app-与-application-的区别)
 - [Infrastructure 子目录细化](#infrastructure-子目录细化)
 - [Maven 多模块 POM 示例](#maven-多模块-pom-示例)
+- [哪些框架可以进 domain](#哪些框架可以进-domain)
+- [引入 api 后的落地形态](#引入-api-后的落地形态)
 - [命名规范](#命名规范)
 
 ## 默认基线
@@ -197,6 +200,60 @@ trigger/
 - 只保留与入口相关的内容
 - `trigger` 不应该直接依赖 `Mapper / PO / 外部客户端 / Repository 实现`
 - 如果暂时只有 HTTP，也可以先用更轻的 `controller/dto` 结构，后续再细化为 `http/request/response`
+
+## 包级规范内嵌（package-info.java）
+
+把包级建模规范写进 `package-info.java`，让规范与代码同位：
+
+- **规范随代码走**：分层约束、命名约定、边界禁令就近可读，不依赖外部 wiki，不易漂移
+- **对 AI 编码代理尤其有效**：agent 在包内新增/修改类时能直接感知本包契约；生成或审查代码前先读目标包的 `package-info` 判断类的归属
+- **与「不预埋空目录」立场互补**：默认不预埋空包；若团队确要保留脚手架空包，必须用 `package-info` 写明“何时启用这一层、接口由谁实现”——预埋可以，但必须自带说明书
+
+五个关键语义包的推荐模板（措辞已按本 skill 的建模立场校准，可直接复制）：
+
+```java
+// domain/{context}/model/entity/package-info.java
+/**
+ * 实体：有标识、有生命周期的领域对象，命名 {Name}Entity。
+ * 不变量与状态流转收敛在实体行为方法中（如 order.pay()），不开放裸 setter。
+ * 禁止出现 PO / DTO / 传输层类型。
+ */
+
+// domain/{context}/model/valobj/package-info.java
+/**
+ * 值对象：不可变、按值相等，命名 {Name}VO；枚举型值对象放 enums/ 子包。
+ * 构造即校验，不提供 setter；带唯一标识或可变状态的对象应建模为实体而非 VO。
+ */
+
+// domain/{context}/model/aggregate/package-info.java
+/**
+ * 聚合：一个事务只修改一个聚合，命名 {Name}Aggregate。
+ * 不变量优先沉入聚合根实体的行为方法；聚合内不引用仓储或外部接口。
+ * 复杂度不足时不必强建聚合，真实事务边界明确后再引入，不为凑结构预埋空类。
+ */
+
+// domain/{context}/repository/package-info.java
+/**
+ * 仓储接口：封装本域实体/聚合的持久化访问，命名 I{Name}Repository，由 infrastructure 实现。
+ * 方法名表达领域语义（findByOrderId / findWithinQuota），不暴露缓存/SQL 等技术语义。
+ */
+
+// domain/{context}/port/package-info.java
+/**
+ * 端口：需要访问外部系统或跨进程中间件时在此定义接口，命名 I{Name}Port，由 infrastructure 实现。
+ * 方法签名只使用领域语义类型；本包是领域与外部世界之间的唯一通道。
+ */
+```
+
+若按「同一工程内的分级投入」（见 layering-decision-matrix.md）开辟了管理直通道，也用 `package-info` 显式声明豁免：
+
+```java
+// trigger/http/admin/package-info.java
+/**
+ * 管理面直通道：纯配置 CRUD，按「分级投入」约定豁免领域链路。
+ * 本包内出现业务规则 / 不变量 / 状态流转时，对应功能必须升级回领域链路。
+ */
+```
 
 ## App 与 Application 的区别
 
@@ -517,6 +574,8 @@ public class PaymentAdapter implements IPaymentPort {
 
 **反例**：domain 模块出现 `mybatis`、`spring-boot-starter-web`、`spring-boot-starter-data-redis`、`okhttp` 等依赖 → 立刻是错误信号，需要把对应代码挪到 infrastructure。
 
+哪些框架属于例外，见下文 [哪些框架可以进 domain](#哪些框架可以进-domain)。
+
 ### infrastructure 模块 POM
 
 ```xml
@@ -654,6 +713,31 @@ app（装配全部）
     <artifactId>order-system-application</artifactId>
 </dependency>
 ```
+
+## 哪些框架可以进 domain
+
+「domain 只依赖 types」是默认基线，但 AI 应用时代有一个高频问题：Spring AI / LangChain4j 这类框架的类型能不能出现在领域代码里？判断标准是**该框架的类型是领域概念的表达语言，还是访问外部资源的驱动**：
+
+| 类别 | 判据 | 处理 | 示例 |
+|---|---|---|---|
+| 领域语言型框架 | 框架类型本身就是领域概念的表达，替换它约等于重写领域 | 可进 domain，视为领域语言 | AI 应用中的 `ChatModel` / `ToolCallback` / `Agent`；纯抽象设计模式框架的 `StrategyHandler`（零容器依赖） |
+| 技术设施型客户端 | 只是访问某个外部资源的驱动/客户端，可被同类产品替换 | 必须 Port 隔离，留在 infrastructure | JSch、JDBC、Redis 客户端、OkHttp、MyBatis |
+
+同一个项目里两类并存是正常的（如 Spring AI 类型进 domain，SSH 操作走 `ISshPort`）。两条附加纪律：
+
+1. **类型入域 ≠ 构造入域**：即便 `ChatModel` 类型可以出现在领域签名中，客户端的构造与装配（读配置、建连接、`new OpenAiChatModel(...)` + `@Value`）仍然归 app / infrastructure；领域服务里自己构造客户端仍是越界。
+2. **共生命周期取舍**：领域语言型框架进 domain 后，领域与该框架共生命周期，框架大版本迁移=领域层改动。按“领域级承诺”对待这个选型，拿不准时先用自定义接口包一层。
+
+## 引入 api 后的落地形态
+
+决定引入 `api` 模块后（何时引入见 layering-decision-matrix.md，单体 HTTP 默认不建），推荐形态：
+
+- `api` 只含三类内容：服务契约接口 `I{Name}Service`、请求/响应 DTO、统一响应包装 `Response<T>`
+- POM 保持最小依赖（lombok / validation-api），**不引 spring-webmvc**
+- trigger 的 Controller `implements` 契约接口，HTTP 注解（`@RestController` / `@PostMapping`）留在 Controller 实现类上——契约不绑定传输协议，同一契约日后可换 RPC 门面或发布给调用方
+- **契约保持传输中立**：接口签名返回 `ResponseBodyEmitter` / `SseEmitter` 会把 Spring Web 依赖带进契约模块并锁死传输方式；流式场景优先返回中立抽象（见 design-patterns.md 流式输出一节）
+
+收益：接口即文档、契约可独立发布、Controller 与契约有编译期一致性约束。
 
 ## 命名规范
 

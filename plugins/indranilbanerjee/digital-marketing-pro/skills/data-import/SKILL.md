@@ -3,6 +3,7 @@ name: data-import
 description: "Import CSV or Sheets data into a CRM or ESP with mapping and dedup, approval-gated. \"dry-run this import first\""
 disable-model-invocation: true
 argument-hint: "[source-file or URL]"
+effort: medium
 ---
 
 # /digital-marketing-pro:data-import

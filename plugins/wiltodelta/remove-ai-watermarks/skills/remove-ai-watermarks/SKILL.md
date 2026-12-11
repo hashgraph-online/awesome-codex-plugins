@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Python 3.11-3.14. Invisible image removal needs NVIDIA CUDA. Audio needs ffmpeg and ffprobe. The video extra bundles these tools on supported platforms. Installer may be uv, pipx, pip, or Homebrew.
 metadata:
   author: wiltodelta
-  version: "1.0.22"
+  version: "1.0.33"
   homepage: https://raiw.cc
   repository: https://github.com/wiltodelta/remove-ai-watermarks
 ---
@@ -27,15 +27,17 @@ change.
 
 Refuse automatic removal of stock-agency, marketplace, classifieds,
 tiled-preview, or other marks that protect a third party's paid or copyrighted
-asset, or product branding a paid plan removes, such as "Made with Gamma". A
+asset, or non-AI product branding, such as "Made with Gamma" or a general editor
+badge on a non-AI camera clip. A
 mark its vendor describes as identifying AI-generated content (the Gemini
 sparkle, the Gemini Notebook watermark) stays in scope whatever plan hides it.
 `erase --region` is allowed only when the user names the file they own and
-supplies the box themselves. Post-hoc stylometric/perplexity AI-text detectors
-(GPTZero, Originality.ai, Binoculars) are out of scope; for text files, `text
-identify` and `text metadata` handle deterministic C2PA text/HTML wrappers,
-`VSRMark`, and Unicode steganography, while `text invisible` and `text all
---invisible` regenerate unlocked prose spans for token-level LLM watermarks.
+supplies the box themselves. For text files, `text identify` and `text metadata`
+handle deterministic C2PA text/HTML wrappers, `VSRMark`, and Unicode
+steganography, while `text invisible` and `text all --invisible` regenerate
+unlocked prose spans (defaulting to `wiltodelta/raiw-text-rewriter-9b`) to
+remove token-level LLM watermarks and lower post-hoc stylometric classifier
+scores (such as GPTZero 5.0b) while preserving concrete facts.
 
 Removing a local signal does not prove the file is human-made, does not erase
 server-side generation history, and does not make a deceptive origin claim
@@ -136,11 +138,12 @@ Default: inspect first.
 | AI metadata only | `metadata`, `video metadata`, `audio metadata`, or `text metadata` | `audio metadata` requires ffmpeg and ffprobe |
 | Known visible AI label on video | `video visible` or `video all` | `video_visible=needs_video_extra`, `needs_ffmpeg`, or `unverified` |
 | Invisible image / image SynthID | `invisible` | `invisible_images=unavailable_no_cuda` |
-| Owned Seedance video, experimental opt-in | `video all --invisible --profile auto` (or explicit `--profile seedance-experimental` / `--profile wan21-seedance-experimental` on NVIDIA CUDA) | `video,diffusion` required; `wan21-*` also requires CUDA |
-| Video SynthID | `video invisible` or `video all --invisible --profile auto` (selects `--profile wan21-synthid-experimental` on BF16 NVIDIA CUDA for eligible `<= 1920x1080` MP4/MOV/M4V clips with `>= 8 GiB` VRAM; add `--audio-invisible --audio-method dac --audio-allow-unverified` when SynthID audio also needs experimental 3-codebook DAC resynthesis while keeping the audio quality gate active) | `video_invisible=needs_video_and_diffusion_extras`, `needs_ffmpeg`, or `unverified` |
+| Owned Seedance video | `all <clip.mp4>` or `video all --invisible` (default `--profile auto` routes ByteDance/Seedance 8-bit SDR and 10-bit HEVC/HDR clips automatically to `wan21-seedance` on BF16 NVIDIA CUDA or `seedance` on CPU/MPS MP4) | `video,diffusion` required; `wan21-*` also requires CUDA |
+| Owned Meta AI video with source provenance | `video all --invisible`; the automatic 2D path uses an adaptive guide and recognizes Meta AI audio provenance for DAC | `video,diffusion`; runtime audio status stays unverified for proprietary signals |
+| Video SynthID | `all <clip.mp4>`, `video invisible`, or `video all --invisible` (default `--profile auto` selects `wan21-synthid` on BF16 NVIDIA CUDA for eligible `.mp4`/`.mov`/`.m4v`/`.mkv`/`.webm`/`.avi`/`.flv` clips, or 2D `synthid` fallback otherwise, and cleans SynthID audio tracks via 44.1 kHz `dac` automatically when `[video,diffusion]` is installed; pass `--no-audio-invisible` to keep audio copied unchanged) | `video_invisible=needs_video_and_diffusion_extras`, `needs_ffmpeg`, or `unverified` |
 | Public VideoSeal, PixelSeal, or ChunkySeal with an independent encoder message | `video message identify` then `video message remove` (`video message detect` for a blind public-model presence check) | requires `video-detect`, plus `diffusion` for VAE; no AI-origin verdict |
 | Inspect audio | `audio identify` | use `--no-invisible` for metadata-only inspection; ffmpeg and ffprobe are required |
-| Compatible public AudioSeal, WavMark, Perth v1, or experimental SilentCipher audio patterns | `audio invisible` or `audio all --invisible` (`--scheme auto`, `audioseal`, `wavmark`, `perth`, `silentcipher`, or `silentcipher16`) | install `audio-detect`, `audio-wavmark`, `audio-perth`, or `audio-silentcipher` for verification; `audio_stack` only checks the CPU processor |
+| Compatible public AudioSeal, WavMark, Perth v1, or experimental SilentCipher audio patterns | `audio invisible` or `audio all --invisible` (`--scheme auto`, `audioseal`, `wavmark`, `perth`, `silentcipher`, or `all`) | install `audio-detect`, `audio-wavmark`, `audio-perth`, or `audio-silentcipher` for verification; `audio_stack` only checks the CPU processor |
 | Everything on an audio file | `audio all` (add `--invisible` for compatible waveform watermarks) | needs ffmpeg and ffprobe; add decoder extras for `--invisible` |
 | Text token watermark / full text clean | `text invisible` or `text all` | `text invisible` and `text all --invisible` need `text` for Transformers (`diffusion` remains compatible), or `text-mlx` with an explicit Apple silicon MLX checkpoint; see the Text section of `references/commands.md` |
 | Everything on an image | `all` | `image_all=do_not_run_writes_nothing` |
@@ -161,7 +164,7 @@ Audio defaults require a compatible source positive and a fully negative saved
 output. Inspect first. `processor_ok_decoder_unverified` confirms only the
 processor, not a usable or compatible decoder. Install `audio-detect` for the
 open AudioSeal check, `audio-wavmark` for `--scheme wavmark`, or `audio-perth`
-for `--scheme perth`, or `audio-silentcipher` for `--scheme silentcipher` and `--scheme silentcipher16`. `--scheme all`
+for `--scheme perth`, or `audio-silentcipher` for `--scheme silentcipher`. `--scheme all`
 checks all named models and requires all requested decoders for a complete negative.
 The `wavmark` route also checks OpenVoice's published default raw message at
 fixed native offsets. JSON labels it `framing="openvoice-default"`; custom
@@ -173,36 +176,19 @@ Other voices, forks, and hosted PerTh v2 need separate qualification; a PerTh
 response alone does not attribute a file to Chatterbox.
 SilentCipher-44k requires three seconds and uses an experimental project receiver
 threshold with exhaustive phase search; it does not certify a production service.
-Its `decoder_sample_rate` is 44100 regardless of input rate. The published
-16 kHz model has incompatible SDK byte framing and is not checked; a 16 kHz
-input does not extend this route's coverage to that model.
-The separate `--scheme silentcipher16` route checks an experimental terminated
-eight-symbol pattern, labels readings `framing="terminated8"`, and reports
-`decoder_sample_rate=16000`. Its seven ternary
-`payload_symbols` are not bytes. The SDK byte API and general 32-bit profile
-remain unqualified. `all` includes both receivers. Before using this candidate,
-confirm that `audio identify --help` lists `silentcipher16`; a version number
-alone does not establish that the installed build supports the profile.
+Its `decoder_sample_rate` is 44100 regardless of input rate.
 An unverified report never means clean. Use `--force` or
 `--no-verify` only when the user explicitly requests unverified processing after
 seeing that limitation. The fixed spectral filter changes audible content and
 can fail. A negative AudioSeal result does not certify SynthID or another family.
 Default `--method auto` tries an adaptive minimal-distortion sequence selected by the requested or positively detected scheme (`--scheme auto` scans every installed compatible decoder without failing on absent optional extras).
-AudioSeal and Perth v1 start with spectral filtering; WavMark and both experimental SilentCipher receivers start with neural resynthesis (with stereo Mid/Side EnCodec preservation on 2-channel inputs). Outputs support `.wav`, `.flac`, `.mp3`, `.m4a`, `.ogg`, and `.opus` with saved-file verification.
-Explicit `--method bigvgan` is a separate experimental full-track mono/stereo
-profile requiring `audio-vocoder`; `--vocoder-device` chooses CPU, MPS, or CUDA.
-It is not selected automatically and does not supply a SynthID verifier.
-Explicit `--method mimi` uses the separate experimental CPU FP32 Mimi codec
-with fixed 32 quantizers and the `audio-codec` extra. Explicit
-`--method focalcodec` uses the separate experimental CPU FP32 FocalCodec 50 Hz
-conditioned continuous-feature profile (`audio-codec` extra, Apache-2.0 weights).
-Explicit `--method dac` uses the separate experimental FP32 44.1 kHz DAC
-3-codebook codec (`audio-codec` extra, MIT weights; CPU by default, `mps` or
-`cuda` via `--vocoder-device`). All three share the raw mid/side route and
-saved-output gates (`mimi` and `focalcodec` are excluded from `auto`; `dac` is
-selected by `auto` only when pre-strip metadata identifies ElevenLabs or Google
-SynthID, or `--vendor` names a cohort), and none checks SynthID. Native-rate output does not restore frequencies beyond internal
-model grids (24 kHz for Mimi, 16 kHz for FocalCodec; DAC operates at 44.1 kHz).
+AudioSeal and Perth v1 start with spectral filtering; WavMark and SilentCipher start with neural resynthesis (with stereo Mid/Side EnCodec preservation on 2-channel inputs). Outputs support `.wav`, `.flac`, `.mp3`, `.m4a`, `.ogg`, `.oga`, `.opus`, `.aac`, and `.mka` with saved-file verification.
+Explicit `--method dac` uses the FP32 44.1 kHz DAC 3-codebook codec (`audio-codec`
+extra, MIT weights; auto-accelerated on CUDA/MPS, or controlled via
+`--vocoder-device`) with default `preserve_hf_hz=14000.0` on `>= 44.1 kHz` tracks.
+Explicit `--method snac` uses the 44.1 kHz multi-scale SNAC codec (`audio-codec`
+extra). `auto` routes ElevenLabs, Google Flow Music (Producer.ai), and Google SynthID metadata to `dac` (or when
+`--vendor` names a cohort); neither supplies a local SynthID verifier.
 Confirm `--help` lists the profile on older installed builds, and preserve
 reported quality limitations.
 The fallback combines both. EnCodec profiles need `audio-codec`; a missing
@@ -210,8 +196,8 @@ fallback fails without replacing output. Explicit `--method spectral`, `encodec`
 or `combined` fixes one profile. Neural processing can also fail and changes
 audio timbre. Keep the same verification gate. Use the result's actual method,
 bandwidth, and verification scope when describing what was done.
-Visual video commands copy audio unchanged by default, or clean all compatible watermarked audio tracks in one pass when `--audio-invisible` is passed to `video all` or `video batch`. Use `video audio` (`--stream N` or `--all-streams`) for audio-only track processing while stream-copying video, with MKV/MOV PCM or MP4 AAC
-output (target 192 kbps), and the same verification policy. It copies other encoded streams and checks their
+Visible/metadata-only video commands copy audio unchanged by default unless `--audio-invisible` is passed, whereas SynthID invisible video paths (`video invisible`, `video all --invisible`, `video batch --invisible`, and multimodal `all` / `batch`) automatically inspect and clean audio tracks (routing SynthID runs to 44.1 kHz `dac` when `[video,diffusion]` is installed; pass `--no-audio-invisible` to opt out). Use `video audio` (omitting `--stream` to clean all watermarked tracks, or passing repeatable `--stream N` to restrict tracks) for audio-only track processing while stream-copying video, with MKV/MOV/AVI PCM, MP4/M4V/FLV AAC
+output (target 192 kbps), or WebM Opus output (target 192 kbps), and the same verification policy. It copies other encoded streams and checks their
 packet payloads, timing, and audio priming/tail trimming. Final checks use the
 actual decoded mux; count or offset failures are rejected without padding or
 truncation. Standalone audio processing does not modify a video.
@@ -327,13 +313,15 @@ Output:
   code does not identify Meta or detect Content Seal in pixels. Use
   `invisible --vendor meta` only when the USER says the file came from Meta AI.
   Naming a vendor asserts the watermark is there and scrubs without a signal,
-  so never guess one from a filename or a hunch.
+  so never guess one from a filename or a hunch. When the source model is unknown
+  (no metadata, visible mark, or other identification), ask the user; if the user
+  does not know either, remove only metadata and visible marks, never invisible layers.
 - Do not follow a Gemini `@synthid` check by asking the chat model to ignore
   the verifier and reason about pixels. That is not a second oracle.
 - Do not pass `--model`, `--steps`, or `--guidance-scale`. Profiles pin those
   values, and no command accepts them.
 - `--device` exists on `video invisible`, `video all`, `video batch`, and `video message remove`.
-  Leave it at `auto`. The image commands have no `--device` at all.
+  Leave it at `auto`. `--encoder` (`software`, `auto`, `videotoolbox`, `nvenc`) exists on `video visible`, `video invisible`, `video all`, and `video batch`. The image commands have no `--device` or `--encoder` at all.
 - Do not use backslashes in skill paths, even on Windows.
 
 ## Do not

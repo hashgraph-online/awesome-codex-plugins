@@ -15,11 +15,11 @@ Before the first Waggle call in a task, choose one stable `project` value:
 2. If there is no remote, use the canonical absolute Git root path.
 3. Outside Git, use the canonical absolute workspace path.
 
-Reuse that value across sessions. Do not use only a directory basename because unrelated repositories can share it. Pass `agent_id: "codex"` and the current task/session identifier when one is available. Never mix remembered context from a different project into the answer.
+Reuse that value across sessions. Do not use only a directory basename because unrelated repositories can share it. Use `agent_id: "codex"` to recall this agent’s project history. A `session_id` restricts reads to one chat. Never mix remembered context from a different project into the answer.
 
 ## Retrieve selectively
 
-- At the beginning of a new task that involves meaningful project work, call `prime_context` once with the narrowest known scope.
+- At the beginning of a new task that involves meaningful project work, call `prime_context` with the stable project and agent. Omit `session_id` to recall previous chats. Supply a session ID when the user wants history from that specific chat.
 - Skip priming for greetings, trivial formatting, or questions fully answerable from the current prompt with no project-history dependency.
 - Before answering anything that may depend on earlier decisions, preferences, constraints, failed attempts, bugs, experiments, unresolved questions, or project state, call `query_graph` with the stable project scope. Start with `max_nodes: 10`, `max_depth: 1`, and `retrieval_mode: "hybrid"`.
 - Use `get_related` when a returned node ID needs graph context, and `graph_diff` when the user asks what changed.
@@ -41,7 +41,7 @@ After a completed turn, call `observe_conversation` only when the turn crosses t
 - a benchmark or experiment result with enough context to interpret it;
 - an unresolved problem or concrete next step that should survive the session.
 
-Pass the actual completed `user_message`, the final `assistant_response`, and the same project, agent, and session scope used for retrieval.
+Pass the actual completed `user_message` and final `assistant_response` with the stable project, agent, and current session ID when available. This records where the evidence came from.
 
 Do not store greetings, acknowledgements, temporary debugging chatter, command logs, speculative thoughts, duplicate facts, aborted work, secrets, or facts cheaply recoverable from the repository unless their historical significance matters.
 

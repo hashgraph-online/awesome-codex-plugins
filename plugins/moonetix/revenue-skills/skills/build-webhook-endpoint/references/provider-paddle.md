@@ -35,7 +35,7 @@ export function verifyPaddle(rawBody, header, secrets, toleranceSeconds = 5, now
 Official SDK helpers, read from their source on the date below:
 
 - Node: `await paddle.webhooks.unmarshal(rawBody, secretKey, signature)` throws on failure, `await paddle.webhooks.isSignatureValid(...)` returns a boolean. Both check the time in both directions (5 seconds). With two `h1` entries, @paddle/paddle-node-sdk 3.12.0 compared only the last one.
-- Python: `Verifier().verify(request, Secret(key))` checks every `h1` against every secret. When the environment variable `TEST_MODE` is set to `1`, it skips the time check. Make sure production does not set it.
+- Python: `Verifier().verify(request, Secret(key))` checks every `h1` against every secret. When the environment variable `TEST_MODE` is set to `1`, it skips the time check. Make sure production does not set it. `Verifier(maximum_variance=0)` or `None` also switches the time check off (paddle-python-sdk 1.19.1).
 - PHP: `(new Verifier())->verify($psr7Request, new Secret($key))`. A `maximumVariance` of 0 or null switches the time check off.
 
 ## Secret and rotation

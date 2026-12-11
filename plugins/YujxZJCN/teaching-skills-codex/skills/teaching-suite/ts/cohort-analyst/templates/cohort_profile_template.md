@@ -75,7 +75,7 @@ per-student rows, no individual-level fact (SKILL iron rule 1).}}
 | Finding | Recommended action | Routed to |
 |---------|-------------------|-----------|
 {{rows — each action traceable to a finding above, e.g.:
-"Pointers: 31% transfer-correct | reteach via worked-example segment in W2 | lesson-builder (lesson-calibration mode)"
+"Pointers: 31% transfer-correct | reteach via worked-example segment in W2 | cohort-analyst (lesson-calibration mode) → lesson-builder"
 "Schedule assumes recursion fluency by W3; evidence says otherwise | pacing flag — W3 plan review | course-designer (schedule amendment at checkpoint)"
 "Gambler's-fallacy reasoning at 38% | seed peer-instruction distractor + exam distractor pool | lesson-builder / assessment-architect"}}
 

@@ -63,3 +63,15 @@ For a provider failure, return the sanitized message and preserve task IDs. Trea
 ## Result link expired
 
 Query the original `generationId` for current outputs immediately before reuse. Do not treat signed URLs as permanent asset identifiers or log them. If the task cannot be queried in the current region, explain the limitation rather than creating a replacement task.
+
+## 音频 / 音色功能暂未开通（灰度放量）
+
+- 可灵 Audio 1.0（`text_to_audio`、`audio_edit`）、音色库工具（`voice_*`）以及 `omni_ref_video` 中的 `VOICE_ID` 绑定正在按账号灰度放量。
+- 若目标工具未出现在 `tools/list`（`tool_list`）、`who_am_i` 未返回该工具的可用模型或 `VOICE_ID` 能力，或服务端返回灰度/白名单/权限拒绝，请明确告知用户该功能正在灰度放量中、当前账号暂未开通，随即停止。
+- 遇到灰度未开通拒绝时，**不要**重新登录、不要切换区域或渠道、不要自动重试、不要无谓上传本地音色文件，也不要提交 `feedback`。
+
+## 音频编辑或下载失败
+
+- 编辑前重新查询原任务并定位目标作品。任务未完成或 `canEdit=false` 时说明当前作品不支持编辑。作品可编辑时使用最新 `workRef`；不要拿混音 URL 当作 `source_work`。
+- 遇到无效音色时从 `voice_list` 刷新目标音色的 ID，再检查输入类型、连续槽位和提示词标签。编辑时新增音色从 `voice_2` 开始。
+- 下载限流时等上一格式完成并按服务端给出的时间重试下载查询。重新确认可用格式和作品引用，保留原任务，无需重新生成。

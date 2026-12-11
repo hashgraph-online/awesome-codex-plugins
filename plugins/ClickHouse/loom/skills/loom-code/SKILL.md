@@ -1,15 +1,9 @@
 ---
 name: loom-code
 description: >
-  Use the moment you are about to grep, glob, or open files to answer a
-  question about a loom-indexed codebase — "where is X", "how does X work",
-  "who calls Y", "is it safe to change Z", "what does this stack trace
-  touch". The tell is linguistic: if you just thought "let me search the
-  codebase", "let me grep for that", or "let me read a few files", that
-  sentence is the trigger — code.grep covers exact literals too. NOT for
-  repos loom hasn't indexed (a code.search that abstains on everything is
-  the tell), and NOT for your own uncommitted files (grep those; pass your
-  diff to code.impact for blast radius). NOT for LOCAL-FIRST sessions.
+  Use before you grep or open files to answer how Loom-indexed
+  code works, where it is defined, who calls it,
+  what a change touches. NOT for LOCAL-FIRST sessions.
 ---
 
 # loom-code — the indexed answer before the grep reflex
@@ -17,11 +11,16 @@ description: >
 If the startup primer says LOCAL-FIRST, use local grep/Read; the code guard
 stands down. Use Loom only when asked about upstream, naming the indexed commit.
 
+The thought "let me grep for that" or "let me read a few files" is the cue:
+pick a row below; `loom_code_grep` covers exact literals too. A
+`loom_code_search` that abstains on everything means the repository is not
+indexed: work locally.
+
 Loom indexes this codebase (symbols, call graph,
 tests, PR history), served as MCP tools. Choose the operation that answers the question; do not call tools just to
-show use. Static callers and impact can be lower bounds. The `loom-code-shunt` hook
-enforces the substitutions mechanically (a symbol grep or a bulk read in an
-indexed repo is denied with the answer or the tool to call).
+show use. Static callers and impact can be lower bounds. Follow this routing even
+without hooks. A hook may supply evidence or redirect a local lookup; reuse that
+evidence when it answers the question.
 
 If a hook or the current prompt already supplied sufficient evidence, use it
 without repeating the lookup. Skip code retrieval for memory-only questions,
@@ -37,7 +36,7 @@ make it a literal-search request.
 |---|---|
 | where is X defined / its signature and doc | `loom_code_symbol` (`name`) |
 | what could changing X affect | `loom_code_impact` (`name`, or the current diff) |
-| who calls X | `loom_code_callers`, or `loom_code_symbol` with `uses_brief: true` |
+| who calls X | `loom_code_symbol`: its `lead` counts the callers and lists the first three; `loom_code_callers` for all or more hops |
 | a concept with no greppable keyword ("where do we retry s3 uploads") | `loom_code_search` |
 | an exact literal or error string | `loom_code_grep` (each hit with its enclosing symbol) |
 | what is in a file | `loom_code_outline` (`path`) — then read one span |

@@ -17,16 +17,24 @@ Run silently; surface only the lines that fail, in the checkpoint's **Flags** bl
    the checkpoint's "Key decisions", not buried in the artifact.
 3. **Markers honest** — `[NEEDS PROFESSOR INPUT]` / `[VERIFY]` used for exactly what they
    mean; none left in a *finalized* student-facing artifact (drafts may carry them).
-4. **Person-affecting guardrails** (feedback, letters, interventions, integrity cases):
-   the artifact is built from a template that carries the claim-trace structure and the
-   non-removable verify-before-send block; no student PII is written to the passport.
+4. **Person-affecting guardrails** (feedback, letters, interventions, accommodations,
+   integrity cases, named TA notes): the artifact is built from a template that carries
+   the claim-trace structure and the non-removable verify-before-send block; inline `[C#]`
+   tags carry a strip-before-sending note on letters; no student PII or per-student file
+   path is written to the passport (`artifacts[]`, `learner_profile`, `iteration_evidence[]`,
+   or `iteration_history[]`).
 5. **Voice & altitude** — reads in the professor's plain voice, not AI-boilerplate
-   ("delve", "exciting journey", "in today's fast-paced world"); pedagogy citations are in
-   the *rationale*, never in the artifact itself.
+   ("delve", "exciting journey", "in today's fast-paced world"); pedagogy citations and
+   internal guide anchors (e.g., Hattie & Timperley, RSI, Bloom §) live in the
+   *checkpoint rationale* or `<!-- INSTRUCTOR BLOCK -->`, never in student-facing body prose.
 6. **Accessibility floor** — student-facing artifacts use real headings/lists, alt-text
-   notes for figures, and readable structure (Quality Gate U-checks).
+   notes for figures, color-independent descriptions (R9), and readable structure
+   (Quality Gate U-checks); density/speech/caption norms match `course.region_preset`
+   (`ts/shared/regional_presets.md`).
 7. **Passport discipline** — any passport write is append-not-overwrite, to this stage's
-   own fields, and `confirmed_by_professor` is set only at a real confirmation.
+   own fields (`iteration_evidence[]` for standalone sub-skills; `iteration_history[]`
+   written solely by `iteration_coach_agent`), and `confirmed_by_professor` is set only
+   at a real confirmation.
 
 ## Why this is here, not just enforced by gates
 

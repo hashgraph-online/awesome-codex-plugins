@@ -3,6 +3,7 @@ name: live-dashboard
 description: "Design a live Looker Studio dashboard spec with fields, filters and setup guide. \"build a Looker Studio dashboard\""
 disable-model-invocation: true
 argument-hint: "[data-source or dashboard-type]"
+effort: medium
 ---
 
 # /digital-marketing-pro:live-dashboard

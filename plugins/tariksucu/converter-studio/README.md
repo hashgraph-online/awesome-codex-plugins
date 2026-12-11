@@ -1,6 +1,6 @@
 # Converter Studio for AI assistants
 
-[Converter Studio](https://converter.studio) converts files between **67 formats**: video, audio, images, PDFs, documents, e-books, subtitles, data and archives (HEIC to JPG, MOV to MP4, video to MP3, Word to PDF, PDF to images and 500 more pairs). This repository connects it to AI assistants and coding agents:
+[Converter Studio](https://converter.studio) converts files between **67 formats**: video, audio, images, PDFs, documents, e-books, subtitles, data and archives (HEIC to JPG, MOV to MP4, video to MP3, Word to PDF, PDF to images and hundreds more pairs). This repository connects it to AI assistants and coding agents:
 
 - an **MCP server** at `https://converter.studio/api/mcp` (Streamable HTTP),
 - a **plugin** for Claude Code and Codex, an **extension** for Gemini CLI,
@@ -14,7 +14,7 @@ Give the assistant a link or a file; it gets back a download link, valid for 6 h
 
 ## 1. Get an API key
 
-Create a key on your [account page](https://converter.studio/account#api-keys). Conversions use your account's credits, the same as on the website: free accounts get 13 credits a day, and most files cost 1 credit (video about 1 credit per 3 minutes at 1080p). Plans: [converter.studio/pricing](https://converter.studio/pricing).
+Create a key on your [account page](https://converter.studio/account#api-keys). Conversions use your account's credits, the same as on the website: free accounts get 25 credits a day, and most files cost 1 credit; audio and video are priced by their length (and video by its frame size and the format made, WebM costing several times more than MP4) once Converter Studio has looked at them. Plans: [converter.studio/pricing](https://converter.studio/pricing).
 
 ```bash
 export CONVERTER_STUDIO_API_KEY=cvs_live_...
@@ -62,6 +62,8 @@ bearer_token_env_var = "CONVERTER_STUDIO_API_KEY"
 | `get_account`        | Plan, credits left, largest file                                                                                    |
 
 The same is available as a REST API: [converter.studio/developers](https://converter.studio/developers#rest).
+
+The MCP server is also listed on [Glama](https://glama.ai/mcp/connectors/studio.converter/converter-studio).
 
 ## Privacy
 

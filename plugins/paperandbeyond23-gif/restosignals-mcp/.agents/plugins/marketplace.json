@@ -1,0 +1,23 @@
+{
+  "name": "restosignals",
+  "interface": {
+    "displayName": "RestoSignals"
+  },
+  "plugins": [
+    {
+      "name": "restosignals",
+      "displayName": "RestoSignals",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity",
+      "description": "US restaurants and bars 1-6 months before they open, scored from public liquor, permit and business filings, plus liquor-license lookup.",
+      "icon": "./assets/icon.png"
+    }
+  ]
+}

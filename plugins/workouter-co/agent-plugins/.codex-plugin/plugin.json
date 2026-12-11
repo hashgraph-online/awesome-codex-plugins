@@ -1,0 +1,48 @@
+{
+  "name": "workouter",
+  "version": "1.0.0",
+  "description": "Build structured workouts and training plans with Codex and send them to Apple Watch: intervals, tempo runs, EMOMs, circuits, swim sets and strength. Garmin coming soon.",
+  "author": {
+    "name": "Workouter LLC",
+    "email": "developers@workouter.co",
+    "url": "https://workouter.co"
+  },
+  "homepage": "https://workouter.co/docs/mcp",
+  "repository": "https://github.com/workouter-co/agent-plugins",
+  "license": "MIT",
+  "keywords": [
+    "workout",
+    "fitness",
+    "apple watch",
+    "training plan",
+    "running",
+    "interval training",
+    "hiit",
+    "emom",
+    "strength training"
+  ],
+  "interface": {
+    "displayName": "Workouter",
+    "shortDescription": "Build Apple Watch workouts",
+    "longDescription": "Workouter is a fitness app for runners, cyclists, swimmers and gym-goers. It builds structured workouts and training plans and sends them to Apple Watch, where they run in Apple's Workout app.\n\nDescribe a workout in plain words and Workouter turns it into a structured Apple Watch workout: warmup, interval blocks, recoveries and cooldown, with time, distance or energy goals and pace, heart-rate or power alerts where Apple Watch supports them.\n\nThings to try:\n• Intervals: \"6 x 800m at 7:00/mile with 90-second jog recoveries\"\n• Steady efforts: \"A 45-minute Zone 2 ride that alerts me above 145 bpm\"\n• Gym sessions: EMOMs, circuits, AMRAPs and straight sets like \"3 x 10 barbell rows at 60 kg\". Apple Watch doesn't count reps or sets, so each step shows the exercise, reps and load on screen.\n• Training plans: \"Build a 4-week 10K plan with three runs a week\", then \"Move Thursday's tempo run to Saturday\" or \"What's on my plan this week?\" Plans are stored in Workouter, so they outlast any one chat.\n• Your library: \"List my saved workouts\", \"How many workouts do I have left this week?\", \"Email me the link for that workout.\"\n\nWorkouts are saved to your Workouter library and sent to your Apple Watch through the Workouter iPhone app. If no Watch is set up, you get a link to open on your iPhone, which Workouter can also email to your account address. Workouter can confirm your iPhone scheduled a workout, but not the iPhone's own sync to the Watch. Garmin support is coming soon.\n\nRequires a Workouter account. Phone delivery needs the Workouter iPhone app and a paired Apple Watch. Creating workouts and sending email each need their own permission.",
+    "developerName": "Workouter LLC",
+    "category": "Other",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://workouter.co",
+    "supportURL": "https://workouter.co/contact",
+    "privacyPolicyURL": "https://workouter.co/privacy",
+    "termsOfServiceURL": "https://workouter.co/terms",
+    "defaultPrompt": [
+      "Build me a 4-week 10K plan with three runs a week.",
+      "Make me a 21-minute EMOM: 12 kettlebell swings, 10 push-ups, 15 air squats.",
+      "Build 6 x 800m at 7:00/mile pace with 90-second jog recoveries and pace alerts."
+    ],
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg",
+    "logoDark": "./assets/icon-dark.svg"
+  },
+  "mcpServers": "./mcp.json"
+}

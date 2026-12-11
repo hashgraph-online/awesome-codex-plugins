@@ -74,6 +74,10 @@ package's `scripts/` directory is a `.sh` file, and a `.sh` script's first line 
 - The deterministic validator enforces the extension rule and the bash shebang, so a bundled script that
   breaks either fails validation instead of shipping. It also fails closed: a `scripts/` directory it
   cannot read is an error, because the rule cannot be verified there.
+- Keep scripts and their invocations capability-neutral (no host-specific tool names or proprietary URIs).
+  Before writing any run artifact under `.hyper/` inside a git repository, verify
+  `git check-ignore -q --no-index .hyper/` and add `.hyper/` to the repository root `.gitignore` if
+  unignored (`instructions/harness-engineering/references/skill-common-rules.md` §2).
 
 ## 5. Assets
 
@@ -151,21 +155,28 @@ The layout:
 
 ```text
 .hyper/evidence/<skill>/iteration-N/
-├── benchmark.json
-├── feedback.json
+├── grading.json          # required — SK-E-2 (or per-run inside eval-<case>/)
+├── timing.json           # required — SK-E-2 (or per-run inside eval-<case>/)
+├── feedback.json         # required once a human reviews — SK-E-5
+├── run-notes.json        # optional — runner, model, baseline caveats
+├── trajectory.md         # optional — readback trace of the run
+├── benchmark.json        # optional — only with a benchmark claim
 └── eval-<case>/
-    ├── with_skill/
+    ├── with_skill/       # SK-V-1 pair — required whenever the baseline runs
     │   ├── outputs/
     │   ├── timing.json
     │   └── grading.json
-    └── without_skill/
+    └── without_skill/    # or old_skill/ when the baseline is a previous version
         ├── outputs/
         ├── timing.json
         └── grading.json
 ```
 
-When the baseline is a previous version rather than "no skill", replace `without_skill/` with
-`old_skill/` and keep the snapshot the run pointed at.
+`grading.json`, `timing.json`, `feedback.json` (once reviewed), and the paired baseline arms are
+required; `run-notes.json`, `trajectory.md`, and `benchmark.json` are optional diagnostics. Aggregating
+is allowed — a runner may keep one `grading.json` at the iteration root keyed by eval id as long as every
+case's assertions keep their evidence string. When the baseline is a previous version rather than "no
+skill", replace `without_skill/` with `old_skill/` and keep the snapshot the run pointed at.
 
 **The upstream results location differs, and the divergence is deliberate.** The source puts results in
 a workspace beside the skill folder. This repository already had two competing placements for eval
@@ -230,7 +241,7 @@ Where a skill came from is part of what it is.
 
 ## Sources
 
-> Checked 2026-11-03.
+> Checked 2026-12-10.
 
 | Claim | Source |
 |---|---|
@@ -238,7 +249,8 @@ Where a skill came from is part of what it is.
 | The sibling-workspace results layout, which this repository diverges from deliberately | <https://agentskills.io/skill-creation/evaluating-skills> |
 | `evals/evals.json` as the `skill-creator` input, and the `claude plugin eval` format being a different, non-interchangeable one | <https://code.claude.com/docs/en/skills> |
 | Keeping the loaded head stable and moving volatile values out of it | `instructions/cache/CACHE.md` §3 |
-| The `references/official/` convention and its per-file contents | `instructions/skill/references/resource-placement.md` §5 |
+| The `references/official/` convention and the `.hyper/evidence/` required/optional file split | `instructions/skill/references/resource-placement.md` §5, §6 |
+| `.hyper/` gitignore check (`git check-ignore -q --no-index .hyper/`) before writing run artifacts | `instructions/harness-engineering/references/skill-common-rules.md` §2 |
 | Project-skill trust gating, scan quarantine, and recorded install provenance | <https://github.com/alpoxdev/hypercore/blob/01be78de5973eb75a616e5156058621a6fabbc97/instructions/cli/hermes-agent/SKILLS.md> |
 | Skills registered read-only, namespaced, and never written to in the install tree | <https://github.com/alpoxdev/hypercore/blob/01be78de5973eb75a616e5156058621a6fabbc97/instructions/cli/hermes-agent/PLUGIN_AUTHORING.md> |
 | `skills-ref validate` as the reference validator for a skill directory | <https://agentskills.io/specification> |

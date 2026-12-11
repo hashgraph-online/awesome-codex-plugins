@@ -39,34 +39,76 @@ Restore context from a previous session and seamlessly continue the workflow whe
 - Modifying state directly (use octo-state.sh)
 
 
+## EXECUTION CONTRACT (MANDATORY)
+
+Read saved context through the steps below. When continuing a selected feature
+or explicit agent ID, use the corresponding `agent-resume` recipe. Report any
+failed prerequisite or dispatch before claiming continuation.
+
 ## The Process
+
+### Continue an explicit Claude agent ID
+
+For an explicit Claude agent ID, skip the project and feature checks below.
+Native continuation requires `SendMessage` and cannot enforce a time limit.
+Use this recipe when the user has selected `--timeout 0` and the host offers
+`SendMessage`. Otherwise, report which requirement prevented continuation.
+
+Set `RESUME_AGENT_ID` to the supplied ID and `RESUME_FOLLOWUP` if the user gave
+a follow-up prompt.
+
+```bash
+OCTO_ROOT="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
+resume_args=(--timeout 0 agent-resume "${RESUME_AGENT_ID:?Supply the Claude agent ID}")
+if [[ -n "${RESUME_FOLLOWUP:-}" ]]; then
+    resume_args+=("$RESUME_FOLLOWUP")
+fi
+"$OCTO_ROOT/scripts/orchestrate.sh" "${resume_args[@]}"
+```
+
+When the command emits `AGENT_TEAMS_RESUME`, read the corresponding
+`agent-teams/<task-id>.json` instruction in the Octopus workspace. Use
+`SendMessage` with the instruction's `agent_id` and `prompt`. Report whether
+the host accepted the message or returned an error.
 
 ### Phase 0: Check Session Handoff File (v9.6.0)
 
+Use the Git checkout root for project files, including when Resume starts in
+a subdirectory. Outside Git, use the current project directory. Stop if
+the bundled helper cannot resolve the project.
+
 #### Step 0: Check for the session handoff file
 
-Before checking `.octo/`, look for a session handoff file. This is written automatically
-by PreCompact and SessionEnd hooks and contains a human-readable summary of the last session.
-It lives beside the workflow state returned by `octopus state-path`, outside the project
-checkout. Older releases wrote `.octo-continue.md` into the project root instead; read that
-copy only when no relocated handoff exists, and never modify, move, or delete it.
+Before checking `.octo/`, look for the session handoff beside the checkout's
+host workflow state. PreCompact and SessionEnd write it automatically.
+If it is missing, check for handoffs older versions saved under the current
+subdirectory's identity. For a legacy `.octo-continue.md`, check the checkout
+root first and then the invocation directory. Keep existing handoff files in
+place.
 
 ```bash
-HANDOFF_FILE=""
-if WORKFLOW_STATE_FILE="$(octopus state-path)" && [[ -n "$WORKFLOW_STATE_FILE" ]]; then
+OCTO_ROOT="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
+PROJECT_ROOT="$(bash "$OCTO_ROOT/scripts/octo-state.sh" project_root)" || exit 1
+WORKFLOW_STATE_FILE="$(cd -- "$PROJECT_ROOT" &&
+    env -u CLAUDE_PLUGIN_DATA "$OCTO_ROOT/bin/octopus" state-path)" || exit 1
+HANDOFF_FILE="$(dirname "$WORKFLOW_STATE_FILE")/continue.md"
+if [[ ! -f "$HANDOFF_FILE" && ! "$PWD" -ef "$PROJECT_ROOT" ]]; then
+    WORKFLOW_STATE_FILE="$(env -u CLAUDE_PLUGIN_DATA "$OCTO_ROOT/bin/octopus" state-path)" || exit 1
     HANDOFF_FILE="$(dirname "$WORKFLOW_STATE_FILE")/continue.md"
 fi
-if [[ -n "$HANDOFF_FILE" && -f "$HANDOFF_FILE" ]]; then
+if [[ -f "$HANDOFF_FILE" ]]; then
     cat "$HANDOFF_FILE"
+elif [[ -f "$PROJECT_ROOT/.octo-continue.md" ]]; then
+    cat "$PROJECT_ROOT/.octo-continue.md"
 elif [[ -f ".octo-continue.md" ]]; then
     cat ".octo-continue.md"
 fi
 ```
 
-**If a handoff file was found**, display its contents to the user as context. Then continue
-to Phase 1 to load the full state. The handoff file provides a quick overview; `.octo/STATE.md`
-provides the authoritative state. If the legacy `.octo-continue.md` was shown, tell the user it
-is no longer updated and can be deleted from the project.
+**If a handoff file was found**, display its contents to the user as context and record
+that a handoff is available. Continue to Phase 1 to check for a portable feature
+or saved project state. If the legacy `.octo-continue.md` was shown, tell the user
+that file is no longer updated.
 
 ### Phase 1: Check Project Initialization
 
@@ -76,33 +118,62 @@ Before looking for a transcript or machine-local `.octo` state, inspect portable
 
 ```bash
 OCTO_ROOT="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
-python3 "$OCTO_ROOT/scripts/helpers/feature-contract.py" resume --root "$(pwd -P)" --explicit "<feature directory or spec path, empty when omitted>"
+PROJECT_ROOT="$(bash "$OCTO_ROOT/scripts/octo-state.sh" project_root)" || exit 1
+python3 "$OCTO_ROOT/scripts/helpers/feature-contract.py" resume \
+    --root "$PROJECT_ROOT" --explicit "<feature directory or spec path, empty when omitted>" || exit 1
 ```
 
-An unambiguous feature recovers intent, decisions, open markers and stable completed/pending task IDs from the repository. Historical completion is context and needs fresh verification. Missing raw runtime files are expected. If several unrelated features exist, ask the user to select one; never choose by recency. Pass the selected feature to the existing `agent-resume` orchestrator path. Explicit Claude agent IDs retain transcript continuation.
+An unambiguous feature recovers intent, decisions, open markers and stable completed/pending task IDs from the repository. Historical completion is context and needs fresh verification. Missing raw runtime files are expected. If several unrelated features exist, ask the user to select one; never choose by recency. Explicit Claude agent IDs retain transcript continuation.
+
+Use a project-relative or physical absolute path to look up a feature.
+Use `.project_root` and `.artifacts.spec.path` from the response to resume the
+saved spec. If an explicit lookup fails or returns no readable spec, report the
+failure and stop.
 
 A feature with a spec only resumes planning. A feature with plan/tasks resumes pending implementation through the same policy, clarification, analysis and wave-validation gates. Run the returned decision batch once through the host's native question tool before the next plan/develop boundary. Keep skipped decisions open.
 
-#### Step 1: Verify .octo/ Directory Exists
+For a feature, set `RESUME_PROJECT_ROOT` and `RESUME_SPEC_PATH` in this shell
+from the recovery response. Set `RESUME_FOLLOWUP` if the user gave a follow-up
+prompt.
 
 ```bash
-if [[ ! -d ".octo" ]]; then
-    echo "No project state found"
-    exit 1
+OCTO_ROOT="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
+resume_args=(agent-resume "${RESUME_PROJECT_ROOT:?Resolve the project root first}/${RESUME_SPEC_PATH:?Resolve the spec path first}")
+if [[ -n "${RESUME_FOLLOWUP:-}" ]]; then
+    resume_args+=("$RESUME_FOLLOWUP")
+fi
+(cd -- "${RESUME_PROJECT_ROOT:?Resolve the project root first}" &&
+    OCTOPUS_PROJECT_DIR="$RESUME_PROJECT_ROOT" "$OCTO_ROOT/scripts/orchestrate.sh" "${resume_args[@]}")
+```
+
+#### Step 1: Verify saved project state
+
+Run this check after the portable feature path, if that path did not restore a
+feature or request a selection.
+
+```bash
+OCTO_ROOT="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
+PROJECT_ROOT="$(bash "$OCTO_ROOT/scripts/octo-state.sh" project_root)" || exit 1
+if [[ -f "$PROJECT_ROOT/.octo/STATE.md" && -r "$PROJECT_ROOT/.octo/STATE.md" ]]; then
+    printf '%s\n' "Project state available"
+else
+    printf '%s\n' "Project state unavailable"
 fi
 ```
 
-**If .octo/ does not exist but Step 0 found a handoff file**, display its contents and
-offer to start a new session based on that context.
+- **Project state available.** Continue to Phase 2 to load the saved state.
+- **Project state unavailable and Step 0 found a handoff.** Offer to start a new
+  session using the handoff as context. Stop before Phase 2.
 
-**If neither exists, display:**
+If project state is unavailable and Step 0 found no handoff, display the
+following message and stop before Phase 2.
 
 ```markdown
 ## Session Restoration Failed
 
 **No project state found.**
 
-There is no machine-local `.octo/` directory. Check the portable feature artifacts before treating this as a fresh project.
+No readable `.octo/STATE.md`, portable feature, or session handoff was found.
 
 ### Get Started
 
@@ -119,15 +190,21 @@ This will:
 3. Create session state you can resume later
 ```
 
-**Stop here** - do not proceed to Phase 2.
-
 
 ### Phase 2: Read Current State
 
 #### Step 1: Execute octo-state.sh read_state
 
+Run the bundled helper from the project directory so it reads that project's
+`.octo/STATE.md`. If neither plugin-root variable is set and the plugin is
+installed elsewhere, replace the fallback with the installed plugin root.
+Resolve the root in each shell call. If a state or context read fails, report
+the error before attempting to restore the session.
+
 ```bash
-./scripts/octo-state.sh read_state
+OCTO_ROOT="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
+PROJECT_ROOT="$(bash "$OCTO_ROOT/scripts/octo-state.sh" project_root)" || exit 1
+(cd -- "$PROJECT_ROOT" && bash "$OCTO_ROOT/scripts/octo-state.sh" read_state)
 ```
 
 **Expected output format:**
@@ -153,7 +230,9 @@ Extract these key values:
 #### Step 1: Get Context Tier (Auto Mode)
 
 ```bash
-./scripts/octo-state.sh get_context_tier auto
+OCTO_ROOT="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
+PROJECT_ROOT="$(bash "$OCTO_ROOT/scripts/octo-state.sh" project_root)" || exit 1
+(cd -- "$PROJECT_ROOT" && bash "$OCTO_ROOT/scripts/octo-state.sh" get_context_tier auto)
 ```
 
 This automatically selects the appropriate context tier based on current status:
@@ -175,36 +254,28 @@ The context returned includes:
 
 ### Phase 4: Extract History and Blockers
 
-#### Step 1: Read Last 3 History Entries from STATE.md
+Read the three most recent history entries, current blockers and the project title
+from the same project.
 
 ```bash
-# Extract history section from STATE.md
-grep -A 4 "^## History" .octo/STATE.md | tail -n 3
-```
-
-**Expected format:**
-```
-- [2026-02-02T10:30:00Z] Phase 2: Completed requirements review (complete)
-- [2026-02-02T09:15:00Z] Phase 2: Started define phase (in_progress)
-- [2026-02-01T16:45:00Z] Phase 1: Completed discovery (complete)
-```
-
-#### Step 2: Extract Blockers from STATE.md
-
-```bash
-# Extract blockers section
-sed -n '/^## Blockers/,/^## /p' .octo/STATE.md | head -n -1 | tail -n +2
-```
-
-**Expected format:**
-- If blockers exist: List of blocker items
-- If no blockers: `(none)`
-
-#### Step 3: Read Project Title from PROJECT.md
-
-```bash
-# Get project title (first H1)
-head -n 5 .octo/PROJECT.md | grep "^# " | head -1 | sed 's/^# //'
+OCTO_ROOT="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
+PROJECT_ROOT="$(bash "$OCTO_ROOT/scripts/octo-state.sh" project_root)" || exit 1
+awk '
+    { sub(/\r$/, "") }
+    /^## / { section = $(0); next }
+    section == "## History" && /^- / { count++ }
+    section == "## History" && count >= 1 && count <= 3 && NF { history = history $(0) "\n" }
+    section == "## Blockers" && NF { blockers = blockers $(0) "\n" }
+    END {
+        print "History:"
+        printf "%s", history
+        print "Blockers:"
+        printf "%s", (blockers != "" ? blockers : "(none)\n")
+    }
+' "$PROJECT_ROOT/.octo/STATE.md" || exit 1
+if [[ -r "$PROJECT_ROOT/.octo/PROJECT.md" ]]; then
+    awk '/^# / { print "Project: " substr($(0), 3); exit } NR == 5 { exit }' "$PROJECT_ROOT/.octo/PROJECT.md"
+fi
 ```
 
 
@@ -416,8 +487,11 @@ When ready to continue:
 
 **Good:**
 ```bash
-./scripts/octo-state.sh read_state
-./scripts/octo-state.sh get_context_tier auto
+OCTO_ROOT="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
+PROJECT_ROOT="$(bash "$OCTO_ROOT/scripts/octo-state.sh" project_root)" || exit 1
+(cd -- "$PROJECT_ROOT" &&
+    bash "$OCTO_ROOT/scripts/octo-state.sh" read_state &&
+    bash "$OCTO_ROOT/scripts/octo-state.sh" get_context_tier auto)
 ```
 
 **Poor:**

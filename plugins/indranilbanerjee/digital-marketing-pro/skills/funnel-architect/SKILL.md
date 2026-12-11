@@ -1,6 +1,7 @@
 ---
 name: funnel-architect
 description: "Design a funnel for the business model: stages, KPIs, journey. Existing data → funnel-audit. \"design a funnel for our SaaS\""
+effort: medium
 ---
 
 # Funnel Architect

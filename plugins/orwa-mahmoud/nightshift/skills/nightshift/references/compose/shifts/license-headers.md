@@ -39,7 +39,7 @@ Never select this entry in artifact mode. Do not `git init` a notes folder to ma
     rule, or the established header. Where established headers carry a per-file year, take it from
     the file's first commit; when history is shallow or does not settle it, park the file. Never
     invent a copyright holder, year, author, or license identifier.
-  - Park in parking-lot.md, with the path and the reason, any file that carries another party's
+  - Park as a decision file, with the path and the reason, any file that carries another party's
     notice, a different license identifier, or a header that differs from the convention, and any
     file type whose existing headers disagree with each other. The default this shift keeps: those
     files stay as they are.
@@ -50,7 +50,7 @@ Never select this entry in artifact mode. Do not `git init` a notes folder to ma
   - Never add a header checker, a CI step, or an ignore rule, and never widen the checker's
     exemptions to make its report clean.
   - Ends when every inventoried file has a disposition, no file marked `missing` remains, and every
-    parked file is covered by a parking-lot entry with its reason.
+    parked file is covered by a decision file with its reason.
   - Verify: the item gate is green at every commit; the project's header checker, or the same
     scoped comparison where there is none, is rerun and reports no missing header outside the
     excluded and parked files; `git diff --numstat` from the starting commit shows no deleted

@@ -20,3 +20,8 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    # The image tracks the Node line in .nvmrc. Moving to a new major is an owner decision,
+    # so only propose patch and minor releases on the current line.
+    ignore:
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]

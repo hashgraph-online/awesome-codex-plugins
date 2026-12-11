@@ -1,67 +1,43 @@
 # Security Policy
 
-## Supported Versions
+## Reporting
 
-| Version | Supported |
-| ------- | --------- |
-| Latest release on the current major line (`6.25.2`) | ✅ Active support |
-| Any earlier release | ❌ Upgrade first, then re-test |
-| `oc-chatgpt-multi-auth` (former package name) | ❌ Renamed; migrate to `oc-codex-multi-auth` |
+Report security vulnerabilities privately through GitHub Security Advisories for this repository. Do not open a public issue for a vulnerability, credential leak, token-handling flaw, or exploit proof of concept.
 
-Security fixes ship on the latest published release only.
+Include:
 
-## Reporting a Vulnerability
+- the affected package version and OpenCode version;
+- the operating system and Node.js version;
+- a minimal reproduction or affected configuration;
+- whether credentials, request bodies, or local files were exposed.
 
-1. **Do not open a public issue.**
-2. Email the maintainer directly (see the GitHub profile for contact).
-3. Include a description, reproduction steps, potential impact, and a suggested fix if you have one.
+Do not include real access tokens, refresh tokens, account email addresses, or unredacted prompt/response bodies in a report.
 
-We aim to respond within 48 hours. Fixes land before public disclosure; reporters are credited unless anonymity is requested.
+## Supported versions
 
-### Out of scope
+Security fixes ship on the latest published release line. Update before validating or reporting a bug:
 
-- Violations of OpenAI's Terms of Service
-- Rate limiting or outages on OpenAI's side
-- Auth failures from expired subscriptions
+```bash
+npx -y oc-codex-multi-auth@latest update
+```
 
-## Credential Storage
+## Credential and data handling
 
-Two backends are supported. JSON is the default; the OS keychain is opt-in.
+- Account pools live under `~/.opencode` with restrictive local file permissions.
+- Credential writes use temporary files, flush, atomic rename, and parent-directory synchronization.
+- `CODEX_KEYCHAIN=1` stores the account pool in the operating-system keychain. JSON rollback artifacts may remain until explicitly removed.
+- Logs and diagnostics redact credentials and email-like values, but human-facing tool and CLI text can show full account emails unless `maskEmail` is enabled. Enable `maskEmail` (`CODEX_TUI_MASK_EMAIL=1`) before sharing text output or screenshots, and enable `maskEmailInQuotaDetails` (`CODEX_TUI_MASK_EMAIL_DETAILS=1`) when quota details may be visible. Do not pass `--include-sensitive` or enable body logging in shared environments.
+- `CODEX_PLUGIN_LOG_BODIES=1` can expose prompts, responses, and credential-bearing headers. Use it only for local debugging and delete the logs afterward.
+- OAuth uses the registered loopback callback on port `1455`. Keep that port limited to local traffic.
 
-| Backend | Enabled by | Where tokens live | Threat model |
-| --- | --- | --- | --- |
-| JSON (default) | always | `~/.opencode/oc-codex-multi-auth-accounts.json` by default, or `~/.opencode/projects/<project-key>/oc-codex-multi-auth-accounts.json` when per-project storage is enabled; files `0o600`, dirs `0o700` on POSIX (Windows uses the profile's ACLs instead). `.opencode/` is added to `.gitignore` when a pool lands inside a git repo. | Plaintext on disk — protect the home directory like `~/.ssh`. |
-| OS keychain (opt-in) | `CODEX_KEYCHAIN=1` | macOS Keychain / Windows Credential Manager / Linux libsecret; service `oc-codex-multi-auth`, account `accounts:<project-key>` (or `accounts:global`) | Ciphertext managed by the OS; only as strong as the login session's keychain unlock. |
+## Dependency scope
 
-- Enabling `CODEX_KEYCHAIN` migrates the JSON pool on the next save, renaming the file `*.migrated-to-keychain.<ts>` for rollback — the original is never auto-deleted.
-- Keychain failures log a warning and fall back to JSON; credentials are never silently deleted. Windows Credential Manager caps blob size below a typical multi-account pool, so on `win32` an oversized write is size-checked up front and the JSON path stays authoritative.
-- To leave the keychain: unset `CODEX_KEYCHAIN` and run `codex-keychain rollback`, which restores the newest migration backup (including the flagged-accounts store).
-- Access, refresh, and id tokens are masked in every log line regardless of backend.
+Runtime dependencies are audited in CI with development-only exceptions tracked by `scripts/audit-dev-allowlist.js`. Some upstream OpenCode and npm dependency-chain advisories may remain outside this repository's direct control; the package keeps current compatible upstream versions and records the residual state in CI.
 
-### What you should do
+## Operational hardening
 
-- Never share or commit `~/.opencode/`.
-- Review authorized apps at [ChatGPT Settings → Apps](https://chatgpt.com/settings/apps); run `opencode auth logout` on shared machines.
-- Enable `ENABLE_PLUGIN_REQUEST_LOGGING=1` only while debugging, and `CODEX_PLUGIN_LOG_BODIES=1` never (raw prompt/response bodies land on disk).
-- Keep Node ≥ 22.19 and the plugin on the latest release.
-
-## Third-Party Dependencies
-
-Runtime `dependencies` in `package.json`, the full set:
-
-| Dependency | Role |
-| --- | --- |
-| `@ai-sdk/openai` | AI-SDK client the OpenCode V2 adapter builds around the shared fetch |
-| `@opencode-ai/plugin` | OpenCode V1 plugin interface |
-| `@opencode/plugin` | OpenCode V2 plugin interface |
-| `@opentui/solid`, `solid-js` | Terminal UI for the dashboard |
-| `@napi-rs/keyring` | Native OS keychain access (opt-in backend) |
-| `proper-lockfile` | Advisory locking for concurrent storage writes |
-| `zod` | Schema validation at process boundaries |
-
-`@opentui/core` and `web-tree-sitter` are **not** direct dependencies; they exist only transitively under the plugin/TUI packages above. `npm run audit:ci` gates production advisories plus a reviewed dev allowlist. No telemetry or analytics dependencies.
-
-## Notes
-
-- This plugin is not affiliated with OpenAI.
-- For non-vulnerability questions, open a [GitHub issue](https://github.com/ndycode/oc-codex-multi-auth/issues) without sensitive details.
+- Keep Node.js at the version required by `package.json` or newer.
+- Do not share `~/.opencode` across machines or untrusted users.
+- Use per-project pools only when the project boundary is intentional.
+- Review exported account backups before storing or transmitting them; they can contain credentials.
+- Treat custom rotation JavaScript as trusted code and validate it offline before enabling it.

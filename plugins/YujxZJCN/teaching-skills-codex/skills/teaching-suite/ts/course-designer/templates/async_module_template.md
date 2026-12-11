@@ -1,23 +1,18 @@
 # Module {{module_id}}: {{module_title}}
 
-> One self-contained async unit. A learner can complete it without a live session.
-> Objectives come verbatim from the week's `outcomes` in the Course Passport; weights and
-> assessment types are not changed here (that's assessment-architect's domain).
-
 **Modality:** {{online-async | hybrid}} · **Expected time-on-task:** {{X hours}}
 **Open / due rhythm:** opens {{date}} · pre-work due {{date}} · activity due {{date}} · check due {{date}}
 
-## What you'll be able to do (objectives)
+## What you'll be able to do
 
 By the end of this module you will be able to:
 {{outcomes for this module, verbatim from course_passport — not new outcomes}}
 
 ## Pre-work
 
-{{readings / short videos with expected minutes. Chunked: short segments, one idea each.
-Captions on every video, transcript for every audio — see references/async_design_guide.md #access.}}
+{{readings / short videos with expected minutes — chunked into short segments, one idea each, with captions on every video and transcripts for every audio file.}}
 
-## Async activity
+## Activity
 
 {{the core work — structured discussion, peer review, problem set, or applied task.
 For discussion: prompt → your post by {{date}} → substantive responses to ≥{{n}} peers by
@@ -25,32 +20,40 @@ For discussion: prompt → your post by {{date}} → substantive responses to �
 
 ## Check for understanding
 
-{{a low-stakes self-check or retrieval task so learners know if they're on track before
-the graded assessment. Auto-graded or self-graded as fits.}}
+{{a low-stakes self-check or retrieval task so you know whether you are on track before
+the graded assessment.}}
 
-## Instructor presence touchpoints (teaching presence — do not leave blank)
+## Instructor check-ins & feedback turnaround
 
-- **Module intro:** {{short audio/video or written welcome — the instructor's voice}}
+- **Module intro:** {{short audio/video or written welcome}}
 - **Mid-module:** {{check-in, FAQ, or live office-hours slot}}
 - **Wrap-up:** {{synthesis of the discussion / common-errors note + what's next}}
-- **Feedback turnaround:** {{when learners can expect substantive feedback — RSI, guide #rsi}}
+- **Feedback turnaround:** {{when you can expect substantive feedback on this module's work}}
 
-## Accessibility note (default, not optional)
+## Accessibility support
 
-Captions/transcripts present · documents have real heading structure and readable contrast ·
-no information by color or sound alone · `[NEEDS PROFESSOR INPUT: platform-specific access
-features]` if the LMS adds requirements.
+All videos include captions, audio includes transcripts, documents use structured headings
+and readable contrast, and no information relies on color or sound alone.
+{{platform_accessibility_note — or replace with institutional LMS access link}}
 
-## Synchronous element, if any
+## Live session (if hybrid)
 
-{{name it and its purpose, or "none — this module is fully async." If hybrid, why this
-piece must be live: see references/async_design_guide.md #split.}}
+{{name the live session and its purpose, or "None — this module is fully asynchronous."}}
 
 ---
 
-> ⚠️ **Verify before release to students (non-removable):** This module is a delivery
-> draft built from the confirmed passport. Before publishing, confirm every date and
-> time-on-task estimate against your real academic calendar, that all media actually carry
-> captions/transcripts, and that any `[NEEDS PROFESSOR INPUT]` / `[VERIFY]` marker is
-> resolved. Unproctored async assessments should be routed to assessment-architect
-> `integrity-check` before they go live. This is a draft; what students see is your call.
+<!-- ─── INSTRUCTOR BLOCK — remove before publishing to students ──────────────
+Design alignment: objectives come verbatim from schedule[].outcomes; weights/types stay
+owned by assessment-architect.
+Community of Inquiry / RSI notes: verify teaching presence touchpoints and regular
+substantive interaction schedule per ts/course-designer/references/async_design_guide.md.
+Hybrid split rationale (if applicable): justify why live element must be synchronous per
+ts/course-designer/references/async_design_guide.md.
+Accessibility check: confirm captions/transcripts exist and any platform-specific access
+requirement is filled before release.
+
+⚠️ Verify before release to students (instructor-only, non-removable in draft): Confirm
+every date and time-on-task estimate against your real academic calendar, verify all media
+carry captions/transcripts, and resolve every open placeholder before publishing. Route
+unproctored async assessments to assessment-architect `integrity-check` before going live.
+──────────────────────────────────────────────────────────────────────────── -->

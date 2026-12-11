@@ -31,7 +31,7 @@ Do not retry a creation POST automatically after an ambiguous network failure. R
 
 Useful maintained references:
 
-- [Create an API key](https://magichour.ai/developer)
+- [Create an API key](https://magichour.ai/developer?tab=api-keys)
 - [Quick start](https://docs.magichour.ai/get-started/quick-start)
 - [Inputs and outputs](https://docs.magichour.ai/integration/inputs-and-outputs)
 - [Postman collection](https://docs.magichour.ai/integration/postman)

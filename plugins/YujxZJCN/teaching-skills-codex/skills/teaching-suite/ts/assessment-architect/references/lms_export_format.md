@@ -2,7 +2,7 @@
 
 The question-set JSON that `ts/scripts/export_lms.py` consumes to produce LMS-importable
 artifacts (GIFT for Moodle, QTI 2.1 for Canvas/Blackboard, a Common Cartridge course
-package). When `item_writer_agent` builds an exam or quiz, it emits this JSON alongside
+package). When `exam_builder_agent` builds an exam or quiz, it emits this JSON alongside
 the human-readable Markdown so the instrument can reach the LMS quiz engine without
 retyping — closing the gap where assessments shipped as Markdown only.
 
@@ -33,9 +33,9 @@ retyping — closing the gap where assessments shipped as Markdown only.
 ## Export targets
 
 ```bash
-python3 scripts/export_lms.py questions.json --to gift  -o quiz.txt        # Moodle import
-python3 scripts/export_lms.py questions.json --to qti   -o quiz_qti.zip    # QTI 2.1 (Canvas/Bb)
-python3 scripts/export_lms.py questions.json --to imscc -o course.imscc --syllabus syllabus.md
+python3 ts/scripts/export_lms.py questions.json --to gift  -o quiz.txt        # Moodle import
+python3 ts/scripts/export_lms.py questions.json --to qti   -o quiz_qti.zip    # QTI 2.1 (Canvas/Bb)
+python3 ts/scripts/export_lms.py questions.json --to imscc -o course.imscc --syllabus syllabus.md
 ```
 
 ## Honest scope

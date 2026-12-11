@@ -2,6 +2,7 @@
 name: verify-claims
 description: "Verify copy claims by script against evidence you give; without it, lists what needs proof. \"can we back up these numbers\""
 argument-hint: "[content-path]"
+effort: high
 ---
 
 # /digital-marketing-pro:verify-claims
