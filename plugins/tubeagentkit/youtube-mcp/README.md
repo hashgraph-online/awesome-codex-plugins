@@ -8,7 +8,7 @@
 
 <p align="center">
   A remote MCP server for YouTube: transcripts and translation, video and channel search, video details and comments, channel browsing, in-channel search, and playlist extraction.<br/>
-  API key <b>or</b> OAuth 2.1 sign-in. Free tier, no card required.
+  API key <b>or</b> OAuth 2.1 sign-in. See <a href="https://getyoutubetranscript.com/pricing?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp">pricing</a> for plans and credits.
 </p>
 
 <p align="center">
@@ -21,6 +21,7 @@
   <a href="https://getyoutubetranscript.com"><img src="https://img.shields.io/badge/Website-getyoutubetranscript.com-FF3B00?style=for-the-badge" alt="Website"/></a>
   <a href="https://getyoutubetranscript.com/docs"><img src="https://img.shields.io/badge/Docs-API_Reference-06B6D4?style=for-the-badge&logo=readthedocs&logoColor=white" alt="Docs"/></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-4CAF50?style=for-the-badge" alt="MIT License"/></a>
+  <a href="https://glama.ai/mcp/servers/tubeagentkit/youtube-mcp"><img src="https://glama.ai/mcp/servers/tubeagentkit/youtube-mcp/badges/score.svg" alt="tubeagentkit/youtube-mcp MCP server" height="28"/></a>
 </p>
 
 Sixteen tools, one hosted endpoint, no local install, for Claude, ChatGPT, Cursor, VS Code, Windsurf, and 15+ other MCP-compatible clients.
@@ -45,7 +46,7 @@ The agent chains `search_channel_videos` and `get_youtube_transcript` on its own
 |  | This MCP | Typical single-purpose YouTube MCP |
 |---|---|---|
 | Hosting | ✅ Remote (no local install, no build step) | ❌ Local stdio process to manage |
-| Tools | ✅ 15 (transcripts, translation, search, channels, playlists, video details, comments, related videos, dislikes, credits) | ❌ Usually 1 (transcript only) |
+| Tools | ✅ 16 (transcripts, translation, search, channels, playlists, video details, comments, related videos, dislikes, credits) | ❌ Usually 1 (transcript only) |
 | YouTube search (video *and* channel) | ✅ Yes | ❌ No |
 | Full channel upload history, paginated | ✅ Yes | ❌ No |
 | In-channel search | ✅ Yes | ❌ No |
@@ -98,7 +99,7 @@ The same `plugin.json` carries the ChatGPT/Codex plugin directory listing under 
 
 ## Quick Install
 
-> **Requirements:** a free [getyoutubetranscript.com](https://getyoutubetranscript.com/?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp) account ([sign up](https://getyoutubetranscript.com/?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp) — 100 credits, no card) and an API key from your [dashboard](https://getyoutubetranscript.com/dashboard?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp) — **or** just connect via OAuth and skip the key entirely (see [Authentication](#authentication) below).
+> **Requirements:** a [getyoutubetranscript.com](https://getyoutubetranscript.com/?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp) account ([sign up](https://getyoutubetranscript.com/?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp); see [pricing](https://getyoutubetranscript.com/pricing?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp) for plans and credits) and an API key from your [dashboard](https://getyoutubetranscript.com/dashboard?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp) — **or** just connect via OAuth and skip the key entirely (see [Authentication](#authentication) below).
 
 > **Tip:** clients that support MCP OAuth can skip the `headers` block in the snippets below and sign in through the browser instead.
 
@@ -337,7 +338,7 @@ Live integration test (uses only free tools): `GYT_API_KEY=sk_live_... npm test 
 
 ### API Key
 
-Universal, works with every MCP client. Get one free (100 credits, no card) at the [dashboard](https://getyoutubetranscript.com/dashboard?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp), then send it as a Bearer token:
+Universal, works with every MCP client. Get one at the [dashboard](https://getyoutubetranscript.com/dashboard?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp) (see [pricing](https://getyoutubetranscript.com/pricing?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp) for plans and credits), then send it as a Bearer token:
 
 ```json
 "headers": { "Authorization": "Bearer sk_live_your_key_here" }
@@ -558,14 +559,7 @@ Check the remaining credit balance for your key/account. No parameters.
 
 ## Pricing & Rate Limits
 
-| Plan | Price | Credits | Rate Limit |
-|---|---|---|---|
-| **Free** | $0 | 100 credits on signup | 60 req/min |
-| **Monthly** | $5/month | 1,000 credits/month | 200 req/min |
-| **Annual** | $4.50/mo ($54/yr) | 1,000 credits/month | 300 req/min |
-| **Starter** | $19/month | 7,500 credits/month | 300 req/min |
-| **Pro** | $49/month | 25,000 credits/month | 400 req/min |
-| **Scale** | $99/month | 60,000 credits/month | 600 req/min |
+Plans, prices and credits are on the [pricing page](https://getyoutubetranscript.com/pricing?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp). Rate limits per plan are in the [API docs](https://getyoutubetranscript.com/docs?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp).
 
 - **1 credit** = 1 successful request. Failed/rate-limited requests don't consume credits.
 - **AI transcripts** (mode `auto` on a video with no captions, or mode `generate`) cost 3 credits per minute of video, rounded up, minimum 3.
@@ -634,7 +628,7 @@ getyoutubetranscript.com and are not open source. To check either one yourself:
 - **Independently verified by four third-party MCP directories**, each of which connected
   to the live endpoint and confirmed the tools themselves (not just took our word for it):
   - [Official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=getyoutubetranscript) — `com.getyoutubetranscript/youtube-transcript-and-youtube-search`, published via domain-ownership-verified HTTP `mcp-publisher`
-  - [Smithery](https://smithery.ai/server/@tubeagentkit/youtube-transcript) — its own scanner connected and discovered the tools
+  - Smithery — its own scanner connected and discovered the tools (Smithery closed its hosted directory listings on 2026-10-31, so there is no page to link to now)
   - [Glama](https://glama.ai/mcp/servers/tubeagentkit/youtube-mcp)
   - [LobeHub](https://market.lobehub.com/s/plugins/tubeagentkit-youtube-transcript)
 - **Live since 2026-09-12** — the OAuth 2.1 (DCR + CIMD) flow has also been exercised

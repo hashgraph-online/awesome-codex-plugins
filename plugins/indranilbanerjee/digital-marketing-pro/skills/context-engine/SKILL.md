@@ -2,6 +2,7 @@
 name: context-engine
 description: "Load shared marketing context: brand profile, benchmarks, compliance rules, specs. \"load my brand context\""
 argument-hint: "[brand-slug]"
+effort: low
 ---
 
 # Context Engine — Shared Marketing Intelligence

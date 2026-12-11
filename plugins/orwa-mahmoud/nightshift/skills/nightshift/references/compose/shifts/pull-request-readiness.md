@@ -26,7 +26,7 @@ Never select this entry in artifact mode. Do not `git init` a notes folder to si
     `mode: diff-scope` receipt from `receipts/cycle-specialist-evidence.md` on the branch diff to separate in-scope
     changes from unrelated or dirty work; park or exclude paths outside the issue scope. Then write
     a `mode: acceptance-map` receipt mapping each criterion to its evidence, route
-    ambiguous criteria to parking-lot.md with a reversible default, and flag missing issue anchors
+    ambiguous criteria to a decision file with a reversible default, and flag missing issue anchors
     or failed CI honestly.
   - Work one gap cluster per cycle: fix supported defects (compatibility, security, tests, docs,
     packaging, review-comment threads), rerun the focused gate and containing checks; disposition every finding

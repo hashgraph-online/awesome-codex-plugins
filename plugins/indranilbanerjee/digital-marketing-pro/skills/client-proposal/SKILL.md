@@ -1,6 +1,7 @@
 ---
 name: client-proposal
 description: "Draft a client proposal or RFP response: scope, deliverables, KPIs, pricing tiers. \"respond to this RFP\""
+effort: medium
 ---
 
 # /digital-marketing-pro:client-proposal

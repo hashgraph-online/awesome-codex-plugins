@@ -2,6 +2,7 @@
 name: competitor-analysis
 description: "Analyze 2-5 competitors once: positioning, content, SEO, ads, pricing. Ongoing → competitor-monitor. \"how do we stack up against X\""
 argument-hint: "[competitor names]"
+effort: high
 ---
 
 # /digital-marketing-pro:competitor-analysis

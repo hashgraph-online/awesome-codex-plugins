@@ -1,0 +1,5 @@
+interface:
+  display_name: "Forge Debug"
+  short_description: "Find the root cause, then fix it"
+  brand_color: "#0F766E"
+  default_prompt: "Use $zagrosi-forge:zagrosi-debug to reproduce this failure, prove its root cause with evidence, and fix it with a regression test."

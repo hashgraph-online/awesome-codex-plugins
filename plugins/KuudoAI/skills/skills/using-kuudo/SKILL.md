@@ -1,10 +1,10 @@
 ---
 name: using-kuudo
-description: Use at the start of Amazon commerce work involving Amazon Ads, Seller Central, or Vendor Central when Kuudo skills are installed, including connecting Kuudo's MCP servers or checking what a connection reaches.
+description: Use at the start of Amazon commerce work involving Amazon Ads, Seller Central, or Vendor Central when Kuudo skills are installed, including connecting Kuudo's MCP servers (Amazon Ads, Selling Partner, Amazon Agent Iris for images and video) or checking what a connection reaches.
 license: PolyForm-Shield-1.0.0 (see LICENSE.txt)
 metadata:
   display-name: "Using Kuudo"
-  version: "0.5.0"
+  version: "0.6.0"
 ---
 
 # Using Kuudo
@@ -38,21 +38,25 @@ Resolve scope from the top down:
 
 If there is one identity, use it and say which. If there are several, ask which applies unless the user already named one. A call that works doesn't show which identity it ran as.
 
+On the Amazon Ads server a selection lasts for one `execute` block and nothing carries to the next. Remember the identity and the profile or account the user confirmed, and apply them at the top of every `execute` block that needs them: `set_active_identity` when there are several identities (a single one is used automatically), then `set_active_profile` or `set_active_account`. That includes a later block that only checks on a report or another asynchronous job: return the job's ID from the block that creates it, and apply the required selection again before checking status. The confirmed choice stands until the user changes it, so don't ask again and don't switch to another. This replaces any line in another Kuudo skill that says an Amazon Ads selection lasts the session.
+
 `list_identities` identifies; it is not an inventory. The profiles or marketplaces it shows inside an identity are a partial sample: one Amazon Ads identity showed 7 profiles there and 16 in `ac_listProfiles`. Never present that sample as the full list. Use each server's listing tools for accounts, profiles, and marketplaces. A count or "not found" covers only the identity searched, so name it and say when others exist.
 
 ## Connecting Kuudo
 
-Kuudo's Amazon tools come from hosted MCP servers that the user connects in their own client.
+Kuudo's tools come from hosted MCP servers that the user connects in their own client: Amazon Ads and Selling Partner for account work, and Amazon Agent Iris for images and video.
 
 ### Already connected
 
 If the session exposes the tools (for example `list_identities`), the connection is done: skip the setup steps and continue with the selected skill. When the user only asks to connect, check the connection, or see what they can reach, confirm it with read-only calls:
 
 1. `list_identities` on the server. With one identity, use it and say which; with several, ask.
-2. That server's listing tool for what the identity reaches: `ac_listProfiles` on Amazon Ads, or `sellers_getMarketplaceParticipations` on Selling Partner. Selling Partner keeps a selection for one `execute` block and routes to North America by default, so in the same block as the read, select the identity and then a marketplace it covers (`set_active_marketplace`), which sets the region.
+2. That server's listing tool for what the identity reaches: `ac_listProfiles` on Amazon Ads, or `sellers_getMarketplaceParticipations` on Selling Partner. With several identities, select the chosen one in the same `execute` block as the read. Selling Partner keeps a selection for one `execute` block and routes to North America by default, so in the same block as the read, select the identity and then a marketplace it covers (`set_active_marketplace`), which sets the region.
 3. Show the list with the identity named, and ask which account or marketplace to work in.
 
-On Amazon Ads a selection such as `set_active_profile` lasts the session and changes the scope of every later call, so make one only after the user chooses.
+Select a profile, account, or marketplace only after the user chooses it.
+
+Amazon Agent Iris has no identities to choose. Its `server_status` confirms the connection and reports whether it carries a Google key.
 
 ### Not connected
 
@@ -62,13 +66,19 @@ If the tools are missing, or the user asks how to connect, give the user these s
 | --- | --- |
 | Amazon Ads, including Amazon Marketing Cloud | `https://ads.kuudo.com/mcp` |
 | Seller Central and Vendor Central | `https://sp.kuudo.com/mcp` |
+| Amazon Agent Iris: images and video | `https://iris.kuudo.com/mcp` |
 
 1. Add the URL as a remote MCP server. In the Claude Desktop app or claude.ai: **Customize > Connectors > + > Add custom connector**. In Claude Code: the user runs `claude mcp add --transport http kuudo-ads https://ads.kuudo.com/mcp` (or `kuudo-sp` with the Selling Partner URL), then signs in from `/mcp`. In other clients: their remote MCP server or custom connector setting.
-2. Sign in with a Kuudo account and choose the organization. Sign-in is OAuth in the browser; there is no API key.
-3. Authorize the Amazon account in Kuudo under **Authorizations > Connect Amazon**. Signing in to the connector doesn't grant Amazon access, and a Seller Central authorization doesn't cover Vendor Central.
+2. Sign in with a Kuudo account and choose the organization. Sign-in is OAuth in the browser; the Amazon Ads and Selling Partner servers take no API key.
+3. For Amazon Ads and Selling Partner, authorize the Amazon account in Kuudo under **Authorizations > Connect Amazon**. Signing in to the connector doesn't grant Amazon access, and a Seller Central authorization doesn't cover Vendor Central.
 4. Start a new session and check with a read-only request, such as `List the Amazon Ads profiles I can access.`
 
-Kuudo's setup guide: https://www.kuudo.com/docs/managed-mcp/. A missing connection limits execution; it doesn't change which skill applies, and skills that accept reports or figures the user provides still work without it.
+Amazon Agent Iris differs in two ways:
+
+- **No Amazon authorization.** In an A+ Content workflow Iris creates the images and video, and Selling Partner attaches and publishes them. The Amazon authorization covers the Selling Partner side.
+- **A Google Gemini API key for Google-backed generation**, in addition to the Kuudo sign-in. The user adds their own key to the Iris connection as the `X-API-Token` header in the client's secure connection settings, so the client has to support a custom header alongside browser sign-in. Never ask for the key in the conversation. Without it Iris still connects and lists its tools, but Google generation doesn't run.
+
+Kuudo's setup guide: https://www.kuudo.com/docs/managed-mcp/. For Iris, [Managed Iris setup](https://www.kuudo.com/docs/managed-mcp/iris/) shows where the key goes. A missing connection limits execution; it doesn't change which skill applies, and skills that accept reports or figures the user provides still work without it.
 
 ## Hosts
 

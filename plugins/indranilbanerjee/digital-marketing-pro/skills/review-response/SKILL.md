@@ -1,6 +1,7 @@
 ---
 name: review-response
 description: "Draft a reply to one customer review, voice-scored, with escalation flags. \"reply to this 1-star review\""
+effort: medium
 ---
 
 # /digital-marketing-pro:review-response

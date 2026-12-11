@@ -1,11 +1,14 @@
 {
-  "name": "tartinerlabs-design",
-  "version": "2.13.0",
+  "name": "tartinerlabs-business",
+  "version": "2.23.0",
   "private": true,
-  "description": "Design skills — UX psychology, visual design, accessibility, and Apple featuring readiness for web, SaaS, and mobile apps",
+  "description": "Business skills — monetisation, pricing, idea validation, reporting, fact-checking, and proposals",
   "license": "MIT",
   "type": "module",
   "exports": {
     ".": "./opencode.js"
+  },
+  "scripts": {
+    "plugin:validate": "claude plugin validate --strict ."
   }
 }

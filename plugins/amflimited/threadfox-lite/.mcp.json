@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "threadfox-lite": {
+      "command": "uvx",
+      "args": ["threadfox-lite"]
+    }
+  }
+}

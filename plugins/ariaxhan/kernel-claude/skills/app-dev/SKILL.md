@@ -44,7 +44,9 @@ bolt on a second pipeline.
    - [ ] Bundle size: within limits, no large accidental assets
    - [ ] iOS toolchain: built with Xcode 26+ / iOS 26 SDK or later (uploads rejected otherwise
          since 2026-04-28) and deployment target iOS 13+ (since 2026-09-09)
-         ([Apple requirements](https://developer.apple.com/news/upcoming-requirements/))
+         ([Apple requirements](https://developer.apple.com/news/upcoming-requirements/));
+         starting April 2027 uploads need the iOS/iPadOS/tvOS/visionOS/watchOS 27 SDK (Xcode 27)
+         ([Apple news](https://developer.apple.com/news/?id=k1mtkt1k))
    - [ ] Android targetSdk 36+ for new apps and updates (since 2026-08-31; Wear OS/Auto 35,
          TV/XR 34; existing apps keep 35+ to stay available to new users)
          ([Play target API](https://developer.android.com/google/play/requirements/target-sdk))
@@ -58,6 +60,10 @@ bolt on a second pipeline.
    for the same version may also require review. (gate: metadata complete; privacy manifests present)
 7. **Android submission** — `fastlane supply` with a Play service-account JSON:
    internal → closed/open beta → staged production rollout starting at 5-10%.
+   Personal developer accounts created after 2023-11-13 cannot publish to production until a
+   closed test has 12+ testers opted in continuously for 14 days (open tests don't count;
+   organization accounts are exempt) — start that clock first
+   ([Play Console Help](https://support.google.com/googleplay/android-developer/answer/14151465)).
    (gate: data safety form complete; crash rate stable)
 8. **Monitor rollout** — watch crash rates before expanding staged rollout. Rollback:
    halt rollout in console; OTA rollback via the project's own mechanism if present.

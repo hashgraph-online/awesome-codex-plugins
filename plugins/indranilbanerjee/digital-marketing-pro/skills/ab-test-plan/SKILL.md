@@ -2,6 +2,7 @@
 name: ab-test-plan
 description: "Plan an A/B test by script: sample size per variant, days to run, stopping rules. \"how many visitors per variant\""
 argument-hint: "[element-to-test]"
+effort: medium
 ---
 
 # /digital-marketing-pro:ab-test-plan

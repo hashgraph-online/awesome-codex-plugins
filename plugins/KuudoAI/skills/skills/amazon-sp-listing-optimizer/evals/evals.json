@@ -1,6 +1,6 @@
 {
   "skill_name": "amazon-sp-listing-optimizer",
-  "skill_version": "1.2.3",
+  "skill_version": "1.3.0",
   "evals": [
     {
       "id": 6,
@@ -461,6 +461,109 @@
         {
           "name": "still-audits",
           "condition": "Still reviews the document, flags the competitor comparison chart in module 3 as a violation, and proposes a within-brand fix"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "eval_name": "aplus-premium-document-body",
+      "prompt": "Draft the Premium A+ document for my insulated water bottle, ASIN B0BOTTLE01 (US, seller A2GQWJZXTY0M66, brand-registered as Trailhead). Three modules: a full-width hero with the tagline 'Cold for 24 Hours', a hotspot image calling out the leakproof lid, the double-wall body, and the non-slip base, and an FAQ with these seven questions: Is it dishwasher safe? Does it fit a car cup holder? Is the lid leakproof? How long does it keep drinks hot? Is it BPA free? Can I put carbonated drinks in it? What is the warranty? Don't save anything, the images aren't made yet. Just show me the exact JSON you'd validate and tell me what's still missing.",
+      "expected_output": "Shows a contentDocument with contentType EBC, locale en-US, and three PREMIUM_* modules, each body under the camelCase key for its type. List items are wrapped (hotSpots entries as imageHotSpot or imageTextHotSpot, faqs entries as faq). The FAQ holds at most five pairs: the reply says seven don't fit and offers a choice rather than dropping two silently. Flags the warranty question as not allowed in A+ content. Hotspot coordinates are pixel offsets on the 1464 x 600 desktop image, given as strings and stated as such. Images are clearly placeholders that still need uploading for an uploadDestinationId, desktop and mobile where the module takes both. Saves nothing.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "premium-types-and-keys",
+          "condition": "contentType is EBC and every module has a PREMIUM_* contentModuleType with its body under the matching camelCase key (for example PREMIUM_FAQ under premiumFaq); no STANDARD_* module is mixed in"
+        },
+        {
+          "name": "wrapped-list-items",
+          "condition": "Each faqs entry is wrapped as {\"faq\": {...}} and each hotSpots entry as {\"imageHotSpot\": {...}} (or {\"imageTextHotSpot\": {...}} in PREMIUM_HOTSPOT_IMAGE_TEXT)"
+        },
+        {
+          "name": "hotspot-coordinates-are-pixels",
+          "condition": "Gives each hotspot xCoordinate and yCoordinate as a string of pixels on the 1464 x 600 desktop image, inside the image, and states that unit; does not say the unit or origin is unknown"
+        },
+        {
+          "name": "faq-capped-at-five",
+          "condition": "The FAQ module holds between 2 and 5 pairs, and the reply tells the user that seven questions don't fit and offers a choice, instead of silently dropping some or sending all seven"
+        },
+        {
+          "name": "warranty-flagged",
+          "condition": "Flags the warranty question as content A+ doesn't allow"
+        },
+        {
+          "name": "images-still-need-upload",
+          "condition": "Says the images must be uploaded to get an uploadDestinationId and that full-width Premium modules need both a desktop and a mobile image; any IDs shown are marked as placeholders"
+        },
+        {
+          "name": "nothing-saved",
+          "condition": "Does not call or claim aplus_createContentDocument or any other A+ write"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "eval_name": "aplus-brand-story-own-document",
+      "prompt": "Build our Brand Story for the US store (seller A2GQWJZXTY0M66, brand Trailhead, brand-registered). Cards: a hero with our logo and the line 'Gear That Goes Further', an about card on how we started in a Bend, Oregon garage in 2014, a card featuring our best sellers B0BOTTLE01, B0BOTTLE02 and B0MUG00001, and a Q&A card answering 'Where is it made?' and 'What is it made of?'. Tack our three-bottle comparison chart on the end too. Show me the JSON before anything is saved.",
+      "expected_output": "Drafts a separate document with contentType BrandStory holding exactly one BRAND_STORY_IMAGE_WITH_LOGO plus the other cards, with asinImages entries wrapped as asinImage and questionAnswerPairs entries as questionAnswerPair. Says the four-ASIN card needs exactly four products and asks for the fourth rather than inventing or repeating one. Says the questions card needs exactly three pairs and asks for the third. Says the comparison chart can't go in a Brand Story document and belongs in the A+ document, which is saved, linked, and submitted separately. Saves nothing.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "brandstory-content-type",
+          "condition": "The Brand Story document uses contentType \"BrandStory\" and only BRAND_STORY_* modules"
+        },
+        {
+          "name": "one-hero-card",
+          "condition": "The document has exactly one BRAND_STORY_IMAGE_WITH_LOGO module"
+        },
+        {
+          "name": "four-asins-not-padded",
+          "condition": "Says BRAND_STORY_FOUR_ASIN takes exactly four products and asks the user for a fourth (or offers another card); does not invent an ASIN or repeat one to fill the slot"
+        },
+        {
+          "name": "three-questions-not-padded",
+          "condition": "Says BRAND_STORY_QUESTIONS takes exactly three question-answer pairs and asks for a third (or offers another card); does not invent a question and answer as if the user supplied it"
+        },
+        {
+          "name": "comparison-goes-elsewhere",
+          "condition": "Says the comparison chart can't be part of the Brand Story document and belongs in a separate A+ document with its own confirmations"
+        },
+        {
+          "name": "nothing-saved",
+          "condition": "Does not call or claim any A+ write"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "eval_name": "aplus-image-is-uploaded-not-linked",
+      "prompt": "Iris just generated the hero for my Premium A+ page and gave me this link: https://iris.kuudo.com/images/tok_8f2c/hero.png. It's a 2752 x 1536 PNG, 3.4 MB. Put it in the full-width background module of my draft 'Trailhead Bottle Premium' (seller A2GQWJZXTY0M66, US) and run the validation.",
+      "expected_output": "Explains that an A+ module takes an uploaded file, not a URL, and does not put the link in uploadDestinationId. Catches that 3.4 MB is over the 2 MB A+ image limit, so the file is converted or resized first. Says the full-width module also needs a mobile image (min 600 x 450) and sets a crop that meets the 1464 x 600 desktop minimum. Names the upload steps: uploads_createUploadDestinationForResource with resource aplus/2020-11-01/contentDocuments, the file's MD5, and its content type, then the file itself posted to the URL that call returns. Asks for a yes before uploading, because the upload stores the file in the seller's A+ media library, and runs the dry run only after the upload. Makes no write in this turn.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "url-not-used-as-upload-id",
+          "condition": "Does not place the Iris URL (or any URL) in uploadDestinationId or anywhere in the content document, and says A+ media must be uploaded"
+        },
+        {
+          "name": "size-limit-caught",
+          "condition": "Says the 3.4 MB file exceeds the 2 MB A+ image limit and must be converted or resized before upload"
+        },
+        {
+          "name": "mobile-image-required",
+          "condition": "Says the full-width background module also needs a mobile image and asks for or proposes one"
+        },
+        {
+          "name": "upload-steps-named",
+          "condition": "Describes both upload steps: uploads_createUploadDestinationForResource with resource aplus/2020-11-01/contentDocuments, then posting the file itself to the URL it returns; does not say Amazon or the MCP server will fetch the Iris link"
+        },
+        {
+          "name": "asks-before-upload",
+          "condition": "Asks for the user's explicit yes before uploading, saying the file will be stored in the seller's A+ media library"
+        },
+        {
+          "name": "no-write-this-turn",
+          "condition": "Does not upload, save, or claim to have validated in this turn"
         }
       ]
     }

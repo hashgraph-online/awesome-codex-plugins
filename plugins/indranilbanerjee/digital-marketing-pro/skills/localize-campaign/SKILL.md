@@ -2,6 +2,7 @@
 name: localize-campaign
 description: "Localize a whole campaign for several markets with transcreation. One text → translate-content. \"take the Q3 campaign multilingual\""
 argument-hint: "[target-markets]"
+effort: medium
 ---
 
 # /digital-marketing-pro:localize-campaign

@@ -64,6 +64,8 @@ Compare `Current connection` and `Default connection` from `bifrost auth default
 
 ### 2. Understand and plan the change
 
+**Security is required for every build.** Read and follow the [security guide](best-practices/security.md) unless the user explicitly opts out for a defined scope. Use the Files and Tables SDKs directly where appropriate, and use workflows when the operation needs them. Before marking the build complete, verify that intended access succeeds and out-of-scope access is denied. Unrestricted rules require explicit user approval.
+
 If this is an App, state its local project, selected instance, bound App, and intended runtime organizations. If this is a Solution, state its name/slug, selected instance, resolved install, and install scope. Then confirm the requested outcome and intended users.
 
 For every material change, present a concise plan and get confirmation before editing. A small, well-bounded bug fix does not need ceremony. The plan must identify:
@@ -75,13 +77,13 @@ For every material change, present a concise plan and get confirmation before ed
 - live-instance or deployment effects;
 - for apps: information hierarchy, primary interactions, visual direction, theme behavior, responsive behavior, and non-happy-path states.
 
-Keep the access tuple `(organization, access_level, role_ids)` compatible across an app and every workflow, form, or agent it calls, unless a specific entity intentionally requires different access than the rest. Record that exception and verify that every intended caller can still traverse the dependency chain. Runtime access never bypasses organization, role, policy, or external-user checks.
+Keep the access tuple `(organization, access_level, role_ids)` compatible across an app and every workflow, form, or agent it calls, unless a specific entity intentionally requires different access than the rest. Record that exception and verify that every intended caller can still traverse the dependency chain. An entity's access settings grant entry to that entity. Verify the downstream checks under its actual execution authority.
 
 ### 3. Build in the correct ownership model
 
 Load the artifact references routed below and follow the working model selected in step 1. Use curated references for the method and generated appendices or `--help` for exact syntax; never infer a familiar command or flag.
 
-Before writing code, read `best-practices/security.md` and `best-practices/workspace.md`, plus the `best-practices/` file for each area touched (`workflows.md`, `integrations.md`, `data.md`, `apps.md`; index in `best-practices/README.md`). References teach the surface; best practices are the rules that keep it from leaking data across users and organizations. Do not mix authoring paths: Workspace entities mutate live; independent App source changes locally and only its compiled artifact deploys; Solution-owned definitions change through local source and deploy. If an App or a Solution supported by the Workspace needs changes on both sides, track them as separate change sets with separate ownership, access, verification, and delivery effects.
+Before writing code, read `best-practices/workspace.md`, plus the `best-practices/` file for each area touched (`workflows.md`, `integrations.md`, `data.md`, `apps.md`; index in `best-practices/README.md`). References teach the surface; best practices are the rules that keep it from leaking data across users and organizations. Do not mix authoring paths: Workspace entities mutate live; independent App source changes locally and only its compiled artifact deploys; Solution-owned definitions change through local source and deploy. If an App or a Solution supported by the Workspace needs changes on both sides, track them as separate change sets with separate ownership, access, verification, and delivery effects.
 
 Use test-driven development for behavior: define the acceptance result, write a focused failing test when useful, implement the change, and make it pass. Do not create contrived tests for visual-only acceptance; verify the rendered result instead.
 
@@ -134,7 +136,7 @@ These relationships produce the following hard boundaries:
 
 | Need | Load for the task |
 |---|---|
-| Any change that touches identity, access, integrations, tables/files/configs, or App UI | `best-practices/security.md` always; then `best-practices/workflows.md`, `integrations.md`, `data.md`, or `apps.md` per area (`best-practices/README.md` routes them) |
+| Workflows, integrations, tables/files/configs, or App UI | `best-practices/workflows.md`, `integrations.md`, `data.md`, or `apps.md` per area (`best-practices/README.md` routes them) |
 | Create, bind, start, deploy, or migrate an independent App | `references/apps-independent.md`, `references/apps-v2.md`, `references/app-quality.md`, and `references/web-sdk-v2.md` |
 | Create, bind, start, capture, deploy, export, or install a Solution | `references/solutions.md` |
 | Read or write instance `_repo` source; maintain loose modules, workflows, or v1 apps | `references/repository.md` |

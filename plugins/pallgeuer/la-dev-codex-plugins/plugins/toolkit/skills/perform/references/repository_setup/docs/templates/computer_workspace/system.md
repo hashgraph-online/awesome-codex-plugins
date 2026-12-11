@@ -34,7 +34,7 @@ Use [paths](../paths.md) and relevant topics on demand; recheck changeable state
 - Independent Git root/branch/local identity: {{VERIFIED_GIT_STATE_OR_PENDING}}.
 - Remote URL/provider/visibility/tracking: {{VERIFIED_REMOTE_STATE_OR_NOT_CONFIGURED}}.
 - Authentication manager/configuration reference, without credentials: {{AUTH_REFERENCE_OR_PENDING}}.
-- Source: https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/computer_setup_recipe.md
+- Source: https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/computer_workspace_recipe.md
 - Template source revision/adoption date/local deviations: {{REVISION_DATE_DEVIATIONS_OR_RETRIEVAL_LIMITATION}}.
 - Source checkout location/current revision, distinct from adopted revision: {{CHECKOUT_OR_UNAVAILABLE}}.
 - Installation instructions: [local entry](../installation.md); actual destination and management in [paths](../paths.md).

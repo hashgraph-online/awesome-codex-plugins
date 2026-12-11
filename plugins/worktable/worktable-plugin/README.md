@@ -13,8 +13,6 @@ your other connected agents can open it, edit it, and continue it later.
 ## What's included
 
 - One remote MCP connection to `https://app.worktable.cloud/api/mcp`.
-- A Library skill, so your agent follows the skills your team approved in
-  Worktable's Library.
 - Six workflow skills: find and synthesize context, create or update Docs,
   create or manage interactive HTML Docs, create or manage Records, review with
   annotations, and collaborate in threads. Each reads its current guide from

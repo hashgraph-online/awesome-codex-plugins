@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "growthrouter": {
+      "type": "http",
+      "url": "https://app.growthrouter.dev/mcp",
+      "bearer_token_env_var": "GROWTHROUTER_API_KEY"
+    }
+  }
+}

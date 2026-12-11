@@ -3,6 +3,7 @@ name: lead-import
 description: "Import leads into a CRM with dedup, scoring and consent checks, approval-gated. \"dedupe and score this lead list\""
 disable-model-invocation: true
 argument-hint: "[source-file or URL]"
+effort: medium
 ---
 
 # /digital-marketing-pro:lead-import

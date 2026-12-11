@@ -76,7 +76,9 @@
         "references/consistency-and-review.md",
         "references/case-study-btc-tracker.md",
         "references/testing-playbook.md",
-        "references/bot-commands.md"
+        "references/bot-commands.md",
+        "references/welcome-message.md",
+        "references/message-patterns.md"
       ],
       "recipes": "",
       "tools": [
@@ -84,7 +86,9 @@
         "check changed",
         "findings add",
         "findings list",
-        "commands audit"
+        "commands audit",
+        "check welcome",
+        "patterns check"
       ],
       "smoke": [
         {
@@ -151,18 +155,24 @@
           "stream the AI reply with a Stop button",
           "fit the bot to our brand",
           "rethink every menu",
-          "use the latest Bot API"
+          "use the latest Bot API",
+          "rework the welcome message",
+          "rework our notifications"
         ],
         "ru": [
           "сделай бота красивее",
           "бот выглядит дёшево",
           "добавь экран настроек",
           "переосмысли меню",
-          "под наш бренд"
+          "под наш бренд",
+          "переделай приветственное сообщение",
+          "переделай уведомления бота"
         ],
         "uk": [
           "зроби меню бота зручнішим",
-          "зроби бота гарнішим"
+          "зроби бота гарнішим",
+          "переробити привітальне повідомлення бота",
+          "переробити сповіщення бота"
         ]
       },
       "playbook": "commands/improve.md",
@@ -172,9 +182,13 @@
         "references/microcopy-and-labels.md",
         "references/buttons-and-styles.md",
         "references/inline-keyboards.md",
+        "references/selection-lists.md",
+        "references/rich-message-buttons.md",
         "references/reply-keyboards.md",
         "references/navigation-and-flows.md",
         "references/onboarding-and-first-run.md",
+        "references/welcome-message.md",
+        "references/message-patterns.md",
         "references/format-selection.md",
         "references/tables.md",
         "references/data-views.md",
@@ -206,7 +220,9 @@
         "check icons",
         "lookup show",
         "profile probe|scaffold|check",
-        "data"
+        "data",
+        "check welcome",
+        "patterns find|show|render|check"
       ],
       "smoke": [
         {
@@ -301,16 +317,19 @@
           "a booking bot",
           "add payments, subscriptions or refunds",
           "add inline mode",
-          "connect a business account"
+          "connect a business account",
+          "design the first message after /start"
         ],
         "ru": [
           "сделай бота для",
           "магазин со Stars",
-          "платная подписка и возвраты"
+          "платная подписка и возвраты",
+          "продумай первое сообщение после /start"
         ],
         "uk": [
           "зроби бота для",
-          "додай оплату зірками"
+          "додай оплату зірками",
+          "продумай перше повідомлення після /start"
         ]
       },
       "playbook": "commands/build.md",
@@ -330,6 +349,8 @@
         "references/user-trust.md",
         "references/user-profile.md",
         "references/onboarding-and-first-run.md",
+        "references/welcome-message.md",
+        "references/message-patterns.md",
         "references/project-adaptation.md",
         "references/bot-commands.md"
       ],
@@ -337,7 +358,9 @@
       "tools": [
         "examples",
         "lookup show",
-        "check payload"
+        "check payload",
+        "check welcome",
+        "patterns find|show|render"
       ],
       "smoke": [
         {
@@ -476,11 +499,13 @@
           "restyle our Mini App",
           "Telegram.WebApp",
           "validate initData",
-          "where do the photo, title and price go"
+          "where do the photo, title and price go",
+          "review our Mini App by Apple's HIG"
         ],
         "ru": [
           "сделай мини-апп",
-          "переделай Mini App в стиле Telegram"
+          "переделай Mini App в стиле Telegram",
+          "проверь мини-апп по гайдлайнам Apple"
         ],
         "uk": [
           "зроби міні-застосунок"
@@ -495,6 +520,7 @@
         "references/mini-apps/webapp-api.md",
         "references/mini-apps/design-system.md",
         "references/mini-apps/design-sources.md",
+        "references/mini-apps/apple-design.md",
         "references/mini-apps/telegram-design-guidelines.md",
         "references/mini-apps/components.md",
         "references/mini-apps/layout-rules.md",
@@ -516,7 +542,7 @@
       "recipes": "90-99",
       "tools": [
         "webapp show|search|since|gates|theme",
-        "miniapp lint|rework|layout|style|preview",
+        "miniapp lint|rework|layout|style|hig|preview",
         "check miniapp"
       ],
       "smoke": [
@@ -542,20 +568,23 @@
     },
     {
       "verb": "emoji",
-      "short": "one premium emoji pack, applied wherever the bot is eligible",
-      "does": "one premium emoji pack resolved and applied wherever the bot is eligible, all icons of a message or none",
+      "short": "one premium emoji pack where eligible; a mosaic pack from a video",
+      "does": "one premium emoji pack resolved and applied wherever the bot is eligible, all icons of a message or none; or a video, GIF or picture cut into an emoji mosaic pack",
       "sounds_like": {
         "en": [
           "use premium emoji",
           "custom emoji on the buttons",
-          "move to another emoji pack"
+          "move to another emoji pack",
+          "make an emoji pack from this video"
         ],
         "ru": [
           "премиум-эмодзи",
-          "эмодзи на кнопках"
+          "эмодзи на кнопках",
+          "сделай эмодзи-пак из видео"
         ],
         "uk": [
-          "преміум-емодзі на кнопках"
+          "преміум-емодзі на кнопках",
+          "зроби емодзі-пак з відео"
         ]
       },
       "playbook": "commands/emoji.md",
@@ -563,13 +592,15 @@
         "references/custom-emoji.md",
         "references/emoji-packs.md",
         "references/emoji-in-posts.md",
-        "references/visual-language.md"
+        "references/visual-language.md",
+        "references/emoji-mosaic.md"
       ],
       "recipes": "70-76",
       "tools": [
         "emoji library pick|search",
         "emoji resolve|suggest|verify|capture|apply|strip",
-        "check icons"
+        "check icons",
+        "mosaic plan|make|check|message|publish"
       ],
       "smoke": [
         {
@@ -580,6 +611,15 @@
             "home,back",
             "--top",
             "2"
+          ]
+        },
+        {
+          "args": [
+            "mosaic",
+            "plan",
+            "--size",
+            "1280x720",
+            "--json"
           ]
         }
       ]

@@ -1,6 +1,7 @@
 ---
 name: journey-design
 description: "Design cross-channel journeys as state machines, simulation-tested before build. \"map the onboarding journey\""
+effort: high
 ---
 
 # /digital-marketing-pro:journey-design

@@ -42,6 +42,17 @@ fingerprints of the dbt project and of the semantic layer.
 - Past 50 objects, `explore map` profiles the top 25 by rank and enters the rest
   as metadata alone. The snapshot envelope reports `column_detail_count` against
   `dataset_count` plus a warning naming what it could not cover.
+- A cached profile the relation has moved past is never pinned as it was. Each
+  one is compared, for free, with the relation's table metadata and with its last
+  successful dbt build. Columns that no longer match (a build added or dropped
+  one) are `schema_changed`: pinned from the metadata, without the profile's
+  keys and distinct counts, so the next `check` reports no `column_added` for a
+  column a build shipped, and the grain and cardinality axes have no baseline for
+  it until `explore profile <relation> --refresh` and another snapshot. A profile
+  older than the relation's last successful build is `rebuilt_after_profile`:
+  pinned with row and byte counts refreshed. Both are listed under
+  `data.baseline.profile_check.stale`, with `schema` and `builds` each `checked`
+  or `unchecked` and a `reason`, and named in a warning.
 - The baseline records the engine release that wrote it (`tool_version`). Every
   axis that reads it warns when that release is not the running one, because
   drift measured across an engine change can reflect the engine as well as the
@@ -56,6 +67,34 @@ fingerprints of the dbt project and of the semantic layer.
 
 Sweeps every axis against the snapshot and returns one report ranked by blast
 radius. Read-only. `check` warns when the baseline looks stale.
+
+On MotherDuck, `maintain` reads the database live and priced by default: the
+schema and volume axes are free catalog reads, and the grain axis is offered
+with an estimate. A view has no catalog row count, so volume names it as not
+compared. `maintain snapshot` leaves the models dbt built in the mirror's dev
+schema out of the baseline and says how many.
+
+On a MotherDuck source read through its local mirror (`motherduck.read_from:
+mirror`, or `duckdb.path` set to `.dex/mirror/<database>.duckdb`), refresh the
+mirror before checking:
+`dex mirror --confirm --budget <seconds>` then `dex maintain check`. The check
+reads the refreshed copy for free, so a fast-moving source costs one priced
+copy per loop. A read-scaling token reads a replica that can lag the primary by
+tens of seconds, so a change made a moment ago may not be in the copy yet.
+
+On a project that runs the Elementary dbt package, the package's own relations
+(`dbt_run_results`, `data_monitoring_metrics`, its `__tmp_` tables and the rest)
+are left out of the schema, volume and grain axes: every run grows their history
+and an upgrade adds a column, which is the package working, not the project's
+drift. They are recognised by the signature `explore map` uses, over the live
+warehouse and the baseline; the newest manifest on disk can only give a relation
+back to the project that builds it. Nothing is described, scanned or priced on
+them. `data.excluded` names them (always present, `count: 0` when nothing was
+left out) and a note says so. A project table in the package's schema named
+like none of its models is still checked, a relation named in `<objects>` is
+checked whatever it is, and `--include-elementary` checks them with the rest,
+on `check`, `schema`, `volume` and `grain` alike. Whether the package is running
+is `maintain incidents`'s answer, not drift's.
 
 ## `maintain schema [<objects>]`: structural drift
 
@@ -417,6 +456,18 @@ Needs no baseline. The classes of finding:
     with `not_temporal`, `column_missing`, `probe_refused` or `scan_offered`).
     A `business` time can be legitimately old after a quiet period or a
     backfill, which the finding says; a `capture` time cannot.
+  - `deadline_missed` (high on a `capture` basis, medium on `business`), for a
+    time column whose `freshness` declares a daily `deadline` in a `timezone`
+    (optionally on `days` only): the deadline has passed today on the
+    warehouse's clock and the column holds no value from today's local
+    midnight on (`reason: not_today`, `no_rows` or `all_null`). The day is read
+    from the runner's clock in that zone, as Elementary's `data_freshness_sla`
+    reads it, and the check is counts only. Each deadline has its own record
+    under `data.freshness` (`check: deadline`, beside a lag's `check:
+    max_lag`), `not_applicable` before the deadline (`before_deadline`) or on a
+    day `days` leaves out (`not_scheduled`). On a `business` time a nightly
+    load of the previous day's events misses every day: the deadline belongs on
+    the load time.
 
   `null_rule: never` is not checked here: it renders as a `not_null` test.
   `data.suppressed` names `unit`, `additivity`, `population`,
@@ -467,9 +518,13 @@ it refreshes stale and missing mutation scores, and that runs dbt (see below).
   names them with the reason, and counts disabled tests and tests on an excluded
   resource.
 - **Own tests.** `own_tests` counts `generic` (attached to the resource),
-  `singular` (a test file that reads it), `unit` (a unit test on that model) and
-  `freshness` (a source's declared check) apart, and `severity` splits its data
-  tests into `error` and `warn`. `tested` is true when any own test exists.
+  `singular` (a test file that reads it), `unit` (a unit test on that model),
+  `freshness` (a source's declared check) and `monitor` (an Elementary history
+  test, which judges this run against earlier runs' history and asserts neither
+  the model nor any column) apart, and `severity` splits its data tests other
+  than monitors into `error` and `warn`. A monitor counts toward no assertion
+  figure: `tested` is true when any own test other than a monitor exists, so a
+  model whose only tests are monitors reads `tested: false`.
 - **Downstream.** `downstream_tests.count` is the data tests on the resources
   that read this one, and `on` names those resources. They never count as its
   own coverage. A unit test on a downstream model is not one: it reads fixtures.
@@ -585,7 +640,8 @@ one coverage number.
 - **Declarations.** `data.declarations.facts` holds one record per declared fact
   on the selected models: `fact` (`grain`, `key`, `foreign_key`, `references`,
   `null_rule`, `population_filter`, `population_parent`, `population_rule`,
-  `unit`, `additivity`, `history`, `freshness`, `continuity`), `column`, and
+  `unit`, `additivity`, `history`, `freshness` (a lag and a deadline are two
+  records), `continuity`), `column`, and
   `checked_by`: `dbt_test` (the generic `tests` that assert it run on every `dbt build`), `dex_verify` (the
   `verify` finding codes that can judge it on `maintain verify` or
   `transform build --verify`; that verify *can* judge it, not that it ran), `both`, `none`,
@@ -603,6 +659,21 @@ one coverage number.
   declare on one relation, spelled alike (a quoted part keeps its case, so
   `DB.SCHEMA.ORDERS` and `"DB"."SCHEMA"."ORDERS"` are two), is listed per source
   with `also_declared_by` and counted once.
+  A test Dex rendered for a grain, a reference or a `never` null rule carries
+  `claim`, the id of the fact it checks, on its entry in the resource's `tests`
+  list, and is matched to that fact by the claim, whatever its kind or column,
+  except that a single-column grain's `not_null` carries the grain's claim but
+  is never its check: only its `unique` is. A test with no claim (hand-written, or rendered before #1448) and a generated
+  test such as `dex_freshness` are matched by kind and column, and a generated
+  test is never listed as stale. A fact with tests says
+  which under `matched_by`: `claim` or `kind_and_column`. A test whose claim
+  names no fact the declaration states (a stale render, or a test of a model or
+  column renamed since, which keeps its claim) is listed apart under
+  `data.declarations.stale_claims`, and still counts where its kind and column
+  match. Where the declared fact changed, remove the test and declare the fact
+  again to render it with a current claim (#1498). A test of a renamed model or
+  column keeps its claim on purpose, so its history stays with it: leave it as
+  it is.
 
 ## `maintain reconcile [<class>]`
 
@@ -730,6 +801,43 @@ Two things look like drift and are not:
   `semantic_format_changed`, with definitions not compared by content until
   `maintain snapshot` baselines the new format. Added and removed definitions are
   still reported.
+
+## `maintain diagnose`: a source that arrived late
+
+A completeness or freshness test (`relationships`, `dex_parent_population`,
+`dex_freshness`, or Elementary's `volume_anomalies`, `freshness_anomalies` and
+`data_freshness_sla`) can fail because the loader landed rows after the run
+that read them. Diagnosis answers it as `source_arrived_late` (owner `loader`)
+for each source the failing test's lineage reads.
+
+- **The capture column** is the source's dbt `loaded_at_field`, else a column a
+  model reading the source directly declares with `freshness.basis: capture`.
+  `evidence.capture_source` says which. A business timestamp is never read as
+  an arrival time.
+- **The event column** places a row in a run's window: the test's own time
+  column, else (when the test names none, or names the capture column) the one
+  `time` column the tested model declares (`evidence.event_source`).
+- **The windows**: the failing run's is the rows whose event time falls after
+  the last passing run's start and through its own; the last pass's is the
+  window of the same width before its start. For a freshness test that names
+  `max_lag_seconds`, each window is that lag before its run's start
+  (`window_basis`). Each carries `window_rows`, `late_rows` and
+  `null_capture_rows`. The last pass's `late_rows` counts only rows that
+  landed after it and before the failing run: a row still missing at the
+  failing run is the failure's own lateness.
+- **Confirmed** when the failing window has late rows and the last pass's has
+  none. Rows with no capture time, where they leave the answer open, make it
+  `no_capture_time`. **Ruled out** on `arrived_before_run` (no late rows) or
+  `lateness_unchanged` (the last pass's window was late too). **Not checked**
+  on `no_capture_time`, `no_run_times`, `window_unknown`,
+  `source_not_listed`, `firewall_refused`, `warehouse_refused` or
+  `scan_offered`.
+- `corroborated_by` lists a freshness test that failed on the same lineage in
+  the range. It is evidence only, and never changes the answer.
+- The read is six counts per source, priced with the other checks, and
+  offered alone under `price.checks.arrival_offered` when only it does not
+  fit. It reads the source as it stands now, so a row deleted since is not
+  seen and a redelivered row reads as late.
 
 ## `maintain diagnose`: who reads the broken column
 

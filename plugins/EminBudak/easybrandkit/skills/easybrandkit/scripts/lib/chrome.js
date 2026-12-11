@@ -4,9 +4,11 @@
 // started headless with a throwaway profile and driven over the DevTools
 // protocol through a pipe of its own. It opens no port, so no other program
 // on the machine, another user's run among them, can reach it. Every
-// request it makes goes through the kit's own proxy (see proxy.js), which
+// request it sends goes through the kit's own proxy (see proxy.js), which
 // judges it by the run's rule, and it looks no name up itself: every name
-// fails in its own lookup but 127.0.0.1, so a Chrome policy that turns on
+// fails in its own lookup but 127.0.0.1. So what it asks the host of
+// Chrome's own reports for, the one host it is started to ask past the
+// proxy, ends inside it with nothing sent, and a Chrome policy that turns on
 // the DNS over HTTPS the kit turns off has it reach that server only where
 // the policy names it at 127.0.0.1 (see launch). Nothing is downloaded.
 
@@ -19,7 +21,7 @@ const { spawn } = require("child_process");
 const { timeLeft, outOfTime, sleep, LONGEST_TIMER } = require("./time");
 const { browserPlace, wrongWith, couldNotStart, endedEarly, closedEarly, systemWords, moreFiles, ownSandbox } = require("./program");
 const { startProxy, keyOf, OWN_NAME } = require("./proxy");
-const { UNRESOLVED } = require("./address");
+const { UNRESOLVED, REPORTS_HOST } = require("./address");
 
 // The browser this run would start, or "" when none is found or what is
 // found cannot be started (browserPlace in program.js says why).
@@ -449,19 +451,43 @@ async function launch({ width, height }, { guard = null } = {}) {
   // proxy and past the kit's check of its WebRTC, which asks at an address
   // of its own (see udpPastProxy). A user's own setting, which this profile
   // is, comes before a recommended policy; a managed one comes before it,
-  // which the README says.
+  // which the README says. And what Chrome's error pages ask Google by
+  // themselves is not asked (alternate_error_pages.enabled false); an error
+  // page's own reload of the address that failed is not one of those, and
+  // this setting left it as it was (see --disable-auto-reload below). With
+  // its default, Google Chrome 155 asked the kit's proxy for
+  // http://connectivitycheck.gstatic.com/generate_204, which no page had
+  // named, on a page whose certificate it refused, and on an https address
+  // that took the connection and never answered, once it had given up on
+  // that after 30 s; and on a main frame whose name was not found it asked
+  // 8.8.8.8 and the system's resolver for google.com over UDP, past the
+  // proxy and past its own lookup, which fails every name (see
+  // --host-resolver-rules below). With the setting it asked for none of
+  // them. A name is looked up in the browser, and not found there, only
+  // where it asks past the proxy, which it is started to do for one host
+  // (see --proxy-bypass-list below): the run's rule has no document asked
+  // for there, and with this setting a main frame that was led there all
+  // the same sent no such question.
   const preferences = path.join(profile, "Default", "Preferences");
   try {
     fs.mkdirSync(path.join(profile, "Default"));
-    fs.writeFileSync(preferences, JSON.stringify({ download: { default_directory: path.join(profile, "Downloads"), prompt_for_download: false }, net: { network_prediction_options: 2 }, web_package: { signed_exchange: { enabled: false } }, webrtc: { ip_handling_policy: "disable_non_proxied_udp", ip_handling_url: [] } }));
+    fs.writeFileSync(preferences, JSON.stringify({ alternate_error_pages: { enabled: false }, download: { default_directory: path.join(profile, "Downloads"), prompt_for_download: false }, net: { network_prediction_options: 2 }, web_package: { signed_exchange: { enabled: false } }, webrtc: { ip_handling_policy: "disable_non_proxied_udp", ip_handling_url: [] } }));
   } catch (err) {
-    // For anything but no room, the refusal still holds.
-    if (NO_ROOM.has(err.code)) throw room(err, preferences);
+    // No check of the kit's tells what the browser's error pages ask Google,
+    // so a browser whose Preferences could not be written is not started,
+    // as for its Local State below: one that failed in another way than for
+    // room, as on a failing disk, started the browser with Chrome's
+    // defaults, whose error pages had it ask the kit's proxy for Google's
+    // connectivity check, which the proxy sent on, as that host is on the
+    // public internet.
+    const full = room(err, preferences);
+    if (full) throw full;
+    throw new Error(`${place.name} was not started: easybrandkit could not write the browser's Preferences, which keep its downloads in its throwaway profile and turn off its preloading, its signed exchanges, its WebRTC's UDP past the proxy and what its error pages ask Google, in ${temp}: ${systemWords(err)}.${moreFiles(err)}`);
   }
   // The browser asks no DNS over HTTPS server of its own (dns_over_https.mode
   // off, in its Local State, where Chrome keeps it): with its default, where
   // the system's resolver is one Chrome takes as a provider of DNS over
-  // HTTPS, as 8.8.8.8, 1.1.1.1 or 9.9.9.9 are, it asked the resolver for
+  // HTTPS, as 8.8.8.8 and 1.1.1.1 are, it asked the resolver for
   // that provider's server, as dns.google, and connected to it on port 443
   // itself, as Chrome sends what it asks such a server past any proxy, the
   // kit's too. No page chooses that server. The browser's own lookup, which
@@ -533,16 +559,15 @@ async function launch({ width, height }, { guard = null } = {}) {
     if (full) throw full;
     throw new Error(couldNotStart(place, err));
   }
-  // The proxy every request of the browser goes through (see proxy.js),
-  // on a port of 127.0.0.1 the system picks, for as long as the browser
-  // runs.
+  // The proxy the browser's requests go through (see proxy.js), on a port
+  // of 127.0.0.1 the system picks, for as long as the browser runs.
   let proxy;
   try {
     proxy = await startProxy(guard);
   } catch (err) {
     fs.closeSync(printing);
     dropProfile();
-    throw new Error(`${place.name} was not started: easybrandkit could not start the proxy that every request of the browser goes through, on 127.0.0.1: ${systemWords(err)}.${moreFiles(err)}`);
+    throw new Error(`${place.name} was not started: easybrandkit could not start the proxy the browser's requests go through, on 127.0.0.1: ${systemWords(err)}.${moreFiles(err)}`);
   }
   // --remote-debugging-pipe: the browser takes the DevTools protocol on its
   // file descriptors 3 and 4, which only this process holds, and opens no
@@ -581,6 +606,19 @@ async function launch({ width, height }, { guard = null } = {}) {
         // (see holdDocuments); over TCP each goes to the host and port its
         // address names.
         "--disable-quic",
+        // No reload by Chrome's own error page: left on it, Google Chrome
+        // 155 asked for the failed address again about one second after the
+        // failure and once more five seconds later, with no call of the
+        // kit's, so a site whose page had failed got requests the run had
+        // not made while the kit was at its next step (the pause before the
+        // next page of --facts for one). With the switch, a tab left there
+        // for 15 s asked no more. This is the error page's own reload alone:
+        // inside one navigation Chrome can still send a request again by
+        // itself. A site that closed its connections got such a request
+        // three times, twice from the browser and once more from the kit's
+        // proxy, which sends a request again on a connection of its own when
+        // one it kept open fails (see proxy.js).
+        "--disable-auto-reload",
         // An http address is asked for over http, as it is written: Chrome
         // tries one over https first by itself (HTTPS-Upgrades, and on
         // Chrome 157 HTTPS-First, which then refuses a site that answers on
@@ -616,33 +654,120 @@ async function launch({ width, height }, { guard = null } = {}) {
         // the browser joined the mDNS group on each of this machine's
         // networks as a page made a connection, though its WebRTC gathers no
         // address of this machine (see --webrtc-ip-handling-policy below).
-        "--disable-features=HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,UseDnsHttpsSvcb,Reporting,WebPayments,MediaRouter,WebRtcHideLocalIpsWithMdns",
-        // The browser looks no name up itself: every request it makes goes
+        //
+        // Nor what Chrome asks Google for by itself, which no page needs.
+        // The browser asked the kit's proxy for each of these, and the
+        // proxy sends a request for a public address on. On runs of Google
+        // Chrome 155 that opened one page, within a quarter of a second of
+        // the browser's start: the time
+        // (http://clients2.google.com/time/1/current,
+        // NetworkTimeServiceQuerying), a question about its AI Mode
+        // (https://www.google.com/async/folae, AimEnabled) and a key for
+        // Safe Browsing's lookups
+        // (https://www.gstatic.com/ohttp_gateway/hpke_public_keys/v1/sbc_prod,
+        // SafeBrowsingHashPrefixRealTimeLookups). Ten seconds after its
+        // start: the models of its optimization guide
+        // (https://optimizationguide-pa.googleapis.com/v1:GetModels,
+        // OptimizationHints). And as it read a page with forms, a question
+        // to Google's autofill server about them, six times in 13 s
+        // (https://content-autofill.googleapis.com/v1/pages/...,
+        // AutofillServerCommunication).
+        //
+        // A time from the network is more than a request. Google Chrome 158
+        // builds its certificate verifier anew whenever one reaches it
+        // (CertVerificationNetworkTime), and with every new verifier it
+        // closes the connections of all three of its network contexts: a
+        // request whose connection is being made at that moment ends with
+        // net::ERR_CONNECTION_CLOSED or net::ERR_SOCKET_NOT_CONNECTED, one
+        // already sent with net::ERR_CERT_VERIFIER_CHANGED. The times came
+        // with the answer to the time request and with the answer to the
+        // variations seed (see --disable-background-networking below). On
+        // that Chrome the net log of a run of the kit as it was held seven
+        // such closings; with these off it holds one, of one context, about
+        // half a second before the page's request. On Google Chrome 155 the
+        // net log of one run of the kit as it was held six connections
+        // closed with the reason "Cert verifier changed", 0.2 s and 0.4 s
+        // after the browser's start, and that of a run with these off held
+        // none. With the feature off, a time from the network makes no new
+        // verifier, and a certificate is judged by the machine's clock, as
+        // it was before Chrome had the feature.
+        //
+        // Chrome reads one value of this switch, the last, so all of them
+        // go in this one.
+        "--disable-features=HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,UseDnsHttpsSvcb,Reporting,WebPayments,MediaRouter,WebRtcHideLocalIpsWithMdns,CertVerificationNetworkTime,NetworkTimeServiceQuerying,AutofillServerCommunication,AimEnabled,SafeBrowsingHashPrefixRealTimeLookups,OptimizationHints",
+        // The browser looks no name up itself: every request it sends goes
         // through the kit's proxy, which looks each name up with the run's
         // own lookup (see address.js), so every name fails in the browser
-        // but 127.0.0.1, the proxy's own address. With its own lookup, a
-        // page's WebRTC had it look up the names the page gave as the
-        // remote addresses of a connection, past the proxy: a name under
-        // .local by mDNS on each of this machine's networks, in a packet of
-        // the page's choosing, and any other by the system's resolver. The
-        // server of DNS over HTTPS a Chrome policy names fails the same way,
-        // by its name or its address, unless that is 127.0.0.1.
+        // but 127.0.0.1, the proxy's own address. What it asks past the
+        // proxy ends at this rule, with nothing sent (see
+        // --proxy-bypass-list below). With its own lookup, a page's WebRTC
+        // had it look up the names the page gave as the remote addresses of
+        // a connection, past the proxy: a name under .local by mDNS on each
+        // of this machine's networks, in a packet of the page's choosing,
+        // and any other by the system's resolver. The server of DNS over
+        // HTTPS a Chrome policy names fails the same way, by its name or its
+        // address, unless that is 127.0.0.1.
         // ^NOTFOUND fails a name; ~NOTFOUND only changes it, which still had
         // the browser ask the network for ~NOTFOUND.
         "--host-resolver-rules=MAP * ^NOTFOUND, EXCLUDE 127.0.0.1",
-        // Every request through the kit's proxy, this machine's own
-        // addresses' too, which the browser otherwise sends past a proxy
-        // (<-loopback> takes them off its list of addresses that go past
-        // it). WebRTC sends UDP around a proxy, so it may send none that
-        // does not go through one, and this proxy takes none: the switch
-        // and the profile's webrtc settings (see Preferences above) hold
-        // that, as the kit checks before any page is opened (see
-        // udpPastProxy), but for a site a managed Chrome policy sets
-        // WebRTC's handling for, and its TURN over TCP goes through the
+        // Every request through the kit's proxy but those for one host (see
+        // below), this machine's own addresses' too, which the browser
+        // otherwise sends past a proxy (<-loopback> takes them off its list
+        // of addresses that go past it). WebRTC sends UDP around a proxy, so
+        // it may send none that does not go through one, and this proxy
+        // takes none: the switch and the profile's webrtc settings (see
+        // Preferences above) hold that, as the kit checks before any page
+        // is opened (see udpPastProxy), but for a site a managed Chrome
+        // policy sets WebRTC's handling for, and its TURN over TCP goes
+        // through the proxy.
+        //
+        // One host goes past the proxy, the one Chrome's own reports go to
+        // (REPORTS_HOST in address.js). Google Chrome 155 asked the kit's
+        // proxy for https://update.googleapis.com/service/update2/json
+        // within a quarter of a second of its start in each run that was
+        // measured, and again a minute later: a request of its updater that
+        // names one of Chrome's components and the browser's version. No
+        // switch, feature or preference of Chrome's was found that keeps it
+        // from asking, and on a run of the kit as it was the request was
+        // answered and a download from edgedl.me.gvt1.com followed. Past
+        // the proxy the browser looks the name up itself, and its lookup
+        // fails every name (see --host-resolver-rules above): the request
+        // ends inside the browser with net::ERR_NAME_NOT_RESOLVED, nothing
+        // is sent, and no download follows. The same holds for whatever a
+        // page asks that host for, so the browser can read nothing there
+        // and the run's rule takes no address on it (see address.js). That
+        // holds only with the resolver rules above: Chrome reads the last
+        // --host-resolver-rules it is given, and with one of a program's
+        // own after the kit's the browser looked the name up with the
+        // system's resolver and went to connect to its address past the
         // proxy.
         `--proxy-server=http://127.0.0.1:${proxy.port}`,
-        "--proxy-bypass-list=<-loopback>",
+        `--proxy-bypass-list=<-loopback>;${REPORTS_HOST}`,
         "--webrtc-ip-handling-policy=disable_non_proxied_udp",
+        // Chrome's own switch against what several of its parts ask the
+        // network for in the background. Without it, Google Chrome 155
+        // asked the kit's proxy for its variations seed
+        // (https://clientservices.googleapis.com/chrome-variations/seed)
+        // 0.1 s after its start.
+        "--disable-background-networking",
+        // And less from Chrome's component updater. Without the switch,
+        // Google Chrome 155 made a request to update.googleapis.com that
+        // named 21 of its components a minute after its start, and one that
+        // named 20 of them over plain http as that failed. With it, a
+        // browser kept for 75 s made a request at its start and one a minute
+        // later, each of which names a single component. All of these are
+        // for the host whose requests end inside the browser (see
+        // --proxy-bypass-list above).
+        "--disable-component-update",
+        // Chrome asks Google which accounts are signed in
+        // (https://accounts.google.com/ListAccounts): Google Chrome 155
+        // asked the kit's proxy for it 0.1 s after its start and three more
+        // times in the 13 s after, and --allow-browser-signin=false did not
+        // keep it from asking. So Google's accounts get port 9 of this
+        // machine for their address, a port Chrome takes as unsafe and
+        // sends nothing to: the request is still made, and ends inside the
+        // browser with net::ERR_UNSAFE_PORT.
+        "--gaia-url=http://127.0.0.1:9/",
         // The browser's own push channel (GCM), which no page needs, checks
         // in and then connects to mtalk.google.com on port 5228, which the
         // proxy refuses: its addresses are the proxy's own name, which the
@@ -820,8 +945,10 @@ async function launch({ width, height }, { guard = null } = {}) {
       }
     }
     // Every request goes through the kit's proxy, as the browser is started
-    // to: asked before any page is opened. A browser that sends one past it
-    // or elsewhere, or does not answer, ends the run.
+    // to, but for the one host whose requests end inside it (see
+    // --proxy-bypass-list above): asked before any page is opened. A
+    // browser that sends one past it or elsewhere, or does not answer, ends
+    // the run.
     const probing = browserWait();
     let missed;
     try {
@@ -890,6 +1017,22 @@ async function launch({ width, height }, { guard = null } = {}) {
 // A text of the browser's own, on one line, cut to 200 characters.
 const plainWords = (text) => String(text || "").replace(/[\u0000-\u001f\u007f-\u009f]+/g, " ").slice(0, 200);
 
+// What the browser answers for an address whose connection was closed
+// before anything came, as Chrome closes its own connections: as it makes
+// its certificate verifier anew, which it did whenever a network time
+// reached it until the kit turned that off (CertVerificationNetworkTime,
+// see launch) and still did once as it started on the hosted service's
+// machine (Chrome 158), and as an address of the machine changes, as when a
+// container starts beside the run. There a request whose connection was
+// being made ended with the first two and one already sent with the third;
+// measured apart on Chrome 155, a navigation under a change of address
+// ended with the fourth. With such an answer the navigation the kit asked
+// for is over, whatever Chrome tried by itself before it answered. An
+// address whose own server ends the connection during its handshake gets
+// the first too. The start check (throughProxy) and navigate ask once more
+// on these.
+const CLOSED_UNDER = new Set(["net::ERR_CONNECTION_CLOSED", "net::ERR_SOCKET_NOT_CONNECTED", "net::ERR_CERT_VERIFIER_CHANGED", "net::ERR_NETWORK_CHANGED"]);
+
 // The browser sends its requests through the kit's proxy, as it is started
 // to (see launch): asked before any page is opened, in a tab of its own,
 // with four addresses the proxy answers itself, by a word of its own in
@@ -904,6 +1047,19 @@ const plainWords = (text) => String(text || "").replace(/[\u0000-\u001f\u007f-\u
 // udpPastProxy). null when all of it holds, else the first that did not:
 // its number and what the browser said of it, { udp }, or { deaf } for a
 // check of the browser's WebRTC that could not be made.
+//
+// An address the proxy did not see, whose ask the browser answered with one
+// of CLOSED_UNDER, is asked once more in the same tab, at once: its
+// connection was closed before the request reached the proxy, as Chrome
+// closes its own connections, which Chrome 158 still did once as it
+// started, at about the time of this check, on the hosted service's
+// machine. Only a request the proxy saw passes, as before. A request that
+// came past the proxy, to the proxy's own port as an address of its own or
+// elsewhere, is answered otherwise (seen on Chrome 155: the proxy's empty
+// 400 as net::ERR_HTTP_RESPONSE_CODE_FAILURE, the rest as
+// net::ERR_NAME_NOT_RESOLVED), so it is not asked again. For the first
+// address the proxy then has 15 s again from the second ask. What the
+// browser said of the second ask is what is told.
 async function throughProxy(pipe, proxy, ms) {
   const addresses = [`http://${OWN_NAME}/${proxy.token}/1`, `http://127.0.0.1:${proxy.port}/${proxy.token}/2`, `http://localhost:${proxy.port}/${proxy.token}/3`, `http://[::1]:${proxy.port}/${proxy.token}/4`];
   let targetId;
@@ -930,16 +1086,21 @@ async function throughProxy(pipe, proxy, ms) {
     const askedFirst = new Promise((resolve) => (asked = resolve));
     cdp.on("Network.requestWillBeSent", ({ request }) => request && request.url === addresses[0] && asked());
     await cdp.send("Network.enable", { maxTotalBufferSize: 0, maxResourceBufferSize: 0 }, ms);
-    for (const [at, address] of addresses.entries()) {
-      const n = at + 1;
+    // One ask of the address numbered n: { answer }, the browser's, or
+    // { none } for a proxy that took no connection in its time.
+    const ask = async (n, address) => {
       const navigating = cdp.send("Page.navigate", { url: address }, ms);
       let timer;
       const unreached = n === 1 ? askedFirst.then(() => new Promise((resolve) => (timer = setTimeout(() => resolve(!proxy.accepted), PROXY_CONNECT_WAIT)))) : new Promise(() => {});
       const told = await Promise.race([navigating.then((answer) => ({ answer })), unreached.then((none) => (none ? { none } : navigating.then((answer) => ({ answer }))))]).finally(() => clearTimeout(timer));
-      if (told.none) {
-        navigating.catch(() => {});
-        return { n, errorText: "", unanswered: PROXY_CONNECT_WAIT };
-      }
+      if (told.none) navigating.catch(() => {});
+      return told;
+    };
+    for (const [at, address] of addresses.entries()) {
+      const n = at + 1;
+      let told = await ask(n, address);
+      if (!told.none && !proxy.through.has(n) && CLOSED_UNDER.has(told.answer.errorText)) told = await ask(n, address);
+      if (told.none) return { n, errorText: "", unanswered: PROXY_CONNECT_WAIT };
       if (!proxy.through.has(n)) return { n, errorText: told.answer.errorText || "" };
     }
     return await udpPastProxy(cdp, ms);
@@ -1055,6 +1216,12 @@ function missedProxy({ n, errorText, udp, deaf, unanswered }, proxy) {
     const why = unanswered ? `its connection to 127.0.0.1:${proxy.port} got no answer in ${Math.round(unanswered / 1_000)} s` : errorText;
     return `The browser could not connect to the proxy its requests go through (${why}), so no kit was made. easybrandkit gives it a proxy of its own at 127.0.0.1:${proxy.port}: let the browser connect to 127.0.0.1, which a firewall of this machine can keep it from, and if a Chrome policy or a program that starts it gives it another proxy, lift that policy or point CHROME_PATH at the browser's own program.`;
   }
+  // An address answered so is one the browser closed the connection of
+  // itself at both asks (see throughProxy), which no browser built to go
+  // past the proxy was seen to do: a request sent elsewhere or past it was
+  // answered otherwise at the first ask. Not used all the same, as the
+  // proxy saw nothing, but not told as a policy's doing.
+  if (CLOSED_UNDER.has(errorText)) return `easybrandkit could not check that the browser sends its requests through easybrandkit's proxy: the browser closed the connection of the check's request twice before the proxy saw it (${errorText}), as Chrome does when it builds its certificate verifier anew or when an address of this machine changes, so no kit was made. Try again.`;
   const risk = "so no kit was made: a page could have it reach an address easybrandkit does not open without easybrandkit judging that address.";
   if (n === 1) return `The browser does not send its requests through easybrandkit's proxy, as a Chrome policy (ProxyMode, ProxySettings or ProxyBypassList) or a program that starts it with switches of its own makes it do, ${risk} ${helps}`;
   return `The browser sends its requests for this machine's own addresses past easybrandkit's proxy, as a Chrome policy (ProxyMode, ProxySettings or ProxyBypassList) or a program that starts it with switches of its own makes it do, ${risk} ${helps}`;
@@ -1359,7 +1526,9 @@ const LONG_ADDRESS = 300;
 // and the card's tab asks for nothing (see navigate, takeMove and
 // refusedNotes). With no rule, no web page is opened. A page's pictures,
 // styles, scripts and data are no documents: the kit's proxy judges them,
-// as every request of the browser (see proxy.js and proxyNotes).
+// as every request the browser sends it (see proxy.js and proxyNotes), and
+// what a page asks the host of Chrome's own reports for ends inside the
+// browser (see launch).
 //
 // A document asked for with signed exchanges in its Accept header comes from
 // a browser that takes them though its profile asks it not to (see launch),
@@ -1653,6 +1822,148 @@ function triedNotes(tried = [], { sandboxed = false, standIns = STAND_INS } = {}
   return notes;
 }
 
+// How many style sheets, pictures, scripts and data a tab keeps of each of
+// those that did not load. With the last 50 kept, a logo's picture lost
+// before 60 more lost pictures, on a page whose site ended every connection
+// after its page's, was dropped, and the kit came without that logo in
+// silence.
+const FAILED_KEPT = 2_000;
+
+// The error an address keeps that was lost with kept and then once more
+// with error (see keepFailed): the first, unless that one is not of
+// CLOSED_UNDER and the later one is.
+const keptError = (kept, error) => (CLOSED_UNDER.has(error) && !CLOSED_UNDER.has(kept) ? error : kept);
+
+// Keeps entry, a style sheet, a picture, a script or data that did not load,
+// in list: each address (key) once a document, so that a page that asks for
+// a picture again and again does not fill the list, with the first error the
+// browser told for it, unless that one is not of CLOSED_UNDER and a later
+// loss of the address is: the entry, in its place, then takes the later
+// error, as a loss so stops the run (see kit.js readPage). With the first
+// error alone, on Chrome 155, a page with one logo picture in its header and
+// again in its footer, marked lazy, whose site took the header's request and
+// ended its connection (net::ERR_EMPTY_RESPONSE) and closed the footer's
+// connection under the browser (net::ERR_CONNECTION_CLOSED), gave a kit
+// without that logo and a note that named the first error. Past
+// FAILED_KEPT, the oldest of another document than the one the tab shows
+// (shown) makes room, and with none the first ones stay. Data is kept by
+// its address and what it asked there (ask, see askOf), as one address can
+// answer several questions. The entry of a file that came once the kit had
+// begun to read the page, held to be taken back for the next read (held,
+// see takeBack), keeps its error by the same rule when the page loses the
+// file again: the read under way was made without the file, and is judged
+// by the loss it had. On Chrome 155, a page whose loader added its style
+// sheet again once the kit had read the page, got it, and then lost a third
+// ask of it in another way (net::ERR_EMPTY_RESPONSE) gave a kit without the
+// sheet's colors and a note that named the later error, when that error
+// took the first one's place; kept, the first loss, its connection closed
+// under the browser, stops the run. The next read of the page begins after
+// the file came, and is told the losses that came after it, as a loss after
+// a take-back is kept: held keeps their error, by the same rule, and
+// markRead gives it to the entry.
+function keepFailed(list, entry, key, shown, held = null) {
+  const kept = list.find((one) => one.document === entry.document && one[key] === entry[key] && one.ask === entry.ask);
+  if (kept) {
+    if (held && held.has(kept)) held.set(kept, held.get(kept) === null ? entry.error : keptError(held.get(kept), entry.error));
+    kept.error = keptError(kept.error, entry.error);
+    return;
+  }
+  if (list.length >= FAILED_KEPT) {
+    const other = list.findIndex((one) => one.document !== shown);
+    if (other < 0) return;
+    list.splice(other, 1);
+  }
+  list.push(entry);
+}
+
+// The kinds of request whose loss the tab keeps (see watchAnswer).
+const WATCHED = new Set(["Stylesheet", "Image", "Script", "Fetch", "XHR"]);
+
+// Takes back the loss answer keeps of a style sheet, a script or data (see
+// keepFailed) when the page asks for it again in the same document and gets
+// it before the kit reads the page: one, the later request of the same kind
+// (Fetch and XHR are one), was answered with a status under 400 and
+// finished. It takes back a loss at the address the page gave that request,
+// or at the one a redirect led it to last, whatever the loss's error, and
+// for data only one that asked the same there, with the same method and the
+// same body (see askOf): an address that answers every question a page has,
+// as one of GraphQL does, gives the header's logo for one question and a
+// cart's count for another. The page then has what that file brings: on
+// Chrome 155, a page whose loader added its script, its style sheet or its
+// fetch of data again when the first one's connection was closed under the
+// browser had its logo or its colors from the second, and the kit said the
+// file did not load, or, for the style sheet, made no kit. One that
+// finishes once the kit has begun to read the page (see markRead) brought
+// nothing to that read, and takes nothing back for it: it is held
+// (answer.held), and takes its loss back as the next read of the same page
+// begins, unless the page loses the file again before that (see
+// keepFailed). On Chrome 155, where a loader asked again only once the kit
+// had found the page's logos and colors, and that took the loss back all
+// the same, the kit came without the style sheet's colors and with no note,
+// or, for the script or the data, said that no logo was found on the page
+// itself. Only a request of the page last marked as read is held: one of
+// another document, as a menu page read with --facts that the tab has
+// opened since and not yet marked, takes its loss back at once, as that
+// page's text is read after it came. The kit tells such files apart by
+// their kind, their address and, for data, what was asked: where two parts
+// of a page ask for the same and the part that asks later gets it, the
+// other part's loss is taken back, though what that part makes of it may
+// be missing. A picture's loss is not taken back here, as what is lost of a
+// logo is told by whether the page shows its picture (see lostPictures). A
+// file answered with a status of 400 or more did not come, and a body
+// Chrome does not give cannot be told the same.
+function takeBack(answer, one) {
+  const [list, key] = one.type === "Stylesheet" ? [answer.sheetsFailed, "sheet"] : one.type === "Script" ? [answer.scriptsFailed, "file"] : one.type === "Fetch" || one.type === "XHR" ? [answer.dataFailed, "file"] : [null, ""];
+  if (!list) return;
+  const at = new Set([one.address, one.first].filter(Boolean));
+  const late = answer.read === one.document;
+  for (let i = list.length - 1; i >= 0; i--) {
+    const entry = list[i];
+    if (entry.document !== one.document || !at.has(entry[key]) || entry.ask !== one.ask || entry.ask === null) continue;
+    if (late) answer.held.set(entry, null);
+    else list.splice(i, 1);
+  }
+}
+
+// Marks the page the tab shows as read from here on (see takeBack): kit.js
+// marks it before each look for the logos and colors of the page read for
+// the brand (findLogos), and facts.js before it takes a page's text, once it
+// has settled the page (see readModel). What was held for that page since
+// its last mark came before this read: an entry whose file came (null in
+// answer.held) is taken back now, and one whose file was then lost again
+// takes the error held for it, that of the losses after the file came (see
+// keepFailed). A mark on another page drops what was held for the one
+// before.
+function markRead(answer) {
+  if (!answer) return;
+  if (!(answer.held instanceof Map)) answer.held = new Map();
+  if (answer.read === answer.document) {
+    for (const [entry, error] of answer.held) {
+      if (error !== null) {
+        entry.error = error;
+        continue;
+      }
+      for (const list of [answer.sheetsFailed, answer.scriptsFailed, answer.dataFailed]) {
+        const at = (list || []).indexOf(entry);
+        if (at >= 0) list.splice(at, 1);
+      }
+    }
+  }
+  answer.held.clear();
+  answer.read = answer.document;
+}
+
+// What a request for data asks at its address (see takeBack): its method,
+// and its body where it has one, as a hash of what Chrome gives as
+// request.postData. null where Chrome says the request has a body and gives
+// none of it, which the DevTools protocol allows for a long one: a loss of
+// such a request is taken back by nothing.
+function askOf(request) {
+  const method = String(request.method || "GET").toUpperCase().slice(0, 20);
+  if (typeof request.postData === "string") return `${method} ${crypto.createHash("sha256").update(request.postData).digest("hex")}`;
+  return request.hasPostData ? null : method;
+}
+
 // What the tab's own page came from, kept up to date as the page moves on:
 // the status the server last answered its document with and that address,
 // after any redirect, the address of a page the browser could not open and
@@ -1664,11 +1975,62 @@ function triedNotes(tried = [], { sandboxed = false, standIns = STAND_INS } = {}
 // count. The bodies of the responses are not wanted, so little of them is
 // kept. Where the browser got a document says nothing of the page: every
 // answer comes through the kit's proxy, which connected only to an address
-// the run's rule took (see proxy.js).
+// the run's rule took (see proxy.js). And the style sheets and pictures of
+// the tab's pages that did not load (sheetsFailed, picturesFailed), each
+// with the document that asked for it (see keepFailed), and the document
+// the tab took last (document), from which lostSheets and lostPictures
+// tell those of the page the kit reads: that document alone is the main
+// frame's, as a frame inside the page, one of about:srcdoc too, has a
+// document of its own. A request the browser gave up is not one: as when
+// the page moved on, and as for a sheet answered with an error status,
+// which Chrome 155 tells so and which every visitor gets. A picture led on
+// by a redirect keeps the address the page gave it, which is the one the
+// page's <img> names, and where it was led last (last). And the scripts of
+// the tab's pages, and the data their scripts asked for (Fetch and XHR),
+// that the browser lost as their connections were closed under it
+// (scriptsFailed, dataFailed, of CLOSED_UNDER alone), kept the same way:
+// what such a script builds, as a header with its logo, colors or words, is
+// missing from the page as it is read (see lostScripts). A style sheet, a
+// script or data that the page then asked for again in the same document
+// and got before the kit read the page is not kept either (see takeBack and
+// markRead: read, the page last marked as read, and held).
 async function watchAnswer(cdp) {
   const { frameTree } = await cdp.send("Page.getFrameTree");
   const main = frameTree.frame.id;
-  const answer = { status: 0, url: "", unreachable: "", blank: false, leftTo: "", hop: "" };
+  const answer = { status: 0, url: "", unreachable: "", blank: false, leftTo: "", hop: "", setCookie: false, document: "", sheetsFailed: [], picturesFailed: [], scriptsFailed: [], dataFailed: [], read: null, held: new Map() };
+  // The style sheets, pictures, scripts and data of the tab's pages under
+  // way, by their requests, data with what it asks (see askOf). A redirect
+  // is told as the next request of the same one, and data keeps what the
+  // page asked.
+  const loading = new Map();
+  cdp.on("Network.requestWillBeSent", ({ requestId, loaderId, type, request: asked }) => {
+    if (!(WATCHED.has(type) && asked)) return;
+    const address = String(asked.url || "").slice(0, LONG_ADDRESS);
+    const before = loading.get(requestId);
+    if (before && before.type === "Image") loading.set(requestId, { ...before, last: address });
+    else loading.set(requestId, { type, address, document: String(loaderId || ""), ...(type === "Fetch" || type === "XHR" ? { ask: before ? before.ask : askOf(asked) } : {}), ...(before ? { first: before.first || before.address } : {}) });
+  });
+  // The status each was answered with, which tells whether one that finished
+  // brought its file (see takeBack).
+  cdp.on("Network.responseReceived", ({ requestId, response }) => {
+    const one = loading.get(requestId);
+    if (one && response) one.status = Number(response.status) || 0;
+  });
+  cdp.on("Network.loadingFinished", ({ requestId }) => {
+    const one = loading.get(requestId);
+    loading.delete(requestId);
+    if (one && one.status > 0 && one.status < 400) takeBack(answer, one);
+  });
+  cdp.on("Network.loadingFailed", ({ requestId, errorText, canceled }) => {
+    const one = loading.get(requestId);
+    loading.delete(requestId);
+    if (!one || canceled) return;
+    const error = String(errorText || "");
+    if (one.type === "Stylesheet") keepFailed(answer.sheetsFailed, { sheet: one.address, document: one.document, error }, "sheet", answer.document, answer.held);
+    else if (one.type === "Image") keepFailed(answer.picturesFailed, { picture: one.address, ...(one.last && one.last !== one.address ? { last: one.last } : {}), document: one.document, error }, "picture", answer.document);
+    else if (one.type === "Script" && CLOSED_UNDER.has(error)) keepFailed(answer.scriptsFailed, { file: one.address, document: one.document, error }, "file", answer.document, answer.held);
+    else if (CLOSED_UNDER.has(error)) keepFailed(answer.dataFailed, { file: one.address, document: one.document, error, ask: one.ask }, "file", answer.document, answer.held);
+  });
   // The main frame's document request.
   let request = "";
   cdp.on("Network.requestWillBeSent", ({ requestId, type, frameId, request: asked, redirectResponse }) => {
@@ -1681,6 +2043,10 @@ async function watchAnswer(cdp) {
   });
   cdp.on("Network.responseReceivedExtraInfo", ({ requestId, statusCode, headers }) => {
     if (requestId !== request) return;
+    // An answer that sets a cookie, as a redirect on the way to the page can:
+    // a page whose first try failed after it is not asked for once more
+    // (see navigate).
+    if (headers && Object.keys(headers).some((key) => key.toLowerCase() === "set-cookie")) answer.setCookie = true;
     // A redirect to an address that is not a web address, which the browser
     // hands to the system: the navigation ends there, with no answer of its
     // own.
@@ -1697,10 +2063,130 @@ async function watchAnswer(cdp) {
     if (frame.parentId) return;
     answer.unreachable = /^chrome-error:/.test(frame.url) ? frame.unreachableUrl || frame.url : "";
     answer.blank = frame.url === "about:blank";
+    answer.document = String(frame.loaderId || "");
   });
   await cdp.send("Network.enable", { maxTotalBufferSize: 1_000_000, maxResourceBufferSize: 100_000 });
   return answer;
 }
+
+// The style sheets of the page the tab shows that did not load, as the
+// browser told them, { sheet, error } (see watchAnswer).
+const lostSheets = (answer = {}) => (answer.sheetsFailed || []).filter((one) => one.document === answer.document).map(({ sheet, error }) => ({ sheet, error }));
+
+// An address as the kit keeps a request's (see watchAnswer): with no
+// fragment, which the browser does not send, and cut to LONG_ADDRESS.
+const keptAddress = (address) => String(address || "").split("#")[0].slice(0, LONG_ADDRESS);
+
+// The pictures of the page the tab shows that did not load, as the browser
+// told them, { picture, error }, of those at the addresses of unshown: the
+// pictures of the page's logos that the page does not show (see logos.js
+// captureLogos), by the address the page gave them or, for one led on by a
+// redirect, where it was led last, which it keeps as last.
+function lostPictures(answer = {}, unshown = []) {
+  const at = new Set(unshown.map(keptAddress));
+  return (answer.picturesFailed || []).filter((one) => one.document === answer.document && (at.has(one.picture) || (one.last && at.has(one.last)))).map(({ picture, last, error }) => (last ? { picture, last, error } : { picture, error }));
+}
+
+// Of lost, as lostSheets or lostPictures give them, the one whose
+// connection was closed under it (CLOSED_UNDER), the first by its address
+// (key), or null.
+function firstLostUnder(lost, key) {
+  return lost.filter(({ error }) => CLOSED_UNDER.has(error)).sort((a, b) => (a[key] < b[key] ? -1 : a[key] > b[key] ? 1 : 0))[0] || null;
+}
+
+// The sheet of those that stops the run. Read without it, the page shows
+// none of the fonts and colors it sets, which no visitor sees: on Chrome
+// 155 a page whose only sheet was lost so gave its headings and text in
+// Times New Roman, and the kit no color of its header or buttons.
+const sheetLostUnder = (lost = []) => firstLostUnder(lost, "sheet");
+
+// The picture of a logo of those that stops the run: read without it, the
+// kit had no such logo and none of its color, and no word of either.
+const pictureLostUnder = (lost = []) => firstLostUnder(lost, "picture");
+
+// The end of a run whose page, at url, lost what is missing while it was
+// read, as sheetLostUnder or pictureLostUnder gives it: an error whose
+// pageFailed says what the page did and whose ending is the rest of the
+// last line after "so no kit was made", which a page read in the place of
+// another keeps (see kit.js readPage).
+function lostWhileRead(url, what, missing) {
+  const ending = `: ${missing} would be missing from the kit. Try again, or check the page in a normal browser.`;
+  return Object.assign(pageFailed(`${url} ${what}, so no kit was made${ending}`, what), { ending });
+}
+const sheetLostFailure = (url, { sheet, error }) => lostWhileRead(url, `lost its style sheet ${sheet} while it was read (${error})`, "the fonts and colors it sets");
+const pictureLostFailure = (url, { picture, error }) => lostWhileRead(url, `lost its logo picture ${picture} while it was read (${error})`, "that logo");
+
+// Whether the run kept the request for address out itself, so that what it
+// lost is not named as what did not load: one the browser was to send past
+// the kit's proxy, which ends inside it with no address for its name (see
+// --host-resolver-rules), and one the kit's proxy refused (asked, as
+// proxy.refused keeps them, a tunnel by its host and port and a plain http
+// request by its whole address), which proxyNotes names, or leaves out as
+// it does a name that could not be looked up.
+function keptOut(address, error, asked = []) {
+  if (error === "net::ERR_NAME_NOT_RESOLVED") return true;
+  let at;
+  try {
+    at = new URL(address);
+  } catch {
+    return false;
+  }
+  const what = at.protocol === "http:" ? at.href.slice(0, LONG_ADDRESS) : `${at.hostname}:${at.port || "443"}`;
+  return asked.some((one) => one.what === what);
+}
+
+// The notes on what of a page did not load in another way, as lostSheets or
+// lostPictures gives it, but for what the run kept out (keptOut), judged
+// where the request was sent last: each address (key) once, the first three
+// by address, and how many more.
+function lostNotes(lost, key, asked, one, more) {
+  const byAddress = new Map();
+  for (const each of [...lost].sort((a, b) => (a[key] < b[key] ? -1 : a[key] > b[key] ? 1 : 0))) if (!byAddress.has(each[key]) && !keptOut(each.last || each[key], each.error, asked)) byAddress.set(each[key], each);
+  const list = [...byAddress.values()];
+  const notes = list.slice(0, 3).map(one);
+  const rest = list.length - 3;
+  if (rest > 0) notes.push(more(rest));
+  return notes;
+}
+const lostSheetNotes = (lost = [], page = "", asked = []) => lostNotes(lost, "sheet", asked, ({ sheet, error }) => `The style sheet ${sheet} of ${page} did not load (${error}), so fonts and colors it sets may be missing from the kit.`, (more) => `${more} more style ${more === 1 ? "sheet" : "sheets"} of ${page} did not load either.`);
+const lostPictureNotes = (lost = [], page = "", asked = []) => lostNotes(lost, "picture", asked, ({ picture, error }) => `The logo picture ${picture} of ${page} did not load (${error}), so that logo is not in the kit.`, (more) => `${more} more logo ${more === 1 ? "picture" : "pictures"} of ${page} did not load either.`);
+
+// The scripts of the page the tab shows, and the data its scripts asked
+// for, that the browser lost as their connections were closed under it, as
+// it told them (see watchAnswer): { kind, file, error }, kind "script" or
+// "data". What such a script builds is not on the page as the kit reads it:
+// on Chrome 155, a page whose script puts in its header's logo, and whose
+// script's connection was closed so, gave a kit with no logo and a note that
+// no logo was found on the page itself, with no word of the script. Each
+// address once, with its first loss, as data is kept by what it asked too.
+function lostScripts(answer = {}) {
+  const of = (list = [], kind) => {
+    const told = new Set();
+    return list.filter((one) => one.document === answer.document && !told.has(one.file) && told.add(one.file)).map(({ file, error }) => ({ kind, file, error }));
+  };
+  return [...of(answer.scriptsFailed, "script"), ...of(answer.dataFailed, "data")];
+}
+
+// The notes on them, each address once, the first three by address, and
+// how many more. The kit is made all the same: a page can lose a script it
+// does not need, as a tracker's, and the note says what the kit may lack.
+const lostScriptNotes = (lost = [], page = "") =>
+  lostNotes(
+    lost,
+    "file",
+    [],
+    ({ kind, file, error }) =>
+      kind === "script"
+        ? `The script ${file} of ${page} did not load, as its connection was closed under the browser (${error}), so the kit may lack what that script puts on the page, as a logo, colors or words. Run it again.`
+        : `The data ${file} that a script of ${page} asked for did not load, as its connection was closed under the browser (${error}), so the kit may lack what the script makes of it, as a logo, colors or words. Run it again.`,
+    (more) => `${more} more ${more === 1 ? "script or data" : "scripts or data"} of ${page} did not load so either.`,
+  );
+
+// What of the page the tab shows the browser lost as its connections were
+// closed under it, read for the page's facts (see facts.js readFactPages):
+// its style sheets, its scripts and the data they asked for, { kind, file,
+// error }, kind "style sheet", "script" or "data".
+const lostForFacts = (answer = {}) => [...lostSheets(answer).filter(({ error }) => CLOSED_UNDER.has(error)).map(({ sheet, error }) => ({ kind: "style sheet", file: sheet, error })), ...lostScripts(answer)];
 
 // What Chrome says of a connection that cannot be made, by the system's
 // word for it, as it says it of one of its own: the kit's proxy makes the
@@ -1743,12 +2229,15 @@ function proxyFailure(cdp, at, made) {
 // pages (proxy.refused, see proxy.js): each address once, the first three of
 // them, and how many more there were, at least that many when the proxy did
 // not keep them all (past). One refused because its name was not found is
-// left out: a browser of its own would not have reached it either, and the
-// browser's own requests, as for its updates, ask for names a machine with
-// no DNS cannot look up. So are those made before the kit had opened a page,
-// which are the browser's own.
+// left out: a browser of its own would not have reached it either, and what
+// a browser asks Google's servers for by itself asks for names a machine
+// with no DNS cannot look up. So are those made before the kit had opened a
+// page, which are the browser's own; the proxy keeps an address once a page
+// (see proxy.js), so a page's own request for one of them is named, with
+// the first page that asked for it.
 function proxyNotes(refused = [], past = false) {
-  const list = refused.filter(({ why, page }) => page && why !== UNRESOLVED);
+  const named = new Set();
+  const list = refused.filter(({ what, why, page }) => page && why !== UNRESOLVED && !named.has(what) && named.add(what));
   const notes = list.slice(0, 3).map(({ page, what, why }) => `While easybrandkit read ${page}, the browser asked for ${what}, which ${why}: it was not reached.`);
   const more = Math.max(0, list.length - 3) + (past ? 1 : 0);
   if (more > 0) notes.push(`${past ? "At least " : ""}${more} more ${more === 1 ? "address the browser asked for was" : "addresses the browser asked for were"} not reached either.`);
@@ -1758,6 +2247,85 @@ function proxyNotes(refused = [], past = false) {
 // What the browser says of a page to which it made no connection, or whose
 // server closed the connection without an answer.
 const NO_CONNECTION = new Set(["net::ERR_CONNECTION_REFUSED", "net::ERR_CONNECTION_RESET", "net::ERR_CONNECTION_CLOSED", "net::ERR_CONNECTION_ABORTED", "net::ERR_CONNECTION_FAILED", "net::ERR_CONNECTION_TIMED_OUT", "net::ERR_TIMED_OUT", "net::ERR_EMPTY_RESPONSE"]);
+
+// One Page.navigate of url in the tab (see navigate), with what a
+// navigation takes at its start taken anew: the page the kit's proxy is told
+// the kit reads, for what it refuses while the kit does, and how many
+// connections it had failed to make (made, see proxyFailure); cdp.answer
+// cleared; the place in the tab's refused list from which a refusal is this
+// navigation's (see takeMove); and the time a site gets to answer, 30 s or
+// what the run has left: one the kit chose to read that never answers leaves
+// the run time to go on without it. What the tab and the proxy have refused
+// so far stays. { errorText, made, loaderId }, errorText as the browser said
+// it, "" for a page that came, and loaderId the browser's for this
+// navigation, "" when it gave none. A site that did not answer in its time,
+// a browser that takes signed exchanges, and an address or a hop of its
+// redirects that the run's rule refused end the run here.
+async function openOnce(cdp, url) {
+  const made = cdp.proxy ? cdp.proxy.failedCount : 0;
+  if (cdp.proxy) cdp.proxy.reading = url;
+  Object.assign(cdp.answer, { status: 0, url: "", unreachable: "", blank: false, space: "", ip: "", leftTo: "", hop: "", setCookie: false });
+  // The documents the run's rule refuses from here on (see holdDocuments):
+  // in the tab's page, a hop of this navigation, else a move of the page it
+  // opened (see takeMove).
+  const refused = cdp.refused || [];
+  const since = refused.length;
+  cdp.movedFrom = since;
+  const limit = Math.max(1_000, Math.min(30_000, timeLeft()));
+  let errorText;
+  let loaderId;
+  try {
+    ({ errorText, loaderId } = await cdp.send("Page.navigate", { url }, limit));
+  } catch (err) {
+    if (!err.timedOut) throw err;
+    // Where a redirect led, which did not answer: the address asked for did.
+    const led = cdp.answer.hop ? `led to ${cdp.answer.hop}, which ` : "";
+    if (outOfTime()) throw pageFailed(`${url} ${led}did not answer before the run's time ran out, so no kit was made. Try again, or give it more time with --timeout.`, `${led}did not answer`, true);
+    const said = `did not answer in ${Math.round(limit / 1_000)} s`;
+    const failed = pageFailed(`${url} ${led}${said}, so no kit was made. The site may be down or slow: try again later.`, `${led}did not answer`);
+    throw led ? failed : Object.assign(failed, { silent: said });
+  }
+  // A browser that takes signed exchanges, told by the page's own document,
+  // which it was not let ask for (see holdDocuments).
+  if (cdp.signedExchanges) throw new Error(SIGNED_EXCHANGES);
+  // The address, or a hop of its redirects, that the run's rule refused,
+  // which the browser then did not ask for: told by the address and why,
+  // where the browser says only that the navigation was aborted.
+  const barred = errorText ? refused.slice(since).find((one) => one.main) : null;
+  if (barred) {
+    refused.splice(refused.indexOf(barred), 1);
+    if (barred.url === url.split("#")[0].slice(0, LONG_ADDRESS)) throw pageFailed(`${url} ${barred.why}, so no kit was made.`, barred.why);
+    throw pageFailed(`${url} led to ${barred.url}, which ${barred.why}, so no kit was made.`, `led to ${barred.url}, which ${barred.why}`);
+  }
+  return { errorText: errorText || "", made, loaderId: String(loaderId || "") };
+}
+
+// How long the second try of navigate waits for Chrome's error page of the
+// first: on Chrome 155 it came into the tab 13 to 20 ms after the first
+// answer.
+const ERROR_PAGE_WAIT = 1_000;
+
+// What promise gives, or null when it fails or ms pass first: a call to the
+// browser waits no longer than that, though the pipe gives every call a
+// second at least.
+function within(promise, ms) {
+  let timer;
+  return Promise.race([promise.catch(() => null), new Promise((resolve) => (timer = setTimeout(resolve, Math.max(0, ms), null)))]).finally(() => clearTimeout(timer));
+}
+
+// The load event of the page a tab takes after Chrome's error page (see
+// navigate): one that comes once the tab's own frame has taken a document
+// that is neither the error page nor the about:blank the tab can be taken
+// back to first. Frames inside the page do not count.
+function pageLoaded(cdp) {
+  let page = false;
+  return new Promise((resolve) => {
+    cdp.on("Page.frameNavigated", ({ frame }) => {
+      if (frame && !frame.parentId && !/^(chrome-error:|about:blank([?#]|$))/i.test(String(frame.url || ""))) page = true;
+    });
+    cdp.on("Page.loadEventFired", () => page && resolve());
+  });
+}
 
 // Opens the address and waits for its load event, at most 30 s: a page that
 // never finishes loading (a stuck tracking script) is read as it stands.
@@ -1771,6 +2339,38 @@ const NO_CONNECTION = new Set(["net::ERR_CONNECTION_REFUSED", "net::ERR_CONNECTI
 // words that can follow its address (see kit.js readPage). One that
 // answered with a redirect did answer: where that led and failed is told by
 // its address (cdp.answer.hop), with no silent.
+//
+// An address the browser answers with one of CLOSED_UNDER is asked for once
+// more, with a Page.navigate of its own (see openOnce), once Chrome's error
+// page for the first try is in the tab, or a second later at most. Not when
+// the run's rule refused the address or a hop of its redirects, when the
+// browser takes signed exchanges, when the kit's proxy kept the connection
+// to the address or its last hop as one it could not make, when an answer
+// of the first try set a cookie, or when the run has no time left: those
+// end as they did. The second answer is then told as the first would have
+// been, and nothing of the first try is told.
+//
+// What a page asked for once more can see of the first try. Sent before the
+// error page was in the tab, the second Page.navigate left that page's
+// entry in the tab's history, so the page counted one more in
+// history.length and the Navigation API's entries, and its history.back()
+// had Chrome load it again; sent after, Chrome put the page in the error
+// page's place, which stands for the same address, and the page saw what a
+// page that came at once sees (Chrome 155). A first try led by a redirect
+// fails at the address it was led to, which is the error page's, so the
+// page would take an entry after it. On a tab's first navigation, as for
+// the page read for the brand, the entry before is the tab's about:blank,
+// which loads nothing: the tab is taken back to it first, and the page
+// takes the entry after it, as a page that came at once does. On a later
+// one the entry before is a page, which going back would load again, so
+// there the entry stays. And a cookie a redirect of the first try set
+// would go with the second, which a run that was not cut does not send, and
+// the site could answer it with another page. The error page's own load
+// event can come after the second Page.navigate was sent, before the page
+// (Chrome 155, with the page 40 ms to 3 s later), as can its commit when it
+// was not waited for: the page asked for again is waited for by a load
+// event that follows a page that is neither an error page nor that
+// about:blank (see pageLoaded).
 async function navigate(cdp, url) {
   let web = false;
   try {
@@ -1782,49 +2382,67 @@ async function navigate(cdp, url) {
   // What the guard cancelled in the page the tab leaves now.
   if (cdp.page) await triedSoFar(cdp);
   cdp.page = url;
-  // The page the kit reads, for what the proxy refuses while it does, and
-  // how many connections the proxy had failed to make.
-  const made = cdp.proxy ? cdp.proxy.failedCount : 0;
-  if (cdp.proxy) cdp.proxy.reading = url;
-  const loaded = new Promise((resolve) => cdp.on("Page.loadEventFired", resolve));
-  Object.assign(cdp.answer, { status: 0, url: "", unreachable: "", blank: false, space: "", ip: "", leftTo: "", hop: "" });
-  // The documents the run's rule refuses from here on (see holdDocuments):
-  // in the tab's page, a hop of this navigation, else a move of the page it
-  // opened (see takeMove).
-  const refused = cdp.refused || [];
-  const since = refused.length;
-  cdp.movedFrom = since;
-  // A site gets 30 s to answer, or what the run has left: one the kit chose
-  // to read that never answers leaves the run time to go on without it.
-  const limit = Math.max(1_000, Math.min(30_000, timeLeft()));
-  let errorText;
-  try {
-    ({ errorText } = await cdp.send("Page.navigate", { url }, limit));
-  } catch (err) {
-    if (!err.timedOut) throw err;
-    // Where a redirect led, which did not answer: the address asked for did.
-    const led = cdp.answer.hop ? `led to ${cdp.answer.hop}, which ` : "";
-    if (outOfTime()) throw pageFailed(`${url} ${led}did not answer before the run's time ran out, so no kit was made. Try again, or give it more time with --timeout.`, `${led}did not answer`, true);
-    const said = `did not answer in ${Math.round(limit / 1_000)} s`;
-    const failed = pageFailed(`${url} ${led}${said}, so no kit was made. The site may be down or slow: try again later.`, `${led}did not answer`);
-    throw led ? failed : Object.assign(failed, { silent: said });
+  // Chrome's error pages that come into the tab from here on, by the
+  // browser's loader ids of the navigations they stand for.
+  const errorPages = new Set();
+  let shown = () => {};
+  cdp.on("Page.frameNavigated", ({ frame }) => {
+    if (!frame || frame.parentId || !/^chrome-error:/i.test(String(frame.url || ""))) return;
+    errorPages.add(String(frame.loaderId || ""));
+    shown();
+  });
+  let loaded = new Promise((resolve) => cdp.on("Page.loadEventFired", resolve));
+  let { errorText, made, loaderId } = await openOnce(cdp, url);
+  if (CLOSED_UNDER.has(errorText) && !cdp.answer.setCookie && !proxyFailure(cdp, cdp.answer.hop || url, made) && !outOfTime()) {
+    const inTab = () => (loaderId ? errorPages.has(loaderId) : errorPages.size > 0);
+    const until = Date.now() + Math.max(0, Math.min(ERROR_PAGE_WAIT, timeLeft()));
+    if (!inTab()) {
+      let timer;
+      const come = new Promise((resolve) => {
+        shown = () => inTab() && resolve();
+        timer = setTimeout(resolve, until - Date.now());
+      });
+      await Promise.race([come, cdp.closed]);
+      clearTimeout(timer);
+    }
+    // The error page's own process tells its commit, and the browser can
+    // have that commit in the tab's history a moment later. Until then it
+    // answered a Page.getNavigationHistory with "Not attached to an active
+    // page", and a Page.navigate sent then gave the page an entry of its own
+    // after the error page's (Chrome 155: 44 of 150 tabs of one browser,
+    // each with its first try cut). So the tab's history is asked, every
+    // 10 ms within the same second, each call waited for until that second
+    // ends, until the entry the tab is on is the error page's, which stands
+    // for the address that failed.
+    const failed = cdp.answer.unreachable;
+    let history = null;
+    while (inTab() && failed && Date.now() < until) {
+      const asked = await within(cdp.send("Page.getNavigationHistory", {}, until - Date.now()), until - Date.now());
+      if (asked && String(((asked.entries || [])[asked.currentIndex] || {}).url || "") === failed) {
+        history = asked;
+        break;
+      }
+      await sleep(10);
+    }
+    // Where the error page stands for another address than url, the one a
+    // redirect led the first try to, and the entry before it is the tab's
+    // about:blank, the tab goes back to that entry, within the same second,
+    // so that the page takes the entry after it (see above).
+    const before = history ? history.entries[history.currentIndex - 1] : null;
+    if (before && before.url === "about:blank" && failed !== new URL(url).href && Date.now() < until) {
+      let blank;
+      const back = new Promise((resolve) => (blank = resolve));
+      cdp.on("Page.frameNavigated", ({ frame }) => frame && !frame.parentId && frame.url === "about:blank" && blank());
+      const went = await within(cdp.send("Page.navigateToHistoryEntry", { entryId: before.id }, until - Date.now()).then(() => true), until - Date.now());
+      if (went) await within(Promise.race([back, cdp.closed]), until - Date.now());
+    }
+    loaded = pageLoaded(cdp);
+    ({ errorText, made } = await openOnce(cdp, url));
   }
-  // A browser that takes signed exchanges, told by the page's own document,
-  // which it was not let ask for (see holdDocuments).
-  if (cdp.signedExchanges) throw new Error(SIGNED_EXCHANGES);
   if (errorText) {
     // A connection the kit's proxy could not make, to the address or to a
     // hop of its redirects, told as Chrome tells one of its own.
     if (PROXY_SAID.has(errorText)) errorText = proxyFailure(cdp, cdp.answer.hop || url, made) || errorText;
-    // The address, or a hop of its redirects, that the run's rule refused,
-    // which the browser then did not ask for: told by the address and why,
-    // where the browser says only that the navigation was aborted.
-    const barred = refused.slice(since).find((one) => one.main);
-    if (barred) {
-      refused.splice(refused.indexOf(barred), 1);
-      if (barred.url === url.split("#")[0].slice(0, LONG_ADDRESS)) throw pageFailed(`${url} ${barred.why}, so no kit was made.`, barred.why);
-      throw pageFailed(`${url} led to ${barred.url}, which ${barred.why}, so no kit was made.`, `led to ${barred.url}, which ${barred.why}`);
-    }
     if (cdp.answer.status >= 400) return url;
     // A redirect to an address that is not a web address ends the
     // navigation as aborted, and what the redirect said can come a moment
@@ -1892,4 +2510,4 @@ async function inOwnWorld(cdp, use) {
   }
 }
 
-module.exports = { findChrome, launch, killBrowsers, removeTemps, pipeOf, browserWait, openPage, navigate, triedSoFar, triedNotes, refusedNotes, proxyNotes, takeMove, holdDocuments, inOwnWorld, pageFailed, noKit, busPath, HANDLERS, STAND_INS };
+module.exports = { findChrome, launch, killBrowsers, removeTemps, pipeOf, browserWait, openPage, navigate, triedSoFar, triedNotes, refusedNotes, proxyNotes, lostSheets, sheetLostUnder, lostSheetNotes, sheetLostFailure, lostPictures, pictureLostUnder, lostPictureNotes, pictureLostFailure, lostScripts, lostScriptNotes, lostForFacts, markRead, keptOut, takeMove, holdDocuments, inOwnWorld, pageFailed, noKit, busPath, HANDLERS, STAND_INS };

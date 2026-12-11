@@ -1,0 +1,45 @@
+{
+  "name": "growthrouter",
+  "version": "0.3.0",
+  "description": "Find people asking for what you built on Reddit, X, Hacker News, YouTube, forums and Google, and draft replies you send yourself.",
+  "author": {
+    "name": "GrowthRouter",
+    "url": "https://growthrouter.dev"
+  },
+  "homepage": "https://growthrouter.dev/mcp/",
+  "repository": "https://github.com/thoufeekx/growthrouter-codex",
+  "license": "MIT",
+  "keywords": [
+    "marketing",
+    "lead generation",
+    "first customers",
+    "reddit",
+    "social listening",
+    "mcp"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "GrowthRouter",
+    "shortDescription": "Find people asking for what you built, and draft replies you send.",
+    "longDescription": "GrowthRouter finds people who asked for what you built in the last 14 days on Reddit, X, Hacker News, YouTube, forums and Google, each with the link, a checked quote and a fit score, and drafts a helpful reply in your voice. It also plans where to post and shows which reply brought a signup. It never posts or sends anything: you send every reply yourself. Needs a GrowthRouter API key in GROWTHROUTER_API_KEY.",
+    "developerName": "GrowthRouter",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://growthrouter.dev",
+    "privacyPolicyURL": "https://growthrouter.dev/privacy",
+    "termsOfServiceURL": "https://growthrouter.dev/terms",
+    "defaultPrompt": [
+      "Use GrowthRouter to find people asking for my product: <url>",
+      "Use GrowthRouter to draft replies for my best 5 leads.",
+      "Use GrowthRouter to show me which post brought signups this week."
+    ],
+    "brandColor": "#D5FF00",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/logo.png",
+    "logoDark": "./assets/logo.png"
+  }
+}

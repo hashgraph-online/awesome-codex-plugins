@@ -2,7 +2,7 @@
   "mcpServers": {
     "omniforge-launch-audit": {
       "type": "http",
-      "url": "https://brand-checker.appwrite.network/mcp"
+      "url": "https://api.shipbastion.com/mcp"
     }
   }
 }

@@ -1,6 +1,7 @@
 ---
 name: dark-funnel
 description: "Map the dark funnel attribution misses: communities, AI citations, podcasts, word of mouth. \"map our dark funnel\""
+effort: high
 ---
 
 # /digital-marketing-pro:dark-funnel

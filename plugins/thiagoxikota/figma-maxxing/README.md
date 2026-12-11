@@ -67,6 +67,8 @@ Real screenshots from the official Figma MCP, 2026-10-05, on a demo file built f
 
 </details>
 
+Guia em português: [xikota.ai/recursos/figma-com-claude-desktop/](https://xikota.ai/recursos/figma-com-claude-desktop/).
+
 ## Paste this into your AI
 
 No install needed. Copy this into your AI and fill in the brackets. The prompt ran in the Claude, Codex and Gemini terminal tools. Chat apps were not tested.

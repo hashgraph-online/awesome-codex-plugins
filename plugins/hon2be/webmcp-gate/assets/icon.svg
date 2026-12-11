@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="WebMCP Gate">
+  <rect width="512" height="512" rx="112" fill="#111827"/>
+  <path d="M40 452L150 322M472 452L362 322" fill="none" stroke="#ffffff" stroke-opacity="0.45" stroke-width="18" stroke-linecap="round"/>
+  <path d="M256 452V330" fill="none" stroke="#bef264" stroke-opacity="0.75" stroke-width="12" stroke-linecap="round" stroke-dasharray="1 24"/>
+  <path d="M150 322V218a106 106 0 0 1 212 0v104" fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="256" cy="268" r="30" fill="#bef264"/>
+</svg>

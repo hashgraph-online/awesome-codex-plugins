@@ -3,8 +3,10 @@ name: growth-plan
 description: "Produce the Part 8 Growth Plan: one strategy with scenario forecasts and a 30/60/90. \"write the strategy document for the client\""
 user-invocable: true
 allowed-tools: Read Write Edit Glob Grep
-engagement-part: "8"
-view-preference: v2-primary
+metadata:
+  engagement-part: "8"
+  view-preference: v2-primary
+effort: max
 ---
 
 # /digital-marketing-pro:growth-plan — Part 8 Flagship Deliverable

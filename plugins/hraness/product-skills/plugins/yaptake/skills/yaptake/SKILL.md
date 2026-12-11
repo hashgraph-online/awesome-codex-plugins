@@ -89,7 +89,7 @@ needs another command; do not invent fields or options.
 
 ## Make a short edit with operations
 
-For a small change, put operation calls in a separate temporary file:
+The [operation reference](https://yaptake.com/docs/agent-requests#editing-operations) lists the supported names, arguments and effects. For a small change, put operation calls in a separate temporary file:
 
 ```sh
 YAPTAKE_EDIT=$(mktemp "${TMPDIR:-/tmp}/yaptake-ops.XXXXXX")

@@ -1,0 +1,7 @@
+interface:
+  display_name: "Antigravity CLI"
+  short_description: "Check agy readiness and manage runs"
+  icon_small: "../../../assets/agy-icon.svg"
+  icon_large: "../../../assets/agy-icon.svg"
+  brand_color: "#4285F4"
+  default_prompt: "Use $agy to check whether the local Antigravity CLI is ready and list recent runs."

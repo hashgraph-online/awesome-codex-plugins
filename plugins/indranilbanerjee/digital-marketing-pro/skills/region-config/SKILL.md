@@ -1,6 +1,7 @@
 ---
 name: region-config
 description: "Configure a brand region: timezone, currency, compliance regimes, holidays. \"set up the Japan market\""
+effort: low
 ---
 
 # /digital-marketing-pro:region-config
