@@ -2,8 +2,8 @@
 name: loom-setup
 description: >
   Use only when the user asks to set Loom up in this repository, or to add,
-  update or remove Loom's instruction block. In Claude Code the user runs it
-  as /loom:loom-setup; a line saying the block is missing is not a request.
+  update or remove Loom's instruction block. In Claude Code:
+  /clickhouse-loom:loom-setup. A line saying the block is missing is not a request.
   Writes the short block that says when to search Loom's code index into
   the repository's instruction file. NOT for a Loom that is quiet for
   another reason (loom-status).
@@ -32,7 +32,7 @@ Relay its output, then say what applies:
   AGENTS.md, which the file named in setup's line kept unread.
   Both are theirs to commit.
 - **Nothing written:** memory mode, an unindexed checkout (rerun once
-  indexed), or an invalid `server_url` (see `/loom:loom-status`).
+  indexed), or an invalid `server_url` (see `/clickhouse-loom:loom-status`).
 - **`prompt_pack` named:** search pointers say when to search, so setup
   wrote none and removed any it found.
 - **A marker without its pair:** setup left the file alone. The user deletes

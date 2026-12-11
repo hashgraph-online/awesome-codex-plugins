@@ -1,0 +1,14 @@
+# Dependabot keeps the SHA-pinned actions up to date. It waits a week after a
+# release before it proposes it, so a bad or hijacked release has time to be
+# found first. The prefix makes PR titles such as "build(deps): bump ...",
+# which pass the Conventional Commits title check and do not cut a release.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "build(deps)"

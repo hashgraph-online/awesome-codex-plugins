@@ -1,6 +1,8 @@
 # <img src="https://safetocall.xyz/logo.png" alt="SafeToCall logo" width="32" height="32"> safetocall-plugins
 
-Part of [SafeToCall](https://safetocall.xyz): check the contract before your agent sends. Read-only; not an audit.
+Part of [SafeToCall](https://safetocall.xyz): token and contract risk check for AI agents before a swap, approval or
+deposit: honeypot and rug-pull signals (simulated buy/sell, taxes, owner powers), recent proxy upgrades, queued
+timelock changes, who can change the contract. Read-only. Not an audit; every answer lists `not_checked[]`.
 
 [SafeToCall](https://safetocall.xyz) agent skill and plugin, in one repo, for Claude Code, Codex, Gemini CLI, GitHub Copilot, Cursor/Grok
 Build and other agents that read [Agent Skills](https://agentskills.io).
@@ -8,9 +10,23 @@ Build and other agents that read [Agent Skills](https://agentskills.io).
 The skill `check-before-send` runs a read-only check of one EVM contract before you send a transaction to it:
 recent code change (proxy upgrade), queued timelock change and its ETA, and who can change the contract (single key,
 multisig, timelock). Verdicts are `no_flags_found`, `caution` or `stop`, and every answer lists `not_checked[]`.
-It is not an audit, not a scam scanner and not financial advice. It never signs, sends or approves anything.
+It is not an audit, not a phishing scanner and not financial advice. It never signs, sends or approves anything.
 
 Chains: Ethereum, Base, Arbitrum One, Optimism, Polygon, BNB Smart Chain.
+
+The MCP tool `check_contract_before_send` (bundled with the plugin) also returns the token checks for an ERC-20
+address: simulated buy/sell, taxes and owner powers.
+
+## Use it for
+
+- **Check a token before a swap** - simulated buy and sell, buy/sell tax, owner powers: [safetocall.xyz/check/before-swap](https://safetocall.xyz/check/before-swap)
+- **Is this token a honeypot?** - if the simulated sell reverts, the verdict is `stop`: [safetocall.xyz/check/honeypot](https://safetocall.xyz/check/honeypot)
+- **Rug pull check** - what the owner can still do (mint, pause, blacklist, change fees) and the liquidity: [safetocall.xyz/check/rug-pull](https://safetocall.xyz/check/rug-pull)
+- **Token risk check for an AI agent**: [safetocall.xyz/check/token-risk](https://safetocall.xyz/check/token-risk)
+- **Check the spender before an approve** - recent upgrade, queued timelock change, single key / multisig / timelock: [safetocall.xyz/check/before-approve](https://safetocall.xyz/check/before-approve)
+- **Contract upgrade check** - was the code changed recently (proxy upgrade), who can upgrade it: [safetocall.xyz/check/contract-upgrade](https://safetocall.xyz/check/contract-upgrade)
+- **Timelock check** - queued changes and when they can execute: [safetocall.xyz/check/timelock](https://safetocall.xyz/check/timelock)
+- **Any contract before a transaction**: [safetocall.xyz/check/before-transaction](https://safetocall.xyz/check/before-transaction)
 
 ## Install
 
