@@ -812,6 +812,7 @@ The score is best used as a quick trust signal and triage summary (not the only 
 
 ## Guides & Articles
 
+- [ChatGPT for Accounting: What Its 8 Ledger Plugins Can Write](https://agentsfinance.io/entries/guide-chatgpt-for-accounting-plugins-ledger-write-access-2026/) - OpenAI's Accounting plugin and its eight partner plugins (QuickBooks Online, Xero, NetSuite, BILL and others) sorted by what each can read or write and who approves, plus a small script that checks proposed entries outside ChatGPT.
 - [Codex Plugins, Visually Explained](https://adithyan.io/blog/codex-plugins-visual-explainer) - Visual walkthrough by @adithyan.
 - [Codex Plugins: Slack, Figma, Google Drive](https://arstechnica.com/ai/2026/03/openai-brings-plugins-to-codex-closing-some-of-the-gap-with-claude-code/) - Ars Technica feature deep dive.
 - [Codex v0.117.0 Plugin Walkthrough](https://reddit.com/r/codex/) - Reddit explainer.
