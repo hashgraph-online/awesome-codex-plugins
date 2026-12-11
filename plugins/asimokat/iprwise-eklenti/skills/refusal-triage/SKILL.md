@@ -9,7 +9,7 @@ This skill gives a structured workflow for assessing a WIPO Madrid provisional r
 
 ## If the connector is not connected
 
-If the IPRwise tools (`madrid_mark`, `madrid_refusals`, `ip_deadline`, `madrid_office_scorecard`, `goods_services_terms`, `nice_2027_check`, `country_ip_facts`, `find_attorneys`) are not available, ask the user to connect the IPRwise MCP server (`https://www.iprwise.com/mcp`) and sign in with an IPRwise account (a free account is enough; see the setup table in https://github.com/asimokat/iprwise-eklenti). Without the connector, do not guess refusal dates, response deadlines, office statistics or power of attorney formalities: mark them as unverified.
+If the IPRwise tools (`madrid_mark`, `madrid_refusals`, `ip_deadline`, `madrid_office_scorecard`, `goods_services_terms`, `madrid_goods_services`, `nice_2027_check`, `country_ip_facts`, `find_attorneys`) are not available, ask the user to connect the IPRwise MCP server (`https://www.iprwise.com/mcp`) and sign in with an IPRwise account (a free account is enough; see the setup table in https://github.com/asimokat/iprwise-eklenti). Without the connector, do not guess refusal dates, response deadlines, office statistics or power of attorney formalities: mark them as unverified.
 
 ## Workflow
 
@@ -26,6 +26,7 @@ If the IPRwise tools (`madrid_mark`, `madrid_refusals`, `ip_deadline`, `madrid_o
 3. **Check office refusal patterns and acceptable wording.**
    - Call `madrid_office_scorecard` for the refusing office to show context: total vs. partial refusal counts, historical outcomes (protection granted, partial protection, final refusal), median days from refusal to closure, and refusal rates in the relevant Nice classes.
    - When goods or services wording is objected to (or in a partial refusal), call `goods_services_terms` for that office and Nice class to see specific terms the office has cut or limited in Madrid designations.
+   - Check proposed replacement terms with `madrid_goods_services` (`office` = the refusing office, `language` = the office's language where MGS has it) to see whether MGS marks each spelling as accepted by that office and to get the wording in the office's language.
    - Run any proposed narrowed or replacement goods and services terms through `nice_2027_check` so amendments align with NCL 13-2027 wording.
 
 4. **Check representation and power of attorney formalities.**

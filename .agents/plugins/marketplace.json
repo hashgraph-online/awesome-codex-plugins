@@ -8338,6 +8338,21 @@
       "icon": "./plugins/ZeroPointRepo/youtube-skills/assets/icon.svg"
     },
     {
+      "name": "zabbix-ai-skills",
+      "displayName": "Zabbix AI Skills",
+      "source": {
+        "source": "local",
+        "path": "./plugins/initMAX/zabbix-ai-skills"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "46 skills for operating Zabbix through the Zabbix MCP Server: status, incident history, host investigation, graphs, reports, capacity, audits and maintenance.",
+      "icon": "./plugins/initMAX/zabbix-ai-skills/assets/icon.png"
+    },
+    {
       "name": "zenifra",
       "displayName": "Zenifra",
       "source": {

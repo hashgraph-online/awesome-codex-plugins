@@ -32,6 +32,8 @@ if HERE not in sys.path:
 
 import standup  # noqa: E402
 import standup_week  # noqa: E402
+import standup_labs  # noqa: E402
+import standup_year  # noqa: E402
 
 ASSETS = os.path.join(HERE, "wrapped")
 APP_FONTS = os.path.join(HERE, "app", "fonts")
@@ -173,7 +175,8 @@ def summarize(report: dict) -> dict:
     # (keeping prompts in history.jsonl), scale the pruned prompts at the user's own measured
     # Claude $/prompt rate so the posters reflect the whole year rather than just the surviving
     # retention window. When nothing was pruned, estimated_usd equals measured_usd exactly.
-    asks = report["asks"]
+    asks = dict(report["asks"])
+    rows = asks.pop("rows", [])
     total_asks = max(1, int(asks.get("total") or 0))
     logged_asks = max(1, int(asks.get("logged") or total_asks))
     claude_logged = int(asks.get("claude_logged") or 0)
@@ -241,6 +244,7 @@ def summarize(report: dict) -> dict:
     return {
         "start": start.isoformat(),
         "end": end.isoformat(),
+        "ledger": standup_year.ledger(commits, rows, report["unit"]),
         "asks": asks,
         "calls": calls,
         "commits_total": len(commits),
@@ -266,7 +270,37 @@ def summarize(report: dict) -> dict:
         "models": models,
         "active_agents": active_agents,
         "active_agent_count": len(active_agents),
+        **standup_labs.of(by_model, {**asks, "rows": rows}),
     }
+
+
+def view(data: dict) -> dict:
+    """What the posters get: summarize()'s numbers with the folders' names replaced by their
+    projects' (standup_year.names()), and without the ledger, which quotes prompts."""
+    book = data["ledger"]
+    saved = standup_year.load_names()
+    names = {folder: p["name"] for folder, p in standup_year.names(book, saved).items()}
+    name = lambda folder: names.get(folder, "No project")   # prompts in no folder, or in the code folder itself
+
+    def merged(items: list, count: str) -> list:
+        out: dict = {}
+        for item in items:
+            held = out.setdefault(name(item["name"]), {**item, "name": name(item["name"]), count: 0})
+            held[count] += item[count]
+        return sorted(out.values(), key=lambda x: -x[count])
+
+    asks = dict(data["asks"])
+    projects = merged(asks.get("by_repo") or [], "asks")
+    asks["by_repo"] = projects[:12]
+    if asks.get("longest"):
+        asks["longest"] = {**asks["longest"], "repo": name(asks["longest"].get("repo") or "")}
+    repos = merged(data["repos"], "count")
+    active = {r["name"] for r in repos}
+    work = standup_year.work(book, saved)
+    asks["repos"] = max(len(projects), work["project_count"])   # the same count on every poster
+    work["text"] = standup_year.as_text(work, data["start"], data["end"])
+    named = {"asks": asks, "repos": repos, "ghosts": [g for g in merged(data["ghosts"], "turns") if g["name"] not in active], "work": work}
+    return {**{k: v for k, v in data.items() if k != "ledger"}, "repos_total": len(repos), **standup_year.covered(named, saved)}
 
 
 # ------------------------------- the page ---------------------------------- #
@@ -349,6 +383,10 @@ def font_css() -> str:
         limit = f"unicode-range:{LATIN_EXT};" if "-latin-ext-" in name else ""
         out.append(f"@font-face{{font-family:'{family}';font-weight:{weight};font-style:{style};{limit}"
                    f"src:url('{url}') format('woff2');}}")
+    # The band over a hidden name (standup_year.covered()) is one character, drawn alike in every face.
+    band = _data_url(os.path.join(ASSETS, "fonts", "band.woff2"), "font/woff2")
+    out += [f"@font-face{{font-family:'{f}';font-weight:{w};font-style:{s};unicode-range:U+2588;src:url('{band}') format('woff2');}}"
+            for f, w, s in dict.fromkeys(face[:3] for face in FACES)]
     return "\n".join(out)
 
 
@@ -363,7 +401,8 @@ def _fill(start: str) -> str:
     script that starts it put in."""
     html = _read("wrapped", "template.html")
     for slot, text in (("/*__FONTS__*/", font_css()), ("/*__VIEW_CSS__*/", _read("app", "view.css")),
-                       ("/*__VIEW_JS__*/", _read("app", "view.js")), ("/*__GSAP__*/", _read("app", "gsap.min.js")),
+                       ("/*__VIEW_JS__*/", _read("app", "view.js")),
+                       ("/*__LABS__*/", _read("wrapped", "labs.js")), ("/*__MONTHS__*/", _read("wrapped", "months.js")), ("/*__GSAP__*/", _read("app", "gsap.min.js")),
                        ("/*__START__*/", start)):
         html = html.replace(slot, text.replace("</script", "<\\/script"), 1)
     return html
@@ -375,8 +414,8 @@ def _script_json(value) -> str:
 
 
 def page(data: dict) -> str:
-    """The posters as one file: the template with the data and every picture inside it."""
-    return _fill(f"wrapped({_script_json(data)}, {_script_json(pictures())});")
+    """The posters as one file: the template with summarize()'s data and every picture inside it."""
+    return _fill(f"wrapped({_script_json(view(data))}, {_script_json(pictures())});")
 
 
 def app_page() -> str:
@@ -409,20 +448,8 @@ def main() -> None:
                      "Default window: 1 January of this year to today.")
     p.add_argument("--no-open", action="store_true", help="write the page and print its path, but don't open it")
     args = p.parse_args()
-    if args.month or args.week_offset:
-        sys.exit("standup wrapped takes --since/--until, not --month or --week-offset.")
-    today = dt.date.today()
-    args.since = args.since or f"{today.year}-01-01"
-    # With no unit or path named: the 'work' unit, else every repo in the code folders.
-    if not args.unit and not args.path:
-        if "work" in standup.load_units():
-            args.unit = "work"
-        else:
-            roots = standup.load_config().get("dev_roots") or standup.DEV_ROOTS_DEFAULT
-            args.path = os.path.expanduser(roots[0])
-            args.all_branches = True
     json_out, args.json = args.json, False
-    report = standup_week.build_report(args, wrapped=True)
+    report = standup_year.scan(args)
     data = summarize(report)
     if json_out:
         print(json.dumps(data, ensure_ascii=False))

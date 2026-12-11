@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-12-11",
-  "total": 564,
+  "total": 565,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -5637,6 +5637,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/ZeroPointRepo/youtube-skills/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Zabbix AI Skills",
+      "url": "https://github.com/initMAX/zabbix-ai-skills",
+      "owner": "initMAX",
+      "repo": "zabbix-ai-skills",
+      "description": "46 skills for operating Zabbix through the Zabbix MCP Server: status, incident history, host investigation, graphs, reports, capacity, audits and maintenance.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/initMAX/zabbix-ai-skills/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "Zenifra",

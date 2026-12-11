@@ -7,7 +7,7 @@
           {
             "type": "command",
             "command": "node \"$PLUGIN_ROOT/hooks/variantgate.mjs\" hook codex",
-            "commandWindows": "npx -y https://variantgate.com/sdk/variantgate-agent-0.29.0.tgz hook codex",
+            "commandWindows": "npx -y https://variantgate.com/sdk/variantgate-agent-0.30.0.tgz hook codex",
             "onFailure": "block",
             "timeout": 180,
             "statusMessage": "Waiting for approval in VariantGate"

@@ -1,6 +1,6 @@
 {
   "name": "browsercontrol",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "Drive a browser from annotated screenshots with numbered buttons, links, and fields. Includes the BrowserControl MCP server and usage skill.",
   "author": {
     "name": "Aditya Sasidhar",

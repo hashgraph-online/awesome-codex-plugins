@@ -14,6 +14,8 @@ The faces the Wrapped posters use. Allo and JetBrains Mono's latin half are the 
 | Space Mono | `space-mono-latin-{400,700}-normal.woff2` | latin |
 | JetBrains Mono, its latin-ext half | `jetbrains-mono-latin-ext-{400,700}-normal.woff2` | latin-ext (licence: `../../app/fonts/OFL-jetbrains-mono.txt`) |
 
-All are under the SIL Open Font License 1.1; each family's copyright line and licence text is in `licences/`. The files are the Fontsource builds (`@fontsource/<family>` and `@fontsource-variable/<family>` on npm), unchanged.
+`band.woff2` is ours: one character, the black band over a hidden name (`covered()` in `../../standup_year.py`), so it is the same height in every face.
+
+All the others are under the SIL Open Font License 1.1; each family's copyright line and licence text is in `licences/`. The files are the Fontsource builds (`@fontsource/<family>` and `@fontsource-variable/<family>` on npm), unchanged.
 
 The two faces that set a person's own words (Instrument Serif, Abril Fatface) also have their latin-ext half. A character a face lacks falls back to Allo.

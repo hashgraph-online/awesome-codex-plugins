@@ -123,8 +123,7 @@ not apply on this track.
     "Proof verification" in `skills/_shared/plan-contract.md` is unfulfilled.
   - blocking: WHEN the scoped plan is proof-tracked, a phase that holds only a
     `Covers:` line is one unfulfilled task.
-  - advisory: each **Waiting on** bullet goes to `closeout.capture` and carries
-    no verdict.
+  - advisory: each open **Waiting on** bullet carries no verdict; `closeout.discharge` moves it before removal.
   - blocking: WHEN the scoped plan carries a `## Declared Delta` section,
     every claim carries one verdict — confirmed by the diff, or missing with
     its evidence; an undeclared change found at this gate is appended to the
@@ -242,17 +241,15 @@ not apply on this track.
   - `closeout.capture` recorded an outcome for every selected unit, or was
     skipped.
 - Elicitation knobs:
-  - trigger: a plan or a covered `journey` awaits its removal confirmation.
-    Before requesting confirmation, state for each document whether git
-    history preserves its current content. If the content is not preserved,
-    explain that removal loses that version and that git cannot restore it.
+  - trigger: a plan or a covered `journey` awaits its removal confirmation. Before requesting confirmation, state for each document whether git history preserves its current content. If the content is not preserved, explain that removal loses that version and that git cannot restore it.
+  - WHEN a removable plan has an open **Waiting on** bullet, list each bullet in the same confirmation with its successor: a surviving `plan` that continues the work, or the document that owns its subject. One confirmation covers the moves and the removal; a struck move keeps the plan.
   - taxonomy: Completion Signals from `skills/_shared/coverage-taxonomy.md`.
   - budget: 1
-- Produces: none — the gate removes a document via `remove_document`; it
-  creates none.
+- Produces: none — the gate moves open **Waiting on** bullets via `update_document` and removes a document via `remove_document`; it creates none.
 - Exit checks:
   - blocking: every `remove_document` call was preceded by the user's
     confirmation naming that specific plan or `journey`.
+  - blocking: before `remove_document`, `update_document` wrote each open **Waiting on** bullet of that plan, with its owner, into its confirmed successor.
   - blocking: the confirmation request for a covered `journey` named its covering `spec`, its `scenario`, and the recovery notice of the trigger.
   - blocking: `remove_document` targeted only `plan` documents and covered `journey` documents.
   - blocking: the executing skill modified no code file.

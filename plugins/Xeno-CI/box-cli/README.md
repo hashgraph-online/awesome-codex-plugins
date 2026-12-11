@@ -8,7 +8,7 @@
 
 The quickest way: paste this into your agent
 
-> Set up XenoCI Box with https://docs.xenobox.dev/setup
+> Set up XenoBox with https://docs.xenobox.dev/setup
 
 Or pick your client:
 

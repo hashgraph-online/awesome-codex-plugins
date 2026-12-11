@@ -8,7 +8,7 @@
   Standup Wrapped. Each poster is a 1080 x 1920 SVG drawn from DATA, so the
   PNG you save is the poster you see. standup_wrapped.py fills in the fonts, the data and the pictures.
   Every graphic is a count of something real: bars are months, dots are days,
-  circles are repos, squares are tokens, stickers are prompts.
+  circles are projects, squares are tokens, stickers are prompts.
 -->
 <style id="font-css">
 /*__FONTS__*/
@@ -89,12 +89,13 @@
   .end { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: safe center; gap: 12px; padding: 30px 22px 20px;
          background: var(--slip); cursor: default; overflow: auto; visibility: hidden; opacity: 0; }
   .end .slip-title { margin: 0; }
-  .wr-picks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px 8px; }
+  .wr-picks { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 0 6px; }
   .wr-picks button { padding: 0.4rem 0 0; gap: 4px; }
   .wr-picks .mm { width: 100%; aspect-ratio: 9 / 16; rotate: none !important; }
   .wr-picks .mm svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .wr-names { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
   .wr-names .su-picker { margin: 0; }
+  .wr-names[hidden], .su-dock .su-skybtn[hidden] { display: none; }
   .wr-caption { margin: 0; padding: 0.7rem 0.85rem; border-radius: 0.7rem; background: var(--surface-well); box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.14);
                 font-size: 0.9375rem; line-height: 1.45; text-wrap: pretty; overflow-wrap: anywhere; }
   /* Share: the one key in ink, the way the report marks the thing chosen. */
@@ -135,6 +136,9 @@
       </div>
       <p class="wr-caption" id="caption"></p>
       <button type="button" class="su-key wr-main" data-end="share">Share my Wrapped</button>
+      <div class="wr-names" id="review" hidden><span class="su-muted su-small">For your yearly review</span>
+        <button type="button" class="su-key" id="btn-review" data-end="review"><span>Copy my year as text</span></button>
+      </div>
       <div class="slip-foot">
         <span class="cp-say" id="status" aria-live="polite"></span>
         <button type="button" class="su-key" id="btn-copy" data-end="copy"><span>Copy caption</span></button>
@@ -148,6 +152,7 @@
       <button type="button" class="su-skybtn" id="btn-heart" aria-pressed="false" aria-label="Pick this poster to share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.2-4.4-9.3-8.6C1.3 8.9 3.1 5.5 6.5 5.5c2 0 3.6 1.1 4.5 2.7.9-1.6 2.5-2.7 4.5-2.7 3.4 0 5.2 3.4 3.8 6.4-2.1 4.2-9.3 8.6-9.3 8.6z"/></svg><span class="dk-tip">Pick to share</span></button>
       <button type="button" class="su-skybtn" id="btn-pause" aria-pressed="false" aria-label="Pause"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="k-pause" d="M5.5 3.5v9M10.5 3.5v9"/><path class="k-play" d="M5 3.2v9.6L12.5 8z"/></svg><span class="dk-tip">Pause</span></button>
       <button type="button" class="su-skybtn" id="btn-shuffle" aria-label="Shuffle"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h2.2c1.3 0 2.1.6 2.8 1.7l1 1.6c.7 1.1 1.5 1.7 2.8 1.7h2.2M2.5 11.5h2.2c1.3 0 2.1-.6 2.8-1.7M11.5 2.5l2 2-2 2M11.5 9.5l2 2-2 2M9.3 6.2c.7-1.1 1.5-1.7 2.8-1.7h1.4"/></svg><span class="dk-tip">Shuffle</span></button>
+      <button type="button" class="su-skybtn" id="btn-months" aria-label="Go to what you worked on, month by month" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.8h10v9.4H3zM3 6.8h10M5.8 2.3v2.4M10.2 2.3v2.4"/></svg><span class="dk-tip">Your months</span></button>
     </div>
     <div class="wr-play">
       <button type="button" class="su-skybtn" id="btn-save" aria-label="Save this poster as a PNG" title="Save as a PNG, 1080 x 1920"><span class="wr-name">PNG</span></button>
@@ -623,7 +628,7 @@ function p8() {
     'WRAPPED'.split(''),
     [['TOKENS', DATA.tokens.total_human], ['MODEL', 'CALLS', human(DATA.calls)], null, ['API LIST', 'ESTIMATE', COST.estimated_usd > 0 ? '~' + usdShort(COST.estimated_usd) : '$0'], null, ['ENDED', 'IN A ?', int(A.questions)], ['PEAK', 'HOUR', `${peak % 12 || 12}${peak < 12 ? 'am' : 'pm'}`]],
     pad(DATA.start.slice(0, 4).split('')),
-    [['COMMITS', int(DATA.commits_total)], ['REPOS', int(DATA.repos.length)], null, ['AGENTS,', 'NO COMMIT', `${int(DATA.ghosts.length)}`], null, ['AGENTS', 'READ', int(DATA.active_agents.length)], ['LONGEST', 'THREAD', int((A.longest || {}).asks || 0)]],
+    [['COMMITS', int(DATA.commits_total)], ['PROJECTS', int(WORK.project_count || DATA.repos.length)], null, ['AGENTS,', 'NO COMMIT', `${int(DATA.ghosts.length)}`], null, ['AGENTS', 'READ', int(DATA.active_agents.length)], ['LONGEST', 'THREAD', int((A.longest || {}).asks || 0)]],
   ];
   const size = Math.min(LH * 0.8 / CAPH, ...rows.filter((r, i) => i % 2 === 0).flat().filter(Boolean).map((c) => fit(c, 'gb', cw - 20)));
   const vs = Math.min(50, ...rows.filter((r, i) => i % 2).flat().filter(Boolean).map((c) => fit(c[c.length - 1], 'h', cw - 32)));
@@ -647,7 +652,7 @@ function p8() {
   s += path(grid, ink, 2.5);
   const cmd = '/plugin install standup --marketplace wcgwhq/standup', agents = DATA.active_agents.join(' · ');
   s += t(M + 22, y + 48, 'PRINT YOUR OWN', 'mb', 18, { fill: ink }) + t(M + 22, y + 104, cmd, 'mb', Math.min(fit(cmd, 'mb', gw - 44), 27), { fill: ink });
-  s += t(M + 22, y + 154, 'Then tell your agent "standup wrapped". Nothing leaves your machine.', 'm', Math.min(20, fit('Then tell your agent "standup wrapped". Nothing leaves your machine.', 'm', gw - 44)), { fill: ink });
+  s += t(M + 22, y + 154, 'Then tell your agent "standup wrapped". No account, no upload.', 'm', Math.min(20, fit('Then tell your agent "standup wrapped". No account, no upload.', 'm', gw - 44)), { fill: ink });
   s += t(M + 22, foot - 28, agents, 'm', Math.min(18, fit(agents, 'm', gw - 380)), { fill: ink }) + t(W - M - 22, foot - 28, HOME, 'mb', 20, { fill: ink, anchor: 'end' });
   return s;
 }
@@ -732,7 +737,7 @@ function cQuiet() {
 let SEED = (A.total * 7 + A.conversations) >>> 0;
 const QUERY = new URLSearchParams(location.search), ALL = QUERY.has('all'); // ?all shows every film poster
 const SITE_SET = QUERY.has('site'); // the website's set, in its own order
-// No repo names or conversation titles: always on the website, and for anything saved or shared while the end card's toggle is on.
+// No project names or conversation titles: always on the website, and for anything saved or shared while the end card's toggle is on.
 let PRIVATE = SITE_SET;
 const way = (ways, salt = 0) => ways[(SEED + salt) % ways.length];
 const onto = (bg) => (bg === C.ink || bg === C.blue ? C.paper : C.ink); // the text colour that reads on a flat colour
@@ -977,9 +982,9 @@ function cSkyline() {
   return s + billing(['A BUILDING IS A MONTH, A WINDOW IS A DAY', 'LIT = A DAY WITH A PROMPT', `${int(askDays.length)} WINDOWS LIT`], C.paper);
 }
 
-// Layout 24, a place seen from above: the repos as city blocks, sized by their asks.
+// Layout 24, a place seen from above: the projects as city blocks, sized by their asks.
 function cMap() {
-  const repos = A.by_repo || [], shown = repos.slice(0, 10).map((r, i) => ({ ...r, name: PRIVATE ? `Repo ${i + 1}` : r.name })), rest = A.total - sum(shown.map((r) => r.asks)), fg = C.paper;
+  const repos = A.by_repo || [], shown = repos.slice(0, 10).map((r, i) => ({ ...r, name: named(r.name) })), rest = A.total - sum(shown.map((r) => r.asks)), fg = C.paper;
   if (rest > 0 && A.repos > shown.length) shown.push({ name: `${A.repos - shown.length} more`, asks: rest });
   const cols = [C.blue, YEL, C.orange, C.mint, PINK, C.paper], turn = SEED % cols.length, gap = 12, out = [];
   (function split(items, x, y, w, h) {
@@ -999,10 +1004,10 @@ function cMap() {
     if (flip) s += t(0, 0, r.name, 'hb', size, { fill: ink, tf: `translate(${bx + 14 + CAPH * size} ${by + bh - 14}) rotate(-90)`, c: 'fade', d: 300 + i * 50 }) + t(0, 0, int(r.asks), 'm', ns, { fill: ink, tf: `translate(${bx + 14 + CAPH * size + ns * 1.3} ${by + bh - 14}) rotate(-90)`, c: 'fade', d: 300 + i * 50 });
     else s += t(bx + 14, by + 16 + CAPH * size, r.name, 'hb', size, { fill: ink, c: 'fade', d: 300 + i * 50 }) + (bh > CAPH * size + ns + 44 ? t(bx + 14, by + 28 + CAPH * size + ns, `${int(r.asks)} prompts`, 'm', ns, { fill: ink, c: 'fade', d: 300 + i * 50 }) : '');
   });
-  const title = `${int(A.repos)} REPOS`, size = Math.min(fit(title, 'gb', W - 2 * M), 230), y = 1388 + 60 + CAPH * size, top = shown[0];
+  const title = `${int(A.repos)} PROJECTS`, size = Math.min(fit(title, 'gb', W - 2 * M), 230), y = 1388 + 60 + CAPH * size, top = shown[0];
   s += t(M, y, title, 'gb', size, { fill: fg, c: 'rise', d: 300 });
   s += tagline(M, y + 84, top.asks, `prompts went to ${top.name}.`, Math.min(46, fit(`${int(top.asks)} prompts went to ${top.name}.`, 'h', W - 2 * M - 20)), YEL, fg);
-  return s + billing(['A BLOCK IS A REPO, SIZED BY ITS PROMPTS', `${Math.round(100 * top.asks / Math.max(1, A.total))}% WENT TO THE BIGGEST`], fg);
+  return s + billing(['A BLOCK IS A PROJECT, SIZED BY ITS PROMPTS', `${Math.round(100 * top.asks / Math.max(1, A.total))}% WENT TO THE BIGGEST`], fg);
 }
 
 /* --------------------------------------------- what the agents said back -- */
@@ -1503,15 +1508,15 @@ function pBigDays() {
   return s;
 }
 
-// The repos on a shelf, after the portfolio bookshelf (R29): a spine for each repo, as tall as its prompts; the bigger
-// repos thicker and lettered larger, a couple leaning on their neighbours, each dressed with bands and a mark.
+// The projects on a shelf, after the portfolio bookshelf (R29): a spine for each project, as tall as its prompts; the bigger
+// projects thicker and lettered larger, a couple leaning on their neighbours, each dressed with bands and a mark.
 function pShelf() {
   const fg = C.paper, repos = (A.by_repo || []).slice(0, 10), n = repos.length, x1 = W - M, shelf = 1700, max = Math.max(1, repos[0].asks), rnd = rng(SEED + 30);
   const cols = [YEL, PINK, C.mint, C.paper, '#c9b8f0', C.blue, C.orange, '#b9e0ef'];
   let s = rect(0, 0, W, H, C.ink) + furniture(0, fg);
   const ys = fit(DATA.start.slice(0, 4), 'g', 560);
   s += t(M - ys * 0.02, 160 + CAP * ys, DATA.start.slice(0, 4), 'g', ys, { fill: fg, c: 'rise' });
-  s += lines(M + 600, 210, [`${int(A.repos)} repos.`, `The ${n} you prompted`, 'most, on one shelf.'], 'hb', 34, 42, { fill: fg });
+  s += lines(M + 600, 210, [`${int(A.repos)} projects.`, `The ${n} you prompted`, 'most, on one shelf.'], 'hb', 34, 42, { fill: fg });
   const room = shelf - (180 + CAP * ys + 80), heights = repos.map((r) => 260 + (room - 260) * Math.sqrt(r.asks / max));
   // Two lean: the last, and one in the middle. A leaning spine needs room beside it for its top.
   const lean = new Set([Math.floor(n / 2), n - 1].filter((i) => i > 0)), tilt = (i) => (lean.has(i) ? (i === n - 1 ? 7 : 9) : 0);
@@ -1520,7 +1525,7 @@ function pShelf() {
   let x = M;
   repos.forEach((r, i) => {
     const sw = widths[i], h = heights[i], y = shelf - h, col = cols[i % cols.length], ink = onto(col), a = tilt(i), d = i * 70;
-    const name = PRIVATE ? `Repo ${i + 1}` : r.name, ns = Math.min((sw - 30) / CAP, 22 + 30 * Math.sqrt(r.asks / max), fit(name, 'its', h - 190));
+    const name = named(r.name), ns = Math.min((sw - 30) / CAP, 22 + 30 * Math.sqrt(r.asks / max), fit(name, 'its', h - 190));
     s += `<g transform="rotate(${a} ${(x + sw).toFixed(1)} ${shelf})"><g class="grow" style="--d:${d}ms">` + rect(x.toFixed(1), y.toFixed(1), sw.toFixed(1), h.toFixed(1), col, 'rx="4"');
     // The dressing: a band at the head and the foot, the count in a box, the name down the spine, a mark near the foot.
     s += path(`M ${x + 6} ${y + 18} H ${x + sw - 6} M ${x + 6} ${y + 26} H ${x + sw - 6} M ${x + 6} ${shelf - 26} H ${x + sw - 6} M ${x + 6} ${shelf - 18} H ${x + sw - 6}`, ink, 2, 'opacity="0.85"');
@@ -1532,7 +1537,7 @@ function pShelf() {
     s += '</g></g>';
     x += sw + gap + lift[i];
   });
-  s += rect(M - 20, shelf, x1 - M + 40, 12, fg) + t(M, shelf + 70, 'A spine is a repo, as tall as its prompts.', 'h', 26, { fill: fg, op: 0.75 });
+  s += rect(M - 20, shelf, x1 - M + 40, 12, fg) + t(M, shelf + 70, 'A spine is a project, as tall as its prompts.', 'h', 26, { fill: fg, op: 0.75 });
   return s;
 }
 
@@ -1615,7 +1620,7 @@ function pCommits() {
   s += t(M, 200, 'STANDUP WRAPPED', 'smb', 20, { fill: ink }) + t(M + 330, 200, `ISSUE ${DATA.start.slice(0, 4)}`, 'smb', 20, { fill: ink }) + t(x1, 200, 'GIT, READ LOCALLY', 'smb', 20, { fill: ink, anchor: 'end' });
   s += line(M, 222, x1, 222, ink, 2);
   const ts = fit('COMMITS', 'smb', gw - 150);
-  s += t(M - ts * 0.02, 240 + capOf('smb') * ts, 'COMMITS', 'smb', ts, { fill: ink, c: 'rise' }) + lines(x1, 268, ['ACROSS', `${int(DATA.repos_total)}`, 'REPOS'], 'smb', 36, 40, { fill: ink, anchor: 'end' });
+  s += t(M - ts * 0.02, 240 + capOf('smb') * ts, 'COMMITS', 'smb', ts, { fill: ink, c: 'rise' }) + lines(x1, 268, ['ACROSS', `${int(DATA.repos_total)}`, 'PROJECTS'], 'smb', 36, 40, { fill: ink, anchor: 'end' });
   let y = 240 + capOf('smb') * ts + 60;
   s += t(M, y + 40, k.busiest_day || '', 'sm', 48, { fill: ink }) + t(M, y + 80, `BUSIEST DAY · ${int(k.busiest_commits || 0)} COMMITS`, 'smb', 18, { fill: ink });
   s += t(M + gw / 2, y + 40, `${int(k.streak_days || 0)} days`, 'sm', 48, { fill: ink }) + t(M + gw / 2, y + 80, 'LONGEST RUN WITH A COMMIT', 'smb', 18, { fill: ink });
@@ -1657,7 +1662,7 @@ function pTiles() {
     day(4, green), { k: 'target', bg: gold }, { k: 'months', bg: black }, numb(purple, hour12(peak).replace(' ', ' '), 'Busiest', 'hour'),
     numb(black, int(A.total), 'Prompts', 'this year'), numb(blue, String(run.length), 'Days in', 'a row'), day(5, orange), { k: 'arrow', bg: red },
     { k: 'target', bg: purple }, { k: 'arrow', bg: green }, day(6, blue), day(0, orange),
-    numb(red, String(bn), bd ? niceDate(bd) : 'Busiest', 'busiest day'), numb(black, int(NIGHT), 'After', 'midnight'), numb(gold, int(DATA.commits_total || 0), 'Commits', ''), numb(green, int(A.repos), 'Repos', ''),
+    numb(red, String(bn), bd ? niceDate(bd) : 'Busiest', 'busiest day'), numb(black, int(NIGHT), 'After', 'midnight'), numb(gold, int(DATA.commits_total || 0), 'Commits', ''), numb(green, int(A.repos), 'Projects', ''),
   ];
   // The strips: under which tiles the logo runs, row by row.
   const strips = [[1, 2], [0, 1, 2], [3], [0, 1, 3], [], [0, 1, 2, 3]];
@@ -1705,27 +1710,39 @@ function pLetMe() {
   return s;
 }
 
-// Year recap, after the red recap poster (R46): one sentence of the year, huge and white on red, with the shipped
-// stills set in the sentence between its words and two small captions repeated down the sides.
+// The recap's five pictures, each drawn on a tile of 202 by 139: a prompt, commits, an agent, a hand going up, a white flag.
+const RECAP_TILES = [
+  [YEL, path('M 46 36 L 82 70 L 46 104', C.ink, 19, 'stroke-linejoin="round" stroke-linecap="round"') + rect(108, 87, 54, 19, C.ink)],
+  [C.blue, path('M -6 98 H 210 M 40 98 C 84 98 64 42 108 42 H 210', C.paper, 10)
+    + [[40, 98], [130, 98], [108, 42], [164, 42]].map(([x, y], i) => circle(x, y, 17, i === 3 ? YEL : C.paper, `stroke="${C.blue}" stroke-width="6"`)).join('')],
+  [C.mint, [0, 45, 90, 135].map((a) => line(101, 21.5, 101, 117.5, C.ink, 17, `stroke-linecap="round" transform="rotate(${a} 101 69.5)"`)).join('')],
+  [PINK, path('M 76 82 V 42 M 96 78 V 26 M 116 78 V 30 M 136 84 V 46 M 58 80 L 78 106', C.ink, 18, 'stroke-linecap="round"')
+    + `<path d="M 80 92 H 132 V 112 Q 128 134 106 134 Q 88 134 80 112 Z" fill="${C.ink}" stroke="${C.ink}" stroke-width="18" stroke-linejoin="round"/>`],
+  [C.ink, path('M 50 22 V 150', YEL, 10, 'stroke-linecap="round"') + `<path d="M 55 26 C 72 14 88 16 106 26 S 140 36 157 24 V 90 C 140 102 124 102 106 92 S 72 80 55 92 Z" fill="${C.paper}"/>`],
+].map(([ground, art]) => rect(0, 0, 202, 139, ground) + art);
+
+// Year recap, after the red recap poster (R46): one sentence of the year, huge and white on red, with the drawn tiles
+// set in the sentence between its words and two small captions repeated down the sides.
 function pRecap() {
   const red = '#f2140c', white = '#ffffff', year = DATA.start.slice(0, 4), x1 = W - M, top = 150, bot = 1790;
-  const sentence = `Year recap. ${int(A.total)} prompts in, ${int(DATA.commits_total || 0)} commits out, and ${int(AD.total)} times an agent owned up.`;
+  const some = (v, word) => `${int(v)} ${word}${v === 1 ? '' : 's'}`;
+  const sentence = `Year recap. ${some(A.total, 'prompt')} in, ${some(DATA.commits_total || 0, 'commit')} out, and ${some(AD.total, 'time')} an agent owned up.`;
   let s = rect(0, 0, W, H, red);
-  // The stills sit in the sentence like words, in gaps between words with no number beside them, never on the first line.
-  const shots = ['cat-window', 'dog-sun', 'clock-night', 'phone-room', 'megaphone-stage'], words = sentence.split(' ');
+  // The tiles sit in the sentence like words, in gaps between words with no number beside them, never on the first line.
+  const words = sentence.split(' '), last = RECAP_TILES.length - 1;
   const gaps = words.map((w, i) => i).filter((i) => i >= 2 && i < words.length - 1 && !/\d/.test(words[i] + words[i + 1]));
-  const at = gaps.length <= shots.length ? gaps : shots.map((_, k) => gaps[Math.round(k * (gaps.length - 1) / (shots.length - 1))]);
-  const tokens = []; words.forEach((w, i) => { tokens.push({ w }); if (at.includes(i)) tokens.push({ still: shots[at.indexOf(i)] }); });
+  const at = RECAP_TILES.map((_, k) => gaps[Math.round(k * (gaps.length - 1) / last)]);
+  const tokens = []; words.forEach((w, i) => { tokens.push({ w }); if (at.includes(i)) tokens.push({ tile: RECAP_TILES[at.indexOf(i)] }); });
   const layout = (size) => {
     const fh = capOf('its') * size * 1.04, fw = fh * 1.45, sp = size * 0.24, max = W - 2 * M + 20, rows = [[]];
     let used = 0;
     tokens.forEach((k) => {
-      const w = k.still ? fw : tw(k.w, 'its', size), add = (rows[rows.length - 1].length ? sp : 0) + w;
+      const w = k.tile ? fw : tw(k.w, 'its', size), add = (rows[rows.length - 1].length ? sp : 0) + w;
       if (used + add > max && rows[rows.length - 1].length) { rows.push([]); used = 0; }
       used += (rows[rows.length - 1].length ? sp : 0) + w; rows[rows.length - 1].push({ ...k, width: w });
     });
-    // A still never makes a line on its own.
-    return { rows: rows.filter((r) => r.some((k) => !k.still)), fh, fw, sp };
+    // A tile never makes a line on its own.
+    return { rows: rows.filter((r) => r.some((k) => !k.tile)), fh, fw, sp };
   };
   let size = 240, L;
   for (; size > 80; size -= 4) { L = layout(size); if (capOf('its') * size + (L.rows.length - 1) * size * 0.9 <= bot - top) break; }
@@ -1739,9 +1756,9 @@ function pRecap() {
     const base = top + capOf('its') * size + i * size * 0.9, total = sum(r.map((k) => k.width)) + L.sp * (r.length - 1);
     let x = W / 2 - total / 2;
     r.forEach((k) => {
-      if (k.still) {
-        const y = base - capOf('its') * size * 1.02, u = `r${++UID}`;
-        s += `<clipPath id="${u}"><rect x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="${k.width.toFixed(0)}" height="${L.fh.toFixed(0)}"/></clipPath><g clip-path="url(#${u})" class="pop" style="--d:${500 + n++ * 120}ms">${framed(k.still, false, x, y, k.width, L.fh, '')}</g>`;
+      if (k.tile) {
+        const y = base - capOf('its') * size * 1.02;
+        s += `<g class="pop" style="--d:${500 + n++ * 120}ms"><svg x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="${k.width.toFixed(0)}" height="${L.fh.toFixed(0)}" viewBox="0 0 202 139" preserveAspectRatio="none">${k.tile}</svg></g>`;
       } else s += t(x, base, k.w, 'its', size, { fill: white, c: 'rise', d: i * 80 });
       x += k.width + L.sp;
     });
@@ -1749,85 +1766,26 @@ function pRecap() {
   return s + furniture(0, white);
 }
 
-// Cost Poster 1 · The Tab. After Polymer 48 (pCommits): monumental acid-yellow API list-price estimate on ink,
-// with per-prompt / per-day / per-commit specs and an honest logged-vs-estimated bar at the foot.
+// Cost Poster 1 · Your tab. A receipt on ink: the total in yellow on a row of its own, set to its width, then one line a
+// row with dots from the words to the number, so any number fits. A row with nothing to say is left off.
 function pCostBill() {
-  const bg = C.ink, fg = C.paper, hot = YEL, accent = C.orange, x1 = W - M, gw = W - 2 * M, yr = DATA.start.slice(0, 4);
-  const est = Math.round(COST.estimated_usd), meas = Math.round(COST.measured_usd);
-  let s = rect(0, 0, W, H, bg) + furniture(0, fg);
-  s += t(M, 198, 'STANDUP WRAPPED', 'smb', 20, { fill: fg }) + t(M + 330, 198, `API LIST PRICE · ${yr}`, 'smb', 20, { fill: hot }) + t(x1, 198, 'ESTIMATED', 'smb', 20, { fill: fg, anchor: 'end' });
-  s += line(M, 222, x1, 222, fg, 2);
-  const ts = fit('THE TAB', 'smb', gw - 220);
-  s += t(M - ts * 0.02, 244 + capOf('smb') * ts, 'THE TAB', 'smb', ts, { fill: fg, c: 'rise' });
-  s += lines(x1, 272, ['IF BILLED', 'AT PUBLIC', 'API RATES'], 'smb', 32, 38, { fill: hot, anchor: 'end' });
-  let y = 244 + capOf('smb') * ts + 48;
-  s += line(M, y, x1, y, fg, 1.5);
-  // Hero monumental dollar figure.
-  const heroStr = (COST.scaled ? '≈$' : '$') + int(est);
-  const hs = Math.min(fit(heroStr, 'gb', gw + 10), 430 / CAP);
-  const heroY = y + 66 + CAP * hs;
-  s += t(M - hs * 0.025, heroY, heroStr, 'gb', hs, { fill: hot, c: 'rise', d: 140, count: est, pre: COST.scaled ? '≈$' : '$' });
-  s += lines(M, heroY + 62, [`What your ${int(A.total)} prompts in ${yr} would have cost`, 'if every token were billed at public API list prices.'], 'itm', 34, 44, { fill: fg, op: 0.88, c: 'fade', d: 280 });
-  y = heroY + 158;
-  s += line(M, y, x1, y, fg, 1.5);
-  // Three-column unit economics strip.
-  const cols = [
-    [usd(COST.per_prompt), 'PER PROMPT', `${int(Math.round(COST.calls_per_prompt))} calls avg`],
-    [usd(COST.per_day), 'PER ACTIVE DAY', `${int(COST.active_days)} days prompted`],
-    [usd(COST.per_commit), 'PER COMMIT', `${int(DATA.commits_total)} commits`],
-  ];
-  const cw = gw / 3;
-  cols.forEach(([val, label, sub], i) => {
-    const x = M + i * cw, d = 340 + i * 90;
-    if (i > 0) s += line(x - 12, y + 18, x - 12, y + 216, fg, 1.5, 'opacity="0.35"');
-    const vs = Math.min(82, fit(val, 'gb', cw - 28));
-    s += t(x, y + 48, label, 'smb', 18, { fill: hot }) + t(x, y + 72 + CAP * vs, val, 'gb', vs, { fill: fg, c: 'rise', d }) + t(x, y + 206, sub, 'sm', 20, { fill: fg, op: 0.72 });
+  const fg = C.paper, x1 = W - M, top = 880, foot = 1640, est = Math.round(COST.estimated_usd), big = est >= 2400;
+  const plan = big ? COST.plan_200_x : COST.plan_20_x, day = COST.peak_day;
+  const rows = [
+    ['Per prompt', usd(COST.per_prompt)], DATA.commits_total > 0 && ['Per commit', usd(COST.per_commit)], ['Per active day', usd(COST.per_day)],
+    day && ['Your costliest day', usd(day.usd)], plan >= 1 && [`The $${big ? 200 : 20}-a-month plan`, `${plan >= 10 ? Math.round(plan) : plan}×`],
+  ].filter(Boolean);
+  const dash = (y) => path(`M ${M} ${y} H ${x1}`, fg, 3, 'stroke-dasharray="16 12.364"'), rowH = (foot - top) / rows.length;
+  const total = `$${int(est)}`, size = Math.min(400, fit(total, 'hb', W - 2 * M + 34));
+  let s = rect(0, 0, W, H, C.ink) + furniture(0, fg) + t(M - 2, 312, 'Your tab', 'hb', 150, { fill: fg, c: 'rise' });
+  s += t(M - size * 0.03, 770, total, 'hb', size, { fill: YEL, c: 'rise', d: 140, count: est, pre: '$' }) + dash(top - 34);
+  rows.forEach(([what, sum], i) => {
+    const y = top + (i + 0.5) * rowH + 24, from = M + tw(what, 'h', 54), ss = Math.min(84, fit(sum, 'hb', x1 - from - 90)), d = 340 + i * 90;
+    s += t(M, y, what, 'h', 54, { fill: fg, c: 'fade', d }) + t(x1, y, sum, 'hb', ss, { fill: fg, anchor: 'end', c: 'rise', d });
+    s += path(`M ${(x1 - tw(sum, 'hb', ss) - 22).toFixed(0)} ${y - 4} H ${(from + 18).toFixed(0)}`, fg, 5, `stroke-linecap="round" stroke-dasharray="0 17" opacity="0.6" class="fade" style="--d:${d}ms"`);
   });
-  y += 238;
-  s += line(M, y, x1, y, fg, 1.5);
-  // Honest logged-vs-estimated bar.
-  const barY = y + 72, barH = 54, ratio = Math.max(0.05, Math.min(1, meas / Math.max(1, est)));
-  const topModel = (DATA.models || [])[0];
-  s += t(M, y + 44, COST.scaled ? 'HOW THIS WAS ESTIMATED' : 'MEASURED FROM LOCAL LOGS', 'smb', 20, { fill: fg });
-  s += t(x1, y + 44, topModel ? `TOP MODEL · ${topModel.model.toUpperCase()} (${topModel.cost_label})` : `${DATA.tokens.total_human} TOKENS`, 'sm', 19, { fill: hot, anchor: 'end' });
-  s += rect(M, barY, gw, barH, 'none', `stroke="${fg}" stroke-width="2"`);
-  s += rect(M, barY, (gw * ratio).toFixed(1), barH, hot, 'class="growx" style="--d:520ms"');
-  if (COST.scaled) {
-    // Diagonal hatch on the extrapolated share so the distinction is crystal clear.
-    let hatch = '';
-    for (let hx = M + gw * ratio + 12; hx < x1; hx += 18) {
-      hatch += `M ${hx.toFixed(1)} ${barY + barH} L ${Math.min(x1, hx + 16).toFixed(1)} ${barY} `;
-    }
-    s += path(hatch, fg, 1.4, 'opacity="0.32"');
-    const l1 = `${usd(meas)} measured directly from ${int(COST.logged_asks)} logged prompts on disk`;
-    const l2 = `+${usd(Math.max(0, est - meas))} scaled across ${int(COST.claude_pruned)} pruned prompts at ${usd(COST.claude_rate)}/prompt`;
-    const noteSz = Math.min(20, fit(l1, 'sm', gw), fit(l2, 'sm', gw));
-    s += lines(M, barY + barH + 44, [l1, l2], 'sm', noteSz, 32, { fill: fg, op: 0.82 });
-  } else {
-    const l1 = `${usd(meas)} measured directly across ${int(DATA.calls)} model calls (${DATA.tokens.total_human} tokens)`;
-    const l2 = 'Priced from Standup’s public API rate table — not what a flat-rate plan charged you.';
-    const noteSz = Math.min(20, fit(l1, 'sm', gw), fit(l2, 'sm', gw));
-    s += lines(M, barY + barH + 44, [l1, l2], 'sm', noteSz, 32, { fill: fg, op: 0.82 });
-  }
-  // Bottom architectural comparison block filling the lower section cleanly.
-  const cmpY = barY + barH + 124, cmpH = 1692 - cmpY, halfW = (gw - 24) / 2;
-  const bigPlan = est >= 2400;
-  const mult = bigPlan ? COST.plan_200_x : COST.plan_20_x;
-  const multStr = mult >= 10 ? `${Math.round(mult)}×` : `${mult.toFixed(1)}×`;
-  const peakDay = COST.peak_day || { label: '—', asks: 0, usd: COST.per_day };
-  s += rect(M, cmpY, halfW, cmpH, 'none', `stroke="${fg}" stroke-width="2"`);
-  s += t(M + 24, cmpY + 46, bigPlan ? 'VS A $200/MO PLAN' : 'VS A $20/MO PLAN', 'smb', 18, { fill: hot });
-  const ms = Math.min(fit(multStr, 'gb', halfW - 48), (cmpH - 130) / CAP);
-  s += t(M + 24, cmpY + 72 + CAP * ms, multStr, 'gb', ms, { fill: fg, c: 'rise', d: 620 });
-  s += t(M + 24, cmpY + cmpH - 28, bigPlan ? '$2,400/yr flat rate' : '$240/yr flat rate', 'sm', 20, { fill: fg, op: 0.72 });
-  const rx = M + halfW + 24;
-  s += rect(rx, cmpY, halfW, cmpH, 'none', `stroke="${fg}" stroke-width="2"`);
-  s += t(rx + 24, cmpY + 46, 'COSTLIEST SINGLE DAY', 'smb', 18, { fill: hot });
-  const ds = Math.min(fit(usd(peakDay.usd), 'gb', halfW - 48), (cmpH - 130) / CAP);
-  s += t(rx + 24, cmpY + 72 + CAP * ds, usd(peakDay.usd), 'gb', ds, { fill: fg, c: 'rise', d: 700 });
-  s += t(rx + 24, cmpY + cmpH - 28, `${peakDay.label} · ${int(peakDay.asks)} prompts`, 'sm', 20, { fill: fg, op: 0.72 });
-  s += rect(M, 1732, gw, 56, accent) + t(W / 2, 1769, 'NOT WHAT YOUR CREDIT CARD PAID · ESTIMATED AT PUBLIC API LIST PRICES', 'smb', 20, { fill: fg, anchor: 'middle' });
-  return s;
+  s += dash(foot + 14) + t(M, foot + 84, `Estimated at API list prices, ${DATA.start.slice(0, 4)}`, 'h', 30, { fill: fg, op: 0.6 });
+  return s + path(`M ${M} 1776 ${'l 17 22 l 17 -22 '.repeat(28)}`, fg, 3, 'stroke-linejoin="round"');
 }
 
 // Cost Poster 2 · Burn Rate. After Native Sun (p5) & Swiss annual reports: monthly estimated dollar columns
@@ -1938,6 +1896,9 @@ function pCostHeist() {
   return s;
 }
 
+/*__LABS__*/
+/*__MONTHS__*/
+
 /* ------------------------------------------------------------------ player -- */
 // A film poster goes after each grid poster, picked from the ones that belong with it and have the numbers to show.
 // ?all in the address shows every one of them.
@@ -1956,7 +1917,7 @@ const FILM = {
   bigdays: [pBigDays, BUSY.length >= 3], month: [pMonth, !!bestMonth], models: [pModels, (DATA.models || []).length >= 4], commits: [pCommits, DATA.commits_total > 0],
   shelf: [pShelf, (A.by_repo || []).length >= 3], tiles: [pTiles, askDays.length >= 7], letme: [pLetMe, R.phrases.some((p) => p.count >= 10)], recap: [pRecap, A.total > 0 && DATA.commits_total > 0],
   // The three enforced API cost / dollar-figure posters.
-  cost_bill: [pCostBill, COST.estimated_usd > 0],
+  cost_bill: [pCostBill, COST.estimated_usd >= 1],
   cost_burn: [pCostBurn, COST.estimated_usd > 0],
   cost_heist: [pCostHeist, COST.estimated_usd > 0],
   ...COLLAGE,
@@ -1992,7 +1953,8 @@ function lineup() {
     return after(fallback, salt);
   };
   // A grid poster with nothing to count is left out, like a film poster is.
-  // 8 fixed grid posters + 3 enforced API cost cards + 6 variable slots = 17 posters per run.
+  // 8 fixed grid posters + 3 enforced API cost cards + 6 variable slots = 17 posters, then what was worked on:
+  // the topics, the project of the year, a poster for each month and the timeline (months.js), before the last sheet.
   const g3 = sum((A.repeats || []).map((r) => r.count)) >= 24 && p3, g4 = A.polite + A.no >= 80 && p4, g6 = (A.longest || {}).asks >= 2 && p6;
   const run = [
     p1, ...after(['year', 'cast', 'recap', 'k_cast', 'k_asks', 'k_grew'], 0),
@@ -2002,7 +1964,7 @@ function lineup() {
     ...after(['oops', 'bingo', 'right', 'openers', 'should', 'letme', 'sorry', 'k_right', 'k_letme', 'k_sorry', 'k_catch', 'k_tests', 'k_perfect', 'k_oops'], 7),
     p5, ...must('cost_burn', ['midnight', 'shift'], 10), ...after(['midnight', 'shift', 'late', 'busy', 'skyline', 'bigdays', 'month', 'k_peak', 'k_late'], 4),
     g6, p7, ...must('cost_heist', ['models', 'quiet'], 11), ...after(['models', 'quiet', 'once', 'k_quiet'], 6),
-    p8,
+    ...(SITE_SET ? [] : yearPosters()), p8,
   ].filter(Boolean);
   const seen = new Map(); CAST = {};
   run.forEach((fn) => { if (fn.name.startsWith('k_')) CAST[fn.name.slice(2)] = casting(fn.name.slice(2), seen); });
@@ -2079,7 +2041,9 @@ function draw(i, animate = true) {
   dur = Math.min(MAX_MS, Math.max(SLIDE_MS, 3000 + words * 70));
   if (enter) enter.kill();
   enter = animate && G && !REDUCED ? choreograph(svg, dur) : null;
-  if (enter && (paused || held)) enter.pause();
+  // Stepped to while paused: the poster as it ends up, not the empty sheet its motion starts from.
+  if (enter && paused) enter.progress(1).pause();
+  else if (enter && held) enter.pause();
 }
 
 function show(n, dir = 1) {
@@ -2243,6 +2207,10 @@ heartBtn.onclick = () => {
   if (G && !REDUCED && PICKED.has(fn)) G.fromTo(heartBtn.firstChild, { scale: 0.6 }, { scale: 1, duration: 0.45, ease: 'back.out(3)', transformOrigin: '50% 50%' });
 };
 document.getElementById('btn-shuffle').onclick = () => { SEED += 1; deal(); };
+// To the months, from anywhere; hidden where there are none.
+const monthsBtn = document.getElementById('btn-months');
+monthsBtn.onclick = () => { const to = POSTERS.indexOf(yearPosters()[0]); show(to, to < idx ? -1 : 1); };
+monthsBtn.hidden = SITE_SET || !WORK.months.length; document.getElementById('review').hidden = SITE_SET || !WORK.text;
 if (DATA.mock) { const m = document.getElementById('mock'); m.hidden = false; m.textContent = 'Made-up numbers: ' + DATA.mock; }
 
 // The clock: the quiz waits for an answer, the last poster ends on its keys, a hidden page waits.
@@ -2324,9 +2292,9 @@ player.addEventListener('click', async (e) => {
   }
   const act = e.target.closest('[data-end]') && e.target.closest('[data-end]').dataset.end, text = caption();
   if (act === 'share') sharePosters();
-  else if (act === 'copy') {
-    const ok = await copy(text), key = document.getElementById('btn-copy');
-    say(ok ? '' : "Couldn't copy here; select the caption above.");
+  else if (act === 'copy' || act === 'review') {
+    const ok = await copy(act === 'copy' ? text : WORK.text), key = document.getElementById('btn-' + act);
+    say(ok ? '' : act === 'copy' ? "Couldn't copy here; select the caption above." : "Couldn't copy here; ask your agent for your year as text.");
     if (ok) { key.dataset.state = 'copied'; setTimeout(() => delete key.dataset.state, 1600); }
   }
   else if (act === 'x') openLink('https://x.com/intent/post?text=' + encodeURIComponent(text));
@@ -2373,7 +2341,7 @@ document.getElementById('btn-pdf').onclick = async () => {
   }
 };
 
-document.fonts.ready.then(() => Promise.all(["600 100px 'Allo'", "500 100px 'Allo'", "400 20px 'JetBrains Mono'", "700 20px 'JetBrains Mono'", ...Object.values(DISPLAY)].map((f) => document.fonts.load(f)))).then(() => {
+document.fonts.ready.then(() => Promise.all(["600 100px 'Allo'", "500 100px 'Allo'", "400 20px 'JetBrains Mono'", "700 20px 'JetBrains Mono'", ...Object.values(DISPLAY)].flatMap((f) => [document.fonts.load(f), document.fonts.load(f, '\u2588')]))).then(() => {
   const m = Object.assign(document.createElement('canvas').getContext('2d'), { font: "600 100px 'Allo'" }).measureText('0');
   if (m.actualBoundingBoxAscent > 40) CAP = m.actualBoundingBoxAscent / 100;
   const mh = Object.assign(document.createElement('canvas').getContext('2d'), { font: "500 100px 'Allo'" }).measureText('H');

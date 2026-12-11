@@ -90,6 +90,7 @@ report on the folder and branch you are in.
 
 | File | What it does |
 | --- | --- |
+| `projects.json` | What each folder is called in Wrapped and in your year: project, company, initiative and kind of work, and the names to black out. Your agent writes it. |
 | `units.json` | Named targets for `--unit <name>`: a repo, a branch, or a folder of repos. Start from `skills/standup/units.example.json`. |
 | `config.json` | `dev_roots` (where your repos live), `groups` (named sets of repos, each reported separately), `personal` (repo names kept out of the totals), `worktree_roots`, `oneshot_roots`, `agents` (how your own agents sign commits and branches), `github` (`true` to list agents' pull requests), and the setup answers: `paste_app`, `audience` (`team`, `boss` or `me`), `voice`. |
 | (first run) | `python3 plugin/skills/standup/standup.py --check` shows your code folders, the email commits are matched on and which agents have data. `--init` writes the three files below and never overwrites one. |
@@ -153,6 +154,7 @@ repos stay out of the totals. An update for one group never includes another's w
 - A project with agent sessions and no commit is listed with its changed files, not dropped.
 - A date that is not a date, or a range that ends before it starts, stops with a message saying what to type.
 - "Every branch" means local and remote branches. Stashes and tool-private refs (agent checkpoints) are not commits and are left out.
+- Keys, tokens and passwords pasted into a prompt or a commit message are replaced with `[secret]` as they are read, so no report, poster or agent sees them.
 - A typo in `config.json`, `units.json` or `pricing.json` stops the run with the line number. It is never read as an empty file.
 
 ## Cost
@@ -265,7 +267,7 @@ small print comes last. With reduced motion on, posters cross-fade and nothing e
 Around the posters is the report view's own frame, from the same `app/view.css` and
 `app/view.js`: its sky and paper for the hour, its keys, picker and glass dock.
 A heart on each poster marks the ones you'd post. After the last poster comes the
-end card: the 17 to pick from, a caption written from your two most striking numbers,
+end card: every poster to pick from, a caption written from your two most striking numbers,
 Share my Wrapped (the phone's share sheet with the posters and the caption; where that
 can't take files, it saves them and copies the caption), Copy caption, X and LinkedIn.
 With no hearts it shares three: the first poster, one of what your agents said, and
@@ -286,7 +288,24 @@ with `python3 skills/standup/standup_mcp.py --view wrapped`, and
 `python3 skills/standup/standup_wrapped.py` still writes everything into one HTML page in
 `~/.claude/standup/wrapped/` (the temp folder when that can't be written) and opens it.
 
-Each run deals up to 17 posters from a deck of 61; posters whose numbers are too
+After the numbers comes the work: what the year was about, the kinds of work, who it
+was for, who you worked with (the labs, their models, and each agent month by month),
+the project you worked on most, a poster for each month and a timeline of it
+all. The calendar key goes straight there, and the end card copies the same year as
+text for a yearly review. These are in every Wrapped. With one project all year, or in
+a month of little else, they show its parts instead: what was done on sign-in, on
+invoices, on the app. With dozens, they show the ones you gave the most days.
+
+Those posters show projects, not folders. Your agent names them once, with
+`standup_year`: it reads what each folder says about itself (its README, who owns its
+git remote, what was done in it), gives it a name, a company, an initiative and a kind
+of work, and writes a few plain lines for each month. It keeps them in
+`~/.claude/standup/projects.json`; tell your agent what to change, or edit the file.
+A folder with no name yet shows its README's title, or its own name without the
+technical parts. Ask "what did I work on this year" for the text alone, or run
+`python3 skills/standup/standup_year.py`.
+
+Each run deals up to 17 posters of numbers from a deck of 61, then the work, 36 in all from a full year; posters whose numbers are too
 small to fill them are left out, and a window with no prompts prints none.
 Shuffle deals another set, and each poster saves as a 1080 x 1920 PNG or a PDF to
 print. The page holds everything it shows: the template, the pictures and the
@@ -294,10 +313,16 @@ fonts in `skills/standup/wrapped/` (fonts under the SIL Open Font License, in
 `wrapped/fonts/licences/`), and GSAP 3.12.5 from `app/gsap.min.js` (free under its
 Standard licence, https://gsap.com/standard-license; the notice is at the top of the
 file). It opens no network connection and calls no model; the
-pictures were made once, ahead of time. The posters show your repo names, a
+pictures were made once, ahead of time. The agents' and labs' marks are from LobeHub
+Icons (MIT); each is its owner's trademark, used only to name it. The posters show your project names, a
 conversation's title and prompts you typed more than once. Project names, Hidden by
-default, saves and shares them as Repo 1, Repo 2 and no titles; prompts still show, so
+default, saves and shares them as Project 1, Company 1 and no titles or topics; prompts still show, so
 read a poster before you share it.
+
+To show your projects but not one of them, say "redact Acme in my Wrapped". A black band
+covers those words on every poster, inside sentences and prompts too, and the page itself
+no longer holds them. It is kept under `hidden` in `projects.json`, for next time. Only the
+words you give are covered, so for a client name its projects too.
 
 ## License
 

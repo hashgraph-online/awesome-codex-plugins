@@ -658,7 +658,7 @@ def _log_repo(repo: str, unit: dict, start: dt.date, end: dt.date) -> list[dict]
         h, d, a, e, s, co = (line.split("\x1f") + [""] * 6)[:6]
         if not start.isoformat() <= d[:10] <= end.isoformat():
             continue
-        c = {"hash": h, "date": d, "author": a, "subject": s, "repo": tag}
+        c = {"hash": h, "date": d, "author": a, "subject": hide_secrets(s), "repo": tag}
         # Which agent made it ("by_agent": it is the author) or helped (a co-author).
         by = agent_named(f"{a} <{e}>")
         helped = by or next(filter(None, (agent_named(x) for x in co.split("\x1e"))), None)
@@ -1422,6 +1422,22 @@ def _unwrap_agent_prompt(text) -> str | None:
     return trimmed
 
 
+# Keys and tokens people paste into a prompt: they never leave this script.
+_SECRET = re.compile(
+    r"AIza[\w-]{30,}|\bsk-[\w-]{16,}|\bgithub_pat_\w{20,}|\bgh[pousr]_\w{20,}|\bglpat-[\w-]{16,}|\bnpm_\w{20,}"
+    r"|\b(?:AKIA|ASIA)[A-Z0-9]{16}\b|\bxox[abeprs]-[\w-]{10,}|\b[rsp]k_(?:live|test)_\w{10,}|\bwhsec_\w{16,}"
+    r"|\beyJ[\w-]{10,}\.[\w-]{10,}(?:\.[\w-]+)?|-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)"
+    r"|(?<=://)[^\s/:@]+:[^\s/@]+(?=@)", re.S)
+# "password: hunter2", "API_KEY=abc123def": the name stays, a value with a digit in it goes.
+_SECRET_VALUE = re.compile(
+    r"(?i)((?:api[ _-]?key|secret|token|passw(?:or)?d|passphrase|parola)[\"']?\s*(?:is\s+|to\s+|[:=]\s*)[\"']?)"
+    r"(?=[^\s\"']*\d)[^\s\"',;]{6,}")
+
+
+def hide_secrets(text: str) -> str:
+    return _SECRET_VALUE.sub(r"\1[secret]", _SECRET.sub("[secret]", text))
+
+
 def clean_ask(text) -> str | None:
     """A person's prompt on one line, or None when it is not one: a tool result,
     a command's output, an injected notice, a one-word reply such as "ok"."""
@@ -1434,7 +1450,7 @@ def clean_ask(text) -> str | None:
         args = _COMMAND_ARGS.search(text)
         text = command.group(1) + " " + (args.group(1) if args else "")
     text = _IMAGE.sub(" ", _PASTED.sub(" [pasted] ", _DROPPED_BLOCKS.sub(" ", text)))
-    text = " ".join(text.split())
+    text = " ".join(hide_secrets(text).split())
     if text.startswith("/"):
         head = text.lstrip("/").split(" ", 1)[0].lower()
         if head in _SETTINGS_COMMANDS or " " not in text:
@@ -1447,7 +1463,7 @@ def clean_ask(text) -> str | None:
 
 
 def one_line(text) -> str:
-    return " ".join(text.split()) if isinstance(text, str) else ""
+    return " ".join(hide_secrets(text).split()) if isinstance(text, str) else ""
 
 
 def shorten(text: str, n: int) -> str:
@@ -2376,7 +2392,7 @@ def count_asks(rows: list) -> dict:
            "shouted": sum(1 for a in typed if a == a.upper() and sum(c.isalpha() for c in a) >= 4),
            "exclaimed": sum(1 for a in typed if a.rstrip().endswith("!")),
            "by_agent": ranked(by_agent),
-           "by_repo": ranked(by_repo)[:12],
+           "by_repo": ranked(by_repo),
            "repos": len(by_repo),
            "sizes": sorted((len(r["turns"]) for r in rows), reverse=True),
            "median_words": lengths[len(lengths) // 2] if lengths else 0,
@@ -2396,7 +2412,8 @@ def count_asks(rows: list) -> dict:
 def collect_worked_on(unit: dict, start: dt.date, end: dt.date, agents: set) -> tuple:
     """Every agent session in the window that had a person's ask, oldest first,
     trimmed to WORKED_ON_BUDGET. Returns (rows, trimmed, count_asks() of the
-    untrimmed rows, with count_replies() under "replies")."""
+    untrimmed rows, with count_replies() under "replies" and the work rows
+    themselves under "rows", which standup_wrapped.py takes out)."""
     readers = (("claude", claude_code_sessions), ("cowork", cowork_sessions),
                ("codex", codex_sessions), ("opencode", opencode_sessions),
                ("antigravity", antigravity_sessions), ("grok", grok_sessions),
@@ -2436,6 +2453,7 @@ def collect_worked_on(unit: dict, start: dt.date, end: dt.date, agents: set) -> 
     rows.sort(key=lambda r: r["turns"][0]["at"])
     asks = count_asks(rows)
     asks["replies"] = count_replies(rows)
+    asks["rows"] = [r for r in rows if not r.get("personal") and not r.get("scripted")]
     for r in rows:
         r.pop("history_only", None)
     rows = merge_scripted(rows)

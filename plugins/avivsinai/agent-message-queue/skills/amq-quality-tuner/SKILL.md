@@ -1,6 +1,6 @@
 ---
 name: amq-quality-tuner
-version: 0.254.0 # x-release-please-version
+version: 0.255.0 # x-release-please-version
 description: "Propose one coder-template edit from reviewed model-quality misses when the AMQ tuner gate is due. Use only when a host explicitly invokes this opt-in workflow."
 metadata:
   short-description: Evidence-backed coder-template tuning
