@@ -27,9 +27,19 @@ Everything is zero-configuration once you pass the xEdit **session id** (`xs_…
 ## Do Not Use It For
 
 - Reading or editing records without caring about visuals — use `xedit-automation` / `xedit_read_record` / `xedit_call` directly.
-- Outdoor worldspaces, LAND terrain, LOD rings, or full exterior cells. Not supported yet (see the support matrix); ask before promising it.
+- Outdoor exteriors are supported in TES5 and FO4 through one call: scene_view {session, worldspace, grid} (see step 2b). LOD rings and distant terrain are still limited, and Starfield exteriors use the separate BTD source.
 - Anything that must persist. `bgs-scene` never saves plugins. In-memory edits die with the xEdit session.
 - MO2 asset-priority questions — that is `mo2_assets_resolve`.
+
+**Two kinds of session, two prefixes.** `xs_…` is an **xEdit** session (`xedit_start`); `sc_…` is a **scene** session (`scene_start`). A scene call that needs both names the scene session in `session`, and `scene_start` also accepts the xEdit session as `xeditSession` (`scene_start {xeditSession: "xs_…", cell: "000133C6"}` is the same as `session: "xs_…"`).
+
+**Rotation units.** `cell.references` reports rotation in **degrees** (explicit in the reply since contract 0.33); a `bgs-scene-cpu-package` takes **radians**. Convert exactly once — miss it and orientation is ~57× too large, do it twice and the object barely turns. `xedit_read_record` on a REFR already returns radians.
+
+**What the render is not.** Lighting, weather, sun/sky, imagespace, post-processing and FX are not simulated; the renderer uses a flat default setup, so an evenly lit or flat-looking frame is expected rather than a broken bake. `preset: "interior"` is a local rig just inside the cell (doorway height), not a panorama camera; widen with `scene_camera {orbit: {distance: 340, pitch: -6}}` or an absolute `camera`.
+
+**Changing only the span.** `span` may go alone or together with `orbit`/`move`, e.g. `{"session": "sc_…", "orbit": {"yaw": 25, "distance": 340}, "span": 520}`.
+
+**Overrides are skeletons by default.** `records.copy_into` copies the record header only; the body stays empty until you copy it explicitly (`copyRecordBody: true`, else the body-copy command). Empty-looking override fields are this default, not a failed write.
 
 ## Prerequisites
 
@@ -76,11 +86,11 @@ What you must pass on a stock route is only:
 
 The host already sets the trusted executable, the permitted game roots and the state directory (`BGS_XEDIT_STOCK_EXECUTABLE` / `BGS_XEDIT_ALLOWED_STOCK_ROOTS` / `BGS_XEDIT_STOCK_STATE_DIR`) — **do not set those yourself**; if the MCP reports "Host must configure trusted Stock executable…", that is a host configuration problem: report the exact message, do not invent a path. A stock route cannot be combined with `moRoot` / `moProfile`.
 
-If a field is genuinely missing the error names that field (`No dataPath: …`, `No gameMode: …`), so read the message instead of re-sending the same call with random extras.
+If a field is genuinely missing the error names that field (`No dataPath: …`, `No gameMode: …`), so read the message instead of re-sending the same call with random extras. Paths are normalized before they are compared (surrounding quotes, trailing separators and mixed slashes are tolerated; Windows compares them case-insensitively), and a scope refusal names the path it rejected and lists the roots the host allows.
 
 `xedit_start` returns `sessionId: "xs_…"` and launches in the background. Poll `xedit_status({ "session": "xs_…" })` until `data.status === "ready"`.
 
-**Then call `xedit_session({ "session": "xs_…" })` once.** `xedit_call` refuses with `state_violation: Call xedit_session first` until you do, and `xedit_session` is also where you confirm `consentEnabled: true` for an editing session.
+**Then call `xedit_session({ "session": "xs_…" })` once the status is `ready`.** The session context is built from the live daemon, so an `xedit_session` call made while it is still `starting` builds nothing — it returns the current status and `contextEstablished: false`. The other domain tools re-observe automatically when the daemon is ready (the receipt then carries `contextAutoObserved: true`), so a lost context is not a dead end; `xedit_session` is still where you confirm `consentEnabled: true` for an editing session and read `referencesBuilt`.
 
 Always pass `session` to every later call. Several sessions can exist (yours and other agents'); omitting it gives `ambiguous_session`.
 
@@ -117,6 +127,48 @@ scene_start({ "session": "xs_…", "record": ["Skyrim.esm:0010E323"] })
 
 `scene_start` also returns the first frame and the `sc_…` id. Keep that id; every later scene call takes it as `session`.
 
+### 2b. Look at an exterior (TES5 / FO4)
+
+One call renders an inclusive cell grid of a worldspace: the near LAND block, its ground
+pages and every drawn reference, with a grid-centre eye-level camera aimed at the placed
+objects.
+
+```json
+// Tamriel at Riverwood, cells x 4..6, y -12..-10
+scene_view({ "session": "xs_…", "worldspace": "0000003C", "grid": [4, -12, 6, -10] })
+// Commonwealth 3x3, keeping the frame somewhere that survives cleanup
+scene_view({ "session": "xs_…", "worldspace": "0000003C", "grid": [6, 6, 8, 8], "out": "D:\\shots" })
+```
+
+- **Grid order** is `[x0, y0, x1, y1]`, inclusive; both corners of the grid matter more than
+  the cell count (9 cells is the tested size).
+- The receipt carries `camera` (grid centre, ground height + 180 units, level view, fov 70),
+  `roster` (rows, models, instances, markers skipped), `land` (cells, layers), `pages`
+  (resolved of total) and `ring` (per-band tiles/textures). Read the image before describing it.
+- To aim it yourself pass `camera: {eye, look_at, up, fov}` (or `fov` alone). The camera's
+  height is raised above the sampled ground so it can never start underground.
+- **The far ring is built for you**: two bands by default (LOD 4 then LOD 16, each cut outside
+  the previous footprint, the innermost exactly the near block's bbox). The receipt's
+  `terrain.ring.levels` shows what the renderer drew per band and
+  `terrain.ring.triangles_inside` must stay 0 — anything else means the clip, not the picture,
+  is wrong. `ring` may carry your own pinned `bgs-scene-lod-tiles/v1` document(s) instead
+  (innermost first); unpinned or stale documents are refused, not repaired.
+- The chain itself is `tools/bgs-scene/scripts/exterior_job_build.py` — the same builder the
+  release smoke drives. It freezes assets straight out of the game's archives, so what the call
+  needs from the session is the **Data directory the daemon loaded**; an MO2 profile's loose
+  files are therefore not part of an exterior frame yet (use a cell view for modded interiors).
+- `scene_start` accepts the same arguments. It records a **non-resident** `sc_…` session
+  (`resident: false`) because the exterior job poses, captures and exits: `scene_camera` /
+  `scene_capture` on it answer `exterior_finite` — call `scene_view` again with another
+  camera instead. `scene_close` still removes the session's work directory.
+- First call on a fresh instance costs minutes (roster + ground pages + archive freeze + export
+  + two ring bands + a Godot job); a repeat of the same grid reuses whatever is already frozen.
+- Starfield is not served by this path (it uses the BTD terrain source); `--cdb` is rejected.
+- Failures name the stage: `worldspace_data` (session has no Data directory), `worldspace_grid`
+  (bad grid), `worldspace_ring` (bad ring document), `worldspace_build` (the chain failed — the
+  message carries the builder's own output, not a one-line summary), `exterior_failed` (the
+  Godot job failed, with `failed.json` detail and the log tail).
+
 ### 3. Move the camera
 
 ```json
@@ -140,9 +192,12 @@ Notes that save a round trip:
 
 ```json
 scene_capture({ "session": "sc_…" })
+scene_capture({ "session": "sc_…", "out": "D:\\RE\\.dsh\\artifacts\\my-task" })  // keep a copy
 ```
 
 Returns the PNG inline. Hot captures are fast (about 0.6–1.5 s on this host); a **5 s per-frame budget** is the acceptance bar, so a capture that takes tens of seconds means something is wrong (see Errors).
+
+`out` (on `scene_start` and on `scene_capture`) is an **absolute** directory that receives a copy of the PNG, named `<sc_id>-<timestamp>.png` and reported back as `outFile`. Without it the frame stays inside the session work root, which `scene_close` deletes — so pass `out` whenever the image must outlive the session.
 
 ### 5. Edit a record, then push only that record
 
@@ -194,17 +249,31 @@ scene_close({ "session": "sc_…" })
 xedit_stop({ "session": "xs_…" })
 ```
 
-`scene_close` exits the worker and drops the session. `xedit_stop` closes the daemon. It **refuses while the session has unsaved or pending-shutdown state** (`xedit_dirty` shows it) — `force: true` abandons that state and is never proof of durability. Under `stock-owned-edit` there is no pending save at all: the edits are in-memory and stop discards them (no save dialog, nothing written). If the same Data directory is shared with other agents, stop promptly — a live daemon blocks the next editor on that Data.
+`scene_close` exits the worker, drops the session, deletes its registry record **and removes the session work directory** (`<BGS_SCENE_WORK_ROOT>\\<sc_…>`, which holds the package, the frames and the worker logs — one interactive session can be a few hundred megabytes). A directory you named with `out` is left alone; the receipt reports `cleanup.removed`. If close fails the worker may still be alive, so the record and the directory are kept for the next process to adopt or reclaim.
+
+**A worker outlives the MCP.** If the MCP restarts (plugin reload, crash), the next process reads the on-disk session registry (`<BGS_SCENE_WORK_ROOT>\\sessions\\<sc_…>.json`), re-attaches a worker that still answers, and keeps the same `sc_…` id; a session whose worker and MCP are both gone is closed best-effort, its work directory removed, and it is listed under `reclaimedAtStartup` in `scene_status`. So after a restart, run `scene_status({})` and look for `adoptedAtStartup` / the session list before starting a new session — starting a second worker on the same GPU is avoidable.
+
+`xedit_stop` closes the daemon. It **refuses while the session has unsaved or pending-shutdown state** (`xedit_dirty` shows it) — `force: true` abandons that state and is never proof of durability. Under `stock-owned-edit` there is no pending save at all: the edits are in-memory and stop discards them (no save dialog, nothing written). If the same Data directory is shared with other agents, stop promptly — a live daemon blocks the next editor on that Data.
 
 ## Common Errors
 
 | Error you see | What it means | What to do |
 |---|---|---|
 | `refused … pid N holds the same Data directory` on `xedit_start` | Another daemon already holds that Data (yours from a previous turn, another agent's, or an adopted session after an MCP restart) | `xedit_status({})` (or `xedit_status({"session":"xs_…"})`) to find the live session, `xedit_stop` the one you own, then start again. Never kill an xEdit process by name. |
+| `Data parent "…" is not one of the host's allowed Stock roots: …` | The Data directory's parent is outside the roots this host approved (or the path is spelled differently from the approved one) | The message lists the approved roots; use the Data directory under one of them. Do not edit the host's allow-list from inside a task. |
 | `code: "invalid_frame"`, `sessionClosed: true` on `scene_capture` | The frame had no visible shaded geometry — a camera move or a record edit took everything out of view. The worker closed itself; the `sc_…` session is gone | `scene_camera({ "look_at": "<the record you moved>" })` or `preset: "interior"` first; if the session is already closed, `scene_start` again. For edits, keep the movement small enough that the object stays in frame. |
 | `mutation_not_allowed` | You tried to edit a game master | Patch plugin + `records.copy_into` override (step 5), then edit the override. |
-| `state_violation: Call xedit_session first` | `xedit_call` was used before the session was observed | Call `xedit_session({ "session": "xs_…" })`. |
+| `state_violation: Call xedit_session first` | The session had no live daemon context to read: the daemon is not ready, or the context was lost when the toolset was rebuilt (adoption after an MCP restart, a relaunch). Domain tools re-observe automatically when the daemon is ready, so seeing this means the daemon itself is not ready | `xedit_status({ "session": "xs_…" })`; wait for `status === "ready"`, then call `xedit_session` again. |
+| `code: "restart_required"` on `xedit_start` | `buildRefs` was passed to an already-ready session; the reference build is chosen at launch | `xedit_restart({ "session": "xs_…", "buildRefs": true, "force": true })`, or `xedit_start` a fresh session with the flag. |
+| `references_not_built` from `records.referenced_by` | The daemon was launched without xEdit's `-buildrefs`, so it has no reference table | Only when you actually need reference counts: `xedit_start({ …, "buildRefs": true })`. It costs startup time on a large load order; `xedit_session` reports `referencesBuilt` (null = the daemon's contract does not say). |
+| `xedit_start` refused with `[xedit pid N was closed …]` | The launch never reached readiness; the client closed that process in the same call and named its pid | Read the `reason:` in the message and fix that (wrong Data, pin mismatch, held target). Nothing is left holding the Data directory. |
+| `code: "retained_owned_process"` | An earlier owned attempt left a process whose close was not confirmed; the latch is held | Inspect the `residual` evidence in the receipt (`occupancyFile`, pid); stop that session (`xedit_stop`) or, if it is not in any session table, close it by its recorded pid — never by process name. |
 | `ambiguous_session` | More than one xEdit session exists and `session` was omitted | Pass `session: "xs_…"` explicitly. |
+| `code: "worldspace_grid"` | The grid was missing, not four integers, or inverted | Pass `grid: [x0, y0, x1, y1]` with `x0 <= x1` and `y0 <= y1`. |
+| `code: "unsupported_game"` (worldspace) | Starfield or an unknown game mode | Starfield exteriors need the BTD terrain source; use TES5 or FO4 for `worldspace`. |
+| `code: "worldspace_ring"` | The pinned LOD4 ring document is stale or not pinned | Regenerate it with the LOD owner (fo4-world / scene-data); this tool verifies pins, it never repairs them. |
+| `code: "exterior_finite"` on `scene_camera`/`scene_capture` | The `sc_…` session came from an exterior job, which has no resident worker | Call `scene_view` (or `scene_start`) with `worldspace` + `grid` and the camera you want. |
+| `code: "assets"` on an exterior | The xEdit session records neither an MO2 instance nor a Data directory | Start the session with an explicit `dataPath` (stock) or a bound MO2 instance. |
 | `unknown_session` / `session_dead` on a scene call | The xEdit session was stopped, or its daemon died | `xedit_status({})`; start a new session; the scene session must be restarted too. |
 | First frame takes 20–140 s | Materialization + package export + Godot cold start. Normal | Do not lower timeouts; wait for the receipt. Hot captures afterwards are sub-second to a couple of seconds. If it is slow on every new session, the materialization cache is not being reused (same session + same asset list should hit). |
 | Cell view fails with a script-execution or consent refusal | The daemon is older than contract 0.30, so the cell roster had to fall back to a Pascal script and the session is read-only | Start the session with `stock-owned-edit` + `iKnowWhatImDoing: true` (view-only work is still in-memory), or use a newer daemon. |
@@ -217,13 +286,13 @@ xedit_stop({ "session": "xs_…" })
 | TES5 classic (SE 1.5.97) | ✅ | ✅ record and cell verified (cell `000133C6`: **484 placed references**, of which **145 distinct models** enter the package as **390 instances** — markers and model-less refs are not drawn) | ✅ verified (camera moves + edit pushed live) | Reference target; use it to check a suspected tool bug first. |
 | TES5 NG (SE 1.7.x) | ✅ | ✅ cell verified (same cell: 484 references → 145 models / 390 instances) and interactive session + capture verified, 2026-12-10 | ⚠️ `apply_records` not yet exercised on NG | Same engine generation and record set; expects the classic behavior. |
 | FO4 | ✅ | ⚠️ package mode only (`scene_start { "package": "<scene.json>" }`) | ⚠️ package mode: camera/capture work; `apply_records` unverified | Zero-config cell/record export for FO4 is still being brought up. |
-| Starfield | ✅ | ⚠️ package mode only; NIF BS175 assets | ⚠️ package mode: camera/capture work | Outdoor LAND/worldspace rendering is not supported anywhere yet. |
+| Starfield | ✅ | ⚠️ package mode only; NIF BS175 assets | ⚠️ package mode: camera/capture work | Starfield exteriors use the BTD terrain source, not the worldspace grid path. |
 
 **Read-only sessions can render.** `stock-read-only` is enough for both records and cells: record placement comes from native `elements.get` reads, and on contract 0.30+ the cell roster comes from the native `cell.references` command. Only on an older (0.29) daemon does the cell roster fall back to a Pascal script, which needs an editing session (`stock-owned-edit`); the receipt's `rosterSource` says which path answered (`cell.references` or `script`). If a cell view fails with a script/consent error, that daemon is older than 0.30 — start an editing session instead of reading a master.
 
 "Package mode" means someone already exported a `bgs-scene-cpu-package/v1` `scene.json`; pass it as `package` (or `scene`) to `scene_start`. If you have no package and the game is FO4/Starfield, say that zero-config export is not available for that game yet rather than inventing a package.
 
-Not supported yet, in any game: outdoor worldspace terrain (LAND/VHGT), LOD rings, distant terrain, weather/lighting simulation, animation.
+Exterior (worldspace) coverage: **TES5 classic/NG and FO4 render the near LAND block plus the placed objects** for an inclusive cell grid, in one call. Not supported yet: LOD ring / distant terrain unless you pass a pinned ring document, water, weather/lighting simulation, animation, and any Starfield exterior through this path.
 
 ## Verification Checklist
 

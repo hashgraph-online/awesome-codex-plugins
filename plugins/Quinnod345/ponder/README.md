@@ -8,31 +8,33 @@
 
 `MIT LICENSE` · `0 NPM DEPENDENCIES` · `101/101 CONFORMANCE` · `NODE >= 18` · `CLAUDE CODE / CODEX / OPENCLAW`
 
-[**The Plot Hole in AI**](#the-critical-plot-hole-in-ai-forced-speech) · [**How It Works**](#the-four-perspectives-are-the-four-delta-operations) · [**Research Paper**](paper/README.md) · [**Studies & Benchmarks**](#empirical-studies--benchmarks) · [**One-Shot & Temperature Study**](#2-human-one-shot-temperature-variance-k--5--the-cost-of-forced-speech-studiesone-shot-vs-ponder) · [**Install**](#install) · [**60s Quickstart**](#60-second-quickstart) · [**Full Spec**](SPEC.md)
-
-</div>
+**Ponder is a coverage-gated, multi-pass deliberation loop for coding agents.** Four voices argue over a disk-backed finding set until they have nothing left to change - then they shut up. Unstructured self-refine cannot: forced speech collapses actionable precision to **29.0%**; Ponder holds **100.0%** precision (`0` false positives) across $K = 5$ trials ([`studies/one-shot-vs-ponder/`](studies/one-shot-vs-ponder/)).
 
 ```sh
-# Install in 1 line (Claude Code, Codex, OpenClaw + CLI on PATH)
-
-
 curl -fsSL https://raw.githubusercontent.com/Quinnod345/ponder/main/install.sh | sh
-# Or via npm / Homebrew / Claude Code / Agent Skills / ClawHub / Tessl / LobeHub / Gemini CLI:
-#   npm install -g @quinnod345/ponder   # or: npx @quinnod345/ponder / npx ponder-cli
-#   brew install quinnod345/tap/ponder
-#   /plugin install ponder --marketplace Quinnod345/ponder
-#   npx skills add Quinnod345/ponder
-#   clawhub install ponder
-#   tessl install quinnod345/ponder
-#   npx @lobehub/market-cli skill install quinnod345-ponder
-#   gemini extensions install https://github.com/Quinnod345/ponder
 ```
+
+**60-second try-it** (full walkthrough below):
+
+```sh
+ponder start "the UI" --lens ui --max-passes 6 --min-passes 2
+ponder predict --churn 0.9 --claim "Pass 1 builds the finding set from nothing."
+ponder units --scan src/ --strict-scope   # or: --file units.json
+# grade → deliberate → delta → judge → decide … then:
+ponder report && ponder apply --dry-run
+```
+
+⭐ **If Ponder earns a quiet Pass 4 for you, [star the repo](https://github.com/Quinnod345/ponder)** - it is how the next person finds it.
+
+[**The Plot Hole in AI**](#the-critical-plot-hole-in-ai-forced-speech) · [**How It Works**](#the-four-perspectives-are-the-four-delta-operations) · [**Research Paper**](paper/README.md) · [**Studies & Benchmarks**](#empirical-studies--benchmarks) · [**Install**](#install) · [**60s Quickstart**](#60-second-quickstart) · [**Full Spec**](SPEC.md)
+
+</div>
 
 <div align="center">
 <img src="docs/assets/terminal-demo.svg" alt="Ponder CLI terminal demo: coverage gate blocking an incomplete stop (exit 2), then converging with 0 deltas on Pass 4" width="100%" />
 </div>
 
-> **Verified in the wild on 1M+★ of production open-source repos ([`studies/ecosystem-audits/`](studies/ecosystem-audits/)):** [**MERGED** in `garrytan/gstack#3758`](https://github.com/garrytan/gstack/pull/3758) (`138.2k`★) · [**MERGED** in `addyosmani/agent-skills#766`](https://github.com/addyosmani/agent-skills/pull/766) (`111.7k`★) · [**MERGED** in `sickn33/agentic-awesome-skills#2236`](https://github.com/sickn33/agentic-awesome-skills/pull/2236) (`49.0k`★) · [**MERGED** in `github/awesome-copilot#5999`](https://github.com/github/awesome-copilot/pull/5999) (`40.7k`★) · [**MERGED** in `VoltAgent/awesome-claude-code-subagents#336`](https://github.com/VoltAgent/awesome-claude-code-subagents/pull/336) (`26.3k`★) · [**MERGED** in `EveryInc/compound-engineering-plugin#1919`](https://github.com/EveryInc/compound-engineering-plugin/pull/1919) (`25.8k`★) · [**MERGED** (`5/6 🦞 diamond lobster`) in `steipete/CodexBar#4830`](https://github.com/steipete/CodexBar/pull/4830) (`22.9k`★) · [**ADOPTED** in `JuliusBrussee/caveman#1395`](https://github.com/JuliusBrussee/caveman/pull/1431) (`116.1k`★) · [**`5/5` Greptile confidence** on `affaan-m/ECC#3822`](https://github.com/affaan-m/ECC/pull/3822) (`292.6k`★).
+> **Used in PRs merged into production repos** ([`studies/ecosystem-audits/`](studies/ecosystem-audits/)): [**MERGED** fix in `addyosmani/agent-skills#766`](https://github.com/addyosmani/agent-skills/pull/766) · [**MERGED** fix in `EveryInc/compound-engineering-plugin#1919`](https://github.com/EveryInc/compound-engineering-plugin/pull/1919) · [**MERGED** fix (`🦞 diamond lobster`) in `steipete/CodexBar#4830`](https://github.com/steipete/CodexBar/pull/4830) · [**MERGED** fix in `affaan-m/ECC#3822`](https://github.com/affaan-m/ECC/pull/3822) · [**ADOPTED** into `JuliusBrussee/caveman#1395`](https://github.com/JuliusBrussee/caveman/pull/1431) (via #1431) · [**credited** in maintainer rewrite `garrytan/gstack#3758`](https://github.com/garrytan/gstack/pull/3758) (supersedes Quinn's #3624; closes [#3623](https://github.com/garrytan/gstack/issues/3623)). Also **listed** in [`github/awesome-copilot#5999`](https://github.com/github/awesome-copilot/pull/5999), [`sickn33/agentic-awesome-skills#2236`](https://github.com/sickn33/agentic-awesome-skills/pull/2236), [`VoltAgent/awesome-claude-code-subagents#336`](https://github.com/VoltAgent/awesome-claude-code-subagents/pull/336).
 
 ---
 
@@ -73,7 +75,7 @@ One-line install (clones to `~/code/ponder` or `$PONDER_HOME` and symlinks into 
 curl -fsSL https://raw.githubusercontent.com/Quinnod345/ponder/main/install.sh | sh
 ```
 
-Or install directly from any supported skill registry or package manager:
+Or install from any supported registry / package manager:
 
 ```sh
 # npm / npx (Node >= 18, zero runtime dependencies)
@@ -84,6 +86,7 @@ npx @quinnod345/ponder version      # or: npx ponder-cli version
 brew install quinnod345/tap/ponder
 
 # Claude Code plugin marketplace (Claude Code 2.1.275+)
+/plugin marketplace add Quinnod345/ponder
 /plugin install ponder --marketplace Quinnod345/ponder
 
 # Vercel Agent Skills CLI (Claude Code, Codex, Cursor, OpenClaw)
@@ -92,11 +95,14 @@ npx skills add Quinnod345/ponder
 # ClawHub (OpenClaw official registry)
 clawhub install ponder
 
-# Tessl Registry (100% Quality Score, Security: Passed)
+# Tessl Registry
 tessl install quinnod345/ponder
 
 # LobeHub Skills Marketplace
 npx @lobehub/market-cli skill install quinnod345-ponder
+
+# Gemini CLI Extension
+gemini extensions install https://github.com/Quinnod345/ponder
 ```
 
 Or drop it into GitHub Actions (`.github/workflows/ponder.yml`) to verify ledgers, seed PR diff inventories, and export SARIF 2.1.0 + PR review comments:
@@ -127,6 +133,67 @@ That symlinks:
 Re-running is safe: it replaces its own symlinks and refuses to clobber a real directory. Verify your environment anytime with `ponder doctor`.
 
 **Requirements:** Node (`>= 18`) and, optionally, `psql`. **There are zero npm dependencies** - not a short list, zero. No `node_modules`, no lockfile, nothing to install. The conformance suite enforces it ([`SPEC 8.5`](SPEC.md)).
+
+---
+
+## 60-Second Quickstart
+
+Drive it by hand once and the shape sticks. Every command ends with a `NEXT:` line naming the phase you now owe and the literal command that satisfies it - that line is the engine driving the agent, and it is what survives a context compaction.
+
+```sh
+mkdir -p .ponder/tmp
+
+# 1. open a session
+ponder start "the UI" --lens ui --max-passes 6 --min-passes 2
+
+# 2. say what this pass will find, before doing the work
+ponder predict --churn 0.9 --claim "Pass 1 builds the finding set from nothing."
+
+# 3. enumerate every unit - coverage is measured against this list
+#    (or let the CLI walk git/disk directly: ponder units --scan src/routes)
+cat > .ponder/tmp/units.json <<'JSON'
+{"version":1,"units":[
+  {"id":"screen.settings.billing","label":"Settings → Billing","path":"src/routes/settings/billing.tsx"}
+]}
+JSON
+ponder units --file .ponder/tmp/units.json --scan src/routes --strict-scope
+
+# 4. grade every unit against the lens rubric
+cat > .ponder/tmp/findings.json <<'JSON'
+{"version":1,"findings":[
+  {"unit":"screen.settings.billing","title":"Empty state is a bare 'No invoices' string",
+   "detail":"No illustration, no explanation of when invoices appear, no primary action.",
+   "dimension":"empty-states","score":2,"severity":"must","confidence":0.8,"effort":"s",
+   "evidence":["src/routes/settings/billing.tsx:88-94"],
+   "recommendation":"Add an empty state with cause, expectation and a primary action."}
+]}
+JSON
+ponder grade --file .ponder/tmp/findings.json
+
+# 5. let the four voices argue (or skip it, on the record)
+ponder deliberate --skip --why "Solo pass to demonstrate the loop."
+
+# 6. apply the revisions those arguments imply
+printf '%s\n' '{"op":"change","target":"f-0001","perspective":"empath","why":"Blocks first-run; outranks polish.","set":{"severity":"must","score":1}}' \
+  > .ponder/tmp/deltas.jsonl
+ponder delta --file .ponder/tmp/deltas.jsonl
+
+# 7. the engine advises; you commit
+ponder judge
+ponder decide continue --why "One pass is an opinion, not a pondering."
+
+# ...run more passes, then:
+ponder report
+ponder apply --dry-run
+```
+
+> [!TIP]
+> **Lost the thread mid-session?** Run `ponder status`. It names the pass, the phase you owe, and the literal next command. State lives in files, so nothing depends on context window memory.
+>
+> **Want to inspect a real, complete run?** Look at:
+> - [`studies/head-to-head-benchmark/runs/ponder/.ponder/benchmark-app/report.md`](studies/head-to-head-benchmark/runs/ponder/.ponder/benchmark-app/report.md) - 4 passes over our benchmark SaaS app (`blocked` → falsification & discovery → quiet pass → epistemic silence `converged`).
+> - [`docs/example-session/`](docs/example-session/) - 4 passes over a mail client's screens, with 3 phantom units verified against disk.
+> - [`docs/example-session-ponder-docs/`](docs/example-session-ponder-docs/) - 4 passes over Ponder's own documentation, demonstrating thrash detection and retraction.
 
 ---
 
@@ -228,13 +295,13 @@ node studies/model-benchmark/evaluate-models.mjs
 
 ### 5. Live Open-Source Ecosystem Audits ([`studies/ecosystem-audits/`](studies/ecosystem-audits/))
 
-We ran 4-pass sessions across eight major open-source AI developer repositories (**1,039,000+ combined stars**), verifying real `must` and `should` defects while **Skeptic (`delete`)** retracted Pass-1 false alarms before filing:
+We ran 4-pass sessions across **51** open-source AI developer repositories (catalogued in [`studies/ecosystem-audits/`](studies/ecosystem-audits/); host-repo star counts are context for the audited codebases, not a measure of Ponder's own reach). Below are eight representative case studies where **Skeptic (`delete`)** retracted Pass-1 false alarms before filing:
 
 | Repository | Stars | Pass 2 `Skeptic` Falsification (`delete`) | Verified Findings | Convergence | Artifacts, Live Issue & Fix PR |
 |---|---:|---|---|---|---|
 | **[`obra/superpowers`](https://github.com/obra/superpowers)** | `308.3k`★ | Retracted `sdd-workspace` worktree hash collision hypothesis after verifying per-worktree `git rev-parse --show-toplevel`, and deferred `task-brief` AWK section/fence parsing to upstream `#2406` (`#2359` / `#2304`) | **2 `must`** (`executing-plans` `task-start:23` and `task-done:25` exit 126 without `+x` vs. `Issue #2040`) | Pass 4 `stop (converged)` (`0.00` churn) | [`report.md`](studies/ecosystem-audits/superpowers/report.md) · [Issue #2642](https://github.com/obra/superpowers/issues/2642) · [PR #2652](https://github.com/obra/superpowers/pull/2652) |
 | **[`affaan-m/everything-claude-code`](https://github.com/affaan-m/ECC)** | `292.6k`★ | Retracted dangling-symlink bypass hypothesis after verifying `fs.lstatSync` fail-closed handling (`config-protection.js:186`), and noted `MultiEdit` was fixed upstream in `#3775` | **2 `must`** (`config-protection.js` and `post-edit-typecheck.js` unguarded top-level `process.stdin` listeners leaking on `require()`, `post-edit-typecheck.js` `diagnosticMatchesFile` exact header matching & Windows path normalization) | Pass 4 `stop (converged)` (`0.00` churn) | [`report.md`](studies/ecosystem-audits/everything-claude-code/report.md) · [Issue #3821](https://github.com/affaan-m/ECC/issues/3821) · [PR #3822](https://github.com/affaan-m/ECC/pull/3822) |
-| **[`garrytan/gstack`](https://github.com/garrytan/gstack)** | `138.2k`★ | Retracted `gstack_hook_normalize_path` POSIX backslash-traversal hypothesis after verifying `GSTACK_HOOK_IS_WINDOWS` early-return guard (`careful/bin/hook-extract.sh:110-113`) | **2 `must`** (`check-freeze.sh` `_resolve_path` non-existent parent directory / intermediate symlink / `..` bypass, tilde `~` expansion on `FILE_PATH`, and POSIX BRE `sed` `//*`) | Pass 4 `stop (converged)` (`0.00` churn) | [`report.md`](studies/ecosystem-audits/gstack/report.md) · [Issue #3623](https://github.com/garrytan/gstack/issues/3623) · [PR #3624 (`MERGED` via #3758)](https://github.com/garrytan/gstack/pull/3758) |
+| **[`garrytan/gstack`](https://github.com/garrytan/gstack)** | `138.2k`★ | Retracted `gstack_hook_normalize_path` POSIX backslash-traversal hypothesis after verifying `GSTACK_HOOK_IS_WINDOWS` early-return guard (`careful/bin/hook-extract.sh:110-113`) | **2 `must`** (`check-freeze.sh` `_resolve_path` non-existent parent directory / intermediate symlink / `..` bypass, tilde `~` expansion on `FILE_PATH`, and POSIX BRE `sed` `//*`) | Pass 4 `stop (converged)` (`0.00` churn) | [`report.md`](studies/ecosystem-audits/gstack/report.md) · [Issue #3623](https://github.com/garrytan/gstack/issues/3623) · [PR #3624](https://github.com/garrytan/gstack/pull/3624) (**superseded**; fix landed in maintainer [#3758](https://github.com/garrytan/gstack/pull/3758) with credit) |
 | **[`JuliusBrussee/caveman`](https://github.com/JuliusBrussee/caveman)** | `116.1k`★ | Retracted `getDefaultMode(startDir)` symlink traversal loop hypothesis after verifying lexical `path.resolve` + `path.dirname` convergence | **3 `must`** (`install.sh` / `install.ps1` `ALREADY_INSTALLED` probes omitting `CAVEMAN_SETTINGS_HELPER` and overwriting JSONC comments, OpenCode `plugin.js` ignoring `ctx` directory and repo `defaultMode: "off"`) | Pass 4 `stop (converged)` (`0.00` churn) | [`report.md`](studies/ecosystem-audits/caveman/report.md) · [Issue #1430](https://github.com/JuliusBrussee/caveman/issues/1430) · [PR #1431 (`ADOPTED` on #1395)](https://github.com/JuliusBrussee/caveman/pull/1431) |
 | **[`addyosmani/agent-skills`](https://github.com/addyosmani/agent-skills)** | `111.7k`★ | Retracted `sdd-cache-pre.sh` shell-expansion hypothesis after verifying `printf "%s\n" "$CONTENT"` (`hooks/sdd-cache-pre.sh:103`) | **2 `must`, 1 `should`** (`simplify-ignore.sh` `filter_file` / `expand_file` re-indented placeholder & modified reason corruption, `Stop` `$CACHE/${fid}.lock` `rmdir` abort under `set -e` & `parse_error` early exit, `--` comment `grep` flag parsing) | Pass 4 `stop (converged)` (`0.00` churn) | [`report.md`](studies/ecosystem-audits/agent-skills/report.md) · [Issue #765](https://github.com/addyosmani/agent-skills/issues/765) · [PR #766 (`MERGED`)](https://github.com/addyosmani/agent-skills/pull/766) |
 | **[`EveryInc/compound-engineering-plugin`](https://github.com/EveryInc/compound-engineering-plugin)** | `25.7k`★ | Retracted manifest path-traversal alarm after verifying `resolveWithinRoot` (`src/parsers/claude.ts:263-270`) | **3 `must`, 1 `should`** (symlink clobbering on prompts/extensions, unbounded `.bak.<ts>` accumulation in `.opencode/commands/`) | Pass 4 `stop (converged)` (`0.00` churn) | [`report.md`](studies/ecosystem-audits/compound-engineering-plugin/report.md) · [Issue #1916](https://github.com/EveryInc/compound-engineering-plugin/issues/1916) · [PR #1919 (`MERGED`)](https://github.com/EveryInc/compound-engineering-plugin/pull/1919) |
@@ -305,89 +372,6 @@ A pass that produces only `add` is a pass that never argued with itself. The eng
 `delete` sets `status: "retracted"`. Nothing is ever removed from `findings.json` or `ledger.jsonl` - a later pass must be able to see, and reverse, what an earlier pass killed.
 
 Three more ops amend the inventory rather than the finding set, and any voice may emit them: `unit-add` for a unit the survey missed, `unit-edit` to correct a live unit's `label`, `path`, `kind` or `meta` in place, and `unit-delete` for a unit that is out of scope or was never real. `unit-add` drops coverage until the new unit is graded, `unit-edit` never moves coverage at all, and what a `unit-delete` costs is the subject of [the phantom rule](#the-phantom-rule).
-
----
-
-## Install
-
-```sh
-# 1. One-line installer (puts `ponder` on PATH and links skill for Claude Code, Codex, and OpenClaw)
-curl -fsSL https://raw.githubusercontent.com/Quinnod345/ponder/main/install.sh | sh
-
-# 2. Homebrew (macOS & Linux)
-brew install quinnod345/tap/ponder
-
-# 3. Claude Code Plugin Marketplace
-/plugin marketplace add Quinnod345/ponder
-/plugin install ponder --marketplace Quinnod345/ponder
-
-# 4. Vercel / Multi-Agent Skills CLI (Claude Code, Cursor, Codex, GitHub Copilot)
-npx skills add Quinnod345/ponder
-
-# 5. Gemini CLI Extension
-gemini extensions install https://github.com/Quinnod345/ponder
-```
-
----
-
-## 60-Second Quickstart
-
-Drive it by hand once and the shape sticks. Every command ends with a `NEXT:` line naming the phase you now owe and the literal command that satisfies it - that line is the engine driving the agent, and it is what survives a context compaction.
-
-```sh
-mkdir -p .ponder/tmp
-
-# 1. open a session
-ponder start "the UI" --lens ui --max-passes 6 --min-passes 2
-
-# 2. say what this pass will find, before doing the work
-ponder predict --churn 0.9 --claim "Pass 1 builds the finding set from nothing."
-
-# 3. enumerate every unit - coverage is measured against this list
-#    (or let the CLI walk git/disk directly: ponder units --scan src/routes)
-cat > .ponder/tmp/units.json <<'JSON'
-{"version":1,"units":[
-  {"id":"screen.settings.billing","label":"Settings → Billing","path":"src/routes/settings/billing.tsx"}
-]}
-JSON
-ponder units --file .ponder/tmp/units.json --scan src/routes --strict-scope
-
-# 4. grade every unit against the lens rubric
-cat > .ponder/tmp/findings.json <<'JSON'
-{"version":1,"findings":[
-  {"unit":"screen.settings.billing","title":"Empty state is a bare 'No invoices' string",
-   "detail":"No illustration, no explanation of when invoices appear, no primary action.",
-   "dimension":"empty-states","score":2,"severity":"must","confidence":0.8,"effort":"s",
-   "evidence":["src/routes/settings/billing.tsx:88-94"],
-   "recommendation":"Add an empty state with cause, expectation and a primary action."}
-]}
-JSON
-ponder grade --file .ponder/tmp/findings.json
-
-# 5. let the four voices argue (or skip it, on the record)
-ponder deliberate --skip --why "Solo pass to demonstrate the loop."
-
-# 6. apply the revisions those arguments imply
-printf '%s\n' '{"op":"change","target":"f-0001","perspective":"empath","why":"Blocks first-run; outranks polish.","set":{"severity":"must","score":1}}' \
-  > .ponder/tmp/deltas.jsonl
-ponder delta --file .ponder/tmp/deltas.jsonl
-
-# 7. the engine advises; you commit
-ponder judge
-ponder decide continue --why "One pass is an opinion, not a pondering."
-
-# ...run more passes, then:
-ponder report
-ponder apply --dry-run
-```
-
-> [!TIP]
-> **Lost the thread mid-session?** Run `ponder status`. It names the pass, the phase you owe, and the literal next command. State lives in files, so nothing depends on context window memory.
->
-> **Want to inspect a real, complete run?** Look at:
-> - [`studies/head-to-head-benchmark/runs/ponder/.ponder/benchmark-app/report.md`](studies/head-to-head-benchmark/runs/ponder/.ponder/benchmark-app/report.md) - 4 passes over our benchmark SaaS app (`blocked` → falsification & discovery → quiet pass → epistemic silence `converged`).
-> - [`docs/example-session/`](docs/example-session/) - 4 passes over a mail client's screens, with 3 phantom units verified against disk.
-> - [`docs/example-session-ponder-docs/`](docs/example-session-ponder-docs/) - 4 passes over Ponder's own documentation, demonstrating thrash detection and retraction.
 
 ---
 

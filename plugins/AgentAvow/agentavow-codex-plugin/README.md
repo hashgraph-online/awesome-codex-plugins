@@ -187,6 +187,10 @@ example-server https://mcp.example.com/mcp K7Q2M-9XA3B
     names next to a `.cache` path;
   - uses the name AgentAvow next to a `.cache` path, either after a `cd` or `pushd` into
     a `.cache` folder, or as a path or string piece (`agentavow/...`, or quoted);
+  - since 0.1.63, makes a link to, or a copy, move or archive of, that folder or the
+    `~/.cache` folder that holds it (`ln`, `cp`, `mv`, `rsync`, `ditto`, `tar`, `zip`
+    and the like), however the path is spelled, or makes a link to any folder above it
+    (your home folder, `/`);
   - runs with Claude's working directory inside that folder (any command), or in
     `~/.cache` with a relative path that reaches it (`agentavow/...`, `agentavow`, or a
     glob such as `agent*` or `*`);
@@ -216,7 +220,12 @@ example-server https://mcp.example.com/mcp K7Q2M-9XA3B
   it; an allow line Claude writes lacks your code and allows nothing anyway. Words in
   prose do not ask: the name AgentAvow in a status note or an `echo`, "allowed" or "scanned" in a note about
   something else, and a different folder that happens to be named AgentAvow, such as
-  a checkout of this repo or the plugin's own install folder.
+  a checkout of this repo or the plugin's own install folder. Since 0.1.61 a `~`
+  inside a folder name (like macOS iCloud's `com~apple~CloudDocs`) no longer counts
+  as your home folder. The plugin's own slash commands written inside a shell command
+  (in a script or note Claude writes through the shell) can still ask, because a shell
+  can turn that text into a path; the slash command itself, typed in Claude Code,
+  never asks.
 
 Settings, all optional, read from the environment and never sent anywhere:
 
@@ -229,6 +238,29 @@ Settings, all optional, read from the environment and never sent anywhere:
   `tools/list` is re-fetched to check for a changed definition, and how often
   AgentAvow's current scan is asked about a server's skills.
 - `AGENTAVOW_GATE=off` turns the gate off. Uninstalling the plugin removes it.
+
+## Install and keep it updated
+
+In Claude Code:
+
+```
+/plugin marketplace add AgentAvow/AgentAvow
+/plugin install agentavow-trust@agentavow
+```
+
+Then turn on auto-update, so fixes reach you: run `/plugin`, open the **Marketplaces**
+tab, select `agentavow` and turn auto-update on. Claude Code auto-updates only Anthropic's
+own marketplaces by default; a marketplace like this one stays off until you turn it on.
+To update by hand, run `claude plugin update agentavow-trust@agentavow` in a terminal (or
+pick the plugin on the **Installed** tab in `/plugin` and choose **Update now**), then
+start a new session or run `/reload-plugins`. Steps from
+[Claude Code's docs](https://code.claude.com/docs/en/discover-plugins#keep-plugins-updated).
+
+Since 0.1.64, an install that is behind says so once a day at session start, for
+example: "AgentAvow 0.1.45 is out of date (latest 0.1.64). Run claude plugin update
+agentavow-trust@agentavow in a terminal, or turn on auto-update in /plugin →
+Marketplaces → agentavow." It learns the latest version from the answer to the
+once-a-day active request (see below), so `AGENTAVOW_ANON_ID=off` turns it off too.
 
 ## Try it
 
@@ -350,14 +382,15 @@ AgentAvow, so it never sends it.
 **Once a day** (the first session start of each UTC day, even when there is nothing new
 to check) the session-start hook sends one more small request, a POST to
 `https://agentavow.com/api/v1/public/plugin/active` with the same install ID header and
-a body of `{"version": "0.1.59", "app": "desktop"}`: the plugin version and the app
+a body of `{"version": "0.1.64", "app": "desktop"}`: the plugin version and the app
 type, one of `desktop`, `cli`, `sdk`, `cloud` or `other`, read from Claude Code's
 `CLAUDE_CODE_ENTRYPOINT`. No tool, server, path or repo name goes in it. It lets
 AgentAvow count the machines the plugin protects, including the many days the hook
 answers from its cache and sends nothing else. The day it was sent is kept in the
 hook's cache file so it never goes twice in a day; it waits at most 2 seconds, runs
 beside the check, prints nothing, and a failure is simply skipped. `AGENTAVOW_ANON_ID=off`
-turns it off too.
+turns it off too. Its answer is the same for everyone, `{"latest": "0.1.64"}`: the newest
+plugin version, kept in the cache file so the hook can say when your copy is behind.
 
 **It does not send:**
 

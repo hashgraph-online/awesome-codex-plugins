@@ -23,6 +23,28 @@ corresponding `system.capabilities.supports.*` key is present.
   `xedit_inspect_conflicts`. These are the W2 (conflict audit) backbone; branch
   to atomic passthrough when W2 needs an r6 response block that no intent tool
   exposes yet.
+- **Verifying your own edits** — `xedit_diff_against_master {file, formId}` (contract
+  0.36+). After changing a record, call it instead of comparing elements by hand: it
+  returns one entry per differing element as `{path, kind, old, new}`, where `path` and
+  the values are exactly what `xedit_call('elements.set_value')` takes, so an entry can
+  be fed straight back to undo the change. The record header is excluded; a record that
+  is not an override answers `isOverride:false` with `diffCount 0`. Use `limit`
+  (default 400, ceiling 4000) on a large record and check `truncated`.
+- **Using `records.referenced_by` in a lazy session** — since contract 0.34 the daemon
+  does not build the reverse-reference table at startup (cold start dropped from ~80 s to
+  ~11 s). Two ways to get it: `xedit_start({buildRefs:true})` when you know up front, or
+  `xedit_build_references` on an already-running session. The latter is BLOCKING — the
+  daemon answers nothing else until it returns (TES5 ~90 s, Starfield ~10 min), which is
+  why that tool owns a 900 s budget. Prefer the launch flag for a planned audit and the
+  tool only when restarting would lose in-memory edits. Without either, the read fails
+  with `references_not_built` rather than returning an empty list.
+- **Lights in one call** — `cell.references` takes `includeLightRadius:true` and then
+  reports light data per reference, so a light list does not need one
+  `elements.children` walk per light. TES5/FO4 return `lightRadius {value, unit:'native
+  BU'}` from the reference's own XRDS (stored negated — take `abs`); Starfield returns
+  `lightRadius {value, unit:'native', unitNote}` because its XRDS is not a world-unit
+  radius, plus `lightData` (REFR `XLIG`), `areaLight` (REFR `XALD`) and `baseLight` (LIGH
+  `DAT2`). Do not feed Starfield's XRDS into a distance calculation.
 - **Atomic passthrough** — `xedit_call(command, args)`. For any native daemon
   command that does not have an intent tool yet. Still runs the full pipeline
   (validation → state → rules → audit). Use it whenever the intent tools do not
@@ -306,6 +328,23 @@ Never do any of the following. Each ban is encoded as an MCP rule or daemon-side
 3. **Do not call mutating ops in mcp-mode without going through the MCP.** Direct pipe writes will be refused by the daemon with `mcp_mode_required`.
 4. **Do not page `system.capabilities` every session.** The digest in `xedit_list_capabilities` already carries the curated map; only call live capabilities once to check drift.
 5. **Do not delete or mark-deleted a record that is referenced by other plugins** without first calling `xedit_call records.referenced_by` and accepting the consequences. Snapshot does not cleanly recover deletions.
+
+## Reference lookups need a launch-time reference build
+
+`records.referenced_by` (and anything that needs the reverse-reference index) answers
+only from a daemon that xEdit built a reference table for. That build is opt-in,
+because on a large load order it adds minutes to startup:
+
+```
+xedit_start({ iKnowWhatImDoing: true, buildRefs: true, ...other overrides })
+```
+
+Without it the command refuses with `code: "references_not_built"` and the MCP says
+which flag to pass. The build is fixed at launch, so changing it on a live session
+is `xedit_restart({ buildRefs: true, force: true })`, not `xedit_start`.
+`xedit_session` reports `referencesBuilt` together with `referencesSource`
+(`null` / `not_reported` means the daemon's contract does not expose the fact —
+that is not evidence the table is missing).
 
 ## Enabling consent (`-IKnowWhatImDoing`)
 

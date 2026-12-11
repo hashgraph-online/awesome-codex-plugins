@@ -4225,6 +4225,21 @@
       "icon": "./plugins/avivsinai/bitbucket-cli/assets/bkt-icon.svg"
     },
     {
+      "name": "blue-pencil",
+      "displayName": "Blue Pencil",
+      "source": {
+        "source": "local",
+        "path": "./plugins/danjdewhurst/blue-pencil"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Edits prose so it reads clear, specific, and human, without inventing facts.",
+      "icon": "./plugins/danjdewhurst/blue-pencil/assets/logo.svg"
+    },
+    {
       "name": "bowmark",
       "displayName": "Bowmark",
       "source": {
