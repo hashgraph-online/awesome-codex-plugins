@@ -11,14 +11,18 @@ completion.
 - **proven**: a green test runs the line and every mutant there is detected, by
   the normal suite or by sealed acceptance tests. A covered line with no mutant
   is proven only when mutation results bound to the receipt's sources mutated
-  its whole file, so no operator-level edit there goes unnoticed, and the
-  coverage came from the integration capture or a captured run.
+  its whole file or list the line in `lines`, so no edit an operator could make
+  there goes unnoticed, and the coverage came from the integration capture or a
+  captured run. Its reason reads "executed; nothing to mutate".
 - **weak**: tests run the line, but a mutant there survives, errored, was
   skipped or is stale, or no current mutation results cover the file.
 - **unproven**: no green test runs the line.
 
-A detected mutant also shows that its first line ran. Blank lines, comments and
-Python docstrings, `global` lines and bare local annotations are not measured.
+A detected mutant also shows that its first line ran. A built-in statement mutant
+drops, empties or moves a whole statement, so it proves only that first line; the
+statement's later lines need a mutant of their own or `lines` credit. Blank lines,
+comments and Python docstrings, `global` lines and bare local annotations are not
+measured.
 In Python, a line takes the status of the statement coverage.py reports it on: a
 continuation line that of its statement's first line, and an `else`, `try` or
 `finally` line that of its block's first statement; a statement no report
@@ -32,6 +36,17 @@ results cover, unless their suffix marks code: such a code file, such as a shell
 script, is scored as unproven. Each surviving mutant is shown once as a diff
 that passes every test, or by its description when the tool gave no replacement
 text.
+
+The map lists only the change. A plan folder inside the target is left out
+whole; a plan at the target root leaves out what nicodeen writes there (section
+files, configuration and state, progress, locks, verification and review
+records, generated plan outputs and prompt folders), while plan documents such
+as `decisions.md` or `codex-plan.md`, the brief and `.nicodeen/lessons.md` stay
+listed, since a user may keep files under those names. Attestation statements
+are left out wherever the plan is. Untracked files inside cache, dependency or
+environment folders (`__pycache__`, `.pytest_cache`, `node_modules`, `venv`,
+`.venv`) are left out too, so a new package under such a name counts once
+`git add` tracks it; untracked bytecode elsewhere still counts.
 
 Hotspots list unproven ranges first, then weak ones, each ranked by gap ×
 complexity × sensitivity: gap is the line count (halved when weak), complexity
@@ -63,9 +78,9 @@ source:
 
    The source is `integration` when the current passing capture wrote every
    report: during its run, to a file or folder its command names. Otherwise it
-   is `supplied`, and a supplied report earns no whole-file mutation credit. To
-   list proving tests per line, also declare `--cov-context=test` and set
-   coverage.py's `[json]` `show_contexts = true` while planning: a later config
+   is `supplied`, and a supplied report earns no credit for lines without a
+   mutant. To list proving tests per line, also declare `--cov-context=test` and
+   set coverage.py's `[json]` `show_contexts = true` while planning: a later config
    edit stales the receipt. Contexts grow the report with every test that runs a
    line, and the map reads reports up to 256 MiB, so on a large suite measure
    only the changed packages or leave contexts out.
@@ -110,12 +125,22 @@ of those lines, the `mutated` text or a `description`, and a `status`:
 - `error` or `skipped`: no evidence; its lines stay weak
 
 A mutant whose `original` text no longer matches its lines is stale. Results
-whose `snapshot.source_digest`, a SHA-256 hex digest, differs from the
-receipt's are stale as a whole, and only results with a matching digest credit
-lines that have no mutant. If no changed code file appears in the results, the
-map says so. `paths` lists the files mutated in full. Without it, every file
-with a mutant counts as mutated in full, so a run limited to some lines must
-give `paths`, even `[]`.
+whose `snapshot.source_digest`, a SHA-256 hex digest, differs from the receipt's
+are stale as a whole, and only results with a matching digest credit lines that
+have no mutant. If no changed code file appears in the results, the map says so.
+`paths` lists the files mutated in full. Without it, every file with a mutant
+counts as mutated in full, so a run limited to some lines must give `paths`,
+even `[]`. A mutant may carry `origin: hand-written`, a builder's wrong version:
+the map counts these in its sources line, notes them in detected reasons, such
+as `2 mutants detected (1 hand-written)`, proves or weakens only the lines its
+edits change, listed in `edited` (else found by comparing `original` and
+`mutated`), not unchanged lines between them, and heads a surviving one
+`+++ mutant H001 (hand-written)`, showing those unchanged lines as context.
+`lines` maps a file to the `[start, end]`
+ranges of changed lines where every mutant the built-in gate could make ran; a
+line there without a mutant had nothing to mutate. The built-in gate writes
+both, and the final gate regenerates them; a tool report gives `paths: []` and
+no `lines`.
 
 ## Run
 
@@ -124,8 +149,8 @@ python3 "{plugin_root}/scripts/zagrosi_skills.py" review-map --planning-dir "{pl
 ```
 
 `--base` names the branch the change targets; the map compares its merge base
-with the working tree, untracked files included, and leaves out the planning
-folder. The command needs a current passing integration receipt. It saves
+with the working tree, untracked files included, and leaves out the plan's
+own files as above. The command needs a current passing integration receipt. It saves
 `review-map.json`, `review-map.md` and `review-map-pr.md` under
 `{planning_dir}/implementation/code_review/`, which receipts ignore. When you
 write a PR body under existing authorization, add `review-map-pr.md` to it.

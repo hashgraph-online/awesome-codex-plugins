@@ -22,7 +22,7 @@ When the primary risk is what the product *claims* publicly, run documentation-d
 **public-claims mode** first: reconcile website copy, README, manifests, directory listings,
 examples, install commands, version strings, privacy/security statements, released package
 contents, and observed behavior. Use a `mode: public-claims-matrix` receipt for cross-surface
-claims and the in-repo claim matrix for local docs only. Fix mechanical drift; park positioning and legal decisions in parking-lot.md.
+claims and the in-repo claim matrix for local docs only. Fix mechanical drift; park positioning and legal decisions as decision files.
 
 ## Item
 

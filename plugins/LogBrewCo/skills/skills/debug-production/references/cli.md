@@ -22,7 +22,7 @@ Read access comes from one of 2 sources:
 | Step | Command | Read in the JSON |
 | --- | --- | --- |
 | Access | `logbrew status --json` | Authentication state |
-| 1. Find the issue | `logbrew read issues --project "$PROJECT_ID" --environment production --status unresolved --since 24h --json` | Issue IDs, titles, counts, release |
+| 1. Find the issue | `logbrew read issues --project "$PROJECT_ID" --environment production --status unresolved --since "$SYMPTOM_START" --json` | Issue IDs, titles, counts, release |
 | 1. Start with urgent issues | `logbrew read issues --project "$PROJECT_ID" --status unresolved --priority high --since 24h --json` | Same, filtered by priority |
 | 2. Stack and first release | `logbrew investigate issue "$ISSUE_ID" --occurrence recommended --json` | `subject.first_seen_at`, `event.id`, `event.occurred_at`, `occurrence_selection.reason`, `cause.status`, `fix.status`, `correlations.trace`, `impact.user_impact.status`, `evidence.status`, `next_actions` |
 | 2. First occurrence | `logbrew investigate issue "$ISSUE_ID" --occurrence first --json` | The earliest retained occurrence |

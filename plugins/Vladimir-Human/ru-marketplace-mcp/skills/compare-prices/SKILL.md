@@ -1,6 +1,6 @@
 ---
 name: compare-prices
-description: Use this skill when the operator asks where something is cheapest across marketplaces. Fans out to ten searchable sources — Wildberries, Ozon, Yandex Market, Avito, Taobao, Megamarket, Lamoda, DNS, Citilink and AliExpress (Detsky Mir is excluded — no text search; Taobao prices are reported in yuan, not ranked). Trigger on "где дешевле", "сравни цены", "сколько стоит X на маркетплейсах", "найди самую низкую цену", or English equivalents. Skip single-marketplace questions — use the per-marketplace skills.
+description: Use this skill when the operator asks where something is cheapest across Russian and Chinese stores. Fans out across 49 text-searchable stores out of 51 shipped connectors (general marketplaces, PC hardware & electronics, 12 grocery & express chains, 6 DIY chains, 4 pharmacies, 5 digital/gaming stores, books, beauty, fashion, cross-border & classifieds; Detsky Mir is card/category-only and Cian is real estate; Taobao prices stay in yuan, not ranked) with 15 @category presets, basket optimization, URL-to-compare, unit pricing, RF customs duty & opt-in price history/watchlist. Trigger on "где дешевле", "сравни цены", "сколько стоит X на маркетплейсах", "найди самую низкую цену", or English equivalents. Skip single-marketplace questions — use the per-marketplace skills.
 ---
 
 # Cross-Marketplace Price Comparison
@@ -28,9 +28,18 @@ rank its rows against rouble sources.
 
 ## Tools
 
-- `compare_prices(query, per_source_limit=5, sources=None, in_stock_only=False)` — the main tool.
+- `compare_prices(query, per_source_limit=5, sources=None, in_stock_only=False, sort_by="price", eur_rub_rate=None)` — the main tool.
   Returns offers cheapest-first plus a per-source outcome report.
-- `compare_sources()` — which marketplaces this installation can query. Call it
+  - `sources` accepts canonical names, aliases, or any of the 15 `@<category>` presets (`@general`, `@hardware`, `@electronics`, `@grocery`, `@diy`, `@pharmacy`, `@digital`, `@fashion`, `@kids`, `@books`, `@beauty`, `@classifieds`, `@cross_border`, `@aggregator`, `@real_estate`), alone or mixed (e.g. `["@hardware", "ozon"]` or `["@grocery"]`). Unknown `@presets` fail with `bad_request` listing valid presets.
+  - **Hardware, packaging, color & digital traps:** `cheapest_comparable` separates accessories/cases, refurbished/display/used lots, PC hardware lookalikes (`14600KF` vs `14600K`, `OEM`/`Tray` vs `BOX`, storage/color conflicts), and digital delivery traps (`offline_activation`, `shared_account`, `rental` on Plati/GGSel/WMCentre/FunPay/Playerok).
+  - **Shrinkflation & per-100g deli quotes:** Offers with an explicit weight, volume, or pack count in the title (including multipacks like `6 × 0.5 л` or `12x85 г` and tagged `(за 100 г)` deli quotes) populate `package_quantity`, `unit_price_unit` (`kg` | `l` | `pcs`), and `unit_price_rub` (`null` when absent — never fabricated). Set `sort_by="unit_price"` to rank by price per canonical unit within one compatible unit family (with warnings for missing quantities or mixed units).
+  - **Cross-border customs duty (`landed_price_rub`):** Ozon Global and AliExpress offers populate `customs_duty_rub`, `landed_price_rub`, and `customs_regime` (pre-2027 EAEU 200 EUR / 15% + 500 RUB broker fee via `eur_rub_rate`, `COMPARE_EUR_RUB_RATE`, or opt-in official CBR daily XML rate `COMPARE_AUTO_CBR_FX=1`; 2027+ FZ No. 363-FZ 22% VAT) without ever fabricating an exchange rate.
+- `compare_basket(items, sources=None, per_source_limit=10, in_stock_only=False, sort_by="price", eur_rub_rate=None)` — compare a 2..15-item shopping list at once with bounded concurrency. Returns per-item comparable winners (`cheapest_comparable`), `single_store_totals` (full-coverage stores ranked first by lowest `total_rub`; missing items stay absent and never become `0`), and the optimal `split_basket_total_rub` plus `split_savings_rub` vs the cheapest full-coverage single store (`null` when no store covers all items).
+- `compare_from_url(url, sources=None, per_source_limit=10, in_stock_only=False, eur_rub_rate=None)` — validate a direct product URL strictly against registered `page_hosts`, read the source card, strip seller promo spam without inventing MPN/GTIN, and find cheaper comparable everyday RUB offers across other stores (`savings_rub` / `savings_pct` when the source card has an everyday RUB price).
+- `compare_price_history(source, product_id, variant_id="", current_price_rub=None, claimed_old_price_rub=None)` — query opt-in local SQLite price history (`MCP_PRICE_HISTORY=1` or `MCP_PRICE_HISTORY_DB`; strictly zero disk writes when unset) and return factual fake-discount flags with numeric evidence.
+- `compare_review_signals(reviews)` — pure deterministic statistical diagnostics over up to 1,000 review records (date bursts, near-duplicate shingle clusters, short 5-star share, rating skew, and 7 negation-guarded recurring defect counts; zero PII, no fabricated fake score).
+- `compare_watchlist(action="list", ...)` — manage opt-in local SQLite price-drop watches (`list`/`add`/`remove`/`evaluate`; zero disk writes when `MCP_PRICE_HISTORY_DB`/`MARKETPLACE_PRICE_HISTORY_DB` is unset; 100% read-only toward marketplaces).
+- `compare_sources()` — which marketplaces this installation can query, including each source's `categories` and active searchable `@category` `presets`. Call it
   when a comparison comes back partial and you need to know why.
 - `compare_verify_offer(source, product_id_or_url, expected_price_rub=None, expected_identity=None, expected_variant_id=None)` — verify the winning offer
   through its native card tool without enabling the full unified marketplace

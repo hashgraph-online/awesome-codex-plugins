@@ -31,9 +31,9 @@ substitutes it when loading this skill: `${CLAUDE_PLUGIN_ROOT}`. Literal text th
 means the file was read directly: derive the path; no such shell variable exists.
 Without `scripts/zagrosi_skills.py` there, stop; ask the user to install nicodeen:
 https://github.com/zagrosi-code/nicodeen#install.
-Run every helper command, including returned argv arrays, with the exact prefix
-`python3 "{plugin_root}/scripts/zagrosi_skills.py"` (Python 3.11+; `python` or
-`py -3` on Windows); host pre-approvals match that text.
+Prefix helper calls and returned argv with `python3 "{plugin_root}/scripts/zagrosi_skills.py"`
+(Python 3.11+, `python` or `py -3` on Windows) for host pre-approvals.
+Under `run_workflow.py`, use its supplied Python.
 
 ## Mode
 
@@ -67,11 +67,11 @@ never infer or extend a cap yourself.
    and relevant callers. Resolve assumptions that contradict the source first.
    For required [compatibility checks](references/compatibility.md), activate the
    section and capture its passing baseline before source edits.
-2. Test changed behavior first; confirm meaningful failure. Reuse refactor coverage;
-   inspect cosmetic changes. If a meaningful test fails in mutable mode, save its
-   result before source edits with `implement-progress --planning-dir "{planning_dir}" --section
-   "{section}" --stage red --command "{test command}" --result "{observed failure}"`.
-   Prose alone is not a recovery checkpoint.
+2. Test changed behavior first: before source edits, capture the check failing for
+   the missing behavior, not a setup or collection error, with step 4's
+   `implement-verify` (a [red run](references/verification.md#red-runs)); the green
+   reruns that argv after the change. Docs, config, refactors whose check passed
+   before the change, and hand-checked sections take `--red-waiver` instead.
 3. Avoid speculative layers. Preserve validation, authorization, integrity,
    ownership, and rollback.
 4. Capture targeted checks with `implement-verify --planning-dir "{planning_dir}"
@@ -126,5 +126,5 @@ skipped, or unknown checks block completion.
 python3 "{plugin_root}/scripts/zagrosi_skills.py" postflight --phase implement --planning-dir "{planning_dir}" --sections-dir "{sections_dir}" --target-dir "{target_dir}" --depth "{depth}"
 ```
 
-Require success; report changes, verification, `usage` lines, residual risks, and
+Require success; report changes, verification, `usage` lines, `warnings`, residual risks, and
 user-facing changes no user test exercised.

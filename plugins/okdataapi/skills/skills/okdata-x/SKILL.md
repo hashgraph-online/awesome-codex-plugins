@@ -1,6 +1,6 @@
 ---
 name: okdata-x
-description: "Public X (Twitter) data through okdata: posts, accounts, trending board, threads, lists, communities. 20 endpoints, $0.0001–$0.009 a call. Use when a task needs X (Twitter) data. 通过 okdata 取X（推特）公开数据：帖子、账号、热榜、threads、lists、communities。20 个接口，每次 $0.0001–$0.009。"
+description: "Public X (Twitter) data through okdata: posts, accounts, trending board, threads, lists, communities. 23 endpoints, $0.0001–$0.009 a call. Use when a task needs X (Twitter) data. 通过 okdata 取X（推特）公开数据：帖子、账号、热榜、threads、lists、communities。23 个接口，每次 $0.0001–$0.009。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Posts, accounts, search and trends. (X（推特）：帖子、账号、搜索和趋势。)
 
-20 endpoints, $0.0001–$0.009 a call. Nothing here needs a X (Twitter) account, cookie or QR login.
+23 endpoints, $0.0001–$0.009 a call. Nothing here needs a X (Twitter) account, cookie or QR login.
 
 ## Which endpoint answers which question
 

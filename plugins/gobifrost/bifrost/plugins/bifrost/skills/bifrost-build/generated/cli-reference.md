@@ -14,7 +14,8 @@ Options:
   --help  Show this message and exit.
 
 Commands:
-  authz  Inspect runtime credentials and the authority version.
+  authz                Inspect runtime credentials and the authority...
+  workload-identities  Manage outbound OAuth workload identities.
 ```
 
 ### `admin authz`
@@ -46,6 +47,102 @@ Usage: admin authz legacy-status [OPTIONS]
 Options:
   --json  Emit JSON instead of human-readable output.
   --help  Show this message and exit.
+```
+
+### `admin workload-identities`
+
+```
+Usage: admin workload-identities [OPTIONS] COMMAND [ARGS]...
+
+  Manage outbound OAuth workload identities.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+
+Commands:
+  create    Register a JWT for Global integrations or an organization's...
+  delete    Delete an unused workload identity.
+  discover  Show available JWT files and identity hints from the API mount.
+  list      List registered identities and their approved token endpoints.
+  update    Rename an identity in use or edit an unused identity's settings.
+```
+
+#### `admin workload-identities create`
+
+```
+Usage: admin workload-identities create [OPTIONS]
+
+  Register a JWT for Global integrations or an organization's MCP endpoint.
+
+Options:
+  --name TEXT             Display name in connection editors.  [required]
+  --file TEXT             Relative JWT file shown by discover.  [required]
+  --client-id TEXT        OAuth client ID approved for this JWT.  [required]
+  --token-endpoint TEXT   HTTPS endpoint approved to receive the JWT.
+                          [required]
+  --scope TEXT            Space-separated OAuth scopes.
+  --organization-id UUID  Organization ID for an MCP connection.
+  --resource-url TEXT     Approved HTTPS MCP endpoint.
+  --json                  Emit JSON instead of human-readable output.
+  --help                  Show this message and exit.
+```
+
+#### `admin workload-identities delete`
+
+```
+Usage: admin workload-identities delete [OPTIONS] SOURCE_ID
+
+  Delete an unused workload identity.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+```
+
+#### `admin workload-identities discover`
+
+```
+Usage: admin workload-identities discover [OPTIONS]
+
+  Show available JWT files and identity hints from the API mount.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+```
+
+#### `admin workload-identities list`
+
+```
+Usage: admin workload-identities list [OPTIONS]
+
+  List registered identities and their approved token endpoints.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+```
+
+#### `admin workload-identities update`
+
+```
+Usage: admin workload-identities update [OPTIONS] SOURCE_ID
+
+  Rename an identity in use or edit an unused identity's settings.
+
+Options:
+  --name TEXT             New display name.
+  --file TEXT             Relative JWT file shown by discover.
+  --client-id TEXT        OAuth client ID approved for this JWT.
+  --token-endpoint TEXT   HTTPS endpoint approved to receive the JWT.
+  --scope TEXT            Space-separated OAuth scopes; an empty value clears
+                          scopes.
+  --resource-url TEXT     Approved HTTPS MCP endpoint.
+  --global-integration    Allow the Global integration target.
+  --organization-id UUID  Allow this organization's MCP connection.
+  --json                  Emit JSON instead of human-readable output.
+  --help                  Show this message and exit.
 ```
 
 ## `agents`

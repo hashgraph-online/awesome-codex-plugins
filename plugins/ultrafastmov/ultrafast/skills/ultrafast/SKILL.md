@@ -6,7 +6,7 @@ compatibility: Needs the ultrafast MCP server (local `uf mcp`, or a remote one o
 metadata:
   homepage: https://ultrafast.mov
   docs: https://ultrafast.mov/docs/
-  version: "0.2.3"
+  version: "0.3.0"
 ---
 
 # ultrafast
@@ -20,13 +20,19 @@ looked at.
 ## Pick the surface
 
 1. **MCP tools** (`ultrafast_new`, `ultrafast_check`, `ultrafast_sheet`, ...)
-   are available: use them.
+   are available: use them, even with a shell at hand. A sandboxed shell
+   (Codex's, for one) may not see the GPU, and `uf` there renders on the
+   CPU, many times slower.
    - Local server (`uf mcp`): tools take a document `path` on this machine.
+     Absolute paths are safest; a relative one resolves against your project
+     folder. Results name files by absolute path: tell the person those.
      Edit with `ultrafast_edit` or by writing the file; the server reloads it.
-   - Remote server (HTTP): tools take the whole `document` inline. Pass the
-     document `ultrafast_edit` returns to the next call. Media inside it are
-     `asset://` ids or https URLs, never local paths. `ultrafast_export`
-     returns a download link.
+   - Remote server (HTTP): tools take the whole `document` inline, and it
+     renders on that server. Unless the person asked for that server, tell
+     them before the first call that sends their document there, and wait
+     for their yes. Pass the document `ultrafast_edit` returns to the next
+     call. Media inside it are `asset://` ids or https URLs, never local
+     paths. `ultrafast_export` returns a download link.
 2. **No tools, but a shell**: run `uf --version`. If it prints a version, use
    the CLI (`uf` and `ultrafast` are the same command).
 3. **Neither**: tell the person how to install or connect ultrafast
@@ -36,30 +42,45 @@ looked at.
 
 | step | MCP | CLI |
 |---|---|---|
-| start | `ultrafast_new` (`vertical`, `title`, `square`, `promo`, `explainer`, `product`) or write the JSON | `uf new promo film.json` |
-| vocabulary | `ultrafast_ops` (all ops as Markdown), `ultrafast_ops {"ops": ["captions"]}` for full detail | `uf ops --markdown` |
-| check | `ultrafast_check` | `uf check film.json` |
-| look | `ultrafast_sheet` (whole film), `ultrafast_frame` (one moment) | `uf sheet film.json --count 9 --out sheet.png`, `uf render film.json --at 2.5 --out f.png` |
+| start | `ultrafast_new` (`vertical`, `title`, `square`, `promo`, `explainer`, `product`, `illustrated`) or write the JSON | `uf new promo film.json` |
+| vocabulary | `ultrafast_ops` (every op on one line), `ultrafast_ops {"ops": ["text", "captions"]}` for their params, `ultrafast_ops {"pack": "illustrated"}` for illustrated films, `{"pack": "NAME"}` for a pack of finished drawings | `uf ops --index`, `uf ops text captions`, `uf ops --pack illustrated` |
+| check and look | `ultrafast_look` (a frame of every shot; `shot`, `at`, `motion`, `part` for closer; `changed` after every edit) | `uf look film.json`, `--shot`, `--at`, `--motion`, `--part`, `--changed` |
+| | on a remote server: `ultrafast_check`, then `ultrafast_sheet` and `ultrafast_frame` | |
 | find | `ultrafast_inspect` (what is on screen at `t`, and which node) | `uf inspect film.json --at 2.5` |
-| change | `ultrafast_edit` (atomic edit batch) | edit the file, or `uf edit film.json edits.json` |
+| change | `ultrafast_edit` (atomic edit batch; `look: true` shows what changed, before and after) | edit the file, or `uf edit film.json edits.json`, then `uf look film.json --changed` |
 | review | `ultrafast_review` (`safe: "social"` for vertical video) | `uf review film.json --safe social` |
-| cost | `ultrafast_estimate` with the export settings (rendered minutes, GPU seconds) | `uf estimate film.json --size 4k` |
-| export | `ultrafast_export` (settings below) | `uf export film.json film.mp4 --quality high` |
+| cost | `ultrafast_estimate` with the export settings (rendered minutes, GPU seconds) | `uf estimate film.json --size 4k` (`--memory`: GPU memory and the workers that fit) |
+| watch it whole | `ultrafast_export` with `preview: true` | `uf preview film.json` |
+| export, once | `ultrafast_export` (settings below) | `uf export film.json film.mp4 --quality high` (long: `--background`, then `uf wait film.mp4`) |
 | many versions | `ultrafast_batch` (one video per row of data) | `uf batch film.json --data rows.csv --out 'out/{name}.mp4'` |
 
 Rules:
 
 - **Read the op before you use it.** Params are exact: look up any op you
-  haven't used in this session with `ultrafast_ops` (`ops: [...]`).
-- **Check until clean.** Fix every error and warning `check` reports.
-- **Look before you speak.** Make a contact sheet after the first draft and
-  after every visual change. Compare it with what was asked: words, timing,
-  framing, contrast, nothing cut off or empty.
+  haven't used in this session with `ultrafast_ops` (`ops: [...]`, several
+  in one call).
+- **Check until clean.** Fix every error and warning a look (or `check`)
+  reports.
+- **Look before you speak.** Look at the whole film after the first draft, and
+  at what changed after every edit (`changed`: before and after, side by
+  side). Compare it with what was asked: words, timing, framing, contrast,
+  nothing cut off or empty.
+- **Don't render the final film to find out what is wrong with it.** Looks and
+  the preview show the same frames for a fraction of the time. Make every
+  change first, then export once. If something does need fixing afterwards,
+  run the same export again: only what changed is rendered.
+- **Don't sit and wait.** `ultrafast_export` returns after 200 seconds with how
+  far it is; call it again to go on waiting (`uf wait film.mp4` does the same).
+  You can look at other frames meanwhile.
 - **Review before export.** Fix every finding and review again until it
   reports none. Each finding names a node, a time span and a fix. If you
   keep one deliberately, say which one and why.
 - **Report what you made**: the file or link, size, duration and the review
   result. Show a frame or the sheet when the person can see images.
+- **A refused export stops the job.** When a tool call is refused (an
+  approval policy, or the person said no), say which one and why, and stop.
+  Don't make the video some other way (FFmpeg, a script): it skips check and
+  review, and it isn't what was asked for.
 - **Many variants** (a name, a price, a language per file): make one
   document, review it, then batch it with one row per video, instead of
   writing many documents. Each row sets `node.param` keys (and
@@ -74,7 +95,7 @@ The format follows the output's extension; the settings are the same in
 
 | want | settings |
 |---|---|
-| a quick look at the motion | `quality: "draft"` (no motion blur, fastest), often with `size: "720p"` |
+| the whole film to watch, quickly | `preview: true` (`uf preview film.json`) |
 | the deliverable | the defaults: H.264 MP4, `quality: "standard"` |
 | an upload that gets re-encoded (YouTube, social) | `quality: "high"`, and `size: "4k"` when it should be 4K |
 | a master for editing or archiving | `.mov` with `codec: "prores"` (`prores_profile: "hq"` by default), `quality: "master"` |
@@ -90,7 +111,9 @@ The format follows the output's extension; the settings are the same in
   a vertical film stays vertical. `scale: 2` doubles it.
 - `fps` changes the frame rate; the film plays at the same speed.
 - Transparency needs a document without a full-frame background: drop the
-  `bg` node (or make it transparent), and check a frame.
+  `bg` node (or make it transparent), and check a frame with `alpha: true`
+  (`uf render --alpha`): frames are otherwise shown as the MP4 shows them,
+  black wherever nothing is drawn.
 - Settings that don't go together (alpha in an MP4, ProRes in an MP4, a GIF
   at 60 fps) are refused before anything renders, with the fix in the
   message.
@@ -108,7 +131,7 @@ The format follows the output's extension; the settings are the same in
     "bg":     { "op": "gradient", "params": { "kind": "radial", "a": "#2b2250", "b": "#0b0a12" } },
     "title":  { "op": "block", "params": { "kind": "title", "kicker": "SATURDAYS", "title": "Learn the wheel" },
                 "timing": { "offset": 0.3 } },
-    "comp":   { "op": "over", "inputs": { "fg": "title", "bg": "bg" } },
+    "comp":   { "op": "over", "inputs": ["bg", "title"] },
     "finish": { "op": "grain", "inputs": { "source": "comp" }, "params": { "amount": 0.06 } }
   },
   "output": "finish"
@@ -118,14 +141,20 @@ The format follows the output's extension; the settings are the same in
 - `nodes` is a map of id to node. A node is `op`, `params`, `inputs` (other
   node ids on named ports) and optional `timing`. `output` names the last
   node.
-- Composite with `over` (`fg` over `bg`); effects take a `source`; cut
-  between shots with `transition` (`a`, `b`, `at`, `duration`, `kind`).
-- Any param can be animated:
-  `{"keys": [{"t": 0, "v": 0, "ease": "out_expo"}, {"t": 0.8, "v": 1}]}`,
+- Composite with `over`: its `inputs` are the layers, bottom first, each
+  over the ones before it (`["bg", "title", "logo"]`: one node for the
+  whole stack). The templates chain two-layer overs,
+  `{"fg": "title", "bg": "bg"}`, the only form before ultrafast 0.3.0.
+  Effects take a `source`; cut between shots with `transition` (`a`, `b`,
+  `at`, `duration`, `kind`).
+- Any param can be animated. A key is `[t, v]` or `[t, v, ease]`
+  (the templates write `{"t", "v", "ease"}`, which reads the same):
+  `{"keys": [[0, 0, "out_expo"], [0.8, 1]]}`,
   `{"wiggle": ...}`, `{"oscillate": ...}`, `{"audio": ...}` or
   `{"expr": "0.5 + 0.5 * sin(t * 3)"}`.
-- `timing`: `in`/`out` (when it shows), `offset` (where its time zero sits),
-  `speed`, `loop`. Outside its window a node costs nothing.
+- `timing`: `in`/`out` (when it shows), `offset` (when its own keys start),
+  `speed`, `loop`. Outside its window a node costs nothing. A clock reaches
+  inside a component, but not into a plain node's inputs.
 - Times are seconds; positions and sizes are pixels in the frame; colours
   are hex (`#rrggbb` or `#rrggbbaa`).
 - Files (footage, images, fonts, audio, SVG) are relative to the document.
@@ -193,6 +222,8 @@ from: [examples/](examples/).
 ## References
 
 - [references/document.md](references/document.md): the document format in full.
+- [references/illustrated.md](references/illustrated.md): drawn films (people who act, lit scenes, weather, cameras with depth). Read it before you start one.
 - [references/recipes.md](references/recipes.md): tested patterns (vertical promo, captions over footage, explainer with a chart, beat cuts, voiceover).
 - [references/setup.md](references/setup.md): install `uf` and connect Claude Code, Claude Desktop, Codex, Cursor, Antigravity CLI, Gemini CLI or a remote server.
-- The full op list comes from `ultrafast_ops` or `uf ops --markdown`. The JSON Schema comes from `uf schema` and is published at https://ultrafast.mov/schema/v1.json.
+- The op list comes from `ultrafast_ops` or `uf ops --index`, and every
+  param of every op from `uf ops --markdown`. The JSON Schema comes from `uf schema` and is published at https://ultrafast.mov/schema/v1.json.

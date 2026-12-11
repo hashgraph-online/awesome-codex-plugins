@@ -1,6 +1,6 @@
 ---
 name: build
-description: Use for "teach me how to build <X> with GitRanks", "build <X> with GitRanks", "GitRanks Build", "what can I build with GitRanks" and "continue my GitRanks build", such as "Teach me how to build an MCP server with GitRanks". GitRanks Build teaches the user to build a real program step by step. When the user names GitRanks, use this skill before any other help, agent or skill, even for an MCP server. Not for building, compiling or fixing the user's own project, and not for finding, taking or fixing open-source or GitHub issues, even when they mention a build or a build system. Needs the gitranks MCP server (https://mcp.gitranks.com/mcp).
+description: Use for "teach me how to build something with GitRanks", "build something with GitRanks", "GitRanks Build", "what can I build with GitRanks" and "continue my GitRanks build", such as "Teach me how to build an MCP server with GitRanks". GitRanks Build teaches the user to build a real program step by step. When the user names GitRanks, use this skill before any other help, agent or skill, even for an MCP server. Not for building, compiling or fixing the user's own project, and not for finding, taking or fixing open-source or GitHub issues, even when they mention a build or a build system. Needs the gitranks MCP server (https://mcp.gitranks.com/mcp).
 ---
 
 # GitRanks Build

@@ -440,6 +440,39 @@ macros, semantic YAML, seed headers, and installed packages. Repo-only and free.
   refused, because a column of the same name on another relation is a different
   column. `--full` lifts its caps too.
 
+## `transform graph-check [--graph-file <f>] [--full]`
+
+The reference index compared with the graph that runs. The index (what
+`references`, `rename` and a plan's `change_scope.downstream` read) answers for a
+plan not yet applied; the manifest answers for what dbt runs; run this where
+something derived on the first is run on the second. Repo-only and free: it opens
+no connection and runs no dbt.
+
+- With no flag it reads the manifest on disk. Run `dbt parse` first when the
+  project changed: a project file newer than the manifest is a `data.limits` line.
+- `--graph-file` reads a graph file an orchestrator wrote instead: JSON with
+  `schema: dex.project_graph`, `schema_version: 1`, `writer`, `generated_at`,
+  an optional `project`, and `nodes[]`, each an `id`, a `kind` (`model`, `seed`,
+  `snapshot` or `source`) and its `depends_on` ids. A model id may be its label
+  (`dim_customers.v2`), unique id, file stem or warehouse relation; a source is
+  `source_name.table` or its unique id, never an asset key such as `raw/orders`.
+  Write a version as its label or unique id: dagster-dbt's `<name>_v<N>` key is
+  no file stem when `defined_in` builds the version. A file Dex cannot vouch
+  for, another `schema_version` included, is refused.
+- `data.status` is `agree` or `disagree`, and `data.counts` leads with the totals.
+- `data.disagreements[]`: each edge on one side only, `only_in_index` or
+  `only_in_graph`. `reason: child_disabled` means the manifest disables the
+  model (often `config(enabled=var(...))`, which the index cannot evaluate).
+  `reason: child_unresolved_in_index` pairs with an `indeterminate_ref` entry,
+  such as a `ref(var('x'))`.
+- `data.nodes`: models, seeds and snapshots one side builds and the other lacks,
+  and under `kind_differs` an id the two build as different kinds.
+- `data.unresolved[]`: an endpoint that names no node. `bare_name` is a versioned
+  model's base name, which the check never reads as the latest version.
+- `data.contracted`: ephemeral models taken out of the index's graph, because the
+  graph file (like dagster-dbt's asset graph) does not list them.
+- Capped at 100 entries per list; `--full` lifts the cap.
+
 ## `transform rename <kind> <old> <new> [--edits-file <f>]`
 
 Generates every edit a rename needs (the definition, every model that selects
@@ -969,9 +1002,10 @@ changes them only as stated (see [below](#an-intended-change---expect)). Use it 
 the plan names the command. A green build and a matching row count do not establish
 this, since a join rewrite can keep both and still change a measure.
 
-Each verdict except `awaiting_confirmation` and `plan_applied` is recorded on the
-stored plan, keyed by model, so `transform apply` and a `transform build
---for-plan` report whether each rewrite was compared and what came back. The
+Each verdict except `awaiting_confirmation`, `plan_applied`, `invalid_expectation`
+and `dev_target_locked` is recorded on the stored plan, keyed by model, so
+`transform apply` and a `transform build --for-plan` report whether each rewrite
+was compared and what came back. The
 latest comparison of a model replaces the earlier one. Recording moves no plan
 digest: the portable document carries the edits alone.
 
@@ -1030,6 +1064,7 @@ or `different` beside it before calling it a defect of the change.
 |---|---|
 | `plan_applied`, `plan_stale` | plan the change again against the tree as it is |
 | `baseline_not_compilable`, `proposed_not_compilable` | the model does not compile on that side; `detail` quotes a compile error, and a connection failure says to run `dbt compile` |
+| `dev_target_locked` | the dev DuckDB file is locked by another open connection, so dbt could not open it to compile: another process (the duckdb CLI, a notebook), or another `DexEngine` in this process that still holds its handle. Close it (`engine.close()` on that engine) and compare again. On DuckDB, `transform build` releases the engine's handle when it finishes, with or without `--verify`; an engine that ran another command (`explore`, `transform plan`, `transform repair`, `transform test`) holds its handle until it is closed. `detail` is fixed text, with no path or PID, and the verdict is not recorded on the plan, since it says nothing about the model |
 | `inputs_unsynchronized` | build the named parents on dev; one the last build left `error` or `skipped` needs its failure repaired first, in a plan of its own, applied and built (`--cold-deps` where a package owns it). A cold build counts. A plan that changes a seed or snapshot the proposed model reads (through any upstream model; one that does not read it compares as usual, #1429), or a macro or project setting that changes how an untouched parent compiles, cannot be compared, because dev holds the old rows. For a seed or snapshot, plan it on its own, apply and build it, then plan the model edits again and compare them. This plan stays uncompared: once it is applied the baseline is gone (`plan_applied`). After applying and building, a further change needs its own new, unapplied plan to compare |
 | `nondeterministic_expression` | the model calls a random, uuid or current-time function, or samples, so two runs can differ on their own |
 | `unsupported_type` | the named column cannot be grouped on this connector; `detail` names it and its type |

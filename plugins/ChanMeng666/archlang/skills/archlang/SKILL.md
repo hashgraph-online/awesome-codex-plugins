@@ -80,7 +80,8 @@ Never run a bare `arch`: on Linux, macOS and Git Bash coreutils owns that name, 
    summary }`.
 4. **Auto-fix the mechanical faults:** if `ok` is false, run `archlang fix plan.arch --dry-run --json`
    to preview the **machine-applicable** edits (off-wall opening → attachment form, out-of-range
-   position clamped, …), then re-run without `--dry-run` to apply. Anything `fix` can't resolve stays
+   position clamped, …), then re-run without `--dry-run` to apply; on the user's own existing file,
+   apply only if they agree with the preview. Anything `fix` can't resolve stays
    in `diagnostics[].fix` for you to edit by hand. Exit code `2` means a deterministic user error —
    fix it, don't blindly retry (`1` = IO/internal, `3` = bad usage).
 5. **See the plan without an image:** `archlang compile plan.arch -f txt` (or `archlang preview plan.arch
@@ -157,8 +158,10 @@ Never run a bare `arch`: on Linux, macOS and Git Bash coreutils owns that name, 
    several pieces, expression coordinates, an `against wall` anchor) is reported there with the fault
    and why, never silently skipped. `changed: false` with a non-empty `unresolved` means *you* edit
    the source.
-10. **Finish the drawing:** once lint is clean, run `archlang finish plan.arch --dry-run --json`, then
-   without `--dry-run` to apply. It first furnishes each rectangular or L-shaped room that holds no furniture,
+10. **Finish the drawing:** once lint is clean, run `archlang finish plan.arch --dry-run --json` to
+   preview, then run it without `--dry-run` to apply. When the plan is the user's own existing file,
+   tell them what the preview would add and apply it only if they agree, or write the result to a
+   copy with `archlang finish plan.arch -o finished.arch`. It first furnishes each rectangular or L-shaped room that holds no furniture,
    by the room's use (on every storey; a furnished room is never touched — a partly furnished one is
    named in `unresolved` with the categories it lacks, not topped up), then adds the sheet
    statements the plan lacks — `paper`, `scale`, `dims auto`, `title`, `schedule rooms`,

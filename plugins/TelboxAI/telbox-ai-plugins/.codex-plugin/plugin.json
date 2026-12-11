@@ -1,6 +1,6 @@
 {
   "name": "telbox-ai",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "When Codex needs a decision, it can send a question to the Telbox app on your phone. Tap a choice to send your answer back to the session.",
   "author": {
     "name": "Telbox",

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "movekit": {
+      "type": "http",
+      "url": "https://movekit.com/mcp/catalog"
+    }
+  }
+}

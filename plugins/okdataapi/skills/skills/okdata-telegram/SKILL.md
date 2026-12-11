@@ -1,6 +1,6 @@
 ---
 name: okdata-telegram
-description: "Public Telegram data through okdata: channels, messages. 3 endpoints, $0.002 a call. Use when a task needs Telegram data. 通过 okdata 取Telegram公开数据：channels、messages。3 个接口，每次 $0.002。"
+description: "Public Telegram data through okdata: channels, messages. 4 endpoints, $0.002 a call. Use when a task needs Telegram data. 通过 okdata 取Telegram公开数据：channels、messages。4 个接口，每次 $0.002。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Public channels and their messages. (Telegram：公开频道和频道消息。)
 
-3 endpoints, $0.002 a call. Nothing here needs a Telegram account, cookie or QR login.
+4 endpoints, $0.002 a call. Nothing here needs a Telegram account, cookie or QR login.
 
 ## Which endpoint answers which question
 

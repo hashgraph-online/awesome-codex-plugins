@@ -112,11 +112,23 @@ Two ways, one engine. Pick one.
 git clone https://github.com/grotyx/Academic_writing_c_claudecode my-paper
 ```
 
+**Easiest: one line installs everything.** For a first-time user. It asks which AI you subscribe to (Claude, ChatGPT, Google Gemini) and installs only those tools (Claude Code, Codex, Antigravity), with uv, Node.js, ManuWright, VS Code and its matching extensions, Obsidian with RefWright (a new library vault, MCP on), all connected, plus a first paper folder opened in VS Code. No administrator password on macOS; safe to run again (it skips what is there). Windows is written but not yet tested on a real PC.
+
+```sh
+# macOS: Terminal
+curl -fsSL https://raw.githubusercontent.com/grotyx/Academic_writing_c_claudecode/v1.11.21/install/install.sh | bash
+```
+
+```powershell
+# Windows: PowerShell (not as administrator)
+[Net.ServicePointManager]::SecurityProtocol='Tls12'; iex ([Text.Encoding]::UTF8.GetString((iwr https://raw.githubusercontent.com/grotyx/Academic_writing_c_claudecode/v1.11.21/install/install.ps1 -UseBasicParsing).RawContentStream.ToArray()))
+```
+
 **B. Installed engine.** One CLI for all your papers, plus adapters for each agent.
 
 ```sh
 uv tool install manuwright
-# or: pip install manuwright  |  a pinned tag: uv tool install git+https://github.com/grotyx/Academic_writing_c_claudecode@v1.10.15
+# or: pip install manuwright  |  a pinned tag: uv tool install git+https://github.com/grotyx/Academic_writing_c_claudecode@v1.11.21
 manuwright agents install --dry-run     # preview, then run without --dry-run
 manuwright setup                        # picks the main model and reviewers for you; updates, Obsidian
 manuwright init my-paper
@@ -162,13 +174,13 @@ manuwright target                      # inside the paper: target journal + Word
 | `manuwright search "<query>"` | Search PubMed and print evidence entries |
 | `manuwright packet` / `build` | Local review packet / gated DOCX build |
 | `manuwright update`, `agents install\|update`, `config` | Releases, agent adapters, auto-update, main model and reviewer models |
-| `manuwright obsidian status\|connect`, `evidence import-obsidian <citekey>` | Optional, recommended: connect the Obsidian "[Academic Paper Citation Manager](https://github.com/grotyx/rag-obsidian)" library to every agent; bring a vault reference into `evidence.md` |
+| `manuwright obsidian status\|connect`, `evidence import-obsidian <citekey>` | Optional, recommended: connect the Obsidian "[RefWright](https://github.com/grotyx/rag-obsidian)" library to every agent; bring a vault reference into `evidence.md` |
 
 In Claude Code the template also ships slash commands: `/verify`, `/search-evidence`, `/import-doi`, `/style-pass`, `/verify-claims`, `/suggest-citation`, `/cite-stance`, `/evidence-table`, `/paper-debate`, `/critical-review`, `/editor-review`.
 
 ## Your Obsidian library (optional, recommended)
 
-Keep your references in Obsidian with **[Academic Paper Citation Manager](https://github.com/grotyx/rag-obsidian)**, a plugin by the same author ([Obsidian Community plugins](https://community.obsidian.md/plugins/academic-paper-citation-manager)): PubMed import, AI summaries, MeSH tags and `[@citekey]` citations, with your notes as the database. Its MCP server lets every agent search that library while it writes.
+Keep your references in Obsidian with **[RefWright](https://github.com/grotyx/rag-obsidian)**, a plugin by the same author, formerly "Academic Paper Citation Manager" ([Obsidian Community plugins](https://community.obsidian.md/plugins/academic-paper-citation-manager)): PubMed import, AI summaries, MeSH tags and `[@citekey]` citations, with your notes as the database. Its MCP server lets every agent search that library while it writes.
 
 ```sh
 manuwright obsidian install          # plugin into a vault, offers MCP access (skip if installed)

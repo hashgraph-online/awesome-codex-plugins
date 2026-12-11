@@ -1,6 +1,6 @@
 ---
 name: okdata-xigua
-description: "Public Xigua Video data through okdata: videos, accounts. 5 endpoints, $0.002–$0.004 a call. Use when a task needs Xigua Video data. 通过 okdata 取西瓜视频公开数据：视频、账号。5 个接口，每次 $0.002–$0.004。"
+description: "Public Xigua Video data through okdata: videos, accounts. 6 endpoints, $0.002–$0.004 a call. Use when a task needs Xigua Video data. 通过 okdata 取西瓜视频公开数据：视频、账号。6 个接口，每次 $0.002–$0.004。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Longer videos from China: search, video stats, comments, creators and their uploads. (西瓜视频：西瓜视频的搜索、视频数据、评论、创作者资料和作品列表。)
 
-5 endpoints, $0.002–$0.004 a call. Nothing here needs a Xigua Video account, cookie or QR login.
+6 endpoints, $0.002–$0.004 a call. Nothing here needs a Xigua Video account, cookie or QR login.
 
 ## Which endpoint answers which question
 

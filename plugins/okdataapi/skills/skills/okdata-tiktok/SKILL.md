@@ -1,6 +1,6 @@
 ---
 name: okdata-tiktok
-description: "Public TikTok data through okdata: videos, accounts, ads, Creative Center ads, shop products and reviews, comment replies, hashtags, live. 20 endpoints, $0.002–$0.004 a call. Use when a task needs TikTok data. 通过 okdata 取TikTok公开数据：视频、账号、广告、创意中心广告、店铺商品和评价、评论回复、话题、live。20 个接口，每次 $0.002–$0.004。"
+description: "Public TikTok data through okdata: videos, accounts, ads, Creative Center ads, shop products and reviews, comment replies, hashtags, live. 32 endpoints, $0.002–$0.004 a call. Use when a task needs TikTok data. 通过 okdata 取TikTok公开数据：视频、账号、广告、创意中心广告、店铺商品和评价、评论回复、话题、live。32 个接口，每次 $0.002–$0.004。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Videos, accounts, comments and LIVE worldwide. (TikTok：全球的视频、账号、评论和直播。)
 
-20 endpoints, $0.002–$0.004 a call. Nothing here needs a TikTok account, cookie or QR login.
+32 endpoints, $0.002–$0.004 a call. Nothing here needs a TikTok account, cookie or QR login.
 
 ## Which endpoint answers which question
 

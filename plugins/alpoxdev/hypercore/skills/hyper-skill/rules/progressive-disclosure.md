@@ -17,24 +17,27 @@ The deeper the layer, the more specific and optional the content should become.
 The stages cost differently. Metadata is loaded for every installed skill at roughly 100 tokens each,
 whether or not it is used; the body loads on activation and should stay under 5,000 tokens; bundled
 files cost nothing until read, and a script's code never enters context - only its output does. Some
-runtimes also keep an invoked body in context across later turns without re-reading the file, so every
-line of the body is a recurring cost and the most important instruction belongs near the top.
+runtimes also keep an invoked body in context across later turns without re-reading the file, and after
+auto-compaction Claude Code re-attaches invoked skills using only the first **5,000 tokens per skill**
+within a **25,000-token combined budget** (most-recently-invoked first), so every line of the body is a
+recurring cost and the most important instruction belongs near the top.
 
 ## 2. Context Budgets
 
-The two figures below are **different things**, and the difference matters.
+The figures below are **different things**, and the difference matters.
 
 | Figure | Status | What it covers |
 |---|---|---|
 | 500 lines | `PRIMARY` - stated by the specification | The `SKILL.md` body |
 | 5,000 tokens | `PRIMARY` - stated by the specification | The `SKILL.md` body |
-| 300 lines | **This repository's chosen gate** | Only the files under `instructions/` |
+| 300 lines | **This repository's chosen gate** (`scripts/check-sources.sh`) | Files under `instructions/**` |
+| 300 lines / 5,500 est. tokens (`22,000` EN / `17,600` KO chars) | **This repository's chosen harness gate** (`scripts/check-skill-harness.sh`) | Every `skills/*/SKILL.{md,ko.md}` in this repository |
 
-The 300-line value is not a sourced figure. It is this repository's own default, enforced by
-`scripts/check-sources.sh` through `MAX_LINES=300`, and that script sets `DOC_SCOPE="instructions"` - so
-it checks `instructions/**` and **does not currently cover this skill**. Do not present 300 as a
-specification requirement, and do not treat this skill as exempt from the 500-line budget because a
-different check happens to scope elsewhere.
+The 300-line value is not a sourced specification limit. It is this repository's own gate, enforced on
+`instructions/**` by `scripts/check-sources.sh` (`MAX_LINES=300`, `DOC_SCOPE="instructions"`) and on
+`skills/*/SKILL.{md,ko.md}` by `scripts/check-skill-harness.sh` alongside the character/token cap. Keep
+the specification budgets (`500` lines / `5,000` tokens) and the stricter repository harness gates
+(`300` lines / `5,500` estimated tokens) distinct, and never present `300` as a specification requirement.
 
 Other budget rules:
 
@@ -139,27 +142,31 @@ whether a reader can find things, the second whether the thing should be there a
 Where a runtime re-sends skill names, descriptions, or an invoked body every session, that text is part
 of a reused prompt prefix, and an edit to it invalidates the cached reuse. So split by **stability** as
 well as by length: stable contract text in `SKILL.md`, fast-moving provider detail, dates, counts, and
-version pins in `references/` or at the bottom of a file. The placement rules are in
-`rules/resource-placement.md` §8a.
+version pins in `references/` or at the bottom of a file. Prefix stability also carries direct provider
+consequences: on **Gemini 4**, caching is implicit-only (no explicit cache API), so a stable prefix is
+the sole reuse lever; on **OpenAI GPT-6.2+** in the Responses API, top-level `instructions` are appended
+*after* `input` and billed uncached, so reusable developer/skill guidance belongs in the first
+`developer` message in `input`. The placement rules are in `rules/resource-placement.md` §8a.
 
 ## Sources
 
-> Checked 2026-11-03.
+> Checked 2026-12-10.
 
 | Claim | Source |
 |---|---|
 | The 500-line and 5,000-token progressive-disclosure budgets, the removal test behind `SK-D-1` and `SK-D-2`, the gotchas placement rule, and the conditional read-cue example | <https://agentskills.io/skill-creation/best-practices> |
 | ~100 tokens of metadata per skill, the under-5k-token body, and script output as the only context cost of a script | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview> |
-| An invoked skill's body kept in context across later turns without a re-read | <https://code.claude.com/docs/en/skills> |
-| The 92-of-98 no-effect result and the template-anchoring failure behind `SK-D-3` | <https://arxiv.org/abs/2603.15401> |
-| Splitting by stability and keeping the loaded head stable | `instructions/cache/CACHE.md` §3 |
+| An invoked skill's body kept in context across later turns without a re-read, and post-auto-compaction re-attachment caps (5,000 tokens per skill / 25,000 combined) | <https://code.claude.com/docs/en/skills> |
+| The 92-of-98 no-effect result and the template-anchoring failure behind `SK-D-3` (v2 revised 2026-10-27) | <https://arxiv.org/abs/2603.15401> |
+| Splitting by stability, Gemini 4 implicit-only caching, and GPT-6.2+ Responses API `developer`-message placement | `instructions/cache/CACHE.md` §3, `instructions/cache/references/provider-cache-facts.md` |
 | The three-stage model (metadata, then full instructions, then referenced files) | <https://agentskills.io/specification> |
 | The one-level-deep reference rule and the partial-read reason for it | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices> |
 | The table-of-contents rule for reference files longer than 100 lines | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices> |
-| The 300-line repository gate and its scope | `scripts/check-sources.sh` (`MAX_LINES=300`, `DOC_SCOPE="instructions"`) |
+| Repository 300-line and token/character gates across `instructions/**` and `skills/*/SKILL.{md,ko.md}` | `scripts/check-sources.sh` (`MAX_LINES=300`, `DOC_SCOPE="instructions"`), `scripts/check-skill-harness.sh` |
 
 ### Evidence grade
 
 This file is the **canonical** statement of the disclosure budgets; `rules/skill-anatomy.md` points here
 rather than restating them. The 500-line and 5,000-token figures are `PRIMARY` - the specification states
-them. The 300-line value is a repository gate, labelled as such and never presented as sourced.
+them. The 300-line and harness character/token caps are repository gates, labelled as such and never
+presented as sourced specification limits.

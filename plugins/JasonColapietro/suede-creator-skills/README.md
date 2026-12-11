@@ -280,7 +280,7 @@ For a nontrivial multi-file change, run the ship DAG:
 Use suede-graph-flo-xr on /absolute/path/to/my-app to stop duplicate bookings without changing the API contract. Budget: light. Compare a UI fix, an API fix, and a combined fix. Build only the winner and show what proved the fix.
 ```
 
-If the pack saves you an hour, [star the repo](https://github.com/JasonColapietro/suede-creator-skills/stargazers) — stars are how other builders find it.
+If the pack saves you an hour, [star the repo](https://github.com/JasonColapietro/suede-creator-skills) — stars are how other builders find it.
 
 ## Claude Code subagent orchestration: broad outcomes, adversarial review
 

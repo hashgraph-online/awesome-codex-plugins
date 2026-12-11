@@ -1,6 +1,6 @@
 [project]
 name = "nicodeen"
-version = "0.8.6"
+version = "0.8.20"
 description = "Habit-forming project decomposition, planning and test-first implementation."
 requires-python = ">=3.11"
 license = "MIT"

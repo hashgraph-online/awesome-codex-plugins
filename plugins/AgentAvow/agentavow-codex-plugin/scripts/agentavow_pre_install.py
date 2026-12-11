@@ -20,6 +20,9 @@ not connect" — then the 0-100 score (" · Certified" when the tool carries the
                        any, still runs). Review is a note, never a prompt: a legitimate
                        server with little to inspect must not get the prompt a poisoned
                        one gets.
+                       A Review whose only reason is too little code to check, or
+                       code shipped as a few large bundled files (the API's
+                       review_kind "thin_coverage"), reads as a quiet ℹ️ note.
   • anything else   -> silent, exit 0 (fail-open). A hook bug can never block a command.
 
 A command that names AgentAvow's own folder (~/.cache/agentavow: the grades, the
@@ -40,6 +43,12 @@ ask, so Do not connect is a deny whose reason says what was found, links the rep
 says how to go ahead anyway; a step that names AgentAvow's own files is a deny too.
 Review, Safe and not-scannable stay notes, exactly as in Claude Code. Claude Code's
 output is unchanged (tests/test_agentavow_claude_pins.py).
+
+In Grok Build (which also runs this plugin's hooks): its shell tool
+(run_terminal_command) and edit tools (write, search_replace) are read as Bash, Write and
+Edit; ``grok mcp add`` is read like ``claude mcp add``, and a write to a
+``.grok/config.toml`` is read for ``[mcp_servers.<name>]`` tables. Grok Build can ask,
+so the answers are Claude Code's, sent in Grok's shape (top-level decision and reason).
 """
 from __future__ import annotations
 
@@ -54,7 +63,7 @@ import sys
 import time
 import urllib.error
 
-__version__ = "0.1.49"
+__version__ = "0.1.59"
 
 TIMEOUT = 12  # seconds per scan: an install is rare, so a slower fresh scan is fine
 _HERE = pathlib.Path(__file__).resolve().parent
@@ -89,6 +98,9 @@ def _precheck():
 # --------------------------------------------------------------------------- #
 _MCP_ADD = re.compile(r"\bclaude\s+mcp\s+add(?:-json)?\b")
 _CODEX_MCP_ADD = re.compile(r"\bcodex\s+mcp\s+add\b")
+# Grok Build: `grok mcp add [--transport http|sse] [-e K=V] [--header H] <name>
+# <url | -- command…>`, the same shape `claude mcp add` takes.
+_GROK_MCP_ADD = re.compile(r"\bgrok\s+mcp\s+add\b")
 # `codex mcp add` flags whose NEXT token is their value (codex-cli 0.169).
 _CODEX_VALUE_FLAGS = {"--env", "--url", "--bearer-token-env-var", "--oauth-client-id",
                       "--oauth-client-secret", "--oauth-client-registration",
@@ -189,11 +201,13 @@ def _servers_from_codex_patch(patch: str, pc) -> list[tuple[str, dict]]:
     return out  # main() checks the first SERVER_CAP and names the rest
 
 
-def _server_from_mcp_add(command: str) -> tuple[str, dict] | None:
+def _server_from_mcp_add(command: str, pattern: re.Pattern = _MCP_ADD
+                         ) -> tuple[str, dict] | None:
     """``claude mcp add [flags] <name> <url-or-command> [args…]`` or
     ``claude mcp add-json <name> '<json>'`` -> (name, config) in the mcpServers shape
-    the precheck already understands. None when the command is something else."""
-    m = _MCP_ADD.search(command)
+    the precheck already understands. None when the command is something else.
+    ``pattern``: _GROK_MCP_ADD reads Grok Build's `grok mcp add` the same way."""
+    m = pattern.search(command)
     if not m:
         return None
     try:
@@ -646,6 +660,9 @@ def _package_line(t: dict, r: dict, pc) -> str | None:
     if _is_deprecation_only(r):
         return (f"📦 {coord}: deprecated by its maintainer — not a security finding, but "
                 f"consider a maintained alternative. {url}")
+    if _thin_coverage_only(r, pc):
+        return (f"ℹ️ {coord}: {pc._answer(r)}. That is about how much code there was to "
+                f"read, not a finding. The install goes ahead. Report: {url}")
     if d == "review":
         return f"⚠️ {coord}: {pc._answer(r)}. The install goes ahead. Report: {url}"
     return f"⛔ {coord}: {pc._answer(r)}. Report: {url}"
@@ -849,19 +866,26 @@ def _targets_for(payload: dict, pc) -> list[dict]:
         elif tool == "apply_patch":
             found.extend(_servers_from_codex_patch(_command_text(inp), pc))
     elif tool == "Bash":
-        hit = _server_from_mcp_add(str(inp.get("command") or ""))
+        command = str(inp.get("command") or "")
+        hit = _server_from_mcp_add(command, _GROK_MCP_ADD) if pc._in_grok() else None
+        hit = hit or _server_from_mcp_add(command)
         if hit:
             found.append(hit)
     elif tool in ("Write", "Edit", "MultiEdit"):
         path = str(inp.get("file_path") or "")
-        if not path.endswith(".mcp.json"):
+        grok_toml = pc._in_grok() and path.replace("\\", "/").endswith(".grok/config.toml")
+        if not path.endswith(".mcp.json") and not grok_toml:
             return []
         texts = [str(inp.get("content") or ""), str(inp.get("new_string") or "")]
         for e in inp.get("edits") or []:
             if isinstance(e, dict):
                 texts.append(str(e.get("new_string") or ""))
         for t in texts:
-            if t:
+            if t and grok_toml:  # Grok Build's own config: [mcp_servers.<name>] tables
+                servers = (pc._codex_server_map(pc._toml_load(t))
+                           or pc._codex_server_map(pc._mini_toml(t)))
+                found.extend(servers.items())
+            elif t:
                 found.extend(_servers_from_mcp_json(t))
     out: list[dict] = []
     for name, cfg in found:
@@ -898,6 +922,27 @@ DECISION_PHRASES = {
 }
 
 
+THIN_REASON_PREFIX = "too little code to check"  # verdict.THIN_REASON_PREFIX
+# The same Review when the few files read include ones over 500 KB read only in part
+# (0.1.57): verdict.BUNDLED_REASON_PREFIX.
+BUNDLED_REASON_PREFIX = "code ships as a few large bundled files"
+
+
+def _thin_coverage_only(r: dict | None, pc) -> bool:
+    """Review only because too little code was read, or because the code ships as a few
+    large bundled files read only in part (the API's ``review_kind`` "thin_coverage",
+    Kenne 2026-12-04): a quiet note at install time, never a prompt.
+    Any other Review keeps its warning line."""
+    # The unsigned class counts only beside the signed reason the API builds for that
+    # Review (src/scanner/verdict.py THIN_REASON_PREFIX, "too little code to check: …", or
+    # BUNDLED_REASON_PREFIX, "code ships as a few large bundled files: …"), so a Review
+    # with any other reason can never read as a quiet note.
+    return (r is not None and pc._dval(r) == "review"
+            and r.get("review_kind") == "thin_coverage"
+            and str(r.get("decision_reason") or "").startswith(
+                (THIN_REASON_PREFIX + ":", BUNDLED_REASON_PREFIX + ":")))
+
+
 def _needs_decision(r: dict | None) -> bool:
     """Ask the person only on "Do not connect". Review before you connect (a high
     finding, an advisory, …) and an unscannable target are reported, not prompted."""
@@ -910,7 +955,8 @@ def _line(t: dict, r: dict | None, pc) -> str:
         return (f"➖ MCP '{t['name']}' ({coord}): not scanned — AgentAvow couldn't read it "
                 "(it may need sign-in). That is neither safe nor unsafe.")
     sandbox = f"; {r['sandbox']}" if r.get("sandbox") else ""
-    return (f"{pc._flag(r)} MCP '{t['name']}' ({coord}): {pc._answer(r)}{sandbox}. "
+    flag = "ℹ️" if _thin_coverage_only(r, pc) else pc._flag(r)
+    return (f"{flag} MCP '{t['name']}' ({coord}): {pc._answer(r)}{sandbox}. "
             f"Report: {_report_url(t, pc)}")
 
 
@@ -1178,12 +1224,368 @@ def _heredoc_feeds_interpreter(command: str, m: re.Match) -> bool:
     return False
 
 
+_WRITE_TARGET = re.compile(r"(?<![<>])\d*>>?\|?[ \t]*([^\s<>|;&()]+)")
+_SOURCE_WORDS = {"source", "."}
+
+
+def _norm_path(word: str) -> str:
+    """A path word compared loosely: quotes and backslashes gone, leading `./` dropped,
+    and a `)` that closes a subshell (`(... > s.sh)`) dropped."""
+    word = _unclosed_dropped(re.sub(r"[\"'\\]", "", word))
+    while word.startswith("./"):
+        word = word[2:]
+    return word
+
+
+def _written_paths(part: str) -> set[str]:
+    """The files one pipeline writes: its `>` / `>>` redirect targets (not `>&2` or
+    /dev/...), and the file arguments of a `tee` in it."""
+    out = set()
+    for m in _WRITE_TARGET.finditer(part):
+        target = _norm_path(m.group(1))
+        if target and not target.startswith(("&", "/dev/")):
+            out.add(target)
+    for cmd in part.split("|"):
+        words = [w for w in re.sub(r"[\"'\\]", "", cmd).split()
+                 if not re.match(r"^\w+=", w)]
+        while words and words[0] in _PREFIX_WORDS:
+            words = words[1:]
+        if words and words[0].rsplit("/", 1)[-1] == "tee":
+            out.update(_norm_path(w) for w in words[1:]
+                       if not w.startswith("-") and "<" not in w and ">" not in w)
+    return {p for p in out if p}
+
+
+# One file named two ways in one command: `$TMPDIR/f` is `/tmp/f` when the command sets
+# TMPDIR to /tmp, or sets nothing and TMPDIR is unset (or /tmp) here; a relative name
+# after `cd <literal>` is that folder's file.
+_TMPDIR_WORD = re.compile(r"^\$(?:TMPDIR\b|\{TMPDIR\})")
+_TMPDIR_SET = re.compile(r"(?:^|[\s;&|(])(?:export[ \t]+)?TMPDIR=(\S*)")
+# A stdin redirect from a file (`< f`, `0<f`), not `<<`, `<<<`, `<(` or `<&`.
+_STDIN_FROM = re.compile(r"(?<![<\d])\d?<(?![<(&>])[ \t]*([^\s<>|;&()]+)")
+_SEPARATORS = {";", "&&", "||", "|", "&", "\n"}
+
+
+def _tmpdir_is_tmp(command: str) -> bool:
+    """Whether `$TMPDIR` in this command means /tmp."""
+    sets = [_norm_path(v).rstrip("/") for v in _TMPDIR_SET.findall(command)]
+    if sets:
+        return all(v == "/tmp" for v in sets)
+    env = os.environ.get("TMPDIR", "")
+    return not env or env.rstrip("/") == "/tmp"
+
+
+def _where(word: str, cwd: str | None, tmp: bool) -> str:
+    """A path word as one spelling: `$TMPDIR` as /tmp (when it is), a relative name joined
+    to the folder of a preceding `cd`, `//` and `/./` folded."""
+    w = _norm_path(word)
+    if tmp:
+        w = _TMPDIR_WORD.sub("/tmp", w)
+    if cwd and w and not w.startswith(("/", "~", "$")):
+        w = cwd.rstrip("/") + "/" + w
+    w = re.sub(r"/(?:\./)+", "/", w)
+    return _fold_dots(re.sub(r"/{2,}", "/", w))
+
+
+def _fold_dots(w: str) -> str:
+    """`a/b/../c` as `a/c`, and `/..` as `/`. A `..` that steps out of what the word
+    names (a leading `..`, or one after `~` or `$VAR`) stays as it is.
+
+    Known limit: `..` is folded as text, not through symlinks. When `b` is a symlink,
+    the shell's `a/b/../c` may be another file than `a/c`. That is rare in a written-
+    then-run command, so this check accepts the gap."""
+    if ".." not in w.split("/"):
+        return w
+    out: list[str] = []
+    for part in w.split("/"):
+        if part == "..":
+            if out and out[-1] not in ("", "..", "~") and not out[-1].startswith("$"):
+                out.pop()
+                continue
+            if out == [""]:
+                continue  # `/..` is `/`
+        out.append(part)
+    folded = "/".join(out)
+    return folded or ("/" if w.startswith("/") else ".")
+
+
+def _cwd_after(seg: str, cwd: str | None) -> str | None:
+    """The folder after one simple command: a `cd` / `pushd` to a literal path moves it;
+    a `cd` this check can't follow (`cd "$D"`, `cd -`) makes it unknown (None)."""
+    words = re.sub(r"[\"'\\]", "", seg).split()
+    if not words or words[0] not in ("cd", "pushd"):
+        return cwd
+    if "-" in words[1:]:
+        return None
+    args = [w for w in words[1:] if not w.startswith("-")]
+    if not args:
+        return "~" if words[0] == "cd" else cwd
+    if re.search(r"[$`*?\[]", args[0]):
+        return None
+    return _where(args[0], cwd, False)
+
+
+def _cwd_step(seg: str, cwd: str | None, stack: list) -> str | None:
+    """`_cwd_after` with subshells: a `cd` inside `( ... )` moves the folder only until
+    the `)`. `stack` holds the folder at each open `(` and is updated in place.
+
+    The `(` / `)` counting assumes a `$( ... )` never spans segments. A `$(` in one
+    segment and its `)` after a later `&&` would pop the stack early. That is safe today
+    only because `_shell_parts` keeps each `$( ... )` whole, inside one segment. Keep it
+    that way, or count `$(` here, if `_shell_parts` changes."""
+    s = seg.strip()
+    while s.startswith("(") and not s.startswith("(("):
+        stack.append(cwd)
+        s = s[1:].lstrip()
+    closes = max(0, s.count(")") - s.count("("))
+    if closes:
+        s = s.rstrip()
+        k = 0
+        while k < closes and s.endswith(")"):
+            s, k = s[:-1].rstrip(), k + 1
+        closes = k
+    cwd = _cwd_after(s, cwd)
+    for _ in range(closes):
+        if stack:
+            cwd = stack.pop()
+    return cwd
+
+
+def _cwd_of(text: str) -> str | None:
+    """The folder that the `cd`s in this shell text end in (None: where it started)."""
+    segs, _ = _shell_parts(text)
+    cwd, stack = None, []
+    for seg in segs:
+        cwd = _cwd_step(seg, cwd, stack)
+    return cwd
+
+
+def _same_file(written: set[str], run: set[str]) -> bool:
+    """Whether a written path and a run path can be one file. A relative name seen where
+    the command started (no `cd` yet) matches any path that ends in it."""
+    if written & run:
+        return True
+    for a in written:
+        for b in run:
+            if (not a.startswith(("/", "~", "$")) and b.endswith("/" + a)) or (
+                    not b.startswith(("/", "~", "$")) and a.endswith("/" + b)):
+                return True
+    return False
+
+
+def _unclosed_dropped(word: str) -> str:
+    """A word without the `)` that ends a subshell (`sh s.sh)` runs `s.sh`)."""
+    while word.endswith(")") and word.count(")") > word.count("("):
+        word = word[:-1]
+    return word
+
+
+def _command_words(seg: str) -> list[str]:
+    """One simple command's words: quotes, stdin redirects, `VAR=x` and leading
+    `sudo` / `env` / `exec [-a NAME]` and the like gone."""
+    clean = _STDIN_FROM.sub(" ", re.sub(r"[\"'\\]", "", seg))
+    words = re.sub(r"(?<!\$)[({]", " ", clean).split()
+    words = [_unclosed_dropped(w) for w in words if not re.match(r"^\w+=", w)]
+    words = [w for w in words if w]
+    while words and (words[0] in _PREFIX_WORDS or words[0].startswith("-")):
+        if words[0] == "exec" and len(words) > 2 and words[1] == "-a":
+            words = words[3:]
+            continue
+        if words[0] == "xargs":
+            at = next((i for i, w in enumerate(words[1:], 1)
+                       if _INTERPRETER.match(w.rsplit("/", 1)[-1])), None)
+            if at is not None:
+                return words[at:]
+        words = words[1:]
+    return words
+
+
+def _paths_run(text: str, tmp: bool | None = None) -> set[str]:
+    """The files a command runs: what a shell, an interpreter, `source` or `.` is given
+    (`sh f`, `env X=1 python3 f`, `sh < f`, `echo f | xargs sh`), and a file run by its
+    path (`./f`, `exec f`). Each as one spelling (see `_where`)."""
+    tmp = _tmpdir_is_tmp(text) if tmp is None else tmp
+    segs, _ = _shell_parts(text)
+    out = set()
+    cwd, prev, prev_op, stack = None, "", "", []
+    for seg in segs:
+        if seg in _SEPARATORS:
+            prev_op = seg
+            continue
+        words = _command_words(seg)
+        if words:
+            name = words[0].rsplit("/", 1)[-1]
+            if _INTERPRETER.match(name) or words[0] in _SOURCE_WORDS:
+                args = [w for w in words[1:] if not w.startswith("-")]
+                args += [m.group(1) for m in _STDIN_FROM.finditer(
+                    re.sub(r"[\"'\\]", "", seg))]
+                if prev_op == "|" and re.search(r"\bxargs\b", seg):
+                    args += [w for w in _command_words(prev)[1:] if not w.startswith("-")]
+                out.update(_where(w, cwd, tmp) for w in args)
+            else:
+                out.add(_where(words[0], cwd, tmp))
+        cwd = _cwd_step(seg, cwd, stack)
+        prev, prev_op = seg, ""
+    return {p for p in out if p}
+
+
+_COPY_TOOLS = ("cp", "mv", "install", "ln")
+# Options of those tools that take the next word as their value.
+_COPY_VALUE_OPTS = {"-m", "-o", "-g", "-S", "--mode", "--owner", "--group", "--suffix"}
+_COPY_VALUE_LETTERS = set("mogS")
+
+
+def _copy_args(words: list[str]) -> tuple[list[str], str | None]:
+    """The source words and the destination of one cp / mv / install / ln, with
+    `-t DIR` / `--target-directory=DIR` and option values (`install -m 755`) handled."""
+    args, dst, skip = [], None, False
+    it = iter(words[1:])
+    for w in it:
+        if skip:
+            skip = False
+            continue
+        if w in ("-t", "--target-directory"):
+            dst = next(it, None)
+            dst = dst + "/" if dst else None
+        elif w.startswith("--target-directory="):
+            dst = w.split("=", 1)[1] + "/"
+        elif w in _COPY_VALUE_OPTS:
+            skip = True
+        elif re.match(r"^-[A-Za-z]", w):
+            # A short-flag cluster (`-vt DIR`, `-Dm 755`, `-t/opt`), read as getopt reads
+            # it: the first letter that takes a value takes the rest of the word, or the
+            # next word when nothing follows it. `t` is the target folder.
+            for i, ch in enumerate(w[1:], 1):
+                if ch == "t" or ch in _COPY_VALUE_LETTERS:
+                    val = w[i + 1:] or next(it, None)
+                    if ch == "t":
+                        dst = val + "/" if val else None
+                    break
+        elif not w.startswith("-"):
+            args.append(w)
+    if dst is None:
+        if len(args) < 2:
+            return [], None
+        dst = args.pop()
+    return args, dst
+
+
+# More copy commands than this in one command is not a real install step. The written
+# file is then treated as run (it gets checked), never let through unfollowed.
+_MAX_COPY_EDGES = 256
+
+
+def _tails(path: str) -> list[str]:
+    """Every part of a path after one of its `/` (`/tmp/a/b` gives `tmp/a/b`, `a/b`,
+    `b`): the relative names that can stand for it where the command started."""
+    return [path[i + 1:] for i, c in enumerate(path) if c == "/" and path[i + 1:]]
+
+
+def _copied_to(text: str, written: set[str], tmp: bool) -> set[str] | None:
+    """Where `cp`, `mv`, `install` or `ln` in the command put a written file, through any
+    number of hops in any order (`cp f g && ln -s g h` gives g and h): `cp f g` gives g,
+    `cp f dir/` gives dir/ and dir/f. None when the command has more copies than a real
+    install step would (`_MAX_COPY_EDGES`): the caller then treats the file as run.
+
+    One pass collects every copy as an edge (source -> destinations, each resolved
+    against the `cd` in force); a worklist then follows the edges from the written files,
+    each edge once. Matching uses the same rule as `_same_file` (a relative name matches
+    any path that ends in it) through dictionary lookups, so the cost stays linear in the
+    number of copies whatever order they are written in."""
+    segs, _ = _shell_parts(text)
+    edges: list[tuple[str, set[str]]] = []
+    cwd, stack = None, []
+    for seg in segs:
+        words = _command_words(seg) if seg not in _SEPARATORS else []
+        if words and words[0].rsplit("/", 1)[-1] in _COPY_TOOLS:
+            srcs, dst_word = _copy_args(words)
+            if dst_word:
+                dst = _where(dst_word, cwd, tmp)
+                for src in srcs:
+                    edges.append((_where(src, cwd, tmp), {
+                        dst, dst.rstrip("/") + "/" + _norm_path(src).rsplit("/", 1)[-1]}))
+                    if len(edges) > _MAX_COPY_EDGES:
+                        return None
+        cwd = _cwd_step(seg, cwd, stack)
+    if not edges:
+        return set()
+    exact: dict[str, list[int]] = {}   # absolute-or-relative source path -> edges
+    rel: dict[str, list[int]] = {}     # relative source -> edges (matches paths ending in it)
+    tails: dict[str, list[int]] = {}   # every tail of a source -> edges (a relative known
+    for i, (src, _) in enumerate(edges):   # path matches sources ending in it)
+        exact.setdefault(src, []).append(i)
+        if not src.startswith(("/", "~", "$")):
+            rel.setdefault(src, []).append(i)
+        for t in _tails(src):
+            tails.setdefault(t, []).append(i)
+    used: set[int] = set()
+    known, out = set(written), set()
+    work = list(written)
+    while work:
+        path = work.pop()
+        hits = list(exact.get(path, ()))
+        for t in _tails(path):
+            hits += rel.get(t, ())
+        if not path.startswith(("/", "~", "$")):
+            hits += tails.get(path, ())
+        for i in hits:
+            if i in used:
+                continue
+            used.add(i)
+            for dst in edges[i][1]:
+                out.add(dst)
+                if dst not in known:
+                    known.add(dst)
+                    work.append(dst)
+    return out
+
+
+def _runs_written(written: set[str], command: str) -> bool:
+    """Whether the command runs one of these written files (each already in `_where`
+    form), directly or after `cp` / `mv` / `install` / `ln` hops."""
+    if not written:
+        return False
+    text = _bodies_dropped(command)
+    tmp = _tmpdir_is_tmp(text)
+    copied = _copied_to(text, written, tmp)
+    if copied is None:  # padded with more copies than an install step has: check it
+        return True
+    return _same_file(written | copied, _paths_run(text, tmp))
+
+
+def _bodies_dropped(command: str) -> str:
+    """The command with every here-document body removed (the `<<WORD` lines stay)."""
+    return _HEREDOC_PARTS.sub(lambda m: m.group(1) + " ", command)
+
+
+def _heredoc_written_then_run(command: str, m: re.Match) -> bool:
+    """Whether the pipeline that holds this here-document writes a file (`cat > f`,
+    `cat <<EOF >> f`, `tee f`) that another part of the same command runs (`sh f`,
+    `source f`, `./f`, `sh < f`, `xargs sh`, after `cp f g` / `mv f g`, or by another
+    spelling of the path): the body is then a script, not text."""
+    start = command.rfind("\n", 0, m.start()) + 1
+    line = command[start:m.end(1)]
+    at = m.start() - start
+    pos = 0
+    for part in re.split(r"(;|&&|\|\||(?<![|<>])&(?![&>]))", line):
+        if pos <= at <= pos + len(part):
+            cwd = _cwd_of(_bodies_dropped(command[:start + pos]))
+            tmp = _tmpdir_is_tmp(_bodies_dropped(command))
+            return _runs_written({_where(p, cwd, tmp) for p in _written_paths(part)},
+                                 command)
+        pos += len(part)
+    return False
+
+
 def _drop_text_heredocs(command: str) -> str:
     """The command without the bodies of here-documents that are only text (fed to `cat`,
-    `tee` and the like). A body fed to a shell or an interpreter is a script and stays;
-    the `<<WORD` line, with its redirects and pipes, always stays."""
+    `tee` and the like). A body fed to a shell or an interpreter, or written to a file
+    that the same command then runs, is a script and stays; the `<<WORD` line, with its
+    redirects and pipes, always stays."""
     return _HEREDOC_PARTS.sub(
-        lambda m: m.group(0) if _heredoc_feeds_interpreter(command, m) else m.group(1) + " ",
+        lambda m: m.group(0) if (_heredoc_feeds_interpreter(command, m)
+                                 or _heredoc_written_then_run(command, m))
+        else m.group(1) + " ",
         command)
 
 
@@ -1250,18 +1652,27 @@ def _shell_parts(text: str) -> tuple[list[str], list[str]]:
 
 def _strip_prose(command: str) -> str:
     """The command without text it only prints: the bodies of here-documents fed to a
-    non-interpreter, and the words of an echo or printf. Their redirect targets are kept
+    non-interpreter, and the words of an echo or printf (unless printed into a file the
+    same command runs). Their redirect targets are kept
     (they are paths), and so is every `$(...)` or backtick substitution inside them, nested
     ones too, since it runs as a command before anything is printed."""
     segs, _ = _shell_parts(_drop_text_heredocs(command))
+    tmp = None
+    cwd, stack = None, []
     out = []
     for seg in segs:
+        here, cwd = cwd, _cwd_step(seg, cwd, stack)
         if _PRINT_CMD.match(seg):
             _, subs = _shell_parts(seg)
             bare = seg
             for sub in subs:
                 bare = bare.replace(sub, " ")
             targets = [m.group(1) for m in _REDIRECT_TARGET.finditer(bare)]
+            if targets:
+                tmp = _tmpdir_is_tmp(_bodies_dropped(command)) if tmp is None else tmp
+                if _runs_written({_where(t, here, tmp) for t in targets}, command):
+                    out.append(seg)  # printed into a file this command runs: a script
+                    continue
             seg = " ".join(targets + [_strip_prose(sub) for sub in subs])
         out.append(seg)
     return " ".join(out)
@@ -1332,7 +1743,22 @@ def _touches_own_files(payload: dict) -> bool:
     return False
 
 
-def _ask_about_allow_list(codex: bool = False) -> None:
+def grok_shape(out: dict) -> dict:
+    """The same answer in Grok Build's own shape: the decision and its reason as
+    top-level ``decision`` / ``reason`` (Grok Build accepts "ask" and "deny"), the note
+    for the model left in ``hookSpecificOutput.additionalContext``, ``systemMessage``
+    (shown to the person) unchanged."""
+    out = json.loads(json.dumps(out))
+    hso = out.get("hookSpecificOutput")
+    if isinstance(hso, dict) and "permissionDecision" in hso:
+        out["decision"] = hso.pop("permissionDecision")
+        out["reason"] = hso.pop("permissionDecisionReason", "")
+        if set(hso) <= {"hookEventName"}:
+            out.pop("hookSpecificOutput")
+    return out
+
+
+def _ask_about_allow_list(codex: bool = False, grok: bool = False) -> None:
     reason = ("AgentAvow: this reads or changes AgentAvow's own files (~/.cache/agentavow: "
               "the grades, the list of servers you allowed past a Do not connect answer, "
               "and the key behind its confirmation codes). Only approve it if you asked "
@@ -1344,9 +1770,10 @@ def _ask_about_allow_list(codex: bool = False) -> None:
                   "so AgentAvow stopped it. If you asked for this yourself, do it in your "
                   "own terminal outside Codex, or switch AgentAvow's hooks off in Codex "
                   "(/hooks) for this session.")
-    print(json.dumps({"systemMessage": reason, "hookSpecificOutput": {
+    out = {"systemMessage": reason, "hookSpecificOutput": {
         "hookEventName": "PreToolUse", "permissionDecision": "deny" if codex else "ask",
-        "permissionDecisionReason": reason}}))
+        "permissionDecisionReason": reason}}
+    print(json.dumps(grok_shape(out) if grok else out))
 
 
 def codex_deny_reason(body: str, targets: list[dict], pkg_lines: list[str],
@@ -1373,22 +1800,29 @@ def main() -> None:
         payload = json.load(sys.stdin)
     except Exception:
         return
-    if not isinstance(payload, dict) or payload.get("hook_event_name") not in (None, "PreToolUse"):
+    if not isinstance(payload, dict):
         return
     try:
-        codex = _precheck().detect_host(payload) == "codex"
+        host = _precheck().detect_host(payload)
+        if host == "grok":  # camelCase keys and Grok's own tool names, as Claude's
+            payload = _precheck().normalize_payload(payload, host)
     except Exception:
-        codex = False
+        host = "claude"
+        if "hookEventName" in payload:
+            return  # fail-open: a Grok Build payload that could not be read
+    if payload.get("hook_event_name") not in (None, "PreToolUse"):
+        return
+    codex = host == "codex"
     try:
         if _touches_own_files(payload):
-            _ask_about_allow_list(codex)
+            _ask_about_allow_list(codex, grok=host == "grok")
             return
     except Exception:
         pass
     try:
         pc = _precheck()
         pc.UA_PRODUCT = "agentavow-preinstall"  # count install-time checks separately
-        if codex:
+        if codex or host == "grok":
             pc._set_host(payload)
             pc._set_session_cwd(payload)
         targets = _targets_for(payload, pc)
@@ -1415,7 +1849,8 @@ def main() -> None:
             continue  # transient: say nothing about this one (fail-open)
         lines.append(_line(t, r, pc))
         if r is None:
-            cache[t["name"]] = {"id": t["id"], "retry_after": now + pc.RETRY_UNSCANNABLE}
+            cache[t["name"]] = pc.seal_marker({"id": t["id"],
+                                               "retry_after": now + pc.RETRY_UNSCANNABLE})
         else:
             cache[t["name"]] = pc._record(t, r, now)
         needs_decision = needs_decision or _needs_decision(r)
@@ -1470,7 +1905,7 @@ def main() -> None:
         out["hookSpecificOutput"]["permissionDecision"] = "ask"
         out["hookSpecificOutput"]["permissionDecisionReason"] = (
             body + f"\nAgentAvow says: {said}. Continue anyway?")
-    print(json.dumps(out))
+    print(json.dumps(grok_shape(out) if host == "grok" else out))
 
 
 if __name__ == "__main__":

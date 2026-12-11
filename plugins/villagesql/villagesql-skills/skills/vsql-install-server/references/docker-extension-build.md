@@ -7,13 +7,9 @@ extension.
 
 This **replaces** the container from Step 2 rather than adding to it. Docker
 cannot add a mount to a running container, so remove the old one and create a
-new one with the source mounted:
-
-```bash
-docker rm -f "$VSQL_CONTAINER"
-docker run -d --name "$VSQL_CONTAINER" -e MYSQL_ALLOW_EMPTY_PASSWORD=yes \
-  -v /path/to/my-extension:/src:ro villagesql/server:latest
-```
+new one with the source mounted. Remove the old container with
+`docker rm -f "$VSQL_CONTAINER"`. Then create the container again as in
+Step 2, and add `-v /path/to/my-extension:/src:ro` before the image name.
 
 The new container starts with an empty data directory, so the extension you
 installed in Step 5 is gone with the old one — redo that step here. If you
@@ -23,7 +19,8 @@ Step 2 and skip this replacement entirely.
 Wait for readiness again with the bounded loop from Step 3, then build:
 
 ```bash
-docker exec "$VSQL_CONTAINER" bash -c 'cp -r /src /work && vsql-build-extension.sh /work'
+docker exec "$VSQL_CONTAINER" cp -r /src /work
+docker exec "$VSQL_CONTAINER" vsql-build-extension.sh /work
 ```
 
 The image ships the SDK at `/usr/include/villagesql/`, its CMake package at

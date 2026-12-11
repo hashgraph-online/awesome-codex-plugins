@@ -28,6 +28,14 @@ regeneration for video SynthID and Seedance removal.
 > output up to 12 MP are free there; original resolution above 12 MP and invisible
 > watermark removal are paid. [Project page](https://wiltodelta.com/projects/raiw/) · by [Victor Kuznetsov](https://wiltodelta.com/).
 
+> **Looking only for AI image detection & generator attribution?** The companion
+> standalone model [`wiltodelta/raiw-source-classify`](https://github.com/wiltodelta/raiw-source-classify)
+> ([Hugging Face](https://huggingface.co/wiltodelta/raiw-source-classify) ·
+> [20-detector leaderboard](https://huggingface.co/spaces/wiltodelta/ai-image-detector-leaderboard))
+> runs on CPU (`67 MB`, `Apache-2.0`, no PyTorch, Docker HTTP API included) with
+> `0.0%` FPR on 200 real photos, UI screenshots, science diagrams, and scanned
+> documents.
+
 [![PyPI](https://img.shields.io/pypi/v/remove-ai-watermarks?logo=pypi&logoColor=white)](https://pypi.org/project/remove-ai-watermarks/)
 [![Python](https://img.shields.io/pypi/pyversions/remove-ai-watermarks?logo=python&logoColor=white)](https://pypi.org/project/remove-ai-watermarks/)
 [![Downloads](https://static.pepy.tech/badge/remove-ai-watermarks/month)](https://pepy.tech/project/remove-ai-watermarks)
@@ -235,6 +243,10 @@ remove-ai-watermarks video visible dola.mp4 --mark dola -o dola_clean.mp4
 remove-ai-watermarks video visible hailuo.mp4 --mark hailuo -o hailuo_clean.mp4
 remove-ai-watermarks video visible kling.mp4 --mark kling -o kling_clean.mp4
 ```
+
+For portrait exports with verified CapCut C2PA, the video path recognizes the
+standalone `Ai` sparkle. With `--invisible --profile auto`, it also selects the
+Seedance pixel profile for that export.
 
 This path scans the complete sequence before changing pixels. It accepts only a
 mark that repeats at a stable position across adjacent frames, then reuses the
@@ -454,15 +466,18 @@ Visible mark support includes:
   Yuanbao, Dola, WorkBuddy, Baidu, LiblibAI's bottom-center wordmark and compact
   top-left pill, RunningHub, MindVideo AI, Higgsfield AI, CapCut AI, and
   Jianying AI (`剪映AI`) labels;
+- the Meta AI wordmark, Dreamina badge and wordmark, TikTok `AI-generated` pill,
+  and vivo's top-right sparkle `AI` badge;
 - calibrated Microsoft top-right white and beige AI-badge layouts;
-- calibrated Italian, Korean, Russian, English, Spanish, and French Samsung
-  Galaxy AI disclosures;
+- calibrated Italian, Korean, Russian, English, Spanish, French, and Japanese
+  Samsung Galaxy AI disclosures;
 - a generic brand-less bottom-right `AI生成` fallback for OS/gallery-level
   AI-edit stamps that carry no vendor wordmark of their own (vivo and Xiaomi
   Gallery confirmed); synthetic-only calibration, weaker evidence than the
   vendor-tuned detectors above;
 - the OpenArt and Genspark center-frame marks, placed at the frame center rather
-  than a corner (provisional calibration; see the supported-signals matrix).
+  than a corner (provisional calibration; see the supported-signals matrix), and
+  Genspark's small bottom-right copy.
 
 Metadata and provenance inspection covers C2PA, EXIF, XMP, IPTC, common
 generator parameters in image and video containers, China TC260 AIGC labels,

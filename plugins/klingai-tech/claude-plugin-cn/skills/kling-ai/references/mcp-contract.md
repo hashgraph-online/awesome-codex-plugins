@@ -5,8 +5,8 @@ This reference records only stable tool-level constraints. Always take models, d
 ## Tool groups
 
 - Discovery and account: `who_am_i`, `query_membership_and_credits`, `logout`
-- Generation and status: `text_to_image`, `image_to_image`, `text_to_video`, `image_to_video`, `omni_ref_video`, `motion_control`, `query_tasks`
-- Media and reuse: `file_upload`, `motion_library_list`, `element_create`, `element_list`, `element_get`, `element_update`, `element_delete`
+- Generation and status: `text_to_image`, `image_to_image`, `text_to_video`, `image_to_video`, `omni_ref_video`, `motion_control`, `text_to_audio`, `audio_edit`, `query_tasks`
+- Media and reuse: `file_upload`, `motion_library_list`, `element_create`, `element_list`, `element_get`, `element_update`, `element_delete`, `voice_list`, `voice_create`, `voice_update`, `voice_delete`
 - Creative workflow discovery, only when present on this connection: `skill_catalog`. Follow [workflow routing](workflow-routing.md) and its live schema; this read-only catalog does not establish model access or authorize generation.
 
 Call only tools that exist in the current tool list.
@@ -16,7 +16,7 @@ Call only tools that exist in the current tool list.
 - Generation tools normally use `model`, `arguments[]`, `inputs[]`, `rationale`, and `taskTraceId`; the live tool `inputSchema` defines the actual outer request and encoding. Omit unused inputs when allowed, but never omit required media.
 - Always pass the exact canonical model ID returned by `who_am_i` for the selected tool in the top-level `model` field, even when an older schema omits it from `required`. Reject a missing, null, empty, or whitespace-only value before submission. Putting the model name in the prompt does not set the field.
 - Each `arguments[]` item is `{name, value}`. Pass each declared parameter at most once and include all required parameters. Pass `value` as a string when required, including for numbers, booleans, and serialized arrays. Include an effective `prompt` when required, using an empty string only when the selected mode explicitly allows it and it matches the request. Check resolution against the selected model's exact field, enum, and conditions.
-- Each `inputs[]` item is `{name, inputType, url}`. Fill the selected model's exact required slots, such as `image_1` when declared. Use the live tool schema's exact `inputType` literal, including uppercase `URL` when declared, and the complete [media URL](asset-workflows.md#local-media-uploads).
+- URL inputs use `{name, inputType, url}`. A declared voice ID input uses `{name, inputType: "VOICE_ID", voiceId}` with no URL. Fill the selected model's exact required slots, such as `image_1` when declared. Use the live tool schema's exact `inputType` literal, including uppercase `URL` when declared, and the complete [media URL](asset-workflows.md#local-media-uploads).
 - `rationale` explains the user's objective and parameter choices. It does not replace the generation prompt.
 - `taskTraceId` is a UUIDv7. Reuse it for one objective and create a fresh value for an unrelated objective. It is a trace identifier, with no idempotency guarantee.
 
@@ -42,5 +42,6 @@ Follow [capability discovery](capability-discovery.md) before submission and reu
 
 - A generation submission normally returns `generationId` and `status`, and may return `creditsConsumed`.
 - `query_tasks` normally returns task status, timestamps, and `works[]`. A work may include primary media, unwatermarked media, and cover URLs. Determine terminal state and media semantics from the live response.
+- For audio downloads, use a completed work’s latest `workRef` and offered formats. Follow the [download workflow](../../kling-ai-generate-audio/references/audio-prompting-and-modes.md#文件与分轨下载).
 - Signed URLs may expire. Never log them or treat them as permanent asset identifiers.
 - For a tool without a public output schema, use the real response as returned. Do not invent fields or success states.

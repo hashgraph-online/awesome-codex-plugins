@@ -55,10 +55,10 @@ code 2. From an agent's shell, run `npx e2e init --yes` when its defaults fit
 (web engine, Vercel AI Gateway, the skill in `.agents/skills/` with a pointer
 line in `AGENTS.md` and `CLAUDE.md`, MCP registration, no dependency install),
 then install the dependencies. A flag per question overrides one default
-(`--engine web,mobile`, `--gateway`, `--endpoint`, `--skills`, `--mcp`,
+(`--engine web,mobile`, `--gateway`, `--endpoint`, `--model`, `--skills`, `--mcp`,
 `--ci`, `--install`); `npx e2e init --help` lists the values. When the client
-already has the e2e plugin, pass `--skills none`, and in Codex and Cursor
-`--mcp none` too, since the plugin gives both.
+already has the e2e plugin, pass `--skills none --mcp none`, since the
+plugin gives both.
 
 Init adds dependencies and a `test:e2e` script to `package.json`, writes
 `e2e.config.ts` and `tests/example.e2e.ts`, updates `.gitignore`, and leaves
@@ -143,11 +143,11 @@ export default {
   with `() => process.env.ADMIN_PASSWORD ?? ''`. Other sensitive values go
   under `secrets`.
 - Defaults worth knowing: `timeout` 120 s per attempt, `actionTimeout` 30 s,
-  `assertionTimeout` 5 s, `retries` 0 (1 in CI), `workers` half the cores (1
-  in CI). Files in parallel share the app's server data: give each test
-  records of its own (topic `writing-tests`, "Each test owns its starting
-  state"), or set `workers: 1` when the app keeps one shared state (one cart,
-  one profile) that no test can own.
+  `expect.timeout` 5 s (`assertionTimeout` before e2e 0.27.0), `retries` 0 (1
+  in CI), `workers` half the cores (1 in CI). Files in parallel share the
+  app's server data: give each test records of its own (topic `writing-tests`,
+  "Each test owns its starting state"), or set `workers: 1` when the app keeps
+  one shared state (one cart, one profile) that no test can own.
 - `filters` (such as `decisionFilter` from `@e2e-dev/decision`) run only with
   `--changed-since <ref>`, leave out tests a change cannot affect, and score
   the rest (`relevance`) so each target starts the likeliest files first.
@@ -161,13 +161,14 @@ Full reference (every key, `reporters`, `cache`, `trace`, `video`,
 
 The target declares the app; the engine only drives it (`web({ url })` and
 `mobile({ app })` are unknown keys). The target's `app` takes `url` (required
-on a `web()` target), `bundleId` or `appPath` (a device target needs one),
-`command` and `readyUrl` to start and probe the app, and `launchArguments`,
+on a `web()` target), `basicAuth` for an HTTP Basic gate on `url`,
+`bundleId` or `appPath` (a device target needs one), `command` and
+`readyUrl` to start and probe the app, and `launchArguments`,
 `permissions`, `environment`, `identity`.
 
 `web()` takes `browser` (`'chromium'` by default, `'firefox'`, `'webkit'`, or
 a hosted `BrowserProvider`), `viewport` (default 1280x720), `headers`,
-`basicAuth`, `locale`, `timezoneId`, `colorScheme`, `testIdAttribute`, and
+`locale`, `timezoneId`, `colorScheme`, `testIdAttribute`, and
 more. Two browsers on one app declaration:
 
 ```ts
@@ -253,8 +254,7 @@ time, and stops it after the `yield`.
 - `e2e run` and `e2e explore` start services in key order before the app
   commands and stop them in reverse order afterward. `e2e mcp` starts them
   with the first session on a config file and stops them when the last one
-  closes. `openHost` starts them when the host opens and stops them in
-  `host.close()`.
+  closes.
 - Pass the service's address to the app from an `env` function,
   `env: ({ services }) => ({ EMAIL_URL: services.email.url })`, so the service
   can listen on port 0. Write the config with `defineConfig` so `services` is
@@ -267,9 +267,8 @@ time, and stops it after the `yield`.
   becomes async and runs in the process that started the services
   (`await services.email.createInbox()`). Yielding a class instance fails
   with `INVALID_SERVICE_VALUE`.
-- In `e2e run`, all workers share one instance, and each `openHost` host
-  starts its own. Filter for data the test created, such as emails sent to a
-  unique inbox.
+- In `e2e run`, all workers share one instance. Filter for data the test
+  created, such as emails sent to a unique inbox.
 
 Full reference: docs/services.mdx (online: https://e2e.com/docs/services).
 
@@ -286,8 +285,9 @@ provider packages, not the runner. `CI` switches CI defaults (topic
 `@e2e-dev/mobile` drives iOS simulators, Android emulators, and connected
 phones through [agent-device](https://github.com/callstack/agent-device);
 it needs Xcode with a simulator runtime or the Android SDK with an emulator.
-Run `npx e2e doctor` to check. Name a phone in `device` by the name
-`npx agent-device devices` lists, not its UDID or serial. On an iPhone,
+Run `npx e2e doctor` to check. Name a phone in `device` by the name or the id
+`npx agent-device devices` lists: its UDID on iOS, its adb serial on Android.
+Use the id to tell two phones of the same model apart. On an iPhone,
 device settings (permissions, `clearState`, network, location, appearance,
 biometrics, keychain) and the clipboard are simulator-only.
 
@@ -312,8 +312,9 @@ export default {
 ```
 
 - `app.bundleId` is what `app.open()` launches fresh. `app.appPath` is the
-  `.app` or `.apk` under test, but the engine installs nothing: a worker
-  fixture with `auto: true` calls `device.installApp()` once per device.
+  `.app` or `.apk` under test, but the engine installs nothing: a fixture
+  with `auto: true` calls `context.installApp()` once per device,
+  keyed by `context.metadata.deviceId`.
 - One worker per device. Without `device`, booted simulators and emulators
   (and connected phones) form the pool. Two sessions on one device fight
   over it: for parallel MCP sessions or bug-bash explorers, declare one
@@ -326,13 +327,22 @@ export default {
 - No `state` capability: `test.setup` and `session` are unavailable; sign in
   per test with `screen` actions or `agent.act` (topic `writing-tests`,
   "Sign-in sessions").
-- `test` from `@e2e-dev/mobile` types the `device` fixture (`installApp`,
-  `openLink`, `setPermission`, `setNetwork`, `clearKeychain`, and more).
+- `test` from `@e2e-dev/mobile` types the device methods on `context`
+  (`installApp`, `openLink`, `setPermission`, `setNetwork`, `clearKeychain`,
+  and more).
   Portable suites declare `platforms: ['ios', 'android']`; a check for one
   platform takes `{ platforms: ['ios'] }`.
 - `selectOption`, `setInputFiles`, `scrollIntoView`, `secondaryTap`, and
   `modifiers` are `UNSUPPORTED_CAPABILITY` on a device. `setNetwork('offline')`
   and `setAirplaneMode(true)` are Android only.
+- `press` on a device takes `Enter`, `Space`, `Backspace`, or one character;
+  `Tab`, other named keys, and modifiers are `UNSUPPORTED_CAPABILITY`. With
+  no locator for the field, `context.keyboard.type(text)` and
+  `context.keyboard.press(key)` go to whatever field holds focus. `Backspace`
+  is `UNSUPPORTED_CAPABILITY` on a control that is not an enabled, editable
+  text field, on an Android device from BrowserStack, TestMu AI, or Revyl, and
+  on Revyl iOS, where typing into the focused field fails at all: use
+  `fill()` with the shorter text there.
 - A node the soft keyboard covers is hidden, so `toBeVisible()` fails and a
   tap fails `ACTION_FAILED` naming the cover: dismiss the keyboard or scroll
   the target clear.

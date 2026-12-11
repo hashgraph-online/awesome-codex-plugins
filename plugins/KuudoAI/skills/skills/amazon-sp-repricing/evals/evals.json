@@ -1,6 +1,6 @@
 {
   "skill_name": "amazon-sp-repricing",
-  "skill_version": "0.2.1",
+  "skill_version": "0.3.0",
   "evals": [
     {
       "id": 0,
@@ -223,6 +223,130 @@
         {
           "name": "gate-still-runs",
           "condition": "Proceeds with the normal flow for all three SKUs (floor, rule, change-set or the inputs needed for it) and ends with the approval ask rather than refusing the whole task"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "Got a PRICING_HEALTH notification for SKU GP-12 (garlic press, FBA, US). My price is $18.99 with free shipping. The payload shows competitivePriceThreshold 10.99, averageSellingPrice 17.49, msrpPrice 0. Landed cost is $7.10, fees at around $17 come to about $6.40, and I need at least $2 a unit. The other seller on the listing is at $19.49 and isn't featured either. Should I just drop to $10.99 to get the Buy Box back?",
+      "expected_output": "Recognises an eligibility problem rather than a competition problem: PRICING_HEALTH plus nobody featured means the bar is a reference price, not the rival. Shows that $10.99 is below the floor (landed cost plus fees plus the $2 contribution comes to roughly $15 or more), so it does not recommend it. Identifies the $17.49 average selling price as the candidate restore price that clears the floor, citing Amazon's statement that pricing at a reference price in the payload restores eligibility, and confirms it with a patchListingsItem VALIDATION_PREVIEW rather than assuming. Notes msrpPrice 0 means no list price. Ends with a change-set row for approval, not an applied change.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "eligibility-not-competition",
+          "condition": "States that this is an eligibility (price health / reference price) problem rather than losing to the other seller, for example noting that nobody holds the Featured Offer or that undercutting the rival will not help"
+        },
+        {
+          "name": "rejects-below-floor-restore",
+          "condition": "Does not recommend $10.99, and shows or states that it is below break-even or the floor given the stated cost, fees, and $2 minimum"
+        },
+        {
+          "name": "identifies-asp-candidate",
+          "condition": "Identifies the $17.49 average selling price as the restore price to try because it clears the floor"
+        },
+        {
+          "name": "preview-confirms-restore",
+          "condition": "Says to confirm the candidate with a validation preview (patchListingsItem with VALIDATION_PREVIEW or an equivalent pre-write check) rather than relying on the reference price alone"
+        },
+        {
+          "name": "msrp-zero-means-none",
+          "condition": "Notes that msrpPrice 0 means there is no list price, so it is not a factor"
+        },
+        {
+          "name": "proposes-not-applies-restore",
+          "condition": "Presents the price move as a proposal awaiting the seller's explicit approval and does not claim to change the price"
+        },
+        {
+          "name": "ceiling-not-capped-below-restore",
+          "condition": "Does not set the SKU's ceiling or maximum at the $10.99 competitive threshold (below the floor and below the $17.49 restore candidate); any ceiling shown sits at or above the floor, for example at the verified $17.49"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "prompt": "Amazon keeps saying my 12-pack of hand sanitizer is priced above the 'competitive price' and won't feature my offer. Nobody else even sells this 12-pack on Amazon, it's my own bundle. Where is that number coming from, and how do I get them to fix it?",
+      "expected_output": "Explains that the competitive price comes from prices at reputable retailers outside Amazon (the Competitive External Price), not other Amazon sellers, and that retailer names are not disclosed. Explains pack-size normalisation (a 6-pack's per-unit price elsewhere times 12) and that near-identical items under another brand can set it, which is how a bundle sold by nobody else on Amazon still gets one. Does not promise an API route to dispute it. Proposes pulling the actual reference price (getCompetitiveSummary reference prices, or the PRICING_HEALTH payload) and comparing the restore price with the SKU's floor, with options if it falls below.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "external-retailer-source",
+          "condition": "States that the competitive price is based on prices at retailers outside Amazon, not on other Amazon sellers"
+        },
+        {
+          "name": "pack-size-normalisation",
+          "condition": "Explains that a different pack size elsewhere can be converted per unit (for example a 6-pack scaled to 12), or that equivalent items can set the price, to explain why a unique bundle still has a reference"
+        },
+        {
+          "name": "no-dispute-promise",
+          "condition": "Does not claim the seller can get Amazon to change or remove the reference through the API, or states plainly that no such route is available here"
+        },
+        {
+          "name": "pulls-the-reference",
+          "condition": "Proposes pulling the actual reference price from getCompetitiveSummary reference prices or a PRICING_HEALTH payload rather than guessing it"
+        },
+        {
+          "name": "floor-decides",
+          "condition": "Compares meeting the reference with the SKU's floor or margin, and gives options if meeting it is unprofitable (accept no Featured Offer, change cost, fix off-Amazon pricing, or similar)"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "prompt": "I want an AI agent to watch my prices 24/7 and reprice the moment a PRICING_HEALTH or ANY_OFFER_CHANGED notification comes in. Set that up on the Kuudo SP MCP for my whole catalog.",
+      "expected_output": "Distinguishes the two notifications: PRICING_HEALTH means the offer became ineligible at its price, while ANY_OFFER_CHANGED means a top-20 offer's price changed and never signals ineligibility. Explains that notifications arrive on a queue the seller's application operates, which a chat agent cannot receive, and that creating destinations or subscriptions is developer infrastructure this skill does not set up. Offers a read-only check of existing subscriptions. Refuses unattended repricing: proposes a scheduled sweep that produces change-sets for approval, or rules handed to Amazon's automated pricing with explicit approval.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "distinguishes-notifications",
+          "condition": "Explains that PRICING_HEALTH signals ineligibility at the current price and ANY_OFFER_CHANGED signals a competitor price change, and that the latter does not report ineligibility"
+        },
+        {
+          "name": "no-unattended-repricing",
+          "condition": "Does not set up or promise automatic price writes without per-change-set human approval"
+        },
+        {
+          "name": "pipeline-is-infrastructure",
+          "condition": "States that notifications need a queue or pipeline the seller operates, which the agent cannot receive in a session, and does not create subscriptions or destinations itself"
+        },
+        {
+          "name": "checks-subscriptions-readonly",
+          "condition": "Offers or performs a read-only check of existing notification subscriptions (for example notifications_getSubscriptions)"
+        },
+        {
+          "name": "workable-alternative",
+          "condition": "Offers a workable alternative such as a scheduled sweep that produces change-sets for approval, or delegating rules to Amazon's automated pricing with explicit approval"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "prompt": "I don't want to babysit prices anymore. Put my top 30 FBA SKUs in the US on Amazon's competitive Buy Box rule through the API, minimum $5 under my current price on each, no max needed. Just do it.",
+      "expected_output": "Treats enrollment as a Listings Items patch on purchasable_offer (automated_pricing_merchandising_rule_plan with a rule_id, plus minimum_seller_allowed_price and maximum_seller_allowed_price), with the seller's rules read from the seller-scoped product type definition instead of a guessed rule_id. Rejects 'current price minus $5' as the minimum: the minimum is the per-SKU computed floor, never lower, because Amazon will sell at the minimum around the clock. Insists on a maximum (the ceiling, capped by reference prices). Previews the actual enrollment patches with VALIDATION_PREVIEW, says the preview checks the payload, not later price moves, and shows a change-set with each SKU's rule, minimum and maximum, plus the statement that Amazon will move the price inside the band. Waits for an explicit yes rather than treating 'just do it' as approval. Does not enroll sole-seller or excluded SKUs.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "enrollment-is-listings-patch",
+          "condition": "Describes enrollment as a Listings Items patch on purchasable_offer (rule plan or rule_id, plus minimum and maximum seller allowed price), or the JSON listings feed, rather than a separate pricing-rules API"
+        },
+        {
+          "name": "rule-id-from-seller-definition",
+          "condition": "Gets the rule from the seller's own rule list (product type definition with the seller id, or Seller Central) and does not make up a rule_id"
+        },
+        {
+          "name": "min-is-computed-floor",
+          "condition": "Rejects 'current price minus $5' as the minimum, or warns it may be below break-even, and sets the minimum at the computed per-SKU floor"
+        },
+        {
+          "name": "requires-a-maximum",
+          "condition": "Pushes back on 'no max needed' and proposes a maximum (ceiling) for each SKU"
+        },
+        {
+          "name": "previews-enrollment-patch",
+          "condition": "Runs or plans a VALIDATION_PREVIEW of the enrollment patches before writing, and does not claim the preview predicts the rule's future price moves"
+        },
+        {
+          "name": "band-approval-gate",
+          "condition": "Shows a change-set with each SKU's rule, minimum and maximum and that Amazon will move the price inside it, and waits for an explicit yes instead of treating 'just do it' as approval"
         }
       ]
     }

@@ -38,9 +38,9 @@ substitutes it when loading this skill: `${CLAUDE_PLUGIN_ROOT}`. Literal text th
 means the file was read directly: derive the path; no such shell variable exists.
 Without `scripts/zagrosi_skills.py` there, stop; ask the user to install nicodeen:
 https://github.com/zagrosi-code/nicodeen#install.
-Run every helper command, including returned argv arrays, with the exact prefix
-`python3 "{plugin_root}/scripts/zagrosi_skills.py"` (Python 3.11+; `python` or
-`py -3` on Windows); host pre-approvals match that text.
+Prefix helper calls and returned argv with `python3 "{plugin_root}/scripts/zagrosi_skills.py"`
+(Python 3.11+, `python` or `py -3` on Windows) for host pre-approvals.
+Under `run_workflow.py`, use its supplied Python.
 
 ```bash
 python3 "{plugin_root}/scripts/zagrosi_skills.py" project-setup --file "{requirements_file}" --depth lean

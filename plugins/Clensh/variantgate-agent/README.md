@@ -7,7 +7,7 @@ A Codex plugin that asks a person before Codex runs a shell command. The person 
 You need a VariantGate workspace (free for 100 requests a month, at [variantgate.com](https://variantgate.com/login)). Sign in once from the terminal, or set `VARIANTGATE_KEY` to an agent key from the Agents page:
 
 ```sh
-npx -y https://variantgate.com/sdk/variantgate-agent-0.26.0.tgz login
+npx -y https://variantgate.com/sdk/variantgate-agent-0.27.0.tgz login
 codex plugin marketplace add Clensh/variantgate-agent
 codex plugin add variantgate@variantgate
 ```

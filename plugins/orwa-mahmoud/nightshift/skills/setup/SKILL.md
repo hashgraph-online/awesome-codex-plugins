@@ -62,9 +62,8 @@ layout remain valid. The explicit disposable scratch path is the stop signal.
 
 Detect the work mode and the work target. When the choice is ambiguous (several child repositories,
 or a folder that could be either mode), explain it and ask before persisting it; that is section
-3's first question. An obvious single repository is not asked: it is stated in the summary. Use
-`ns_propose_work_mode` (POSIX) or `Get-NSProposedWorkMode` after importing
-`Nightshift.psm1` (native Windows):
+3's first question. An obvious single repository is not asked: it is stated in the summary.
+`ns work-mode` prints the mode to offer:
 
 - `repository` — the workspace is a Git repository, or exactly one immediate non-hidden child is. Skip a symlink or reparse child; it is not a nested checkout.
   several child repositories still mean repository mode; show the choices and require an explicit
@@ -74,12 +73,11 @@ or a folder that could be either mode), explain it and ask before persisting it;
   require Git do not apply; complete each item with a receipt under `$NS/receipts/`.
   Completion in that folder is `$NS/receipts/`, not a git log.
   When `$NS/receipts` exists but is not a usable directory, say so and do not treat artifact setup as complete.
-- scratch (`ns_propose_work_mode` status 2, or `Get-NSProposedWorkMode` throwing) — stop; create
-  nothing.
+- scratch (`ns work-mode` exits 2) — stop; create nothing.
 
-Never persist an ambiguous mode until the owner confirms. Never `git init` a notes folder to change an artifact proposal into repository mode. Then write `$NS/run/work-mode` as `repository` or
-`artifact` (one word, one newline) and `$NS/run/work-target` as the absolute canonical path of the
-chosen folder. On POSIX: `ns_record_work_target "$NIGHTSHIFT_WORKSPACE" "$WORK_TARGET" "$WORK_MODE"`.
+Never persist an ambiguous mode until the owner confirms. Never `git init` a notes folder to change an artifact proposal into repository mode. Then record both with
+`ns work-target --path <chosen folder> --mode repository|artifact`, which writes `$NS/run/work-mode`
+and the folder's absolute canonical path to `$NS/run/work-target`.
 On later setup runs, validate and retain that mode and target unless the owner explicitly changes
 them. Repository mode: stack detection, Git checks, gates, commits, and verification operate in
 the work target. Artifact mode: inspection, edits, and verification operate in that folder without
@@ -190,6 +188,7 @@ that turn; do not ask a second round.
 | Execution | `run-direct` | a composed shift starts at once; `review-first` shows it for approval first |
 | Tooling policy | `auto-add` | `auto-add` adds standard development tools the project selects; `review-missing` or `existing-tools` hold back |
 | Recovery | `host-default` | a stalled or finished worker is revived and clocked out under the host's own permissions; `inherit-recorded-scope` restores a recorded Codex sandbox only |
+| Phone questions | off | when on (`askOwner.enabled`), a shift pings the owner's phone for a significant owner decision, keeps working, and applies its default after `askOwner.waitMinutes` (10) with no reply; it needs a host that reaches the phone and carries the reply back, which today is Claude Code with Remote Control connected |
 | Elevation | all allowed | `sudo`, containers, global packages, daemons, external logins; name any to deny |
 | Evidence | check `off`, review `off` | whether a missing evidence file blocks a tick, what happens when it cannot be produced, and whether the agent reviews its own evidence |
 
@@ -197,6 +196,12 @@ The proposed `shift.prepare` command comes from the work target's lockfile and i
 dependencies without changing it (`pnpm-lock.yaml` → `pnpm install --frozen-lockfile`,
 `package-lock.json` → `npm ci`, `yarn.lock` → `yarn install --immutable`, `uv.lock` → `uv sync`,
 `poetry.lock` → `poetry install`, `Gemfile.lock` → `bundle install`, `Cargo.lock` → nothing).
+
+**Phone questions on Claude Code.** When the host is Claude Code and this turn turns
+`askOwner.enabled` on, or the owner asks to set up phone questions, or Start printed
+`warn ask-owner-phone`, follow "Phone questions" in `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/hosts/claude.md`
+once the rules file is written. Its one question is the only follow-up to the defaults, and no other
+host gets one.
 
 Present the receipts repo neutrally: never describe the repo as recommended; the default is no.
 

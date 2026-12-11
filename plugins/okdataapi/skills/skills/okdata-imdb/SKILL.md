@@ -1,6 +1,6 @@
 ---
 name: okdata-imdb
-description: "Public IMDb data through okdata: titles, charts, streaming, news. 18 endpoints, $0.011 a call. Use when a task needs IMDb data. 通过 okdata 取IMDb公开数据：titles、charts、streaming、news。18 个接口，每次 $0.011。"
+description: "Public IMDb data through okdata: titles, charts, streaming, news. 17 endpoints, $0.011 a call. Use when a task needs IMDb data. 通过 okdata 取IMDb公开数据：titles、charts、streaming、news。17 个接口，每次 $0.011。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Film and TV titles: ratings, credits, plot, box office, awards, the Top 250 and entertainment news. (IMDb：影视条目：评分、演职员、剧情、票房、奖项、Top 250 榜单和娱乐新闻。)
 
-18 endpoints, $0.011 a call. Nothing here needs an IMDb account, cookie or QR login.
+17 endpoints, $0.011 a call. Nothing here needs an IMDb account, cookie or QR login.
 
 ## Which endpoint answers which question
 

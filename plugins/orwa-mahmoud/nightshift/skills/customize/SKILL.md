@@ -48,9 +48,17 @@ line of meaning. Nothing is asked line by line.
   `toolDeny`, and the five `elevation` categories (all allowed when shipped).
 - **Recovery and watching** — `recovery.launchScope`, `recovery.cursorFlags`, `watchMinutes`,
   `idleWindowMinutes`, `stallMax`, `notifyCommand`.
+- **Asking by phone** — `askOwner.enabled`, `askOwner.waitMinutes`.
 - **Shift defaults** — the `shift` block: verification profile, typical hours, execution, tooling
   policy, worktree isolation, prepare command, copy-in files, item budget, and `baselineGates`
   (run the gates once before arming).
+- **Workers** — `workers.coordinator`, `workers.helper` and `workers.reviewer`: the host, model,
+  effort and ordered fallback recorded for that role. Empty means a launch that reads the role
+  passes no model or effort. `workers.coordinator.waitMinutes` (default 20) is how long a usage
+  limit is waited out before the coordinator moves to the next fallback host; the run's own rules
+  file overrides the shared one. `start-helper` reads `workers.helper`; `start-helper --review`
+  reads `workers.reviewer`. An explicit `--model` or `--effort` wins, and a member settings file
+  overrides the team file.
 - **Evidence** — `receipts.evidence`: default, file map, architecture, check, unavailable, review.
 - **Receipts, handoff and archive** — the `receipts`, `handoff` and `archive` blocks, including
   each `templatePath`: the owner's own receipt, morning-page and archive templates, and
@@ -63,6 +71,10 @@ line of meaning. Nothing is asked line by line.
 - **Catalogs** — for each of shifts, evidence entries, gate stacks and edge-case packs: the owner's
   entries and what each replaces, `catalogs.<catalog>.paths`, and the template in force
   (`ns catalog-index --catalog <catalog> --template`).
+- **Hosts and models** — `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" hosts`: every supported host,
+  whether its CLI is installed, its version, whether it is signed in where the CLI can say so,
+  and the models it offers. A host with no model list shows `default` only. Show the table as
+  printed. It is not a setting.
 - **Profiles** — the shipped examples in
   `$NIGHTSHIFT_PLUGIN_ROOT/config/profiles/`, any one of which can fill in
   or replace the shift defaults.
@@ -92,6 +104,11 @@ Write through the existing helpers, and nothing else:
   prints, so a later check can tell when the plugin's file has changed.
 - **Any other setting** — keep a copy of `$NS/rules.json`, then edit it in the skill, changing
   only the keys the owner named and keeping every other value byte for byte.
+- **Phone questions on Claude Code** — when the host is Claude Code and the change turns
+  `askOwner.enabled` on or off, or the owner asks to set up phone questions or their phone, or
+  Start printed `warn ask-owner-phone`, follow "Phone questions" in
+  `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/hosts/claude.md`. That page names the only
+  two Claude Code settings Nightshift may write.
 
 Show each change as it stands afterwards, from `ns shift-policy resolve --table`. That command is
 also the check: exit 5 means the runtime cannot load the edited file, and its message says why.

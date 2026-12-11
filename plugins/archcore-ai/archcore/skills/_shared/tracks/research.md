@@ -20,8 +20,8 @@ resume rules: `skills/_shared/gate-contract.md`. Interview mechanics:
 
 A recommendation closes an `rnd`; coverage of a declared scope closes a
 `research`. Both belong to vision. An `evidence` records one external material
-and belongs to knowledge. Market discovery that feeds an `mrd` → `brd` → `urd`
-requirements chain belongs to `skills/_shared/tracks/requirements-cascade.md`.
+and belongs to knowledge. Market discovery is `research`; its findings
+feed the Stakeholders and Operational Concept sections of a `prd`.
 A proposed technical choice belongs to the decision instrument.
 
 Gate order: `research.frame` → `research.gather` → `research.conclude`.

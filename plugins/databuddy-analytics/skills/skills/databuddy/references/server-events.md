@@ -9,7 +9,7 @@ Import browser helpers from `@databuddy/sdk` after installing the browser tracke
 | Helper | Use |
 | --- | --- |
 | `track(name, properties?)` | Send a browser custom event; queued until the tracker loads |
-| `trackError(error, properties?)` | Manually send an error event from an `Error` or message; automatic errors use `autocapture: { errors: true }` |
+| `captureException(error)` | Report a caught error to error tracking, with consent, `beforeSend` and `maskPaths` applied, even with automatic capture off; automatic errors use `autocapture: { errors: true }`. The deprecated `trackError()` sends a custom event named `error` instead |
 | `identify(userId, traits?)` | Link this browser to your user ID; call again with traits to update them |
 | `reset()` | Forget the user and start new anonymous/session IDs after logout; `reset({ keepVisitor: true })` forgets the user but keeps the anonymous visit |
 | `setGlobalProperties(properties)` | Attach properties to every later event |
@@ -18,7 +18,9 @@ Import browser helpers from `@databuddy/sdk` after installing the browser tracke
 | `getStatus()` / `ready()` | Whether the tracker is loading, tracking, or disabled and why (`consent`, `bot`, `gpc`, ...); `ready()` resolves once it loads and never rejects |
 | `getTrackingParams(urlParams?)` | Build `databuddy_anonymous_id=...&databuddy_session_id=...` for cross-domain links |
 | `getRevenueMetadata()` | IDs to put in Stripe payment metadata for revenue attribution |
-| `optOut()` / `optIn()` | Stop or resume tracking this visitor, e.g. for consent; `optOut()` forgets them at once, while an opt-out key the page writes to `localStorage` itself counts only from the tracker's next observation. Visitors with Global Privacy Control or Do Not Track stay untracked |
+| `parseTrackingParams(params)` | Read handed-off IDs as `{ anonymousId, sessionId }` (null when missing or malformed); also in `@databuddy/sdk/node`. `TRACKING_PARAMS` names the parameters |
+| `isOptedOut()` | Whether the visitor opted out (`optOut()` or Global Privacy Control); `false` on the server |
+| `optOut()` / `optIn()` | Stop or resume tracking this visitor, e.g. for consent; `optOut()` forgets them at once, while an opt-out key the page writes to `localStorage` itself counts only from the tracker's next observation. Visitors with Global Privacy Control stay untracked |
 
 For links and forms to another domain you own, set `linkDomains: ["shop.example.com"]` and the tracker adds the IDs as they are used. Use `getTrackingParams()` for redirects and URLs built in code. The destination tracker adopts them from the URL (an existing visitor or session there wins), then removes them from its address bar; set `cleanUrl` to a function that calls the router's replace in Next.js's App Router or TanStack Router. The query is still visible to the destination's server and to anything it loads before the tracker, so keep its default referrer policy, and redirect server-side when the IDs must never stay in the URL.
 
@@ -130,6 +132,8 @@ function addTrackingFields(form: HTMLFormElement) {
 Attribution can still work partially when one ID is missing, but both IDs give the strongest session continuity. The server event also needs website scoping through `websiteId`, `DATABUDDY_WEBSITE_ID`, or API key resource scoping.
 
 To link a backend user, call `client.identify({ profileId, anonymousId, traits })` with a `track:events` key, passing the browser's `getIds().anonymousId` value to attach that device's earlier activity. Server events for a known user can also carry `profileId` alongside `anonymousId` and `sessionId`.
+
+When consent lives in the app's own records (account settings, a consent database), record a withdrawal with `client.optOut({ profileId, anonymousId? })` and undo it with `client.optIn(...)`, same key and scope. Databuddy then drops that visitor's events on the website from every SDK, even if no browser reported it. A browser's own opt-out covers only its anonymous ID, so server events sent with just a `profileId` keep being stored until the server calls `optOut({ profileId })`. `optIn()` clears only what the server recorded; a browser's own opt-out stays until that browser opts back in.
 
 ## Raw Event Tracking
 

@@ -1,6 +1,6 @@
 ---
 name: okdata-amazon
-description: "Public Amazon data through okdata: products, bestsellers, categories. 5 endpoints, $0.006–$0.022 a call. Use when a task needs Amazon data. 通过 okdata 取亚马逊公开数据：products、bestsellers、categories。5 个接口，每次 $0.006–$0.022。"
+description: "Public Amazon data through okdata: products, bestsellers, categories. 9 endpoints, $0.006–$0.022 a call. Use when a task needs Amazon data. 通过 okdata 取亚马逊公开数据：products、bestsellers、categories。9 个接口，每次 $0.006–$0.022。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Product search, details, reviews and Best Sellers lists, in 22 Amazon stores. (亚马逊：22 个国家站点的商品搜索、详情、评论和畅销榜。)
 
-5 endpoints, $0.006–$0.022 a call. Nothing here needs an Amazon account, cookie or QR login.
+9 endpoints, $0.006–$0.022 a call. Nothing here needs an Amazon account, cookie or QR login.
 
 ## Which endpoint answers which question
 

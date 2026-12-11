@@ -1,6 +1,6 @@
 ---
 name: okdata-wechat-mp
-description: "Public WeChat Official Accounts data through okdata: accounts, articles, comment replies, huxuan. 12 endpoints, $0.02–$0.15 a call. Use when a task needs WeChat Official Accounts data. 通过 okdata 取微信公众号公开数据：账号、文章、评论回复、huxuan。12 个接口，每次 $0.02–$0.15。"
+description: "Public WeChat Official Accounts data through okdata: accounts, articles, comment replies, huxuan. 14 endpoints, $0.02–$0.15 a call. Use when a task needs WeChat Official Accounts data. 通过 okdata 取微信公众号公开数据：账号、文章、评论回复、huxuan。14 个接口，每次 $0.02–$0.15。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Official Account articles and history, without a QR login. (微信公众号：公众号文章和历史文章，不用扫码。)
 
-12 endpoints, $0.02–$0.15 a call. Nothing here needs a WeChat Official Accounts account, cookie or QR login.
+14 endpoints, $0.02–$0.15 a call. Nothing here needs a WeChat Official Accounts account, cookie or QR login.
 
 ## Which endpoint answers which question
 

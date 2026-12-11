@@ -205,10 +205,10 @@ Workspace conflict resolver handles conflicts.
 
 ### Approvals and questions
 
-- A run started through MCP or a schedule pauses before each action outside the Workspace
-  (connected-account and MCP writes, outbound HTTP writes, git push, publishing, deploys,
-  email, public tunnels, irreversible browser actions, program activation) until the
-  account owner approves that one action in the Plori web app.
+- A run started through MCP or a schedule pauses before each action that spends money,
+  publishes or sends content other people can see, deletes or overwrites external content,
+  writes in bulk, shares access, sends credentials to another service, or turns on a program
+  with destinations, until the account owner approves that one action in the Plori web app.
 - `awaiting_input` is an approval or a question. Show it to the human, with the approval's
   `approve_url`.
 - You cannot approve or grant `always_allow`. `answer_pending_input` can only deny a
@@ -314,13 +314,11 @@ awaiting human input, 20 run error, 30 cancelled, 40 wait ran out with the run s
 
 ## Costs and limits
 
-Your plan sets the included credits and disk space. It also limits the number of agents,
-the number of active programs and the duration of each run.
+Your plan sets the included credits, disk space, and run duration.
 
 Plori charges for a program's compute time and any model use at normal rates. There is no
 per-execution fee.
 
-Registered accounts have no limit on concurrent agent runs.
 Registered accounts have no token ceiling per turn unless `max_turn_tokens` sets one.
 `max_turn_seconds` sets a turn's time budget.
 

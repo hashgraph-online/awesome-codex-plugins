@@ -64,15 +64,18 @@ file rules" in `reference.md` for removing a wrong one.
 
 ## Writing, reading, reviewing
 
-- Read the receipt: `memory_id` and `version` mean it was saved;
-  `status: duplicate` means `duplicate_of` already holds the fact, so leave
-  both rows; `status: conflicted` names a row to revise instead.
+- Read the receipt: it was saved unless `noop` is true; a merge
+  (`noop: true`) wrote nothing: `merged_into_key` holds the fact;
+  `status: duplicate`: leave both rows; a conflict: revise as `next` says.
 - `abstain` and `below_threshold` are answers; `verified: false` or a stale
   `valid_at` means say so; a moved key answers with `canonical_key`.
 - `code_state: changed` means the code the memory is about changed after it
   was written: check the code before relying on it, then `memory.update` it.
   `unresolved` means it was renamed or removed and not followed: find it again;
   `missing` means it is gone.
+- A fact or passage that is wrong or out of date and not yours to change:
+  report it, never rewrite it ("Reporting a problem with knowledge that is
+  not yours to change" in `reference.md`).
 - Before you report done: one pass over what should outlive the session.
 
 The full shape rules, the receipt table, the end-of-task review and the

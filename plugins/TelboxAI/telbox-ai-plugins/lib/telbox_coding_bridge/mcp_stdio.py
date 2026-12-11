@@ -23,7 +23,6 @@ from telbox_coding_bridge.config import (
     OAuthFlowError,
     build_web_consent_url,
     check_device_token_once,
-    clear_account_runtime_state,
     clear_pending_device_auth,
     load_config,
     load_pending_device_auth,
@@ -31,6 +30,7 @@ from telbox_coding_bridge.config import (
     refresh_if_expiring,
     register_device_client,
     revoke_oauth_token,
+    save_account_change,
     save_config,
     save_pending_device_auth,
     save_workspace_preferences,
@@ -726,9 +726,9 @@ class LocalBridgeMCPServer:
     ) -> dict[str, str | None]:
         user_cfg = load_config(self.config_path)
         new_access = str(tok["access_token"])
-        if user_cfg.access_token != new_access:
+        changed_account = user_cfg.access_token != new_access
+        if changed_account:
             user_cfg.host_bots = {}
-            clear_account_runtime_state(self.config_path)
         if client_id:
             user_cfg.client_id = client_id
         set_tokens(
@@ -737,7 +737,10 @@ class LocalBridgeMCPServer:
             refresh_token=str(tok["refresh_token"]) if isinstance(tok.get("refresh_token"), str) else None,
             expires_in=tok.get("expires_in"),
         )
-        save_config(user_cfg, self.config_path)
+        if changed_account:
+            save_account_change(user_cfg, self.config_path)
+        else:
+            save_config(user_cfg, self.config_path)
         clear_pending_device_auth(self.config_path)
 
         bot_status: str | None = None
@@ -1099,9 +1102,8 @@ class LocalBridgeMCPServer:
                     )
                 set_tokens(user_cfg, access_token=None, refresh_token=None)
                 user_cfg.host_bots = {}
-                save_config(user_cfg, self.config_path)
+                save_account_change(user_cfg, self.config_path)
                 clear_pending_device_auth(self.config_path)
-                clear_account_runtime_state(self.config_path)
                 updated = load_config(self.config_path, workspace_dir=self.workspace_dir)
                 return _tool_result({"status_report": bridge_status_report(updated, host=self.host)})
 

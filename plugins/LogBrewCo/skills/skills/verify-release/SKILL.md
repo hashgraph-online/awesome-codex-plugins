@@ -150,3 +150,9 @@ Next check: <what and when>, for Wait
 
 For a failed release, the debug-production skill finds the cause of each
 new issue.
+
+## Report a LogBrew bug
+
+If a LogBrew SDK, the `logbrew` CLI, the hosted MCP server, or a skill has a
+defect that blocks your task, follow
+[references/report-bug.md](references/report-bug.md).

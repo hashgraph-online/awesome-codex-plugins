@@ -1,7 +1,8 @@
 # Project hooks
 
 Opt-in hooks for Claude Code and Codex. Each one runs nicodeen's helper, which answers from the
-run's records, never from a model. Install them only when the user asks.
+run's records or, for the guard, from plain rules, never from a model. Install them only when the
+user asks.
 
 | Hook | Claude Code | Codex | Answer |
 |---|---|---|---|
@@ -9,6 +10,7 @@ run's records, never from a model. Install them only when the user asks.
 | `compact` | `SessionStart`, matcher `compact` | `SessionStart`, matcher `^compact$` | The resume brief |
 | `scope` | `UserPromptSubmit` | `UserPromptSubmit` | One scope line |
 | `stop` (opt-in) | `Stop` | `Stop` | Block once, or nothing |
+| `guard` (opt-in) | `PreToolUse`, matcher `^(Bash\|PowerShell\|Read\|Grep\|Write\|Edit\|MultiEdit\|NotebookEdit)$` | `PreToolUse`, matcher `^(Bash\|apply_patch)$` | Deny, or nothing; see [Guardrails](#guardrails) |
 
 - **Permission.** Allows a command only when its words are exactly `python3`, the helper path
   this hook runs, and `status`, `next-section`, `team status` or `resume`, then any arguments.
@@ -35,8 +37,9 @@ run's records, never from a model. Install them only when the user asks.
   gate never blocks on them, nor on the integration receipt while they exist. It adds a one-line
   `systemMessage` naming them, which both hosts show as a warning.
 
-Only the Stop gate blocks. Without a run, every hook prints nothing. On a read error, a
-hook exits 1, which both hosts report and move past; no hook exits 2.
+Only the Stop gate and the guard block. Without a run, the other hooks print nothing. On a read
+error, a context hook exits 1, which both hosts report and move past; no hook exits 2. The guard
+denies instead.
 
 ## Install
 
@@ -51,7 +54,9 @@ python3 "{plugin_root}/scripts/zagrosi_skills.py" hooks self-test --host claude 
 - `--host claude` merges into `.claude/settings.json`; `--host codex` writes `.codex/hooks.json`.
   Other settings and hooks stay as they were. A reinstall replaces only nicodeen's entries,
   Forge-era ones included.
-- Add `--stop-gate` to include the Stop gate.
+- Add `--stop-gate` to include the Stop gate, and `--guardrails` to include the [guard](#guardrails).
+  The Stop gate needs `--planning-dir` (`stop-gate-needs-planning-dir`), and install needs
+  `--planning-dir`, `--guardrails` or both (`nothing-to-install`).
 - `hooks uninstall --host <host> --target-dir "{target_dir}"` removes only nicodeen's entries,
   Forge-era ones included.
 - Install refuses user configuration (`~/.claude`, `$CLAUDE_CONFIG_DIR`, `~/.codex`,
@@ -61,7 +66,8 @@ python3 "{plugin_root}/scripts/zagrosi_skills.py" hooks self-test --host claude 
   Codex they would bar directory listing.
 - `hooks self-test` runs each installed entry with sample events and compares its output with
   the answer nicodeen computes from the same records. It refuses entries whose run is gone
-  (`no-forge-run`), and fails when an entry differs from a fresh install or a core hook is missing.
+  (`no-forge-run`), and fails when an entry differs from a fresh install or, unless only the guard
+  is installed, a core hook is missing.
 
 ## Trust and updates
 
@@ -73,6 +79,318 @@ python3 "{plugin_root}/scripts/zagrosi_skills.py" hooks self-test --host claude 
   commits. An update, replacing a Forge-era install, or a new run moves those paths: run
   `hooks install` again (Codex then needs a new review) and `hooks self-test`.
 - Until then, a stale entry exits 1 and the host reports a hook error.
+
+## Guardrails
+
+The opt-in `guard` hook answers each matched tool call before it runs with a deny and its reason,
+or with nothing. Plain rules decide; no model does. It never allows or asks, so the host's
+permissions and the other hooks still decide whatever it leaves alone. It catches honest
+mistakes. It is not a sandbox, so read its [limits](#limits).
+
+| Rule | Denies | To allow |
+|---|---|---|
+| `delete-outside-project` | A recursive or forced delete (`rm -r` or `-f`, `Remove-Item -Recurse` or `-Force`, `del /s`, `rd /s`, `rimraf`, `find -delete`, `xargs rm`, `rsync --delete`) of a root, the home folder, the project root, a parent of these, a path it can't resolve, or a path outside the project | Add the path or a glob. Roots, home, the project and their parents can't be allowed |
+| `push-remote` | `git push` to a URL that `allow` doesn't list | Add the URL as `host/path`, or the full local repository path including any `.git` suffix. Local entries preserve case. A glob matches one segment, as in `github.com/acme/*` |
+| `force-push-default` | Forcing or deleting the remote's default branch (`origin/HEAD`, else `main` and `master`) | Add `<url>:<branch>` for one destination, as in `github.com/acme/app:main`, or a bare branch for every destination. Either part may be a glob. A remote with several push URLs needs an entry matching each |
+| `secret-read` | Reading `.env*` files other than `.env.example`, `.env.sample` and `.env.template`, private keys, or credential files in the home folder, in any case and through links, with `Read`, `Grep`, shell readers, network clients, `<` or Git paths | Add the path or a glob |
+| `binary-commit` | A `git commit` that adds a new screenshot or other media file, or a binary of at least `max_bytes` (5 MiB) | Add a path glob, or raise `max_bytes` |
+| `guard-tamper` | Writes to the guard's config, `hooks uninstall`, `hooks install --guardrails`, changes to hook settings in both hosts' project and user settings, and `git stash`, `reset`, `checkout`, `switch`, `restore` or `clean` when it would discard uncommitted changes to the config or those settings or write another revision's. On Windows, also files in any project folder or the call's folder that would run in place of the guard's `python` | Make the change yourself, or set `enabled` to false |
+
+A denial reads:
+
+```text
+nicodeen guardrails denied this Bash call:
+- delete-outside-project: it deletes "/home/me", the home folder. To allow: the user runs it, or sets rules.delete-outside-project.enabled to false in /work/app/.nicodeen/guardrails.json.
+Logged to /work/app/.nicodeen/guardrails/denials.jsonl.
+```
+
+- Dry-run pushes and commits pass. Recursive deletes strictly inside a temp folder (`$TMPDIR`,
+  `$TEMP`, `$TMP`, `/tmp`) pass, but the temp folder itself never does. A temp folder that is a
+  root or holds the home folder counts as an ordinary folder. Outside a Git work tree,
+  `binary-commit` makes no decision.
+- `binary-commit` judges what the commit takes: what `git add` stages into the commit's index
+  earlier in the call, and the work tree with `commit -a` or paths. A plain add with `-n`,
+  `--refresh` or `-N` stages no content, but `add -i` and `-p` ignore `--refresh` and `-N` and
+  refuse `-n`, and `add -e` ignores all three. Naming no path, `add -i` may stage any change or
+  untracked file in the work tree, and `-p` or `-e` any tracked change. A later `add -u`, `-p` or
+  `-e` also takes the new files an earlier `add -N` records. Naming paths without `-i` or `-p`, a
+  commit takes only the files they match, those an earlier add stages included. An add that stages
+  another work tree's files into that index, as `--work-tree` can, is denied. Where `add -p`, `-i`
+  or `-e`, or `commit -p`, picks between the staged and the work tree version, either counts, and so
+  does either where the call may skip the add: after `&&` or `||`, in a branch, loop, function,
+  substitution or background list, or run by `find` or `xargs`, and where the add may stop before it
+  stages anything, as it does when a path it names matches nothing. It matches paths as Git does
+  under the global pathspec options, such as `--icase-pathspecs`, and `--attr-source`, and under the
+  `GIT_*_PATHSPECS` and `GIT_ATTR_*` variables the hook inherits. A call that sets one of those
+  variables, or gives Git `core.attributesFile`, `core.excludesFile` or `core.ignoreCase` with `-c`,
+  is denied. A file is binary when its first 8,000 bytes hold a NUL byte, whatever its attributes
+  say.
+- `binary-commit` denies a commit after a Git command that may stage content it doesn't read into
+  the commit's index: `git apply` to the index, `update-index` writing entries, `read-tree`, a
+  `checkout` or `reset` of paths or a `restore --staged` that copies them from a tree other than
+  HEAD's, `stash apply`, `pop` or `branch`, and `merge`, `pull`, `cherry-pick`, `revert`, `rebase`,
+  `am`, `mergetool`, `merge-index`, `merge-one-file` or `rerere` but for `--abort` and `--quit`,
+  since they may stop with a result staged. Unstaging, a switch, a reset that moves HEAD, `git mv`,
+  `git rm --cached`, index marks such as `--assume-unchanged`, a stash saved and a patch applied to
+  the work tree alone pass.
+- `force-push-default` reads what a push sends as Git does: its refspecs, `remote.<name>.push`,
+  and `push.default` with the branch's upstream, so `push.default=upstream` on a branch that
+  tracks `main` sends `main`, and `matching` sends every branch. It reads the push with HEAD where
+  it is when the call starts and, since a move may fail or not run, also where each `git switch`,
+  `checkout`, `symbolic-ref HEAD`, `branch -m`, `rebase` with a branch, `rebase --continue`,
+  `--skip` or `--abort`, `stash branch` or `bisect reset` before it in the same repository may
+  move HEAD. A push that runs only once such a move succeeds, joined to it by `&&`, reads the
+  branch the move names instead of the starting one, so from `main`,
+  `git switch feature && git push --force origin` reads `feature` alone. A one-word
+  `git checkout X`, which may name a file, and `branch -m` with two names, which may rename
+  another branch, still add their branch; write `git switch X` or `git checkout X --` instead. A
+  branch it can't name, as after `git switch -`, counts as the default branch.
+- `force-push-default` and `push-remote` also read the upstreams Git commands earlier in the call
+  set: a branch that `switch -c`, `checkout -b` or `branch` creates from a start point, as
+  `--track`, `--no-track` and `branch.autoSetupMerge` decide; one that `switch` or `checkout`
+  creates from a remote branch of the same name; `branch -u`, `--unset-upstream`, `-m` and `-c`;
+  and `push -u`. So under `push.default=upstream`,
+  `git switch -c x origin/main && git push --force origin` is denied. A push whose remote depends
+  on such an upstream, as when several remotes have a branch of the new one's name, is denied
+  too; name the remote and refspec, or set `branch.<name>.pushRemote` or `remote.pushDefault`.
+- `secret-read` also reads what network clients read from the disk and send on. For curl, that is
+  `file:` URLs, the scheme in any case, with an empty, `localhost` or `127.0.0.1` host, or on
+  Windows a drive or a share, whether given as words, with `--url`, after `--next`, as URL globs,
+  without a scheme under `--proto-default file`, or listed in a `--url @file`; the `@` files of
+  `-d`, `--json`, `-H`, `--proxy-header`, `-w`, `--data-urlencode`, `--url-query` and `--variable`;
+  `-F`, `-T`, `--etag-compare` and cookie files; and what a config file gives, from `-K` or a
+  default `.curlrc`, which curl skips when `-q` comes first. For wget, it is the files `-i`,
+  `--post-file`, `--body-file`, `--load-cookies`, `--input-metalink` and `--config` name, and those
+  `-e` or a wgetrc sets them to. For `Invoke-WebRequest` and `Invoke-RestMethod`, which Windows
+  PowerShell also runs as `curl` and `wget`, it is `-InFile` and, on Windows, a `file:` URI or a
+  path as the URI. A URL, file or config only the shell knows is denied, as in `curl "$URL"` or
+  `curl -d "$DATA"`, and so are `--proto-redir` letting redirects reach `file:`, a config the guard
+  can't read or that another command in the call may write, and a call that sets a variable moving
+  the default configs, such as `CURL_HOME`, `HOME` or `WGETRC`. These pass: a URL starting with a
+  literal scheme, as in `curl "https://$HOST/x"`; a value set earlier in the same call, as in
+  `URL=https://example.com/x; curl "$URL"`; `--data-raw` and `--form-string`; and values whose known
+  start shows they name no file, as in `curl -H "Authorization: Bearer $TOKEN"`.
+- `guard-tamper` also judges what a command reaches below the folders it names: `find -delete`,
+  recursive deletes, `rsync --delete`, `del /s`, `git rm`, and what a command does with the files
+  `find`, `Get-ChildItem` or `Get-Item` hand it: through `-exec`, `xargs` or a pipe, past
+  `Where-Object`, as the whole of a `$(…)`, backquoted or parenthesized command, as the variable of
+  a `for`, `while read`, `foreach` or `ForEach-Object` loop, or as `sh -c` arguments.
+  `find` tests and depth limits, `-Filter`, `-Include` and `git rm` pathspecs
+  decide which files count. A test the guard can't read, a pathspec read from a file and a Windows
+  short name such as `settin~1.jso` count as matching. So
+  `find . -name '*.pyc' -delete` passes and `find . -name '*.json' -delete` is denied.
+- Each rule gets one line. It leads with a finding no allow entry can pass, if there is one, and
+  names up to two more after `Also:`, then `and N more`. When every finding can be allowed, the hint
+  names every entry they need.
+- Unreadable input, an error, or no answer within 20 seconds denies the call. If the helper is
+  missing (nicodeen was updated, moved or removed), the hook exits 1 and both hosts let the call
+  through, so removing nicodeen never locks a project. While the helper's runtime files fail their
+  integrity check, the guard denies every call, unlogged, until nicodeen is reinstalled or, in a
+  nicodeen checkout, `python3 tools/update_runtime_manifest.py` runs.
+- On Windows, paths compare without case across drive letters, UNC shares, both separators, MSYS
+  `/c/…`, `%VAR%` and `$env:` variables, trailing dots and `:stream` suffixes, and a drive's
+  administrative share on this machine, as in `\\localhost\c$`, reads as the drive. `PowerShell`
+  calls read as PowerShell. Codex `Bash` calls read as both a POSIX shell and PowerShell; Claude
+  Code's run Git Bash, so they read as a POSIX shell only. Each reading is judged on its own: a
+  `git add` or `git switch` one reading runs doesn't count for a commit or push in the other. A
+  `bash` that PowerShell starts may be Git Bash's or WSL's, so the folder its script runs in stays
+  unknown.
+
+### Config
+
+The guard reads `.nicodeen/guardrails.json` in the project on every call:
+
+```json
+{"version": 1, "rules": {
+  "push-remote": {"allow": ["github.com/acme/app"]},
+  "force-push-default": {"allow": ["github.com/acme/app:release-*"]},
+  "delete-outside-project": {"allow": ["~/scratch", "../shared-build"]},
+  "binary-commit": {"allow": ["docs/images/*.png"], "max_bytes": 10485760},
+  "secret-read": {"enabled": false}
+}}
+```
+
+- Each rule takes `enabled`, which defaults to true, and `allow`, a list of paths or globs.
+  Relative paths start at the project root, and `~` is the home folder. `binary-commit` also takes
+  `max_bytes`.
+- Any other key, a wrong type or invalid JSON makes the guard ignore the whole file. Every rule
+  stays on with nothing allowed, and each reason starts with `config ignored: <why>`.
+- The guard denies agent writes to this file, so users edit it themselves.
+
+### Install the guard
+
+```bash
+python3 "{plugin_root}/scripts/zagrosi_skills.py" hooks install --host claude --target-dir "{target_dir}" --guardrails --dry-run
+python3 "{plugin_root}/scripts/zagrosi_skills.py" hooks install --host claude --target-dir "{target_dir}" --guardrails
+python3 "{plugin_root}/scripts/zagrosi_skills.py" hooks self-test --host claude --target-dir "{target_dir}"
+```
+
+- Run these yourself: once the guard is on, it denies agents that run `hooks install --guardrails`
+  or `hooks uninstall`. Use `--host codex` for Codex, which reads `.codex/hooks.json`.
+- `--guardrails` adds the `guard` entry. Add `--planning-dir` to install the context hooks in the
+  same call. A later install without `--guardrails` keeps an installed guard. On Windows, Codex runs
+  the guard through `cmd /C`, so install refuses a project or helper path holding `"`, `%` or `!`
+  (`unquotable-path`).
+- Install creates the config while it is absent, naming it in `guardrails_config`, with `origin`'s
+  push URLs in `push-remote`'s `allow`, because an empty list would deny every push. Install never
+  changes an existing config. Commit it, or ignore it in Git: while it is untracked, `git clean` and
+  `git stash -u` that reach it are denied. It reports what the config allows as `push_allow`, and
+  `origin` URLs it lacks as `push_allow_unlisted`, for you to add. `push_allow_skipped` says why
+  install read no URLs: an invalid config, which stays as it is, or no Git repository or `origin`.
+  `--dry-run` writes nothing. If the settings file holds the guard but the config can't be created,
+  install fails with `guardrails-config-failed`, and the guard denies every push until an install
+  with `--guardrails` creates it.
+- `hooks uninstall --host <host> --target-dir "{target_dir}" --guardrails` removes only the
+  guard. Without the flag, uninstall removes every nicodeen entry. The config and logs stay.
+- `hooks self-test` runs the installed guard on 7 checks, one probe per rule and one call it must
+  let through, with the commit probe in a scratch repository, compares each answer with
+  nicodeen's own and lists the rules that denied in `rules`. It also fails when,
+  in nicodeen's own answers, an enabled rule that allows nothing denied none of its probes, and
+  lists that rule in `silent`. It proves the entry answers, not that the host loaded it; check
+  `/hooks`. On a failure, `next_action` names the fix: install hooks, fix an invalid config,
+  reinstall, or find why a `silent` rule let its probes through.
+- The guard's command names only the host and the project, so a reinstall or a new run keeps
+  Codex's trust, and config edits need no new review.
+
+### Logs
+
+Each denial appends one JSON line to `guardrails/denials.jsonl`. The line holds the time, host,
+session, tool, folder, rules, and the redacted input cut to 2,000 characters. The file sits in the
+state folder of the run the context hooks read, or else in the project's `.nicodeen/`. The folder
+ignores itself in Git, is never a receipt input, and refuses symbolic links and junctions. When the
+guard can't log, the reason ends `Not logged: <why>.` Self-test probes aren't logged.
+
+### Limits
+
+The guard is best effort. It never gives full protection:
+
+- Codex Code Mode `exec` can run commands without PreToolUse
+  ([openai/codex#23411](https://github.com/openai/codex/issues/23411)), and the guard never sees
+  input sent to a running command with `write_stdin`.
+- Codex sends `apply_patch` to PreToolUse only from 0.123
+  ([openai/codex#16732](https://github.com/openai/codex/issues/16732)). Earlier versions apply
+  patches unchecked.
+- Claude Code can label a successful PreToolUse run as a hook error
+  ([anthropics/claude-code#17088](https://github.com/anthropics/claude-code/issues/17088)). The
+  answer still holds.
+- The guard can't read code that scripts, interpreters (`python -c`, `node -e`) and MCP tools run.
+  Of programs that run another command, it reads only wrappers such as `sudo`, `env`, `xargs`,
+  `find -exec` and `npx`, so `su -c`, `chroot` or `docker run` hides its command. For all of these,
+  it judges only raw text that names the config, a settings file, `hooks uninstall` or
+  `hooks install --guardrails`, so `gh pr create --body` text naming one is denied; use
+  `--body-file`. A `git commit` message counts as text, whether given with `-m` or as a
+  here-document that expands nothing, as in `-m "$(cat <<'EOF' … EOF)"`. The same holds for output
+  piped into a shell, as in `curl … | sh`, and for readers such as `grep` or `git diff` when the
+  call sets a variable other than a locale or terminal one, when Git gets `-c`, `--config-env`,
+  `--git-dir` or `--work-tree`, with `rg --pre`, `bat --pager` or `less +`, and for `[[`, `test`,
+  `printf`, `read` or `unset` given `$(` or a backquote, which bash can run in an array subscript.
+- `source .env && env` prints secrets without a file read the guard sees, and copies made by
+  unread programs carry secrets under new names.
+- Of programs that send files over the network, `secret-read` reads only curl, wget, the web
+  cmdlets, `scp` and `rsync`, so `gh gist create .env` passes. It reads curl and wget config files
+  as they stand when the call starts, and follows only the writes to them that a redirect makes or
+  a command naming them may make.
+- On Windows, another share, or this machine named by an address other than `localhost`, `127.x.x.x`
+  or its computer name, reads as another machine's path, so the guard can't tell it reaches the
+  project, the home folder or a secret there.
+- The guard reads commands as written. A path the shell builds as it runs, as in
+  `cat $(ls -a | grep env)`, is unknown: `delete-outside-project` and `binary-commit` deny it.
+  `secret-read` denies a read of it only when a word of the command names a secret file, as in
+  `cat $(echo .env)`, and `guard-tamper` denies a write to it only when the command names the config
+  or a settings file, as in `echo x > "$(echo .claude/settings.json)"`, or runs `hooks`
+  followed by a word only the shell knows, as in `hooks $action`. A name written in backslash codes,
+  as in `cat "$(printf '\x2eenv')"`, counts as named, with octal codes read both as echo and as
+  printf reads them. So `cat "$(ls | head -1)"` and `cat "$(printf %s . env)"` pass. `guard-tamper`
+  follows what `find`, `Get-ChildItem` or `Get-Item` hands a command only directly. It passes output
+  kept in a variable or file for later, as in `files=$(find . -name '*.json'); rm $files`, output
+  another command, a function or a process substitution passes on, and items a .NET method such as
+  `$_.Delete()` changes. `$(git rev-parse --show-toplevel)` counts as the project root when Git
+  reports it from the command's folder; from a nested repository or submodule it stays unknown.
+- A folder or variable that a skipped branch, a failed `cd`, a loop pass, a function call or a
+  PowerShell block may leave different is unknown, not either value, and so is the folder
+  `find -execdir`, `sudo -i` or an npm or pnpm workspace runs a command in. The guard then
+  denies deletes that depend on it, reads of relative paths, which on Windows include paths naming
+  no drive, such as `/etc/hosts`, and writes of names that could be the config, a settings file or,
+  on Windows, the guard's interpreter.
+- `cd` folds `..` against the name the shell gives its folder, which differs from the folder's path
+  past a link, and the guard follows that name through `pushd`, `$PWD`, `~+`, `$(pwd)` and new
+  shells. A POSIX shell may take the physical path instead, as after `set -P` or zsh's
+  `CHASE_LINKS`, so a folder the two reach differently is unknown, as is where `..` leads from a
+  folder the host may have started the shell in by a link's name. PowerShell's own commands and
+  Windows fold `..` in every path that way, so past a link their relative paths are unknown. On
+  Windows a POSIX shell's physical path folds `..` before a link, as Git Bash does, or after it, as
+  WSL's bash does, so there too a folder the two reach differently is unknown.
+- The guard doesn't judge text only the shell knows, as in `eval "$X"` or `bash -c "$X"`. After
+  code that runs in the shell but that it can't read, such as a `source`d file, `eval "$X"`, a
+  `.ps1` script or a cmd `call`, every folder and variable is unknown, so it denies later relative
+  deletes and reads and every Git command in the call. A virtual environment's activate script is
+  the exception: named by a path, in a `bin` or `Scripts` folder whose parent holds `pyvenv.cfg`, as
+  in `source .venv/bin/activate`, it sets only `PATH` and its own variables.
+- Of output piped into a shell, the guard reads only what `echo`, `printf` or `cat` of a
+  here-document pipes straight into it, each way bash, zsh and dash print that. It denies the call
+  when `printf` takes an option, a conversion other than `%s`, `%b`, `%c`, `%d`, `%i`, `%u` or
+  `%%`, or an argument those shells read differently, such as `012` for `%d`, or the text holds an
+  escape such as `\x41` or `\c` that those shells print differently, and asks for the command
+  written out instead.
+- The guard reads a `$'…'` quote as bash and zsh both read it, `\x`, `\u`, `\U` and octal codes of
+  ASCII characters included. It denies the call when the quote holds an escape the two read
+  differently, such as `\.` or `\c`, whose backslash bash keeps and zsh drops, a code past ASCII,
+  which shells read by version and locale, or a NUL, and when a script `sh`, `dash` or `ash` runs
+  holds such a quote at all, since dash reads `$'a\'` as `$` and the quote `'a\'`. It denies a
+  `$"…"` quote, which bash reads as the locale's translation of its text, expanding what the
+  translation holds, and zsh and dash as `$` and a quote. It denies the PowerShell escapes `` `e ``
+  and `` `u{…} ``, which Windows PowerShell reads as letters and PowerShell 7 as an escape and a
+  code point, and one that makes a NUL.
+- A glob matches what bash before 5.2, such as macOS's bash 3.2, matches too: a part that starts
+  with a dot, such as `.?`, `.*` or `.[.]`, also matches `.` and `..`, so `rm -rf .?/x` counts as
+  deleting `../x`. A glob with more such parts than the guard reads denies the call. Brackets read
+  as bash reads them: `[^…]` negates, and a class such as `[[:alpha:]]`, `[[=e=]]` or `[[.e.]]`
+  matches at least what it matches in any locale.
+- In cmd and PowerShell a bare command name can run a batch file or script found on `PATH`, which
+  can change the folder. The guard reads only names ending in `.bat`, `.cmd` or `.ps1`, and cmd
+  `call`, that way.
+- A few denials reach past what the shell does: `cd .claude || true; echo x > settings.json` is
+  denied whether or not the `cd` succeeded, which is right when it did.
+- A `trap`, an `alias`, a name reference (`declare -n`), `enable`, `mapfile -C`, zsh `TRAP…`
+  functions and a `coproc` of a compound command, such as `coproc { … }`, make the guard deny the
+  call: they change what later commands run in ways it doesn't follow. A `coproc` of one command
+  runs apart, so a folder or variable it sets doesn't count for later commands.
+- The guard doesn't read shell startup files, so a `cd` that a profile function or a tool such as
+  zoxide wraps, zsh's `AUTO_CD`, `AUTO_PUSHD` or `cdable_vars`, and a `CDPATH` set only there can change
+  folders without it knowing. It judges paths as they stand when the call starts, so a link or
+  folder that changes before a command runs can send it elsewhere.
+- `binary-commit` reads the index and work tree when the call starts, so it misses files an earlier
+  command in the same call writes, such as a patch `git apply` writes to the work tree for a later
+  `git add`. It reads what `git commit` records, not the commits `git merge`, `cherry-pick`,
+  `revert`, `rebase`, `am` or `stash` make on their own, nor what a commit hook stages.
+- A recursive read, such as `grep -r key .` or `tar -czf all.tgz .`, passes unless the folder
+  itself is a secret folder such as `~/.ssh`, even when files inside hold secrets.
+- Git configuration the agent changes with `git config` or `git remote`, such as a remote URL, an
+  alias, `push.default` or the default branch that `git remote set-head` records, counts from the
+  next call. So does a branch change that a program other than Git makes, such as `make`: in
+  `make && git push --force-with-lease`, the guard reads HEAD where it is when the call starts.
+  The install that creates the config trusts `origin` as it stands, so check the `push_allow` it
+  reports.
+- A Git alias that runs a shell command, one starting with `!`, is denied, since the guard doesn't
+  read the command it runs.
+- `git merge`, `pull`, `rebase`, `cherry-pick` and `stash apply` or `pop` can bring in the config or
+  hook settings from commits, and `git apply`, `checkout-index`, `read-tree -u` and
+  `sparse-checkout` can change or remove them without naming them. `guard-tamper` checks only the
+  Git commands its table names.
+- The guard runs Git outside any host sandbox, and Git can run programs the repository's
+  configuration names, such as clean filters. Don't rely on the guard in a repository whose
+  `.git/config` an untrusted agent could change.
+- `rsync --delete` to a remote destination isn't checked; the rule guards this machine's files.
+- A missing helper lets calls through, as described above. The guard doesn't protect nicodeen's own
+  files, outside the project; a changed runtime file fails the integrity check, so the guard then
+  denies every call.
+- Each matched call takes about 0.3 seconds.
+- Users, not agents, run `hooks uninstall` and `hooks install --guardrails`; the guard denies
+  agents that try.
+- On Windows, the guard's command starts with `python`, which cmd and libuv look for in the working
+  folder before `PATH`. The guard denies writes of files such as `python.exe` or `python.bat` in the
+  project or the call's folder, and other commands naming one there unless they only read or look it
+  up, as `where` does, but not files written by a program it can't read.
 
 ## Sources
 

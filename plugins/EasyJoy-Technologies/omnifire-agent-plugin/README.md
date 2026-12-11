@@ -19,11 +19,27 @@ Then sign in with your OmniFire account in the browser. The agent acts only as y
 
 No client secret or API key is stored in this repository.
 
+### Hermes Agent (0.23.6 or later)
+
+Install and enable the portable plugin to load its OmniFire skill. On first setup, merge this entry into your active Hermes profile's `config.yaml` (keep existing servers). The name `omnifire` must match the plugin's server: the profile entry adds OAuth to that server rather than creating a second connection.
+
+```yaml
+mcp_servers:
+  omnifire:
+    url: https://mcp.omnifire.app/mcp
+    auth: oauth
+    trust: untrusted
+    strict_redirect_headers: true
+```
+
+Run `hermes mcp login omnifire` from an interactive terminal and approve access in the browser. Run `hermes mcp test omnifire` to list the available tools; this does not publish anything. If you skip sign-in the plugin cannot access your workspace. Hermes handles OAuth credentials in the selected profile, not in this package; no client secret or platform token is required from you. If replacing an existing entry, review its settings first and preserve any stricter tool filters.
+
 ## Data and network destinations
 
 - All requests go to the OmniFire MCP server at `https://mcp.omnifire.app/mcp`; sign-in happens at `https://id.nicematrix.com`.
 - When you upload a local file (`create_media_upload`), the file bytes are sent directly to OmniFire's media storage (Cloudflare R2, `*.r2.cloudflarestorage.com`) using a short-lived signed URL that the MCP server returns. No other service receives data from this plugin.
-- Drafts, media, replies and profile changes you make through the agent are stored in your OmniFire workspace until you delete them. See the privacy policy below.
+- Drafts, media, replies and profile changes you make through the agent are stored in your OmniFire workspace until you delete them. Confirmed publishing, replies, and other live changes can reach the social platforms you selected through OmniFire. See the privacy policy below.
+- The package contains instructions, manifests and images only. It does not execute shell commands, scan local files, read credential files, launch a background process, self-update, or send plugin telemetry. A local file is uploaded only when you choose it for upload; the host handles the transfer. No local runtime dependencies are installed by this plugin.
 
 ## Requirements
 

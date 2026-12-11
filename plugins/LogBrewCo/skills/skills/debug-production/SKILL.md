@@ -58,13 +58,15 @@ keys, or change project settings during an investigation.
 
 ### 1. Find the failing issue
 
-List unresolved issues for the environment and time of the symptom. Add the
-release or service when you know them. Select the issue whose message,
+List unresolved issues for the environment and time of the symptom. Start
+the window when the symptom started: set `since` to that time in RFC 3339
+(`$SYMPTOM_START`), not to a fixed window such as 24 hours. Add the release
+or service when you know them. Select the issue whose message,
 route, service, and time match the symptom. If more than one matches, select
 the one with the most events in the incident window and say why.
 
-- CLI: `logbrew read issues --project "$PROJECT_ID" --environment production --status unresolved --since 24h --json`
-- MCP: `issues.list.v5` with `project_id`, `environment`, `status`, `since`
+- CLI: `logbrew read issues --project "$PROJECT_ID" --environment production --status unresolved --since "$SYMPTOM_START" --json`
+- MCP: `issues.list.v8` with `project_id`, `environment`, `status`, `since`
 
 ### 2. Read the stack and the first-seen release
 
@@ -83,7 +85,7 @@ commit that the release names.
 
 - CLI: `logbrew investigate issue "$ISSUE_ID" --occurrence recommended --json`
 - CLI: `logbrew investigate issue "$ISSUE_ID" --occurrence first --json`
-- MCP: `issues.investigate.v15` with `issue_id` and `selection`
+- MCP: `issues.investigate.v18` with `issue_id` and `selection`
 
 ### 3. Pull the logs and the trace around the first event
 
@@ -100,7 +102,10 @@ Do not guess a trace from timestamps or messages.
 
 Find the last successful step before the failure and the first warning or
 error. Compare the request inputs (route, method, status) with a request
-that succeeded.
+that succeeded. LogBrew stores OpenTelemetry OTLP logs, traces, and metrics
+in the same way as SDK data, so the same trace and log reads work for services
+exporting over OTLP/HTTP
+([OpenTelemetry guide](https://docs.logbrew.co/guides/opentelemetry)).
 
 ### 4. Check who is affected
 
@@ -145,7 +150,7 @@ deployment must be recorded first; the verify-release skill shows how.
 
 - CLI: `logbrew investigate issue "$ISSUE_ID" verify --baseline-occurrence "$OCCURRENCE_ID" --candidate-deployment "$DEPLOYMENT_ID" --json`
 - CLI: `logbrew watch issues --json` to follow new issue events live
-- MCP: `issues.list.v5` with `release` set to the new release, and
+- MCP: `issues.list.v8` with `release` set to the new release, and
   `summary.volume.v1` for counts before and after the deploy
 
 Read the verify `status`:
@@ -158,8 +163,8 @@ Read the verify `status`:
 | `unavailable` | LogBrew could not read the evidence. Check again later. |
 
 Change the issue status only when the person asks. **Ask first** and show
-the command, for example `logbrew resolve "$ISSUE_ID" --json`. Archiving
-an issue is not a fix.
+the command or tool call, for example `logbrew resolve "$ISSUE_ID" --json`
+or `issues.resolve.v1` with `issue_id`. Archiving an issue is not a fix.
 
 ## Report
 
@@ -178,3 +183,9 @@ Commands run: <list>
 
 For a full example, read
 [references/worked-example.md](references/worked-example.md).
+
+## Report a LogBrew bug
+
+If a LogBrew SDK, the `logbrew` CLI, the hosted MCP server, or a skill has a
+defect that blocks your task, follow
+[references/report-bug.md](references/report-bug.md).

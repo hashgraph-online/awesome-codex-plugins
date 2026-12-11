@@ -9,17 +9,20 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from telbox_coding_bridge import routing
 from telbox_coding_bridge.checkin import CheckinCoordinator, bridge_status_report
 from telbox_coding_bridge.config import (
     CANONICAL_MCP_RESOURCE,
     COMPAT_BOT_SCOPE,
     DEFAULT_SCOPES,
     VALID_MODES,
+    BridgeConfig,
     OAuthFlowError,
     load_config,
     poll_device_token,
     refresh_if_expiring,
     register_device_client,
+    save_account_change,
     save_config,
     save_workspace_preferences,
     set_tokens,
@@ -76,13 +79,14 @@ def _cmd_register_client(args: argparse.Namespace) -> int:
 
 def _cmd_login(args: argparse.Namespace) -> int:
     cfg = load_config()
+    previous_access = cfg.access_token
     if args.api_url:
         cfg.api_base_url = args.api_url.rstrip("/")
         cfg.mcp_url = f"{cfg.api_base_url}/mcp"
 
     if args.token:
         set_tokens(cfg, access_token=args.token.strip(), refresh_token=None)
-        saved = save_config(cfg)
+        saved = _save_cli_login(cfg, previous_access)
         print(json.dumps({"status": "authenticated", "method": "token", "config_path": str(saved)}, indent=2))
         return 0
 
@@ -133,15 +137,23 @@ def _cmd_login(args: argparse.Namespace) -> int:
         refresh_token=tok["refresh_token"] if isinstance(tok.get("refresh_token"), str) else None,
         expires_in=tok.get("expires_in"),
     )
-    saved = save_config(cfg)
+    saved = _save_cli_login(cfg, previous_access)
     print(json.dumps({"status": "authenticated", "method": "device_code", "config_path": str(saved)}, indent=2))
     return 0
+
+
+def _save_cli_login(cfg: BridgeConfig, previous_access: str | None) -> Path:
+    changed_account = cfg.access_token != previous_access
+    if changed_account:
+        cfg.host_bots = {}
+    return save_account_change(cfg) if changed_account else save_config(cfg)
 
 
 def _cmd_logout(_args: argparse.Namespace) -> int:
     cfg = load_config()
     set_tokens(cfg, access_token=None, refresh_token=None)
-    saved = save_config(cfg)
+    cfg.host_bots = {}
+    saved = save_account_change(cfg)
     print(json.dumps({"status": "logged_out", "config_path": str(saved)}, indent=2))
     return 0
 
@@ -150,6 +162,32 @@ def _cmd_status(args: argparse.Namespace) -> int:
     cfg = load_config(workspace_dir=Path.cwd())
     refresh_if_expiring(cfg)
     print(json.dumps(bridge_status_report(cfg, host=args.host), indent=2))
+    return 0
+
+
+def _cmd_recover_codex(args: argparse.Namespace) -> int:
+    if not sys.stdin.isatty() or not sys.stdout.isatty():
+        print("Open a local terminal to recover saved replies.", file=sys.stderr)
+        return 2
+    if args.conversation_id and not routing.clean_id(args.conversation_id):
+        print("Enter a valid Codex chat ID.", file=sys.stderr)
+        return 2
+    if args.discard:
+        if not routing.discard_saved_codex_reply(args.discard):
+            print("No saved reply matches that message ID.", file=sys.stderr)
+            return 1
+        print("Removed the local recovery copy.")
+        return 0
+    saved = routing.saved_codex_replies()
+    if args.list:
+        rows = [{"chat": row.get("conv"), "handoff": row["handoff"]} for row in saved]
+    else:
+        target = None if args.unaddressed else routing.clean_id(args.conversation_id)
+        rows = [
+            {"message_id": row.get("message_id"), "handoff": row["handoff"], "reply": row.get("text")}
+            for row in saved if row.get("conv") == target
+        ]
+    print(json.dumps(rows, indent=2))
     return 0
 
 
@@ -489,6 +527,14 @@ def build_parser() -> argparse.ArgumentParser:
     status = sub.add_parser("status", help="Show bridge auth, bot, check-in mode, and local TTS readiness.")
     status.add_argument("--host", default="generic")
     status.set_defaults(func=_cmd_status)
+
+    recover = sub.add_parser("recover-codex", help="View saved Codex replies in a local terminal.")
+    select = recover.add_mutually_exclusive_group(required=True)
+    select.add_argument("--list", action="store_true", help="Show chat IDs and handoff status, without reply text.")
+    select.add_argument("--conversation-id", help="Show saved replies for this exact Codex chat ID.")
+    select.add_argument("--unaddressed", action="store_true", help="Show saved replies with no chat ID.")
+    select.add_argument("--discard", metavar="MESSAGE_ID", help="Remove the selected local recovery copy.")
+    recover.set_defaults(func=_cmd_recover_codex)
 
     cfg = sub.add_parser("configure", help="Update check-in mode (silent, card, walkie) and hook gates.")
     cfg.add_argument("--mode", choices=list(VALID_MODES))

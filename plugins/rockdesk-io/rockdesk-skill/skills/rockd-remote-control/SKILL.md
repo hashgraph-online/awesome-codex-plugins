@@ -149,9 +149,11 @@ A host offers up to three ways, any combination:
      can also be listed in the peer's `authorized_keys`, see
      `$RDS authorize`.)
 
-What you can use: everything with the key pair, or when your device is on the
-same RockDesk account and proved a password. Otherwise only the features the peer
-enabled (`$RDS config` there shows them).
+What you can use: everything with the key pair or the fixed password, or when
+your device is on the same RockDesk account and proved a password. With the
+one-time password or a click, only the features the peer enabled (`$RDS config`
+there shows them): those switches only apply to the one-time password and the
+allow dialog.
 
 **Machines without a screen** (servers, robots, dev boards; Linux .deb 1.0.10+):
 
@@ -165,14 +167,17 @@ sudo rds otp                          # its current one-time password (sudo rds 
   terminal and port forwarding (file transfer was already on), and "allow when
   someone connects" is off (nobody is there to click).
 - Fixed password: `sudo rds passwd` (prompts twice; `--clear` removes it).
+  Whoever comes in with it can use everything.
 - Key pair, like ssh: on your own computer `$RDS key gen` once (later `$RDS key`
   prints the same public line); on the headless machine
   `sudo rds authorize "<that line>"`. Your computer then gets in with no
   password and can use everything.
 - What others may use: `sudo rds config` lists it;
   `sudo rds config feature <shell|file|fwd|mount|vpn|serial|usb|…> on|off`
-  changes it; `sudo rds config otp off` / `ask on` switch the one-time password
-  / the allow dialog.
+  changes it (these switches only cover the one-time password and the allow
+  dialog; the fixed password and key pairs get everything);
+  `sudo rds config otp off` / `ask on` switch the one-time password / the allow
+  dialog.
 - With a one-time password, prove it once (`RDS_PASSWORD=… $RDS <id> shell -c …`
   or `$RDS <id> auth`); later commands on the same connection don't need it again.
 

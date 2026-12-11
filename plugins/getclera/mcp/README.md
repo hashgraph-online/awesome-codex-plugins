@@ -8,7 +8,7 @@ Clera MCP connects hiring teams and job seekers to Clera through Claude, ChatGPT
 
 - **Server URL:** `https://mcp.getclera.com`
 - **Transport:** Streamable HTTP
-- **Auth:** OAuth 2.1 with dynamic client registration. Sign in with your Clera company or candidate account.
+- **Auth:** None to search jobs: `whoami`, `searchPublicJobs` and `readJobListing` work signed out. Everything else is OAuth 2.1 with dynamic client registration, signed in with your Clera company or candidate account.
 - **Pricing:** Free during the beta. Companies pay a success fee on hire. Always free for candidates.
 - **Docs:** https://www.getclera.com/mcp/docs
 - **Hiring setup:** https://www.getclera.com/mcp
@@ -16,7 +16,7 @@ Clera MCP connects hiring teams and job seekers to Clera through Claude, ChatGPT
 
 ## MCP server configuration
 
-Clera is a **hosted remote MCP server**, not a package you clone or run locally. The URL below uses Streamable HTTP and OAuth 2.1; sign in to your Clera company or candidate account when your MCP client prompts you. Tool discovery is permission-scoped, so unauthenticated directory crawlers should read the documented tool catalog below instead of expecting an anonymous `tools/list` response.
+Clera is a **hosted remote MCP server**, not a package you clone or run locally. The URL below uses Streamable HTTP. Job search needs no account: an anonymous `tools/list` returns `whoami`, `searchPublicJobs`, `readJobListing` and `applyToJob`, and the first three run before anyone signs in. `applyToJob` and every other tool use OAuth 2.1; sign in to your Clera company or candidate account when your MCP client prompts you. The rest of the tool list is permission-scoped, so directory crawlers should read the documented tool catalog below for the signed-in tools.
 
 **Remote HTTP configuration** (Cursor, Claude Code-compatible clients, and clients supporting a URL):
 
@@ -88,11 +88,15 @@ codex mcp login clera
 
 ## Tools
 
-These are **documented, real tool names** on the hosted Clera MCP server. The available tool list depends on the signed-in account and its permissions: company members see hiring tools, candidates see job-search tools, and `whoami` is available to signed-in users. The tools below are representative; see the [full MCP tool reference](https://www.getclera.com/mcp/docs) for the complete, current inventory. Write actions require the user's approval in supported clients.
+These are **documented, real tool names** on the hosted Clera MCP server. The available tool list depends on the signed-in account and its permissions: company members see hiring tools, candidates see job-search tools, and `whoami`, `searchPublicJobs` and `readJobListing` work for everyone, signed in or not. The tools below are representative; see the [full MCP tool reference](https://www.getclera.com/mcp/docs) for the complete, current inventory. Write actions require the user's approval in supported clients.
 
 ### `whoami`
 
-All accounts (read): show your connected account kind and organization memberships.
+Everyone, signed in or not (read): show your connected account kind and organization memberships, or that the connection is signed out.
+
+### `searchPublicJobs`
+
+No sign-in needed (read): search open jobs by title, location, seniority, remote and salary filters.
 
 ### `searchCandidates`
 

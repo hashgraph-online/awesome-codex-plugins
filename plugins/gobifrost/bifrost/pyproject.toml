@@ -35,7 +35,7 @@ dependencies = [
     # =========================================================================
     # Database (PostgreSQL)
     # =========================================================================
-    "sqlalchemy[asyncio]",
+    "sqlalchemy[asyncio]>=2.0.50",
     "asyncpg>=0.31.0",  # Async PostgreSQL driver (CVE-2024-25737 RCE fixed in 0.29.0)
     "alembic",  # Database migrations
     "greenlet",  # Required by SQLAlchemy async
@@ -146,8 +146,8 @@ dependencies = [
     # =========================================================================
     # Exact pins are intentional: the Harness API is still pre-1.0 and is the
     # execution boundary for every Bifrost agent surface.
-    "pydantic-ai-slim[openai,anthropic,google,retries]==2.77.0",
-    "pydantic-ai-harness==0.77.0",
+    "pydantic-ai-slim[openai,anthropic,google,retries]==2.79.0",
+    "pydantic-ai-harness==0.79.0",
     "pydantic-monty==1.7.0",  # Local language sandbox for Automatic CodeMode
 
     # =========================================================================

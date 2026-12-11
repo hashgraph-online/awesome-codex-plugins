@@ -1,6 +1,6 @@
 {
   "name": "@yylo/cli",
-  "version": "0.2.16",
+  "version": "0.2.17",
   "description": "YYLO (why-lo): task-driven AI subagent orchestration.",
   "yyloControllerGeneration": {
     "ordinaryDispatch": "explicit-only-v1"
@@ -35,6 +35,8 @@
   "bin": {
     "yylo": "./dist/bin/yylo.sh",
     "yy": "./dist/bin/yylo.sh",
+    "ygg": "./dist/bin/ygg.sh",
+    "ygl": "./dist/bin/ygl.sh",
     "ypl": "./dist/bin/ypl.sh",
     "feedback-yylo": "./dist/bin/feedback-collector.mjs"
   },
@@ -46,6 +48,7 @@
     "scripts/test-performance/task-workspace-duration-weights.v1.json",
     "README.md",
     "docs/controller-generation-upgrades.md",
+    "docs/web.md",
     "CHANGELOG.md",
     "assets/yylo-logo-square-neon-green.png"
   ],
@@ -56,9 +59,10 @@
     "generate:implementation-contract": "node scripts/generate-implementation-contract.mjs",
     "test:implementation-contract": "node scripts/generate-implementation-contract.mjs --check",
     "build:copy-templates": "node scripts/copy-templates.mjs",
-    "build:copy-services": "node -e \"const fs = require('fs-extra'); const path = require('path'); const src = 'src/templates/services'; const dest = 'dist/templates/services'; fs.copySync(src, dest, { recursive: true }); const required = ['codex.py','claude.py','gemini.py','pi.py','environment_boundary.py']; const missing = required.filter(file => !fs.existsSync(path.join(dest, file))); if (missing.length) { throw new Error('Missing required service scripts in dist: ' + missing.join(', ')); } required.forEach(file => fs.chmodSync(path.join(dest, file), 0o755));\"",
+    "build:copy-services": "node -e \"const fs = require('fs-extra'); const path = require('path'); const src = 'src/templates/services'; const dest = 'dist/templates/services'; fs.copySync(src, dest, { recursive: true }); const required = ['codex.py','claude.py','gemini.py','pi.py','antigravity.py','antigravity-acp.mjs','environment_boundary.py']; const missing = required.filter(file => !fs.existsSync(path.join(dest, file))); if (missing.length) { throw new Error('Missing required service scripts in dist: ' + missing.join(', ')); } required.forEach(file => fs.chmodSync(path.join(dest, file), 0o755));\"",
     "build:copy-extensions": "node -e \"const fs = require('fs-extra'); const src = 'src/templates/extensions'; const dest = 'dist/templates/extensions'; if (fs.existsSync(src)) { fs.copySync(src, dest, { recursive: true }); }\"",
-    "build:copy-wrapper": "node -e \"const fs = require('fs-extra'); fs.copySync('src/bin/yylo.sh', 'dist/bin/yylo.sh'); fs.copySync('src/bin/ypl.sh', 'dist/bin/ypl.sh'); fs.chmodSync('dist/bin/yylo.sh', 0o755); fs.chmodSync('dist/bin/ypl.sh', 0o755);\"",
+    "build:copy-wrapper": "node -e \"const fs = require('fs-extra'); for (const name of ['yylo','ypl','ygg','ygl']) { const file = 'bin/' + name + '.sh'; fs.copySync('src/' + file, 'dist/' + file); fs.chmodSync('dist/' + file, 0o755); }\"",
+    "build:web": "esbuild src/cli/commands/web-native.ts --bundle --global-name=YYNative --minify --target=es2022 --outfile=dist/bin/web-native.js",
     "build:watch": "tsup --watch",
     "test": "vitest run -c ./vitest.fast.config.ts --reporter=dot --silent",
     "test:full": "vitest run",
@@ -106,9 +110,11 @@
     "deploy:dry-run": "bash scripts/publish-all.sh patch --dry-run",
     "test:ledger-release-artifacts": "node scripts/verify-ledger-release-artifacts.mjs",
     "test:path-portability": "node scripts/check-path-portability.mjs ..",
-    "workspace:relocate": "node scripts/workspace-relocation.mjs"
+    "workspace:relocate": "node scripts/workspace-relocation.mjs",
+    "test:web-acp-performance": "node scripts/test-web-acp-performance.mjs"
   },
   "dependencies": {
+    "@agentclientprotocol/sdk": "2.12.1",
     "chalk": "^5.3.0",
     "cli-table3": "^0.6.5",
     "commander": "^11.1.0",
@@ -133,10 +139,16 @@
     "@typescript-eslint/eslint-plugin": "^6.14.0",
     "@typescript-eslint/parser": "^6.14.0",
     "@vitest/coverage-v8": "^1.0.4",
+    "esbuild": "0.25.10",
     "eslint": "^8.55.0",
     "eslint-config-prettier": "^9.1.0",
     "happy-dom": "^12.10.3",
+    "highlight.js": "11.12.0",
+    "markdown-it": "15.0.3",
+    "morphdom": "2.7.8",
+    "playwright-core": "1.61.1",
     "prettier": "^3.1.1",
+    "remend": "1.5.1",
     "rimraf": "^6.1.3",
     "sucrase": "^3.35.1",
     "tsup": "^8.5.1",

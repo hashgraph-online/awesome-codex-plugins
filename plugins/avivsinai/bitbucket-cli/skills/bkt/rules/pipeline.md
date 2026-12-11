@@ -239,4 +239,3 @@ bkt pipeline view <id> [flags]
   # Wait for a running pipeline to finish
   bkt pipeline view 42 --wait
 ```
-

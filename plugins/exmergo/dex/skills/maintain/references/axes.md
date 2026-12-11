@@ -68,6 +68,20 @@ fingerprints of the dbt project and of the semantic layer.
 Sweeps every axis against the snapshot and returns one report ranked by blast
 radius. Read-only. `check` warns when the baseline looks stale.
 
+On MotherDuck, `maintain` reads the database live and priced by default: the
+schema and volume axes are free catalog reads, and the grain axis is offered
+with an estimate. A view has no catalog row count, so volume names it as not
+compared. `maintain snapshot` leaves the models dbt built in the mirror's dev
+schema out of the baseline and says how many.
+
+On a MotherDuck source read through its local mirror (`motherduck.read_from:
+mirror`, or `duckdb.path` set to `.dex/mirror/<database>.duckdb`), refresh the
+mirror before checking:
+`dex mirror --confirm --budget <seconds>` then `dex maintain check`. The check
+reads the refreshed copy for free, so a fast-moving source costs one priced
+copy per loop. A read-scaling token reads a replica that can lag the primary by
+tens of seconds, so a change made a moment ago may not be in the copy yet.
+
 On a project that runs the Elementary dbt package, the package's own relations
 (`dbt_run_results`, `data_monitoring_metrics`, its `__tmp_` tables and the rest)
 are left out of the schema, volume and grain axes: every run grows their history
@@ -504,9 +518,13 @@ it refreshes stale and missing mutation scores, and that runs dbt (see below).
   names them with the reason, and counts disabled tests and tests on an excluded
   resource.
 - **Own tests.** `own_tests` counts `generic` (attached to the resource),
-  `singular` (a test file that reads it), `unit` (a unit test on that model) and
-  `freshness` (a source's declared check) apart, and `severity` splits its data
-  tests into `error` and `warn`. `tested` is true when any own test exists.
+  `singular` (a test file that reads it), `unit` (a unit test on that model),
+  `freshness` (a source's declared check) and `monitor` (an Elementary history
+  test, which judges this run against earlier runs' history and asserts neither
+  the model nor any column) apart, and `severity` splits its data tests other
+  than monitors into `error` and `warn`. A monitor counts toward no assertion
+  figure: `tested` is true when any own test other than a monitor exists, so a
+  model whose only tests are monitors reads `tested: false`.
 - **Downstream.** `downstream_tests.count` is the data tests on the resources
   that read this one, and `on` names those resources. They never count as its
   own coverage. A unit test on a downstream model is not one: it reads fixtures.

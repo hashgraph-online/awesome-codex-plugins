@@ -1,0 +1,8 @@
+interface:
+  display_name: "Link in Bio"
+  short_description: "Every link on a Linktree page, sorted into socials, contact, shop, and possible brand deals."
+  default_prompt: "Pull this creator's Linktree and show me their business email, what they sell, and any brand deals."
+  brand_color: "#111111"
+
+policy:
+  allow_implicit_invocation: true

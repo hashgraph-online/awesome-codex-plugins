@@ -1,7 +1,7 @@
 {
   "name": "groundsocial-skills",
-  "version": "1.0.0",
-  "description": "Social media research skills on the Groundsocial API: brand mention scans, competitor social audits, creator vetting, subreddit research, TikTok trend scans, YouTube transcript research and comment mining, on public data from Reddit, X, TikTok, Instagram, YouTube and 70+ more platforms.",
+  "version": "1.1.0",
+  "description": "Nineteen social media research workflows on public data from 82 platforms: viral outliers, Reddit pain points, competitor ad teardowns, influencer shortlists, app review insights, trend radar, launch buzz, lead signals, hashtag and music trends, Telegram channels, brand mentions, creator vetting and more.",
   "author": {
     "name": "Groundsocial",
     "email": "support@groundsocial.dev",
@@ -16,27 +16,30 @@
     "reddit",
     "tiktok",
     "youtube",
+    "instagram",
     "influencer",
     "social-listening",
+    "ad-library",
+    "trends",
     "groundsocial"
   ],
   "interface": {
     "displayName": "Groundsocial",
     "shortDescription": "Social media research on public data",
-    "longDescription": "Eight research skills on the Groundsocial API: scan brand mentions across Reddit, X, TikTok and YouTube, audit a competitor's social accounts, vet a creator before a sponsorship, research subreddits before posting, scan TikTok trends, research YouTube transcripts and mine comments for pain points. Everything is read-only public data. Calls go to the hosted Groundsocial MCP server or the REST API with your own key (100 free credits on signup).",
+    "longDescription": "Nineteen research workflows on the Groundsocial API: find a creator's outlier posts, mine Reddit for pain points, tear down a competitor's Meta, Google and LinkedIn ads, shortlist and vet influencers, read App Store and Google Play reviews, run a cross-platform trend radar, track a launch on Hacker News and Reddit, find lead signals, research hashtags, music and Telegram channels, and scan brand mentions. Everything is read-only public data. Calls go to the hosted Groundsocial MCP server or the REST API with your own key (100 free credits on signup).",
     "developerName": "Groundsocial",
     "category": "Research",
     "capabilities": [
-      "Find brand and product mentions across Reddit, X, TikTok and YouTube",
-      "Audit a competitor's posting and engagement on each platform",
-      "Rank subreddits for a topic with their rules and recurring questions",
-      "Pull and search YouTube transcripts and comments"
+      "Find posts that beat an account's own median on TikTok, YouTube, Instagram and X",
+      "Tear down a competitor's ads in the Meta, Google and LinkedIn ad libraries",
+      "Mine Reddit and app store reviews for ranked pain points with verbatim quotes",
+      "Shortlist and vet creators, and track trends, launches and leads across platforms"
     ],
     "websiteURL": "https://groundsocial.dev",
     "supportURL": "https://github.com/shivanshmehendiratta/groundsocial-skills/issues",
     "defaultPrompt": [
-      "Where is my product being mentioned on Reddit, X, TikTok and YouTube this week?",
-      "Which subreddits should I post my tool in, and what are their rules?"
+      "Which of my competitor's TikToks went viral this month, and why?",
+      "What ads is my competitor running on Meta, Google and LinkedIn right now?"
     ],
     "composerIcon": "https://storage.googleapis.com/supersend-public-assets/groundsocial/press/logo-mark-512.png",
     "logo": "https://storage.googleapis.com/supersend-public-assets/groundsocial/press/logo-mark-512.png"

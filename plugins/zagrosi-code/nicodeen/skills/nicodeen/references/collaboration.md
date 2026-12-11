@@ -42,7 +42,8 @@ competing sessions for phase changes or subagents. Session IDs identify nicodeen
 tasks, not native chats. Independent writers use separate worktrees/clones;
 even disjoint reservations cannot have independent writers in one checkout.
 
-When joined, announce the task with `team start --task … --host codex|claude`.
+When joined, announce the task with `team start --task … --host HOST`. Use
+`codex` for Codex, `claude` for Claude Code, and `other` for Grok Build, Gemini CLI or OpenCode.
 An announcement without paths is planning visibility, not editing clearance.
 Before creating planning files inside the repository, reserve those paths too.
 Keep private notes outside shared claims when appropriate; never publish their

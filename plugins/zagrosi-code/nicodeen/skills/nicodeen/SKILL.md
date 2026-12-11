@@ -1,6 +1,6 @@
 ---
 name: nicodeen
-description: Take a software request through the appropriate nicodeen workflow, from a brief or existing plan to verified code. Use when asked to build a feature, fix a bug, change code across files, or continue nicodeen work in Codex or Claude Code. Not for typo fixes, one-line edits or questions about code.
+description: Take a software request through the appropriate nicodeen workflow, from a brief or existing plan to verified code. Use when asked to build a feature, fix a bug, change code across files, or resume a nicodeen workflow. Not for typo fixes, one-line edits or questions about code.
 allowed-tools:
   - Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/zagrosi_skills.py" team status *)
   - Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/zagrosi_skills.py" status *)
@@ -25,9 +25,9 @@ substitutes it when loading this skill: `${CLAUDE_PLUGIN_ROOT}`. Literal text th
 means the file was read directly: derive the path; no such shell variable exists.
 Without `scripts/zagrosi_skills.py` there, stop; ask the user to install nicodeen:
 https://github.com/zagrosi-code/nicodeen#install.
-Run every helper command, including returned argv arrays, with the exact prefix
-`python3 "{plugin_root}/scripts/zagrosi_skills.py"` (Python 3.11+; `python` or
-`py -3` on Windows); host pre-approvals match that text.
+Prefix helper calls and returned argv with `python3 "{plugin_root}/scripts/zagrosi_skills.py"`
+(Python 3.11+, `python` or `py -3` on Windows) for host pre-approvals.
+Under `run_workflow.py`, use its supplied Python.
 Install optional [project hooks](references/hooks.md) only when the user asks.
 
 Choose the shortest route that completes the user's request. Inspect repository

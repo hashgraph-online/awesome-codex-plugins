@@ -27,8 +27,9 @@ helper selects the run and performs the safe teardown:
 ```
 
 The helper writes the selected run's stop-work order with a reason and UTC timestamp, appends
-`stopped by owner` to its shift log, and kills only a verified live Nightshift watchman. It does not
-remove the armed marker. It drops the run's session claim so the same conversation is not a second
+that reason to its shift log (`stopped by owner` when none was given), and kills only a verified
+live Nightshift watchman. It does not
+remove a shift's armed marker. It drops the run's session claim so the same conversation is not a second
 agent on the next Start. Open boxes stay open as the record. Hardhat stays until clock-out writes the
 run's `.ended` marker. Reset is the manual escape. The deadline, punch list, rules, parking lot, work
 orders, receipts, archives, research, opportunities, and shift history stay on disk. Do not wait for
@@ -40,7 +41,9 @@ none named it stops nothing and lists them, and an unknown name is refused the s
 run the owner means only when the request did not name one, then run Stop for that run. Stopping one
 run leaves every other run working. Stopping a shift also stops each of its helpers: the helper gets
 its own stop-work order, its worker is ended, and what it left in its worktree stays on disk; the
-stop helper prints one `helper <name> <item> <state>` line for each.
+stop helper prints one `helper <name> <item> <state>` line for each. Stopping the helper's own
+run, with `--run`, ends the worker that run records and waits until the process is gone, then
+closes the run, because that worker will not clock out. The shift stays armed.
 
 Report the helper's `open-items` count and that the deadline was preserved. A second Stop is safe.
 

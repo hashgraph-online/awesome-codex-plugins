@@ -1,6 +1,6 @@
 ---
 name: okdata-google
-description: "Public Google data through okdata: advertisers, search, news, images, shopping, maps. 7 endpoints, $0.004–$0.01 a call. Use when a task needs Google data. 通过 okdata 取Google公开数据：广告主、search、news、images、shopping、maps。7 个接口，每次 $0.004–$0.01。"
+description: "Public Google data through okdata: advertisers, search, news, images, shopping, maps. 15 endpoints, $0.004–$0.01 a call. Use when a task needs Google data. 通过 okdata 取Google公开数据：广告主、search、news、images、shopping、maps。15 个接口，每次 $0.004–$0.01。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Web search results, News, Images, Shopping and Maps places, and advertisers and their ads in the Ads Transparency Center. (Google：网页搜索结果、新闻、图片、购物和地图商户，以及广告透明中心里的广告主和广告。)
 
-7 endpoints, $0.004–$0.01 a call. Nothing here needs a Google account, cookie or QR login.
+15 endpoints, $0.004–$0.01 a call. Nothing here needs a Google account, cookie or QR login.
 
 ## Which endpoint answers which question
 

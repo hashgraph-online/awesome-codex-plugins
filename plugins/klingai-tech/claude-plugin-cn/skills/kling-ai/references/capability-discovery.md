@@ -10,6 +10,10 @@ Read this before choosing a model for generation or a model recommendation. Stat
 4. If a requested model is missing from the filtered response, check the remaining discovered generation tools before concluding it was not returned. A model available only for another output type is not a candidate for this request. Explain that mismatch without claiming an account permission failure or changing the requested media type.
 5. Fix one tool/model pair, then read [model parameters](model-parameters.md). Never move a model or its arguments to a different tool.
 
+## 音频模型与灰度准入
+
+在调用 `text_to_audio`、`audio_edit`、任何 `voice_*` 工具（特别是 `voice_create` 上传本地文件之前）或在 `omni_ref_video` 中绑定 `VOICE_ID` 之前，必须先检查当前连接的 `tools/list`（`tool_list`）并调用 `who_am_i`，确认目标工具存在且返回可用模型（如 `kling-audio-v1_0`）及所需的 `mode`、`count`、`VOICE_ID` 槽位。若工具不在 `tools/list`、`who_am_i` 未返回该工具的模型或 `VOICE_ID` 支持，或服务端返回灰度/白名单/权限拒绝，应明确告知用户该功能正在灰度放量中、当前账号暂未开通并立即停止（不要重新登录、不要切换区域/渠道、不要自动重试、不要提交 `feedback`）。
+
 ## Video candidates
 
 For text-driven video, query `text_to_video`; for image-driven video or keyframes, query `image_to_video`. When `omni_ref_video` exists, include it in the same capability query in both cases. For example, a pure-text request queries `["text_to_video", "omni_ref_video"]` when both exist and the filter is supported. Do not exclude omni reference because there are no attachments: the selected model's required inputs determine whether text-only generation is valid.

@@ -28,12 +28,15 @@ lookups. Writes require the user's intent and permission.
 ## Calling an op your tool list does not show
 
 A listed op is the tool `loom_<op with dots as underscores>`
-(`tracker.similar` → `loom_tracker_similar`). An op that is not in your
-tool list runs through `loom_op {op: "tracker.similar", arguments: {…}}`;
+(`tracker.similar` → `loom_tracker_similar`). An op that is not in your tool
+list runs through `loom_op {op: "tracker.similar", arguments: {…}}`;
 `loom_op {op: "help", query: "<words>"}` lists matching ops and their
 arguments. Your host can only call tools it was shown, so never call an
-unlisted `loom_*` name directly. The tracker tools are listed when a second
-MCP entry mounts `/mcp?toolset=tracker`.
+unlisted `loom_*` name directly. The tracker tools are listed when the MCP
+entry mounts `/mcp?toolset=coding+tracker` (in Claude Code, the complete
+`server_url` option ends in
+`/mcp?toolset=coding+tracker&schema_profile=plugin`), or a second entry
+mounts `/mcp?toolset=tracker`.
 
 ## The planes a hint points at
 

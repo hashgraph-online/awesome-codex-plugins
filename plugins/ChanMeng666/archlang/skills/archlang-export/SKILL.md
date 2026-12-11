@@ -19,15 +19,21 @@ flag; `archlang spec` describes the `paper` and `scale` statements.
 1. **Check the plan compiles.** `archlang compile plan.arch --json` writes nothing and reports `ok`
    and the diagnostics. Do not export a plan with errors; fix it first.
 2. **Make sure it is a sheet.** A plan with no `paper` statement has no physical size.
-   `archlang finish plan.arch --only sheet --dry-run --json` shows the sheet statements the plan lacks
-   (paper, scale, dimensions, title block, room schedule, legend). `archlang finish plan.arch --only sheet`
-   adds them on the smallest sheet the drawing fits.
-3. **If the user names a paper size or a scale,** edit the plan's `paper` and `scale` statements
-   to those values and compile again. If the drawing does not fit the sheet the plan declares,
+   Preview first, writing nothing: `archlang finish plan.arch --only sheet --dry-run --json` shows the
+   sheet statements the plan lacks (paper, scale, dimensions, title block, room schedule, legend) in
+   `changes[]` and `diff`. Tell the user what it would add, and ask before adding it. If the user
+   agrees, write the result to a copy and leave their file as it is:
+   `archlang finish plan.arch --only sheet -o plan.sheet.arch`. Then export from `plan.sheet.arch`.
+   If the user would rather not add them, export `plan.arch` as it is and say the sheet has no paper
+   size of its own.
+3. **If the user names a paper size or a scale,** set the `paper` and `scale` statements in a
+   copy of the plan, not in the user's file, and compile the copy again. If the drawing does not
+   fit the sheet the plan declares,
    `archlang finish plan.arch --reissue -o issued.arch` writes a copy in which only `paper` and `scale`
    are replaced by ones that fit. Tell the user when the sheet they asked for cannot hold the
    drawing at that scale.
-4. **Export.** Pick the format by what the file is for:
+4. **Export.** Export the copy if step 2 or 3 wrote one, otherwise `plan.arch`. Pick the format by
+   what the file is for:
    - SVG, for the web or further editing: `archlang compile plan.arch -o plan.svg --json`
    - PDF, for print at true size: `archlang compile plan.arch -f pdf -o plan.pdf --install --json`
    - PNG, for a document or a chat: `archlang compile plan.arch -f png -o plan.png --install --json`
@@ -72,4 +78,5 @@ another PDF tool. With the ArchLang MCP tools:
 - Exit code `2` is a fault in the plan source, not in the export: read the diagnostic.
   `3` is a wrong flag: run `archlang compile --help`.
 - Text or dimensions too small on the sheet: the scale is too small for the paper. Choose a
-  larger sheet or a larger scale in the plan, or let `archlang finish plan.arch --reissue` choose.
+  larger sheet or a larger scale in a copy of the plan, or let
+  `archlang finish plan.arch --reissue -o issued.arch` choose, in a copy.

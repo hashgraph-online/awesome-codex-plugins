@@ -93,7 +93,7 @@ def refund(order):
 4. Then `POST /v1/requests/{id}/outcome` with `outcome` (`succeeded` or `failed`) and a short `note`.
 5. If the code stops waiting, `POST /v1/requests/{id}/withdraw`.
 
-**Shell scripts and CI**: `variantgate run --action deploy.production --summary "Deploy v2.14 to production" -- ./deploy.sh` runs the command only after a yes and passes on its exit code. On an approval with changes it does not run the command and exits 3. Either package installs the command; without installing, use `npx -y https://variantgate.com/sdk/variantgate-agent-0.26.0.tgz run …`.
+**Shell scripts and CI**: `variantgate run --action deploy.production --summary "Deploy v2.14 to production" -- ./deploy.sh` runs the command only after a yes and passes on its exit code. On an approval with changes it does not run the command and exits 3. Either package installs the command; without installing, use `npx -y https://variantgate.com/sdk/variantgate-agent-0.27.0.tgz run …`.
 
 ## 4. Write summaries a person can decide on
 

@@ -1,6 +1,6 @@
 {
   "name": "variantgate",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "description": "Ask a person before Codex runs a shell command. Approve or deny from the VariantGate inbox, Slack, Teams, Telegram or email; rules answer routine commands. Adds a PreToolUse hook and two skills.",
   "author": {
     "name": "VariantGate",
