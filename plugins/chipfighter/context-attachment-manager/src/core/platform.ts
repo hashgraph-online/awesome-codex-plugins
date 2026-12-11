@@ -6,11 +6,13 @@
 
 import type { IncomingHttpHeaders } from "node:http";
 import type { ConfigEdit } from "./config-edit.ts";
+import type { Lang } from "./lang.ts";
 
 export type ConnectInfo = {
   // The local address the platform is pointed at, and the command that starts the plugin's MCP service for it.
   url: string;
   mcp: { command: string; args: string[]; env: Record<string, string> };
+  lang?: Lang;
 };
 
 // v0.11: what `cam connect --apply` needs, read from the platform's own settings now. current: the address its
@@ -19,7 +21,7 @@ export type ConnectInfo = {
 // the user named (or the platform's shell said).
 export type SetupContext = { home: string; env: NodeJS.ProcessEnv; provider: string | null };
 // manual: why the settings are only printed, not written (a format this tool does not write, such as YAML).
-export type SetupPlan = { current: string | null; fallback: string | null; edits: (info: ConnectInfo) => ConfigEdit[]; note?: string; manual?: string };
+export type SetupPlan = { current: string | null; fallback: string | null; edits: (info: ConnectInfo) => ConfigEdit[]; launch?: (info: ConnectInfo) => string[]; note?: string; manual?: string };
 
 // The name of the plugin's MCP server in a platform's settings.
 export const MCP_NAME = "context-attachment-manager";

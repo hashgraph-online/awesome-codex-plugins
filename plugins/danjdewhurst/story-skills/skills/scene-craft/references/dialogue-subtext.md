@@ -4,7 +4,7 @@ Boundary note: this reference covers dialogue as a **planning and
 structure** tool — what each character secretly wants in the scene, and a
 checkable recipe for making voices distinguishable. Line-level prose quality
 (literary dialogue rhythm, anti-generic phrasing) belongs to the
-`better-writing` skill. Consult that skill before polishing dialogue prose.
+`blue-pencil` skill. Consult that skill before polishing dialogue prose.
 
 ## Subtext as a planning input
 

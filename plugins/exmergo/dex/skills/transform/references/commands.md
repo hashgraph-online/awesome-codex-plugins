@@ -440,6 +440,36 @@ macros, semantic YAML, seed headers, and installed packages. Repo-only and free.
   refused, because a column of the same name on another relation is a different
   column. `--full` lifts its caps too.
 
+## `transform orchestration eject [--component <folder>]`
+
+The Dex Dagster component written out as Python, once, for a team that needs run
+logic the component cannot express. One stored plan: delete the component's
+`defs.yaml`, write `dex_dbt_assets.py` beside it (`@dbt_assets` with a translator
+reading `dex_schedule.yml`), write `dex_ejected.yml` at the orchestration
+project's root. Apply it with `transform apply <plan-id>`; after that the module
+is the team's own and a second eject is refused. Repo-only and free.
+
+- `data.eject` leads: the `component`, the file `removed`, the `module`, the
+  `marker`, the `schedule` as the component names it, the `environment`
+  variables the module reads, and what is `carried`
+  and `not_carried` (diagnosis sensor, graph file, values-free engine, template
+  rule) with why. Relay `not_carried` to the person: the eject gives them up.
+- A refusal carries `data.code`: `several_components` asks for `--component
+  <folder>` (relative to the orchestration project); `unsupported_attribute`
+  names a component attribute the eject cannot write as the same Python. That
+  one is the person's to settle, not yours: they may take the attribute out of
+  `defs.yaml` themselves, eject, and write its behaviour into the module
+  afterwards. `dev_target`, `no_target` and `no_schedule` are a component that
+  would not load. Do not edit `defs.yaml` or write the module yourself to get
+  past any refusal.
+- The eject kind (`orchestration_eject`) is admitted on this route only:
+  `transform plan` refuses it.
+
+The module, once applied, is the team's own: Dex no longer writes it. It reads
+`dex_schedule.yml` at load, and Dex does not yet derive that file from
+declarations, so a changed declaration does not change it: the team keeps the
+schedule file up to date by hand until derivation ships.
+
 ## `transform graph-check [--graph-file <f>] [--full]`
 
 The reference index compared with the graph that runs. The index (what

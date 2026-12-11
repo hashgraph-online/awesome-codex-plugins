@@ -92,7 +92,7 @@ compatibility: Optional runtime/dependency requirements.
 
 Claude는 명세 위에 제약을 더합니다. 이것을 어긴 스킬은 Claude로 이식되지 않습니다.
 
-- `name`은 XML tags를 담을 수 없고 예약어 **"anthropic"**과 **"claude"**를 담을 수 없습니다.
+- `name`은 XML tags를 담을 수 없고 예약어 **"anthropic"**과 **"claude"**를 담을 수 없습니다. Claude Code `v2.1.273+`에서는 `~/.claude/skills/` 아래 `synced/` 하위 디렉터리로의 단방향 `claude.ai` 계정 동기화를 위해 **`synced`**와 **`anthropic-skills`**(`anthropic-skills:*` 포함)도 예약 이름입니다.
 - `description`은 XML tags를 담을 수 없습니다.
 - 설명은 **third person**으로 씁니다. 이 필드는 시스템 프롬프트에 주입되므로 인칭이 흔들리는 설명은
   발견에 문제를 만듭니다.
@@ -101,8 +101,11 @@ Claude는 명세 위에 제약을 더합니다. 이것을 어긴 스킬은 Claud
 
 함께 기억할 것: claude.ai 업로드와 Skills API 경로에서는 표준 여섯 필드만 허용되고 추가 필드는 조용히
 무시되지 않고 **하드 오류**입니다. Claude Code 자신은 알 수 없는 필드를 오류 없이 무시하므로, 스킬이
-로컬에서는 멀쩡해 보여도 업로드에서 실패할 수 있습니다. Claude Code 확장 필드에 의존하는 스킬은
-이식 가능한 스킬이 아니라 Claude Code 스킬입니다(SK-P-3).
+로컬에서는 멀쩡해 보여도 업로드에서 실패할 수 있습니다. 마찬가지로 Claude Code의 MCP 서버 제공
+스킬(`v2.1.331+`)에서는 로컬 전용 frontmatter(`allowed-tools`, `disallowed-tools`, `hooks`,
+`model`, `effort`, `context`, `agent`, `background`, `shell`, `paths`, `metadata`), `!` 명령, `@`
+첨부, `${CLAUDE_PROJECT_DIR}`/`${CLAUDE_SESSION_ID}`가 적용되지 않습니다. Claude Code 확장 필드에
+의존하는 스킬은 이식 가능한 스킬이 아니라 Claude Code 스킬입니다(SK-P-3).
 
 ## 5. `allowed-tools`가 실제로 하는 일
 
@@ -123,12 +126,13 @@ Claude는 명세 위에 제약을 더합니다. 이것을 어긴 스킬은 Claud
 전체가 스킬 내용으로 취급되며, 스킬은 발견 메타데이터를 조용히 잃고 이름으로는 여전히 로드될 수
 있습니다.
 
-이 규칙은 이미 두 저장소 게이트가 강제하므로 새 도구가 아니라 서술이 필요합니다.
+이 규칙은 이미 저장소 게이트가 강제하므로 새 도구가 아니라 서술이 필요합니다.
 
 - `validate-hyper-skill.sh`는 파일 시작에 `---`를 요구하는 앵커로 frontmatter를 찾으므로, 앞에 빈 줄이
   있으면 블록을 찾지 못하고 `FRONTMATTER_NAME`, `FRONTMATTER_DESCRIPTION`, `FRONTMATTER_TRIGGER`를
   보고합니다.
-- `validate-skills-corpus.sh`는 `FRONTMATTER_MISSING`을 보고합니다.
+- `validate-skills-corpus.sh`는 `FRONTMATTER_MISSING`을 보고하며, `scripts/check-skill-frontmatter.sh`와
+  `scripts/check-skill-harness.sh`가 엄격한 YAML frontmatter와 저장소 하네스 한도를 검증합니다.
 
 설명이 애초에 보이는지를 결정하는 목록 예산은 `rules/trigger-design.md` §6에 한 번만 적습니다.
 
@@ -136,8 +140,10 @@ Claude는 명세 위에 제약을 더합니다. 이것을 어긴 스킬은 Claud
 
 - Codex는 작업 디렉터리에서 저장소 루트까지의 모든 디렉터리에 있는 `.agents/skills`와 사용자, 관리자,
   번들 위치를 읽습니다. 같은 `name`을 가진 스킬 두 개는 **합쳐지지 않고** 둘 다 나타날 수 있습니다.
-- Claude Code는 호출된 스킬의 본문을 이후 턴에도 컨텍스트에 유지하고 파일을 다시 읽지 않으므로,
-  세션 도중에 한 편집은 새 세션에서 스킬을 다시 호출할 때까지 보이지 않습니다.
+- Claude Code는 `~/.claude/skills/`, `.claude/skills/`, `--add-dir`의 디스크 변경을 실시간으로
+  감시하지만(`/reload-skills`), 이미 호출된 스킬의 렌더링된 본문은 파일을 다시 읽지 않은 채 이후
+  턴에도 대화 메시지에 남습니다. 자동 압축 뒤에는 스킬당 첫 **5,000토큰**, 합계 **25,000토큰 예산**
+  안에서만 다시 첨부됩니다.
 
 ## 7. 최소 핵심 계약
 
@@ -155,8 +161,15 @@ Claude는 명세 위에 제약을 더합니다. 이것을 어긴 스킬은 Claud
 - 필수·금지 동작
 - 검증 체크리스트
 
-지침 계약은 intent, trigger, scope, authority, evidence, tools, output, verification, stop 조건을
+지침 계약은 intent, trigger, scope, authority, evidence, tools, loop, output, verification, stop 조건을
 찾을 수 있게 해야 합니다.
+
+이 저장소에서는 `scripts/check-skill-harness.sh`와
+`instructions/harness-engineering/references/skill-common-rules.ko.md`가 `skills/*/SKILL.{md,ko.md}`에
+약한 모델 하네스 구성을 추가로 강제합니다. 상단 4줄 요약(`목적`/`쓰지 않을 때`/`입력`/`출력`),
+`완료 조건`/`건너뛰면 안 되는 이유`·`재개`·3-7개 이진 `예/아니오` 복귀 점검이 포함된 번호 매긴
+워크플로 표, `<forbidden>`의 `나쁜 예 -> 좋은 예` 3쌍 이상, `<validation>`의 한·영 체크박스 개수
+일치, 그리고 핵심 파일·비허용 규칙의 호스트 전용 도구명·URI 금지입니다.
 
 ## 8. `SKILL.md`에 들어갈 것
 
@@ -191,7 +204,7 @@ Claude는 명세 위에 제약을 더합니다. 이것을 어긴 스킬은 Claud
 - [ ] `SKILL.md`가 모든 지원 파일을 읽지 않고도 스킬을 설명합니다.
 - [ ] frontmatter가 발견과 트리거 선택을 뒷받침합니다.
 - [ ] `name`이 부모 디렉터리 이름과 정확히 일치합니다.
-- [ ] 계약 필드를 찾을 수 있습니다. intent, trigger, scope, authority, evidence, tools, output, verification, stop.
+- [ ] 계약 필드를 찾을 수 있습니다. intent, trigger, scope, authority, evidence, tools, loop, output, verification, stop.
 - [ ] 규칙이 정책을 담고 부풀린 참조 세부를 담지 않습니다.
 - [ ] 참조가 세부를 담고 핵심 트리거 로직을 담지 않습니다.
 - [ ] 스크립트·자산이 정당화되고 문서화된 경우에만 존재합니다.
@@ -201,18 +214,18 @@ Claude는 명세 위에 제약을 더합니다. 이것을 어긴 스킬은 Claud
 
 ## Sources
 
-> 확인 2026-11-03.
+> 확인 2026-12-10.
 
 | 주장 | 출처 |
 |---|---|
 | frontmatter 필드 표와 그 모든 제약, 필수·선택 구분 | <https://agentskills.io/specification> |
 | `name`의 XML 태그·예약어 제약, `description`의 XML 태그 제약, 3인칭 설명, 동명사 작명 관례 | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices> |
-| 표준 여섯 필드, Claude Code 확장 목록, 업로드·API 경로에서 비표준 필드의 하드 오류, 알 수 없는 필드를 무시하는 Claude Code, 첫 줄 규칙, 호출된 스킬의 컨텍스트 수명 | <https://code.claude.com/docs/en/skills> |
+| 표준 여섯 필드, Claude Code 확장 목록, 업로드·API 경로에서 비표준 필드의 하드 오류, 알 수 없는 필드를 무시하는 Claude Code, 예약어 `synced`·`anthropic-skills`(`v2.1.273+`), MCP 스킬(`v2.1.331+`), 첫 줄 규칙, 실시간 감시(`/reload-skills`), 컨텍스트 수명, 자동 압축 후 5,000/25,000토큰 한도 | <https://code.claude.com/docs/en/skills> |
 | `agents/openai.yaml`, `.agents/skills` 탐색, 같은 `name`을 합치지 않는 동작 | <https://learn.chatgpt.com/docs/build-skills> |
 | 제한적 경계가 아니라 호출 턴에 대한 허용적 부여로서의 `allowed-tools` | <https://code.claude.com/docs/en/skills> |
 | 파싱은 되지만 강제 가능한 권한 경계로 확립되지 않은 `allowed-tools` | <https://github.com/alpoxdev/hypercore/blob/01be78de5973eb75a616e5156058621a6fabbc97/instructions/cli/jcode/README.md> |
-| `SK-P-3` | `instructions/skill/SKILL_AUTHORING.md` |
-| 첫 줄 규칙을 이미 강제하는 게이트 | `skills/hyper-skill/scripts/validate-hyper-skill.sh` |
+| `SK-P-3`과 `loop`를 포함한 정본 아홉 계약 필드 | `instructions/skill/SKILL_AUTHORING.md` |
+| 약한 모델 하네스 구성, 엄격한 frontmatter 검사, 첫 줄 규칙 강제 | `instructions/harness-engineering/references/skill-common-rules.ko.md`, `scripts/check-skill-harness.sh`, `scripts/check-skill-frontmatter.sh`, `skills/hyper-skill/scripts/validate-hyper-skill.sh` |
 
 ### 증거 등급
 

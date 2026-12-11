@@ -1,15 +1,22 @@
-# Security policy
+# Security Policy
 
 ## Reporting a vulnerability
 
-Please report security issues privately through GitHub: open the **Security** tab of this repository and choose **Report a vulnerability**. Don't open a public issue for a security problem.
+Please email help@xenobox.dev with `[security]` in the subject line.
+Do not open a public GitHub issue for security problems.
 
-We aim to reply within 3 working days and will keep you updated until it is fixed.
-
-## Scope
-
-This repository holds the box installers (`install.sh`, `install.ps1`), the npm launcher, the MCP server manifest and the Claude Code and Codex plugin files. Reports about the hosted service behind them are welcome through the same channel.
+We reply within 3 business days of receiving your report.
 
 ## Supported versions
 
-Only the latest release is supported. The installers always fetch the latest release.
+Only the latest public release is supported. Please check that the problem
+still happens on the latest version before reporting.
+
+## Scope
+
+- The Claude Code and Codex plugins in this repository
+- The npm package `@xenoci/box`
+- The `box` CLI
+
+Problems with the box service itself (xenobox.dev) can be reported to the same
+address.

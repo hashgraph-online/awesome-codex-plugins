@@ -18,6 +18,9 @@ Agent execution operations.
 **`agents.receive(address: AgentConversationAddress, external_message_id: str, author_user_id: str, content: str, agent_name: str | None = None, input_request_id: str | None = None, reply_workflow_id: str | None = None, organization_id: str | None = None, respondent_user_id: str | None = None) -> AgentReceiveReceipt`**
   Accept a verified external message or answer without waiting for execution.
 
+**`agents.record_sent(address: AgentConversationAddress, external_message_id: str, content: str, organization_id: str | None = None) -> AgentSentReceipt`**
+  Record a connector message that was sent to an addressed conversation.
+
 **`agents.run(agent_name: str, input: dict[str, Any] | None = None, output_schema: dict[str, Any] | None = None, timeout: float | None = None, run_as: str | None = None) -> dict[str, Any] | str | AgentRunPending`**
   Run an agent and wait for the result.
 
@@ -254,11 +257,17 @@ Event publishing operations (async).
 
 **`users.create(email: str, name: str, is_superuser: bool = False, org_id: str | None = None, is_active: bool = True, base_role_id: str | None = None) -> UserPublic`**
 
+**`users.create_magic_link(target_user_id: str, redirect_path: str = '/', expires_in: int | None = None, display_name: str | None = None, branding_app_slug: str | None = None) -> MagicLoginLink`**
+  Issue a sign-in link. Pass its URL directly to the delivery integration.
+
 **`users.delete(user_id: str) -> bool`**
 
 **`users.get(user_id: str) -> UserPublic | None`**
 
 **`users.list(org_id: str | None = None, include_inactive: bool = False) -> list[UserPublic]`**
+
+**`users.revoke_magic_link(link_id: str) -> None`**
+  Revoke an unused sign-in link.
 
 **`users.update(user_id: str, updates: Any) -> UserPublic`**
 

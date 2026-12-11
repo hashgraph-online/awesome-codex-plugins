@@ -6,8 +6,8 @@ This reference records only stable tool-level constraints. Always take models, d
 
 - Discovery and account: `who_am_i`, `query_membership_and_credits`, `logout`
 - Official workflow discovery, when available: `skill_catalog` (list, read entry by exact ID, read package file by ID and listed path)
-- Generation and status: `text_to_image`, `image_to_image`, `text_to_video`, `image_to_video`, `omni_ref_video`, `motion_control`, `query_tasks`
-- Media and reuse: `file_upload`, `motion_library_list`, `element_create`, `element_list`, `element_get`, `element_update`, `element_delete`
+- Generation and status: `text_to_image`, `image_to_image`, `text_to_video`, `image_to_video`, `omni_ref_video`, `motion_control`, `text_to_audio`, `audio_edit`, `query_tasks`
+- Media and reuse: `file_upload`, `motion_library_list`, `element_create`, `element_list`, `element_get`, `element_update`, `element_delete`, `voice_create`, `voice_list`, `voice_update`, `voice_delete`
 
 Call only tools that exist in the current tool list.
 
@@ -16,7 +16,7 @@ Call only tools that exist in the current tool list.
 - Generation tools normally use `model`, `arguments[]`, `inputs[]`, `rationale`, and `taskTraceId`; the live tool `inputSchema` defines the actual outer request and encoding. Omit unused inputs when allowed, but never omit required media.
 - Always pass the selected tool's canonical model ID from `who_am_i` as a nonblank top-level `model`, even if the tool schema omits it from `required`.
 - Each `arguments[]` item is `{name, value}`. Include each model-required argument once and use the live tool's encoding, including strings for numbers, booleans, or JSON arrays when required. Supply the requested prompt when required, and use the model's declared resolution values and conditions.
-- Each `inputs[]` item is `{name, inputType, url}`. Include every required slot by its exact name and use the live schema's literal `inputType`, such as `URL` when declared. Pass the complete provider media URL as described in [local media uploads](asset-workflows.md#local-media-uploads).
+- Each `inputs[]` item uses the exact `inputType` declared in `who_am_i`'s `allowedInputTypes` and the tool `inputSchema`: `{name, inputType: "URL", url}` for uploaded or public media URLs (see [local media uploads](asset-workflows.md#local-media-uploads)), or `{name, inputType: "VOICE_ID", voiceId}` (omitting `url`) for saved personal or official voices from `voice_create` / `voice_list` when `VOICE_ID` is allowed. Include every required slot by its exact name.
 - `rationale` explains the user's objective and parameter choices. It does not replace the generation prompt.
 - `taskTraceId` is a UUIDv7 used for tracing. Reuse it for one objective and create a fresh value for an unrelated objective. It provides no idempotency guarantee.
 
@@ -38,9 +38,17 @@ Follow [capability discovery](capability-discovery.md) before submission and reu
 - Call `element_get` before `element_update`, then update the complete object so omitted fields are not cleared accidentally.
 - Obtain explicit user confirmation before deletion or a delete-and-recreate workflow.
 
+## Voices and audio editing
+
+- Audio 1.0 and voice-library tools are rolling out gradually: verify live `tools/list` and `who_am_i` eligibility before calling `text_to_audio`, `audio_edit`, `voice_*`, uploading local files for `voice_create`, or binding `VOICE_ID` in `omni_ref_video`.
+- Personal voices are created synchronously via `voice_create` (`url` required, local files uploaded via `file_upload` first; `name` optional), renamed via `voice_update(id, name)`, and deleted via `voice_delete(id)` only with explicit user confirmation. Official `ttsVoices` returned by `voice_list` are read-only.
+- `text_to_audio` and `audio_edit` accept reference voices only as `VOICE_ID` inputs in consecutive slots (`audio_1`..`audio_N` for `text_to_audio`; `voice_2`..`voice_11` for `audio_edit`, where `source_work` occupies `audio_1`). `audio_edit` requires a completed Audio 1.0 `workRef` with `canEdit=true`.
+- Compatible `omni_ref_video` models (such as `kling-video-v4_0`) accept either `URL` or `VOICE_ID` in `audio_1`..`audio_3`, sharing the model's audio and combined reference limits.
+
 ## Known results
 
 - A generation submission normally returns `generationId` and `status`, and may return `creditsConsumed`.
-- `query_tasks` normally returns task status, timestamps, and `works[]`. A work may include primary media, unwatermarked media, and cover URLs. Determine terminal state and media semantics from the live response.
+- `query_tasks` normally returns task status, timestamps, and `works[]`. Image and video works may include primary media, preview media, unwatermarked media, and cover URLs. Completed audio works (`contentType="audio"`) may include `audio_mp3` / `audio_wav` full-mix URLs, `durationMs`, `canEdit`, `workRef`, and `audioDownload` (`kind: "FILE" | "ZIP"`, `formats: ["MP3", "WAV"]`).
+- Passing `download: {workRef, format}` (`"MP3"` or `"WAV"`) to `query_tasks` prepares an on-demand download for one completed audio work and returns `download: {url, fileName}` (single full-mix file for `fast`, four-track `mix`/`voice`/`sfx`/`music` ZIP for `pro` and `audio_edit`). Always use the latest `workRef` and serialize multiple format downloads for the same work.
 - Signed URLs may expire. Never log them or treat them as permanent asset identifiers.
 - For a tool without a public output schema, use the real response as returned. Do not invent fields or success states.

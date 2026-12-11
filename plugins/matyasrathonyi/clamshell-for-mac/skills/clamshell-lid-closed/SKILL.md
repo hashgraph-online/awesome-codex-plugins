@@ -119,7 +119,8 @@ table says so.
 
 | Line | What to do |
 |---|---|
-| `not armed: trial ended or Clamshell is not activated` | The trial has ended, or setup has not started it yet. The user finishes setup or buys a license in Clamshell (https://clamshell.dev/pricing). |
+| `not armed: Clamshell setup is not finished. Its setup window is open on this Mac; click Continue through it to start the 7-day free trial (no card), then run arm again` | Setup is not finished. Ask the user to click through Clamshell's setup window, then run arm again. Do not retry before they confirm. |
+| `not armed: trial ended or Clamshell is not activated` | The trial has ended. The user buys a license in Clamshell (https://clamshell.dev/pricing). Older versions of Clamshell also print this line when setup is not finished: if the user has not clicked through Clamshell's setup window yet, ask them to do that first. |
 | `not armed: Clamshell is not ready yet; try again in a moment` | Setapp edition only. Retry once after a few seconds. |
 | `not armed: Mac too hot; let it cool, then try again` | Thermal safety. Let the Mac cool, then retry. Never work around it. |
 | `not armed: on battery, and Always On While Plugged In is set not to arm on battery` | Ask the user to plug in the charger, then retry. |

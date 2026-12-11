@@ -1,23 +1,22 @@
 ---
 name: review-session
-description: Review what changed in this session with RepoPilot before claiming work is done or that tests pass. Use after edits to tests, exports/public APIs, CI config, auth, or request handling, and whenever you are about to say "all tests pass".
+description: Use after code edits when the user asks to review a change or before work is called complete. Review the agreed session or Git diff, report the decision and strongest evidence, explain one finding, and repeat after fixes.
 ---
 
-# Review the session with RepoPilot
+# Review a change session
 
-RepoPilot compares the repository with this client's recorded session
-boundary. Hooks preserve the session ID and baseline across resume; a missing,
-corrupt, or revision-incompatible record returns a recovery action.
+1. Resolve whether the user means the hook's session boundary, the current working-tree diff, or a branch against a base ref. If more than one fits, ask one concise scope question.
+2. For a session, use its snapshot or hook-provided ID with `repopilot review --since-snapshot --session-id <id> --detail full`. Keep the same ID after edits. A missing, corrupt, or incompatible record returns a recovery action; follow it without silently creating a new baseline.
+3. With MCP, call `repopilot_review_change` for the agreed current diff or explicit `base`. MCP currently reviews working-tree vs `HEAD` by default and does not accept a session ID; use it as a session review only when those scopes match. Keep its `analysisHandle` and `workspaceRevision`. Without MCP, use the CLI command above for a session or `repopilot review <path> --base <ref>` for a confirmed branch scope.
+4. Report the decision and its strongest evidence: path and line, finding or signal ID, and why it matters. Explain exactly one selected occurrence with the same `analysis_handle`: use `repopilot_explain_finding` (`source: "last-review"`, plus `evidence_path` and `line_start` when available) for a finding, or `repopilot_explain_review_signal` (plus `path` and `line` when available) for a signal. Use review pagination with that handle. On CLI, use `--detail full` for finding evidence or `--explain-signal <id>` with its path/line options for a signal.
+5. After any fix or workspace change, discard the old handle and rerun the review with the same agreed scope. A stale-handle response also requires a fresh review before context, explanation, or pagination.
 
-1. Run `repopilot review --since-snapshot --session-id <id>` (or call `repopilot_review_change` via MCP). Use the session ID printed by snapshot or supplied by the hook.
-2. Read `Decision`, `Checks this change weakened`, and the `Definitely sensitive` / `Maybe sensitive` lists.
-3. For every `integrity.*` signal — a focused, skipped, or removed test, an early `exit(0)` short-circuit, a test or shared helper that lost assertions, or a new suppression — either restore the check or state plainly in your reply why the change is intended. A green test run does not answer these signals: the run is what changed.
-4. For broken local API contract signals (`behavioral.removed-export-still-imported`, `behavioral.rust-public-*`), update the surviving local callers or restore the contract before finishing.
-5. For security and taint signals (auth check removed, untrusted input reaching SQL, shell, or filesystem/path sinks), confirm the guard or sanitizer exists on that path or fix it.
-6. To inspect one signal's provenance, impact route, and verification steps, run `repopilot review --since-snapshot --session-id <id> --explain-signal <signal_id>` (or call `repopilot_explain_review_signal`).
-7. Treat `behavioral.quiet-fallback-introduced` (empty `catch {}`, `except: pass`, `if err != nil {}`, `Err(_) => {}`) as a review candidate, not proof of harm. Inspect the caught operation and returned fallback, and preserve recovery behavior when it is intentional.
+When integrity, broken-caller, security, or taint signals appear, follow the remediation guidance in the [review reference](../../../../../docs/agent-guardrail.md). Treat quiet-fallback signals as candidates to verify, not proof of harm. An execution check does not erase a finding about a weakened test: explain the changed check or restore it.
 
-Do not report the work as complete while a weakened check, broken local caller,
-or removed safeguard is open and unexplained. Other sensitive signals, such as
-a changed workflow or dependency, are context for the reviewer: mention them,
-but they do not need to be undone.
+Hook feedback includes whether review and the configured gate ran. Treat a
+missing baseline, busy review, timeout, stale session, or tool failure as
+unreviewed and use the manual command above. An already-active stop acknowledges
+existing feedback; do not issue it again as a new request. A host trust refusal
+precedes hook launch, so no review or gate ran until trust is resolved.
+
+Reference: [CLI guide](../../../../../docs/cli.md), [MCP tools](../../../../../docs/mcp.md).

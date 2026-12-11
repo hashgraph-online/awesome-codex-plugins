@@ -1,0 +1,7 @@
+interface:
+  display_name: "Antigravity Media"
+  short_description: "Audio, video, OCR & image gen"
+  icon_small: "../../../assets/agy-icon.svg"
+  icon_large: "../../../assets/agy-icon.svg"
+  brand_color: "#4285F4"
+  default_prompt: "Use $agy-media to analyze an audio, video, scanned PDF, or image file—or generate an image—with Antigravity."

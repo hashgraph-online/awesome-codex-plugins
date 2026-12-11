@@ -1,6 +1,6 @@
 {
   "name": "dsh-context-attachment-manager",
-  "version": "0.14.0",
+  "version": "0.15.1",
   "description": "Context Attachment Manager for DeepSeek Harness: earlier turns' images leave the request at each new turn; the model reads one back when it needs it.",
   "type": "module",
   "main": "index.js",

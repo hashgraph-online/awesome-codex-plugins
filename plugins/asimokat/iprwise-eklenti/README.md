@@ -8,7 +8,7 @@
 
 ![IPRwise](assets/iprwise-512.png)
 
-This repository connects AI coding tools, IDEs, and desktop agents to **[IPRwise](https://www.iprwise.com)** ([iprwise.com/ai](https://www.iprwise.com/ai)), the global network of trademark and patent attorneys, via the hosted remote MCP server at `https://www.iprwise.com/mcp` (**25 read-only tools**, **5 skills**, and always-on citation guardrails).
+This repository connects AI coding tools, IDEs, and desktop agents to **[IPRwise](https://www.iprwise.com)** ([iprwise.com/ai](https://www.iprwise.com/ai)), the global network of trademark and patent attorneys, via the hosted remote MCP server at `https://www.iprwise.com/mcp` (**27 read-only tools**, **5 skills**, and always-on citation guardrails).
 
 Multiple plugin manifests live side by side in this single repository so each client reads its native format automatically. For Claude's dedicated plugin marketplace format, see [asimokat/iprwise-claude-eklenti](https://github.com/asimokat/iprwise-claude-eklenti).
 
@@ -23,10 +23,10 @@ Multiple plugin manifests live side by side in this single repository so each cl
 | `plugin.json`, `mcp.json` | Agent Plugins manifest and Streamable HTTP MCP config for OpenAI Codex, GitHub Copilot, Cursor, and Kiro Powers. |
 | `rules/AGENTS.md` | Always-on verification rules (never invent deadlines, official fees, POA rules, treaty dates, or attorney contact details; cite official sources). |
 | `agents/refusal-auditor.md`, `agents/filing-planner.md` | Specialist Google Antigravity subagents for WIPO provisional refusal triage and multi-country IP filing strategy. |
-| `skills/filing-strategy` | Multi-country trademark, patent, and design filing plan (treaties, `ip_deadline`, `official_fees`, `nice_2027_check`). |
+| `skills/filing-strategy` | Multi-country trademark, patent, and design filing plan (treaties, `ip_deadline`, `official_fees`, `epo_patent_dossier`, `nice_2027_check`). |
 | `skills/foreign-associate` | Selecting and instructing local IP counsel (`country_ip_facts`, `find_attorneys`, `attorney_profile`, instruction letter). |
 | `skills/refusal-triage` | Triaging WIPO Madrid provisional refusals and national office actions (`madrid_mark`, `madrid_refusals`, `ip_deadline`, `goods_services_terms`). |
-| `skills/ip-watch-and-leads` | Competitor Madrid/PCT portfolio audits (`competitor_filings`, `pct_applicant_tracker`, `non_use_candidates`) and jurisdiction practice digests (`open_tasks`, `domain_gaps`, `madrid_renewals`, `madrid_office_leads`, `mark_watch_matches`). |
+| `skills/ip-watch-and-leads` | Competitor Madrid/PCT/EPO patent portfolio audits (`competitor_filings`, `pct_applicant_tracker`, `epo_patent_search`, `epo_patent_dossier`, `non_use_candidates`) and jurisdiction practice digests (`open_tasks`, `domain_gaps`, `madrid_renewals`, `madrid_office_leads`, `mark_watch_matches`). |
 | `skills/get-started` | Onboarding guide and starter prompts. |
 | `deepseek-harness/` | DeepSeek Harness (`~/.dsh`) patch fragment, verification rules, and Windows/macOS/Linux installer scripts (`kur.ps1`, `kur.sh`). |
 | `llms-install.md`, `assets/logo-400.png` | 1-prompt automated setup instructions and 400×400 icon for Cline. |
@@ -50,11 +50,11 @@ Multiple plugin manifests live side by side in this single repository so each cl
 | **Goose** | Run `goose configure` → **Add Extension** → **Remote Extension (Streamable HTTP)** → URL `https://www.iprwise.com/mcp`, or add to `~/.config/goose/config.yaml`. |
 | **DeepSeek Harness** | Generate a Personal MCP API Key (`iprw_key_...`) at [iprwise.com/ai](https://www.iprwise.com/ai), then run `powershell -ExecutionPolicy Bypass -File deepseek-harness\kur.ps1` (Windows) or `bash deepseek-harness/kur.sh` (macOS/Linux) and fully restart DeepSeek Harness. |
 | **xAI Grok API, Groq API, Mistral, Perplexity, LibreChat, Open WebUI** | Connect `https://www.iprwise.com/mcp` via OAuth (Mistral Le Chat, Perplexity) or pass `Authorization: Bearer iprw_key_...` (generated at [iprwise.com/ai](https://www.iprwise.com/ai)). |
-| **Poe, Coze, Dify, n8n, Make, Custom GPT Actions** | Import the OpenAPI 3.1 schema `https://www.iprwise.com/openapi.json` (6 zero-auth endpoints + 25-tool `/api/mcp/tools/{toolName}` REST bridge). |
+| **Poe, Coze, Dify, n8n, Make, Custom GPT Actions** | Import the OpenAPI 3.1 schema `https://www.iprwise.com/openapi.json` (8 zero-auth endpoints + 27-tool `/api/mcp/tools/{toolName}` REST bridge). |
 
-### Tools (25 read-only tools)
+### Tools (27 read-only tools)
 
-The server exposes 25 tools at `https://www.iprwise.com/mcp`. Every tool is strictly read-only (`readOnlyHint: true`, `destructiveHint: false`); none modifies user profiles, watch lists, directory entries, or tasks.
+The server exposes 27 tools at `https://www.iprwise.com/mcp`. Every tool is strictly read-only (`readOnlyHint: true`, `destructiveHint: false`); none modifies user profiles, watch lists, directory entries, or tasks.
 
 **Reference, directory and marketplace (7)**
 
@@ -74,6 +74,13 @@ The server exposes 25 tools at `https://www.iprwise.com/mcp`. Every tool is stri
 |---|---|---|
 | `ip_deadline` | Statutory deadlines at 12 offices (`USPTO`, `EPO`, `EUIPO`, `TR` / TÜRKPATENT, `WIPO`, `UKIPO`, `DPMA`, `JPO`, `CNIPA`, `KIPO`, `CIPO`, `IPAU`): applies end-of-month rule, skips weekends and official closure days, and cites the legal rule and calendar source. | yes |
 | `official_fees` | Official trademark filing fees of 13 offices (`US`, `EM`, `GB`, `TR`, `DE`, `JP`, `CN`, `KR`, `CA`, `AU`, `BR`, `CH`, `IN`) and WIPO Madrid total in CHF (basic fee, individual/complementary fees including Art. 9sexies, supplementary class fees), with source links and tariff dates. | yes |
+
+**EPO Open Patent Services (OPS) — global patents, INPADOC family & legal status (2)**
+
+| Tool | What it returns | Read-only |
+|---|---|---|
+| `epo_patent_search` | Searches 100M+ worldwide patent publications (`EP`, `WO`, `US`, `CN`, `JP`, `KR`, `DE`, `GB`, `TR`, etc.) via official EPO Open Patent Services (OPS v3.2) by title/abstract keywords, applicant, inventor, IPC/CPC class, country code, date range, or raw CQL, returning bibliographic summaries and Espacenet links. | yes |
+| `epo_patent_dossier` | Complete patent dossier for any publication number (`EP1000000A1`, `WO2025012345A1`, `US10123456B2`, `TR202012345A2`): bibliographic record & abstract, INPADOC worldwide patent family + major-hub coverage/gap snapshot, and INPADOC legal status events (grants, national phase entries, EP validations, lapses) with official Espacenet links. | yes |
 
 **WIPO Madrid, Hague and PCT data (11)**
 
@@ -133,13 +140,13 @@ Ask your assistant: `"Is Türkiye a member of the Madrid Protocol, and since whe
 
 - **Remote MCP only:** This plugin connects solely to `https://www.iprwise.com/mcp` over HTTPS. It bundles no local servers, binaries, or lifecycle hooks.
 - **No query-text logging:** Question text and tool arguments are not stored. Server logs record only tool name, duration, response size, error flag, client name, and a shortened account ID.
-- **Read-only scope:** All 25 tools have `readOnlyHint: true`. The connector cannot edit your profile or watch list and cannot access private messages, private task attachments, or payment details.
+- **Read-only scope:** All 27 tools have `readOnlyHint: true`. The connector cannot edit your profile or watch list and cannot access private messages, private task attachments, or payment details.
 - **Retention & rate limits:** Daily call counters (300 calls/day per account, up to 60/day per live search tool, resetting at 00:00 UTC) expire after 12 months; OAuth codes/tokens are stored only as SHA-256 hashes and purged within 30 days of expiry.
 - **Policies & support:** [AI Overview](https://www.iprwise.com/ai) · [FAQ & Support](https://www.iprwise.com/legal?doc=faq) (`info@iprwise.com`) · [Privacy Policy (Section 4)](https://www.iprwise.com/privacy) · [Terms of Service](https://www.iprwise.com/terms)
 
 ## Türkçe
 
-Bu depo, [IPRwise](https://www.iprwise.com) ([iprwise.com/ai](https://www.iprwise.com/ai)) küresel fikri mülkiyet vekilleri ağını ve WIPO veri araçlarını tüm modern yapay zekâ istemcilerine bağlayan çok biçimli eklentidir (`https://www.iprwise.com/mcp` üzerinde **25 salt okunur alet**, **5 skill** ve her zaman açık doğrulama kuralları). Claude'un kendi eklenti pazarı biçimi için: [asimokat/iprwise-claude-eklenti](https://github.com/asimokat/iprwise-claude-eklenti).
+Bu depo, [IPRwise](https://www.iprwise.com) ([iprwise.com/ai](https://www.iprwise.com/ai)) küresel fikri mülkiyet vekilleri ağını, WIPO ve Avrupa Patent Ofisi (EPO OPS v3.2) veri araçlarını tüm modern yapay zekâ istemcilerine bağlayan çok biçimli eklentidir (`https://www.iprwise.com/mcp` üzerinde **27 salt okunur alet**, **5 skill** ve her zaman açık doğrulama kuralları). Claude'un kendi eklenti pazarı biçimi için: [asimokat/iprwise-claude-eklenti](https://github.com/asimokat/iprwise-claude-eklenti).
 
 ### Hızlı Kurulum (Türkçe)
 
@@ -157,7 +164,7 @@ Bu depo, [IPRwise](https://www.iprwise.com) ([iprwise.com/ai](https://www.iprwis
 | **xAI Grok API, Groq API, Mistral, Perplexity, LibreChat, Open WebUI** | `https://www.iprwise.com/mcp` adresine OAuth (Mistral, Perplexity) veya `Authorization: Bearer iprw_key_...` başlığıyla bağlanın. |
 | **Poe, Coze, Dify, n8n, Make, Custom GPT Actions** | OpenAPI 3.1 şemasını içe aktarın: `https://www.iprwise.com/openapi.json` |
 
-İlk kullanımda tarayıcıda `iprwise.com` onay sayfası açılır; ücretsiz bir IPRwise hesabıyla (Google, LinkedIn, Microsoft veya e-posta) giriş yapıp **İzin ver** (`Allow`) demeniz yeterlidir. 25 aletin tamamı salt okunurdur; soru metinleri ve alet parametreleri kaydedilmez ([KVKK ve Gizlilik, Bölüm 4](https://www.iprwise.com/kvkk)).
+İlk kullanımda tarayıcıda `iprwise.com` onay sayfası açılır; ücretsiz bir IPRwise hesabıyla (Google, LinkedIn, Microsoft veya e-posta) giriş yapıp **İzin ver** (`Allow`) demeniz yeterlidir. 27 aletin tamamı salt okunurdur; soru metinleri ve alet parametreleri kaydedilmez ([KVKK ve Gizlilik, Bölüm 4](https://www.iprwise.com/kvkk)).
 
 ## License
 

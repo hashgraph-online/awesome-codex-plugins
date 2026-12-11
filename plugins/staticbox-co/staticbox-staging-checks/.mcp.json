@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "staticbox-staging": {
+      "url": "https://staticbox.co/staging/mcp"
+    }
+  }
+}

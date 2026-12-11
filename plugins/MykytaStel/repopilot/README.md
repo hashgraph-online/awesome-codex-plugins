@@ -19,8 +19,9 @@ marker at `.repopilot/snapshot.json`, and review results under
 `.repopilot/results/`. These files are excluded through the worktree's
 `.git/info/exclude`.
 
-The same directory installs in Claude Code and Codex. It also registers the
-local RepoPilot MCP server and a `review-session` skill.
+The same directory installs in Claude Code and Codex. It registers the local
+RepoPilot MCP server and four independently invoked skills: `prepare-change`,
+`review-session`, `verify-change`, and `handoff-change`.
 
 ## Requirements
 
@@ -62,7 +63,17 @@ codex plugin add repopilot@repopilot
 | Hook | Script | What it does |
 |---|---|---|
 | `SessionStart` | `scripts/snapshot.sh` | Start or resume the client/session record |
-| `Stop` | `scripts/guard.sh` | Review by session ID; retain the completed JSON result; exit 2 once with weakened checks |
+| `Stop` | `scripts/guard.sh` | Review by session ID; retain the completed JSON result; request one continuation when policy blocks |
+
+Claude Code and Codex use the same review and gate decision, with a small
+client-specific response adapter. The stop response says whether review and the
+configured gate ran, and distinguishes a missing baseline, busy review,
+timeout, stale session, and tool failure. After feedback, a changed workspace
+gets a fresh review; a completed result is reused at the same workspace
+revision. An already-active stop acknowledges the existing feedback without
+starting another prompt cycle. If
+Codex refuses hook trust before launch, no baseline, review, or gate ran; review
+manually with `repopilot review --since-snapshot --session-id <id>`.
 
 Everything runs locally. RepoPilot sends no source code anywhere and calls
 no language model. The agent receives hook feedback and MCP results under its

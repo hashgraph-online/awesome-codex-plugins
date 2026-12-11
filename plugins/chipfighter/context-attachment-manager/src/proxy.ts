@@ -31,7 +31,9 @@ import { claudeHome, loadClaudeIndex } from "./adapters/claude/claude-index.ts";
 import { CLAUDE_HOST, claudeConversationRequest, claudeIdentity, prepareClaudeImageSizes, claudeNeedsRewrite, LATE_STEP_MS, LATE_WAIT_MS, rewriteClaudeBody, thinkingRejected, type ClaudeAttempt } from "./adapters/claude/engine.ts";
 import { claudePanelApi, claudePanelPage, PANEL_PAGE_CSP } from "./adapters/claude/panel-web.ts";
 import { codexHome } from "./adapters/codex/codexconfig.ts";
-import { CODEX_BASE, imageSizesOf, needsRewrite, OPENAI_API_HOST, requestIdentity, rewriteBody, UPSTREAM_HOST, type RequestIdentity } from "./adapters/codex/engine.ts";
+import { CODEX_BASE, imageSizesOf, needsRewrite, OPENAI_API_HOST, requestIdentity, rewriteBody, rewriteCodexInput, UPSTREAM_HOST, type RequestIdentity } from "./adapters/codex/engine.ts";
+import { codexRequestReader } from "./adapters/codex/request-reader.ts";
+import { knownImageDigest } from "./core/images.ts";
 import { connectDirectly, keepRouted, pluginGone, usesEngine } from "./adapters/codex/setup.ts";
 import { setPixelCache } from "./core/pixels.ts";
 import { pruneDiskCaches, prunePlatformOrphans } from "./core/disk-cache.ts";
@@ -39,6 +41,7 @@ import { REMEMBERED, type SentPrefix } from "./adapters/protocols/anthropic-mess
 import { readThinkingRecord, recordSent, writeThinkingRecord, type ThinkingRecord } from "./adapters/protocols/anthropic-messages/thinking.ts";
 import { connectUpstream, decodeBodyAsync, encodeBodyAsync, HOP_BY_HOP, log, outboundProxy, ownRequest, parseBodyAsync, readSystemProxyAsync, redactImages, type ParsedBody } from "./core/engine/transport.ts";
 import { sendUpstream } from "./core/engine/upstream.ts";
+import { BodyTooLarge, readManagedBody, requestLimit } from "./core/engine/request-body.ts";
 import { isEntryPoint } from "./core/entry.ts";
 import { LruCache } from "./core/memory.ts";
 import { migrateDataOnce } from "./core/migrate-data.ts";
@@ -108,8 +111,15 @@ export function describeBody(path: string, json: Json): Json {
       if (Array.isArray(value)) return value.forEach(visit);
       if (!value || typeof value !== "object") return;
       const part = value as Json;
-      if (part.type === "input_image" && typeof part.image_url === "string") { images++; imageBytes += part.image_url.length; }
-      for (const child of Object.values(part)) if (typeof child === "object") visit(child);
+      const digest = knownImageDigest(part);
+      if (part.type === "input_image") {
+        if (digest?.mime) { images++; imageBytes += digest.base64Chars + `data:${digest.mime};base64,`.length; }
+        else if (typeof part.image_url === "string") { images++; imageBytes += part.image_url.length; }
+      }
+      for (const key of Object.keys(part)) {
+        if (digest && key === "image_url") continue; // Do not read a deferred image just to count it.
+        if (typeof part[key] === "object") visit(part[key]);
+      }
     };
     visit(input);
     return { kind: "responses", model: json.model ?? null, inputItems: input.length, images, imageBytes, stream: json.stream ?? null, promptCacheKey: json.prompt_cache_key ?? null };
@@ -431,7 +441,6 @@ async function main(): Promise<void> {
     const coreRewrite = !!core && req.method === "POST" && formatOf(path) !== null && !core.sideRequest?.(req.headers);
     const coreSession = core ? core.sessionOf?.(req.headers) ?? headerOf(req.headers, "x-cam-session") : null;
     const coreFields = core ? { platform: core.name } : {};
-    const chunks: Buffer[] = [];
     let requestBytes = 0;
     let responseBytes = 0;
     let status = 0;
@@ -443,9 +452,9 @@ async function main(): Promise<void> {
     let imageSizes: Record<string, number> | null = null;
     let resolveSizes: ReturnType<typeof prepareClaudeImageSizes> | undefined;
     // Keep only the counters and image references needed when the response ends.
-    const measure = (decoded: Buffer | null, json: Json | null) => {
-      decodedBytes = decoded?.length ?? null;
-      if (!decoded) return;
+    const measure = (bytes: number | null, json: Json | null) => {
+      decodedBytes = bytes;
+      if (bytes === null) return;
       try {
         if (!json) throw new Error("unparsed");
         details = describeBody(path, json);
@@ -473,7 +482,7 @@ async function main(): Promise<void> {
           recordRequest(identity.threadId, imageSizes ? { ...entry, imageSizes } : entry);
           noteChild(identity, entry.at);
         }
-        if (claudeSession && claudeConversationRequest(details)) recordRequest(claudeSession, imageSizes ? { ...entry, imageSizes } : entry, claudeRequestStatsDirOf());
+        if (claudeSession && (claudeConversationRequest(details) || extra.rewrite?.blocked)) recordRequest(claudeSession, imageSizes ? { ...entry, imageSizes } : entry, claudeRequestStatsDirOf());
       } catch { /* lost: this request's log line and statistics */ }
     };
     // What to send, in order: body null streams the request through unchanged. v0.4: Anthropic refusing an attempt's
@@ -486,13 +495,14 @@ async function main(): Promise<void> {
     res.once("close", () => {
       if (!res.writableFinished) { connecting.abort(); finish("client closed before the response ended"); }
     });
-    // v0.12: the request's body as the client sent it, whole: the client is on this machine, so waiting for all of it
-    // costs nothing, and a request that never reached the service can be sent again (upstream.ts).
+    // Finish selection before contacting the provider. Only the outgoing body needs to stay
+    // available for retries (upstream.ts), so large Codex histories can release the original as they stream in.
     const hasBody = req.headers["content-length"] !== undefined || req.headers["transfer-encoding"] !== undefined;
+    const coding = req.headers["content-encoding"]?.trim().toLowerCase();
+    const encoding = coding === "x-gzip" ? "gzip" : coding;
     const send = async (attempts: Attempt[], fallbackBody: Buffer | null, at = 0): Promise<void> => {
       if (res.destroyed) { attempts.length = 0; return; }
       const entry = attempts[at];
-      const encoding = req.headers["content-encoding"] as string | undefined;
       let body: Buffer | null;
       let raw: Buffer | undefined;
       let report: Json | null;
@@ -635,26 +645,55 @@ async function main(): Promise<void> {
         return false;
       }
     };
-    req.on("data", (chunk: Buffer) => { chunks.push(chunk); requestBytes += chunk.length; });
+    const limit = requestLimit(rewrite);
+    const block = (error: unknown) => {
+      if (res.destroyed || res.headersSent) return;
+      const large = error instanceof BodyTooLarge;
+      status = large ? 413 : 400;
+      extra = { rewrite: { blocked: true, skipped: large ? "body too large" : "body processing failed", limitBytes: limit } };
+      const message = large ? say(currentLang(), "proxy.bodyTooLarge", { limit: limit / 1024 ** 2 }) : say(currentLang(), "proxy.bodyProcessingFailed");
+      const body = JSON.stringify({ error: { message, type: "invalid_request_error", code: large ? "cam_body_too_large" : "cam_body_processing_failed" } });
+      res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+      responseBytes = Buffer.byteLength(body);
+      res.end(body);
+      finish();
+    };
     req.on("error", () => {});
-    req.on("end", async () => {
-      const original = chunks.length === 1 ? chunks[0] : Buffer.concat(chunks, requestBytes);
-      chunks.length = 0;
-      const encoding = req.headers["content-encoding"] as string | undefined;
+    const handleBody = async () => {
       const needsMeasure = req.method === "POST" && (
         (platform === "codex" && (/\/responses$/.test(path) || /\/images\/(generations|edits)$/.test(path))) ||
         (platform === "claude" && path === "/v1/messages")
       );
-      const skipCoreRetiring = coreRewrite && (retiredAt !== null || previousWriterAlive());
-      const needsParse = rewrite || claudeRewrite || (coreRewrite && !skipCoreRetiring) || needsMeasure;
-      const { decoded, parsed } = needsParse ? await parseBodyAsync(original, encoding) : { decoded: null, parsed: null };
+      const managed = rewrite || claudeRewrite || coreRewrite;
+      let original: Buffer, decoded: Buffer | null, parsed: ParsedBody | null;
+      if (managed) {
+        const incoming = await readManagedBody(req, encoding, limit, bytes => { requestBytes = bytes; },
+          rewrite ? () => codexRequestReader(sessionsDir, identity.threadId!, identity.forkedFrom) : undefined);
+        if (res.destroyed) return;
+        if (incoming.streamed) {
+          measure(incoming.decodedBytes, incoming.parsed.json);
+          const { report } = rewriteCodexInput(incoming.parsed, identity.threadId!, sessionsDir, selectionDir, identity.turnId, identity.forkedFrom);
+          if (report.skipped) { block(new Error("unsafe rewrite")); return; }
+          const raw = Buffer.from(JSON.stringify(incoming.parsed.json));
+          const body = await encodeBodyAsync(raw, encoding);
+          const sizes = { decodedBefore: incoming.decodedBytes, decodedAfter: raw.length, encodedBefore: requestBytes, encodedAfter: body.length };
+          void send([{ kind: "plain", body, report: { ...report, ...sizes }, edited: true }], null);
+          return;
+        }
+        ({ original, decoded, parsed } = incoming);
+      } else {
+        const chunks: Buffer[] = [];
+        for await (const chunk of req) { chunks.push(chunk); requestBytes += chunk.length; }
+        original = chunks.length === 1 ? chunks[0] : Buffer.concat(chunks, requestBytes);
+        ({ decoded, parsed } = needsMeasure ? await parseBodyAsync(original, encoding) : { decoded: null, parsed: null });
+      }
       if (res.destroyed) return;
-      if (needsParse) measure(decoded, parsed?.json ?? null);
-      if (!rewrite && !claudeRewrite && !coreRewrite) {
+      if (managed || needsMeasure) measure(decoded?.length ?? null, parsed?.json ?? null);
+      if (!managed) {
         void send([{ kind: "plain", body: hasBody ? original : null, report: null, edited: false }], null);
         return;
       }
-      if (skipCoreRetiring) {
+      if (coreRewrite && (retiredAt !== null || previousWriterAlive())) {
         void send([{ kind: "plain", body: hasBody ? original : null, report: { skipped: "core index writer is retiring" }, edited: false }], null);
         return;
       }
@@ -702,7 +741,8 @@ async function main(): Promise<void> {
         ? out.attempts.map((attempt) => ({ kind: "claude", attempt, waited }))
         : [{ kind: "plain", body: out.body, raw: out.raw, report: withWait(out.report), edited: out.body !== original || !!out.raw, prefix: out.prefix }];
       void send(attempts, original);
-    });
+    };
+    void handleBody().catch(block);
   };
 
   const onUpgrade = (req: http.IncomingMessage, client: Duplex, head: Buffer) => {

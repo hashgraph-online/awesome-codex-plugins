@@ -146,6 +146,17 @@ export function findLink(text, options) {
   return null;
 }
 
+// The gateway an issuer names in shipkey.json (a node: <origin>/gateway), taken only on the issuer's own origin.
+function gatewayOf(value, origin) {
+  if (typeof value !== "string") return null;
+  try {
+    const url = baseUrl(value, "the issuer's gateway");
+    return new URL(url).origin === origin ? url : null;
+  } catch {
+    return null;
+  }
+}
+
 /** An https URL without query, fragment or credentials (http only for this machine itself), without a trailing slash. */
 export function baseUrl(text, what = "URL") {
   let url;
@@ -276,7 +287,10 @@ async function http(method, url, { headers = {}, body, timeout = 20_000 } = {}) 
       signal: AbortSignal.timeout(timeout)
     });
   } catch (error) {
-    throw new Failure("unreachable", `Could not reach ${new URL(url).host}: ${error?.cause?.code ?? error?.name ?? "network error"}`);
+    const host = new URL(url).host;
+    // A node lives in its owner's tailnet: an address there is not reachable from outside it.
+    const tailnet = host.endsWith(".ts.net") ? " It is on a Tailscale tailnet: this machine must join that tailnet (shipkey-agent cloud-setup shows how) and the node must be running." : "";
+    throw new Failure("unreachable", `Could not reach ${host}: ${error?.cause?.code ?? error?.name ?? "network error"}.${tailnet}`);
   }
   const text = await response.text();
   let data = null;
@@ -787,6 +801,27 @@ ask the person for a key, and never look for one elsewhere.
   Never deploy another way.
 - Only the person approves. A rejected or lapsed request is an answer: ask again only when they say so.`;
 
+// A self-hosted node (shipkey packages/node) answers only inside its owner's tailnet, so a cloud environment joins it
+// first: an ephemeral, pre-approved auth key tagged for agents, tailscaled in userspace (a container has no TUN), and
+// its local proxy for traffic to the tailnet. Being on the tailnet grants nothing: every grant still waits for the
+// owner's passkey.
+const isNode = (cfg) => {
+  const saved = read("config.json") ?? {};
+  return saved.issuer === cfg.issuer && saved.kind === "node";
+};
+const TAILNET_STEP = {
+  title: "Join the owner's tailnet (a self-hosted node)",
+  where: "The node is reachable only inside the owner's Tailscale tailnet. In the Tailscale admin console, make an auth key that is ephemeral, pre-approved and tagged tag:shipkey-agent, and give the tag an ACL that reaches only the node on port 443. Add the key as a secret named TS_AUTHKEY, and run this at the start of the setup script. The environment's network access must allow Tailscale (controlplane.tailscale.com, login.tailscale.com, *.tailscale.com relays).",
+  lang: "bash",
+  body: [
+    "command -v tailscaled >/dev/null || curl -fsSL https://tailscale.com/install.sh | sh",
+    "tailscaled --tun=userspace-networking --socks5-server=localhost:1055 --outbound-http-proxy-listen=localhost:1055 >/tmp/tailscaled.log 2>&1 &",
+    'tailscale up --authkey="$TS_AUTHKEY" --hostname="agent-$(hostname | cut -c1-20)" --advertise-tags=tag:shipkey-agent',
+    "# Requests to the tailnet go through tailscaled's proxy:",
+    "export HTTPS_PROXY=http://127.0.0.1:1055 NODE_USE_ENV_PROXY=1"
+  ].join("\n")
+};
+
 const envLines = (settings) => Object.entries(settings).map(([k, v]) => `${k}=${v}`).join("\n");
 const KEY_STEP = "The environment key: the owner gets it once, when they approve this environment's first request. Until it is added, each new container asks once; with it, new containers renew by themselves while the approval lasts. Revoking the environment on the issuer's page ends it.";
 
@@ -861,7 +896,7 @@ const commands = {
     const given = baseUrl(flags.issuer, "--issuer");
     const origin = new URL(given).origin;
     const saved = read("config.json") ?? {};
-    const next = { issuer: given, name: null, rpId: null, apps: [], deployApprovals: null, gatewayAudience: null, provisioner: null };
+    const next = { issuer: given, name: null, rpId: null, apps: [], deployApprovals: null, gatewayAudience: null, provisioner: null, kind: null, gatewayNamed: null };
     // The issuer says what it is at the root of its domain. One that does not (an older issuer) is asked directly.
     const about = await http("GET", `${origin}/.well-known/shipkey.json`);
     if (about.status === 200 && about.data?.version === 1 && typeof about.data.api === "string") {
@@ -874,7 +909,11 @@ const commands = {
         apps: Array.isArray(about.data.apps) ? about.data.apps.filter((app) => typeof app === "string") : [],
         deployApprovals: Boolean(about.data.deployApprovals),
         gatewayAudience: about.data.gatewayAudience ?? null,
-        provisioner: provisionerOf(about.data.provisioner, origin)
+        provisioner: provisionerOf(about.data.provisioner, origin),
+        // "node": a self-hosted node in the owner's Tailscale tailnet (shipkey packages/node), which also says where its
+        // gateway is. Only an https address on the issuer's own origin is taken from it.
+        kind: about.data.kind === "node" ? "node" : null,
+        gatewayNamed: gatewayOf(about.data.gateway, origin)
       });
     } else {
       const health = await http("GET", `${given}/healthz`);
@@ -885,6 +924,7 @@ const commands = {
     // The gateway: named, kept from before, or the audience when that is a host that answers as a gateway.
     let gateway = flags.gateway ? baseUrl(flags.gateway, "--gateway") : saved.issuer === next.issuer ? saved.gateway ?? null : null;
     let gatewayFound = null;
+    if (!gateway && next.gatewayNamed) gateway = next.gatewayNamed;
     if (!gateway && /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(next.gatewayAudience ?? "")) {
       const guess = `https://${next.gatewayAudience}`;
       const health = await http("GET", `${guess}/healthz`).catch(() => null);
@@ -909,7 +949,8 @@ const commands = {
       `Gateway:  ${gateway ?? "not set (ask the person for its address: setup --issuer … --gateway https://…)"}${gatewayFound === "unchecked" ? " (it did not answer as a shipkey gateway; check the address)" : ""}`,
       `Environment name: ${env}${profile ? `, profile ${profile}` : ""}`,
       ...(next.provisioner ? [`Provisioner: ${next.provisioner} (key pools: \`pool list\`)`] : []),
-      `Phone app: ${next.apps.length ? "this deployment's approval links open in the shipkey app" : "this deployment names no app; approvals happen on its page (the app opens that page)"}`,
+      ...(next.kind === "node" ? ["Kind:     a self-hosted node in the owner's Tailscale tailnet: this machine must be on that tailnet to reach it"] : []),
+      `Phone app: ${next.apps.length ? "this deployment's approval links open in the shipkey app" : next.kind === "node" ? "approvals happen in the shipkey app (set up with `shipkey-node invite`) or on the node's page" : "this deployment names no app; approvals happen on its page (the app opens that page)"}`,
       "",
       "Next: `ensure` asks for a grant and prints the approval link for the person."
     ].join("\n"));
@@ -1322,6 +1363,7 @@ const commands = {
     if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(settings.SHIPKEY_ENV)) throw new Failure("invalid_env", "--env: lowercase letters, digits and dashes");
     const hosts = [...new Set([settings.SHIPKEY_ISSUER, settings.SHIPKEY_GATEWAY].filter((url) => url && !url.includes("<")).map((url) => new URL(url).host))];
     const plan = PLATFORMS[platform]({ install: installScript(pin, settings), settings, hosts, issuerHost: hosts[0] ?? "<your issuer's host>" });
+    if (isNode(cfg)) plan.steps.unshift(TAILNET_STEP);
     say(flags, { platform, ref: pin.ref, files: pin.files, settings, hosts, ...plan }, renderPlan(platform, pin, plan));
     return 0;
   },

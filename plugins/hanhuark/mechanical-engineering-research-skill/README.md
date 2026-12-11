@@ -7,7 +7,7 @@ Repository scope, evidence, and reuse boundaries are also available in the
 
 **A writing-first, domain-rigor skill suite for thermal-fluid mechanical engineering research with AI agents.**
 
-[![Version](https://img.shields.io/badge/version-v0.4.0-blue?style=for-the-badge)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v0.5.0-blue?style=for-the-badge)](CHANGELOG.md)
 [![Codex Plugin](https://img.shields.io/badge/Codex-Plugin-blue?style=for-the-badge)](.codex-plugin/plugin.json)
 [![Claude Code](https://img.shields.io/badge/Claude%20Code-Plugin-purple?style=for-the-badge)](.claude-plugin/plugin.json)
 [![Google Antigravity](https://img.shields.io/badge/Google%20Antigravity-Agent%20Skill-4285F4?style=for-the-badge)](docs/ANTIGRAVITY.md)
@@ -345,20 +345,20 @@ The examples are synthetic, public-safe artifacts designed to show the plugin's 
 | Mentor review | Constructive feedback that distinguishes required revisions, recommendations, and author questions | [`research-mentor-review`](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/research-mentor-review/SKILL.md) (writing plugin) |
 | Reviewer-author loop | Repeated review, revision, verification, re-review, rebuttal planning, and pause decisions | [`reviewer-author-loop`](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/reviewer-author-loop/SKILL.md) (writing plugin) |
 | Research workflow | Source-aware thermal-fluid research, assumptions, correlations, trade studies, validation | [`SKILL.md`](skills/mechanical-engineering-research/SKILL.md) |
-| Literature review | Critical review, seminal-work tracing, citation path, review figures, benchmark tables | [`literature-review.md`](skills/mechanical-engineering-research/references/literature-review.md) |
-| Citation integrity | Claim-level support, bibliography checks, numeric citation repair | [`citation-integrity.md`](skills/mechanical-engineering-research/references/citation-integrity.md) |
-| Dataset/software reviews | Multi-channel discovery, maturity labels, benchmark and repository synthesis | [`dataset-software-review.md`](skills/mechanical-engineering-research/references/dataset-software-review.md) |
-| Paper writing style | Abstracts, methods, figure-led results, conclusions, AI/ML paper style | [`paper-writing-style.md`](skills/mechanical-engineering-research/references/paper-writing-style.md) |
-| Author-guided AI writing | Author interview, decision record, evidence map, unit-by-unit drafting, and reader-side revision | [`author-guided-ai-writing.md`](skills/mechanical-engineering-research/references/author-guided-ai-writing.md), [`author-interview-question-bank.md`](skills/mechanical-engineering-research/references/author-interview-question-bank.md) |
-| Revision and submission | Reviewer responses, highlighted manuscripts, source packages, release audits | [`manuscript-revision-submission.md`](skills/mechanical-engineering-research/references/manuscript-revision-submission.md) |
+| Literature review | Critical review, seminal-work tracing, citation path, review figures, benchmark tables | [`literature-review.md`](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/research-writing-literature/references/literature-review.md) (writing plugin) |
+| Citation integrity | Claim-level support, bibliography checks, numeric citation repair | [`citation-integrity.md`](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/technical-research-writing/references/citation-integrity.md) (writing plugin) |
+| Dataset/software reviews | Multi-channel discovery, maturity labels, benchmark and repository synthesis | [`dataset-software-review.md`](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/technical-research-writing/references/dataset-software-review.md) (writing plugin) |
+| Paper writing style | Abstracts, methods, figure-led results, conclusions, AI/ML paper style | [`paper-writing-style.md`](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/research-writing-literature/references/paper-writing-style.md) (writing plugin) |
+| Author-guided AI writing | Author interview, decision record, evidence map, unit-by-unit drafting, and reader-side revision | [`author-guided-ai-writing.md`](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/technical-research-writing/references/author-guided-ai-writing.md), [`author-interview-question-bank.md`](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/technical-research-writing/references/author-interview-question-bank.md) (writing plugin) |
+| Revision and submission | Reviewer responses, highlighted manuscripts, source packages, release audits | [`manuscript-revision-submission.md`](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/technical-research-writing/references/manuscript-revision-submission.md) (writing plugin) |
 | Technical writing | Methodology detail, modeling assumptions, results discussion | [`technical-writing-analysis.md`](skills/mechanical-engineering-research/references/technical-writing-analysis.md) |
 | Experiments and uncertainty | Measurement models, DOE, calibration, synchronization, uncertainty budgets | [`experimental-design-and-uncertainty.md`](skills/mechanical-engineering-research/references/experimental-design-and-uncertainty.md) |
 | Model credibility | CFD verification/validation, ROMs, surrogates, ML generalization | [`model-verification-and-ml-credibility.md`](skills/mechanical-engineering-research/references/model-verification-and-ml-credibility.md) |
 | Result-change audit | Construct, boundary, data, code, and assumption root-cause checks | [`result-change-and-construct-audit.md`](skills/mechanical-engineering-research/references/result-change-and-construct-audit.md) |
 | Data and release | Provenance, rights, benchmark design, reproducibility, public packages | [`data-provenance-and-release.md`](skills/mechanical-engineering-research/references/data-provenance-and-release.md) |
 | Figure and artifact QA | Final-size figures, tables, PDFs, Word, spreadsheets, and slides | [`scientific-figure-and-artifact-qa.md`](skills/mechanical-engineering-research/references/scientific-figure-and-artifact-qa.md) |
-| Proposal development | DOE/NSF/NASA-style narratives, solicitation alignment, milestones, risks | [`proposal-development.md`](skills/mechanical-engineering-research/references/proposal-development.md) |
-| Budget and justification | Sponsor budget rules, institutional workbooks, cost bases, subawards, indirect costs, reconciliation | [`budget-and-justification.md`](skills/mechanical-engineering-research/references/budget-and-justification.md) |
+| Proposal development | DOE/NSF/NASA-style narratives, solicitation alignment, milestones, risks | [`proposal-development.md`](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/research-proposal-development/references/proposal-development.md) (writing plugin) |
+| Budget and justification | Sponsor budget rules, institutional workbooks, cost bases, subawards, indirect costs, reconciliation | [`budget-and-justification.md`](https://github.com/hanhuark/technical-research-writing-skills/blob/main/skills/research-proposal-development/references/budget-and-justification.md) (writing plugin) |
 | Research coding | Reproducible scripts, notebooks, plotting, simulation automation, code review | [`research-coding.md`](skills/mechanical-engineering-research/references/research-coding.md) |
 | Presentations | Graphics-first research talks, slide logic, speaker notes, backup slides | [`presentation-slides.md`](skills/mechanical-engineering-research/references/presentation-slides.md) |
 | AI/ML tools | Computer vision, sequence models, sensor fusion, surrogate modeling | [`ai-tools-thermal-fluids.md`](skills/mechanical-engineering-research/references/ai-tools-thermal-fluids.md) |
@@ -386,7 +386,7 @@ The CI workflow in [`.github/workflows/validate.yml`](.github/workflows/validate
 
 ## Release Notes
 
-See [`CHANGELOG.md`](CHANGELOG.md). The `v0.3.1` release line adds the anti-formulaic editorial pass to the modular suite; `v0.3.0` introduced the focused skills while retaining the original coordinator for existing users.
+See [`CHANGELOG.md`](CHANGELOG.md). `v0.5.0` is a breaking release: the writing skills, writing commands, and writing references moved to the companion [Technical Research Writing Skills](https://github.com/hanhuark/technical-research-writing-skills) plugin. The `v0.3.1` release line adds the anti-formulaic editorial pass to the modular suite; `v0.3.0` introduced the focused skills while retaining the original coordinator for existing users.
 
 ## Related Tools
 

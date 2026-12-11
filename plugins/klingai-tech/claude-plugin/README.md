@@ -2,11 +2,11 @@
 
 # Kling AI for Claude · Global
 
-Create and edit images, generate videos, reuse Elements, and check your Kling
-tasks and credits in Claude. This plugin uses your Global Kling account at
-`kling.ai`. If your account is on `klingai.com`, use the
-[China plugin](https://github.com/klingai-tech/claude-plugin-cn). Accounts,
-credits, and tasks are separate between regions.
+Create and edit images, generate videos, generate and edit audio, manage voices
+and reusable Elements, and check your Kling tasks and credits in Claude. This
+plugin uses your Global Kling account at `kling.ai`. If your account is on
+`klingai.com`, use the [China plugin](https://github.com/klingai-tech/claude-plugin-cn).
+Accounts, credits, and tasks are separate between regions.
 
 [Official Kling MCP and CLI guide](https://kling.ai/app/mcp/guide)
 
@@ -88,6 +88,7 @@ If Kling AI is already installed in Claude Code, run `agy plugin import claude` 
 - **Generate an image** — “Use Kling to create a portrait of a Shiba Inu sitting by a café window in afternoon light.”
 - **Animate an image** — Attach an image and ask “Use Kling to turn this image into a 5-second video with a slow camera push-in.”
 - **Generate an HDR video** — “Use Kling 4.0 to generate a 5-second, 1080p HDR video. Neon signs reflect off a rain-soaked street as the camera slowly moves forward.”
+- **Generate multi-track audio** — “Show my Kling voice library, then use Kling Audio 1.0 in pro mode to generate a warm radio intro with gentle piano music and give me the four-track stem ZIP.”
 
 The connection check uses no credits. When you generate with the plugin,
 review the model, settings, and references in chat and confirm to submit the
@@ -102,13 +103,13 @@ link.” in the same chat. Result links expire after 24 hours.
 
 ### Gemini CLI
 
-This repository also provides a Gemini CLI extension for Global. Install it from the official repository:
+The official Gemini CLI extension for Kling AI Global is maintained in the [Antigravity plugin repository](https://github.com/klingai-dev/antigravity-plugin). Install it from there:
 
 ```bash
-gemini extensions install https://github.com/klingai-tech/claude-plugin
+gemini extensions install https://github.com/klingai-dev/antigravity-plugin
 ```
 
-Start Gemini CLI, then run `/mcp auth kling-ai-global-plugin` to authorize your Global account. Run `/mcp` to check the connection. Generation uses credits from the Global account. For China accounts, install the [China extension](https://github.com/klingai-tech/claude-plugin-cn).
+Start Gemini CLI, then run `/mcp auth kling-ai-global-plugin` to authorize your Global account. Run `/mcp` to check the connection. Generation uses credits from the Global account. For China accounts, install from the `cn` branch (`gemini extensions install https://github.com/klingai-dev/antigravity-plugin --ref cn`). A compatibility `gemini-extension.json` is temporarily kept in this repository for existing installations.
 
 ### Connect MCP manually or use the CLI
 
@@ -144,13 +145,14 @@ You can also browse the [Kling AI plugin listing on Skills Playground](https://s
 This plugin contains:
 
 - a remote OAuth MCP connection to the Global endpoint `https://kling.ai/mcp/plugin`;
-- three Claude Code Skills with shared connection and billing rules:
+- four Claude Code Skills with shared connection and billing rules:
 
 | Skill | Purpose |
 | --- | --- |
-| `kling-ai` | Official workflow discovery and routing, Elements, motion-library browsing, uploads, credits, task status, and account switching |
+| `kling-ai` | Official workflow discovery and routing, Elements, voice-library management, motion-library browsing, uploads, credits, task status, audio stem downloads, and account switching |
 | `kling-ai-generate-image` | Text-to-image, image-to-image, reference handling, prompt construction, and image scene guidance |
-| `kling-ai-generate-video` | Text-to-video, image-to-video, omni reference, keyframes, supported audio inputs, motion control, and single-shot or multi-shot planning |
+| `kling-ai-generate-video` | Text-to-video, image-to-video, omni reference, keyframes, supported audio URL and `VOICE_ID` inputs, motion control, and single-shot or multi-shot planning |
+| `kling-ai-generate-audio` | Text-to-audio (`fast` and `pro`), professional audio editing (`audio_edit`), voice slot binding (`<<<audio_N>>>` / `<<<voice_N>>>`), and single-file or four-track stem ZIP downloads |
 
 It does not bundle a local MCP server, MCP App, command, hook, agent, or API
 key. Generation runs on the remote Kling service.
@@ -197,9 +199,9 @@ Skill names, IDs, counts, and categories
 are not fixed in the plugin, so newly added Skills can be used without a plugin
 update.
 
-Selecting an official Skill hands the task over to that package. The three
+Selecting an official Skill hands the task over to that package. The four
 bundled Skills stop supplying workflow instructions for that task, including
-their image/video prompt rules and generation defaults. References inside the
+their image/video/audio prompt rules and generation defaults. References inside the
 official package are read from that same package, even when their filenames
 match a bundled Skill. Follow-ups continue with the selected official workflow.
 User inputs, generated artifacts, and review evidence remain readable after handoff.
@@ -221,7 +223,7 @@ MCP requirements still apply.
 
 **English**
 
-- Use Kling Image 4.0 to generate a series of three 8K images in one request. Show the same red panda in a vintage spacesuit exiting a space station through an airlock, drifting past a porthole, and turning to look at the blue Earth. Keep the panda's appearance and spacesuit consistent across all three images.
+- Use Kling Image 4.0 to generate a series of three images in one request. Show the same red panda in a vintage spacesuit exiting a space station through an airlock, drifting past a porthole, and turning to look at the blue Earth. Keep the panda's appearance and spacesuit consistent across all three images.
 - Use Kling 4.0 to generate a 20-second cinematic video. A mech warrior drops from high above and slams into the ground. The shockwave instantly sends rubble and dust flying as the camera pushes in fast to emphasize the impact.
 - Use Kling 4.0 Flash to create a 20-second, 720p video with my sneaker product photo as the first frame. Have the camera slowly orbit the shoe and hold on a close-up of the upper.
 - Open my Kling AI motion library and show me previews of my saved motions. After I pick one, use a compatible motion control model to apply it to the subject image I provided and generate a video.
@@ -229,7 +231,7 @@ MCP requirements still apply.
 
 **简体中文**
 
-- 使用可灵图片 4.0 一次生成 3 张 8K 连续组图。让同一只身穿复古宇航服的小熊猫依次从空间站出舱、掠过舷窗、转身望向蓝色地球
+- 使用可灵图片 4.0 一次生成 3 张连续组图。让同一只身穿复古宇航服的小熊猫依次从空间站出舱、掠过舷窗、转身望向蓝色地球
 - 使用可灵 4.0 生成一段 20 秒电影感视频：机甲战士从高空重砸地面，冲击波瞬间震开碎石与尘雾，镜头快速推近，充满力量感
 - 使用可灵 4.0 Flash，把我提供的运动鞋商品图作为首帧，生成一段 20 秒、720p 的视频，镜头缓慢绕过鞋身，最后停在鞋面细节上
 - 使用可灵AI查看动作库，预览已保存的动作；选定后，用可用的动作控制模型将该动作应用到我提供的主体图片生成视频
@@ -241,24 +243,34 @@ When you leave the model choice open, the plugin prefers Kling Image 4.0 for
 image generation and reference-guided editing when it is available and meets
 your requirements. Otherwise, it prefers the selected tool's compatible default
 model. A continuous image series requires support for the requested image count
-and resolution in one task. The [Kling Image 4.0 User Guide](https://kling.ai/quickstart/kling-image-4-user-guide)
-describes native 8K and Series Mode. The plugin can submit the 8K example only
-if the connected account's live MCP capabilities support 8K with Series Mode
-and the requested count. If 8K is unavailable, the Skill explains the limit
-before any generation.
+and resolution in one task, as declared by `who_am_i`. If a requested resolution
+such as `4K` or `8K` is not declared for your account, the Skill explains the
+limit and asks before changing resolution rather than silently downgrading.
 
 | Video model | Generation modes | Output |
 | --- | --- | --- |
-| Kling 4.0 | Text-to-video, image-to-video with first, last, and intermediate keyframes, and Omni Reference with images, videos, audio, and Elements | 3–30 seconds at 720p, with 1080p and 4K for eligible accounts and optional HDR where supported |
+| Kling 4.0 | Text-to-video, image-to-video with first, last, and intermediate keyframes, and Omni Reference with images, videos, audio, and Elements | 3–30 seconds at live-declared resolutions (such as 720p and 1080p, plus higher resolutions and optional HDR where declared by `who_am_i`) |
 | Kling 4.0 Flash | Text-to-video, image-to-video from a single first-frame image, and Omni Reference with images, videos, and Elements | 3–20 seconds at 720p |
 
-For HDR output, the plugin checks whether the connected account's live MCP
-supports HDR at 1080p or 4K on the selected generation mode.
+For HDR output, the plugin checks whether the connected account's live `who_am_i`
+declaration supports HDR at `1080p` or another live-declared HDR resolution on
+the selected generation mode.
 
 Both Omni Reference models support smart shot splitting. Where the selected
 model exposes the audio controls, choose either synchronized sound generation
 or retention of the reference video's original sound. A separate audio
-reference requires a declared audio input, such as on Kling 4.0 Omni Reference.
+reference requires a declared audio input, such as on Kling 4.0 Omni Reference
+(accepting uploaded audio URLs or `VOICE_ID` references where declared by `who_am_i`).
+
+Kling Audio 1.0 (`kling-audio-v1_0`, rolling out gradually by account) supports
+`text_to_audio` in `fast` mode (up to 3 voices, single full-mix output) and
+`pro` mode (up to 10 voices, editable output with `canEdit=true`, and
+four-track `mix`/`voice`/`sfx`/`music` stem ZIP downloads), plus `audio_edit`
+from an editable `source_work` (`workRef`) with up to 10 replacement or added
+voices (`voice_2`–`voice_11`). Voice-library workflows cover listing personal
+(`userVoices`) and official (`ttsVoices`) voices, plus creating, renaming, and
+deleting personal voices on explicit user request. Availability is determined
+live from `tools/list` and `who_am_i`.
 
 Element workflows cover creation, listing, details, updates, deletion, and
 reuse with compatible models. Motion-library management is read-only; the

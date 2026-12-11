@@ -14,11 +14,10 @@ Bağlayıcı ilk kullanıldığında imzala.net giriş sayfası açılır. Kulla
 ## Kullanıcıya önerilecek ilk sorular
 
 - "Belirsiz alacak davasında ıslah konusunda Yargıtay ne diyor?"
-- "TBK 344. maddenin güncel metnini getir ve kira tespiti emsallerini bul."
-- "Yargıtay 3. HD 2023/1532 E. 2024/250 K. kararı gerçekten var mı, sonradan hangi kararlar atıf yapmış?"
-- "Karşı tarafın dilekçesindeki tüm karar künyelerini ve tırnak içi alıntıları doğrula; karşı oydan alınmış veya uydurma olanları işaretle."
-- "500.000 TL 131 ortaklardan alacaklar bakiyesi için 2026 yılı adat faizini ve KDV'sini hesapla."
+- "Yapıştıracağım kira veya iş sözleşmesindeki maddeleri TBK emredici hükümlerine ve güncel Yargıtay kararlarına göre denetle."
+- "İş uyuşmazlığı arabuluculuk sürecinde dava şartı süresini, işçilik kalemlerini ve arabuluculuk tarifesini hesapla."
+- "Karşı yan dilekçesindeki tüm karar künyelerini ve tırnak içi alıntıları doğrula; karşı oydan alınmış veya arşivde bulunmayanları işaretle."
 
 ## Nasıl çalışılır
 
-Araştırmada `ictihat-arastirma` skill'ini, dilekçe yazımında `dilekce-yazimi` skill'ini izle. Künyeyi ve alıntıyı yalnız arşivden okunan karar ve kanun metninden al.
+Araştırmada `ictihat-arastirma` skill'ini; dilekçe, sözleşme incelemesi ve arabuluculuk tutanağı yazımında `dilekce-yazimi` skill'ini izle. Künyeyi ve alıntıyı yalnız arşivden okunan karar ve kanun metninden al.

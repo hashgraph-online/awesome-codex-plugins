@@ -25,15 +25,17 @@ This skill is a workflow, not a language reference. Run `archlang spec` for the 
 ## Steps
 
 1. **Record the starting state.** Run `archlang validate plan.arch --json` and
-   `archlang describe plan.arch --select rooms,totals --json`. Keep both results: they are what you
-   compare against at the end. If the plan already has errors, tell the user before you edit.
+   `archlang describe plan.arch --select rooms,totals --json`. Keep both results and the file's
+   text: the results are what you compare against at the end, the text is what you restore if the
+   request turns out to contradict the plan. If the plan already has errors, tell the user before you edit.
 2. **Choose the locks, then check the edit.** Before you edit, list the ids the request does not
    name: those are the locks. For a change to one top-level `let`, ask first, with nothing written:
    `archlang impact plan.arch --set NAME=value --lock <ids> --json`. For any other edit, make it in a
    copy `new.arch` and check it after: `archlang impact new.arch --against plan.arch --lock <ids>
    --json`. Exit `2` with `E_LOCKED_ELEMENT_CHANGED` names a locked element the edit moves: change the
-   edit, not the lock. A lock names elements by the `id=` written in the source (an unnamed one is
-   refused with `E_LOCK_UNNAMED`).
+   edit, not the lock. If no edit does what was asked with the locks still, the request
+   contradicts the plan: see "When the request contradicts the plan" below. A lock names elements
+   by the `id=` written in the source (an unnamed one is refused with `E_LOCK_UNNAMED`).
 3. **Read only what the change touches.** `archlang describe plan.arch --room <ids> --json` returns
    those rooms with the doors, windows and furniture that touch them.
    `archlang describe plan.arch --select freedom --json` says which positions the author typed
@@ -52,10 +54,15 @@ This skill is a workflow, not a language reference. Run `archlang spec` for the 
    it could not move.
 8. **Verify the change and nothing else.** Run the two commands from step 1 again, and
    the `impact` check from step 2 on the edited file. The rooms you meant to change differ as
-   intended. Every other room has the same area and the same connections. No diagnostic is new unless the request causes it; if one is, tell the user.
+   intended. Every other room has the same area and the same connections. No diagnostic is new
+   unless the request causes it; if one is, tell the user. A new diagnostic that means the request
+   cannot hold (a room outside the outline, a door that does not fit its wall) is a contradiction:
+   see "When the request contradicts the plan" below.
 9. **Refresh the sheet if the drawing grew.** `archlang finish plan.arch --dry-run --json` shows what
    is missing. If it reports that the drawing no longer fits the authored `paper` or `scale`,
-   `archlang finish plan.arch --reissue` may replace those two statements and nothing else.
+   `archlang finish plan.arch --reissue -o issued.arch` writes a copy in which only those two
+   statements are replaced. Tell the user what the preview shows before you replace their `paper`
+   or `scale`, and use the copy unless they ask you to change their file.
 10. **Review once, at the end.** Run `archlang score plan.arch --taste generic --json` and
     `archlang preview plan.arch --review`, which writes `plan.review.png` (one storey per sheet: add
     `--level <n>` for each upper storey). Run them when
@@ -73,6 +80,18 @@ This skill is a workflow, not a language reference. Run `archlang spec` for the 
     taste: go back to step 5, fix it, and run this step again. Taste advice is not an error, and it
     may predate your edit: do not iterate on it and do not make edits the user did not ask for to
     raise the score. Report it; the user decides.
+
+## When the request contradicts the plan
+
+If the request cannot hold with the plan (the numbers do not add up, a room would leave the
+outline, a door does not fit its wall), stop before you edit. If you have already edited, first
+restore `plan.arch` to the text you kept at step 1 (not the `.bak`, which already holds your
+edit), so the file is unchanged while you ask. Tell the user which two numbers clash and by how
+much, for example "a 6 m and a 7 m room do not fit a 12 m outline (on centrelines): 1 m short",
+and offer the choices, for example shrink one room, enlarge the outline or drop a room; for a door,
+a narrower door or another wall. Change nothing until the user picks one. If the user skips the
+question, does not pick or does not answer, `plan.arch` stays as it was at step 1: list the
+contradiction as open in your report. Do not pick a default for them.
 
 ## When another agent may edit the same file
 
@@ -93,6 +112,7 @@ clash; it is not a lock.
 - The statements you changed, as a short diff.
 - Before and after for the facts the request is about (for example the room's area).
 - Any new warning, and whether the request causes it.
+- Any contradiction the user has not settled, with the two numbers and the gap.
 - The taste score from step 10 with the weight it judged (`coverage.weight`, as "judged 11/12 of
   the weight") and, if it is capped, the warnings that cap it; or that nothing could be judged
   (`score` is `null`). Each `A_*` advice code with its criterion's `message`, and `plan.review.png`.

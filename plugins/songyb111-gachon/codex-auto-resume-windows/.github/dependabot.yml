@@ -6,6 +6,10 @@
 # a pull request when an action publishes a new release, updating the SHA and the
 # comment together.
 #
+# It looks once a month (the maintainer's decision, NO-UPKEEP-PLAN Q10) and groups what it
+# finds into one pull request for the ecosystem, the artifact pair aside, so a month costs
+# one review, or two when the pair moves.
+#
 # A person reviews and merges each one. Nothing here enables auto-merge, and nothing
 # should: the release workflow runs with contents: write and id-token: write, and an
 # action update is a change to the code that builds and attests what users install.
@@ -14,7 +18,7 @@ updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
     open-pull-requests-limit: 5
     commit-message:
       prefix: "actions"
@@ -26,3 +30,8 @@ updates:
         patterns:
           - "actions/upload-artifact"
           - "actions/download-artifact"
+      # Everything else the ecosystem proposes, in one pull request. A group listed above takes
+      # its dependencies first, so the pair never lands in this one.
+      actions:
+        patterns:
+          - "*"

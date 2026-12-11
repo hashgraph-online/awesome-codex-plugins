@@ -1,0 +1,39 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "awesome-game-skill",
+  "version": "1.1.0",
+  "description": "33 MIT game-feel, combat, 3D optimization, and roguelike Agent Skills with paired 60fps browser sandboxes for Godot 4, Unity, and Web/TypeScript.",
+  "author": {
+    "name": "Kajian AI",
+    "url": "https://github.com/gdfsdjj145"
+  },
+  "homepage": "https://gameskill.dev/game-feel-skill",
+  "repository": "https://github.com/gdfsdjj145/awesome-game-skill",
+  "license": "MIT",
+  "keywords": [
+    "gamedev",
+    "game-feel",
+    "godot",
+    "unity",
+    "roguelike",
+    "agent-skills",
+    "combat"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "GameSkill",
+        "shortDescription": "33 MIT game-feel, combat, and roguelike skills for Godot 4, Unity & Web",
+        "developerName": "Kajian AI",
+        "category": "Development",
+        "brandColor": "#F8D147",
+        "websiteURL": "https://gameskill.dev/game-feel-skill",
+        "composerIcon": "./assets/logo.svg",
+        "logo": "./assets/logo.svg",
+        "defaultPrompt": [
+          "Use GameSkill's hit-feel and dodge-roll-iframes skills to add 65ms hit-stop, white flash, and 300ms hurtbox i-frames to my game's combat loop."
+        ]
+      }
+    }
+  }
+}
