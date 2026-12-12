@@ -445,6 +445,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [Aient](https://github.com/aient-ai/aient-codex-plugin) - AI operations plugin for Codex that connects production telemetry, problem lifecycle context, and remediation workflows through Aient's MCP server.
 - [AllSwap MCP Server](https://github.com/allswapio/mcp-server) - Read-only local MCP server and skill with tools for AllSwap's public asset catalog, official channels and block-explorer links.
 - [Amazon 249-Byte Search Terms Optimizer](https://github.com/kuaai/amazon-search-terms-bytes-counter) - Optimize Amazon Seller Central backend search terms within 249 UTF-8 bytes, sanitize listing HTML, and format Rufus AI copy.
+- [AndroidNexus](https://github.com/devicenexus/androidnexus-ai-plugins) - Android Enterprise device management: check fit and device support, plan enrollment and kiosks, then investigate your fleet and confirm policy changes through a remote MCP server with OAuth sign-in.
 - [Anime Reaction GIF](https://github.com/LIghtJUNction/anime-reaction-gif) - Create original anime reaction stickers with image-generated pose sheets, expressive timing, and looping GIF and MP4 exports.
 - [Antigravity 2.0](https://github.com/comprono/antigravity-2-codex-plugin) - Local Codex bridge for Antigravity desktop with setup checks, model limit summaries, DevTools UI automation, and safe project/chat handoff.
 - [Apple Productivity](https://github.com/matk0shub/apple-productivity-mcp) - Local Apple Calendar and Reminders tooling for macOS with Codex plugin adapters.
