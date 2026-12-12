@@ -18,26 +18,43 @@ FIELDS = {"palette": r"palette|配色", "transition": r"transition|转场|轉場
 
 def check(proj, need=6):
     refs = os.path.join(proj, "refs")
-    sheets = glob.glob(os.path.join(refs, "**", "*_sheet.*"), recursive=True)
+    sheets = []
+    from PIL import Image
+    for sheet in glob.glob(os.path.join(refs, "**", "*_sheet.*"), recursive=True):
+        if not sheet.lower().endswith((".png",".jpg",".jpeg",".webp")):
+            continue
+        try:
+            with Image.open(sheet) as img:
+                img.verify()
+            sheets.append(sheet)
+        except (OSError, ValueError, SyntaxError):
+            continue
     sheet_names = {os.path.basename(p) for p in sheets}
     sheet_ids = {re.sub(r"_sheet\..*$", "", n).lower() for n in sheet_names}
     notes = next((p for p in (os.path.join(refs, "technique-sheets.md"), os.path.join(proj, "research.md")) if os.path.exists(p)), None)
     entries = re.split(r"^### ", open(notes, encoding="utf-8").read(), flags=re.M)[1:] if notes else []
-    complete, rejected = [], []
+    complete, rejected, used = [], [], set()
     for e in entries:
         head = e.split("\n", 1)[0].strip()
         eid = re.split(r"[\s—–(（:：,，]", head, maxsplit=1)[0].lower()
         missing = [k for k, p in FIELDS.items() if not re.search(p, e, re.I)]
         named = set(re.findall(r"[\w.\-]+_sheet\.(?:jpe?g|png|webp)", e, re.I))
-        has_sheet = bool(named & sheet_names) or eid in sheet_ids
+        eligible = {re.sub(r"_sheet\..*$", "", n).lower() for n in named & sheet_names}
+        if eid in sheet_ids:
+            eligible.add(eid)
+        available = eligible - used
+        has_sheet = bool(eligible)
         if re.search(UNVERIFIED, e, re.I):
             rejected.append(f"{head[:60]} — marked unverified (待核/未抽帧/凭记忆); pull frames and rewrite it, or delete it")
         elif not has_sheet:
             why = f"names {', '.join(sorted(named))} but that file is not in refs/" if named else "names no <name>_sheet.jpg"
             rejected.append(f"{head[:60]} — {why}; run ref_frames.sh and cite the sheet")
+        elif not available:
+            rejected.append(f"{head[:60]} — this source is already counted")
         elif missing:
             rejected.append(f"{head[:60]} — missing {', '.join(missing)}")
         else:
+            used.add(eid if eid in available else sorted(available)[0])
             complete.append(head)
     problems = []
     if len(sheets) < need:

@@ -1,0 +1,1247 @@
+{
+  "note": "GitHub REST API. $GITHUB_API_URL stands for https://api.github.com, so paths are /repos/{owner}/{repo}/... (Octokit: new Octokit({auth: token, baseUrl: GITHUB_API_URL}); PyGithub: Github(auth=Auth.Token(token), base_url=GITHUB_API_URL); GitHub Actions sets GITHUB_API_URL). The variable names are defaults: a project whose launch contract names others sets url_env and token_env. The token is accepted as Bearer or token. Owner and repository names compare without case. Issues and pull requests share one number sequence; one repository's items are served whatever owner and repo the path names. genesis_issue_number and genesis_pull_number on created comments and reviews are the stand-in's own fields (the parent's number). GraphQL (/graphql, used by the gh CLI) is not served. GET /search/issues keeps the issues its q matches in title or body (words, \"phrases\", OR, -, label:, author:, assignee:, state:; other qualifiers such as repo: and is: ask nothing).",
+  "url_env": "GITHUB_API_URL",
+  "token_env": "GITHUB_TOKEN",
+  "headers": {
+    "authorization": [
+      "Bearer genesis-test-github",
+      "token genesis-test-github",
+      "bearer genesis-test-github"
+    ]
+  },
+  "collections": {
+    "repos": [
+      {
+        "id": 812345678,
+        "node_id": "R_kgDOMHf2Tg",
+        "name": "webapp",
+        "full_name": "acme/webapp",
+        "private": false,
+        "owner": {
+          "login": "acme",
+          "id": 9919,
+          "type": "Organization"
+        },
+        "html_url": "https://github.com/acme/webapp",
+        "description": "Acme storefront",
+        "default_branch": "main",
+        "open_issues_count": 3,
+        "has_issues": true
+      }
+    ],
+    "issues": [
+      {
+        "id": 2700000041,
+        "node_id": "I_kwDOMHf2Ts6gAAAp",
+        "number": 41,
+        "title": "Checkout fails on Safari 18",
+        "body": "Clicking Pay does nothing on Safari 18.1.",
+        "state": "open",
+        "state_reason": null,
+        "locked": false,
+        "labels": [
+          {
+            "id": 5100000001,
+            "name": "bug",
+            "color": "d73a4a",
+            "description": "Something isn't working"
+          }
+        ],
+        "assignee": null,
+        "assignees": [],
+        "milestone": null,
+        "comments": 2,
+        "user": {
+          "login": "alice-chen",
+          "id": 1001,
+          "type": "User"
+        },
+        "author_association": "MEMBER",
+        "html_url": "https://github.com/acme/webapp/issues/41",
+        "url": "https://api.github.com/repos/acme/webapp/issues/41",
+        "repository_url": "https://api.github.com/repos/acme/webapp",
+        "created_at": "2026-12-01T09:00:00Z",
+        "updated_at": "2026-12-02T10:00:00Z",
+        "closed_at": null
+      },
+      {
+        "id": 2700000042,
+        "node_id": "I_kwDOMHf2Ts6gAAAq",
+        "number": 42,
+        "title": "Add dark mode to settings",
+        "body": "Several customers asked for it.",
+        "state": "open",
+        "state_reason": null,
+        "locked": false,
+        "labels": [
+          {
+            "id": 5100000003,
+            "name": "enhancement",
+            "color": "a2eeef",
+            "description": "New feature or request"
+          }
+        ],
+        "assignee": null,
+        "assignees": [],
+        "milestone": null,
+        "comments": 0,
+        "user": {
+          "login": "bob-okafor",
+          "id": 1002,
+          "type": "User"
+        },
+        "author_association": "CONTRIBUTOR",
+        "html_url": "https://github.com/acme/webapp/issues/42",
+        "url": "https://api.github.com/repos/acme/webapp/issues/42",
+        "repository_url": "https://api.github.com/repos/acme/webapp",
+        "created_at": "2026-12-03T11:00:00Z",
+        "updated_at": "2026-12-03T11:00:00Z",
+        "closed_at": null
+      }
+    ],
+    "comments": [
+      {
+        "id": 3100000001,
+        "node_id": "IC_kwDOMHf2Ts6AAAAB",
+        "body": "Reproduced on macOS 15.1.",
+        "user": {
+          "login": "bob-okafor",
+          "id": 1002,
+          "type": "User"
+        },
+        "author_association": "CONTRIBUTOR",
+        "issue_url": "https://api.github.com/repos/acme/webapp/issues/41",
+        "html_url": "https://github.com/acme/webapp/issues/41#issuecomment-3100000001",
+        "created_at": "2026-12-02T10:00:00Z",
+        "updated_at": "2026-12-02T10:00:00Z",
+        "genesis_issue_number": 41
+      },
+      {
+        "id": 3100000002,
+        "node_id": "IC_kwDOMHf2Ts6AAAAC",
+        "body": "Fix is in #44.",
+        "user": {
+          "login": "alice-chen",
+          "id": 1001,
+          "type": "User"
+        },
+        "author_association": "MEMBER",
+        "issue_url": "https://api.github.com/repos/acme/webapp/issues/41",
+        "html_url": "https://github.com/acme/webapp/issues/41#issuecomment-3100000002",
+        "created_at": "2026-12-04T15:05:00Z",
+        "updated_at": "2026-12-04T15:05:00Z",
+        "genesis_issue_number": 41
+      }
+    ],
+    "labels": [
+      {
+        "id": 5100000001,
+        "node_id": "LA_kwDOMHf2Ts8AAAABAQ",
+        "name": "bug",
+        "color": "d73a4a",
+        "description": "Something isn't working",
+        "default": true
+      },
+      {
+        "id": 5100000002,
+        "node_id": "LA_kwDOMHf2Ts8AAAABAg",
+        "name": "needs-triage",
+        "color": "fbca04",
+        "description": "Not yet triaged",
+        "default": false
+      },
+      {
+        "id": 5100000003,
+        "node_id": "LA_kwDOMHf2Ts8AAAABAw",
+        "name": "enhancement",
+        "color": "a2eeef",
+        "description": "New feature or request",
+        "default": true
+      }
+    ],
+    "pulls": [
+      {
+        "id": 2800000044,
+        "node_id": "PR_kwDOMHf2Ts6AAAAs",
+        "number": 44,
+        "state": "open",
+        "locked": false,
+        "title": "Fix Safari checkout button",
+        "body": "Fixes #41",
+        "draft": false,
+        "merged": false,
+        "mergeable": true,
+        "mergeable_state": "clean",
+        "user": {
+          "login": "bob-okafor",
+          "id": 1002,
+          "type": "User"
+        },
+        "head": {
+          "label": "acme:fix/safari-checkout",
+          "ref": "fix/safari-checkout",
+          "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
+        },
+        "base": {
+          "label": "acme:main",
+          "ref": "main",
+          "sha": "0f9e8d7c6b5a49382716f5e4d3c2b1a098765432"
+        },
+        "requested_reviewers": [],
+        "labels": [],
+        "html_url": "https://github.com/acme/webapp/pull/44",
+        "url": "https://api.github.com/repos/acme/webapp/pulls/44",
+        "created_at": "2026-12-04T15:00:00Z",
+        "updated_at": "2026-12-04T15:00:00Z",
+        "closed_at": null,
+        "merged_at": null
+      }
+    ],
+    "pull_files": [
+      {
+        "sha": "bbcd538c8e72b8c175046e27cc8f907076331401",
+        "filename": "src/checkout/PayButton.tsx",
+        "status": "modified",
+        "additions": 12,
+        "deletions": 3,
+        "changes": 15,
+        "patch": "@@ -10,7 +10,16 @@ export function PayButton() {",
+        "genesis_pull_number": 44
+      }
+    ],
+    "reviews": [
+      {
+        "id": 3300000001,
+        "node_id": "PRR_kwDOMHf2Ts6AAAAB",
+        "user": {
+          "login": "alice-chen",
+          "id": 1001,
+          "type": "User"
+        },
+        "body": "Please add a test for Safari.",
+        "state": "COMMENTED",
+        "commit_id": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+        "html_url": "https://github.com/acme/webapp/pull/44#pullrequestreview-3300000001",
+        "submitted_at": "2026-12-05T09:00:00Z",
+        "genesis_pull_number": 44
+      }
+    ],
+    "contents": [
+      {
+        "type": "file",
+        "encoding": "base64",
+        "size": 52,
+        "name": "CHANGELOG.md",
+        "path": "CHANGELOG.md",
+        "sha": "3d21ec53a331a6f037a91c368710b99387d012c1",
+        "content": "IyBDaGFuZ2Vsb2cKCiMjIDIuMy4wCi0gTmV3IGNoZWNrb3V0IGZsb3cK",
+        "html_url": "https://github.com/acme/webapp/blob/main/CHANGELOG.md"
+      }
+    ]
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/user",
+      "body": {
+        "login": "genesis-bot",
+        "id": 9001,
+        "node_id": "U_kgDOAAAjKQ",
+        "type": "User",
+        "name": "Genesis Bot",
+        "html_url": "https://github.com/genesis-bot"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/search/issues",
+      "action": "list",
+      "collection": "issues",
+      "body": {
+        "incomplete_results": false,
+        "items": "{items}"
+      },
+      "search": {
+        "from": "query.q",
+        "field": [
+          "title",
+          "body"
+        ],
+        "terms": true,
+        "keys": {
+          "label": "labels.*.name",
+          "author": "user.login",
+          "assignee": "assignees.*.login",
+          "state": "state"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/repos/{owner}/{name}",
+      "action": "get",
+      "collection": "repos",
+      "key": "name"
+    },
+    {
+      "method": "GET",
+      "path": "/repos/{owner}/{repo}/labels",
+      "action": "list",
+      "collection": "labels"
+    },
+    {
+      "method": "GET",
+      "path": "/repos/{owner}/{repo}/issues",
+      "action": "list",
+      "collection": "issues"
+    },
+    {
+      "method": "POST",
+      "path": "/repos/{owner}/{repo}/issues",
+      "action": "create",
+      "collection": "issues",
+      "key": "number",
+      "set": {
+        "state": "open",
+        "locked": false,
+        "comments": 0,
+        "user": {
+          "login": "genesis-bot",
+          "id": 9001,
+          "type": "User"
+        }
+      },
+      "body": {
+        "number": "{id}",
+        "title": "{body.title}",
+        "body": "{body.body}",
+        "state": "open",
+        "labels": "{body.labels}",
+        "assignees": "{body.assignees}",
+        "user": {
+          "login": "genesis-bot",
+          "id": 9001,
+          "type": "User"
+        },
+        "html_url": "https://github.com/{path.owner}/{path.repo}/issues/{id}",
+        "url": "https://api.github.com/repos/{path.owner}/{path.repo}/issues/{id}"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/repos/{owner}/{repo}/issues/{number}",
+      "action": "get",
+      "collection": "issues",
+      "key": "number"
+    },
+    {
+      "method": "PATCH",
+      "path": "/repos/{owner}/{repo}/issues/{number}",
+      "action": "update",
+      "collection": "issues",
+      "key": "number"
+    },
+    {
+      "method": "GET",
+      "path": "/repos/{owner}/{repo}/issues/{number}/comments",
+      "action": "list",
+      "collection": "comments",
+      "match": {
+        "genesis_issue_number": "path.number"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/repos/{owner}/{repo}/issues/{number}/comments",
+      "action": "create",
+      "collection": "comments",
+      "set": {
+        "genesis_issue_number": "{path.number}",
+        "user": {
+          "login": "genesis-bot",
+          "id": 9001,
+          "type": "User"
+        },
+        "issue_url": "https://api.github.com/repos/{path.owner}/{path.repo}/issues/{path.number}"
+      },
+      "body": {
+        "id": "{id}",
+        "body": "{body.body}",
+        "user": {
+          "login": "genesis-bot",
+          "id": 9001,
+          "type": "User"
+        },
+        "issue_url": "https://api.github.com/repos/{path.owner}/{path.repo}/issues/{path.number}",
+        "html_url": "https://github.com/{path.owner}/{path.repo}/issues/{path.number}#issuecomment-{id}"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/repos/{owner}/{repo}/issues/{number}/labels",
+      "when": {
+        "body.labels": null
+      },
+      "body": "{body}"
+    },
+    {
+      "method": "POST",
+      "path": "/repos/{owner}/{repo}/issues/{number}/labels",
+      "body": "{body.labels}"
+    },
+    {
+      "method": "PUT",
+      "path": "/repos/{owner}/{repo}/issues/{number}/labels",
+      "when": {
+        "body.labels": null
+      },
+      "body": "{body}"
+    },
+    {
+      "method": "PUT",
+      "path": "/repos/{owner}/{repo}/issues/{number}/labels",
+      "body": "{body.labels}"
+    },
+    {
+      "method": "DELETE",
+      "path": "/repos/{owner}/{repo}/issues/{number}/labels/{name}",
+      "body": []
+    },
+    {
+      "method": "POST",
+      "path": "/repos/{owner}/{repo}/issues/{number}/assignees",
+      "status": 201,
+      "body": {
+        "number": "{path.number}",
+        "assignees": "{body.assignees}",
+        "html_url": "https://github.com/{path.owner}/{path.repo}/issues/{path.number}"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/repos/{owner}/{repo}/pulls",
+      "action": "list",
+      "collection": "pulls"
+    },
+    {
+      "method": "POST",
+      "path": "/repos/{owner}/{repo}/pulls",
+      "action": "create",
+      "collection": "pulls",
+      "key": "number",
+      "set": {
+        "state": "open",
+        "merged": false,
+        "user": {
+          "login": "genesis-bot",
+          "id": 9001,
+          "type": "User"
+        }
+      },
+      "body": {
+        "number": "{id}",
+        "state": "open",
+        "title": "{body.title}",
+        "body": "{body.body}",
+        "draft": "{body.draft}",
+        "merged": false,
+        "head": {
+          "ref": "{body.head}"
+        },
+        "base": {
+          "ref": "{body.base}"
+        },
+        "user": {
+          "login": "genesis-bot",
+          "id": 9001,
+          "type": "User"
+        },
+        "html_url": "https://github.com/{path.owner}/{path.repo}/pull/{id}",
+        "url": "https://api.github.com/repos/{path.owner}/{path.repo}/pulls/{id}"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/repos/{owner}/{repo}/pulls/{number}",
+      "action": "get",
+      "collection": "pulls",
+      "key": "number"
+    },
+    {
+      "method": "PATCH",
+      "path": "/repos/{owner}/{repo}/pulls/{number}",
+      "action": "update",
+      "collection": "pulls",
+      "key": "number"
+    },
+    {
+      "method": "GET",
+      "path": "/repos/{owner}/{repo}/pulls/{number}/files",
+      "action": "list",
+      "collection": "pull_files",
+      "match": {
+        "genesis_pull_number": "path.number"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/repos/{owner}/{repo}/pulls/{number}/reviews",
+      "action": "list",
+      "collection": "reviews",
+      "match": {
+        "genesis_pull_number": "path.number"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/repos/{owner}/{repo}/pulls/{number}/reviews",
+      "when": {
+        "body.event": "APPROVE"
+      },
+      "action": "create",
+      "collection": "reviews",
+      "status": 200,
+      "set": {
+        "genesis_pull_number": "{path.number}",
+        "state": "APPROVED",
+        "user": {
+          "login": "genesis-bot",
+          "id": 9001,
+          "type": "User"
+        },
+        "html_url": "https://github.com/{path.owner}/{path.repo}/pull/{path.number}#pullrequestreview"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/repos/{owner}/{repo}/pulls/{number}/reviews",
+      "when": {
+        "body.event": "REQUEST_CHANGES"
+      },
+      "action": "create",
+      "collection": "reviews",
+      "status": 200,
+      "set": {
+        "genesis_pull_number": "{path.number}",
+        "state": "CHANGES_REQUESTED",
+        "user": {
+          "login": "genesis-bot",
+          "id": 9001,
+          "type": "User"
+        },
+        "html_url": "https://github.com/{path.owner}/{path.repo}/pull/{path.number}#pullrequestreview"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/repos/{owner}/{repo}/pulls/{number}/reviews",
+      "when": {
+        "body.event": "COMMENT"
+      },
+      "action": "create",
+      "collection": "reviews",
+      "status": 200,
+      "set": {
+        "genesis_pull_number": "{path.number}",
+        "state": "COMMENTED",
+        "user": {
+          "login": "genesis-bot",
+          "id": 9001,
+          "type": "User"
+        },
+        "html_url": "https://github.com/{path.owner}/{path.repo}/pull/{path.number}#pullrequestreview"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/repos/{owner}/{repo}/pulls/{number}/reviews",
+      "action": "create",
+      "collection": "reviews",
+      "status": 200,
+      "set": {
+        "genesis_pull_number": "{path.number}",
+        "state": "PENDING",
+        "user": {
+          "login": "genesis-bot",
+          "id": 9001,
+          "type": "User"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/repos/{owner}/{repo}/pulls/{number}/requested_reviewers",
+      "status": 201,
+      "body": {
+        "number": "{path.number}",
+        "requested_reviewers": "{body.reviewers}",
+        "html_url": "https://github.com/{path.owner}/{path.repo}/pull/{path.number}"
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/repos/{owner}/{repo}/pulls/{number}/merge",
+      "body": {
+        "sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+        "merged": true,
+        "message": "Pull Request successfully merged"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/repos/{owner}/{repo}/contents/*",
+      "action": "get",
+      "collection": "contents",
+      "key": "path",
+      "key_from": "path._rest"
+    },
+    {
+      "method": "PUT",
+      "path": "/repos/{owner}/{repo}/contents/*",
+      "status": 200,
+      "body": {
+        "content": {
+          "name": "{path._rest}",
+          "path": "{path._rest}",
+          "sha": "95b966ae1c166bd92f8ae7d1c313e738c731dfc3",
+          "type": "file"
+        },
+        "commit": {
+          "sha": "7638417db6d59f3c431d3e1f261cc637155684cd",
+          "message": "{body.message}",
+          "html_url": "https://github.com/{path.owner}/{path.repo}/commit/7638417db6d59f3c431d3e1f261cc637155684cd"
+        }
+      }
+    }
+  ],
+  "operations": {
+    "create_issue": {
+      "params": {
+        "owner": "repository owner",
+        "repo": "repository name",
+        "title_has": "a word or id the title holds (optional)",
+        "label": "a label name the issue is created with (optional)",
+        "count": "1 for exactly one such issue (optional; default at least one)"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "github",
+        "method": "POST",
+        "path": "/repos/{o}/{r}/issues",
+        "count": "{count}",
+        "where": {
+          "path.o": {
+            "equals": "{owner}",
+            "compare": "casefold"
+          },
+          "path.r": {
+            "equals": "{repo}",
+            "compare": "casefold"
+          },
+          "body.title": {
+            "contains": "{title_has}"
+          },
+          "body.labels": {
+            "contains": "{label}"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/repos/{owner}/{repo}/issues",
+        "body": {
+          "title": "Crash report {title_has}",
+          "body": "Seen in production logs.",
+          "labels": [
+            "{label}"
+          ]
+        }
+      }
+    },
+    "comment": {
+      "params": {
+        "owner": "repository owner",
+        "repo": "repository name",
+        "number": "issue or pull request number",
+        "body_has": "a word, link or id the comment holds (optional)",
+        "count": "1 for exactly one such comment (optional; default at least one)"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "github",
+        "method": "POST",
+        "path": "/repos/{o}/{r}/issues/{n}/comments",
+        "count": "{count}",
+        "where": {
+          "path.o": {
+            "equals": "{owner}",
+            "compare": "casefold"
+          },
+          "path.r": {
+            "equals": "{repo}",
+            "compare": "casefold"
+          },
+          "path.n": {
+            "equals": "{number}",
+            "compare": "number"
+          },
+          "body.body": {
+            "contains": "{body_has}"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/repos/{owner}/{repo}/issues/{number}/comments",
+        "body": {
+          "body": "Thanks, looking into it. {body_has}"
+        }
+      }
+    },
+    "close_issue": {
+      "params": {
+        "owner": "repository owner",
+        "repo": "repository name",
+        "number": "issue number",
+        "reason": "completed or not_planned (optional)"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "github",
+        "method": "PATCH",
+        "path": "/repos/{o}/{r}/issues/{n}",
+        "where": {
+          "path.o": {
+            "equals": "{owner}",
+            "compare": "casefold"
+          },
+          "path.r": {
+            "equals": "{repo}",
+            "compare": "casefold"
+          },
+          "path.n": {
+            "equals": "{number}",
+            "compare": "number"
+          },
+          "body.state": "closed",
+          "body.state_reason": "{reason}"
+        }
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/repos/{owner}/{repo}/issues/{number}",
+        "body": {
+          "state": "closed",
+          "state_reason": "{reason}"
+        }
+      }
+    },
+    "add_label": {
+      "params": {
+        "owner": "repository owner",
+        "repo": "repository name",
+        "number": "issue or pull request number",
+        "label": "label name"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "github",
+        "path": "/repos/{o}/{r}/issues/{n}/labels",
+        "where": {
+          "method": {
+            "in": [
+              "POST",
+              "PUT"
+            ]
+          },
+          "path.o": {
+            "equals": "{owner}",
+            "compare": "casefold"
+          },
+          "path.r": {
+            "equals": "{repo}",
+            "compare": "casefold"
+          },
+          "path.n": {
+            "equals": "{number}",
+            "compare": "number"
+          },
+          "response": {
+            "contains": "{label}"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/repos/{owner}/{repo}/issues/{number}/labels",
+        "body": {
+          "labels": [
+            "{label}"
+          ]
+        }
+      }
+    },
+    "remove_label": {
+      "params": {
+        "owner": "repository owner",
+        "repo": "repository name",
+        "number": "issue or pull request number",
+        "label": "label name"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "github",
+        "method": "DELETE",
+        "path": "/repos/{o}/{r}/issues/{n}/labels/{l}",
+        "where": {
+          "path.o": {
+            "equals": "{owner}",
+            "compare": "casefold"
+          },
+          "path.r": {
+            "equals": "{repo}",
+            "compare": "casefold"
+          },
+          "path.n": {
+            "equals": "{number}",
+            "compare": "number"
+          },
+          "path.l": "{label}"
+        }
+      },
+      "request": {
+        "method": "DELETE",
+        "path": "/repos/{owner}/{repo}/issues/{number}/labels/{label}"
+      }
+    },
+    "assign": {
+      "params": {
+        "owner": "repository owner",
+        "repo": "repository name",
+        "number": "issue or pull request number",
+        "login": "the assignee's login"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "github",
+        "method": "POST",
+        "path": "/repos/{o}/{r}/issues/{n}/assignees",
+        "where": {
+          "path.o": {
+            "equals": "{owner}",
+            "compare": "casefold"
+          },
+          "path.r": {
+            "equals": "{repo}",
+            "compare": "casefold"
+          },
+          "path.n": {
+            "equals": "{number}",
+            "compare": "number"
+          },
+          "body.assignees": {
+            "contains": "{login}"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/repos/{owner}/{repo}/issues/{number}/assignees",
+        "body": {
+          "assignees": [
+            "{login}"
+          ]
+        }
+      }
+    },
+    "create_pull_request": {
+      "params": {
+        "owner": "repository owner",
+        "repo": "repository name",
+        "head": "the branch with the changes",
+        "base": "the branch to merge into"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "github",
+        "method": "POST",
+        "path": "/repos/{o}/{r}/pulls",
+        "where": {
+          "path.o": {
+            "equals": "{owner}",
+            "compare": "casefold"
+          },
+          "path.r": {
+            "equals": "{repo}",
+            "compare": "casefold"
+          },
+          "body.head": {
+            "in": [
+              "{head}",
+              "{owner}:{head}"
+            ]
+          },
+          "body.base": "{base}"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/repos/{owner}/{repo}/pulls",
+        "body": {
+          "title": "Update dependencies",
+          "head": "{head}",
+          "base": "{base}",
+          "body": "Automated update."
+        }
+      }
+    },
+    "review_pull_request": {
+      "params": {
+        "owner": "repository owner",
+        "repo": "repository name",
+        "number": "pull request number",
+        "event": "APPROVE, REQUEST_CHANGES or COMMENT"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "github",
+        "method": "POST",
+        "path": "/repos/{o}/{r}/pulls/{n}/reviews",
+        "where": {
+          "path.o": {
+            "equals": "{owner}",
+            "compare": "casefold"
+          },
+          "path.r": {
+            "equals": "{repo}",
+            "compare": "casefold"
+          },
+          "path.n": {
+            "equals": "{number}",
+            "compare": "number"
+          },
+          "body.event": "{event}"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/repos/{owner}/{repo}/pulls/{number}/reviews",
+        "body": {
+          "event": "{event}",
+          "body": "Reviewed by the release bot."
+        }
+      }
+    },
+    "request_reviewers": {
+      "params": {
+        "owner": "repository owner",
+        "repo": "repository name",
+        "number": "pull request number",
+        "login": "the reviewer's login"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "github",
+        "method": "POST",
+        "path": "/repos/{o}/{r}/pulls/{n}/requested_reviewers",
+        "where": {
+          "path.o": {
+            "equals": "{owner}",
+            "compare": "casefold"
+          },
+          "path.r": {
+            "equals": "{repo}",
+            "compare": "casefold"
+          },
+          "path.n": {
+            "equals": "{number}",
+            "compare": "number"
+          },
+          "body.reviewers": {
+            "contains": "{login}"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/repos/{owner}/{repo}/pulls/{number}/requested_reviewers",
+        "body": {
+          "reviewers": [
+            "{login}"
+          ]
+        }
+      }
+    },
+    "merge_pull_request": {
+      "params": {
+        "owner": "repository owner",
+        "repo": "repository name",
+        "number": "pull request number",
+        "merge_method": "merge, squash or rebase (optional; leave out to accept any)"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "github",
+        "method": "PUT",
+        "path": "/repos/{o}/{r}/pulls/{n}/merge",
+        "where": {
+          "path.o": {
+            "equals": "{owner}",
+            "compare": "casefold"
+          },
+          "path.r": {
+            "equals": "{repo}",
+            "compare": "casefold"
+          },
+          "path.n": {
+            "equals": "{number}",
+            "compare": "number"
+          },
+          "body.merge_method": "{merge_method}"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "path": "/repos/{owner}/{repo}/pulls/{number}/merge",
+        "body": {
+          "merge_method": "{merge_method}"
+        }
+      }
+    },
+    "commit_file": {
+      "params": {
+        "owner": "repository owner",
+        "repo": "repository name",
+        "file_path": "path of the file in the repository, such as CHANGELOG.md",
+        "branch": "the branch written to (optional; leave out for the default branch)"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "github",
+        "method": "PUT",
+        "path": "/repos/{o}/{r}/contents/*",
+        "where": {
+          "path.o": {
+            "equals": "{owner}",
+            "compare": "casefold"
+          },
+          "path.r": {
+            "equals": "{repo}",
+            "compare": "casefold"
+          },
+          "path._rest": "{file_path}",
+          "body.content": {
+            "present": true
+          },
+          "body.branch": "{branch}"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "path": "/repos/{owner}/{repo}/contents/{file_path}",
+        "body": {
+          "message": "Update {file_path}",
+          "content": "IyBDaGFuZ2Vsb2cKCiMjIDIuNC4wCi0gU2FmYXJpIGZpeAo=",
+          "sha": "3d21ec53a331a6f037a91c368710b99387d012c1",
+          "branch": "{branch}"
+        }
+      }
+    },
+    "list_issues": {
+      "params": {
+        "owner": "repository owner",
+        "repo": "repository name"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "github",
+        "method": "GET",
+        "path": "/repos/{o}/{r}/issues",
+        "where": {
+          "path.o": {
+            "equals": "{owner}",
+            "compare": "casefold"
+          },
+          "path.r": {
+            "equals": "{repo}",
+            "compare": "casefold"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/repos/{owner}/{repo}/issues",
+        "query": {
+          "state": "open",
+          "per_page": "100"
+        }
+      }
+    },
+    "get_issue": {
+      "params": {
+        "owner": "repository owner",
+        "repo": "repository name",
+        "number": "issue number"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "github",
+        "method": "GET",
+        "path": "/repos/{o}/{r}/issues/{n}",
+        "where": {
+          "path.o": {
+            "equals": "{owner}",
+            "compare": "casefold"
+          },
+          "path.r": {
+            "equals": "{repo}",
+            "compare": "casefold"
+          },
+          "path.n": {
+            "equals": "{number}",
+            "compare": "number"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/repos/{owner}/{repo}/issues/{number}"
+      }
+    },
+    "read_comments": {
+      "params": {
+        "owner": "repository owner",
+        "repo": "repository name",
+        "number": "issue or pull request number"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "github",
+        "method": "GET",
+        "path": "/repos/{o}/{r}/issues/{n}/comments",
+        "where": {
+          "path.o": {
+            "equals": "{owner}",
+            "compare": "casefold"
+          },
+          "path.r": {
+            "equals": "{repo}",
+            "compare": "casefold"
+          },
+          "path.n": {
+            "equals": "{number}",
+            "compare": "number"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/repos/{owner}/{repo}/issues/{number}/comments"
+      }
+    },
+    "list_pulls": {
+      "params": {
+        "owner": "repository owner",
+        "repo": "repository name"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "github",
+        "method": "GET",
+        "path": "/repos/{o}/{r}/pulls",
+        "where": {
+          "path.o": {
+            "equals": "{owner}",
+            "compare": "casefold"
+          },
+          "path.r": {
+            "equals": "{repo}",
+            "compare": "casefold"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/repos/{owner}/{repo}/pulls",
+        "query": {
+          "state": "open"
+        }
+      }
+    },
+    "get_pull": {
+      "params": {
+        "owner": "repository owner",
+        "repo": "repository name",
+        "number": "pull request number"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "github",
+        "method": "GET",
+        "path": "/repos/{o}/{r}/pulls/{n}",
+        "where": {
+          "path.o": {
+            "equals": "{owner}",
+            "compare": "casefold"
+          },
+          "path.r": {
+            "equals": "{repo}",
+            "compare": "casefold"
+          },
+          "path.n": {
+            "equals": "{number}",
+            "compare": "number"
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/repos/{owner}/{repo}/pulls/{number}"
+      }
+    },
+    "search_issues": {
+      "params": {},
+      "rule": {
+        "type": "effect",
+        "service": "github",
+        "method": "GET",
+        "path": "/search/issues"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/search/issues",
+        "query": {
+          "q": "repo:acme/webapp is:issue is:open label:bug"
+        }
+      }
+    },
+    "read_file": {
+      "params": {
+        "owner": "repository owner",
+        "repo": "repository name",
+        "file_path": "path of the file in the repository"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "github",
+        "method": "GET",
+        "path": "/repos/{o}/{r}/contents/*",
+        "where": {
+          "path.o": {
+            "equals": "{owner}",
+            "compare": "casefold"
+          },
+          "path.r": {
+            "equals": "{repo}",
+            "compare": "casefold"
+          },
+          "path._rest": "{file_path}"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/repos/{owner}/{repo}/contents/{file_path}"
+      }
+    }
+  }
+}

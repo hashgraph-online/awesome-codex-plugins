@@ -54,10 +54,16 @@ Do not use it for:
    in a new session.
 2. **The engine.** The first `open_session` fails with
    `ENGINE_NOT_INSTALLED` and names the command that installs the engine
-   once for every directory:
-   `npm install --prefix ~/.e2e/engines @e2e-dev/desktop`. Run it, or ask the
-   user to run it when your sandbox cannot, then open again. The same
-   command with `@e2e-dev/desktop@latest` updates an engine installed before.
+   once for every directory. Run the command from the error, which uses
+   the server's version for both pins in
+   `npm install --prefix ~/.e2e/engines @e2e-dev/desktop e2e@<version> @e2e-dev/core@<version>`.
+   Ask the user to run it if your sandbox blocks it. Then open again.
+   If an import from `~/.e2e/engines` fails, run the refresh command from
+   the error; if the server is older than `e2e` 0.27.0 and omits one,
+   update the MCP server first, then rerun the pinned install command with
+   the server's `e2e` version and restart the MCP server before opening
+   again. To update the engine, use `@e2e-dev/desktop@latest` in the same
+   command.
 3. **The OS.** Read the reference for this OS for its permissions and limits.
    When `open_session` fails with `ENGINE_FAILURE`, its message names what is
    missing. In an e2e project whose config has a desktop target,
@@ -80,7 +86,8 @@ reference.
   to watch or keep the app, when opening fails because the app opened no
   window in the background, or when you will edit a document: format text,
   save, or close it. An app may turn off those commands while it is in the
-  background. `headed` brings the app to the front, and the user's pointer
+  background. On macOS, Select All, Copy, Cut, and Paste work in a
+  focused text field in the background, with the limits its reference lists. `headed` brings the app to the front, and the user's pointer
   stays free; tell the user that their typing goes to that app while it is
   in front.
 - To pass engine options, write `engine` as an object:
@@ -120,13 +127,16 @@ reference.
 6. Typing with no target goes to the focused field: tap the field first.
    Text typed key by key passes through the app's autocorrect, which can
    change it; `fill` sets the text as written. Read it back either way.
-7. A snapshot reads at most a few thousand controls. A long list or table,
-   such as every process or every file in a big folder, can be read only in
-   part: `screen.tree()` then ends with a line that starts
+7. A long list or table, such as every process or every file in a big
+   folder, can show only the rows on screen, and its line then counts the
+   rest: `#n3 tree (1125 more out of view)`. Never rank or
+   count the rows of one screen as if they were the whole list. Sort the
+   list by its column header, or narrow it with the app's search field or a
+   filter, then read the rows on screen, and scroll for more. A snapshot
+   reads at most a few thousand controls, so a window can still be read
+   only in part: `screen.tree()` then ends with a line that starts
    `[observation truncated`, and a locator fails saying the window was read
    only in part. Never count, rank, or search the rows of a partial read.
-   Narrow the list first, with the app's search field, a filter, or a sort,
-   and read it again.
 8. Take a `screenshot` only for what the tree does not show, such as a chart
    or a picture.
 9. Report what you read from the app, not what you expected it to show.

@@ -26,9 +26,16 @@ agents: deterministic, self-correcting (errors carry a machine code, a prose `fi
   authored ids (`id=`) it does not name. `archlang impact plan.arch --set W=3600 --lock bedroom`
   previews a change to a `let` and writes nothing; `archlang impact new.arch --against plan.arch
   --lock bedroom` checks an edited copy. Exit `2` is `E_LOCKED_ELEMENT_CHANGED` (change the edit, not
-  the lock) or `E_LOCK_UNNAMED` (the lock names no authored id, or one only above the lowest storey,
+  the lock; if no edit keeps the locks still, the request contradicts the plan, below) or `E_LOCK_UNNAMED` (the lock names no authored id, or one only above the lowest storey,
   which locks do not compare yet). Put sizes a brief may change in `let`s inside `plan`, so a resize
-  is one `--set`, not a coordinate hunt.
+  is one `--set`, not a coordinate hunt. If `diagnostics.broke` shows a new validity warning, follow
+  the edit-plan skill: keep the copy separate, report which element failed, by how much and the
+  nearest valid change, and wait for the user's choice.
+- **A request that contradicts the plan changes nothing.** When the numbers do not add up (a 6 m
+  and a 7 m room in a 12 m outline, on centrelines), a room would leave the outline or a door does
+  not fit its wall, undo any edit already made, then name the two numbers and the gap and offer the
+  choices. Change nothing until the user picks one; if they skip or do not answer, the file stays as
+  it was and you report the contradiction as open. Do not pick a default for them.
 - **A number the brief fixes is a `keep`** (`keep min clear living 3800`): it moves nothing, and a
   broken one is `W_KEEP_VIOLATED` with a signed residual, failing `validate --strict`.
 - **A straight `stair` is entered at one end:** with `dir up` the end of its long axis with the
@@ -80,7 +87,8 @@ Never run a bare `arch`: on Linux, macOS and Git Bash coreutils owns that name, 
    summary }`.
 4. **Auto-fix the mechanical faults:** if `ok` is false, run `archlang fix plan.arch --dry-run --json`
    to preview the **machine-applicable** edits (off-wall opening → attachment form, out-of-range
-   position clamped, …), then re-run without `--dry-run` to apply. Anything `fix` can't resolve stays
+   position clamped, …), then re-run without `--dry-run` to apply; on the user's own existing file,
+   apply only if they agree with the preview. Anything `fix` can't resolve stays
    in `diagnostics[].fix` for you to edit by hand. Exit code `2` means a deterministic user error —
    fix it, don't blindly retry (`1` = IO/internal, `3` = bad usage).
 5. **See the plan without an image:** `archlang compile plan.arch -f txt` (or `archlang preview plan.arch
@@ -90,7 +98,8 @@ Never run a bare `arch`: on Linux, macOS and Git Bash coreutils owns that name, 
    Each room reports two areas: `area_m2` on wall centrelines and `net_area_m2`, the floor no wall
    stands on (the room less every wall band inside it, computed exactly, or absent when it cannot
    be, and then so is the net total); `totals` sums both. Quote `net_area_m2` as floor area, and name
-   which figure you report.
+   which figure you report. The sheet labels rooms with net area. A starred label gives the room
+   outline area where the net measurement is unavailable.
 7. **Gate on soundness — don't ship a flagged plan.** `archlang validate plan.arch --strict --json`
    (parse + resolve + lint). `--strict` makes **every advisory warning fail** (exit `2`) — the gate a
    generation pipeline runs before it ships. Add `--graph g.json` to also assert the intended
@@ -132,7 +141,8 @@ Never run a bare `arch`: on Linux, macOS and Git Bash coreutils owns that name, 
    them. `archlang impact plan.arch --set NAME=value --lock <ids>` is the pre-edit check (it writes
    nothing); `archlang impact new.arch --against plan.arch --lock <ids>` is the post-edit check on
    an edited copy. Exit `2` (`E_LOCKED_ELEMENT_CHANGED`) means the edit moves something it should
-   not: change the edit, not the lock. Then make the edit and run steps 3 to 7 on the result.
+   not: change the edit, not the lock. Run steps 3 to 7 on the copy and repeat the comparison
+   before writing it back. A new validity warning in `diagnostics.broke` stops the edit as described above.
 8. **Check the plan against the brief.** Write the user's brief as an `intent.json` — its checkable
    expectations as data (room count, per-room concepts with area/window bands, total area, optional
    adjacency/reachability). A stated size binds: "about 70 m²" → `grossInternalAreaM2` (inside the
@@ -157,8 +167,10 @@ Never run a bare `arch`: on Linux, macOS and Git Bash coreutils owns that name, 
    several pieces, expression coordinates, an `against wall` anchor) is reported there with the fault
    and why, never silently skipped. `changed: false` with a non-empty `unresolved` means *you* edit
    the source.
-10. **Finish the drawing:** once lint is clean, run `archlang finish plan.arch --dry-run --json`, then
-   without `--dry-run` to apply. It first furnishes each rectangular or L-shaped room that holds no furniture,
+10. **Finish the drawing:** once lint is clean, run `archlang finish plan.arch --dry-run --json` to
+   preview, then run it without `--dry-run` to apply. When the plan is the user's own existing file,
+   tell them what the preview would add and apply it only if they agree, or write the result to a
+   copy with `archlang finish plan.arch -o finished.arch`. It first furnishes each rectangular or L-shaped room that holds no furniture,
    by the room's use (on every storey; a furnished room is never touched — a partly furnished one is
    named in `unresolved` with the categories it lacks, not topped up), then adds the sheet
    statements the plan lacks — `paper`, `scale`, `dims auto`, `title`, `schedule rooms`,
@@ -169,6 +181,7 @@ Never run a bare `arch`: on Linux, macOS and Git Bash coreutils owns that name, 
    furniture, so `changed: false` with only such notes means the plan is finished (`--only
    furnish`/`--only sheet` runs one step;
    `--reissue` lets it replace a `paper`/`scale` the drawing does not fit).
+   Without `paper`, a declared `scale` prints NOT TO SCALE on the drawing.
 11. **Show the user:** `archlang preview plan.arch -o plan.png` renders a PNG (`--install` fetches the
    optional renderer if missing). To hand the user the plan itself, rendered and with nothing to
    install, run `archlang link plan.arch`: it prints a playground URL that opens the plan; `--json` adds the embed URL.

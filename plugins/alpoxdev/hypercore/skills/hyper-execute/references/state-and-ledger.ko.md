@@ -8,6 +8,7 @@
 - `state.json`
 - `ledger.jsonl`
 - 이벤트 어휘
+- 원장 대조 규칙
 - 예시 줄
 - 완료 블록 템플릿
 - 재개 점검 목록
@@ -95,10 +96,20 @@
 | `verdict` | 검증자가 판정을 반환했을 때. `needs-fix`도 포함합니다 |
 | `row.closed` | 행을 게이트 아티팩트와 함께 `[x]`로 뒤집었을 때 |
 | `row.blocked` | 행을 `Unmet:` 줄과 서명을 붙여 `[~]`로 뒤집었을 때 |
+| `row.followup` | 검사 환경 실패가 반복되면 복구 행을 한 번 추가합니다. `task`(차단 번호), `new_task`(새 번호 문자열), 실패 서명과 `kind: harness-repair`를 적습니다. |
 | `landed` | 웨이브가 자기 기준에 반영되었을 때. 로컬 병합이나 PR 생성이며, 반영 sha나 PR URL을 함께 적습니다 |
 | `delivery` | 푸시, PR, 병합을 수행했거나 사유와 함께 건너뛰었을 때 |
 | `cleanup` | 워크트리, 브랜치, 디렉터리를 제거했거나 남겼을 때 |
 | `stop` | 실행을 조기 종료할 때. 사유와 열린 행을 적습니다 |
+
+## 원장 대조 규칙
+
+1. 쓰기 전에 `--plan`으로 확인합니다. `main_root`는 `pwd -P` 결과이며 `plan_path`는 그 기준의 상대 경로입니다. 작업 묶음의 폴더를 루트로 쓰지 않습니다. 이벤트마다 위 필수 키 열 개를 넣고 빈 줄 없이 한 줄에 JSON 객체 하나를 씁니다.
+2. `run.started`의 `ts`를 `started_at`과 맞추고 `goal.registered`를 다음에 씁니다. 묶음 번호 `wave`는 정수입니다. `wave.started` 전에 `wave_bases["1"]`을 넣습니다. 재개할 때마다 이름, 전달 방식, 기준, 루트와 시작 시각을 인계 내용과 맞춥니다.
+3. `task`는 `"1"`이나 `"1. 제목"`입니다. `dispatch`에 시도 번호와 첫 시작 시각을 남기고 같은 시도 번호로 `verdict`를 남깁니다. `verdict.verdict: confirmed` 이후에만 `row.closed`를 씁니다. 재시도에는 새 `dispatch`가 필요합니다. 차단된 작업에는 `row.blocked`와 계획의 `Unmet:`을 남깁니다.
+4. 종결 전에 서로 다른 파일 다섯 개를 `.hyper/execute/<slug>/evidence/`에 복사합니다. 하위 폴더 없이 ASCII 파일명을 씁니다. `row.closed.artifact`에는 승인 기준, 자동 검사 출력, 실제 동작 확인, 반례 결과, 정리 순서로 상대 경로를 넣습니다. 생성한 자원이 없어도 실제 `commands`와 `cleanup`을 기록합니다. 파일 내용은 별도로 확인합니다.
+5. `landed` 전에 옵션 없이 검사합니다. `wave`, `commit`(커밋 해시) 또는 `pr`(make-pr)을 남깁니다. `cleanup`에 `wave`와 정리 결과를 기록합니다. 제자리 실행에서 생략한 작업에는 이유를 적습니다. 버전 관리가 없으면 `isolation: in-place (no vcs)`로 두고 `landed`에 `reason`만 적습니다. 해시를 만들지 않습니다.
+6. 반영을 모두 마친 뒤 `F1`부터 `F4`까지 각각 `verdict`, 증거를 포함한 `row.closed`를 남기고 `[x]`로 표시합니다. 로컬 생략 사유도 `delivery.commands`에 씁니다. 활성 작업 경로를 비웁니다. `--final`을 통과해야 `status: complete`를 쓰고 `--final`을 다시 실행합니다. 차단 작업은 따로 보고합니다. 실패하면 기록을 보존하고 처음 잘못된 사건을 파일과 대조합니다. 이력을 꾸며 내지 않습니다.
 
 ## 예시 줄
 
@@ -147,7 +158,7 @@ Residual risk: <한두 줄, 또는 "none identified">
 
 ## Sources
 
-> 확인 2026-11-03.
+> 확인 2026-12-12.
 
 | Claim | Source |
 |---|---|

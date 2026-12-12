@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Silverback">
+  <defs>
+    <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E9EDF2"/>
+      <stop offset="1" stop-color="#9AA4B1"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#1F2630"/>
+  <path d="M256 72 L408 128 V250 C408 342 344 410 256 444 C168 410 104 342 104 250 V128 Z" fill="url(#silver)"/>
+  <path d="M256 104 L380 150 V250 C380 326 328 384 256 412 C184 384 132 326 132 250 V150 Z" fill="#2B3440"/>
+  <path d="M318 196 C306 174 284 164 256 164 C222 164 198 182 198 210 C198 270 318 240 318 300 C318 330 292 348 256 348 C224 348 200 336 190 312" fill="none" stroke="url(#silver)" stroke-width="30" stroke-linecap="round"/>
+</svg>

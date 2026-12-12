@@ -30,10 +30,9 @@ This gate is the reverse direction of the routing gate in
 - An unexplored concept and its value → `idea`
 - Evidence gathered before a decision → `rnd`
 - Coverage of a territory with no decision pending → `research`
-- Market, business, or user discovery that opens a requirements cascade →
-  `mrd`, `brd`, `urd`
-- Regulated or traceable requirements → the ISO cascade `brs` → `strs` →
-  `syrs` → `srs`
+- A market fact about the outside world → `research`
+- A system or software requirement under a compliance obligation → `spec`
+  with its `surface` profile
 
 ## Mandatory sections
 
@@ -55,7 +54,19 @@ This gate is the reverse direction of the routing gate in
    `idea` MAY carry the same section.
 
 A `prd` MAY add `## Out of Scope`, `## Dependencies`, and `## Clarifications`.
-It carries no other section.
+
+A `prd` MAY add three optional sections:
+
+- `## Stakeholders` — each stakeholder class, its need, and its influence on
+  the outcome. Fill it only for a product-scale outcome.
+- `## Operational Concept` — how the product is used in operation: actors,
+  environment, and the main operational scenarios. Fill it only for a
+  product-scale outcome.
+- `## Constraints and Compliance` — business constraints and each named
+  compliance obligation (standard, regulation, clause), with the `spec` that
+  carries its requirements. Fill it only for a named obligation.
+
+A `prd` carries no other section.
 
 ## Requirement form
 
@@ -69,8 +80,9 @@ surface, or the error path — those are `spec` content.
   into the `spec`'s territory.
 - Do not use BCP 14 modals (`MUST`, `SHOULD`, `MAY`) in a `prd`. A `prd` states
   a wanted result, and a normative modal claims an obligation the `prd` cannot
-  verify. The ISO requirement types (`brs`, `strs`, `syrs`, `srs`) keep their
-  own notation and their stable identifiers; this rule governs `prd` alone.
+  verify. Existing documents of the legacy ISO requirement types (`brs`, `strs`,
+  `syrs`, `srs`) keep their own notation and their stable identifiers; this
+  rule governs `prd` alone.
 - One requirement per line, one outcome per requirement.
 
 Non-normative examples of the same content on both sides of the boundary:

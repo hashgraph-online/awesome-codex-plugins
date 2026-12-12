@@ -26,7 +26,7 @@ Choose from the request words, never from what looks missing in the repository.
 
 | Request | Tracks |
 |---|---|
-| A whole-project request with no narrower scope: "아키텍처 잡아줘", "셋업해줘", "알아서 다 해줘", "전체 수정", "set up this project", a new project, or a bare `hyper-architecture` call | architecture, setup, performance |
+| A whole-project request with no narrower scope: "아키텍처 잡아줘", "셋업해줘", "알아서 다 해줘", "전체 수정", "set up this project", a new project, or a bare `hyper-architecture` call | setup, architecture, performance |
 | Folders, routes, layers, boundaries, data access, platform seams | architecture |
 | Lint, format, oxlint, Prettier, ESLint or Biome migration, rustfmt, clippy, analyzer, tsconfig, git hooks, CI checks | setup |
 | Slow pages, bundle size, build size, Lighthouse, Core Web Vitals, startup time, jank, release profile, "최적화", "성능" | performance |
@@ -60,12 +60,22 @@ Each track finishes with its own verification before the next starts. A failed g
 
 ### Performance
 
-- Measure before changing: name the build, bundle, profile, or audit command and record its number.
+- Use the stack measurement table first. Pick the metric closest to the observed bottleneck, then the first applicable rule. A list position is not evidence. Record the command, production input, device, unit, direction and baseline.
 - Change one lever at a time, from the stack file's rule list, and re-run the same measurement on a production build. At most three changes per target per run; list the rest as next steps.
 - Keep a change only when the measured number improves and every check from the setup and architecture tracks still passes; otherwise revert it. Report the before and after numbers.
 - A rule whose measurement cannot run here (no device, no production build, no network) is reported as not measured; it is never claimed as a gain.
 
 ## 5. Report
+Print the exact plain-text lines below even when the shell is unavailable. Use a literal ASCII hyphen and no Markdown in the lines.
+
+From the package root, pass the chosen stack, ordered track names and mode separately from the report. Use stdin. Never create an audit file. Keep the routing line and findings in existing workflow notes when available. On resume, recheck the same signals and start at the first missing result.
+
+```bash
+printf '%s\n' '{"stack":"tanstack-start","mode":"audit","signal":"package.json @tanstack/react-start","guide":"stacks/tanstack-start/core.md","tracks":[{"name":"setup","status":"audit","evidence":".prettierrc semi=false"},{"name":"architecture","status":"audit","evidence":"src/routes/index.tsx missing route export"}]}' | bash <skill-dir>/scripts/verify-tracks.sh tanstack-start setup,architecture audit
+```
+
+For `apply` each track needs `status: pass`, `command`, `exit: 0` and `evidence`. A performance pass needs one to three `measurements`, for example `[{"command":"size app","after_command":"size app","unit":"bytes","direction":"lower","before":900,"after":800,"guards_pass":true}]`. Use `higher` for throughput. Record failed or unmeasured attempts separately. Never mark them passed. Stop on nonzero exit. Report the missing signal, wrong order or failed measurement, fix that step and recheck. The checker tests common local manifests and receipt structure. Inspect actual outputs, special Cargo declarations, the requested layer and platform limits yourself. For a new project without files defer the check until a manifest exists.
+
 
 Print one Korean line per target and track after the routing line:
 
@@ -75,7 +85,7 @@ Print one Korean line per target and track after the routing line:
 
 ## Sources
 
-> Checked 2026-11-07. This file is this package's own procedure; the tool choices it names are the user's stated standard.
+> Checked 2026-12-12. This file is this package's own procedure; the tool choices it names are the user's stated standard.
 
 | Claim | Source |
 |---|---|

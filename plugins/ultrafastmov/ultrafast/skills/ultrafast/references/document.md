@@ -23,8 +23,9 @@ can write it directly or change it with edit batches.
   3840x2160 (4K). Blocks, captions, stacks and `fit` follow the frame.
 - `fps`, `duration` (seconds).
 - `motion_blur`: `samples` and `shutter` (0..1), plus `max_samples` for whip
-  pans. Each moving layer is blurred on its own; footage and shaders hold at
-  the frame's time.
+  pans (`samples` 1 is no blur at all, `max_samples` or not: give 2 or
+  more). Each moving layer is blurred on its own; footage and shaders hold
+  at the frame's time.
 
 ## nodes
 

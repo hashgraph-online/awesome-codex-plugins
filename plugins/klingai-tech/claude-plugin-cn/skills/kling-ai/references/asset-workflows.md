@@ -30,10 +30,11 @@ Use this reference for library operations and media preparation. The live `tools
 
 ## 音色库与个人音色
 
+- **灰度放量准入检查：** 调用 `voice_list`、`voice_create`、`voice_update`、`voice_delete` 或为 `voice_create` 上传本地文件之前，先检查当前连接的 `tools/list`（`tool_list`）并调用 `who_am_i`，确认对应音色/音频工具已对当前账号开放（在 `file_upload` 前检查可避免无谓上传）。若工具不在 `tools/list`、`who_am_i` 无可用模型/音色能力，或服务端返回灰度/白名单/权限拒绝，明确告知用户该功能正在灰度放量中、当前账号暂未开通并停止（不重新登录、不切区/切渠道、不重试、不调用 `feedback`）。
 - 通过 `voice_list` 查个人音色 `userVoices` 与官方音色 `ttsVoices`，展示返回的名称、ID 和需要的试听信息。交互界面可用时交由界面选取。同名时请用户指定具体音色。官方音色只读。
-- 用户明确要求新建个人音色时，采用清晰的单人音频或视频，按当前工具声明核验时长、大小和名称限制。本地文件先按下方上传流程取得媒体 URL，再调用 `voice_create`（`url` 和可选的 `name`）。
+- 用户明确要求新建个人音色时，先确认 `voice_create` 在 `tools/list` 和 `who_am_i` 中已开通，采用清晰的单人音频或视频，按当前工具声明核验时长、大小和名称限制。本地文件先按下方上传流程取得媒体 URL，再调用 `voice_create`（`url` 和可选的 `name`）。
 - 用户要求改名时，用 `voice_update` 传入选定个人音色的 `id` 和新名称。删除前确认目标音色，再调用 `voice_delete`。
-- 生成时按实际模型槽位的 `allowedInputTypes` 绑定 `{name, inputType: "VOICE_ID", voiceId}`。全能参考视频的同一音频槽位若同时支持 `URL` 与 `VOICE_ID`，二选一，两者均计入音频和总参考数量上限。文生音频与音频编辑的槽位命名不同，见[音频 Skill](../../kling-ai-generate-audio/SKILL.md)。
+- 生成时先确认目标模型在 `who_am_i` 中声明支持 `VOICE_ID`，再按实际模型槽位的 `allowedInputTypes` 绑定 `{name, inputType: "VOICE_ID", voiceId}`。全能参考视频的同一音频槽位若同时支持 `URL` 与 `VOICE_ID`，二选一，两者均计入音频和总参考数量上限。文生音频与音频编辑的槽位命名不同，见[音频 Skill](../../kling-ai-generate-audio/SKILL.md)。
 
 ## Local media uploads
 

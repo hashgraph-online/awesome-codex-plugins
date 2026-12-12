@@ -114,7 +114,7 @@ codex exec -C "$PWD" \
 - `--json` - event stream as JSONL on stdout, for progress monitoring.
 - `--ephemeral` - no session files on disk, for throwaway batches.
 
-Two of those are load-bearing rather than optional, and both were checked on this machine against
+Two of those are load-bearing rather than optional, and both were checked against
 codex-cli 0.147.0:
 
 - **`--skip-git-repo-check` is not paranoia.** Without it the child refuses before doing any work -
@@ -139,7 +139,7 @@ Two failure modes bite when collecting JSONL from parallel batch agents:
 
 **The engine locks. Do not architect around a lost-update race - there isn't one.** Earlier revisions
 of this file said the opposite and told you to defend against a hazard that does not exist. Here is
-what actually happens, read out of `lib/session.js` and reproduced on this machine.
+what actually happens, read out of `lib/session.js` and reproduced.
 
 `lockSession()` takes an exclusive lock on the session directory before any command that writes
 state: `units`, `predict`, `grade`, `deliberate`, `delta`, `judge`, `decide`, `apply`, `abort`, and
@@ -192,9 +192,8 @@ reclaim do it for you.
 
 ## Sandboxing, and whether psql is reachable
 
-**Claude Code on this machine:** the Bash tool is sandboxed, and the sandbox does not block the OCA.
-Verified: `psql "postgres://localhost/oneiro" -tAc "select 1"` returns `1` from inside the tool. Writes
-into the project tree are fine. If a bridge call ever does get blocked, ponder degrades silently by
+**Claude Code:** the Bash tool may be sandboxed. Writes into the project tree are fine. To check
+whether the OCA is reachable from inside the tool, run `ponder doctor`. If a bridge call ever does get blocked, ponder degrades silently by
 design - check `.ponder/<slug>/oca.log`, not the engine.
 
 **Codex under `workspace-write` or `read-only` sandboxes (including any `codex exec -s workspace-write` you spawn yourself):**

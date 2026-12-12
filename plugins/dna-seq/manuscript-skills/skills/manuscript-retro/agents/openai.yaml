@@ -1,0 +1,4 @@
+interface:
+  display_name: "Manuscript retro"
+  short_description: "Find where a run of the plugin struggled: failed or refused commands, redone checks, scripts the agent had to write, false alarms; each defect with evidence, owner and fix"
+  default_prompt: "Use $manuscript-retro to read this run of manuscript-skills and tell me where it struggled and what to fix."

@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   sync:
-    name: Sync plugin-scanner version in contributing.md
+    name: Sync plugin-scanner pins
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -24,12 +24,12 @@ jobs:
         id: sync
         run: |
           python3 scripts/sync_scanner_version.py
-          if git diff --quiet -- contributing.md; then
+          if git diff --quiet -- CONTRIBUTING.md .agents/skills/list-my-plugin/SKILL.md; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "contributing.md is already up to date"
+            echo "Scanner pins are already up to date"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
-            git diff --stat -- contributing.md
+            git diff --stat -- CONTRIBUTING.md .agents/skills/list-my-plugin/SKILL.md
           fi
 
       - name: Commit and push
@@ -37,8 +37,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add contributing.md
-          git commit -m "chore: sync plugin-scanner version in contributing.md
+          git add CONTRIBUTING.md .agents/skills/list-my-plugin/SKILL.md
+          git commit -m "chore: sync plugin-scanner pins
 
           Auto-synced from the latest PyPI release.
           

@@ -1,0 +1,31 @@
+{
+  "note": "Loops v1. Seed mailing_lists, contact_properties, contacts and transactional_emails. Use published=true and dataVariables as required names. Events and outbox record accepted submissions. No email delivery, attachments, campaigns, editor, automation processing or webhooks.",
+  "url_env": "LOOPS_API_URL",
+  "token_env": "LOOPS_TOKEN",
+  "headers": {
+    "authorization": "Bearer genesis-test-loops"
+  },
+  "seed_protocol": "loops",
+  "collections": {
+    "team": [],
+    "mailing_lists": [],
+    "contacts": [],
+    "contact_properties": [],
+    "events": [],
+    "transactional_emails": [],
+    "outbox": []
+  },
+  "routes": [
+    {"method":"GET","path":"/api/v1/api-key","action":"get","collection":"team","key":"id","protocol":"loops"},
+    {"method":"GET","path":"/api/v1/lists","action":"list","collection":"mailing_lists","key":"id","protocol":"loops"},
+    {"method":"GET","path":"/api/v1/contacts/properties","action":"list","collection":"contact_properties","key":"key","protocol":"loops"},
+    {"method":"POST","path":"/api/v1/contacts/properties","action":"create","collection":"contact_properties","key":"key","protocol":"loops"},
+    {"method":"GET","path":"/api/v1/contacts/find","action":"list","collection":"contacts","key":"id","protocol":"loops"},
+    {"method":"POST","path":"/api/v1/contacts/create","action":"create","collection":"contacts","key":"id","protocol":"loops"},
+    {"method":"PUT","path":"/api/v1/contacts/update","action":"update","collection":"contacts","key":"id","protocol":"loops"},
+    {"method":"POST","path":"/api/v1/contacts/delete","action":"delete","collection":"contacts","key":"id","protocol":"loops"},
+    {"method":"POST","path":"/api/v1/events/send","action":"create","collection":"events","key":"id","protocol":"loops"},
+    {"method":"GET","path":"/api/v1/transactional-emails","action":"list","collection":"transactional_emails","key":"id","protocol":"loops"},
+    {"method":"POST","path":"/api/v1/transactional","action":"create","collection":"outbox","key":"id","protocol":"loops"}
+  ]
+}

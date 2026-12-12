@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "rhost",
-  "version": "7.1.2",
+  "version": "8.0.0",
   "description": "Operate SSH-reachable Linux hosts from coding agents via the rhost CLI or stdio MCP tools over standard OpenSSH.",
   "author": {
     "name": "starfield17",

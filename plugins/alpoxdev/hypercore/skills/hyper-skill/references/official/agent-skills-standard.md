@@ -17,7 +17,7 @@ record what each vendor adds on top.
 
 ## Refresh Policy
 
-- last_verified_at: 2026-11-03
+- last_verified_at: 2026-12-10
 - refresh_when:
   - the specification changes a frontmatter constraint (name, description, compatibility, allowed-tools)
   - a progressive-disclosure budget changes (the listing-stage, instructions-stage, or line limits)
@@ -33,7 +33,7 @@ record what each vendor adds on top.
 ## Agent Skills Specification
 
 - source_url: https://agentskills.io/specification
-- last_verified_at: 2026-11-03
+- last_verified_at: 2026-12-10
 - applies_to: frontmatter fields and their constraints, directory conventions, progressive disclosure, file-reference depth, the reference validator. The page carries no visible date; its embedded `dateModified` metadata reads 2026-08-04.
 - summary: A skill is a directory containing at minimum `SKILL.md`, with YAML frontmatter followed by
   Markdown body content. `name` and `description` are required; `license`, `compatibility`, `metadata`,
@@ -64,9 +64,11 @@ record what each vendor adds on top.
 - Keep the main `SKILL.md` under 500 lines; move detailed material to separate files.
 - Reference other files by relative path from the skill root, and keep references **one level deep**
   from `SKILL.md`; avoid deeply nested reference chains.
-- implication_for_hyper_skill: the 500-line and 5,000-token figures are the source's; this repository
-  additionally gates at 300 lines in `scripts/check-sources.sh`, which scopes to `instructions` only.
-  Keep the two figures distinct rather than presenting 300 as sourced.
+- implication_for_hyper_skill: the 500-line and 5,000-token figures are the open specification's; this
+  repository additionally gates at 300 lines in `scripts/check-sources.sh` (for `instructions/**`) and
+  at 300 lines / 5,500 estimated tokens (`22,000` EN chars / `17,600` KO chars) in
+  `scripts/check-skill-harness.sh` (for `skills/*/SKILL.{md,ko.md}`). Keep the specification budgets
+  and repository harness gates distinct rather than presenting 300 as sourced.
 
 ### Validation
 
@@ -79,7 +81,7 @@ record what each vendor adds on top.
 ## Best Practices for Skill Creators
 
 - source_url: https://agentskills.io/skill-creation/best-practices
-- last_verified_at: 2026-11-03
+- last_verified_at: 2026-12-10
 - applies_to: where a skill's content should come from, iterating against real execution, spending context wisely, gotchas, read cues, defaults
 - summary: Skills should be grounded in real expertise rather than generated from general knowledge:
   extract from a hands-on task, or synthesize from existing project artifacts (internal docs, runbooks,
@@ -96,7 +98,7 @@ record what each vendor adds on top.
 ## Evaluating Skill Output Quality
 
 - source_url: https://agentskills.io/skill-creation/evaluating-skills
-- last_verified_at: 2026-11-03
+- last_verified_at: 2026-12-10
 - applies_to: test-case design, the with-skill/without-skill pair, per-run timing and grading records, human review, assertions, the iteration workspace
 - summary: A test case is a prompt plus a human-readable expected output plus optional input files,
   stored in `evals/evals.json` inside the skill directory. Run each case twice - once with the skill and
@@ -114,7 +116,7 @@ record what each vendor adds on top.
 ## Optimizing Skill Descriptions
 
 - source_url: https://agentskills.io/skill-creation/optimizing-descriptions
-- last_verified_at: 2026-11-03
+- last_verified_at: 2026-12-10
 - applies_to: trigger rate as the metric, per-case runs and thresholds, train/validation selection, the description length limit
 - summary: Trigger behaviour is probabilistic: run each query multiple times ("3 is a reasonable
   starting point") and pass a should-trigger query when its rate is above a threshold ("0.5 is a
@@ -129,7 +131,7 @@ record what each vendor adds on top.
 ## Using Scripts in Skills
 
 - source_url: https://agentskills.io/skill-creation/using-scripts
-- last_verified_at: 2026-11-03
+- last_verified_at: 2026-12-10
 - applies_to: how bundled code should be written and documented
 - summary: Scripts must be non-interactive - "a hard requirement of the agent execution environment" -
   because a script that blocks on input hangs. `--help` is the primary way an agent learns the
@@ -145,19 +147,20 @@ record what each vendor adds on top.
 ## Distribution Through the Skills CLI
 
 - source_url: https://github.com/vercel-labs/skills
-- last_verified_at: 2026-11-03
+- last_verified_at: 2026-12-10
 - applies_to: installing, updating, and removing skills in the shared format across agents
-- summary: `npx skills add`, `find`, `update`, `remove`, and `init` manage skills for OpenCode, Claude
-  Code, Codex, Cursor, "and 75 more" agents; it requires Node.js 22.20 or later. Many agents share
-  `.agents/skills/` as the project path and `~/.agents/skills/` as the global path; `-g`/`--global`
-  installs to the user directory. Duplicate handling differs from Codex: when two skills share a name,
-  the CLI keeps only the first one found.
+- summary: Checked at `v1.10.1` (`2026-12-04`). `npx skills add`, `find`, `update`, `remove`, and `init`
+  manage skills across **79 supported agents** (OpenCode, Claude Code, Codex, Cursor, "and 75 more") and
+  require **Node.js `>=22.20.0`**. Many agents share `.agents/skills/` as the canonical project path,
+  while global installs (`-g`/`--global`) land in each agent's global directory (for example
+  `~/.agents/skills/` for Codex and `~/.cursor/skills/` for Cursor). Duplicate handling differs from
+  Codex: when two skills share a name, the CLI keeps only the first one found.
 - implication_for_hyper_skill: the install path differs per agent while the file does not, and
   duplicate-name behaviour is runtime-specific, so never write one rule for both.
 
 ## Sources
 
-> Checked 2026-11-03.
+> Checked 2026-12-10.
 
 | Claim | Source |
 |---|---|
@@ -166,11 +169,11 @@ record what each vendor adds on top.
 | The test-case shape, `evals/evals.json`, the with-skill/without-skill or `old_skill/` pair, clean context per run, `timing.json`, `grading.json` with evidence, `benchmark.json`, `feedback.json`, the iteration workspace, the 2-3 case start, and the stop conditions | <https://agentskills.io/skill-creation/evaluating-skills> |
 | Trigger rate, 3 runs, the 0.5 threshold, the ~20-query set, the ~60/40 split, train-only feedback, "the best may not be the last", the 1024-character re-check, five iterations, and 5-10 fresh queries | <https://agentskills.io/skill-creation/optimizing-descriptions> |
 | Non-interactive scripts, `--help`, helpful errors, input rejection, stdout/stderr separation, exit codes, idempotency, output bounds, and skill-root-relative paths | <https://agentskills.io/skill-creation/using-scripts> |
-| The skills CLI command set, the agent count wording, the shared project and global paths, the Node.js 22.20 requirement, and first-found duplicate handling | <https://github.com/vercel-labs/skills> |
+| The skills CLI command set, `v1.10.1` (`2026-12-04`), 79 supported agents, shared `.agents/skills/` project path and per-agent global paths, `Node.js >=22.20.0` requirement, and first-found duplicate handling | <https://github.com/vercel-labs/skills> |
 
 ### Evidence grade
 
 `PRIMARY` - the specification page states the frontmatter constraints and the disclosure budgets
 directly. The skills CLI row is `VENDOR` - one tool's statement about its own behaviour. An earlier
 revision of this file attributed "handle edge cases" to the using-scripts page; the 2026-11-03 pass found
-that sentence on the specification page, and the attribution is corrected above.
+that sentence on the specification page, and the attribution remains corrected above.

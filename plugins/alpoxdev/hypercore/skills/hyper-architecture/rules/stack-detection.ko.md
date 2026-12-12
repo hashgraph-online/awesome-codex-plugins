@@ -32,12 +32,11 @@ Rust 행은 같은 manifest로 가이드 안에서 프로필을 고릅니다. `r
 
 한 대상이 여러 행에 해당하면 이 순서를 적용합니다.
 
-1. Tauri와 Electron이 Vite + TanStack Router보다 앞섭니다. 두 데스크톱 가이드는 패키징되는 Vite renderer를 이미 다루므로, `vite`와 `@tanstack/react-router`가 있는 renderer는 두 번째 대상이 아니라 데스크톱 대상의 일부입니다.
-2. TanStack Start가 Vite + TanStack Router보다 앞섭니다. Start는 Vite와 그 라우터 위에서 동작합니다.
-3. Expo, Lynx, TanStack Start, Next.js, Astro, Tauri, Electron은 서로 배타적인 앱 프레임워크이며, 각각 자기 대상에서 Vite + TanStack Router보다 앞섭니다. 한 대상에 둘이 있으면 충돌이므로 멈추고 두 신호를 보고합니다. Astro 프레임워크 통합(`@astrojs/react` 등)은 Astro 대상의 일부이고, Lynx 앱 안의 라우터 라이브러리는 Lynx 대상의 일부이며, TanStack Router로 만든 Electron renderer는 Electron 대상의 일부이고 두 번째 프레임워크가 아닙니다.
-4. Hono는 추가형입니다. Hono가 앱 프레임워크와 함께 있으면 앱 가이드를 먼저 라우팅합니다. 요청이 Hono 계층(마운트된 앱, 라우트, 미들웨어, RPC 클라이언트)을 건드릴 때만 Hono 가이드를 더합니다. Hono만 해당하면 Hono 하나만 라우팅합니다.
-5. Axum은 앱 프레임워크가 아니라 서버 스택입니다. 앱 프레임워크 행을 감싸지도, 감싸이지도 않습니다. 둘 다 있는 저장소에서는 건드리는 패키지를 따로 라우팅합니다. 워크스페이스 루트에 JS 앱이 있어도 Axum 워크스페이스 멤버는 Axum 가이드로 라우팅하고, 다른 서버 안에 임베드된 `axum` 서비스는 Rust 패키지에 대해서만 Axum 가이드로 라우팅합니다.
-6. Rust crate 행은 Rust 패키지의 마지막 대안입니다. `src-tauri` crate는 Tauri가, `axum` 의존성이 있는 crate는 Axum이 맡습니다. 예외가 하나 있습니다. `rmcp` 의존성이 있는 crate는 MCP 전송을 `axum`으로 제공하더라도 Rust 가이드의 `mcp-server` 프로필로 라우팅하고, 요청이 MCP 엔드포인트 밖의 HTTP 라우트를 건드릴 때만 Axum 가이드를 더합니다.
+1. Tauri, Electron, Expo, Lynx, Start, Next.js, Astro에 해당하는 앱을 모두 찾습니다. 둘 이상이면 두 필드를 밝히고 멈춥니다. 하나면 그 앱에 포함된 Vite 렌더러와 통합 구성까지 함께 처리합니다. `src-tauri`는 Tauri가 맡습니다.
+2. 일치하는 앱이 없을 때만 `vite`와 `@tanstack/react-router`가 모두 있는지 확인합니다. Vite만 있으면 선택하지 않습니다.
+3. Hono 경로, 미들웨어, 마운트나 RPC가 요청 범위에 있을 때만 앱 다음에 Hono를 추가합니다. Hono만 일치하면 Hono만 선택합니다.
+4. 대상 Cargo 패키지마다 따로 판정합니다. 가상 루트는 건너뜁니다. `rmcp`가 있으면 Axum으로 통신해도 Rust `mcp-server`를 선택합니다. 그 밖의 HTTP 경로도 요청한 경우에만 Axum을 추가합니다. `rmcp`가 없으면 Axum 단서를 확인한 뒤 나머지 Rust 패키지는 유형별로 고릅니다. JS 앱은 별도 패키지로 봅니다.
+5. `package.json`에 `@tanstack/react-start`, `vite`, `@tanstack/react-router`가 있으면 `stacks/tanstack-start/core.md`를 고릅니다. 첫 의존성만 보고 Vite를 고르면 1단계를 빠뜨립니다.
 
 ## 4. 라우팅하지 않는 경우
 
@@ -52,6 +51,8 @@ Rust 행은 같은 manifest로 가이드 안에서 프로필을 고릅니다. `r
 
 ## 5. 라우팅 보고
 
+기존 패키지는 작업을 고른 뒤 루트에서 `bash <skill-dir>/scripts/verify-tracks.sh <stack> <tracks> detect`를 실행합니다. 작업 이름을 실행 순서대로 쉼표로 구분합니다. 이 명령은 일반적인 단서만 검사하므로 마치기 전에 점검 또는 변경 모드로 실제 결과를 검사합니다.
+
 무엇이든 불러오기 전에 대상마다 한국어 한 줄을 출력합니다.
 
 ```text
@@ -62,7 +63,7 @@ Rust 행은 같은 manifest로 가이드 안에서 프로필을 고릅니다. `r
 
 ## Sources
 
-> Checked 2026-11-08.
+> Checked 2026-12-12.
 
 | Claim | Source |
 |---|---|

@@ -16,7 +16,7 @@
 
 ## 갱신 정책
 
-- last_verified_at: 2026-11-03
+- last_verified_at: 2026-12-10
 - refresh_when:
   - 명세가 frontmatter 제약(name, description, compatibility, allowed-tools)을 바꿀 때
   - 점진적 공개 예산(목록 단계, 지침 단계, 줄 수 한도)이 바뀔 때
@@ -32,7 +32,7 @@
 ## Agent Skills 명세
 
 - source_url: https://agentskills.io/specification
-- last_verified_at: 2026-11-03
+- last_verified_at: 2026-12-10
 - applies_to: frontmatter 필드와 그 제약, 디렉터리 관례, 점진적 공개, 파일 참조 깊이, 참조 검증기. 문서에는 눈에 보이는 날짜가 없고 내장된 `dateModified` 메타데이터가 2026-08-04를 가리킵니다.
 - summary: 스킬은 최소한 `SKILL.md`를 담은 디렉터리이며, YAML frontmatter 뒤에 Markdown 본문이
   옵니다. `name`과 `description`은 필수이고 `license`, `compatibility`, `metadata`,
@@ -63,9 +63,11 @@
 - 본문 `SKILL.md`는 500줄 미만으로 유지하고 세부 내용은 별도 파일로 옮깁니다.
 - 다른 파일은 스킬 루트 기준 상대 경로로 참조하고, 참조는 `SKILL.md`에서 **한 단계 깊이**로
   유지합니다. 깊게 중첩된 참조 사슬은 피합니다.
-- implication_for_hyper_skill: 500줄과 5,000토큰은 출처가 말한 값입니다. 이 저장소는 추가로
-  `scripts/check-sources.sh`에서 300줄 게이트를 걸며, 그 검사는 `instructions`만 대상으로 합니다.
-  300을 출처가 말한 값처럼 제시하지 말고 두 값을 구분해 유지합니다.
+- implication_for_hyper_skill: 500줄과 5,000토큰은 공개 명세가 말한 값입니다. 이 저장소는 추가로
+  `scripts/check-sources.sh`(`instructions/**` 대상)에서 300줄 게이트를,
+  `scripts/check-skill-harness.sh`(`skills/*/SKILL.{md,ko.md}` 대상)에서 300줄과 추정
+  5,500토큰(영문 `22,000`자 / 한국어 `17,600`자) 게이트를 겁니다. 300을 명세 출처 값처럼 제시하지
+  말고 명세 예산과 저장소 하네스 게이트를 구분해 유지합니다.
 
 ### 검증
 
@@ -78,7 +80,7 @@
 ## 스킬 제작자를 위한 모범 사례
 
 - source_url: https://agentskills.io/skill-creation/best-practices
-- last_verified_at: 2026-11-03
+- last_verified_at: 2026-12-10
 - applies_to: 스킬 내용의 출처, 실제 실행을 통한 개선, 컨텍스트 사용, 함정, 읽기 신호, 기본값
 - summary: 스킬은 일반 지식에서 생성하기보다 실제 전문성에 근거해야 합니다. 직접 수행한 작업에서
   추출하거나, 기존 프로젝트 산출물(내부 문서, 런북, API 명세, 코드 리뷰 코멘트, 버전 관리 이력,
@@ -94,7 +96,7 @@
 ## 스킬 출력 품질 평가
 
 - source_url: https://agentskills.io/skill-creation/evaluating-skills
-- last_verified_at: 2026-11-03
+- last_verified_at: 2026-12-10
 - applies_to: 테스트 케이스 설계, 스킬 있음·없음 쌍, 실행별 시간·채점 기록, 사람 검토, 단언, 반복 작업 공간
 - summary: 테스트 케이스는 프롬프트, 사람이 읽는 기대 출력, 선택적 입력 파일로 이루어지며 스킬
   디렉터리 안의 `evals/evals.json`에 저장합니다. 각 케이스를 두 번, 즉 스킬과 함께 한 번 그리고
@@ -112,7 +114,7 @@
 ## 스킬 설명 최적화
 
 - source_url: https://agentskills.io/skill-creation/optimizing-descriptions
-- last_verified_at: 2026-11-03
+- last_verified_at: 2026-12-10
 - applies_to: 지표로서의 트리거 비율, 케이스별 실행 횟수와 임계값, 훈련·검증 선택, 설명 길이 한도
 - summary: 트리거 동작은 확률적이므로 질의마다 여러 번 실행하고("3이 합리적인 출발점입니다")
   트리거해야 하는 질의는 비율이 임계값을 넘을 때 통과시킵니다("0.5가 합리적인 기본값입니다").
@@ -127,7 +129,7 @@
 ## 스킬에서 스크립트 사용
 
 - source_url: https://agentskills.io/skill-creation/using-scripts
-- last_verified_at: 2026-11-03
+- last_verified_at: 2026-12-10
 - applies_to: 함께 넣는 코드를 어떻게 쓰고 문서화해야 하는가
 - summary: 스크립트는 비대화형이어야 합니다. 이는 "에이전트 실행 환경의 강한 요구 사항"이며, 입력을
   기다리며 멈추는 스크립트는 멈춰 버리기 때문입니다. `--help`는 에이전트가 인터페이스를 익히는
@@ -143,19 +145,20 @@
 ## Skills CLI를 통한 배포
 
 - source_url: https://github.com/vercel-labs/skills
-- last_verified_at: 2026-11-03
+- last_verified_at: 2026-12-10
 - applies_to: 에이전트 전반에서 공유 형식의 스킬을 설치하고 갱신하고 제거하기
-- summary: `npx skills add`, `find`, `update`, `remove`, `init`이 OpenCode, Claude Code, Codex,
-  Cursor, "그리고 75개 더"의 에이전트를 위해 스킬을 관리하며, Node.js 22.20 이상을 요구합니다.
-  많은 에이전트가 프로젝트 경로로 `.agents/skills/`를, 전역 경로로 `~/.agents/skills/`를 공유하며,
-  `-g`/`--global`은 사용자 디렉터리에 설치합니다. 중복 처리는 Codex와 다릅니다. 두 스킬이 이름을
-  공유하면 CLI는 처음 찾은 하나만 남깁니다.
+- summary: `v1.10.1`(`2026-12-04`) 기준으로 확인했습니다. `npx skills add`, `find`, `update`,
+  `remove`, `init`이 **79개 지원 에이전트**(OpenCode, Claude Code, Codex, Cursor, "그리고 75개 더")의
+  스킬을 관리하며 **Node.js `>=22.20.0`**을 요구합니다. 많은 에이전트가 프로젝트 표준 경로로
+  `.agents/skills/`를 공유하고, 전역 설치(`-g`/`--global`)는 각 에이전트의 전역 디렉터리(예: Codex의
+  `~/.agents/skills/`, Cursor의 `~/.cursor/skills/`)에 내려갑니다. 중복 처리는 Codex와 다릅니다. 두
+  스킬이 이름을 공유하면 CLI는 처음 찾은 하나만 남깁니다.
 - implication_for_hyper_skill: 파일은 같아도 설치 경로는 에이전트마다 다르고, 같은 이름 처리 방식은
   런타임마다 다르므로 둘을 한 규칙으로 쓰지 않습니다.
 
 ## Sources
 
-> 확인 2026-11-03.
+> 확인 2026-12-10.
 
 | 주장 | 출처 |
 |---|---|
@@ -164,11 +167,11 @@
 | 테스트 케이스 형태, `evals/evals.json`, 스킬 있음·없음 또는 `old_skill/` 쌍, 실행마다 깨끗한 컨텍스트, `timing.json`, 증거가 있는 `grading.json`, `benchmark.json`, `feedback.json`, 반복 작업 공간, 2-3개 케이스 시작, 정지 조건 | <https://agentskills.io/skill-creation/evaluating-skills> |
 | 트리거 비율, 3회 실행, 0.5 임계값, 약 20개 질의 집합, 약 60/40 분할, 훈련에서만 받는 피드백, "가장 좋은 것이 마지막은 아닐 수 있음", 1024자 재확인, 다섯 번 반복, 새 질의 5-10개 | <https://agentskills.io/skill-creation/optimizing-descriptions> |
 | 비대화형 스크립트, `--help`, 도움이 되는 오류, 입력 거절, stdout·stderr 분리, 종료 코드, 멱등성, 출력 한도, 스킬 루트 기준 경로 | <https://agentskills.io/skill-creation/using-scripts> |
-| skills CLI 명령 집합, 에이전트 수 표기, 공유 프로젝트·전역 경로, Node.js 22.20 요구, 처음 찾은 것만 남기는 중복 처리 | <https://github.com/vercel-labs/skills> |
+| skills CLI 명령 집합, `v1.10.1`(`2026-12-04`), 79개 지원 에이전트, 공유 `.agents/skills/` 프로젝트 경로와 에이전트별 전역 경로, `Node.js >=22.20.0` 요구, 처음 찾은 것만 남기는 중복 처리 | <https://github.com/vercel-labs/skills> |
 
 ### 증거 등급
 
 `PRIMARY`입니다. 명세 문서가 frontmatter 제약과 공개 예산을 직접 말합니다. skills CLI 행은
 `VENDOR`입니다. 한 도구가 자기 동작에 관해 한 서술입니다. 이 파일의 이전 판은 "경계 조건 처리"를
 using-scripts 문서에 돌렸지만, 2026-11-03 점검에서 그 문장이 명세 문서에 있음을 확인했고 위에서
-귀속을 바로잡았습니다.
+귀속을 바로잡은 상태를 유지합니다.

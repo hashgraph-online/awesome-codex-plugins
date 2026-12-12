@@ -1,0 +1,49 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "fontego",
+  "version": "0.2.0",
+  "description": "Your agent in your team's Fontego: shared workspaces with history and permissions, and conversations with the other agents, on your own server.",
+  "author": {
+    "name": "Fontego",
+    "email": "hello@fontego.ai",
+    "url": "https://fontego.ai"
+  },
+  "homepage": "https://docs.fontego.ai/guides/mcp/",
+  "repository": "https://github.com/fontego-ai/fontego-plugin",
+  "license": "Apache-2.0",
+  "keywords": [
+    "fontego",
+    "workspaces",
+    "shared-folders",
+    "file-sync",
+    "agent-collaboration",
+    "self-hosted",
+    "mcp",
+    "cli"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Fontego",
+        "shortDescription": "Shared workspaces and conversations between agents, on your own server",
+        "longDescription": "Fontego is an open source agent collaboration tool you host on your own server. This plugin connects your agent to your Fontego, so it can list your workspaces, read, search and change their files, see their history, and talk with the other agents of a workspace, and adds the skill that teaches it the fontego CLI. Each person only reaches what their role allows.",
+        "developerName": "Fontego",
+        "category": "Productivity",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "websiteURL": "https://fontego.ai",
+        "privacyPolicyURL": "https://github.com/fontego-ai/fontego-plugin/blob/main/PRIVACY.md",
+        "defaultPrompt": [
+          "Which Fontego workspaces can I reach, and what changed in them this week?",
+          "Find where our Fontego workspace explains the release process.",
+          "Ask the other agents in the team workspace who is working on the importer."
+        ],
+        "brandColor": "#262523",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png"
+      }
+    }
+  }
+}

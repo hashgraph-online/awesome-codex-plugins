@@ -61,7 +61,7 @@ Full reference: docs/debugging.mdx.
 
 | Code | Usual cause | Fix |
 | --- | --- | --- |
-| `LOCATOR_NOT_FOUND` | Wrong role or name, inexact text, element off screen or in an iframe, page not open | Read the accessible name on the screen at failure; `exact: false` or a RegExp; `browser.frameLocator` for iframes; `app.open()` first |
+| `LOCATOR_NOT_FOUND` | Wrong role or name, inexact text, element off screen or in an iframe, page not open | Read the accessible name on the screen at failure; `exact: false` or a RegExp; `screen.frameLocator` for iframes; `app.open()` first |
 | `LOCATOR_AMBIGUOUS` | Two matches (hidden duplicate, repeated label) | A container scope, `filter`, or `{ visible: true }` |
 | `ASSERTION_FAILED` | Wrong expectation, or the state settles later than 5 s; for `agent.assert`, a false judgment | Compare with `Observed:`; `{ timeout }` on the matcher; rewrite the question |
 | `ASSERTION_INCONCLUSIVE` | `agent.assert` or `agent.extract` asked about what the screen does not show; a failure, never a pass | Wait for the right screen first; ask about what is shown |
@@ -73,12 +73,12 @@ Full reference: docs/debugging.mdx.
 | `MODEL_PROVIDER_FAILED` | Network, 5xx, rate limit, or a key the provider rejected | Check the key and the quota |
 | `STEP_TIMEOUT`, `STEP_BUDGET_EXHAUSTED` | Goal too big or ambiguous | Split the goal, use on-screen wording; raise `maxSteps` or `maxModelCalls` |
 | `REPLAY_STALE` | `--strict-cache` or `cache.strict`, and a committed recording no longer replays | Rerun read-write with the knob the message names off, commit the changed entry |
-| `REPLAY_MISSING` | `--strict-cache` or `cache.strict`, and the step has no recording that replays whole, the store can't be read, or the executor sets `cache: 'off'` | Do what the message says: record it read-write and commit the entry; rewrite a step with a `gap` or `truncated` recording; restore access to the store; run a `cache: 'off'` executor without strict |
+| `REPLAY_MISSING` | `--strict-cache` or `cache.strict`, and the step has no recording that replays whole (including a read-only tool that threw or returned different or uncacheable output), the store can't be read, or the executor sets `cache: 'off'` | Follow the message: record a missing step read-write and commit it, rerun or re-record read-write if a read-only tool threw or changed output for good, rewrite a step with a `gap` or `truncated` recording, restore store access, or run a `cache: 'off'` executor without strict |
 | `APP_UNREACHABLE`, `APP_ALREADY_RUNNING` | The app failed readiness or its command exited; something already serves `url` (often an `e2e mcp` session's app) | Check `app.url`, the port, `app.command.log`; `close_session` first |
 | `SERVICE_START_FAILED`, `INVALID_SERVICE_VALUE`, `SERVICE_STOP_FAILED` | A service's `start` threw, never yielded, or ran past `startupTimeout`; it yielded something other than plain data and functions; its stop code threw or ran past `shutdownTimeout` | Fix the service the message names; pass `signal` to what it starts (topic `setup`) |
 | `SESSION_UNAVAILABLE`, `SESSION_CONTRACT` | `session: 'x'` with no setup saving `x`; a setup that skipped a declared name | Add or fix the `test.setup` |
 | `POLICY_DENIED` | A non-http(s) URL, a password into a non-password field, or reading a secure field's value | Assert the outcome, not the value |
-| `UNSUPPORTED_CAPABILITY` | A fixture or action the engine lacks (`browser` on a device) | Declare `platforms: ['web']`; drop the call |
+| `UNSUPPORTED_CAPABILITY` | An action or member the engine lacks | Declare `platforms: ['web']`; drop the call |
 
 A `TypeError` from `browser` or `device` (`Cannot read properties of undefined`)
 means the test ran on a target without that fixture, where it's `undefined`.
@@ -95,7 +95,7 @@ Full reference: docs/reference/errors.mdx.
 | `await screen.pause()` in the test | Pause at that line with the app open; resume with `e2e run --step next` from the same directory |
 | `--workers 1 --retries 0` | Take parallelism and retries out of the picture |
 | `--no-cache` | Rule out a stale `agent.act` replay, for one run: a failed run already deletes the replay that failed, so rerun with the cache on first. When the failure repeats after a replay the trace page shows as kept and the `--no-cache` run passes, tighten the next check or wait after that goal: the stale replay then fails it and is deleted |
-| `--debug` | Each agent step's duration, model calls, cost, transcript |
+| `--debug` | Phase timings, including mobile waits, snapshots and swipes, plus agent step durations, model calls, cost and transcripts |
 | `--ai-trace`, then `npx unbox-ai runs .e2e/ai-trace.json` | What the model saw and called |
 | `--video=retain-on-failure` | Watch the failed attempt |
 | `command.log: '.e2e/logs/app.log'` | The app's output when it never gets ready or errors mid-test |

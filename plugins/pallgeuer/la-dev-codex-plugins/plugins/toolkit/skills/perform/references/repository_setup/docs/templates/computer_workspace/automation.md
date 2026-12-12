@@ -32,6 +32,8 @@ Scale these checks to the affected helper features; a simple launcher can be qua
 
 Read [config/README.md](../config/README.md) before helper settings or consumers change. Keep authoritative defaults there only when a real consumer exists; distinguish direct-read policy from separately approved deployment inputs.
 
+Where software update tracking is configured, the [read-only software update checker](scripts/software-updates/README.md) evaluates local checkpoints and supplies a single task-list entry.
+
 The [spring-clean checker](scripts/spring-clean/README.md) runs from its repository source and needs compatible Python plus Git, independently of Toolkit. It reads policy and permanent task state, starts no jobs and installs no schedule. Record missing interpreter/checker verification explicitly; ask before installing dependencies.
 
 ## Deployments

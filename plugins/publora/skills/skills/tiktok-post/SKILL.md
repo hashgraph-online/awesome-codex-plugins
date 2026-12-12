@@ -15,17 +15,17 @@ Upload and schedule videos to TikTok using the Publora MCP server. Supports priv
 
 1. **Create account** at [publora.com/register](https://publora.com/register) (free)
 2. **Connect TikTok** via OAuth in [Publora Dashboard](https://app.publora.com/dashboard)
-3. **Get an API key** at [app.publora.com/dashboard/api](https://app.publora.com/dashboard/api), only if your agent cannot sign in with OAuth or you will use the REST API fallback below
-4. **Connect your agent** to the MCP server at `https://mcp.publora.com/mcp`:
+3. **Connect your agent** to the MCP server at `https://mcp.publora.com/mcp`:
    - **Upgrading a manual connection without `/mcp`:** Claude treats `https://mcp.publora.com` as a different server from the bundled one. Change that existing connection to `https://mcp.publora.com/mcp` in its current scope, preserving its authentication and chosen account; sign in again if requested. Alternatively, verify the bundled connection uses the intended account, then remove only the old manual entry. Do not add a second entry or delete credentials automatically.
    - **Publora tools already available** (the `publora-skills` plugin or the Publora connector in Claude): nothing to set up. Claude asks you to sign in to Publora the first time a tool runs.
+   <!-- claude-package:omit -->
    - **Agents that support OAuth** (Claude Code, Cursor, and the Claude and ChatGPT apps): add the server by URL and sign in, no API key needed. In Claude Code, add it and then run `/mcp` to sign in:
 
 ```bash
 claude mcp add --transport http --scope user publora https://mcp.publora.com/mcp
 ```
 
-   - **Agents without OAuth:** send the API key as `Authorization: Bearer sk_YOUR_API_KEY`:
+   - **Agents without OAuth:** get an API key at [app.publora.com/dashboard/api](https://app.publora.com/dashboard/api) and send it as `Authorization: Bearer sk_YOUR_API_KEY`:
 
 ```bash
 claude mcp add --transport http --scope user publora https://mcp.publora.com/mcp \
@@ -33,7 +33,9 @@ claude mcp add --transport http --scope user publora https://mcp.publora.com/mcp
 ```
 
    Claude Desktop, Cursor, Codex, OpenClaw and the claude.ai connector each need a different config file or flow: see [client setup](https://docs.publora.com/mcp/client-setup) for the exact path and snippet.
+<!-- /claude-package:omit -->
 
+<!-- claude-package:omit -->
 ### REST API Fallback
 
 If the MCP server is unavailable or returns errors, use the REST API directly:
@@ -63,8 +65,9 @@ curl -X POST "https://api.publora.com/api/v1/create-post" \
     }
   }'
 ```
+<!-- /claude-package:omit -->
 
-**Platform ID Format:** `tiktok-{id}` where `{id}` is from `/platform-connections` response.
+**Platform ID Format:** `tiktok-{id}` where `{id}` comes from `list_connections`.
 
 Example IDs: `tiktok-99887766`, `tiktok-123456789`
 
@@ -130,7 +133,7 @@ List your connected accounts with their platform IDs. Call this first and copy t
 ### list_posts / get_post / update_post / delete_post
 Manage scheduled and draft posts. `update_post` also patches `content` and `platforms` on a draft or scheduled post, so fixing a typo or retargeting no longer means delete and recreate. `delete_media` and `prune_media_reference` clean up uploaded files.
 
-## Platform Settings (via REST API)
+## Platform Settings
 
 TikTok has 7 platform-specific settings controlled via `platformSettings`:
 
@@ -139,7 +142,7 @@ TikTok has 7 platform-specific settings controlled via `platformSettings`:
   "platformSettings": {
     "tiktok": {
       "viewerSetting": "PUBLIC_TO_EVERYONE",
-      "allowComments": true,
+      "allowComments": false,
       "allowDuet": false,
       "allowStitch": false,
       "commercialContent": false,
@@ -163,7 +166,7 @@ TikTok has 7 platform-specific settings controlled via `platformSettings`:
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| `allowComments` | `true` | Whether viewers can comment |
+| `allowComments` | `false` | Whether viewers can comment. Turn on only when the creator asks for it |
 | `allowDuet` | `false` | Whether viewers can create Duets |
 | `allowStitch` | `false` | Whether viewers can Stitch |
 
@@ -177,7 +180,7 @@ TikTok has 7 platform-specific settings controlled via `platformSettings`:
 
 **Note:** If `commercialContent` is `true`, at least one of `brandOrganic` or `brandedContent` must also be `true`.
 
-Note: `platformSettings` is accepted by the MCP `create_post` and `update_post` tools as well as over REST. The schema is **strict**: a mistyped platform or key is rejected with a validation error rather than silently dropped.
+Note: `platformSettings` is accepted by the MCP `create_post` and `update_post` tools. The schema is **strict**: a mistyped platform or key is rejected with a validation error rather than silently dropped.
 
 ## Critical Restrictions
 

@@ -44,7 +44,9 @@ This skill is a workflow, not a language reference. The language is whatever `ar
    Give every room a door or an opening.
 5. **Compile.** `archlang compile plan.arch -o plan.svg --json`. If `ok` is false, read each
    `diagnostics[].fix`. Preview the mechanical fixes with `archlang fix plan.arch --dry-run --json`,
-   then apply them with `archlang fix plan.arch`. Fix the rest by hand and compile again.
+   then apply them with `archlang fix plan.arch --backup`, which keeps the original as
+   `plan.arch.bak`. If `plan.arch` was the user's own file before you started, tell the user what
+   the diff changes and apply it only if they agree. Fix the rest by hand and compile again.
 6. **Check the plan against your list.** `archlang describe plan.arch --select rooms,doors,windows,furniture,totals --json`.
    Compare room count, labels, each area, what each door connects, which rooms have windows and
    which furniture is drawn with the list from step 2 plus the step 3 items you chose to draw. Edit
@@ -54,7 +56,10 @@ This skill is a workflow, not a language reference. The language is whatever `ar
    say why. If a room cannot be reached or a bedroom has no window, `archlang suggest plan.arch --json`
    returns door and window statements you can paste.
 8. **Finish the drawing.** `archlang finish plan.arch --dry-run --json` shows the furniture and sheet
-   statements it would add; `archlang finish plan.arch` applies them. Read `unresolved`: it names each
+   statements it would add; `archlang finish plan.arch --backup` applies them and keeps the original as
+   `plan.arch.bak`. If `plan.arch` was the user's own file before you started, tell the user what the
+   preview would add and apply it only if they agree, or write it to a copy with
+   `archlang finish plan.arch -o plan.finished.arch`. Read `unresolved`: it names each
    room left empty and each statement left out, with the reason. `finish` can add an item you chose
    in step 3 not to draw (a wardrobe in an empty bedroom): run step 6's `describe` again, and either
    remove it or report it as drawn.

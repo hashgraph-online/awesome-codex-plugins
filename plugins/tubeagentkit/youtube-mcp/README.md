@@ -24,7 +24,7 @@
   <a href="https://glama.ai/mcp/servers/tubeagentkit/youtube-mcp"><img src="https://glama.ai/mcp/servers/tubeagentkit/youtube-mcp/badges/score.svg" alt="tubeagentkit/youtube-mcp MCP server" height="28"/></a>
 </p>
 
-Sixteen tools, one hosted endpoint, no local install, for Claude, ChatGPT, Cursor, VS Code, Windsurf, and 15+ other MCP-compatible clients.
+Eighteen tools, one hosted endpoint, no local install, for Claude, ChatGPT, Cursor, VS Code, Windsurf, and 15+ other MCP-compatible clients.
 
 ```
 https://getyoutubetranscript.com/api/mcp
@@ -46,7 +46,7 @@ The agent chains `search_channel_videos` and `get_youtube_transcript` on its own
 |  | This MCP | Typical single-purpose YouTube MCP |
 |---|---|---|
 | Hosting | ✅ Remote (no local install, no build step) | ❌ Local stdio process to manage |
-| Tools | ✅ 16 (transcripts, translation, search, channels, playlists, video details, comments, related videos, dislikes, credits) | ❌ Usually 1 (transcript only) |
+| Tools | ✅ 18 (transcripts, translation, search, channels, channel growth history, playlists, video details, comments, related videos, dislikes, credits) | ❌ Usually 1 (transcript only) |
 | YouTube search (video *and* channel) | ✅ Yes | ❌ No |
 | Full channel upload history, paginated | ✅ Yes | ❌ No |
 | In-channel search | ✅ Yes | ❌ No |
@@ -64,6 +64,7 @@ Video details, comments, playlists and channel uploads are available from the of
 | Related videos | Endpoint removed in 2023 | `get_related_videos` |
 | Dislike count | Hidden since 2021 | `get_video_dislikes` (community estimates) |
 | Community posts | No endpoint | `list_channel_posts` |
+| Channel growth over time | Current totals only, no history | `get_channel_history` (one point per day from the first lookup) |
 | Many searches | 10,000 quota units a day, 100 per search: about 100 searches | 1 credit per search page |
 
 The bundled [`youtube` skill](skills/youtube/SKILL.md) also teaches the agent how to cite moment links, read the transcript header, handle each error code and keep large transcripts out of its answer.
@@ -77,7 +78,7 @@ This repo root is also an [Agent Plugins 1.0.0](https://agent-plugins.org/specif
 ```text
 plugin.json                # plugin manifest
 mcp.json                   # hosted MCP server (streamable-http, OAuth, no key in the file)
-skills/youtube/SKILL.md    # when and how to use the 16 tools
+skills/youtube/SKILL.md    # when and how to use the 18 tools
 ```
 
 In VS Code, run **Chat: Install Plugin From Source** and paste `https://github.com/tubeagentkit/youtube-mcp`. Other clients that support Agent Plugins can point at this repo or a local clone. For Cursor there is a separate [plugin repo](https://github.com/tubeagentkit/youtube-transcript-cursor-plugin).
@@ -309,7 +310,7 @@ The agent calls `get_youtube_transcript` and summarizes the result. If you conne
 
 ## Run locally (stdio)
 
-Prefer a local process? [`server/`](./server) is an open-source stdio MCP server with the same 16 tools, built on the official MCP TypeScript SDK. It calls the public [REST API](https://getyoutubetranscript.com/docs?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp) with your API key.
+Prefer a local process? [`server/`](./server) is an open-source stdio MCP server with the same 18 tools, built on the official MCP TypeScript SDK. It calls the public [REST API](https://getyoutubetranscript.com/docs?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp) with your API key.
 
 ```sh
 git clone https://github.com/tubeagentkit/youtube-mcp
@@ -358,7 +359,7 @@ Both methods issue a token scoped and audience-bound to this specific MCP server
 
 ## Available Tools
 
-All sixteen tools are exposed automatically once you connect. **1 credit = 1 successful request**, except AI transcripts (3 credits per minute of video). Failed or rate-limited calls never consume credits.
+All eighteen tools are exposed automatically once you connect. **1 credit = 1 successful request**, except AI transcripts (3 credits per minute of video). Failed or rate-limited calls never consume credits.
 
 ### 1. `get_youtube_transcript`
 
@@ -490,7 +491,28 @@ A channel's uncropped banner, every crop size YouTube serves, and its avatar. `h
 
 **Cost:** 1 credit.
 
-### 12. `get_video_dislikes`
+### 12. `get_channel_about`
+
+A channel's About panel: exact lifetime views, exact video count, subscribers, join date (`YYYY-MM-DD`, as YouTube shows it in UTC), country and the creator's links. Numbers are `null` when YouTube hides them.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `channel` | string | **required** | `@handle`, channel URL, or `UC…` ID |
+
+**Cost:** 1 credit.
+
+### 13. `get_channel_history`
+
+A channel's daily subscribers, lifetime views and video count, one point per UTC day, oldest first. History starts the first time anyone looks the channel up on getyoutubetranscript.com: for a channel not tracked before, this call records today's numbers as the first point and starts tracking it.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `channel` | string | **required** | `@handle`, channel URL, or `UC…` ID |
+| `days` | integer | optional | How many days back to return, 1-3650 (default 365) |
+
+**Cost:** 1 credit.
+
+### 14. `get_video_dislikes`
 
 A video's likes, dislikes, star rating and view count. YouTube no longer publishes dislikes, so these are estimates.
 
@@ -500,7 +522,7 @@ A video's likes, dislikes, star rating and view count. YouTube no longer publish
 
 **Cost:** 1 credit.
 
-### 13. `get_video_details`
+### 15. `get_video_details`
 
 A video's title, description, channel and subscriber count, views, likes, upload date, length, thumbnails and tags. `views` is exact; `likes` and `subscribers` are the rounded labels YouTube shows ("19M").
 
@@ -510,7 +532,7 @@ A video's title, description, channel and subscriber count, views, likes, upload
 
 **Cost:** 1 credit.
 
-### 14. `get_video_comments`
+### 16. `get_video_comments`
 
 A page of a video's top comments: text, commenter, likes, reply count and age. For the next page, call again with the same `video_url` plus `continuation`.
 
@@ -521,7 +543,7 @@ A page of a video's top comments: text, commenter, likes, reply count and age. F
 
 **Cost:** 1 credit/page.
 
-### 15. `list_playlist_videos`
+### 17. `list_playlist_videos`
 
 Get every video in a YouTube playlist.
 
@@ -532,7 +554,7 @@ Get every video in a YouTube playlist.
 
 **Cost:** 1 credit/page.
 
-### 16. `get_credits` <sub>· **FREE**</sub>
+### 18. `get_credits` <sub>· **FREE**</sub>
 
 Check the remaining credit balance for your key/account. No parameters.
 
@@ -616,13 +638,13 @@ hosted endpoint. The hosted endpoint and the REST API behind both are run by
 getyoutubetranscript.com and are not open source. To check either one yourself:
 
 - **Run the local server's live test** — `GYT_API_KEY=sk_live_... npm test --prefix server`
-  starts `server/index.js` over stdio, lists all 16 tools, and calls the free ones.
+  starts `server/index.js` over stdio, lists all 18 tools, and calls the free ones.
 - **Run [`verify.js`](./verify.js) against the hosted endpoint** — zero dependencies, zero auth required:
   ```sh
   node verify.js
   ```
   It performs the real MCP handshake (`initialize` then `tools/list`) against the live
-  endpoint and prints the server's actual response, including all 16 real tool schemas.
+  endpoint and prints the server's actual response, including all 18 real tool schemas.
   Tool *discovery* is public; only tool *calls* require an API key or OAuth token (see
   [Authentication](#authentication)).
 - **Independently verified by four third-party MCP directories**, each of which connected

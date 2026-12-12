@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Tidal eye · a loop study</title>
+<style>body{margin:0;display:grid;place-items:center;background:#15161b;height:100dvh}canvas{width:min(100vw,80dvh);height:auto}</style>
+<canvas width="864" height="1080" id="c" aria-label="A coral sun passes behind a tide of engraved lines. The tide opens into an eye."></canvas>
+<script>
+/* A print without a grid texture. Each filament is continuous under a radial lens.
+   One orbit changes refraction, the eclipse and the reflected sun at the same phase. */
+const c=document.querySelector('#c'),g=c.getContext('2d'),tau=Math.PI*2;
+window.DUR=8;
+const grain=document.createElement("canvas");
+grain.width=c.width;grain.height=c.height;
+const pg=grain.getContext('2d'),paper=pg.createImageData(c.width,c.height);
+let seed=36453;
+for(let j=0;j<paper.data.length;j+=4){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  const v=seed>>>24;
+  paper.data[j]=paper.data[j+1]=paper.data[j+2]=v;
+  paper.data[j+3]=46;
+}
+pg.putImageData(paper,0,0);
+function disc(x,y,r,tone){
+  g.fillStyle=tone;g.beginPath();g.arc(x,y,r,0,tau);g.fill()
+}
+window.render=function(t){
+  const a=((t/window.DUR)%1+1)%1*tau, k=(1-Math.cos(a))/2;
+  g.setTransform(1,0,0,1,0,0);
+  g.fillStyle='#081523';g.fillRect(0,0,c.width,c.height);
+  g.save();g.translate(432,540);
+  const cy=-251+256*k, cx=138*Math.sin(a);
+  disc(cx,cy,154+57*k,'#fc492d');
+  g.lineWidth=1.5;g.strokeStyle='#ff9467';
+  g.beginPath();g.arc(cx,cy,168+59*k,.25+a,4.74+a);g.stroke();
+  // A second body occults the sun and leaves a crescent.
+  g.save();g.beginPath();g.arc(cx,cy,154+57*k,0,tau);g.clip();
+  disc(cx+240-191*k,cy-136+122*k,143,'#081523');g.restore();
+  for(let i=0;i<142;i++){
+    const v=i/141,base=v*870-365,atten=Math.exp(-((base/225)**2));
+    g.beginPath();
+    for(let x=-444;x<=444;x+=4){
+      const wave=29*Math.sin(x*.007+a+v*9)+13*Math.cos(x*.016-2*a+v*11);
+      const dx=x-cx,dy=base-55;
+      const field=Math.exp(-(dx*dx+dy*dy)/96000);
+      const bow=field*(104+174*k)*Math.tanh(dy/65);
+      const y=base+wave*(1-.68*field)+bow+atten*24*Math.sin(a+v*7);
+      const xx=x+dx*.44*k*field;
+      if(x===-444)g.moveTo(xx,y);else g.lineTo(xx,y)
+    }
+    const blend=g.createLinearGradient(-420,0,420,0);
+    const hot=(Math.sin(a+v*6)+1)/2;
+    blend.addColorStop(0,'#39838d');blend.addColorStop(.2+.6*hot,i%11===0?'#ff926a':'#ffe8b8');blend.addColorStop(1,'#65bcbc');
+    g.globalAlpha=Math.min(1,v*6,(1-v)*8)*(.72+.22*Math.cos(v*32+a));
+    g.strokeStyle=blend;g.lineWidth=.8+1.9*(.5+.5*Math.sin(3*a+v*26));g.stroke();
+  }
+  g.globalAlpha=1;
+  for(let i=0;i<21;i++){
+    const b=tau*i/21+a;
+    disc(cx+(246+21*Math.sin(b*3+a))*Math.cos(b),cy+254*Math.sin(b),i%7===0?3.8:1.4,'#ffe7b9');
+  }
+  g.restore();g.drawImage(grain,0,0);
+};
+window.READY=Promise.resolve();
+render(0);
+const quiet=matchMedia('(prefers-reduced-motion: reduce)');
+function animate(ms){render(quiet.matches?2:ms/1000);if(!quiet.matches)requestAnimationFrame(animate)}
+if(!new URLSearchParams(location.search).has('render')){
+  quiet.addEventListener('change',()=>{if(!quiet.matches)requestAnimationFrame(animate)});
+  requestAnimationFrame(animate);
+}
+</script>
+</html>

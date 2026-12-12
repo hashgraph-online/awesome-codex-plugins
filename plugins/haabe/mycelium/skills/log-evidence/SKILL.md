@@ -69,7 +69,8 @@ See `${CLAUDE_PLUGIN_ROOT}/engine/agent-operating-contract.md` *Canvas writes â€
 3. **Version-anchor recalled friction before classifying it (v0.211.0).** When a user reports friction from memory ("it felt heavy", "too many gates"), ask, or read from the task's touch log, which framework version they last used and when, and write it on the evidence entry as `felt_on_version: <version or date>`. A complaint about a build three releases ago is evidence about that build, not about the shipped one. On 2026-08-18 a churn answer described the framework as "cognitively heavy" across three sessions, two of which ran on a pre-BLUF build; the confound was caught by hand only because a task note happened to carry the update date, and it had already reached a confidence number. Classify on the ladder AFTER the anchor is written, and say in the entry whether the friction is known to survive the versions since.
 
 4. **Classify the evidence** on Gilad's ladder:
-   - Single conversation -> `anecdotal` (0.3)
+   - First, who it was with and how it was held (`${CLAUDE_PLUGIN_ROOT}/engine/confidence-thresholds.yml#confidence_explanations`, the edge cases, v0.337.12): the builder's own account of their own problem, a mocked persona, or an informal chat with a friend stays `speculation` (0.1), whatever the count. The rungs below are for a conversation held on purpose with someone other than the builder who has the problem.
+   - One such conversation -> `anecdotal` (0.3)
    - 2 conversations with consistent signals -> `anecdotal` (0.3), note convergence. "Consistent" means the same need or behaviour read by meaning, each shown by a quote, not the same words (`${CLAUDE_PLUGIN_ROOT}/engine/reading-for-meaning.md`)
    - 3+ triangulated conversations -> `data-supported` (0.5-0.6)
    - Explain the classification: "One conversation is anecdotal evidence. We'd need 2-3 more to call it data-supported."
@@ -80,7 +81,7 @@ See `${CLAUDE_PLUGIN_ROOT}/engine/agent-operating-contract.md` *Canvas writes â€
    - If the canvas entry has NO provenance object yet (early project), create one:
      ```yaml
      provenance:
-       evidence_type: anecdotal  # single conversation
+       evidence_type: anecdotal  # one conversation held on purpose with an outside person; see step 4
        evidence_sources:
          - "interview-YYYY-MM-DD-[role-descriptor]"
        source_classes:

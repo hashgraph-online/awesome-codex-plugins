@@ -5,7 +5,7 @@
 
 <p><img src="https://s3.varg.ai/files/194b94d0-58ff-4e8b-91de-4f1959d04013/file_d85558840d5b.webp" alt="A quick reel of varg generations: a cat pilot grinning in a vintage plane above golden clouds, an elephant carrying a glowing observatory under the aurora, a white sneaker in an orange dust burst and a claymation supplement jar." width="480"></p>
 
-Generate AI videos, images, voiceovers and music with one varg API key. Text- and image-to-video on Seedance 2.5, Kling 4, Veo 3.1 and Wan 3; images and edits on Nano Banana 2.1, GPT Image 2.6 and FLUX 3.1; lip sync and talking avatars; ElevenLabs v4 voices; Lyria and Mureka music; captions and multi-scene renders to MP4. Use when someone asks to make or render a video, animate a photo, generate an image, create a UGC ad, product video, slideshow or talking head, add voiceover (text to speech), music, lip sync or captions, or mentions varg. Cloud mode needs only curl; local mode runs on bun + ffmpeg.
+Generate AI videos, images, voiceovers and music with one varg API key. Text- and image-to-video on Seedance 2.5, Kling 4, Veo 3.1 and Wan 3; images and edits on Nano Banana 3, GPT Image 2.6 and FLUX 3.1; lip sync and talking avatars; ElevenLabs v4 voices; Lyria and Mureka music; captions and multi-scene renders to MP4. Use when someone asks to make or render a video, animate a photo, generate an image, create a UGC ad, product video, slideshow or talking head, add voiceover (text to speech), music, lip sync or captions, or mentions varg. Cloud mode needs only curl; local mode runs on bun + ffmpeg.
 
 ```bash
 npx skills add vargHQ/skills --skill varg-ai                # Claude Code, Codex, Cursor, Grok, Gemini CLI, OpenCode…
@@ -22,7 +22,7 @@ claude plugin install varg@varg
 | Typical cost | ~$1.80 per 15 s video on Wan 3 (a new account gets $2 free), ~$7 on Seedance 2.5 |
 | Uses | varg API, Seedance 2.5, Kling 4, Veo 3.1, Nano Banana 2.1, GPT Image 2.6, ElevenLabs v4, Lyria 3.5 |
 | Works in | Claude Code, Codex, Grok, Cursor, Gemini CLI, Copilot, OpenCode and other Agent Skills tools |
-| Agent instructions | [SKILL.md](./SKILL.md) (v2.2.14) |
+| Agent instructions | [SKILL.md](./SKILL.md) (v2.2.16) |
 
 ## Ask your agent
 

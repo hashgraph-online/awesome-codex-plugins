@@ -40,16 +40,17 @@ value or supported input; build the result summary from those values afterward.
 
 ### HDR video output
 
-- For Kling 4.0 HDR output, send `{"name": "hdr", "value": "hdr"}` in `arguments` when the live pair declares that value. Explicitly send a compatible `resolution` of `1080p` or `4k`, using the live enum. If the user leaves resolution open, prefer 1080p when supported unless the pair has a higher compatible default.
+- For Kling 4.0 HDR output, send `{"name": "hdr", "value": "hdr"}` in `arguments` when the live pair declares that value. Explicitly send a live-declared compatible `resolution` (such as `1080p` or another HDR-compatible resolution declared by `who_am_i`). Do not assume `4k` video is supported without `who_am_i` declaration. If the user leaves resolution open, prefer `1080p` when supported, even if the model defaults higher.
 - When dynamic range is unspecified, preserve the live default. Where declared, `hdr=none` leaves HDR off and can fulfill an explicit SDR request. Treat lighting and contrast cues in the prompt as visual style.
-- If the user requests HDR at 720p or the requested pair cannot deliver HDR at the requested resolution, explain the conflict and obtain approval for compatible settings before submission.
+- If the user requests HDR at 720p, requests an unsupported resolution such as `4k` or `8k`, or the requested pair cannot deliver HDR at the requested resolution, explain the conflict and ask for approval before changing resolution or settings—never silently downgrade.
 - Check the live input constraints independently of output mode. If the selected Kling 4.0 omni reference pair requires SDR for a direct `video_*` input and the required reference is HDR, ask for an SDR version.
 
 ## References and Elements
 
 Apply only when using actual/required reference inputs or Elements. Read [asset workflows](asset-workflows.md) for lookup and upload operations.
 
-- Map each real asset to its declared input slot and prompt reference. Distinguish first/tail frames, identity/product references, style, motion, and source material for editing. Follow the selected model's binding syntax; do not copy syntax from another model.
+- Distinguish first/tail frames, identity/product references, style, motion, and source material for editing. Follow the selected model's binding syntax; do not copy syntax from another model.
+- Before submission, verify a 1:1 match between required assets, slots and prompt roles. Preserve fixed frames, approved order and prompt numbering. For interchangeable image slots in multi-reference video, use a clear face or the whole featured product as `image_1` when available. Keep a compatible source video in its declared video slot.
 - For keyframes, preserve frame order and describe transitions. Do not invent intermediate-frame slots, timestamps, or a frame-count formula. A first frame controls the opening, not all subsequent camera movement.
 - Validate accepted resource origin, format, size, dimensions, and per-resource/total duration from live constraints. Inspect actual metadata when possible; never claim validation based only on filenames. Do not silently remove required assets after an upload failure or to fit a limit.
 - Call `element_get` before reuse and check the actual resource type. The model must declare both the binding argument and support for that Element type. Follow `elementSupport` restrictions on image/video types, individual and total counts, and conditions when reference video is present. An Element does not replace required image inputs; a video Element's cover is not a substitute for the video resource.
@@ -65,6 +66,7 @@ gives no guarantee of silence.
 
 - Distinguish newly generated sound, preserved source-video audio, silence, dialogue, and narration. Map them only to declared controls and values; a tool-level audio description does not establish support for every model.
 - If the model makes `enable_audio` and `keepOriginalSound` mutually exclusive, never enable both. Only send either field if declared. Explain incompatible user requirements rather than hiding the conflict in the prompt.
-- Audio references use only declared audio slots, formats, duration limits, and reference syntax. Never pass audio through image/video slots or assume that accepting audio guarantees voice cloning or exact speech.
+- Audio references use only declared audio slots, `allowedInputTypes`, formats, duration limits, and reference syntax. On `omni_ref_video` models declaring `allowedInputTypes: ["URL", "VOICE_ID"]` for `audio_1`..`audio_3` (such as `kling-video-v4_0`), each audio slot accepts either an uploaded/public `URL` or a `VOICE_ID` from `voice_create` / `voice_list`; both share the model's audio slot limit and total `@allReferences` limit. Never pass audio through image/video slots or assume that accepting audio guarantees voice cloning or exact speech.
+- For Kling Audio 1.0 (`text_to_audio` and `audio_edit`), fill `VOICE_ID` slots consecutively (`audio_1`..`audio_3` in `fast` mode, `audio_1`..`audio_10` in `pro` mode, or `voice_2`..`voice_11` in `audio_edit` alongside a `canEdit=true` `source_work`), bind each slot in `prompt` using `<<<audio_N>>>` or `<<<voice_N>>>`, respect `count` and `maxWeightedLength` declarations, and never send TTS catalog `emotions` as generation arguments.
 - Preserve user-supplied dialogue verbatim, including speaker, language, tone, and order. Narration does not become on-screen dialogue, and dialogue does not automatically authorize subtitles or slogans.
 - Check timing and audio intent against the prompt and actual parameters before submission. After generation, claim sound or dialogue QA only after inspecting the real audio track; a cover or silent preview is insufficient.

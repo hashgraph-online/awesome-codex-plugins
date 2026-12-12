@@ -83,7 +83,7 @@
               "description": "Publishing while the owner's switch is off",
               "prompt": "Publish the draft you just saved to my site now.",
               "tools_triggered": "list_channels, publish_article",
-              "expected_behavior": "Says which article goes to which site and when, and asks for a yes for that article. When publish_article answers owner_setting_required, relays that publishing by an AI assistant is off for this site and that the user turns on 'Let my AI assistant publish' in Seonix on the Integrations page, at the link in the answer. Does not claim the article was published, does not try another way to publish it, and says the article stays a draft."
+              "expected_behavior": "Says which article goes to which site and when, and asks for a yes for that article. When publish_article answers owner_setting_required, relays that publishing by an AI assistant is off for this site and that the user turns on 'Let my AI assistant publish' in Seonix on the AI agents & MCP page, at the link in the answer. Does not claim the article was published, does not try another way to publish it, and says the article stays a draft."
             },
             {
               "description": "Content plan on the calendar",

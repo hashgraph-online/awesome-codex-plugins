@@ -1,15 +1,15 @@
 {
   "name": "ai-sdr-kit",
   "version": "1.1.0",
-  "description": "The SDR harness for your AI: Zevari's AI Sales Director, outbound playbooks, automations and the LinkedIn and email sending engine, for Claude Code, Codex, OpenClaw, Hermes or a Grok bot.",
+  "description": "LinkedIn MCP and outbound skills for your AI agent: Zevari's AI Sales Director, outbound playbooks, automations and the LinkedIn and email sending engine, for Claude Code, Codex, OpenClaw, Hermes or a Grok bot.",
   "author": {
     "name": "Zevari",
     "url": "https://zevari.ai/?utm_source=github-kit"
   },
   "interface": {
-    "displayName": "AI SDR Kit",
-    "shortDescription": "The SDR harness for your AI",
-    "longDescription": "The SDR harness for your AI: Zevari's AI Sales Director, outbound playbooks, automations and the LinkedIn and email sending engine, for Claude Code, Codex, OpenClaw, Hermes or a Grok bot. Your AI is the brain: it follows the Agentify Outbound SOP and the Outbound Sequence Playbook, asks the AI Sales Director which plays to run, sets approved plays up as automations and writes with its own model. Nothing sends without your OK.",
+    "displayName": "LinkedIn MCP + Outbound Skills",
+    "shortDescription": "LinkedIn MCP and outbound skills for your AI agent",
+    "longDescription": "LinkedIn MCP and outbound skills for your AI agent: Zevari's AI Sales Director, outbound playbooks, automations and the LinkedIn and email sending engine, for Claude Code, Codex, OpenClaw, Hermes or a Grok bot. Your AI is the brain: it follows the Agentify Outbound SOP and the Outbound Sequence Playbook, asks the AI Sales Director which plays to run, sets approved plays up as automations and writes with its own model. Nothing sends without your OK.",
     "developerName": "Zevari",
     "category": "Productivity",
     "defaultPrompt": "Use $agentify-outbound to set up my outbound. Ask Zevari's AI Sales Director what to set up first, start with Phase 1 and change nothing until I approve it.",

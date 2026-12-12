@@ -1,0 +1,16 @@
+216f5d796bc759ae5918ad2e51b1e13115ae706d6ebe3c23499478261410c59b  villagesql-dev-server-mysql-8.4_0.0.8-linux-aarch64.tar.gz
+a26c2465f113da08f44ea2383e3d990a57d3d9e97a8c3069616a9287a5f9a0e7  villagesql-dev-server-mysql-8.4_0.0.8-linux-x86_64.tar.gz
+48bff8326203ba6d983cb3ab761bd92a997db9d2039030a3099876d7b0a4e0ad  villagesql-dev-server-mysql-8.4_0.0.8-macos-arm64.tar.gz
+392533b774def79efc05b7a2bf0b3f2853ba1852bbc35db7744f55bf3d70b4c9  villagesql-dev-server-mysql-9.7_0.0.8-linux-aarch64.tar.gz
+221cd66e12d87308f0d1b9da3ebaf267a7d0c1f3956a0969ff53df7cb828752e  villagesql-dev-server-mysql-9.7_0.0.8-linux-x86_64.tar.gz
+a6a4cda485582e213dac99640e8ceed5daf5ffa4ce227661eb06ac8e05a3f8d2  villagesql-dev-server-mysql-9.7_0.0.8-macos-arm64.tar.gz
+b0074c2e2af979b6a005d6a4035c653692345a282b72adbdb4fd6cea2ab92136  villagesql-dev-server-percona-8.4_0.0.8-linux-aarch64.tar.gz
+a9be70f6f78b75a871328f21a0e9240b860c4863c2bbdbdf80f18d2ac5a1c5a7  villagesql-dev-server-percona-8.4_0.0.8-linux-x86_64.tar.gz
+71079e63182863a701110198d7e680cc74cf9ff5a7c8b19c02745c42c0414e08  villagesql-dev-server-percona-8.4_0.0.8-macos-arm64.tar.gz
+24d080e649c0738a44b32fe869172c8b45e4b85126e64a62f9749c81c4255201  villagesql-extension-sdk-0.0.8.tar.gz
+25688e5575667928aa702233e42aef608cd753e796be81261bbf083d1d71d1b2  villagesql/server:mysql-8.4_0.0.8-arm64
+65810b7d96645bddacfccd794fddb30af4ae6875850445deec5fdb4702dcea63  villagesql/server:mysql-8.4_0.0.8-amd64
+5483003465a0ad8bbe685bd738e6e31e762c5aaf99b58369bd74973accfad088  villagesql/server:percona-8.4_0.0.8-arm64
+e7ddbbca16aa6de8cae0054b260aaeeca1e73f86f23de6ec7101328cf1a23960  villagesql/server:percona-8.4_0.0.8-amd64
+971d5ad0b319e523e70eee261160b3750b6fcc4a858019f01d0097f7eca38e43  villagesql/server:mysql-9.7_0.0.8-arm64
+8d14aa5d21c02f561b388a9f01678b6adf98ec914576ead2e55dcc4037368045  villagesql/server:mysql-9.7_0.0.8-amd64

@@ -17,7 +17,7 @@ Using the official Codex CLI rather than OpenCode? The sibling project [`codex-m
 
 - **Account pool** — OAuth login for multiple ChatGPT accounts, stored locally under `~/.opencode`, with a shared global pool by default; set `CODEX_AUTH_PER_PROJECT_ACCOUNTS=1` to opt into per-project pools under `projects/<project-key>/`.
 - **Rotation** — health-scored hybrid selection picks the best enabled account per request, with cooldowns, automatic token refresh, and failover on rate limits.
-- **Model catalog** — 14 base models covering 77 variants: GPT-6.1 Sol/Terra, GPT-6 Astra/Sol/Luna, the GPT-5.6 tiers, GPT-5.5, and more, routed through the stateless Codex contract (`store: false` + `reasoning.encrypted_content`).
+- **Model catalog** — 15 base models covering 84 variants: GPT-6.1 Sol/Terra, GPT-6 Astra/Sol/Luna, the GPT-5.6 tiers, GPT-5.5, and more, routed through the stateless Codex contract (`store: false` + `reasoning.encrypted_content`).
 - **Quota in the prompt** — the TUI prompt line shows remaining quota for the serving account, the whole pool, or banked reset credits, with rotating screens.
 - **`codex-*` tools** — 25 in-session tools for switching, labeling, tagging, limits, diagnostics, and repair.
 - **Standalone CLI** — the same package runs `status`, `list`, `limits`, `doctor`, and friends directly — no agent, no token cost.
@@ -38,9 +38,9 @@ With no flag, the installer only registers the plugin: it adds the plugin entry 
 | Flag | Effect |
 | --- | --- |
 | (none) / `--plugin-only` | Register the plugin entries only |
-| `--modern` | Also install the compact catalog: 14 base models with 77 variants |
-| `--full` | Also install the compact bases plus 77 explicit selector IDs (`openai/gpt-5.5-medium`) |
-| `--legacy` | Install the explicit-only catalog (77 entries) |
+| `--modern` | Also install the compact catalog: 15 base models with 84 variants |
+| `--full` | Also install the compact bases plus 84 explicit selector IDs (`openai/gpt-5.5-medium`) |
+| `--legacy` | Install the explicit-only catalog (84 entries) |
 | `--v2` | Register for OpenCode V2 instead (plugin only; see below) |
 | `--dry-run` | Show what would change without writing |
 | `--no-cache-clear` | Skip clearing the OpenCode plugin cache |
@@ -89,16 +89,19 @@ opencode auth login   # OpenAI -> Codex OAuth (Add account — ChatGPT Plus/Pro)
 
 `--v2` writes only a `plugins` entry and no model catalog. It refuses to run when `opencode.jsonc` exists or when `opencode.json` still has V1 `plugin` registrations. If `opencode.jsonc` exists, edit its `plugins` list manually instead of rerunning. Otherwise move/remove the V1 registrations yourself, then rerun the installer. In V2, tool names normalize to `codex_list`, `codex_switch`, and so on; `/codex-accounts` and the **Codex accounts** palette command list the pool, and **Codex quota details** shows quota. See [Troubleshooting](docs/troubleshooting.md) for V2-specific issues.
 
+Use `/codex-switch` or **Switch Codex account** in the V2 TUI to open the account picker. To select directly, use `/codex-switch 2` with the 1-based number shown by `/codex-accounts`. Both run without a model call. The selection applies to the plugin's account pool; it does not pin a session or override rotation and model-pool rules.
+
 ### Subscription image generation
 
 On OpenCode 2.2.7+ hosts with the native `@opencode/ai/providers/openai/images` driver,
-select a **Codex OAuth** connection under
-OpenAI and request `openai/gpt-image-2`. The plugin routes generation and edits
-to Codex's subscription endpoint. Images use the host's selected OpenAI account
-and its token refresh; they do not rotate through the chat account pool.
+select a **Codex OAuth** connection under OpenAI. When `generate_image` is called
+without a model, the plugin selects `openai/gpt-image-2` and routes generation and
+edits to Codex's subscription endpoint. An explicit image model choice is
+preserved. Images use the host's selected OpenAI account and its token refresh;
+they do not rotate through the chat account pool.
 
-Only `gpt-image-2` is enabled on this subscription route. Other image models are
-hidden rather than silently replaced. API-key connections retain the standard
+`gpt-image-2` is the built-in subscription model. Additional subscription models
+must be listed in the selected connection's model inventory. API-key connections retain the standard
 image API route and separate API billing. The newer **Sign in with ChatGPT**
 token-sharing flow is separate and currently excludes image generation.
 
@@ -148,7 +151,7 @@ Accounts whose plan quota is used up are left alone until it resets, even when t
 
 ## Models
 
-`--modern` and `--full` install **14 base models** covering **77 variants** (selectable via `--variant`); `--legacy` installs the 77 as explicit IDs.
+`--modern` and `--full` install **15 base models** covering **84 variants** (selectable via `--variant`); `--legacy` installs the 84 as explicit IDs.
 
 Unknown backend-style model IDs are sent unchanged after removing the provider prefix. The backend may reject an unavailable ID, and configured fallback policies can still apply. Known model aliases and their effort suffixes continue to resolve through the model map.
 
@@ -156,6 +159,7 @@ Unknown backend-style model IDs are sent unchanged after removing the provider p
 | --- | --- |
 | `gpt-6.1-sol` | current workhorse and catalog default |
 | `gpt-6.1-terra` | distinct model with low, medium, high, xhigh, max, and ultra efforts; default low |
+| `gpt-6.3-astra` | GPT-6.3 frontier model; same efforts as 6.2 Astra plus `persistent`. Not yet served to ChatGPT accounts, so requests fall back to `gpt-6.2-astra` until OpenAI enables it. A `persistent` request does not fall back; it returns the unsupported-model error |
 | `gpt-6.2-astra` | GPT-6.2 frontier model; low through max plus the client-side ultra tier |
 | `gpt-6.2-sol` | GPT-6.2 everyday-work model; low through max plus the client-side ultra tier |
 | `gpt-6-astra` | frontier model |

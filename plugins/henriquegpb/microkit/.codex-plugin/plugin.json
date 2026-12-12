@@ -1,0 +1,39 @@
+{
+  "name": "microkit",
+  "version": "1.0.0",
+  "description": "Audit a React interface for missing interaction feedback and fix each gap with an accessible component from the @microkit shadcn registry.",
+  "author": {
+    "name": "Henrique Barone",
+    "url": "https://github.com/henriquegpb"
+  },
+  "homepage": "https://microkit.co",
+  "repository": "https://github.com/henriquegpb/microkit",
+  "license": "MIT",
+  "keywords": [
+    "microinteractions",
+    "animation",
+    "shadcn",
+    "react",
+    "tailwindcss",
+    "ui"
+  ],
+  "interface": {
+    "displayName": "MicroKit",
+    "shortDescription": "Fill missing interaction feedback in React UIs",
+    "longDescription": "MicroKit adds the microinteraction-polish skill. Ask the agent to polish a screen and it audits the React interface for missing feedback: async buttons with no pending or success state, destructive actions with no safeguard, tabs that jump, numbers that snap. It proposes a fix for each gap, installs the matching component from the open source @microkit shadcn registry with the shadcn CLI, and wires it to the project's real actions and design tokens.",
+    "developerName": "Henrique Barone",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "category": "Coding",
+    "websiteURL": "https://microkit.co",
+    "privacyPolicyURL": "https://microkit.co/privacy",
+    "defaultPrompt": [
+      "Polish the interactions on the settings page."
+    ],
+    "composerIcon": "./.claude-plugin/icon.png",
+    "logo": "./.claude-plugin/icon.png"
+  },
+  "skills": "./skills/"
+}

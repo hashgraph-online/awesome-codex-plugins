@@ -74,7 +74,7 @@ CAPTION (the LinkedIn post body that goes with the carousel) :
 
 Once connected, use these tools to ground this skill in the user's real LinkedIn data instead of guessing.
 
-1. Call `get_me` first to read the user's `ai_settings` (industry, role, language, target audience, topics). Tailor the carousel promise, slide voice, and language to this.
+1. Call `get_me` first to read the user's AI context (industry, role, language, target audience, topics). Tailor the carousel promise, slide voice, and language to this.
 2. Call `search_inspiration(query=topic, min_likes=500, lang=user language)` for proven carousel angles in the niche. Use them to sharpen the cover promise and the slide ordering. Note : the catalog returns post text, not slide images, so produce the slides themselves as text for the user's carousel tool.
 3. Save the caption (the LinkedIn post body that goes with the carousel) with `create_draft(content)`, then offer to call `schedule_draft(id, scheduled_for)` at a peak time, asking the user for timing. Never call `publish_draft` (publishes now, irreversible) without explicit user confirmation, and say so.
 

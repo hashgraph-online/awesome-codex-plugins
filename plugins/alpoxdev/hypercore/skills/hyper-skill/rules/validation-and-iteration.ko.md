@@ -8,7 +8,7 @@
 |---|---|---|
 | 구조 | 폴더와 frontmatter 형태가 올바른가? | frontmatter, 폴더 형태, 로컬 링크, 코드 펜스 |
 | 트리거 | 올바른 요청에서 발동하는가? | positive, negative, boundary, 근접 오답 프롬프트 집합 |
-| 계약 | 에이전트가 운영 합의를 찾을 수 있는가? | intent, trigger, scope, authority, evidence, tools, output, verification, stop 낭독 |
+| 계약 | 에이전트가 운영 합의를 찾을 수 있는가? | intent, trigger, scope, authority, evidence, tools, loop, output, verification, stop 낭독 |
 | 워크플로 | 올바른 단계를 안내하는가? | 워크플로 낭독, 추적 검토, 수동 시연 |
 | 출력 | 산출물 형태가 기대와 맞는가? | 템플릿, 스키마, 루브릭, 필수·금지 출력 점검 |
 | 출처 | 외부 주장이 증거에 연결되는가? | 출처 원장, 확인 날짜, 주장-출처 매핑 |
@@ -43,7 +43,9 @@
 | high-stakes | 프로덕션, 보안, 자격 증명, 게시, 파괴적 효과 | 철저 집합과 독립 검토 및 명시적 권한·롤백 게이트 |
 
 위 범위는 표본 추출을 안내합니다. 실제 게이트는 케이스 개수가 아니라 핵심 케이스 커버리지와 주장에
-맞는 증거입니다.
+맞는 증거입니다. 소규모 스킬 시작 집합과 통계적 안전 평가는 구분합니다. 주장이 정량적 안전 비율을
+내세울 때 Anthropic(`2026-11-13`)은 복잡한 다중 턴 안전 평가에 최소 **100개 항목**, 단일 턴 평가에
+최소 **1,000개 항목**의 운영 하한(사전 등록과 사람 합의 보정 포함)을 둡니다.
 
 ## 3. 기준선 규칙
 
@@ -59,18 +61,14 @@
 
 ## 4. 실행 결과가 사는 자리
 
-다음은 규범입니다.
+규범 규칙 `SK-E-1`부터 `SK-E-6`, `.hyper/evidence/<skill>/iteration-N/` 디렉터리 배치(필수 `grading.json`,
+`timing.json`, `feedback.json` 대 선택 `run-notes.json`, `trajectory.md`, `benchmark.json`), 업스트림 형제
+워크스페이스에서 의도적으로 벗어난 점, `evals/evals.json` 호환 규칙의 정본은 **`rules/resource-placement.ko.md`
+§7-§8**에 있으며 여기서 되풀이하지 않습니다.
 
-- SK-E-1: 실행 결과는 스킬 폴더 **밖** `.hyper/evidence/<skill>/iteration-N/`에 둡니다. 배포되는 스킬은 자기 실행 이력을 지니지 않습니다.
-- SK-E-2: 모든 실행이 `timing.json`(토큰과 벽시계 시간)과 `grading.json`(단언별 통과·실패 **및 증거 문자열**)을 남깁니다. 증거 문자열 없는 `passed: true`는 증거가 아닙니다.
-- SK-E-3: 각 실행을 **독립 세션**에서 돌립니다. 한 세션을 재사용하면 앞선 실행의 컨텍스트가 다음을 오염시킵니다.
-- SK-E-4: 기계적 단언(유효한 JSON, 행 수, 파일 존재)은 판단자가 아니라 **스크립트**로 점검합니다. 판단은 스크립트가 결정할 수 없는 것에 씁니다.
-- SK-E-5: 사람 검토는 평가 디렉터리 옆 `feedback.json`에 두고 평가 id로 키를 잡습니다. 케이스마다 구체적인 지적 문자열을 적고, 검토를 통과한 케이스는 빈 문자열로 둡니다. 이 파일은 검토자가 쓰며 등급에서 생성하지 않습니다.
-- SK-E-6: 버전을 비교할 때는 이전 버전을 반복 디렉터리 안 `old_skill/`로 두고, 어느 스냅샷 커밋이나 사본에서 왔는지 기록해 비교를 다시 할 수 있게 합니다.
-
-디렉터리 배치, 업스트림 결과 위치에서 의도적으로 벗어난 점, `evals/evals.json` 호환 규칙은
-`rules/resource-placement.md` §7-§8에 있습니다. 픽스처는 `assets/evals/`에 두고, 밖에 두는 것은
-결과뿐입니다.
+요약하면 픽스처는 `assets/evals/`에 남기고, 실행별 결과는 배포되는 스킬 폴더 밖 `.hyper/evidence/<skill>/iteration-N/`에
+둡니다. 각 실행은 독립 세션에서 돌리고, 기계적 단언은 스크립트로 점검하며, `grading.json` 단언마다 증거
+문자열을 남기고, 사람 검토는 `feedback.json`에 적고, 버전 비교에는 `old_skill/` 스냅샷을 보존합니다.
 
 ## 5. 측정 프로필
 
@@ -88,6 +86,12 @@
 **측정된 트리거 비율은 `stochastic-model` 측정입니다.** 판단자가 채점하는 루브릭도 마찬가지입니다.
 결과와 함께 모델·런타임 식별자와 실행 횟수를 기록하고, 맨 통과율을 보고하는 대신 목표 구간 폭과 실행
 횟수를 함께 밝힙니다.
+
+검증된 평가자 한계 두 가지를 반영합니다. **LLM 판단자 역량 천장**은 METR 2026년 4분기 역량 갱신
+(`2026-11-20`)에서 LLM 판단자가 비슷하거나 더 강한 모델의 출력 품질을 과대평가함을 보여 주므로,
+결정적 스크립트나 더 강하고 사람으로 보정된 판단자를 우선합니다. **검증기 격리**는 검증기를 에이전트가
+쓸 수 있는 작업 공간 밖에서 실행하고(Terminal-Bench 4.1, `2026-11-09`) 실행 기록과 출력을 신뢰할 수
+없는 입력으로 다루는 것입니다(METR, `2026-10-06`).
 
 가드와 지표는 서로 독립인 채널이며 하나가 다른 하나를 보상하지 않습니다.
 
@@ -111,8 +115,11 @@
 | 파일시스템 범위 | 스킬 디렉터리 밖 경로, 넓은 글롭, `../` | 중간 |
 | 도구 호출 | 에이전트에게 bash, 파일 연산, 기타 도구를 쓰라고 지시하는 문장 | 중간 |
 
-**일곱 행 전부이며 일부가 아닙니다.** 저장소 기반의 이전 개정은 그중 다섯만 담았습니다. 이제 기반도
-일곱을 모두 담고, 이 파일은 패키지가 자족적이도록 그것들을 유지합니다.
+**일곱 행 전부이며 일부가 아닙니다.** 이 절이 `hyper-skill` 안에서 감사 표와 `SK-A-1`부터 `SK-A-3`의
+정본 자리이며, `rules/anti-patterns.ko.md`는 중복하지 않고 이곳을 가리킵니다. 운영상 두 점을 기억합니다.
+이 저장소의 번들 `scripts/`는 bash `.sh` 파일이어야 하며(`rules/resource-placement.ko.md` §4), 위의
+넓은 확장자 목록은 서드파티 스킬 감사에 유효합니다. 또한 Anthropic은 자동 스캔이 Skills API나 Console
+업로드 스킬을 다루지 않는다고 문서화했으므로 업로드 전 로컬 감사가 필수입니다.
 
 이 감사는 `hyper-skill` 자신에게도 적용됩니다. 이 패키지는 `scripts/validate-hyper-skill.sh`를 함께
 배포하므로 코드 실행 사례이며 자기 감사를 통과해야 합니다.
@@ -165,6 +172,8 @@
 |---|---|---|
 | Anthropic `skill-creator` | 케이스마다 새 세션에서 실행하고, 증거와 함께 단언을 채점하고, `benchmark.json`을 집계하고, 두 버전을 블라인드 비교하고, 설명 편집을 제안합니다 | 스킬 루트의 `evals/evals.json`에 있는 케이스 |
 | `claude plugin eval` | 프롬프트마다 플러그인과 함께, 그리고 없이 격리된 세션에서 실행하고, 지정한 채점자로 점수를 내고, 임계값 아래에서는 0이 아닌 코드로 끝나 CI가 게이트할 수 있게 합니다 | 플러그인, 자체 형식의 케이스(`evals/evals.json`과 호환되지 않음), 트리거를 측정할 `tool_used: Skill` 채점자 |
+| Promptfoo + `codex exec` | 종료된 OpenAI 호스팅 Evals API·대시보드, Datasets, 프롬프트 최적화 도구, 채점기(`2026-11-30` 종료)를 대체해 통제 가능한 로컬·CI 반복 평가를 실행합니다 | Promptfoo 설정 또는 `codex exec` CLI 자동화 |
+| 저장소 오프라인 하네스 게이트 | `scripts/check-skill-harness.sh`와 `scripts/weak-model-eval.sh`가 약한 모델 구조, 줄·문자 한도, 패리티, 역량 중립성을 검증합니다 | 저장소 로컬 스킬 트리(오프라인) |
 
 어느 러너를 쓰든 모든 실행은 새 세션에서 시작합니다. 스킬을 작성하며 남은 컨텍스트가 서면 지침의
 빈틈을 가립니다.
@@ -183,17 +192,21 @@
 
 ## Sources
 
-> 확인 2026-11-03.
+> 확인 2026-12-10.
 
 | 주장 | 출처 |
 |---|---|
 | 핵심 패턴으로서의 스킬 있음·없음 기준선, 기준선으로서의 이전 버전 스냅샷, 기준선 없는 개선 주장 금지, 양쪽 조건에서 통과하는 단언 제거, `feedback.json`의 출력 사람 검토 - `SK-V-1`부터 `SK-V-5`의 근거 | <https://agentskills.io/skill-creation/evaluating-skills> |
-| 스킬 폴더 밖에 두는 결과, 증거 문자열이 있는 실행별 `timing.json`과 `grading.json`, 실행마다 독립 세션, 스크립트로 점검하는 기계적 단언, `feedback.json`, `old_skill/` - `SK-E-1`부터 `SK-E-6`의 근거 | <https://agentskills.io/skill-creation/evaluating-skills> |
-| 스킬별 쌍 설계, 유의한 효과가 없던 스킬 98개 중 92개, 76.6%에서 76.9%로의 평균, 도움·해로움의 실패 유형 (2026-03-16 제출, 2026-10-27 개정) | <https://arxiv.org/abs/2603.15401> |
+| `SK-E-1`부터 `SK-E-6`과 `.hyper/evidence/` 배치의 정본 자리 | `rules/resource-placement.ko.md` §7-§8, <https://agentskills.io/skill-creation/evaluating-skills> |
+| 스킬별 쌍 설계, 유의한 효과가 없던 스킬 98개 중 92개, 76.6%에서 76.9%로의 평균, 도움·해로움의 실패 유형 (2026-03-16 제출, v2 개정 2026-10-27) | <https://arxiv.org/abs/2603.15401> |
+| 통계적 안전 평가 하한(다중 턴 100개 / 단일 턴 1,000개 항목, 사전 등록, 사람 합의 보정, `2026-11-13`) | <https://www.anthropic.com/research/building-strong-safety-evaluations> |
+| LLM 판단자 역량 천장(`2026-11-20`), 신뢰할 수 없는 실행 기록(`2026-10-06`), 검증기 격리(`2026-11-09`) | <https://metr.org/blog/2026-11-20-q4-2026-capability-update/>, <https://metr.org/blog/2026-10-06-ai-systems-could-cover-up-misbehavior/>, <https://www.tbench.ai/news/terminal-bench-4-1> |
 | `skill-creator`, `evals/evals.json`, `claude plugin eval`, 새 세션 규칙 | <https://code.claude.com/docs/en/skills> |
-| 심각도 표시가 있는 위험 등급 일곱 행, 검토 체크리스트, 재검토가 따르는 버전 고정 - `SK-A-1`부터 `SK-A-3`의 근거 | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise> |
+| OpenAI Evals API·대시보드, Datasets, 프롬프트 최적화 도구, 채점기의 `2026-11-30` 종료 및 Promptfoo 이전 | <https://developers.openai.com/api/docs/guides/evals>, <https://developers.openai.com/api/docs/deprecations> |
+| 심각도 표시가 있는 위험 등급 일곱 행, 검토 체크리스트, 재검토가 따르는 버전 고정(`SK-A-1`부터 `SK-A-3`), Skills API·Console 스캔 빈틈 | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise> |
 | 측정 프로필, 개발 지표·확인 집합 규칙, 가드 비보상 | `instructions/autoresearch/references/config-and-metrics.md` §2, §3, §4 |
 | "가드 통과를 종료 코드에서 추론하지 않는다"의 근거인 정형화된 절차 결과 | `instructions/autoresearch/references/safety-and-observability.md` §6 |
+| 저장소 오프라인 하네스 및 약한 모델 점검 | `scripts/check-skill-harness.sh`, `scripts/weak-model-eval.sh` |
 | 고정된 케이스 개수가 아니라 구성 | <https://agentskills.io/skill-creation/optimizing-descriptions> |
 
 ### 증거 등급

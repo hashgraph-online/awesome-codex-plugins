@@ -23,25 +23,10 @@ In Claude Code run `/mcp`, choose `bull-estate` and sign in. In Claude desktop o
 
 | Skill | Use it for |
 |---|---|
-| `get-started` | A first conversation: what Bull Estate makes, a few questions about you and your property, then the right workflow through to a finished video (the first one free) |
-| `bull-estate` | Account and credits, uploads, mixed requests |
-| `listing-video` | Real listing photos into a cinematic tour, 16:9 and 9:16 |
-| `virtual-staging` | Empty rooms staged as stills and video, with before/after |
-| `continuous-tour` | Floor plan or PDF plan to a measured Blender model, a camera route and a continuous video tour |
-| `floorplan-to-video` | Entry point for a plan: hands the job to `continuous-tour` |
-| `render-to-film` | Architectural visualizations and pre-construction launch films |
-| `property-film` | A researched, scripted film from any mix of renders, photos and documents, cut from multi-shot Seedance sequences |
-| `3d-model` | A Blender 3D model built from plans, with a viewer, plan checks and GPU tour videos |
-| `walkthrough` | Walk through the home in the browser, measure rooms, share a link |
-| `presenter-video` | An on-camera presenter, stock or your own Character |
-| `voiceover` | Narration in English (ElevenLabs), Hebrew (Deepdub) and directed delivery in many languages (Gemini) |
-| `music` | Music beds and stings with ElevenLabs Music, timed to the video and ducked under narration |
-| `characters` | Browse stock presenters and narrators, or create your own |
-| `social-reel` | 9:16 reels of 15 to 30 seconds, hook first |
-| `twilight-luxury` | Twilight and sky replacement, cloud motion, drone-feel exteriors |
-| `captions` | Burned-in or sidecar subtitles, including Hebrew |
-| `motion-graphics` | Branded titles, price tags, agent lower thirds, maps and end cards |
-| `submit-feedback` | Send product feedback to the Bull Estate team |
+| `get-started` | A first conversation: what Bull Estate makes, a few questions about you and your property, then the skill that fits your material |
+| `plan-to-film` | A cinematic film of a home from its floor plan alone: a measured 3D model, approved room designs, a professional video guided by the model |
+| `property-ad` | A scripted ad from renders, photos, a brochure or a logo, with narration and music or music only, ending on a call to action |
+| `virtual-tour` | Walk through the home in the browser like a game, measure rooms and walls, share a link |
 
 ## Honest listings
 

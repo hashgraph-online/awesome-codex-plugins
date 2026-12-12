@@ -4,15 +4,15 @@ build-backend = "hatchling.build"
 
 [project]
 name = "oh-my-cassette"
-version = "0.7.5"
-description = "MCP server that drives the Cassette video editor from Codex, Claude Code, OpenCode and Hermes."
+version = "0.8.0"
+description = "Retired relay for the Cassette video editor; its MCP tools now come from the Cassette desktop app."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
 authors = [{ name = "Oh My Cassette contributors" }]
 keywords = ["cassette", "video-editing", "mcp", "model-context-protocol"]
 classifiers = [
-  "Development Status :: 4 - Beta",
+  "Development Status :: 7 - Inactive",
   "Environment :: Console",
   "Intended Audience :: Developers",
   "Operating System :: OS Independent",
@@ -25,10 +25,6 @@ classifiers = [
 ]
 dependencies = [
   "mcp>=2.3,<3",
-  "httpx>=0.28,<1",
-  "keyring>=25,<27",
-  "filelock>=3.20.1,<5",
-  "pydantic>=2.11,<3",
 ]
 
 [project.urls]
@@ -46,8 +42,6 @@ oh-my-cassette = "oh_my_cassette.cli:main"
 dev = [
   "pytest>=8.3",
   "anyio>=4.9",
-  "starlette>=0.46",
-  "uvicorn>=0.30",
   "ruff>=0.11",
 ]
 
@@ -61,9 +55,6 @@ include = ["/src/oh_my_cassette", "/README.md", "/LICENSE", "/pyproject.toml"]
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-q"
-markers = [
-  "live: runs against a running Cassette MCP service (CASSETTE_MCP_URL); skipped unless RUN_CASSETTE_LIVE=1",
-]
 
 [tool.ruff]
 line-length = 110

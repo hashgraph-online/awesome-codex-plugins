@@ -92,10 +92,11 @@ Gather through plain-text conversational questions (no UI selectors):
    `cargo --version`; it must report 1.87 or higher. If `cargo` is
    missing: "Install the stable Rust toolchain (1.87+) as https://rustup.rs
    describes, then re-run."
-   Then install `cargo-vsql` as the "Developing your extension" section of
-   https://github.com/villagesql/vsql-extension-template-rust describes.
-   Always reinstall, with `--force` if a copy exists: `cargo-vsql` has no
-   `--version`, so an old copy cannot be detected.
+   Then install `cargo-vsql` 0.0.7:
+   `cargo install cargo-vsql --version =0.0.7 --locked --force`.
+   Cargo checks the download against the checksum that crates.io records
+   for that version. Keep `--force`: `cargo-vsql` has no `--version`, so
+   an old copy cannot be detected.
    Do not continue until `cargo vsql --help` succeeds.
 
    **PostgreSQL port detection.** If the description references an
@@ -269,11 +270,22 @@ server-side tracking issues happens in Phase 6.
    ```
    This creates the GitHub repo with a "Generated from" link to the
    template and clones it locally in one step. If `gh repo create` fails,
-   stop and report — do not scaffold manually.
+   stop and report — do not scaffold manually. Then check that the copy is
+   the reviewed template, commit `5dabc5ba4cc7390d8d89cdaefebeb864bffafa9e`:
+   ```bash
+   git -C <extension_name> rev-parse 'HEAD^{tree}'
+   ```
+   It must print `426e13538411f865f3373b838c69ca44b2408213`. If it prints
+   anything else, the template has changed since this skill was reviewed:
+   stop, tell the user, and do not run any file from the copy.
 
-   For **local only**, copy the template into a directory named
-   `<extension_name>`, as the README of
-   https://github.com/villagesql/vsql-extension-template describes. Then remove the `.git` directory and run `git init` so the user starts
+   For **local only**, copy the template at that commit:
+   ```bash
+   git clone https://github.com/villagesql/vsql-extension-template.git <extension_name>
+   git -C <extension_name> checkout --detach 5dabc5ba4cc7390d8d89cdaefebeb864bffafa9e
+   ```
+   If the checkout fails, stop and tell the user. Then remove the `.git`
+   directory and run `git init` so the user starts
    with a clean local repo unattached to the template remote. Record
    `local_only: true` in `.claude/tracking/architecture.md` — Phase 6
    documentation steps that reference a GitHub repo URL should be skipped

@@ -110,7 +110,7 @@ def claim_link(repo: str, agent_marked: bool = False) -> str:
                 "utm_source": "github",
                 "utm_medium": "pr_comment",
                 "utm_campaign": "agent_handoff" if agent_marked else "plugin_claim",
-                "utm_content": "merge_agent" if agent_marked else "merge_notice",
+                "utm_content": "merge_agent" if agent_marked else "codex_merge_notice",
             }
         )
     )
@@ -162,7 +162,14 @@ def build_comment_body(author: str, repositories=(), pending_repositories=()) ->
 
     claimable = sorted(set(repositories) | set(pending_repositories))
     if not claimable:
-        return f"{MARKER}\n🎉 Congrats @{author}, your plugin has been merged and ownership is already verified! [Open your plugin dashboard](https://hol.org/guard/plugins) to view its trust score, installs, and engagement."
+        return (
+            f"{MARKER}\n"
+            f"Congrats @{author}, your plugin has been merged and ownership is already verified! "
+            "[Open your plugin dashboard](https://hol.org/guard/plugins) to manage your listing, "
+            "open a one-click Verified README badge PR, or run free local safety checks with "
+            "HOL Guard (`pipx install hol-guard`) for a 30-day free HOL Guard Pro contributor perk "
+            "after your first local check."
+        )
 
     claim_links = "; ".join(
         f"[Claim your plugin `{repo}`]({claim_link(repo, PR_AGENT_MARKED)})"
@@ -179,7 +186,15 @@ def build_comment_body(author: str, repositories=(), pending_repositories=()) ->
     else:
         owner_note = " "
 
-    return f'{MARKER}\n🎉 Congrats @{author}, your plugin has been merged into the catalog!{owner_note}{claim_links}. Choose **"Continue with GitHub"** using the account that maintains the repository to verify ownership, view its trust score, and track installs and engagement. If you have already claimed it, the same link opens your plugin dashboard.'
+    return (
+        f"{MARKER}\n"
+        f"Congrats @{author}, your plugin has been merged into the catalog!{owner_note}"
+        f'{claim_links} — choose **"Continue with GitHub"** using the account that maintains the repository:\n\n'
+        "- **30-second GitHub ownership verification** and a verified badge on your listing\n"
+        "- **One-click Verified README badge PR** from your owner dashboard\n"
+        "- **Free local safety checks with HOL Guard** (`pipx install hol-guard`), plus a **30-day free HOL Guard Pro contributor perk** after running your first local check\n\n"
+        "If you have already claimed it, the same link opens your plugin dashboard."
+    )
 
 
 MARKER = "<!-- hol-claim-notice -->"

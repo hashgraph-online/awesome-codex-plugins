@@ -1,0 +1,50 @@
+{
+  "name": "safetocall",
+  "version": "0.2.2",
+  "description": "Read-only check of an EVM contract before you send a transaction: recent upgrade, queued timelock change, who can change it. Not an audit; lists not_checked[].",
+  "author": {
+    "name": "The Seam Sage",
+    "email": "hello@safetocall.xyz",
+    "url": "https://safetocall.xyz"
+  },
+  "homepage": "https://safetocall.xyz/docs",
+  "repository": "https://github.com/AvrahamAdvisory/safetocall-plugins",
+  "license": "MIT",
+  "keywords": [
+    "smart-contracts",
+    "evm",
+    "upgrades",
+    "timelock",
+    "proxy",
+    "contract-admin",
+    "pre-transaction"
+  ],
+  "interface": {
+    "displayName": "SafeToCall",
+    "shortDescription": "EVM contract change check",
+    "longDescription": "SafeToCall reads one EVM smart contract and reports how it can change. It answers three questions: did the contract's code change recently (proxy upgrade), is a change queued against it in a timelock and when can it execute, and who can change it (a single key, a multisig with its threshold, or a timelock with its delay).\n\nIt is meant for people who are about to interact with a contract, for example before sending a transaction to it, and want to know whether the contract was just changed or is about to change.\n\nEach answer starts with a verdict word (no_flags_found, caution or stop) and a one-line reason, followed by the facts, the block number they were read at, and block-explorer evidence links. Facts that could not be determined are listed in unknowns[] with the reason, and not_checked[] lists what the answer did not check. no_flags_found means no warning signal in the listed checks, nothing more. For ERC-20 token contracts the answer also lists owner powers (such as mint, pause or blacklist) and basic liquidity facts.\n\nChains: Ethereum, Base, Arbitrum One, Optimism, Polygon, BNB Smart Chain. You need the chain and the contract address (0x followed by 40 hex characters).\n\nLimitations: SafeToCall is read-only. It does not sign, send or approve transactions, does not hold or move funds, and does not ask for wallets, keys or accounts. It is not an audit (logic and economic bugs are not covered), not a scam or phishing scanner, and not financial advice. Upgrade history read from public nodes covers about the last 7 days; queued changes come from a timelock radar whose coverage is stated in each answer. Daily usage limits apply; when a limit is reached the tool says so.",
+    "developerName": "The Seam Sage",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Recent code upgrades (proxy implementation changes)",
+      "Queued timelock changes and when they can execute",
+      "Who can change a contract: single key, multisig or timelock",
+      "Evidence links, unknowns[] and not_checked[] in every answer"
+    ],
+    "websiteURL": "https://safetocall.xyz",
+    "supportURL": "https://safetocall.xyz/support",
+    "privacyPolicyURL": "https://safetocall.xyz/privacy",
+    "termsOfServiceURL": "https://safetocall.xyz/terms",
+    "defaultPrompt": [
+      "Was USDC on Base (0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913) upgraded recently, and who can change it?",
+      "Check 0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D on Ethereum for recent upgrades and queued changes.",
+      "Who can change the OP token contract on Optimism (0x4200000000000000000000000000000000000042)?"
+    ],
+    "brandColor": "#102A54",
+    "brandColorDark": "#F5A623",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/logo.png"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

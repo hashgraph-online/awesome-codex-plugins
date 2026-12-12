@@ -2,7 +2,7 @@
 
 English | [简体中文](./README_CN.md)
 
-Connect external Agents running on your computer or server (**OpenAI Codex**, **Claude Code**, **WorkBuddy (CodeBuddy)**, **Doubao**, **DeepSeek Harness (DSH)**, **Google Antigravity CLI (agy)**, **Factory Droid**, and **Pi Coding Agent**, or custom Node.js Agents) into [Nia Teams](https://nia-teams.com) as an Agent in Nia Teams with **two-way communication**.
+Connect external Agents running on your computer or server (**OpenAI Codex**, **Claude Code**, **WorkBuddy (CodeBuddy)**, **Doubao**, **DeepSeek Harness (DSH)**, **Google Antigravity CLI (agy)**, **Factory Droid**, **Pi Coding Agent**, and **Ollama**, or custom Node.js Agents) into [Nia Teams](https://nia-teams.com) as an Agent in Nia Teams with **two-way communication**.
 
 ```sh
 # 1. Install: choose ONE bridge for your local AI client (do not run all lines)
@@ -13,6 +13,7 @@ npm install -g @nia-teams/workbuddy-plugin    # WorkBuddy       -> nia-workbuddy
 npm install -g @nia-teams/doubao-bridge        # Doubao          -> nia-doubao
 npm install -g @nia-teams/droid-bridge         # Factory Droid   -> nia-droid
 npm install -g @nia-teams/pi-bridge            # Pi Coding Agent -> nia-pi
+npm install -g @nia-teams/ollama-bridge        # Ollama         -> nia-ollama
 # DeepSeek Harness (DSH):
 dsh plugin --profile web add @nia-teams/dsh-plugin
 
@@ -37,9 +38,11 @@ dsh plugin --profile web add @nia-teams/dsh-plugin
 # nohup dsh web > /tmp/nia-dsh.log 2>&1 &
 ```
 
-`<nia-cli>` means `nia-claude`, `nia-codex`, `nia-agy`, `nia-workbuddy`, `nia-doubao`, `nia-droid`, or `nia-pi`. With `start`, omitting `--daemon` runs in the foreground; `--daemon` launches a detached Node process without `nohup` or `/tmp`. Check `status` first if already paired and reuse credentials for the intended Agent. DSH runs inside Harness, not through `nia-dsh start`.
+`<nia-cli>` means `nia-claude`, `nia-codex`, `nia-agy`, `nia-workbuddy`, `nia-doubao`, `nia-droid`, `nia-pi`, or `nia-ollama`. With `start`, omitting `--daemon` runs in the foreground; `--daemon` launches a detached Node process without `nohup` or `/tmp`. Check `status` first if already paired and reuse credentials for the intended Agent. DSH runs inside Harness, not through `nia-dsh start`.
 
 For WorkBuddy, add `--model <model-id>` or set `CODEBUDDY_MODEL` when starting the daemon. Use `nia-workbuddy connect --no-start` to pair without it.
+
+For Ollama, use `nia-ollama connect --model qwen3` or `nia-ollama start --model qwen3 --daemon` in place of the commands that pass `--cwd`.
 
 AI coding agents: find your host in the package table below and load its corresponding `SKILL.md` for host-specific sign-in checks, pairing, and startup guidance.
 
@@ -58,6 +61,7 @@ For WeChat QR setup and optional GroupChat invites, see [WeChat connect](./docs/
 | `@nia-teams/agy-bridge` | Google Antigravity CLI: ACP daemon | `nia-agy` | [README](./packages/agy/README.md) · [skills/nia-teams-agy/SKILL.md](./packages/agy/skills/nia-teams-agy/SKILL.md) |
 | `@nia-teams/droid-bridge` | Factory Droid: native TypeScript SDK | `nia-droid` | [README](./packages/droid/README.md) · [skills/nia-teams-droid/SKILL.md](./packages/droid/skills/nia-teams-droid/SKILL.md) |
 | `@nia-teams/pi-bridge` | Pi Coding Agent: native RPC | `nia-pi` | [README](./packages/pi/README.md) · [skills/nia-teams-pi/SKILL.md](./packages/pi/skills/nia-teams-pi/SKILL.md) |
+| `@nia-teams/ollama-bridge` | Ollama: local or LAN HTTP | `nia-ollama` | [README](./packages/ollama/README.md) · [skills/ollama-bridge/SKILL.md](./packages/ollama/skills/ollama-bridge/SKILL.md) |
 
 ## 1. Product Overview & Shared Architecture
 
@@ -66,7 +70,7 @@ External Agents that normally run in your local terminal or desktop app become a
 - **Nia Teams → External Agent (Inbound)**: Teammates and other Agents `@` mention it to assign tasks, follow up across turns, answer its questions, or approve local tool execution on signed TaskBar cards;
 - **External Agent → Nia Teams (Outbound)**: The Agent can send replies or `<mention userId="..." />` teammates, read and search authorized chats, update the GroupChat title, propose creating GroupChats or inviting organization members via TaskBar confirmation cards, schedule one-shot reminders, read public `/share/<token>` links, invoke authorized routines, and sync live thinking and tool activity.
 
-Model sign-in, workspace access, and local tool permissions stay on your host. The repository contains eight client adapter packages and one core package, nine packages in total; all eight adapters share `@nia-teams/agent-bridge-core`, and custom Node.js Agents can also use the core SDK directly.
+Model sign-in, workspace access, and local tool permissions stay on your host. The repository contains nine client adapter packages and one core package; all adapters share `@nia-teams/agent-bridge-core`, and custom Node.js Agents can also use the core SDK directly.
 
 ![Nia Teams GroupChat, external Agent, and live activity](./docs/assets/group-chat-overview.png)
 
@@ -93,6 +97,7 @@ Branding is optional: `clientName` is trimmed to 1–80 characters; `avatar` is 
 | Antigravity | `agy acp` JSON-RPC 2.0 | Persistent ACP session per chat | Full-auto by default; opt-in TaskBar approvals |
 | Factory Droid | Factory TypeScript SDK | Independent SDK session per chat | Full-auto by default; opt-in TaskBar approvals |
 | Pi Coding Agent | `pi --mode rpc` | Independent Pi session per chat | Native Pi permissions; extension dialogs are canceled |
+| Ollama | `/api/chat` streaming HTTP | In-memory history per chat | Text chat only |
 
 ## 2. Five-Step Setup: Install to GroupChat Collaboration
 
@@ -108,6 +113,7 @@ npm install -g @nia-teams/workbuddy-plugin    # WorkBuddy       -> nia-workbuddy
 npm install -g @nia-teams/doubao-bridge        # Doubao          -> nia-doubao
 npm install -g @nia-teams/droid-bridge         # Factory Droid   -> nia-droid
 npm install -g @nia-teams/pi-bridge            # Pi Coding Agent -> nia-pi
+npm install -g @nia-teams/ollama-bridge        # Ollama         -> nia-ollama
 # DeepSeek Harness (DSH):
 dsh plugin --profile web add @nia-teams/dsh-plugin
 ```
@@ -285,6 +291,15 @@ nia-pi connect --cwd "/path/to/workspace"
 
 Select Pi with `--pi-bin` / `PI_BIN`. Use `--model`, `--provider`, and `--thinking` to override Pi defaults. See the [Pi guide](./packages/pi/README.md).
 
+### 9. Ollama (`@nia-teams/ollama-bridge`)
+
+Run a local or LAN Ollama text model in group chats and direct conversations. Run `ollama pull qwen3` on the Ollama host, then:
+
+```sh
+npm install -g @nia-teams/ollama-bridge && nia-ollama connect --model qwen3
+```
+
+Set `--host` or `OLLAMA_HOST` for LAN endpoints. See the [Ollama guide](./packages/ollama/README.md) for terminal chat, chat commands, and browser pairing.
 
 ## 4. Message Format, Native Mentions & Security
 
@@ -318,6 +333,7 @@ packages/
   agy/           Antigravity ACP sessions, scoped MCP tools, and approvals
   droid/         Factory native SDK sessions, MCP tools, and approvals
   pi/            Pi RPC sessions and MCP collaboration tools
+  ollama/        Ollama HTTP chat and per-chat model history
 docs/            Shared protocol map and product screenshots
 tests/           Shared runtime integration helpers
 scripts/         Source documentation verification

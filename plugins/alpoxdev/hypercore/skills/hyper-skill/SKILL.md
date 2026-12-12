@@ -1,5 +1,5 @@
 ---
-name: "hyper-skill"
+name: hyper-skill
 description: "Use this skill when the user asks to create or refactor a reusable agent skill folder, including SKILL.md trigger wording, instruction contracts, rules, references, scripts, assets, and validation checks. Do not use for generic documentation that is not a skill."
 compatibility: "Works best with read/edit/write and shell search tools for skill analysis, example gathering, and validation checks; running a bundled script needs bash 3.2+ and jq."
 ---
@@ -95,7 +95,7 @@ Boundary: "Create a guide for writing skills." -> use only if the output becomes
 
 - Metadata & Core (`SKILL.md` / `SKILL.ko.md`): discovery frontmatter plus lean durable contract, workflow, and stop conditions.
 - Rules & References: reusable policy/checklists in `rules/`; detailed or vendor-sensitive snapshots in `references/` (with TOC when > 100 lines).
-- Scripts & Assets: `bash <skill-dir>/scripts/validate-hyper-skill.sh --root <target-skill-dir> --evals <cases.jsonl> --require-self-containment --json` (bash 3.2+ and jq) checks metadata, sections, links, bilingual parity, sources, bundled `.sh` shebangs, and eval floors; `assets/` holds templates and `<skill-name>-cases.jsonl`.
+- Scripts & Assets: `bash <skill-dir>/scripts/validate-hyper-skill.sh --root <target-skill-dir> --evals <cases.jsonl> --require-self-containment --json` (bash 3.2+ and jq) checks metadata, sections, links, bilingual parity, sources, bundled `.sh` shebangs, and eval floors; `assets/` holds templates and `<skill-name>-cases.jsonl`, while eval run results stay outside the skill folder under `.hyper/evidence/<skill>/iteration-N/`.
 
 </skill_architecture>
 
@@ -162,8 +162,8 @@ Step Yes/No checklist:
 
 | Category | Required |
 |---|---|
-| Triggerability & Contract | Specific third-person `description`, realistic multilingual positive/negative/boundary examples, and all 10 `<instruction_contract>` fields |
-| Anatomy & Portability | Lean `SKILL.md` (`<= 300` lines recommended, `<= 500` hard cap), conditional 1-level links, capability-neutral core, explicit fallbacks, and aligned `*.ko.md` mirrors |
+| Triggerability & Contract | Specific third-person `description` (avoiding reserved names `anthropic`, `claude`, `synced`, `anthropic-skills`), realistic multilingual positive/negative/boundary examples, and all 10 `<instruction_contract>` fields |
+| Anatomy & Portability | Lean `SKILL.md` (spec `<= 500` lines / `5,000` tokens; repo harness `<= 300` lines / `5,500` est. tokens), conditional 1-level links, capability-neutral core, explicit fallbacks, and aligned `*.ko.md` mirrors |
 | Self-containment & Validation | Zero sibling skill names, `$<sibling>` calls, or sibling paths unless waived via `--allow`; risk-proportional evals and passing `validate-hyper-skill.sh` |
 
 </required>
@@ -204,13 +204,13 @@ Every trigger eval case carries explicit `expect` (`trigger` or `no_trigger`; ou
 
 ## Sources
 
-> Checked 2026-11-03.
+> Checked 2026-12-10.
 
 | Claim | Source |
 |---|---|
-| `SKILL.md` contract shape, folder responsibilities, `name`/`description` rules, and `SK-P-3` | `instructions/skill/SKILL_AUTHORING.md` |
+| `SKILL.md` contract shape, folder responsibilities, `name`/`description` rules, `SK-P-3`, and shared harness rules | `instructions/skill/SKILL_AUTHORING.md`, `instructions/harness-engineering/references/skill-common-rules.md`, `scripts/check-skill-harness.sh` |
 | Frontmatter constraints, disclosure budgets, and trigger description optimization | <https://agentskills.io/specification>, `rules/trigger-design.md`, <https://agentskills.io/skill-creation/optimizing-descriptions> |
-| Host discovery locations, listing budgets, frontmatter extensions, and coexistence evaluation | <https://learn.chatgpt.com/docs/build-skills>, <https://code.claude.com/docs/en/skills>, <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise> |
+| Host discovery locations, listing budgets, frontmatter extensions, Skills API GA limits, and coexistence evaluation | <https://learn.chatgpt.com/docs/build-skills>, <https://code.claude.com/docs/en/skills>, <https://platform.claude.com/docs/en/build-with-claude/skills-guide>, <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise> |
 | Paired baseline evaluation, human review, results layout, and loaded-head cache stability | `rules/validation-and-iteration.md`, `rules/resource-placement.md`, `instructions/cache/CACHE.md` |
 
 ### Evidence grade

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "the-seo-agent": {
+      "type": "http",
+      "url": "https://www.theseoagent.ai/mcp"
+    }
+  }
+}

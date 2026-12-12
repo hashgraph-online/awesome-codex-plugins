@@ -32,9 +32,10 @@ Assign roles before writing the creative prompt. Identity, product structure, co
 
 ## Exact text
 
+- For a new character or scene reference or a video first frame that needs no lettering, add `no text, no letters`. Skip this addition for verbatim prompts, requested copy, or real labels and logos that must remain visible.
 - Preserve user-provided copy verbatim.
 - When the user plans to add text later, leave intentional copy space in the base image.
-- For generated text, include the exact copy once with any placement, hierarchy, language, or styling the user specifies. Leave unspecified typography, color, and margins to the model. Keep existing labels unless the user requests a change. Add restrictions on other text only when requested. Check the rendered copy and layout if the image is available for inspection.
+- For generated text, include the exact copy once with any placement, hierarchy, language, or styling the user specifies. Leave unspecified typography, color, and margins to the model. Keep existing labels unless the user requests a change. Check the rendered copy and layout if the image is available for inspection.
 
 ## Controlled variants
 

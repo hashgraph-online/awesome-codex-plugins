@@ -188,10 +188,12 @@ remaining decisions and snags are filed with the run.
 - **Decisions — a closed file is filed, an open one stays.** Archive moves each decision file whose
  `status` is not `open` into the shift folder and leaves an open one live. The owner answers in the
  file, or with `ns decide`. A closed file is filed, never deleted. When the owner carries the run
- forward, or clock-out left `.pending-filing`, each unanswered file moves unchanged to
- `.nightshift/inbox/decisions/`, where `ns decide` still answers it. Otherwise, when the shift has
- ended and no item is open or stopped, the remaining files go with the run folder. The parking-lot
- page is the table `ns pages` rebuilds. Read open decisions first;
+ forward, or clock-out left `.pending-filing`, each unanswered decision moves unchanged to
+ `.nightshift/inbox/decisions/`, where `ns decide` still answers it. A notice is information, not a
+ decision waiting on someone: a carry-forward leaves it with the run, and it is filed there.
+ Otherwise, when the shift has ended and no item is open or stopped, the remaining files go with
+ the run folder. The parking-lot page is the table `ns pages` rebuilds, with notices under
+ Information when the run has any. Read open decisions first;
  `$NS/decisions.md` links every one already filed and every one carried forward, under the shift
  `live`. Historical decisions are evidence, not fresh authorization. A broken pointer is reported
  in the snag log; never guess, and keep history intact.

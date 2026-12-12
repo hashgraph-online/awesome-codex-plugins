@@ -13,7 +13,7 @@ differentiation, the copyedit against `style-sheet.md`, a read-aloud pass,
 and a proof pass on a built copy. Every change is proposed with a
 before/after and a one-line rationale so the author can accept or reject
 it. The author's voice is the standard, not the agent's taste. The
-`better-writing` skill, when installed, is an optional complement for
+`blue-pencil` skill, when installed, is an optional complement for
 anti-generic checks; this skill does not depend on it.
 
 ## Prerequisites

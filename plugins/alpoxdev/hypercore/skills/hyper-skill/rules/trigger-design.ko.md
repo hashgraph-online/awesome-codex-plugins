@@ -116,8 +116,9 @@ you…", "You can use this to…")은 발견에 문제를 만듭니다. 위 예�
 |---|---|---|
 | Agent Skills 명세 | `description` 1-1024자 | 정의되지 않습니다. 이 필드는 검증 대상이며 잘라 내지 않습니다 |
 | Codex | 최초 목록은 컨텍스트 창의 2%, 창을 알 수 없으면 8,000자. `skills.max_context_tokens`로 최대 10,000토큰까지 올립니다 | **먼저 설명을 줄이고**, 스킬 집합이 크면 일부 스킬을 **최초 목록에서 아예 빼며** 경고를 냅니다 |
-| Claude Code | 컨텍스트 창의 1%, 각 항목의 `description` + `when_to_use`는 **1,536자**에서 잘림 | 설명을 **가장 적게 호출한** 스킬부터 떨어뜨리며, 이름은 모두 남습니다 |
-| Claude API | 요청당 스킬 최대 20개 | 스킬을 통합하거나 요청을 다른 스킬 집합으로 라우팅합니다 |
+| Claude Code | 컨텍스트 창의 1%, 각 항목의 `description` + `when_to_use`는 **1,536자**에서 잘림 | 설명을 **가장 적게 호출한** 스킬부터 떨어뜨리며, 이름은 모두 남습니다. `skillOverrides`(`on`, `name-only`, `user-invocable-only`, `off`)로 frontmatter를 고치지 않고 가시성을 제어할 수 있습니다 |
+| Claude Skills API(GA) | 요청당 스킬 최대 20개, 압축 해제 업로드 한도 30 MB(베타 헤더 불필요) | 스킬을 통합하거나 요청을 다른 스킬 집합으로 라우팅합니다 |
+| 이 저장소(하네스 게이트) | `scripts/check-skill-harness.sh`의 `MAX_DESC_CHARS=850`(`skills/*/SKILL.{md,ko.md}`) | `description`을 850자 이하로 줄이기 전까지 하네스 검증이 실패합니다 |
 
 결과:
 
@@ -183,7 +184,7 @@ you…", "You can use this to…")은 발견에 문제를 만듭니다. 위 예�
 
 ## Sources
 
-> 확인 2026-11-03.
+> 확인 2026-12-10.
 
 | 주장 | 출처 |
 |---|---|
@@ -191,10 +192,12 @@ you…", "You can use this to…")은 발견에 문제를 만듭니다. 위 예�
 | 지표로서의 트리거 비율, 3회 실행, 0.5 기본 임계값, 훈련·검증 분할, "가장 좋은 것이 마지막이 아닐 수 있음", 1024자 재확인, `SK-O-1`부터 `SK-O-4`의 구조 변경 대안, 약 20개 질의·다섯 반복·새 질의 5-10개 한계, 가장 값진 부정 사례로서의 근접 오답 | <https://agentskills.io/skill-creation/optimizing-descriptions> |
 | `description`의 1024자 한도, `name`이 부모 디렉터리와 일치해야 함 | <https://agentskills.io/specification> |
 | Codex의 2%·8,000자 목록 예산, 최대 10,000토큰까지의 `skills.max_context_tokens`, 먼저 줄이고 이후 생략, 생략 경고, `allow_implicit_invocation` | <https://learn.chatgpt.com/docs/build-skills> |
-| Claude Code의 1% 목록 예산, 항목당 1,536자 한도, 적게 호출한 순서로 떨어짐, `disable-model-invocation` | <https://code.claude.com/docs/en/skills> |
+| Claude Code의 1% 목록 예산, 항목당 1,536자 한도, 적게 호출한 순서로 설명 제외, `skillOverrides`, `disable-model-invocation` | <https://code.claude.com/docs/en/skills> |
 | 평가 차원으로서의 공존, 트리거 가로채기 실패, 요청당 20개 스킬이라는 API 한도 | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise> |
+| Skills API 정식 출시(GA, 베타 헤더 불필요), 요청당 20개 스킬 한도, 압축 해제 30 MB 업로드 한도 | <https://platform.claude.com/docs/en/build-with-claude/skills-guide> |
+| 저장소 하네스 게이트 `MAX_DESC_CHARS=850`(`skills/*/SKILL.{md,ko.md}`) | `scripts/check-skill-harness.sh` |
 | 측정된 비율에 대한 `stochastic-model` 측정 계약 | `instructions/autoresearch/references/config-and-metrics.md` §2 |
-| 저장소 측정, 2026-11-09: `description` 필드 합계가 15,932자인 스킬 26개(8,000자 대체 한도 초과). `refactor`가 설명 4개에, `create`가 3개에 나타남 | 이 저장소 |
+| 저장소 측정, 2026-12-10: `description` 필드 합계가 23,643자인 스킬 41개(8,000자 대체 한도 초과). `refactor`가 설명 5개에, `create`가 6개에 나타남 | 이 저장소 |
 
 ### 증거 등급
 

@@ -23,6 +23,12 @@ model-call budget, no shared transcript. No agent step, no model calls.
 
 ## Configure a model
 
+For a script or another test runner, pass `agents` and `cache` to
+`launch(engine, options)` from `@e2e-dev/core`. Open each flow with
+`await using context = await root.create({ name: 'checkout' })` and call
+`context.agent.act(goal, { agent: 'shopper' })`. Use a stable name per flow
+and confirm the step with a locator check before the context closes.
+
 Put an AI SDK model instance (not a string, `INVALID_CONFIG`) under
 `agents.default`. Any AI SDK provider with tool calls works; keep `ai@^7`
 installed with it. Vercel AI Gateway reads `AI_GATEWAY_API_KEY`:
@@ -211,7 +217,7 @@ when the screen lists no interactive node, and a screenshot when the browser
 engine's tree capture times out (a judgment gets that one only with `vision`
 on), with secure fields masked. A frame
 from another site (a hosted card field) shows as an empty `iframe` node:
-script steps there with `browser.frameLocator`, and judge it with
+script steps there with `screen.frameLocator`, and judge it with
 `vision`. Nothing the model returns runs as code or selectors.
 
 ## Budgets and cost
@@ -237,7 +243,7 @@ takes over from the current screen when the app no longer matches.
 - On by default (`read-write`), `read-only` in CI, off with `--no-cache`.
   Entries live in `.e2e/cache/`; deleting it only slows the next run.
 - Only a later verification records an entry: a locator or engine matcher,
-  `locator.waitFor`, `browser.waitForURL`, `agent.assert`, or
+  `locator.waitFor`, `context.waitForURL`, `agent.assert`, or
   `agent.waitFor`. A plain-value `expect`, `expect.poll`, `agent.extract`,
   another `act`, or the test passing confirms nothing.
 - The key holds the test file and title path, the target, the instruction
@@ -259,13 +265,19 @@ takes over from the current screen when the app no longer matches.
   rule out a stale replay (topic `debugging`, "Tools") and for one live run
   once the test passes.
 - With committed recordings, `--strict-cache` in CI means `agent.act` never
-  calls a model: a recording that no longer replays fails with
-  `REPLAY_STALE`, a step with none (or with a `gap` or `truncated` one) with
-  `REPLAY_MISSING`. Record with a `read-write` run without the flag and with
-  `cache.strict` off, then commit; a step with a `gap` or `truncated`
-  recording has to be rewritten instead. `--strict-cache` with `--no-cache`
-  is `INVALID_CONFIG`. Judgments (`assert`, `waitFor`, `extract`) still call
-  their model.
+  calls a model. A recording that no longer replays fails with
+  `REPLAY_STALE`, and a step with no recording (or a `gap` or `truncated`
+  one) fails with `REPLAY_MISSING`. Record a missing step with a `read-write`
+  run without the flag and with `cache.strict` off, then commit. A step whose
+  recording has a `gap` or is `truncated` usually needs to be rewritten.
+  `REPLAY_MISSING` at a recorded read-only project tool (`mutates: false`)
+  is different: replay ran the tool again, and it threw, returned different
+  data, or returned output that can't be cached. If it threw because its service was
+  briefly down, rerunning once the service is back can pass with the existing
+  recording. If the tool's output changed for good, run once in `read-write`
+  mode without `--strict-cache` and commit the updated entry. `--strict-cache`
+  with `--no-cache` is `INVALID_CONFIG`. Judgments (`assert`, `waitFor`,
+  `extract`) still call their model.
 
 Full reference: docs/cache.mdx.
 

@@ -173,10 +173,8 @@ Only after it passes, cut the order and arm one shift with
 `New-Item -ItemType File -Force (& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1" path armed)` in native
 Windows PowerShell; log the start, run the binding probe
 (`: nightshift-binding-probe` on POSIX, `$null = 'nightshift-binding-probe'`
-on native Windows), classify Codex `$NS/run/.shift-session` line 1 with
-`ns_codex_identity_kind` from `$NIGHTSHIFT_PLUGIN_ROOT/lib/lib.sh` (native
-Windows: `Get-NSCodexIdentityKind` after importing `Nightshift.psm1`) before arming the watchman
-or beginning item work, and arm the watchman exactly as the Start skill requires, with
+on native Windows), run `ns start-preflight --phase bind` and act on its verdicts as the Start skill
+does before arming the watchman or beginning item work, and arm the watchman exactly as the Start skill requires, with
 `ns start-watchman` for this host; never begin item work unless it reports the watchman armed.
 
 Implement and verify the selected entry contracts, and continue

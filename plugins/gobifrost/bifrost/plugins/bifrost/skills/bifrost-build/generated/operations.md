@@ -126,6 +126,8 @@ caller's own items.
 | `users.list` | — | — | `users.read` |
 | `users.get` | — | — | `users.read` |
 | `users.create` | — | — | `users.readwrite`, `userlifecycle.readwrite` |
+| `users.magic_login_links.create` | — | — | `users.issueloginlinks` |
+| `users.magic_login_links.revoke` | — | — | `users.issueloginlinks` |
 | `users.update` | — | — | `userlifecycle.readwrite` |
 | `users.delete` | — | — | `userlifecycle.readwrite` |
 | `users.bulk_update` | — | — | `userlifecycle.readwrite` |

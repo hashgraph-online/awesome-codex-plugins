@@ -1,7 +1,7 @@
 {
   "name": "taplio-linkedin-plugin",
   "description": "Taplio for LinkedIn: the Taplio MCP server and 27 LinkedIn skills to find leads, write, schedule and analyze LinkedIn posts, find inspiration, comment, like and connect.",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "icon": "./assets/icon.png",
   "type": "module",
   "main": "dsh/index.js",

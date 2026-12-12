@@ -15,9 +15,12 @@
   "author": "Plastic Labs",
   "license": "MIT",
   "homepage": "https://honcho.dev",
-  "repository": "https://github.com/plastic-labs/codex-honcho",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/plastic-labs/codex-honcho.git"
+  },
   "bin": {
-    "codex-honcho": "./dist/codex-honcho.mjs"
+    "codex-honcho": "dist/codex-honcho.mjs"
   },
   "files": [
     "dist",

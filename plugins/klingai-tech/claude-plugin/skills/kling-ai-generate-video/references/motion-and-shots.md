@@ -7,6 +7,11 @@
 - Resolve gaps or conflicts using the request and its references. Ask only if an important requirement remains unclear.
 - Make the smallest edit that meets the request or fills a material gap. Append a ready-to-use line from the user verbatim when it can be added without conflict. When adding an ending, retain the requested action, timing, and final position or state. Leave the intervening motion to the model unless the user specifies it. If the selected model requires prompt reference syntax, make only the necessary binding edits. Clarify before submitting if those edits conflict with a request to preserve the prompt verbatim.
 
+## On-screen text
+
+- Keep finished prompts verbatim unless the user asks for edits. For new prompts, omit unrequested captions. Have the video model render a requested short title (up to 6 Chinese characters or 3 words) once. Skip any local title overlay.
+- For requested verbatim dialogue subtitles, keep speech in audio instructions and use `no burned-in subtitles, clean frame` for the picture. Burn a single track only after frame inspection confirms no existing subtitles. If inspection or editing is unavailable, offer a separate subtitle file.
+
 ## Motion-first prompt order
 
 Use the relevant items when writing a prompt or filling a specific gap. Establish the action and continuity first. Express abstract quality requests through visible details such as lighting, materials, depth of field, and framing.

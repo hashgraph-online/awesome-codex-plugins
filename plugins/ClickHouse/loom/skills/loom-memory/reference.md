@@ -192,6 +192,14 @@ governed fact. Your own fact: update it.
 - A document: `target_kind: "document"`, `target_key` (the hit's
   `source_uri`) and, from `knowledge.get` of it, `target_doc_id` (`doc_id`)
   and `target_version` (`revision`).
+- A search that found nothing usable shows `Request id: <id>` in its text
+  and `request_id` in its result.
+- When the person confirms the knowledge should exist, file a report:
+  `kind: "missing"`, the `problem`, the namespace the search read, and
+  `search` holding that `request_id`, the `op` and the `abstain_code`,
+  `term_leg` and `retrieval_risk` the result showed. For `loom_search` the
+  op is `search.query` and the fields are the memory section's.
+- Send no query text in `search`.
 - `problem`: what is wrong, in the person's words. `suggested_correction`
   is optional. `run_id` only for a run filed in that namespace.
 - A report changes nothing: still save what the person stated as their own

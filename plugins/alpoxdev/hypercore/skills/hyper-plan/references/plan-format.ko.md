@@ -80,14 +80,14 @@ wave마다 `### Wave <N>` 절을 하나 두고 그 wave에서 도는 todo 번호
 | 1 | none | 1 | src/auth/login.ts |
 ```
 
-한 wave의 todo는 쓰기 범위가 겹치지 않거나 순차로 실행합니다. wave마다 todo 5~8개를 목표로 합니다. 마지막이 아닌 wave에서 3개 미만이면 지나치게 덜 나눈 것입니다.
+의존 작업과 성공 기준 표의 작업 번호를 쉼표로 구분합니다. 행 값을 표에 그대로 옮깁니다. 쓰기 범위가 겹치면 `Depends on`으로 순서를 정합니다. 각 `GAP-` 번호를 한 개 이상 작업 제목에 넣습니다.
 
 ## 7. Todos
 
 모든 실행 항목은 유일한 양의 정수로 번호를 붙인 column-zero 행입니다.
 
 ```markdown
-- [ ] <N>. <title>
+- [ ] <N>. <title> (GAP-1)
   Wave: <wave number>
   Depends on: <todo numbers or none>
   Write scope: <exact paths or globs>
@@ -181,20 +181,20 @@ Affected user: 로드 밸런서를 거쳐 로그인하는 사람.
 - 단위·통합은 `bun test src/auth`, 타입 검사는 `bun run typecheck`, 실제 표면 점검은 `curl -i`로 한다.
 ## Execution strategy
 ### Wave 1
-- Todo 1~3.
+- Todos 1, 2, 3
 | Todo | Depends on | Wave | Write scope |
 |---|---|---|---|
 | 1 | none | 1 | src/util/rate-limit.ts |
 | 2 | 1 | 1 | src/auth/login.ts |
-| 3 | 2 | 1 | src/auth/login.test.ts |
+| 3 | 2 | 1 | src/auth/login.ts |
 ## Todos
-- [ ] 1. 공유 IP 카운터 추가
+- [ ] 1. 공유 IP 카운터 추가 (GAP-1)
   Wave: 1
   Depends on: none
   Write scope: src/util/rate-limit.ts
   References: src/redis.ts:12
   Acceptance: `bun test src/util`가 3개 통과로 종료 코드 0
-  QA happy: `bun -e "..."`가 `ok 1..5`를 출력; evidence: .hyper/qa/login-rate-limit/1-happy.txt
+  QA happy: `bun test src/util`에서 IP별 횟수 검사가 통과합니다; evidence: .hyper/qa/login-rate-limit/1-happy.txt
   QA failure: Redis를 멈춘 상태에서 같은 스크립트가 비정상 종료; evidence: .hyper/qa/login-rate-limit/1-failure.txt
   Commit: feat(auth): add shared per-IP counter
   Tier: low - 유틸 모듈 하나
@@ -204,7 +204,7 @@ Affected user: 로드 밸런서를 거쳐 로그인하는 사람.
   Write scope: src/auth/login.ts
   References: src/auth/login.ts:40
   Acceptance: `bun test src/auth/login.test.ts`가 4개 통과로 종료 코드 0
-  QA happy: `curl -i`를 다섯 번 호출하면 200 다섯 번 뒤 429; evidence: .hyper/qa/login-rate-limit/2-happy.txt
+  QA happy: `for n in 1 2 3 4 5 6; do curl -is -X POST http://localhost:3000/login; done`의 여섯 번째 응답만 429입니다. 앞선 다섯 응답은 200입니다; evidence: .hyper/qa/login-rate-limit/2-happy.txt
   QA failure: 잘못된 IP 헤더는 500이 아니라 400; evidence: .hyper/qa/login-rate-limit/2-failure.txt
   Commit: feat(auth): enforce per-IP login limit
   Tier: medium - 핸들러 하나와 공유 제한기
@@ -238,7 +238,7 @@ todo마다 커밋 하나, 컨벤셔널 커밋, 근거 파일은 커밋하지 않
 
 ## Sources
 
-> 확인 2026-11-03.
+> 확인 2026-12-12.
 
 | Claim | Source |
 |---|---|

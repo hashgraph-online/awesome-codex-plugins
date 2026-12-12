@@ -15,7 +15,9 @@ You normally never need to invoke `helper prepare` manually—the first `fs` or 
 
 1. Reuse a verified compatible binary already in the private remote cache.
 2. Otherwise compile embedded C99 sources using an existing remote `cc`.
-3. Otherwise download the version-matched static musl Linux release binary and verify its HTTPS SHA-256 sidecar.
+3. On supported Linux targets, otherwise download the version-matched static musl Linux release binary and verify its HTTPS SHA-256 sidecar.
+
+FreeBSD amd64 uses the `freebsd-x86_64` ABI. Automatic preparation needs a verified cache or remote `cc`. There is no FreeBSD release download.
 
 `rhost` never auto-installs compilers, SDKs, or remote packages. Bootstrap requires only SSH's shell plus basic POSIX tools (`sh`, `uname`, `id`, `stat`, `cat`, `chmod`, `mktemp`, `rm`).
 

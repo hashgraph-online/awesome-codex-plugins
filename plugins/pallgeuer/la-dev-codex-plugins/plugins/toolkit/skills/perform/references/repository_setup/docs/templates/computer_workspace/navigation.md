@@ -21,7 +21,7 @@ installation.md is {{REGULAR_FILE_OR_ABSOLUTE_SYMLINK_AND_AVAILABILITY}}. An ext
 When Toolkit is available and the workspace actions are generated, add this navigation paragraph to README.md. Omit it otherwise.
 
 ```markdown
-Toolkit workflows: [workspace action definitions](.codex/toolkit_perform_actions/actions.json) provide `list-tasks`, `reboot-checks`, `spring-clean` and `wrap-up`. See [usage, modes and boundaries](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/codex_perform.md#computer-workspace-actions); task reporting, transition verification, cleanup planning and closeout have different scopes. Read the selected prompt and preserve applicable approval rules.
+Toolkit workflows: [workspace action definitions](.codex/toolkit_perform_actions/actions.json) provide `list-tasks`, `reboot-checks`, `spring-clean`, `software-updates` and `wrap-up`. See [usage, modes and boundaries](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/codex_perform.md#computer-workspace-actions); task reporting, transition verification, cleanup planning and closeout have different scopes. Read the selected prompt and preserve applicable approval rules.
 ```
 
 ## paths.md

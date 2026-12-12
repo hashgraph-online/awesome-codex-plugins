@@ -26,3 +26,4 @@ Sign in to Slatebox when asked; every call acts as you and reaches only the slat
 - Docs: https://docs.slatebox.com/developers/slateboxapi/mcp/
 - Support: https://slatebox.com/support/
 - Privacy: https://slatebox.com/privacy/
+- Security: report problems privately at https://github.com/Slatebox/slatebox-plugin/security/advisories/new

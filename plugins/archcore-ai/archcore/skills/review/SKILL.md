@@ -109,7 +109,7 @@ List open tracks in scope: each draft that carries an `archcore:track` state blo
 
 ### Step 3: Actualize gate
 
-WHEN step 2 surfaces a drift signal — any `spec-wrong` or `code-wrong` finding — or the request carries staleness or audit wording, route into the actualize track (`skills/_shared/tracks/actualize.md`) and run its gates: `actualize.scope` (pre-filled with the step 1 `branch-state` block), `actualize.verdict`, `actualize.fix`. On audit wording, widen the scope to all documents and run the track's deep checks within their stated budget — claim sampling, cross-document conflicts, type fitness, and relation candidates — alongside the drift verdicts, then report coverage gaps per the auditor's Coverage dimension (`agents/archcore-auditor.md`). An unlinked document or a high draft count alone is not an issue. Verdict vocabulary lives in `skills/_shared/verdict-contract.md`.
+WHEN step 2 surfaces a drift signal — any `spec-wrong` or `code-wrong` finding — or a migration candidate per actualize check 8 in scope, or the request carries staleness or audit wording, route into the actualize track (`skills/_shared/tracks/actualize.md`) and run its gates: `actualize.scope` (pre-filled with the step 1 `branch-state` block), `actualize.verdict`, `actualize.fix`. On audit wording, widen the scope to all documents and run the track's deep checks within their stated budget — claim sampling, cross-document conflicts, type fitness, and relation candidates — alongside the drift verdicts, then report coverage gaps per the auditor's Coverage dimension (`agents/archcore-auditor.md`). An unlinked document or a high draft count alone is not an issue. Verdict vocabulary lives in `skills/_shared/verdict-contract.md`.
 
 On a plain branch review, after step 2 and any actualize fixes:
 
@@ -119,7 +119,8 @@ On a plain branch review, after step 2 and any actualize fixes:
 4. IF a matched plan holds a `[ ] T<n>` or `[x] T<n>` task, THEN judge each checked task per "Proof verification" in `skills/_shared/plan-contract.md`; a checked task without `proof: <check> @ <sha>` is unfulfilled.
 5. Never infer completion from branch readiness alone. The track's plain-review entry rule decides which gates run after `closeout.verify`.
 6. IF matched plans exist but none reached `closeout.capture`, THEN run the durable-context selection over the branch scope, including the delivered units of each unfinished plan; the unfinished plan stays, and no removal is offered for it.
-7. Run the hung-plan check (actualize check 7) over every `plan` step 2 did not match and offer its batch per the actualize fix forms — on every branch review, with or without a drift signal, so a finished plan leaves the corpus without the user asking for staleness. No hung plan → one line: "No hung plans."
+7. Run `closeout.discharge` once for each covered `journey` that no earlier `closeout.discharge` run in this invocation offered or declined, including each journey of a matched plan whose discharge was skipped, with the step 1 branch boundary; the unfinished plan stays, and a declined journey stays declined.
+8. Run the hung-plan check (actualize check 7) over every `plan` step 2 did not match and offer its batch per the actualize fix forms — on every branch review, with or without a drift signal, so a finished plan leaves the corpus without the user asking for staleness. No hung plan → one line: "No hung plans."
 
 The durable-context selection follows `skills/_shared/durable-context-selection.md`. It treats an ambiguously matched plan as no match, and it never selects a `journey`.
 

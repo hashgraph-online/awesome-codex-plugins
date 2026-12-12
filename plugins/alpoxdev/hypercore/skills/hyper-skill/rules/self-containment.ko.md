@@ -28,13 +28,13 @@
 
 ## Sources
 
-> Links checked 2026-09-21.
+> 확인 2026-12-10.
 
-| Claim | Source |
+| 주장 | 출처 |
 |---|---|
-| The self-containment requirement, the output-shape boundary rule, and the user-instruction-only exception | user instruction, 2026-09-21 |
-| The detection rules, the `--require-self-containment` and `--allow` flags, and the sibling-name discovery | `skills/hyper-skill/scripts/validate-hyper-skill.sh` |
-| One canonical home per rule and a lean core, which is why this rule lives in one file instead of being restated in the core | `rules/progressive-disclosure.md` |
+| 자립성 요구, 산출물 형태 경계 규칙, 사용자 지시 전용 예외 | 사용자 지시, 2026-09-21. `instructions/skill/SKILL_AUTHORING.md`(`SK-P-2`) |
+| 검출 규칙, `--require-self-containment`와 `--allow` 플래그, 형제 이름 발견 | `skills/hyper-skill/scripts/validate-hyper-skill.sh` |
+| 규칙당 하나의 정본 자리와 간결한 핵심(이 규칙을 핵심에 되풀이하지 않고 한 파일에 두는 이유) | `rules/progressive-disclosure.md` |
 
 ### Evidence grade
 

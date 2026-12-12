@@ -120,6 +120,27 @@ adopt it later with `transform macro generate_schema_name`. dbt warns about
 "unused configuration paths" until the first model lands in each layer folder;
 that resolves itself.
 
+### `--orchestrator dagster`
+
+Writes a Dagster Components project around the dbt project, under
+`orchestration.path` (`orchestration` by default), as create diffs: a `dg`
+`pyproject.toml`, the package `dg dev` loads, the Dex component's `defs.yaml`
+over the dbt project, and an empty `dex_schedule.yml`. With a name it writes
+both projects in one command; on a repository that already has a dbt project,
+run the flag alone, `transform init --orchestrator dagster`, which refuses
+`--layered-schemas` and `--in-place` (they shape a new dbt project) and an
+unknown `--connector`. Only `dagster` is accepted.
+
+It never overwrites. An existing `dg` project at the path is refused, naming
+the adoption route: commit its folder as `orchestration.path` and run the
+command again, which then writes the component's `defs.yaml` and nothing else.
+It writes no config either: relay `data.orchestration.config.command`, the
+`dex config set` for `orchestration.vendor` and `orchestration.path`, which
+writes only once run with `--confirm`, and every warning (an unpinned engine,
+no committed connector, no `dbt_prod_target`, so the target is read from
+`DBT_TARGET`). `dex init` lists the same command as an optional next step and
+writes none of it; scaffold only when the user asks for orchestration.
+
 ### The namespace warning
 
 Init checks, free and metadata-only, whether each namespace the project would
@@ -162,6 +183,15 @@ bigquery:
 `dex config set bigquery.prod analytics` shows the diff and writes it on
 `--confirm`.
 
+When `dex init` adopts a project and `dbt_prod_target` is not set, it reads the
+profile's output names (never an output's fields) and proposes one: where
+exactly one output beside the dev target has a name `transform build` refuses
+as production (`prod`, `production`, `prd`, `live`, `release`, `main`, any
+case), `data.prod_target` is `proposed` with the
+`dex config set dbt_prod_target ... --comment` that sets it; where several do,
+each is listed and none chosen.
+Run the command as given, show the diff, and confirm only when the user agrees.
+
 ## Preparing the dev target
 
 Before the cost gate, and for free, `transform build` refuses two things and
@@ -195,3 +225,17 @@ the diff before writing; the profile still has to be changed to match.
   `cp shared/f1.duckdb <project>/dev.duckdb`), or point the dev target at an
   existing file. A project without sources just gets a warning and an empty
   database, which is fine for model-only builds.
+- MotherDuck: dbt never builds on MotherDuck. The dev target is the local
+  mirror, `.dex/mirror/<database>.duckdb`, built locally and free.
+  `transform init <name>` under `connector: motherduck` writes the profile for
+  it (`type: duckdb`, `path` the mirror relative to the project,
+  `schema: <motherduck.dev>`); it needs `motherduck.database` in
+  `.dex/config.yml` first and takes no `--path`. Then
+  `dex mirror --confirm --budget <seconds>` copies the source tables, and every
+  `transform` command and every `--target dev` read runs on that file: the
+  envelope reports `connection.connector: duckdb` and `mirror_of`. Until the
+  file exists, a plan, a build, a compare and a test refuse naming `dex mirror`.
+  The preflight refuses a profile whose path is not the mirror, whose schema is
+  not `motherduck.dev`, or whose path names `md:`. A refresh replaces the file
+  and drops what dbt built (`data.dropped_dev_relations`), so build again after
+  one. Read a built model with `explore query --target dev`.

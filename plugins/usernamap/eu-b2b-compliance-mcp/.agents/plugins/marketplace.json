@@ -1,0 +1,20 @@
+{
+  "name": "eu-b2b-compliance",
+  "interface": {
+    "displayName": "EU B2B Compliance & Factur-X"
+  },
+  "plugins": [
+    {
+      "name": "eu-b2b-compliance",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "NONE"
+      },
+      "category": "Finance"
+    }
+  ]
+}

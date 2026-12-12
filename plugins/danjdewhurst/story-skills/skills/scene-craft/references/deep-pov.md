@@ -2,7 +2,7 @@
 
 Boundary note: this reference covers psychic distance as a **controllable
 planning variable** and deep-POV mechanics as **checkable structural rules**.
-Voice calibration and line-level prose quality belong to the `better-writing`
+Voice calibration and line-level prose quality belong to the `blue-pencil`
 skill; consult it before polishing prose.
 
 ## Psychic distance as a zoom level

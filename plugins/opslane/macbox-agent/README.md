@@ -13,13 +13,13 @@ any machine, including Linux boxes and cloud agent sandboxes.
 - **Watch live:** every running app gets a browser link where you can watch and use it too.
 
 Pay per Mac minute, whole minutes only: $0.05, and a job under a minute is free. Get access
-and free credit at **[macbox.build](https://macbox.build)**.
+and free credit at **[macbox.ai](https://macbox.ai)**.
 
 ## Set up
 
 The quickest way: tell your agent
 
-> Set up macbox by following https://api.macbox.build/guide/
+> Set up macbox by following https://macbox.ai/guide/
 
 Or pick your client:
 
@@ -50,7 +50,7 @@ codex plugin add macbox@macbox
 **The CLI** (macOS or Linux):
 
 ```sh
-curl -fsSL https://api.macbox.build/install.sh | sh
+curl -fsSL https://macbox.ai/install.sh | sh
 macbox login
 macbox setup      # installs the skill for Claude Code and Codex, and notes in CLAUDE.md / AGENTS.md
 ```
@@ -91,7 +91,7 @@ Only changed files are sent after the first time, and the build cache stays, so 
 build is fast. Native iOS apps work today: Xcode projects and workspaces, Swift packages,
 CocoaPods, XcodeGen. Not yet: signing, TestFlight, React Native, Flutter.
 
-Full guide: https://api.macbox.build/guide/ · Questions: [Discord](https://discord.gg/zukPCGsTnw)
+Full guide: https://macbox.ai/guide/ · Questions: [Discord](https://discord.gg/zukPCGsTnw)
 
 ## This repository
 

@@ -16,17 +16,17 @@ Create and schedule Instagram posts using the Publora MCP server. Supports image
 1. **Create account** at [publora.com/register](https://publora.com/register) (free)
 2. **Convert to Business account** in Instagram settings (Personal and Creator accounts are NOT supported by the API)
 3. **Connect Instagram** via OAuth in [Publora Dashboard](https://app.publora.com/dashboard)
-4. **Get an API key** at [app.publora.com/dashboard/api](https://app.publora.com/dashboard/api), only if your agent cannot sign in with OAuth or you will use the REST API fallback below
-5. **Connect your agent** to the MCP server at `https://mcp.publora.com/mcp`:
+4. **Connect your agent** to the MCP server at `https://mcp.publora.com/mcp`:
    - **Upgrading a manual connection without `/mcp`:** Claude treats `https://mcp.publora.com` as a different server from the bundled one. Change that existing connection to `https://mcp.publora.com/mcp` in its current scope, preserving its authentication and chosen account; sign in again if requested. Alternatively, verify the bundled connection uses the intended account, then remove only the old manual entry. Do not add a second entry or delete credentials automatically.
    - **Publora tools already available** (the `publora-skills` plugin or the Publora connector in Claude): nothing to set up. Claude asks you to sign in to Publora the first time a tool runs.
+   <!-- claude-package:omit -->
    - **Agents that support OAuth** (Claude Code, Cursor, and the Claude and ChatGPT apps): add the server by URL and sign in, no API key needed. In Claude Code, add it and then run `/mcp` to sign in:
 
 ```bash
 claude mcp add --transport http --scope user publora https://mcp.publora.com/mcp
 ```
 
-   - **Agents without OAuth:** send the API key as `Authorization: Bearer sk_YOUR_API_KEY`:
+   - **Agents without OAuth:** get an API key at [app.publora.com/dashboard/api](https://app.publora.com/dashboard/api) and send it as `Authorization: Bearer sk_YOUR_API_KEY`:
 
 ```bash
 claude mcp add --transport http --scope user publora https://mcp.publora.com/mcp \
@@ -34,7 +34,9 @@ claude mcp add --transport http --scope user publora https://mcp.publora.com/mcp
 ```
 
    Claude Desktop, Cursor, Codex, OpenClaw and the claude.ai connector each need a different config file or flow: see [client setup](https://docs.publora.com/mcp/client-setup) for the exact path and snippet.
+<!-- /claude-package:omit -->
 
+<!-- claude-package:omit -->
 ### REST API Fallback
 
 If the MCP server is unavailable or returns errors, use the REST API directly:
@@ -58,8 +60,9 @@ curl -X POST "https://api.publora.com/api/v1/create-post" \
     "scheduledTime": "2026-03-25T10:00:00Z"
   }'
 ```
+<!-- /claude-package:omit -->
 
-**Platform ID Format:** `instagram-{id}` where `{id}` is from `/platform-connections` response.
+**Platform ID Format:** `instagram-{id}` where `{id}` comes from `list_connections`.
 
 Example IDs: `instagram-11223344`, `instagram-55667788`
 
@@ -131,7 +134,7 @@ List your connected accounts with their platform IDs. Call this first and copy t
 ### list_posts / get_post / update_post / delete_post
 Manage scheduled and draft posts. `update_post` also patches `content` and `platforms` on a draft or scheduled post, so fixing a typo or retargeting no longer means delete and recreate. `delete_media` and `prune_media_reference` clean up uploaded files.
 
-## Video Type Settings (via REST API)
+## Video Type Settings
 
 Control how videos are published via `platformSettings`:
 
@@ -149,7 +152,7 @@ Control how videos are published via `platformSettings`:
 |---------|--------|---------|-------------|
 | `videoType` | `"REELS"`, `"STORIES"` | `"REELS"` | Determines how videos are published |
 
-Note: `platformSettings` is accepted by the MCP `create_post` and `update_post` tools as well as over REST. The schema is **strict**: a mistyped platform or key is rejected with a validation error rather than silently dropped.
+Note: `platformSettings` is accepted by the MCP `create_post` and `update_post` tools. The schema is **strict**: a mistyped platform or key is rejected with a validation error rather than silently dropped.
 
 ## Examples
 
@@ -174,13 +177,13 @@ Note: Requires 2-10 JPEG images. Cannot mix images and videos in carousels.
 Post this video as a Reel:
 "60-second tutorial on our new feature. #tutorial #app"
 ```
-Videos default to Reels. Set `videoType: "STORIES"` via REST API for Stories.
+Videos default to Reels. Set `platformSettings.instagram.videoType: "STORIES"` for Stories.
 
 ### Story
 ```
 Post this 30-second clip as a Story (will disappear after 24 hours).
 ```
-Requires `platformSettings.instagram.videoType: "STORIES"` via REST API.
+Requires `platformSettings.instagram.videoType: "STORIES"`.
 
 ### Scheduled Post
 ```
@@ -201,7 +204,7 @@ Schedule this for tomorrow at 10 AM:
 
 5. **Stories disappear**: Stories are ephemeral and disappear after 24 hours.
 
-6. **Reel is the default**: Videos are published as Reels by default. To post a Story, use the REST API with `videoType: "STORIES"`.
+6. **Reel is the default**: Videos are published as Reels by default. To post a Story, set `platformSettings.instagram.videoType: "STORIES"`.
 
 ## Best Practices
 

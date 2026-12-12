@@ -43,6 +43,11 @@ box sends the project folder (changed files only, `.gitignore` respected, `.env`
    --runtime <runtimeVersion> [--channel staging] [--private-key keys/private-key.pem]` sends only new files, and `box ota rollback`
    goes back. `box play upload app.aab --package <id> --key <service-account.json>` puts a build on the Play internal track.
    `box notify add <Slack or Discord webhook URL> [--on failed]` posts one line when a job ends. Only use a URL or key the user gave you.
+9. After the app is sent to App Review, run `box review status --wait` as a background shell command or monitor (it can wait
+   overnight; the MCP tool `review_status` answers at once, or within 50 s with `wait: true`). It ends when Apple's answer changes and prints it: `approved`, `in_review`, `waiting`,
+   `not_submitted`, or `rejected no` (exit 1). On `waiting` or `in_review`, start it again. On `rejected`, Apple's API gives no
+   reason text: get Apple's message from the person (App Store Connect, App Review, or Apple's mail), fix what it names, raise
+   the build number and `box ship` again, then submit. On `approved`, stop.
 
 Uploads with a GitHub organization's key may be for its owners only. If ship answers that an owner must approve the request, tell the user
 and stop; an owner approves with `box team approve <id>` or the org_ship_decide tool (`box apple settings --ship-by` changes who may ship).
@@ -52,4 +57,4 @@ Exit codes: 0 ok, 1 build or tests failed (read the errors, fix, run again), 2 b
 4 not signed in yet: run `box login --no-browser`, give the user the link, then `box login --no-browser --wait` until it says signed in.
 
 In cloud agents set the `BOX_API_KEY` secret instead of logging in. Never ask for a key in the chat or write it into the repo.
-Full instructions: https://xenoci.com/setup
+Full instructions: https://xenobox.dev/setup

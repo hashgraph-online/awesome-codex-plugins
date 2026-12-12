@@ -15,13 +15,13 @@
 
 ## Refresh Policy
 
-- last_verified_at: 2026-11-03
+- last_verified_at: 2026-12-10
 - refresh_when:
   - Codex skills guidance changes materially
   - Codex skill discovery locations, the listing budget, or `agents/openai.yaml` change
-  - AGENTS.md/custom instruction guidance changes materially
-  - skill evaluation guidance changes in ways that affect validation rules
-  - agent safety or tool-calling guidance changes in ways that affect skill safety gates
+  - AGENTS.md/custom instruction guidance or subagent inheritance changes materially
+  - skill evaluation or API surface guidance changes in ways that affect validation rules
+  - Model Spec authority hierarchy or tool-calling guidance changes in ways that affect skill safety gates
 - supports_rules:
   - `rules/trigger-design.md`
   - `rules/skill-anatomy.md`
@@ -33,7 +33,7 @@
 ## Codex Agent Skills
 
 - source_url: https://learn.chatgpt.com/docs/build-skills
-- last_verified_at: 2026-11-03
+- last_verified_at: 2026-12-10
 - applies_to: skill package shape, `name`/`description`, invocation, resources, scripts, progressive disclosure, the listing budget
 - summary: A skill packages instructions, resources, and optional scripts, and its `SKILL.md` must
   include `name` and `description`. Explicit invocation is `@` in ChatGPT and `/skills` or `$` in Codex
@@ -52,7 +52,7 @@
 ## Codex Skill Discovery and Distribution
 
 - source_url: https://learn.chatgpt.com/docs/build-skills
-- last_verified_at: 2026-11-03
+- last_verified_at: 2026-12-10
 - applies_to: where Codex finds skills, how to disable one, UI metadata, invocation policy, distribution
 - summary: Codex scans `.agents/skills` in every directory from the current working directory up to the
   repository root, plus `$HOME/.agents/skills` (user), `/etc/codex/skills` (admin), and system skills
@@ -74,7 +74,7 @@
 ## Evaluating Skills
 
 - source_url: https://developers.openai.com/blog/eval-skills
-- last_verified_at: 2026-11-03
+- last_verified_at: 2026-12-10
 - applies_to: trigger tests, process checks, output style checks, deterministic graders, the prompt-set size
 - summary: Skill quality is evaluated with small prompt sets and observable checks across four axes -
   **outcome, process, style, and efficiency** ("did it get there without thrashing"). "A small set of
@@ -88,71 +88,88 @@
 ## API Skills
 
 - source_url: https://developers.openai.com/api/docs/guides/tools-skills
-- last_verified_at: 2026-11-03
-- applies_to: skills uploaded through the OpenAI API, versioning, bundle limits, security posture
-- summary: Uploaded skills use versioned bundles (`skill_reference.version` such as `"2"` or
-  `"latest"`) and are compatible with the open Agent Skills standard. A bundle holds exactly one
-  `SKILL.md`, at most 500 files, and has a 50 MB zip / 25 MB uncompressed-file limit. Skill instructions
-  are user-prompt input, not system-prompt input. The page warns that skills "introduce security risks
-  such as prompt injection-driven data exfiltration" and says to treat them as privileged code and
-  instructions, and not to expose an open skills repository to end users.
+- last_verified_at: 2026-12-10
+- applies_to: skills mounted through the OpenAI Responses API shell tools and Agents API, versioning, bundle limits, security posture
+- summary: Covers both **Responses API** shell tools (`skill_reference.version` such as `"2"` or
+  `"latest"`) and the **Agents API** (`environment.capability_directories`, up to 32 directories) using
+  bundles compatible with the open Agent Skills standard. A bundle holds exactly one `SKILL.md`, at most
+  500 files, and has a 50 MB zip / 25 MB uncompressed-file limit. Skill instructions enter user-prompt
+  context, not system-prompt context. The page warns that skills "introduce security risks such as
+  prompt injection-driven data exfiltration" and says to treat them as privileged code and instructions,
+  and not to expose an open skills repository to end users.
 - implication_for_hyper_skill: a skill is code plus instructions with real authority over planning and
-  tool use, so the artifact audit and version pinning apply on this surface too.
+  tool use, so the artifact audit and version pinning apply across both Responses API and Agents API.
 
 ## AGENTS.md Guide
 
 - source_url: https://learn.chatgpt.com/docs/agent-configuration/agents-md
-- last_verified_at: 2026-06-02
-- recheck_status: not re-read in the 2026-09-20 or 2026-11-03 passes - the date above is the last actual read
-- applies_to: project instruction discovery, scope, precedence, local guidance layering
-- summary: Repository instructions define scoped guidance for agents and should be considered when operating inside a project.
-- implication_for_hyper_skill: Local `instructions/` and project rules outrank generic provider examples.
+- last_verified_at: 2026-12-10
+- applies_to: project instruction discovery, scope, size cap, subagent permission inheritance
+- summary: Codex aggregates `AGENTS.md` and `AGENTS.override.md` from user home and from repository root
+  down to the current working directory, skipping empty files and stopping once the combined size reaches
+  `project_doc_max_bytes` (**32 KiB** by default) in root-to-leaf order, so an oversized root file can
+  silently starve nested instructions. Separately, custom Codex subagents (`.codex/agents/*.toml`)
+  inherit the parent turn's `sandbox_mode` and `approval_policy` rather than enforcing an independent
+  read-only sandbox.
+- implication_for_hyper_skill: keep root instruction files compact so nested docs and skills stay within
+  the 32 KiB aggregation budget, and do not assume a Codex subagent file enforces sandbox isolation on
+  its own.
 
 ## Prompt Engineering
 
 - source_url: https://developers.openai.com/api/docs/guides/prompt-engineering
-- last_verified_at: 2026-06-02
-- recheck_status: not re-read in the 2026-09-20 or 2026-11-03 passes - the date above is the last actual read
-- applies_to: clear instructions, examples, structured context, explicit output formats
-- summary: Clear instructions, examples, and explicit formatting improve followability.
-- implication_for_hyper_skill: Core skill instructions should be explicit, example-backed, and contract-shaped.
+- last_verified_at: 2026-12-10
+- applies_to: clear instructions, examples, structured context, prompt versioning, Responses API caching order
+- summary: Clear instructions, examples, and explicit output formats improve followability. OpenAI's
+  reusable prompt objects (`/v1/prompts`) and dashboard prompt optimizer **shut down on 2026-11-30**
+  (version prompts in application code instead). On **GPT-6.2 and later** in the Responses API, top-level
+  `instructions` are appended *after* `input` (beyond cache breakpoints) and billed at the uncached
+  input rate; reusable developer guidance therefore belongs in the first `developer` message in `input`.
+- implication_for_hyper_skill: do not design skill workflows around `/v1/prompts` or OpenAI's retired
+  prompt optimizer, and place stable skill/developer instructions ahead of dynamic user input for cache
+  reuse.
 
 ## Evaluation Best Practices
 
 - source_url: https://developers.openai.com/api/docs/guides/evaluation-best-practices
-- last_verified_at: 2026-06-02
-- recheck_status: not re-read in the 2026-09-20 or 2026-11-03 passes - the date above is the last actual read
-- applies_to: AI system variability, eval-backed iteration
-- summary: Model behavior varies, so production-facing behavior needs evaluations rather than intuition.
-- implication_for_hyper_skill: Important skill changes should include at least a small eval or smoke set.
+- last_verified_at: 2026-12-10
+- applies_to: AI system variability, eval-backed iteration, hosted-eval migration
+- summary: Model behavior varies, so production-facing changes need repeatable evals rather than
+  intuition. OpenAI's hosted Evals API and dashboard (plus Datasets, prompt optimizer, and eval-workflow
+  graders) were deprecated on `2026-06-03` and **shut down on 2026-11-30**; OpenAI directs migration to
+  **Promptfoo** ("Promptfoo is part of OpenAI") alongside local CLI automation such as `codex exec`.
+- implication_for_hyper_skill: do not anchor skill evaluation instructions on OpenAI's retired hosted
+  Evals API; use portable local scripts, `codex exec`, or Promptfoo-backed harnesses under your control.
 
 ## Safety in Building Agents
 
-- source_url: https://developers.openai.com/api/docs/guides/agent-builder-safety
-- last_verified_at: 2026-06-02
-- recheck_status: not re-read in the 2026-09-20 or 2026-11-03 passes - the date above is the last actual read
-- applies_to: prompt injection, tool calling, MCP/tool safety, side-effect gates
-- summary: Agent systems need safeguards around untrusted input, tools, permissions, and side effects.
-- implication_for_hyper_skill: Skills that mention network, credentials, destructive actions, or production side effects must gate those actions explicitly.
+- source_url: https://model-spec.openai.com/2026-10-29.html
+- last_verified_at: 2026-12-10
+- applies_to: instruction hierarchy, prompt injection, untrusted data, tool-calling and side-effect gates
+- summary: Replaces the retired OpenAI Agent Builder safety guide (`agent-builder-safety`), which became
+  a short post-shutdown notice after Agent Builder **shut down on 2026-11-30**. OpenAI's Model Spec
+  (`2026-10-29`) defines a six-level chain of command and states that quoted text, attachments, and tool
+  outputs are **untrusted data and have no authority by default**.
+- implication_for_hyper_skill: skills that handle retrieved files, logs, web pages, MCP/tool outputs,
+  credentials, network calls, or destructive/production side effects must treat retrieved content as
+  evidence only and gate side effects explicitly.
 
 ## Sources
 
-> Checked 2026-11-03 for the rows marked "yes". `developers.openai.com/codex/skills` now serves the build-skills page with a canonical link to `learn.chatgpt.com/docs/build-skills`, so the canonical URL is cited.
+> Checked 2026-12-10. `developers.openai.com/codex/skills` still resolves only via a 308 redirect to `learn.chatgpt.com/docs/build-skills`, so the canonical URL is cited.
 
-| Claim | Source | Read in the 2026-11-03 pass |
-|---|---|---|
-| Skill package shape, required `name`/`description`, `@` / `/skills` / `$` invocation, the 2% / 8,000-character listing budget, `skills.max_context_tokens` up to 10,000 tokens, shorten-then-omit, and the initial-list-only scope of the budget | <https://learn.chatgpt.com/docs/build-skills> | yes |
-| The discovery locations, same-`name` non-merge, symlinked skill folders, `[[skills.config]]` with last-match precedence, `[skills.bundled]`, `agents/openai.yaml` including `allow_implicit_invocation`, plugins as the distribution path, `$skill-installer`, `$skill-creator` | <https://learn.chatgpt.com/docs/build-skills> | yes |
-| The four evaluation axes, the 10-20 prompt starting set, the four invocation modes, and `codex exec` for repeatable runs | <https://developers.openai.com/blog/eval-skills> | yes |
-| Versioned API bundles, standard compatibility, bundle limits, user-prompt priority, and the prompt-injection/exfiltration warning | <https://developers.openai.com/api/docs/guides/tools-skills> | yes |
-| AGENTS.md discovery and precedence | <https://learn.chatgpt.com/docs/agent-configuration/agents-md> | no |
-| Clear instructions, examples, and explicit output formats | <https://developers.openai.com/api/docs/guides/prompt-engineering> | no |
-| Model variability and eval-backed iteration | <https://developers.openai.com/api/docs/guides/evaluation-best-practices> | no |
-| Prompt injection, tool-calling, and side-effect safeguards | <https://developers.openai.com/api/docs/guides/agent-builder-safety> | no |
+| Claim | Source |
+|---|---|
+| Skill package shape, required `name`/`description`, `@` / `/skills` / `$` invocation, the 2% / 8,000-character listing budget, `skills.max_context_tokens` up to 10,000 tokens, shorten-then-omit, discovery locations, same-`name` non-merge, symlinks, `[[skills.config]]`, `[skills.bundled]`, `agents/openai.yaml` (`allow_implicit_invocation`), plugins, `$skill-installer`, `$skill-creator` | <https://learn.chatgpt.com/docs/build-skills> |
+| The four evaluation axes, the 10-20 prompt starting set, the four invocation modes, and `codex exec` for repeatable runs | <https://developers.openai.com/blog/eval-skills> |
+| Responses API shell tools and Agents API `environment.capability_directories` (up to 32), versioned bundles, 500-file / 50 MB zip / 25 MB uncompressed limits, user-prompt context, and prompt-injection/exfiltration warning | <https://developers.openai.com/api/docs/guides/tools-skills> |
+| `AGENTS.md` discovery, root-to-leaf `project_doc_max_bytes` (32 KiB default), and custom subagent sandbox/approval inheritance | <https://learn.chatgpt.com/docs/agent-configuration/agents-md>, <https://learn.chatgpt.com/docs/agent-configuration/subagents> |
+| Clear instructions, examples, structured formats, and Responses API caching/prompting guidance | <https://developers.openai.com/api/docs/guides/prompt-engineering>, <https://developers.openai.com/api/docs/guides/prompting/migrate-from-prompt-object> |
+| Eval-backed iteration and `2026-11-30` shutdown of OpenAI Evals/Datasets/prompt optimizer/`/v1/prompts`/Agent Builder with migration to Promptfoo | <https://developers.openai.com/api/docs/guides/evaluation-best-practices>, <https://developers.openai.com/api/docs/guides/evals>, <https://developers.openai.com/api/docs/deprecations> |
+| Six-level instruction hierarchy and untrusted-data "no authority by default" rule (replacing retired Agent Builder safety guide) | <https://model-spec.openai.com/2026-10-29.html> |
 
 ### Evidence grade
 
-`VENDOR` - these are OpenAI's statements about OpenAI's own products. A vendor statement about its
-own loading mechanics (discovery locations, size caps, invocation policy) is a fact about that product;
-the same vendor's statement about what makes a skill good is a heuristic. Four rows above are carried
-forward unread from the 2026-06-02 pass and are marked as such rather than given a refreshed date.
+`VENDOR` - these are OpenAI's statements about OpenAI's own products and Model Spec. A vendor statement
+about its own loading mechanics, deprecations, or API limits is a fact about that product; the same
+vendor's statement about what makes a skill good is a heuristic.

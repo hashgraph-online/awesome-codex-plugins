@@ -129,13 +129,13 @@ export function connectUpstream(via: { host: string; port: number } | null, upst
 
 // v0.12: a request body decoded and parsed once by the engine, handed to the rewrite so it does not do it again.
 export type ParsedBody = { decoded: Buffer; text: string; json: Json };
-// Upper bound on decoded request bodies (covers identity too) so a giant or bomb payload falls back to pass-through.
+// Default for buffered decoding (also used on responses). Managed model requests enforce a separate limit on ingress.
 export const MAX_BODY_DECODE_BYTES = 128 * 1024 * 1024;
 const ZLIB_CONCURRENCY = 4;
 let zlibActive = 0;
 const zlibQueue: Array<() => void> = [];
 
-function withZlibSlot<T>(work: () => Promise<T>): Promise<T> {
+export function withZlibSlot<T>(work: () => Promise<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     const run = () => {
       zlibActive++;

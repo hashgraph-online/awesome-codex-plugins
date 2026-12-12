@@ -1,0 +1,41 @@
+{
+  "name": "genesis-edd",
+  "version": "0.16.0",
+  "description": "Turn a feature request into a testable spec, build and evaluate a candidate, and use recorded evidence to review or repair it",
+  "author": {
+    "name": "Genesis Agent Infra",
+    "url": "https://github.com/GenesisAgentInfra"
+  },
+  "homepage": "https://github.com/GenesisAgentInfra/genesis-edd",
+  "repository": "https://github.com/GenesisAgentInfra/genesis-edd",
+  "license": "Apache-2.0",
+  "keywords": [
+    "evals",
+    "eval-driven-development",
+    "specs",
+    "harbor",
+    "agents"
+  ],
+  "skills": "./skills/",
+  "hooks": "./hooks/codex.json",
+  "interface": {
+    "displayName": "Genesis EDD",
+    "shortDescription": "Build and evaluate from a shared spec",
+    "longDescription": "Confirm a spec, run implementation and eval authoring independently for a new project, and review the tested candidate. For an existing change, compare a baseline with the updated code.",
+    "developerName": "Genesis Agent Infra",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Help me write the spec and acceptance scenarios for this feature.",
+      "Write evals for the exported spec.",
+      "Implement and write evals in parallel for this new project, then run them on the candidate."
+    ],
+    "composerIcon": "./assets/readme/favicon.svg",
+    "logo": "./.claude-plugin/icon.png",
+    "websiteURL": "https://github.com/GenesisAgentInfra/genesis-edd"
+  }
+}

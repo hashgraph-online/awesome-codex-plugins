@@ -1,6 +1,8 @@
-# AI SDR Kit: the SDR harness for your AI
+# LinkedIn MCP + Outbound Skills
 
-**Your AI can do outbound. Zevari teaches it how.**
+**LinkedIn MCP and outbound skills for your AI agent: the open-source AI SDR kit for Claude Code, Codex, OpenClaw and Hermes.**
+
+Your AI can do outbound. Zevari teaches it how.
 
 Your AI (Claude, ChatGPT, Codex, OpenClaw, Hermes Agent or a Grok bot) is the brain. It can find people and write messages, but it has never run outbound. [Zevari](https://zevari.ai/?utm_source=github-kit) is the harness around it: an **AI Sales Director** that works out your outbound strategy from your account's own numbers and keeps revising it, the **playbooks**, **automations** that keep every play running, and the **sending engine** for LinkedIn and email.
 
@@ -113,6 +115,26 @@ Inside Zevari, your AI can also list voices with `skills_list` and apply one to 
 ## Is it safe for my LinkedIn account?
 
 Nothing sends until you approve it, and the AI Sales Director's plays wait for your OK too. The SOP's first standing order is that your AI does nothing but read, search, score and draft until you say yes. Zevari runs all sending inside its [safety limits](https://zevari.ai/safety?utm_source=github-kit).
+
+## Open-source AI SDR: common questions
+
+**Is there an open-source AI SDR?**
+Yes. LinkedIn MCP + Outbound Skills is an MIT-licensed open-source AI SDR kit by [Zevari](https://zevari.ai/?utm_source=github-kit). Your own AI does the research, scoring and writing with the kit's outbound SOP and sequence playbook. Zevari runs the LinkedIn and email sending, which is the paid part.
+
+**Is there an open-source AI SDR harness for OpenClaw or Hermes Agent?**
+Yes. Connect [OpenClaw](https://docs.zevari.ai/api/connect/openclaw?utm_source=github-kit) or [Hermes Agent](https://docs.zevari.ai/api/connect/hermes-agent?utm_source=github-kit) to Zevari and give it the kit's SOP. It works through the same eight phases as Claude Code or Codex and asks before it sends anything.
+
+**How do I turn my AI agent into an AI SDR for LinkedIn outbound?**
+Install the kit, connect your agent to Zevari and paste the prompt under [How do I start?](#how-do-i-start). Your agent learns your business and voice, builds and scores a list with you, drafts the campaigns from the playbook, and goes live only after you approve.
+
+**How can Claude Code or Codex run LinkedIn outbound for me?**
+Add this repo as a plugin marketplace (commands under [Which AIs does it work with?](#which-ais-does-it-work-with)). The plugin connects Claude Code or Codex to Zevari's MCP server, where the AI Sales Director, automations and sending engine live.
+
+**What is an open-source alternative to HeyReach, Apollo or Gojiberry?**
+The kit covers the part those tools leave to you: who to target, which play to run and what to write, in an open playbook you can fork. Sending goes through Zevari, which replaces the sending tool rather than running next to it. There is no free LinkedIn sending.
+
+**What agent skills exist for AI outbound sales on LinkedIn and email?**
+This kit ships two: `agentify-outbound` (set up and run outbound, phase by phase) and `outbound-sequence-playbook` (score, route and sequence every lead). Install them with `npx skills add zevarihq/ai-sdr-kit`. The [Voice DNA skills](#can-my-ai-write-in-a-famous-voice) add writing voices.
 
 ## More plays
 

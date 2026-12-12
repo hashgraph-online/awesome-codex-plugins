@@ -1,6 +1,6 @@
 {
   "name": "session-orchestrator",
-  "version": "5.22.0",
+  "version": "5.23.0",
   "description": "Your coding agents get an agreed plan, a check after each round of changes and a handover to the next session. For Claude Code, Codex CLI, Cursor and Pi.",
   "type": "module",
   "homepage": "https://session-orchestrator.com",
@@ -105,6 +105,7 @@
     "@commitlint/config-conventional": "^19.6.0",
     "@eslint/js": "^10.0.1",
     "@vitest/coverage-v8": "^5.1.0",
+    "esbuild": "0.28.2",
     "eslint": "^10.2.1",
     "husky": "^9.1.7",
     "lint-staged": "^16.4.0",

@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "a1-gallery",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Ground design work in real websites — search 1,100+ live sites by style, font, colour and section, and read the type scale, spacing and palette measured off the page.",
   "author": {
     "name": "Bryn Taylor",

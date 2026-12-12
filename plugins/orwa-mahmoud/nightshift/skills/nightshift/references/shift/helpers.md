@@ -14,14 +14,18 @@ from this shift: it gets a run of its own, a worktree branched from your current
 headless worker. Keep working the next item yourself; the helper's item stays open.
 
 If Start refuses because the host executable is missing, retry the same item after restoring it.
-If a helper for the item already exists, check its status before starting another.
+Starting the same item again resumes a helper that has ended: the same worktree and branch, its
+commits and uncommitted files kept, and a fresh worker told to continue from what is there. A
+helper that is still running is refused. Never delete its worktree or its run folder to go on.
 
-When the host's CLI exits at once, the refusal prints the CLI's own message and the command to retry
-with. Read that message and the CLI's `--help`, add the option it names after `--`, and retry.
-Nightshift has already removed that helper's worktree, and its branch when the branch has no commit
-of its own, so the retry starts at once. Trust the shift's own folder freely: pass the option that
-accepts that folder. Remove a host's permission prompts only when the contract or the settings allow
-it. If the retry still will not start, try the next fallback entry, then work the item yourself.
+When the host's CLI exits at once on a first launch, the refusal prints the CLI's own message and
+the command to retry with. Read that message and the CLI's `--help`, add the option it names after
+`--`, and retry. Nightshift has already cleared that launch, and its branch when that branch has
+no commit of its own, so the retry starts at once. A resume whose CLI exits at once leaves the
+worktree and the branch as they are, so the retry continues from them. Trust the shift's own
+folder freely: pass the option that accepts that folder. Remove a host's permission prompts only
+when the contract or the settings allow it. If the retry still will not start, try the next
+fallback entry, then work the item yourself.
 
 An item may name who builds it, who reviews it, and what takes over. The lines are `Worker:`,
 `Review:` and `Fallback:`. Each names a host and, when the owner wrote them, `model <name>` and
@@ -75,10 +79,10 @@ receipt.
 When a helper's run has ended (`ns status` lists it), merge its branch into yours, resolve any
 conflict, run the item's gates on the combined tree, and tick the item only when they pass. The
 helper wrote the item's receipt in this shift's receipts folder; add how the merge went. A helper
-that ran and then failed, or left no commit, keeps its worktree and branch where they are, and the
-receipt names them; work the item yourself or leave it open. One whose CLI exited at once was cleared
-at launch, so retry it from the refusal rather than looking for that worktree. A stop-work order or
-quitting time on your shift reaches every helper too.
+that ran and then failed, or left no commit, keeps its worktree and branch where they are.
+Starting that item again resumes the helper there. One whose CLI exited at once on a first launch
+was cleared at launch, so retry it from the refusal rather than looking for that worktree. A
+stop-work order or quitting time on your shift reaches every helper too.
 
 **Review.** When the item's `Review:` line names a host, or the contract asks for a review of each
 finished item, commit the item, then start a reviewer on it with `ns start-helper --item <id>
@@ -166,5 +170,6 @@ is `ns hosts` and the flag spelling.
 item's receipt goes in the shift's receipts folder, and your snags, parked decisions and log lines
 go in the shift's snag log, parking lot and shift log, which the coordinator writes too, so add to
 them by appending, never by rewriting them. Work only that item, in your worktree, and commit it on
-your branch. Never tick it, never edit the punch list, never merge: the coordinator does those. Then
-stop; your first stop ends your run.
+your branch. When the prompt says you are resuming, continue from the commits and uncommitted files
+already in the worktree; do not start the item over. Never tick it, never edit the punch list,
+never merge: the coordinator does those. Then stop; your first stop ends your run.

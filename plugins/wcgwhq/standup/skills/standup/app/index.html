@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Standup report</title>
+<!--
+  The report view (MCP Apps, ui://standup/report.html). standup_mcp.py fills the
+  four slots below from the files beside this one, so the host gets one file
+  with no network use: fonts, the view's styles, GSAP, and the view's scripts.
+-->
+<style>
+/*FONTS*/
+/*CSS*/
+/* The page follows the app's light or dark, so a dark app doesn't paint the frame white behind the
+   card's rounded corners (browsers make a frame opaque when its scheme differs from the page's). */
+html { color-scheme: light dark; }
+html, body { margin: 0; background: transparent; }
+#app { border-radius: 12px; overflow: hidden; }
+.su.is-busy .su-stage, .su.is-busy .su-mini { opacity: 0.45; pointer-events: none; transition: opacity 0.2s ease-out 0.15s; }
+.su-wait { display: grid; place-items: center; min-height: 240px; margin: 0; font-family: var(--mono); font-size: 0.8125rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="su" id="app"><p class="su-wait">Reading your work…</p></div>
+<script>/*GSAP*/</script>
+<script>/*JS*/</script>
+</body>
+</html>

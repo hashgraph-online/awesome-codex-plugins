@@ -52,7 +52,8 @@ Run after context resolution, before any question and any document creation:
    name the future reader task, the missing content kind, the owning type or
    existing owner, the evidence, and why no existing document holds it. A
    need without a named reader, consumer, or observable use in the request,
-   code, or graph fails the test. The result can be zero documents.
+   code, or graph fails the test. WHEN no need passes, the conductor creates no
+   document and reports one line.
 5. Merge claims that share one owner and one verification.
 6. Map each passing need to an owner per the owner table, then to its
    instrument per the instrument registry.
@@ -76,8 +77,9 @@ Run after context resolution, before any question and any document creation:
 | Settled choice with alternatives and reasons named in the request or evidence | `adr` |
 | Open choice the team still debates | `rfc`, or a bounded `rnd` when evidence is missing |
 | Two or more dependent tasks, a coordination need, or a handoff | `plan` |
-| A market, business, or user source question | `mrd`, `brd`, or `urd` for that source question only |
-| A formal traceability obligation named in the request or accepted canon | only the `brs`, `strs`, `syrs`, or `srs` levels that obligation names |
+| A market fact about the outside world | `research` through the research instrument |
+| A business or user source question beyond one contract | `prd` — its Stakeholders and Operational Concept sections |
+| A formal traceability or compliance obligation named in the request or accepted canon | `prd` Constraints and Compliance section; system and software requirements in `spec` with its `surface` profile |
 | A repeatable human operation the work introduces | `guide` |
 
 Selection rules:
@@ -88,9 +90,40 @@ Selection rules:
    one capability's purpose records in that capability's `spec`.
 3. The conductor MUST NOT create an `idea` beside a `prd` in one invocation.
 4. A security hazard engages its required check. It engages requirement
-   documents only under a named traceability obligation.
+   documents only under a named compliance obligation.
 5. WHEN the request names alternatives with reasons for a settled choice, the
    conductor MUST create an `adr` through the decision instrument.
+
+## Balance table
+
+One row per CLI type. `type-balance.bats` checks this table against
+`ValidTypes` in `@cli/templates/templates.go`.
+
+| Type | Instrument | Trigger | Consumer | Exit |
+|---|---|---|---|---|
+| `idea` | concept | unsettled concept with a distinct value question | `sdd.require` | becomes a `prd`; with no relation, the review batch offers "develop into a `prd`" or "reject" |
+| `prd` | intent | product outcome beyond one contract | `sdd.design` | closeout flags it closable when its success metrics verify |
+| `spec` | contract, describe | depended-on behavior, interface, invariant, or failure response | code, `scenario`, review verdicts | `closeout.accept` sets `accepted`; later changes amend it in place |
+| `scenario` | illustrate | a capability that meets the illustrate condition | `closeout.verify` readiness | `accepted` after a reader confirms its examples |
+| `journey` | intent, beside the `prd` | user path before a covering contract | `sdd.design`, `sdd.illustrate` | `closeout.discharge` removes it when a covering `spec` and its `scenario` exist |
+| `plan` | decompose | two or more dependent tasks, a coordination need, or a handoff | the executing agent, `closeout.verify` | `closeout.discharge` removes it; review removes a hung plan |
+| `guide` | runbook, describe | a repeatable human operation | the operator | actualize amends it on drift |
+| `adr` | decision | settled choice with alternatives and reasons | review verdicts, code citations | a newer `adr` `supersedes` it |
+| `rfc` | decision | open choice the team still debates | decision resolution | the resolving `adr` `extends` it |
+| `rule` | decision cascade, explicit type request | team standard | pre-write injection, review verdicts | a newer `rule` `supersedes` it, or status `rejected` |
+| `doc` | describe | reference material | readers, search | actualize amends or cuts it on drift |
+| `task-type` | describe, review capture | a procedure repeated across tasks | agents running that task | actualize amends it, or the review batch removes it |
+| `cpat` | review capture, explicit type request | a code pattern change | pre-write injection | the review batch removes it when the pattern is gone |
+| `research` | research | coverage of a territory, a fact about the outside world | `prd`, `rnd`, and `spec` authors | `accepted` while the synthesis is current; closeout flags it closable |
+| `rnd` | research, spike | a pending decision with missing evidence | the decision instrument | its recommendation sets `accepted` or `rejected` |
+| `evidence` | research gather, `/archcore:document` | one external material | `research`, `rnd` | stays with the document it `supports` or `contradicts` |
+| `mrd` | none (legacy) | explicit type request | existing readers, `sdd.require` grounding | review migration batch |
+| `brd` | none (legacy) | explicit type request | existing readers, `sdd.require` grounding | review migration batch |
+| `urd` | none (legacy) | explicit type request | existing readers, `sdd.require` grounding | review migration batch |
+| `brs` | none (legacy) | explicit type request | existing readers | review migration batch |
+| `strs` | none (legacy) | explicit type request | existing readers | review migration batch |
+| `syrs` | none (legacy) | explicit type request | existing readers | review migration batch |
+| `srs` | none (legacy) | explicit type request | existing readers, `sdd.require` grounding | review migration batch |
 
 ## Unknown table
 
@@ -121,8 +154,6 @@ spike, then a formal document.
 | research | `research`, `rnd`; optional `evidence` | `skills/_shared/tracks/research.md`, gate `research.frame` |
 | spike | timeboxed `rnd` | `skills/_shared/tracks/research.md`, gate `research.spike` |
 | describe | `spec`, `doc`, `guide`, `task-type` | `skills/_shared/tracks/describe.md`, gate `describe.read` |
-| acquisition | `mrd`, `brd`, `urd` | `skills/_shared/tracks/requirements-cascade.md`, gate `requirements-cascade.mrd` |
-| iso links | `brs`, `strs`, `syrs`, `srs` | `skills/_shared/tracks/requirements-cascade.md`, gate `requirements-cascade.brs` |
 
 The research instrument fixes its product by the closing test: a named pending
 decision or candidate set to choose between closes on a recommendation (`rnd`);
@@ -154,8 +185,9 @@ Sequencing rules:
    control to the conductor.
 2. Invoke the concept instrument only for an unsettled concept, never as a
    default first step.
-3. Invoke the acquisition instrument only for a market, business, or user
-   source question that the request or a gate names.
+3. No instrument produces `mrd`, `brd`, `urd`, `brs`, `strs`, `syrs`, or
+   `srs`; a request that names one of these legacy types takes the explicit
+   type path of `/archcore:document`.
 4. WHEN a spike resolves its question, re-run Selection with the revised claims.
 5. WHEN decomposition surfaces a claim outside the ledger, add it, re-report
    the selection line, and continue.

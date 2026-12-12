@@ -1,0 +1,13 @@
+interface:
+  display_name: "AndroidNexus fleet investigation"
+  short_description: "Investigate scoped Android fleet health with evidence"
+  default_prompt: "Use $androidnexus-fleet-investigation to investigate the fleet I can access."
+policy:
+  allow_implicit_invocation: true
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "androidnexus"
+      description: "AndroidNexus public product tools and authorized customer tools"
+      transport: "streamable_http"
+      url: "https://api.androidnexus.ai/mcp"

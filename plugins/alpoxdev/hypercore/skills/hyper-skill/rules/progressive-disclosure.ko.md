@@ -17,23 +17,26 @@
 단계마다 비용이 다릅니다. 메타데이터는 쓰이든 쓰이지 않든 설치된 스킬마다 약 100토큰씩 로드됩니다.
 본문은 활성화할 때 로드되며 5,000토큰 아래로 유지해야 합니다. 번들 파일은 읽기 전에는 비용이 없고,
 스크립트 코드는 컨텍스트에 들어가지 않으며 출력만 들어갑니다. 일부 런타임은 호출된 본문을 파일을
-다시 읽지 않고 이후 턴에도 컨텍스트에 남겨 두므로, 본문의 모든 줄이 되풀이되는 비용이고 가장 중요한
-지침은 앞부분에 두어야 합니다.
+다시 읽지 않고 이후 턴에도 컨텍스트에 남겨 두며, Claude Code는 자동 압축 뒤 최근 호출된 스킬부터
+**스킬당 첫 5,000토큰**, **합계 25,000토큰 예산** 안에서만 다시 첨부합니다. 따라서 본문의 모든 줄이
+되풀이되는 비용이고 가장 중요한 지침은 앞부분에 두어야 합니다.
 
 ## 2. 컨텍스트 예산
 
-아래 두 수치는 **서로 다른 것**이며 그 차이가 중요합니다.
+아래 수치들은 **서로 다른 것**이며 그 차이가 중요합니다.
 
 | 수치 | 지위 | 대상 |
 |---|---|---|
 | 500 lines | `PRIMARY` - 명세가 말합니다 | `SKILL.md` 본문 |
 | 5,000 tokens | `PRIMARY` - 명세가 말합니다 | `SKILL.md` 본문 |
-| 300 | **이 저장소가 고른 게이트** | `instructions/` 아래 파일만 |
+| 300 lines | **이 저장소가 고른 게이트**(`scripts/check-sources.sh`) | `instructions/**` 아래 파일 |
+| 300 lines / 추정 5,500 tokens(영문 `22,000`자 / 한국어 `17,600`자) | **이 저장소가 고른 하네스 게이트**(`scripts/check-skill-harness.sh`) | 이 저장소의 모든 `skills/*/SKILL.{md,ko.md}` |
 
-300줄 값은 출처가 말한 수치가 아닙니다. 이 저장소가 고른 기본값이며 `scripts/check-sources.sh`가
-`MAX_LINES=300`으로 강제하고, 그 스크립트는 `DOC_SCOPE="instructions"`를 설정하므로
-`instructions/**`를 검사하고 **현재 이 스킬은 덮지 않습니다**. 300을 명세 요구처럼 제시하지 말고,
-다른 검사가 우연히 다른 범위를 본다는 이유로 이 스킬이 500줄 예산에서 면제된다고도 보지 않습니다.
+300줄 값은 명세 출처 수치가 아닙니다. 이 저장소가 고른 자체 게이트이며, `instructions/**`에서는
+`scripts/check-sources.sh`(`MAX_LINES=300`, `DOC_SCOPE="instructions"`)가, `skills/*/SKILL.{md,ko.md}`에서는
+`scripts/check-skill-harness.sh`가 문자·토큰 상한과 함께 강제합니다. 공개 명세 예산(`500`줄 / `5,000`토큰)과
+더 엄격한 저장소 하네스 게이트(`300`줄 / 추정 `5,500`토큰)를 구분해 유지하고, `300`을 명세 요구처럼
+제시하지 않습니다.
 
 그 밖의 예산 규칙:
 
@@ -136,26 +139,30 @@ A repository-maintenance gate stays in the repository's policy documents, not in
 런타임이 스킬 이름, 설명, 호출된 본문을 세션마다 다시 보내는 경우, 그 텍스트는 재사용되는 프롬프트
 접두사의 일부이고 이를 고치면 캐시된 재사용이 무효가 됩니다. 그러므로 길이뿐 아니라 **안정성**으로도
 나눕니다. 안정적인 계약 텍스트는 `SKILL.md`에, 빠르게 바뀌는 제공자 세부와 날짜, 개수, 버전 고정값은
-`references/`나 파일 아래쪽에 둡니다. 배치 규칙은 `rules/resource-placement.md` §8a에 있습니다.
+`references/`나 파일 아래쪽에 둡니다. 접두사 안정성은 제공자별로 직접적인 비용 차이를 낳습니다.
+**Gemini 4**에서는 캐싱이 암묵적 방식만 지원되므로(명시적 캐시 API 없음) 안정적인 접두사가 유일한
+재사용 수단이고, **OpenAI GPT-6.2 이후** Responses API에서는 최상위 `instructions`가 `input` *뒤*에
+붙어 비캐시 단가로 과금되므로 재사용되는 개발자·스킬 지침은 `input`의 첫 `developer` 메시지에 둡니다.
+배치 규칙은 `rules/resource-placement.md` §8a에 있습니다.
 
 ## Sources
 
-> 확인 2026-11-03.
+> 확인 2026-12-10.
 
 | 주장 | 출처 |
 |---|---|
 | 500줄·5,000토큰 점진적 공개 예산, `SK-D-1`과 `SK-D-2`의 근거인 제거 시험, 함정 배치 규칙, 조건부 읽기 안내 예시 | <https://agentskills.io/skill-creation/best-practices> |
 | 스킬당 약 100토큰의 메타데이터, 5k 토큰 미만 본문, 스크립트의 유일한 컨텍스트 비용인 스크립트 출력 | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview> |
-| 파일을 다시 읽지 않고 이후 턴에도 컨텍스트에 남는 호출된 스킬 본문 | <https://code.claude.com/docs/en/skills> |
-| `SK-D-3`의 근거인 98개 중 92개 무효과 결과와 템플릿 고정 실패 | <https://arxiv.org/abs/2603.15401> |
-| 안정성으로 나누기와 로드되는 앞부분 유지 | `instructions/cache/CACHE.md` §3 |
+| 파일을 다시 읽지 않고 이후 턴에도 컨텍스트에 남는 호출된 스킬 본문과 자동 압축 후 재첨부 한도(스킬당 5,000 / 합계 25,000토큰) | <https://code.claude.com/docs/en/skills> |
+| `SK-D-3`의 근거인 98개 중 92개 무효과 결과와 템플릿 고정 실패(v2 개정 2026-10-27) | <https://arxiv.org/abs/2603.15401> |
+| 안정성으로 나누기, Gemini 4 암묵적 전용 캐싱, GPT-6.2 이후 Responses API `developer` 메시지 배치 | `instructions/cache/CACHE.md` §3, `instructions/cache/references/provider-cache-facts.md` |
 | 세 단계 모델(메타데이터, 전체 지침, 참조 파일) | <https://agentskills.io/specification> |
 | 한 단계 깊이 참조 규칙과 그 이유인 부분 읽기 | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices> |
 | 100줄을 넘는 참조 파일의 목차 규칙 | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices> |
-| 300줄 저장소 게이트와 그 범위 | `scripts/check-sources.sh` (`MAX_LINES=300`, `DOC_SCOPE="instructions"`) |
+| `instructions/**`와 `skills/*/SKILL.{md,ko.md}`의 저장소 300줄·토큰·문자 게이트 | `scripts/check-sources.sh`(`MAX_LINES=300`, `DOC_SCOPE="instructions"`), `scripts/check-skill-harness.sh` |
 
 ### 증거 등급
 
 이 파일은 공개 예산의 **정본** 진술입니다. `rules/skill-anatomy.md`는 예산을 다시 적지 않고 이 파일을
-가리킵니다. 500줄과 5,000토큰은 `PRIMARY`이며 명세가 말합니다. 300줄 값은 저장소 게이트이며 그렇게
-표시하고 출처가 말한 값처럼 제시하지 않습니다.
+가리킵니다. 500줄과 5,000토큰은 `PRIMARY`이며 명세가 말합니다. 300줄과 하네스 문자·토큰 상한은 저장소
+게이트이며 그렇게 표시하고 명세 출처 한도처럼 제시하지 않습니다.

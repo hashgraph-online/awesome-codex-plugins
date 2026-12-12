@@ -1,0 +1,49 @@
+{
+  "name": "vibe-gaming",
+  "version": "1.4.0",
+  "description": "Make a small 3D browser game with your coding agent, step by step: design, greybox, 3D models through the Tripo MCP, and publish. Includes the Tripo Studio MCP server; sign in with your own Tripo account.",
+  "author": {
+    "name": "TripoGrowthLab",
+    "url": "https://github.com/TripoGrowthLab"
+  },
+  "homepage": "https://github.com/TripoGrowthLab/vibe-gaming-interactive-playbook",
+  "repository": "https://github.com/TripoGrowthLab/vibe-gaming-interactive-playbook",
+  "license": "MIT",
+  "keywords": [
+    "game",
+    "3d",
+    "threejs",
+    "vite",
+    "tripo",
+    "playbook"
+  ],
+  "skills": "./skills/",
+  "mcpServers": {
+    "tripo": {
+      "type": "http",
+      "url": "https://msapi.tripo3d.ai/mcp",
+      "oauth": {
+        "clientId": "studio-codex"
+      }
+    }
+  },
+  "interface": {
+    "displayName": "Vibe Gaming",
+    "shortDescription": "Make a small 3D browser game step by step, with models from Tripo",
+    "longDescription": "The Vibe Gaming playbook as a skill: design, a playable greybox, 3D models through the Tripo MCP, and a published three.js + Vite game. Sign in to the bundled Tripo MCP with your own Tripo account; models use your Tripo Studio credits after the agent tells you the estimate.",
+    "developerName": "Tripo",
+    "category": "Coding",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/TripoGrowthLab/vibe-gaming-interactive-playbook",
+    "privacyPolicyURL": "https://www.tripo3d.ai/privacy",
+    "defaultPrompt": [
+      "Make a small 3D browser game with me, step by step.",
+      "Continue the playbook."
+    ],
+    "composerIcon": "./.claude-plugin/icon.png",
+    "logo": "./.claude-plugin/icon.png"
+  }
+}

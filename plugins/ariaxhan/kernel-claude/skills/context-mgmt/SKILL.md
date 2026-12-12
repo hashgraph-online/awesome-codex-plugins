@@ -20,8 +20,8 @@ Progressive disclosure: load what's needed when it's needed.
 </purpose>
 
 <prerequisite>
-Monitor context usage. Compact or hand off proactively at ~60% capacity — not 80%, not at limit.
-Use native /context command to check usage. This skill is for methodology.
+Monitor context usage. Hand off proactively at 60% of the auto-compact window, so the governed kernel.handoff/v1 manifest is written before Claude Code's native auto-compact replaces history with an ungoverned summary.
+Run /autocompact (no args) to read the live window; the default is model-dependent and changed in Claude Code 2.1.334. Use /context for current fill. Verified 2026-12-10 on Claude Code 2.1.345, Opus 5.5: window 1m, /context denominator 1m. If /autocompact reports a smaller window, take 60% of that window, not of the model maximum. This skill is for methodology.
 </prerequisite>
 
 <reference>
@@ -47,7 +47,7 @@ Graph telemetry (shadow): JSON receipts → `agentdb graph-project` / `graph-sug
 </token_budget>
 
 <compaction_protocol>
-1. CHECK fill level via /context. (gate: <60% → continue; ≥60% → proceed to step 2)
+1. CHECK fill level via /context. (gate: below 60% of the /autocompact window → continue; at or above → proceed to step 2)
 2. Write critical state: `agentdb write-end '{"did":"X","next":"Y","blocked":"Z"}'`
 3. Commit any uncommitted changes. (gate: clean working tree)
 4. Generate handoff if complex work in progress: `/kernel:handoff`
@@ -66,8 +66,16 @@ Watch for reasoning degradation BEFORE the token meter shows a problem:
 - Cross-file awareness fading: agent forgets earlier files in the same session
 - Inline checks disappearing: agent stops verifying assumptions before acting
 
-Any one of these → compact or hand off NOW, even if /context shows <60% fill.
+Any one of these → compact or hand off NOW, even if fill is below 60% of the /autocompact window.
 </fidelity_signals>
+
+<continue_rewind_compact_clear>
+Pick per turn (Anthropic, session-management post):
+- Failed attempt, useful reads before it → REWIND (Esc Esc, `/rewind`) to just after the reads; re-prompt with what you learned. Don't correct in-thread: the dead end stays in context. "Summarize from here" leaves a note of what didn't work.
+- Same task, bloated → `/compact <what comes next>`. Bad compacts happen when the summarizer can't predict your direction (an unrelated next request gets dropped), and it runs at peak context rot. Compact proactively, with the hint, before the fidelity signals appear.
+- Genuinely new task → `/clear` with a brief.
+- Will you need the tool output again, or only the conclusion? Conclusion only → subagent.
+</continue_rewind_compact_clear>
 
 <what_to_preserve>
 Never compact away:

@@ -6,7 +6,7 @@ Homepage: https://mimikflow.com/features/mcp (EN) - https://mimikflow.com/foncti
 
 MimikFlow is an AI SDR that finds hot leads (dated buying signals such as fundraising, hiring or a new role, people engaging with your posts or your competitors' posts, profile visitors) and works them across LinkedIn, email and WhatsApp, finds their phone numbers for a call list, and books the meetings. An AI setter answers replies, handles objections and books meetings into your calendar.
 
-This repository is the public distribution package for the **MimikFlow remote MCP server**: connector manifests, a Claude Code / Codex plugin, and two Agent Skills. It contains no application code.
+This repository is the public distribution package for the **MimikFlow remote MCP server**: connector manifests, a plugin for Claude, Claude Code, Codex and Copilot, and three Agent Skills. It contains no application code.
 
 ## Install in one click
 
@@ -39,10 +39,11 @@ MimikFlow keeps prospecting on schedule; the assistant surfaces what needs a hum
 
 ## Agent Skills
 
-Two skills in [`skills/`](skills/), in the [Agent Skills](https://agentskills.io) format (`SKILL.md` with `name` and `description`). Both need the MimikFlow connector above.
+Three skills in [`skills/`](skills/), in the [Agent Skills](https://agentskills.io) format (`SKILL.md` with `name` and `description`). All need the MimikFlow connector above.
 
 | Skill | What it does |
 |---|---|
+| [`mimikflow`](skills/mimikflow/SKILL.md) | Sets up and improves a MimikFlow campaign: the identity and offer interview, a target that finds buyers, tone and tu/vous, the first message, reminders and the AI that answers, each wish written in the one field that controls it; diagnoses a campaign that finds nobody, gets no replies or books no meetings; points to the plan or credits that unblock a real need. |
 | [`hot-leads-daily-rundown`](skills/hot-leads-daily-rundown/SKILL.md) | Morning brief: hot leads and why, who to call, drafts to approve, conversations waiting for you, today's meetings. Read-only. |
 | [`multichannel-follow-up`](skills/multichannel-follow-up/SKILL.md) | Work the approval inbox and replies on LinkedIn, email and WhatsApp, log call outcomes. Asks for explicit confirmation before anything is sent or any credit is spent. |
 
@@ -62,9 +63,19 @@ npx skills add mohamedalani/mimikflow-mcp
 code --add-mcp '{"name":"mimikflow","type":"http","url":"https://mimikflow.com/api/mcp"}'
 ```
 
-Connector + the two skills as an agent plugin: [Install the MimikFlow plugin in VS Code](https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3Dmohamedalani%252Fmimikflow-mcp%26plugin%3Dmimikflow) (adds this repository as a plugin marketplace after you confirm).
+Connector + the skills as an agent plugin: [Install the MimikFlow plugin in VS Code](https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3Dmohamedalani%252Fmimikflow-mcp%26plugin%3Dmimikflow) (adds this repository as a plugin marketplace after you confirm).
 
 Raw links, for your own buttons: `vscode:mcp/install?%7B%22name%22%3A%22mimikflow%22%2C%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fmimikflow.com%2Fapi%2Fmcp%22%7D` (Insiders: `vscode-insiders:` instead of `vscode:`), and `vscode://chat-plugin/install?source=mohamedalani%2Fmimikflow-mcp&plugin=mimikflow`.
+
+### Claude: claude.ai and the desktop app (plugin: connector + skills)
+
+In Claude, open **Customize > Plugins**, click **Add**, then **Add marketplace**, and paste:
+
+```
+mohamedalani/mimikflow-mcp
+```
+
+Install **MimikFlow** from the list, then sign in to MimikFlow when Claude asks. Skill only: download https://mimikflow.com/mimikflow-skill.zip and upload it in **Customize > Skills**.
 
 ### Claude Code (plugin: connector + skills)
 
@@ -105,7 +116,7 @@ Cursor opens the OAuth screen on first use. A Cursor plugin manifest is also in 
 copilot plugin install mohamedalani/mimikflow-mcp
 ```
 
-The plugin registers the remote server `https://mimikflow.com/api/mcp` (OAuth 2.1) and the two skills.
+The plugin registers the remote server `https://mimikflow.com/api/mcp` (OAuth 2.1) and the skills.
 
 ### Gemini CLI
 

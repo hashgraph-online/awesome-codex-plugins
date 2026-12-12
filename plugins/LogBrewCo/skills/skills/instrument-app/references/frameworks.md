@@ -34,11 +34,13 @@ before you apply it.
 | FastAPI | `logbrew-fastapi` from PyPI | [`logbrew-fastapi`](https://github.com/LogBrewCo/sdk/tree/main/python/logbrew_fastapi) |
 | Django | `logbrew-sdk`, `logbrew-django` from PyPI | [`logbrew-django`](https://github.com/LogBrewCo/sdk/tree/main/python/logbrew_django) |
 | Flask | `logbrew-sdk`, `logbrew-flask` from PyPI | [`logbrew-flask`](https://github.com/LogBrewCo/sdk/tree/main/python/logbrew_flask) |
+| LangChain (Python) | `logbrew-sdk`, `langchain-logbrew` (0.1.1+) from PyPI, with `langchain` 1.0+ | [`langchain-logbrew`](https://github.com/LogBrewCo/sdk/tree/main/python/langchain_logbrew) |
+| LlamaIndex (Python) | `logbrew-sdk`, `llama-index-observability-logbrew` (0.1.1+) from PyPI, with `llama-index-core` 0.14+ and `llama-index-workflows` 2.16+ | [`llama-index-observability-logbrew`](https://github.com/LogBrewCo/sdk/tree/main/python/llama_index_observability_logbrew) |
 | Go | Go module `github.com/LogBrewCo/sdk/go/logbrew` | [`go/logbrew`](https://github.com/LogBrewCo/sdk/tree/main/go/logbrew) |
 | Gin | Go module `github.com/LogBrewCo/sdk/go/logbrew/gin` | [`go/logbrew/gin`](https://github.com/LogBrewCo/sdk/tree/main/go/logbrew/gin) |
 | Ruby and Rails | `logbrew-sdk` gem in the Gemfile | [`logbrew-sdk`](https://github.com/LogBrewCo/sdk/tree/main/ruby/logbrew-ruby) |
 | PHP, Laravel, Symfony | `logbrew/sdk` from Packagist | [`logbrew/sdk`](https://github.com/LogBrewCo/sdk/tree/main/php/logbrew-php) |
-| Rust | `logbrew` crate with the `http` feature | [`logbrew`](https://github.com/LogBrewCo/sdk/tree/main/rust/logbrew) |
+| Rust | `logbrew` crate with the `http` feature (and opt-in `persistence` for durable disk queueing) | [`logbrew`](https://github.com/LogBrewCo/sdk/tree/main/rust/logbrew) |
 | Java and Spring | `co.logbrew:logbrew-sdk` from Maven Central | [`logbrew-java`](https://github.com/LogBrewCo/sdk/tree/main/java/logbrew-java) |
 | Kotlin and Android | `co.logbrew:logbrew-kotlin` from Maven Central | [`logbrew-kotlin`](https://github.com/LogBrewCo/sdk/tree/main/kotlin/logbrew-kotlin) |
 | .NET | `LogBrew` from NuGet | [`LogBrew`](https://github.com/LogBrewCo/sdk/tree/main/dotnet/logbrew-dotnet) |
@@ -205,6 +207,86 @@ client = logbrew.client
 The initializer reads `LOGBREW_SERVER_API_KEY`, `LOGBREW_SERVICE_NAME`,
 `LOGBREW_ENVIRONMENT`, and `LOGBREW_RELEASE`.
 
+## Python AI frameworks
+
+Both packages require Python 3.10 or newer, load `LOGBREW_SERVER_API_KEY`
+through `LogBrewClient.create(transport=HttpTransport())`, and require
+`client.shutdown()` before short scripts or jobs exit. Neither package sends
+prompts, model output, documents, or tool arguments.
+
+### LangChain (`langchain-logbrew` 0.1.1+)
+
+```bash
+python3 -m pip install langchain-logbrew
+```
+
+```python
+from langchain.agents import create_agent
+from logbrew_sdk import HttpTransport, LogBrewClient
+from langchain_logbrew import LogBrewMiddleware
+
+client = LogBrewClient.create(transport=HttpTransport())
+agent = create_agent(
+    "anthropic:claude-sonnet-4-5",
+    tools=[lookup_order],
+    middleware=[LogBrewMiddleware(client, agent_name="support", capture_metrics=True)],
+)
+```
+
+Place `LogBrewMiddleware` first in `middleware` so it wraps retry and fallback
+middleware. Options: `agent_name` (default `None`), `capture_errors` (default
+`True`), and `capture_metrics` (default `False`). It emits `invoke_agent`,
+`chat`, and `execute_tool` spans, plus issues for model or tool exceptions.
+
+### LlamaIndex (`llama-index-observability-logbrew` 0.1.1+)
+
+```bash
+python3 -m pip install llama-index-observability-logbrew
+```
+
+```python
+import logging
+from logbrew_sdk import HttpTransport, LogBrewClient, LogBrewLoggingHandler
+from llama_index.observability.logbrew import instrument_llama_index
+
+client = LogBrewClient.create(transport=HttpTransport())
+instrument_llama_index(client, capture_metrics=True)
+
+logger = logging.getLogger("support-agent")
+logger.addHandler(LogBrewLoggingHandler(client))
+```
+
+Call `instrument_llama_index` once before the first query or agent run. It uses
+the LlamaIndex instrumentation module rather than the legacy callback manager.
+Options: `capture_errors` (default `True`) and `capture_metrics` (default
+`False`). The handler keeps the active trace open during runs so
+`LogBrewLoggingHandler` records carry trace and span IDs and issues include
+trace breadcrumbs (`llama-index-core` 0.14.22+ propagates the trace into sync
+tool worker threads; write tools as `async def` on older releases).
+
+### Opt-in GenAI metrics (`capture_metrics=True`)
+
+`capture_metrics` defaults to `False` in both packages. When set to `True`,
+both packages send OpenTelemetry GenAI metrics linked to each span's trace and
+span IDs, operation, provider, model, agent name, tool name, and error type
+(with no tool call ID and no content):
+
+| Metric | Sent for | Unit |
+| --- | --- | --- |
+| `gen_ai.invoke_agent.duration` | each agent run | `s` |
+| `gen_ai.client.inference.duration` | each model call | `s` |
+| `gen_ai.execute_tool.duration` | each tool call | `s` |
+| `gen_ai.client.inference.usage.input_tokens` | each model call reporting tokens | `{token}` |
+| `gen_ai.client.inference.usage.output_tokens` | each model call reporting tokens | `{token}` |
+
+Verify delivery with:
+
+```bash
+logbrew traces --project "$PROJECT_ID" --service "$SERVICE" --since 1h --json
+logbrew read metrics --project "$PROJECT_ID" --service "$SERVICE" --since 1h --json
+logbrew read issues --project "$PROJECT_ID" --service "$SERVICE" --since 1h --json
+```
+
 ## Gin
 
 Catch `SIGTERM` so that queued events are sent when the host stops the
@@ -281,7 +363,7 @@ func must(err error) {
 
 ```ruby
 # Gemfile
-gem "logbrew-sdk", "~> 0.1.17"
+gem "logbrew-sdk", "~> 0.1.18"
 ```
 
 ```bash
@@ -311,6 +393,299 @@ app.UseLogBrew();
 app.MapGet("/", () => "ok");
 app.Run();
 ```
+
+## Rust
+
+Add the `logbrew` crate with `http`. Enable the opt-in `persistence` feature
+when buffered events must survive client drops, crashes, network outages, or
+process restarts:
+
+```bash
+cargo add logbrew --features http,persistence
+```
+
+```rust
+use logbrew::{DiskQueueConfig, LogBrewClient, LogEvent};
+
+let api_key = std::env::var("LOGBREW_SERVER_API_KEY")?;
+let mut client = LogBrewClient::builder("checkout-service", "1.2.3")
+    .api_key(api_key)
+    .disk_queue(
+        DiskQueueConfig::new("/var/lib/checkout/logbrew-queue")
+            .with_max_events(500)
+            .with_max_bytes(2 * 1024 * 1024),
+    )
+    .build()?;
+client.log(
+    "evt_log_001",
+    "2026-06-02T10:00:00Z",
+    LogEvent::new("worker started", "info"),
+)?;
+```
+
+`DiskQueueConfig` backs the bounded delivery queue with disk storage and zero
+new dependencies:
+
+- Owner-only permissions (`0700` queue directory and `0600` event files on
+  Unix): the client redacts, serializes, and checksums each event atomically
+  before capture returns, and never writes API keys to disk.
+- Single-owner directory lock: one client owns each queue directory at a time
+  (a second live owner fails with `persistence_in_use`), while a restarted
+  process reclaims a crashed owner's lock and replays valid events in FIFO
+  order.
+- Startup recovery and background flush: recovery deletes truncated, tampered,
+  and leftover temporary files and counts discarded records in
+  `delivery_health().dropped_events`; pair `disk_queue` with
+  `build_with_owned_transport` so the background worker starts on open when
+  recovered events wait on disk.
+
+## OpenTelemetry (OTLP)
+
+LogBrew ingests OpenTelemetry logs, traces, and metrics natively over
+OTLP/HTTP with no LogBrew SDK. LogBrew stores OTLP data in the same way as SDK
+data, so you read it in the dashboard, the CLI, and the MCP server in the same
+way. See the [OpenTelemetry guide](https://docs.logbrew.co/guides/opentelemetry).
+
+| Signal | Endpoint |
+| --- | --- |
+| Logs | `POST https://api.logbrew.co/v1/logs` |
+| Traces | `POST https://api.logbrew.co/v1/traces` |
+| Metrics | `POST https://api.logbrew.co/v1/metrics` |
+
+Send `application/x-protobuf` or `application/json`, with optional
+`Content-Encoding: gzip`, and pass a project `server` ingest key in
+`x-logbrew-key` or `Authorization: Bearer`.
+
+OpenTelemetry SDK environment variables (set the base endpoint and the SDK adds
+`/v1/logs`, `/v1/traces`, and `/v1/metrics`):
+
+```bash
+export OTEL_EXPORTER_OTLP_ENDPOINT="https://api.logbrew.co"
+export OTEL_EXPORTER_OTLP_PROTOCOL="http/protobuf"
+export OTEL_EXPORTER_OTLP_COMPRESSION="gzip"
+export OTEL_EXPORTER_OTLP_HEADERS="x-logbrew-key=${LOGBREW_INGEST_KEY}"
+export OTEL_SERVICE_NAME="checkout-api"
+export OTEL_RESOURCE_ATTRIBUTES="service.version=checkout@1.4.2,deployment.environment.name=production"
+export OTEL_BSP_SCHEDULE_DELAY="1000"
+export OTEL_BLRP_SCHEDULE_DELAY="1000"
+```
+
+OpenTelemetry Collector `otlp_http` exporter (use `otlphttp` on Collector
+versions before 0.144.0):
+
+```yaml
+exporters:
+  otlp_http/logbrew:
+    endpoint: https://api.logbrew.co
+    compression: gzip
+    headers:
+      x-logbrew-key: ${env:LOGBREW_INGEST_KEY}
+
+service:
+  pipelines:
+    logs:
+      receivers: [otlp]
+      exporters: [otlp_http/logbrew]
+    traces:
+      receivers: [otlp]
+      exporters: [otlp_http/logbrew]
+    metrics:
+      receivers: [otlp]
+      exporters: [otlp_http/logbrew]
+```
+
+LogBrew maps `service.name` to service, `service.version` to release, and
+`deployment.environment.name` (or `deployment.environment`) to environment.
+Keep `LOGBREW_INGEST_KEY` in your secret store, never in source control.
+
+### Claude Code OpenTelemetry monitoring
+
+Claude Code emits OpenTelemetry metrics and logs over OTLP/HTTP to
+`https://api.logbrew.co` with no LogBrew SDK. Ask first before creating an
+ingest key, editing `~/.claude/settings.json`, or creating a headers helper
+script. Create a `cli` ingest key (a `server` ingest key also works) and export
+these variables before you start `claude`:
+
+```bash
+export CLAUDE_CODE_ENABLE_TELEMETRY=1
+export OTEL_METRICS_EXPORTER=otlp
+export OTEL_LOGS_EXPORTER=otlp
+export OTEL_EXPORTER_OTLP_PROTOCOL="http/protobuf"
+export OTEL_EXPORTER_OTLP_ENDPOINT="https://api.logbrew.co"
+export OTEL_EXPORTER_OTLP_HEADERS="x-logbrew-key=${LOGBREW_INGEST_KEY}"
+export OTEL_EXPORTER_OTLP_COMPRESSION="gzip"
+export OTEL_RESOURCE_ATTRIBUTES="deployment.environment.name=development"
+export OTEL_METRIC_EXPORT_INTERVAL="10000"
+export OTEL_LOGS_EXPORT_INTERVAL="5000"
+```
+
+LogBrew accepts OTLP over HTTP only (`http/protobuf` or `http/json`), never
+`grpc`. Set `OTEL_EXPORTER_OTLP_ENDPOINT` to `https://api.logbrew.co` without
+a trailing `/v1/logs` or `/v1/metrics`; Claude Code appends the signal path.
+Raise or remove `OTEL_METRIC_EXPORT_INTERVAL` after testing to restore the
+60-second default.
+
+To keep telemetry active in every session without storing a static key in
+`~/.claude/settings.json`, add the non-secret variables under `"env"` and set
+`"otelHeadersHelper"` to an executable script that prints
+`{"x-logbrew-key":"<value>"}` from `LOGBREW_INGEST_KEY`:
+
+```json
+{
+  "env": {
+    "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
+    "OTEL_METRICS_EXPORTER": "otlp",
+    "OTEL_LOGS_EXPORTER": "otlp",
+    "OTEL_EXPORTER_OTLP_PROTOCOL": "http/protobuf",
+    "OTEL_EXPORTER_OTLP_ENDPOINT": "https://api.logbrew.co",
+    "OTEL_EXPORTER_OTLP_COMPRESSION": "gzip",
+    "OTEL_RESOURCE_ATTRIBUTES": "deployment.environment.name=development"
+  },
+  "otelHeadersHelper": "/path/to/logbrew-otel-headers.sh"
+}
+```
+
+Claude Code omits prompt text and tool parameters by default. Enable
+`OTEL_LOG_USER_PROMPTS=1` or `OTEL_LOG_TOOL_DETAILS=1` only when your security
+policy allows them.
+
+Claude Code sets `service.name` to `claude-code` in the terminal
+(`claude-code-desktop` in the Claude Desktop Code tab). It exports metrics
+(`claude_code.session.count`, `claude_code.token.usage`,
+`claude_code.cost.usage`, `claude_code.active_time.total`,
+`claude_code.lines_of_code.count`, `claude_code.code_edit_tool.decision`) and
+log events (`claude_code.user_prompt`, `claude_code.api_request`,
+`claude_code.api_error`, `claude_code.tool_result`,
+`claude_code.tool_decision`).
+
+To verify delivery, run a test prompt (`claude -p "List the files in this directory."`),
+wait up to 10 seconds, and read back logs and metrics:
+
+```bash
+logbrew read logs --project "$PROJECT_ID" --service claude-code --since 1h --json
+logbrew read metrics --project "$PROJECT_ID" --service claude-code --since 1h --json
+```
+
+Confirm that `claude_code.api_request` logs and `claude_code.session.count` or
+`claude_code.token.usage` metrics appear under service `claude-code`. See the
+[Claude Code OpenTelemetry guide](https://docs.logbrew.co/guides/claude-code-telemetry).
+
+## Campaign visit source attribution
+
+Browser SDKs read `utm_source`, `utm_medium`, `utm_campaign`, and
+`referrer_domain` automatically. Mobile and game SDKs record nothing until the
+app calls their opt-in visit source API with the link that opened the app:
+
+- React Native (`@logbrew/react-native` 0.1.55+): call
+  `createReactNativeVisitSourceListener(client, Linking)` once after creating
+  the client to read `Linking.getInitialURL()` and later `url` events, or call
+  `setReactNativeVisitSource(client, url, { referrer })` when the app receives
+  the link and optional referring web URL separately.
+- Kotlin and Android (`logbrew-kotlin`): call
+  `LogBrewClient.setVisitSource(link, referrer)` (or `client.setVisitSource(link)`)
+  from `Activity.onCreate` and `Activity.onNewIntent` using `intent?.dataString`
+  and `referrer?.toString()`. An `android-app://` referrer is not a web site and
+  sets no `referrer_domain`.
+- Unity (`logbrew-unity`): call `LogBrewClient.SetVisitSource(Application.absoluteURL)`
+  at startup when non-empty and subscribe `Application.deepLinkActivated` to
+  `client.SetVisitSource(link)` (pass a second `referrer` argument if the game
+  obtains the referring web page separately).
+
+```js
+import { Linking } from "react-native";
+import { createReactNativeVisitSourceListener, setReactNativeVisitSource } from "@logbrew/react-native";
+
+const stopVisitSource = createReactNativeVisitSourceListener(client, Linking);
+setReactNativeVisitSource(client, url, { referrer: "https://news.example.org/story" });
+```
+
+```kotlin
+val link = intent?.dataString ?: return
+client.setVisitSource(link, referrer?.toString())
+```
+
+```csharp
+if (!string.IsNullOrEmpty(Application.absoluteURL))
+{
+    client.SetVisitSource(Application.absoluteURL);
+}
+Application.deepLinkActivated += link => client.SetVisitSource(link);
+```
+
+Shared attribution bounds across all 3 SDKs:
+
+- Reads only `utm_source`, `utm_medium`, `utm_campaign`, and the host name of an
+  outside web referrer (`referrer_domain`). Reads no other query parameters, no
+  link path, no referrer path, and no value longer than 100 characters.
+- Each call replaces the previous link source, so a link without campaign values
+  clears it. A launch without a link (home screen or launcher) changes nothing.
+- Explicit tags set on client or event context win over visit source tags.
+- 32-tag limit: in `logbrew-kotlin` and `logbrew-unity`, events whose own tags
+  plus source tags exceed 32 keep only their own tags; in `@logbrew/react-native`,
+  events keep only client tags when client plus source tags exceed 32, and the
+  client rejects an event whose event, client, and source tags together exceed 32.
+
+## Apple Swift iOS diagnostics
+
+On iOS, keep the single-owner `NativeCrashCapture` installed and alive for the
+lifetime of the app. It tracks active, background, and normal exit transitions.
+On the next launch, an unfinished foreground run produces a fatal
+`foreground_termination` issue timestamped at detection. LogBrew skips this
+inference after a clean exit, reboot, app or OS update, or a fatal report for
+the same run. When KSCrash recorded critical memory pressure or a memory limit,
+the issue reports `"Possible memory termination"` (the marker alone cannot
+confirm the cause).
+
+Await MetricKit diagnostics before reading or replaying pending reports so
+MetricKit can identify the cause and supply native frames:
+
+```swift
+try await crashCapture.waitForPendingDiagnostics()
+let replay = try crashCapture.replayPendingReports(in: client, transport: transport)
+```
+
+- `waitForPendingDiagnostics()` ends when a matching MetricKit report arrives
+  or 30 seconds after installation, and returns immediately when no pending
+  inference exists.
+- Reading or replaying reports ends the wait and fixes their contents for
+  retries. A late MetricKit diagnosis for the same run does not create a second
+  crash (one fatal issue per run across KSCrash, foreground markers, and
+  delayed MetricKit reports).
+- Fatal MetricKit issues use `watchdog` and `memory_termination` (apps built
+  with the iOS 27 SDK can also receive dedicated memory exception reports on
+  iOS 27 and later). Nonfatal CPU, disk write, and hang reports can include
+  durations in milliseconds or bytes written.
+- Storage and privacy: retains up to `maxStoredReports` diagnostics in the
+  owner-only private crash directory, matches reports locally by process ID,
+  and sends no raw MetricKit payload, termination text, binary name, or process
+  ID.
+- The same Apple diagnostics ship in `@logbrew/react-native`. The optional
+  in-app hang watchdog (`NativeHangWatchdogConfiguration`) runs independently
+  of MetricKit on the same `NativeCrashCapture` owner. Configure
+  `NativeArtifactIdentity` with exact project, release, environment, and
+  service values for hosted dSYM symbolication.
+
+## Signed-out CLI setup
+
+When the `logbrew` CLI is not signed in, `logbrew setup --yes --json` (or
+`logbrew setup --yes --project "$PROJECT_ID" --json`) runs without browser
+sign-in when `LOGBREW_SERVER_API_KEY` and a project UUID (`--project`,
+`LOGBREW_PROJECT_ID`, or `LOGBREW_PROJECT`) already exist.
+
+- Resolution order: explicit `--project` wins for the project ID; otherwise
+  the CLI checks the process environment first, then `.env.local`, then `.env`,
+  walking upward to the Git repository root (or the current directory outside a
+  Git repository). Dotenv parsing supports quoted values, `export` prefixes,
+  and inline comments.
+- Setup behavior: skips browser sign-in, installs the SDK, writes init code,
+  keeps existing env values without writing a placeholder key, and verifies the
+  key directly through SDK ingest (accepting HTTP `200` or `202` confirmation).
+- Fail-closed guards: rejects invalid ingest keys, invalid or conflicting
+  project UUIDs, and symlinked env files before completing setup.
+- Approval and read-back: ask first before running `logbrew setup --yes --json`
+  because `--yes` installs packages and modifies files. Then verify event
+  read-back in step 6 (or give the person the read-back command when no CLI read
+  access is configured).
 
 ## Other runtimes
 

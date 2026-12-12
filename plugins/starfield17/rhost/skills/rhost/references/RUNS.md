@@ -132,3 +132,102 @@ rhost run prune gpu --generation '<generation>' --json
 
 - **Safe deduplication**: an uncertain submission can be retried *only* with the exact same still-valid `(generation, key, payload)`. A modified payload returns `IDEMPOTENCY_CONFLICT`; after expiry, poll the existing Run instead of resubmitting. Replacing/restoring the remote namespace invalidates old deduplication history.
 - **Listing & pruning**: `run list` returns a paginated `{items, next_cursor}` object (1–256 items/page). `run prune` removes only eligible expired completed records; there is no background GC or auto-restart. See [FILES.md](FILES.md#state-discovery-and-retention) for full namespace usage and prune previews.
+
+## Live autopsy and terminal resources
+
+`rhost run autopsy gpu "$run_id" --json` samples Linux process membership, parent IDs, resident memory, wait channels and pipe or socket descriptors. Match `data.live.links[].peer_pids` against `data.live.processes[].pid`. TCP addresses use kernel hexadecimal notation. Open descriptors identify possible peers. The snapshot cannot prove a particular blocking syscall. It covers at most 128 processes and 512 descriptors. Check `partial` for limits or inaccessible entries. PGID sampling excludes descendants that left the group.
+
+After leader exit, `live` is null. `data.run.resources.rusage` records CPU microseconds and peak RSS in KiB. Delegated cgroup Runs also report available `memory_peak_bytes`, `memory_events.oom_kill`, `memory_events.high` and `cpu_stat` at leader exit. Unavailable counters are null. A signal alone cannot establish an OOM kill.
+
+## Waited local egress
+
+```bash
+rhost run start gpu --wait 30s --egress-via-local --egress-allow example.org:443 --command 'curl -fsS https://example.org/' --json
+```
+
+Use a trusted remote host. Other users on that host can reach the temporary
+loopback listener. The local client accepts one explicitly authorized DNS name
+or IPv4 address and TCP port. HTTP absolute requests and CONNECT use this
+destination. HTTP connections request close after a response. The client sets
+no upstream credentials. The child receives HTTP_PROXY, HTTPS_PROXY, ALL_PROXY
+and their lowercase variants. Tools that ignore these variables or honor
+NO_PROXY may still connect directly.
+
+The proxy requires a positive start wait (up to five minutes). It closes on
+leader exit, wait expiry, cancellation or client disconnect. The ordinary
+remote Run can outlive observation. Polling or retrying cannot restore its proxy.
+MCP and request clients use `egress_via_local`, `egress_allow` and `wait_ms`.
+
+## Ephemeral Runs
+
+```bash
+rhost run start gpu --cwd '~/work/project' --ephemeral --wait 30s --command 'make generate' --json
+rhost run poll gpu '<run-id>' --json
+# Review data.receipt, then choose one
+rhost run discard gpu '<run-id>' --json
+rhost run apply gpu '<run-id>' --json
+```
+
+With either scoped option, `rhost run gpu` is shorthand for `rhost run start gpu`.
+
+Use an explicit project directory outside helper state. Linux must permit
+unprivileged user and mount namespaces and a private overlayfs mount.
+A failed probe returns `UNSUPPORTED` before exec. The overlay covers the
+resolved cwd only. Commands retain account access elsewhere and can use the
+network. Use trusted programs and avoid background writers.
+
+An exited start or poll includes a Blast-Radius Receipt in `data.receipt`.
+Its `ephemeral_id` equals the Run ID. Inspect `exit_code` (null for a signal),
+`changes` with relative paths, operations and signed byte deltas, `truncated`
+and `incomplete`. Directory changes count as zero payload bytes. The receipt
+records content and mode differences at leader exit, up to 256 entries.
+Incomplete stages can only be discarded. The receipt remains historical
+after a decision. Decide before expired Run state is pruned.
+
+Use a small project on the same filesystem as the private Run state for
+atomic apply. The snapshot supports up to 4096 entries including the root,
+48 nested levels and 64 MiB of regular files. Use account-owned files and
+directories with the primary group, UTF-8 names, ordinary permissions and
+no extended attributes, symlinks, hard-linked files or special files.
+Apply verifies both the staged tree and the original tree before exchanging
+directory names atomically. Drift returns `FILE_CONFLICT`. Quiesce writers
+during apply because the final check and exchange are distinct system calls.
+Existing open descriptors still refer to old inodes. MCP actions `apply` and
+`discard` take `run_id`, as do requests `run.apply` and `run.discard`.
+
+## Lazy workspaces
+
+Run a short command against a local directory without pre-uploading its contents.
+
+```sh
+rhost run start gpu --lazy ./project --wait 30s --command 'cat input > output' --json
+```
+
+For `run.start` and MCP `rhost_run` action `start`, set `lazy` to the local directory
+and `wait_ms` to 1–300000. Use pgid containment. The workspace supplies the cwd
+and owns the channel, so omit cwd, tree, subdir, ephemeral and local egress.
+The Linux client (x86-64 or arm64 with procfs) indexes metadata for totals.
+The remote Linux helper requires usable `/dev/fuse` and `fusermount3`. A failed
+mount returns `UNSUPPORTED` before execution. No packages are installed.
+
+Only share a directory whose contents the destination may read. This includes
+hidden and Git-ignored files. The provider skips symlinks, special files, names
+`.env`, `.ssh`, `.aws` and the `.pem` suffix. Keep sources stable during the Run.
+The helper requests directory pages and 64 KiB file blocks over private RH02.
+Reads can include kernel read-ahead. The scratch cache and all workspace writes
+expire at leader exit, wait expiry, cancellation or disconnect. The monitor keeps
+running. Further workspace I/O can fail. Use a remote deadline to bound execution. Absolute paths and paths outside the mount still access
+the remote system. This feature provides no command sandbox.
+
+Read `data.receipt.workspace` on an exited start or poll. Compare `fetched_files`
+and `fetched_bytes` with `total_files` and `total_bytes`. Counts measure file
+payload and exclude metadata and framing. `changes` lists up to 256 additions,
+modifications and deletions with byte deltas. Check `truncated` and `incomplete`.
+Lease loss before leader exit marks the receipt incomplete. The receipt survives reconnect. There is no apply, discard or pull of workspace
+contents. Use a fresh Run key to execute again after local edits.
+
+The filesystem supports regular files, directory listing, mkdir, rmdir, reads,
+writes, truncation and unlink. Workflows requiring rename, links or extended
+attributes are outside this subset. Paths must be UTF-8. The client indexes up
+to one million entries, 128 levels and 4095 path bytes. The mount tracks up to
+131072 nodes and 262144 scratch blocks per Run.

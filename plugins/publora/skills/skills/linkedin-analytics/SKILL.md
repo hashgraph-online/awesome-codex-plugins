@@ -1,31 +1,39 @@
 ---
 name: linkedin-analytics
-description: Analyze LinkedIn performance and manage engagement through Publora. Use when the user asks how a LinkedIn post or account performed (impressions, reach, reactions, comments, reshares, follower growth) or wants to react, comment, reshare or resolve an @mention. Statistics run over the REST API, engagement over MCP tools. Not for creating posts (use linkedin-post).
+description: Analyze LinkedIn performance and manage engagement through Publora. Use when the user asks how a LinkedIn post or account performed (impressions, reach, reactions, comments, reshares, follower growth) or wants to react, comment, reshare or resolve an @mention. Not for creating posts (use linkedin-post).
 ---
 
 # LinkedIn Analytics
 
+<!-- claude-package:omit -->
 Track impressions, engagement and follower growth for your LinkedIn posts and profile, and interact with posts through reactions, comments and reshares. Statistics come from the REST API; reactions, comments, reshares and mention lookups are MCP tools.
+<!-- /claude-package:omit -->
+<!-- claude-package:only (Claude plugin package only; ignore this block elsewhere)
+React to, comment on and reshare LinkedIn posts, and resolve @mentions, with the
+Publora MCP tools. LinkedIn statistics (impressions, reach, follower growth) are
+not available through this plugin: on plans that include analytics they are
+shown in the [Publora Dashboard](https://app.publora.com/dashboard).
+-->
 
 ## Prerequisites
 
-**Plans:** Works on the free Starter plan. Current limits and pricing: [publora.com/pricing](https://publora.com/pricing).
+**Plans:** Reactions, comments and reshares work on the free Starter plan. The @mention directory (`linkedin_list_mentionables`) needs a paid plan, and LinkedIn statistics need a plan that includes analytics. Current limits and pricing: [publora.com/pricing](https://publora.com/pricing).
 
 ### Getting Started
 
 1. **Create account** at [publora.com/register](https://publora.com/register) (free)
 2. **Connect LinkedIn** via OAuth in [Publora Dashboard](https://app.publora.com/dashboard)
-3. **Get an API key** at [app.publora.com/dashboard/api](https://app.publora.com/dashboard/api), only if your agent cannot sign in with OAuth or you will use the REST API fallback below
-4. **Connect your agent** to the MCP server at `https://mcp.publora.com/mcp`:
+3. **Connect your agent** to the MCP server at `https://mcp.publora.com/mcp`:
    - **Upgrading a manual connection without `/mcp`:** Claude treats `https://mcp.publora.com` as a different server from the bundled one. Change that existing connection to `https://mcp.publora.com/mcp` in its current scope, preserving its authentication and chosen account; sign in again if requested. Alternatively, verify the bundled connection uses the intended account, then remove only the old manual entry. Do not add a second entry or delete credentials automatically.
    - **Publora tools already available** (the `publora-skills` plugin or the Publora connector in Claude): nothing to set up. Claude asks you to sign in to Publora the first time a tool runs.
+   <!-- claude-package:omit -->
    - **Agents that support OAuth** (Claude Code, Cursor, and the Claude and ChatGPT apps): add the server by URL and sign in, no API key needed. In Claude Code, add it and then run `/mcp` to sign in:
 
 ```bash
 claude mcp add --transport http --scope user publora https://mcp.publora.com/mcp
 ```
 
-   - **Agents without OAuth:** send the API key as `Authorization: Bearer sk_YOUR_API_KEY`:
+   - **Agents without OAuth:** get an API key at [app.publora.com/dashboard/api](https://app.publora.com/dashboard/api) and send it as `Authorization: Bearer sk_YOUR_API_KEY`:
 
 ```bash
 claude mcp add --transport http --scope user publora https://mcp.publora.com/mcp \
@@ -33,7 +41,9 @@ claude mcp add --transport http --scope user publora https://mcp.publora.com/mcp
 ```
 
    Claude Desktop, Cursor, Codex, OpenClaw and the claude.ai connector each need a different config file or flow: see [client setup](https://docs.publora.com/mcp/client-setup) for the exact path and snippet.
+<!-- /claude-package:omit -->
 
+<!-- claude-package:omit -->
 ### REST API Fallback
 
 If the MCP server is unavailable or returns errors, use the REST API directly:
@@ -66,13 +76,15 @@ curl -X POST "https://api.publora.com/api/v1/linkedin-account-statistics" \
     "queryTypes": "ALL"
   }'
 ```
+<!-- /claude-package:omit -->
 
-**Platform ID Format:** `linkedin-{id}` where `{id}` is from `/platform-connections` response.
+**Platform ID Format:** `linkedin-{id}` where `{id}` comes from `list_connections`.
 
 Example IDs: `linkedin-Tz9W5i6ZYG`, `linkedin-abc123xyz`
 
 📖 **Full API documentation:** [docs.publora.com](https://docs.publora.com)
 
+<!-- claude-package:omit -->
 ## Analytics Tools (REST only)
 
 LinkedIn analytics are **not exposed as MCP tools**. The MCP server carries posting, media and LinkedIn engagement tools; statistics live only on the REST API, so call these endpoints directly with the `x-publora-key` header. Asking an agent for an `linkedin_post_stats` MCP tool will fail: there is no such tool.
@@ -108,6 +120,15 @@ curl -X POST "https://api.publora.com/api/v1/linkedin-post-statistics" \
   -H "Content-Type: application/json" \
   -d '{"platformId": "linkedin-abc123", "postedId": "urn:li:share:7123456789012345678", "queryTypes": "ALL"}'
 ```
+<!-- /claude-package:omit -->
+<!-- claude-package:only (Claude plugin package only; ignore this block elsewhere)
+## Statistics
+
+LinkedIn statistics are not exposed as MCP tools, so this plugin cannot fetch
+them. When the user asks how a LinkedIn post or account performed, say so and
+point them to the [Publora Dashboard](https://app.publora.com/dashboard), which
+shows them on plans that include analytics. Do not ask the user for an API key.
+-->
 
 ## Engagement Tools
 
@@ -115,7 +136,7 @@ curl -X POST "https://api.publora.com/api/v1/linkedin-post-statistics" \
 React to a LinkedIn post.
 
 **Parameters:**
-- `postedId`: LinkedIn post URN
+- `postedId`: LinkedIn post URN (`urn:li:activity:`, `urn:li:share:` or `urn:li:ugcPost:`)
 - `platformId`: Platform connection ID
 - `reactionType`: One of the following:
 
@@ -132,14 +153,14 @@ React to a LinkedIn post.
 Remove your reaction from a post.
 
 **Parameters:**
-- `postedId`: LinkedIn post URN
+- `postedId`: LinkedIn post URN (`urn:li:activity:`, `urn:li:share:` or `urn:li:ugcPost:`)
 - `platformId`: Platform connection ID
 
 ### linkedin_create_comment
 Post a comment on a LinkedIn post (max 1,250 characters).
 
 **Parameters:**
-- `postedId`: LinkedIn post URN
+- `postedId`: LinkedIn post URN (`urn:li:activity:`, `urn:li:share:` or `urn:li:ugcPost:`)
 - `platformId`: Platform connection ID
 - `message`: Comment text (max 1,250 characters)
 - `parentComment` (optional): Comment URN for nested replies
@@ -148,7 +169,7 @@ Post a comment on a LinkedIn post (max 1,250 characters).
 Remove a comment you made.
 
 **Parameters:**
-- `postedId`: LinkedIn post URN
+- `postedId`: LinkedIn post URN (`urn:li:activity:`, `urn:li:share:` or `urn:li:ugcPost:`)
 - `commentId`: Comment URN or numeric ID
 - `platformId`: Platform connection ID
 
@@ -167,13 +188,15 @@ Note: a LinkedIn feed URL carries an `activity` id, which is not always the same
 Resolve names to the URNs that @mentions need, so you never hand-write a member id.
 
 **Parameters:**
+- `platformId` (optional): the LinkedIn connection the post will come from, from `list_connections`, so the person ids work for that connection
 - `q` (optional): the name to search for
-- `limit` (optional): how many results to return
+- `limit` (optional): how many results to return, 1-100, default 25
 
-Both are optional, and this tool takes no `platformId`: it searches across the account rather than one connection.
+On the free Starter plan this tool returns `403 UPGRADE_REQUIRED`.
 
 ## Example Prompts
 
+<!-- claude-package:omit -->
 ### Weekly Performance Review
 ```
 Analyze my LinkedIn performance for the last 7 days.
@@ -188,17 +211,21 @@ Show me:
 ```
 Get detailed stats for my last 5 LinkedIn posts and identify patterns in what content resonates with my audience.
 ```
+<!-- /claude-package:omit -->
 
 ### Engagement Campaign
 ```
 React with PRAISE to my colleague's post about their promotion (urn:li:share:123456) and add a congratulatory comment.
 ```
 
+<!-- claude-package:omit -->
 ### Follower Tracking
 ```
 Show my LinkedIn follower growth for the last 30 days. How many new followers did I gain each week?
 ```
+<!-- /claude-package:omit -->
 
+<!-- claude-package:omit -->
 ## Metrics Reference
 
 | Metric | Description |
@@ -223,22 +250,27 @@ Show my LinkedIn follower growth for the last 30 days. How many new followers di
 - 2x your average impressions
 - Comment-to-reaction ratio above 10%
 - Engagement rate above your baseline
+<!-- /claude-package:omit -->
 
 ## Important Notes
 
-1. **Analytics delay**: LinkedIn analytics may take up to 24 hours to fully populate. Querying immediately after posting returns partial data.
+1. **URN formats**: Reactions and comments accept `urn:li:activity:<id>`, `urn:li:share:<id>` or `urn:li:ugcPost:<id>`. From a post URL, keep its activity id as `urn:li:activity:<id>`; never swap the prefix by hand. A reshare `parent` needs a share or ugcPost URN: use the `postedId` from `get_post`.
 
-2. **URN formats**: LinkedIn URLs use `urn:li:activity:xxx` but the API requires `urn:li:share:xxx` or `urn:li:ugcPost:xxx`. Use the `postedId` from Publora's `get_post` response for accurate URNs.
+2. **Daily limits**: Publora gives comments and reactions separate daily budgets that reset at 00:00 UTC. Every sent attempt counts, failed ones too. On `429 LINKEDIN_DAILY_LIMIT_REACHED`, stop and wait until the returned `retryAt`; do not retry in a loop.
 
-3. **Caching**: Analytics responses may be cached. The response includes a `cached` field indicating if data came from cache.
+   <!-- claude-package:omit -->
 
-4. **Rate limits**: LinkedIn has approximately 200+ API calls per hour. Implement backoff on 429 errors.
+3. **Analytics delay**: LinkedIn analytics may take up to 24 hours to fully populate. Querying immediately after posting returns partial data.
+
+4. **Caching**: Analytics responses may be cached. The response includes a `cached` field indicating if data came from cache.
+
+   <!-- /claude-package:omit -->
 
 ## Troubleshooting
 
 | Error | Cause | Solution |
 |-------|-------|----------|
 | "Platform ID not found" | Invalid connection ID | Run `list_connections` to get valid IDs |
-| "Post not found" | Wrong URN format | Use `urn:li:share:` or `urn:li:ugcPost:` format |
-| 429 Too Many Requests | Rate limited | Wait and retry with exponential backoff |
+| "Post not found" | Wrong or hand-converted URN | Use the `postedId` from `get_post`, or the activity URN from the post URL unchanged |
+| 429 `LINKEDIN_DAILY_LIMIT_REACHED` | Daily comment or reaction budget used up | Wait until `retryAt`; retrying sooner spends more of the budget |
 | "message cannot exceed 1250 characters" | Comment too long | Shorten comment to under 1,250 chars |

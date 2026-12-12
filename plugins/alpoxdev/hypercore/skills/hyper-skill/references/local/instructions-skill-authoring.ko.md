@@ -1,13 +1,9 @@
 # 로컬 지침: 스킬 작성 기준선
 
-**이 파일은 2026-11-03 시점의 `instructions/skill/**` 스냅샷입니다. 커밋 `fc4910a` 위의 작업 트리이며,
-그날 아직 커밋되지 않은 기반 문서 재검증 작업도 포함합니다.** `hyper-skill`이 자립적으로 동작하도록
-존재하며, 사본이 아니라 요약입니다. 이 파일과 기반 문서가 어긋나면 기반 문서가 이깁니다. 커밋을
-고정한 것은 기반 문서가 자기 일정으로 움직이므로 독자가 낡은 스냅샷과 드리프트를 구분할 수 있게 하기
-위해서입니다.
-
-이 파일은 2026-11-04에 기반 문서와 대조해 맞췄고, 2026-11-19에 한 가지, 즉 증거 디렉터리 경로를
-`.hyper/evidence/`로 적도록 다시 맞췄습니다. 나머지는 여전히 2026-11-03 작업 트리를 반영합니다.
+**이 파일은 2026-12-10 기준 커밋 `e03cf2dc`(`docs(instructions): refresh instruction base against Dec 2026 sources`)
+시점의 `instructions/skill/**` 스냅샷입니다.** `hyper-skill`이 자립적으로 동작하도록 존재하며, 사본이 아니라
+요약입니다. 이 파일과 기반 문서가 어긋나면 기반 문서가 이깁니다. 커밋을 고정한 것은 기반 문서가 자기
+일정으로 움직이므로 독자가 낡은 스냅샷과 드리프트를 구분할 수 있게 하기 위해서입니다.
 
 이 사본은 다른 스킬 이름을 적지 않습니다(`rules/self-containment.md`, SK-S-2).
 
@@ -15,9 +11,9 @@
 
 - 루트 지침 지도: `../../../../instructions/README.md`
 - 스킬 작성: `../../../../instructions/skill/`
-- 컨텍스트 엔지니어링: `../../../../instructions/context-engineering/`
-- 하네스와 검증: `../../../../instructions/harness-engineering/`, `../../../../instructions/validation/`
-- 출처와 반복 최적화: `../../../../instructions/sourcing/`, `../../../../instructions/autoresearch/`
+- 컨텍스트 엔지니어링과 캐시: `../../../../instructions/context-engineering/`, `../../../../instructions/cache/`
+- 하네스, 공통 스킬 실행 규칙, 검증: `../../../../instructions/harness-engineering/`, `../../../../instructions/harness-engineering/references/skill-common-rules.md`, `../../../../instructions/validation/`
+- 출처, 반복 최적화, 루프, 그래프: `../../../../instructions/sourcing/`, `../../../../instructions/autoresearch/`, `../../../../instructions/loop-engineering/`, `../../../../instructions/graph-engineering/`
 
 ## 목차
 
@@ -70,13 +66,15 @@
 - 출력 언어 계약
 - 목적
 - 라우팅 규칙
-- 지침 계약
+- 정본 9개 필드를 모두 담은 지침 계약(`intent`, `scope`, `authority`, `evidence`, `tools`, `loop`, `output`, `verification`, `stop condition`)
 - 활성화 예시
 - 명시적 no-loop 또는 제한된 loop 정책
 - 워크플로
 - 지원 파일 읽기 순서나 안내 문구
 - 검증 체크리스트
 - 해당할 때 금지·필수 동작 요약
+
+이 저장소에서는 `scripts/check-skill-harness.sh`와 `instructions/harness-engineering/references/skill-common-rules.ko.md`가 `skills/*/SKILL.{md,ko.md}`에 약한 모델 하네스 계약을 추가로 강제합니다. `300`줄 및 추정 `5,500`토큰(영문 `22,000`자 / 한국어 `17,600`자) 이하, `description` `850`자 이하, 상단 4줄 요약(`목적`/`쓰지 않을 때`/`입력`/`출력`), `완료 조건`/`건너뛰면 안 되는 이유`·`재개`·3-7개 이진 `예/아니오` 복귀 점검이 있는 번호 매긴 워크플로 표, `<forbidden>`의 `나쁜 예 -> 좋은 예` 3쌍 이상, 한·영 개수가 일치하는 `<validation>` `- [ ]` 체크박스 4개 이상, 그리고 핵심 파일·비허용 규칙의 호스트 전용 도구명·URI 금지입니다.
 
 ## 규범 규칙 계열
 
@@ -125,9 +123,9 @@
 | 런타임 | 발견 | 패키지를 바꾸는 것 |
 |---|---|---|
 | Agent Skills 명세 | 클라이언트가 정함 | frontmatter 여섯 필드뿐이며 그 밖은 정의되지 않은 동작 |
-| Claude Code | 여러 수준의 `.claude/skills/` | 추가 frontmatter와 컨텍스트 1% 목록, 업로드와 Skills API는 비표준 필드를 거부함 |
-| Codex | 작업 디렉터리에서 저장소 루트까지의 `.agents/skills`, 그리고 사용자·관리자·함께 포함된 위치 | UI·호출 정책·도구 의존성은 `agents/openai.yaml`, 활성화는 `[[skills.config]]` |
-| `npx skills` CLI | 각 에이전트의 자기 디렉터리, 다수가 공유하는 `.agents/skills/` | 파일 자체는 아무것도 바뀌지 않고, 설치 경로가 에이전트마다 다름 |
+| Claude Code | 엔터프라이즈·개인·프로젝트·중첩·`--add-dir`·플러그인 `.claude/skills/`, claude.ai 단방향 동기화(`~/.claude/skills/` 아래 `synced/` 하위 디렉터리, `v2.1.273+`, 예약어 `synced`·`anthropic-skills`), MCP 스킬(`v2.1.331+`) | 추가 frontmatter, 컨텍스트 1% 목록(1,536자 한도, 적게 호출한 설명 제외), 자동 압축 후 재첨부 한도(5,000/25,000토큰). claude.ai 업로드와 GA Skills API(요청당 20개, 압축 해제 30 MB)는 비표준 필드를 거부함 |
+| Codex | 작업 디렉터리에서 저장소 루트까지의 `.agents/skills`, 그리고 사용자·관리자·함께 포함된 위치 | UI·호출 정책·도구 의존성은 `agents/openai.yaml`, 활성화는 `[[skills.config]]`·`[skills.bundled]`, 초기 목록 2%·8,000자 한도(`skills.max_context_tokens` 최대 10,000) |
+| `npx skills` CLI | `v1.10.1`(`2026-12-04`, Node `>=22.20.0`, 79개 에이전트): 각 에이전트의 자기 디렉터리, 다수가 프로젝트 경로로 `.agents/skills/` 공유 | 파일 자체는 아무것도 바뀌지 않고, 설치 경로가 에이전트마다 다르며 전역 설치는 각 에이전트 전역 디렉터리에 내려감 |
 
 트리거와 워크플로는 명세 여섯 필드만으로 읽히게 유지하고(SK-P-3), 런타임별 지침 옆에는 그 런타임
 이름을 붙입니다.
@@ -193,12 +191,13 @@
 
 ## Sources
 
-> 확인 2026-11-03. 스냅샷은 커밋 `fc4910a` 위의 `instructions/skill/**`입니다.
+> 확인 2026-12-10. 스냅샷은 커밋 `e03cf2dc` 시점의 `instructions/skill/**`입니다.
 
 | 주장 | 출처 |
 |---|---|
-| 이 파일 중 기반 문서에서 파생한 내용 | `instructions/skill/SKILL_AUTHORING.md`와 `instructions/skill/references/*.md`, 2026-11-03 작업 트리 |
+| 이 파일 중 기반 문서에서 파생한 내용 | `instructions/skill/SKILL_AUTHORING.md`와 `instructions/skill/references/*.md`, 커밋 `e03cf2dc`(`2026-12-10`) |
 | 규범 id 계열과 그 문구 | `SKILL_AUTHORING.md`(`SK-P-*`, `SK-J-*`), `references/trigger-design.md`(`SK-O-*`), `references/validation.md`(`SK-V-*`), `references/progressive-disclosure.md`(`SK-D-*`), `references/resource-placement.md`(`SK-E-*`), `references/prompt-loop-eval.md`(`SK-A-*`) |
+| 약한 모델 하네스 계약과 공통 스킬 실행 규칙 | `instructions/harness-engineering/references/skill-common-rules.ko.md`, `scripts/check-skill-harness.sh` |
 | 심각도 표시가 있는 일곱 행 산출물 감사 | `references/prompt-loop-eval.md`, 그리고 <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise> |
 | 런타임 차이 표 | `SKILL_AUTHORING.md` "Runtime differences that change the package" |
 | 캐시·loop·graph 안내로의 조건부 라우팅 | `instructions/README.md` 로딩 지도 |

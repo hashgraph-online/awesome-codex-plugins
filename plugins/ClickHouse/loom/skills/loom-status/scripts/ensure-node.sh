@@ -61,22 +61,97 @@ download_setup() {
 }
 
 # Claude Code's hooks run the `node` on its PATH. Started from the Dock it has
-# no shell profile, only HOME, the system PATH and its settings.json `env`.
+# no shell profile, only HOME, the system PATH and its settings `env`: the
+# user's settings.json, then the settings.json and settings.local.json of the
+# directory it started in, then the managed settings (the MDM profile when it
+# sets a key, else managed-settings.json and managed-settings.d), a later file
+# winning. PATH_FROM is the file whose PATH won. A test can replace the
+# managed locations.
+MANAGED=${LOOM_CLAUDE_MANAGED_DIR:-/Library/Application Support/ClaudeCode}
+MDM=${LOOM_CLAUDE_MDM_FILE:-/Library/Managed Preferences/com.anthropic.claudecode.plist}
+
+# The Bash tool keeps a `cd` between calls, so the start directory is the
+# nearest one up from here that holds this session's transcript, in a folder
+# named for its path with each UTF-16 unit other than a letter or digit as `-`,
+# as Claude Code's JavaScript names it.
+start_dir() {
+  case ${CLAUDE_CODE_SESSION_ID:-} in '' | *[!A-Za-z0-9_-]*) return 0 ;; esac
+  sh "$LAUNCHER" -e '
+    const fs = require("fs");
+    const path = require("path");
+    const [here, id, root] = process.argv.slice(1);
+    const slug = (d) => d.replace(/[^A-Za-z0-9]/g, "-");
+    for (let d = here; ; d = path.dirname(d)) {
+      if (fs.existsSync(path.join(root, "projects", slug(d), `${id}.jsonl`))) {
+        console.log(d);
+        break;
+      }
+      if (d === path.dirname(d)) break;
+    }' \
+    "$(pwd -P)" "$CLAUDE_CODE_SESSION_ID" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}" 2>/dev/null
+}
+
 gui_check() {
+  start=$(start_dir)
+  start=${start:-$PWD}
+  PATH_FROM=
+  # Started in the home directory, the project's settings.json is the user's.
+  project_settings=$start/.claude/settings.json
+  [ "$project_settings" -ef "$CLAUDE_SETTINGS" ] && project_settings=
   set -- HOME="$HOME" PATH=/usr/bin:/bin:/usr/sbin:/sbin
   settings=$(sh "$LAUNCHER" -e '
-    try {
-      const env = require(process.argv[1]).env || {};
-      for (const [k, v] of Object.entries(env))
-        if (/^[A-Za-z_]\w*$/.test(k) && typeof v === "string" && !v.includes("\n"))
-          console.log(`${k}=${v}`);
-    } catch {}' "$CLAUDE_SETTINGS" 2>/dev/null)
+    const fs = require("fs");
+    const read = (file) => {
+      try {
+        const text = file.endsWith(".plist")
+          ? require("child_process").execFileSync("/usr/bin/plutil", ["-convert", "json", "-o", "-", file])
+          : fs.readFileSync(file, "utf8");
+        const doc = JSON.parse(text);
+        return doc && typeof doc === "object" ? doc : {};
+      } catch {
+        return {};
+      }
+    };
+    const [user, project, local, mdm, ...files] = process.argv.slice(1);
+    const profile = read(mdm);
+    const control = ["managedSourcesBehavior", "wslInheritsWindowsSettings"];
+    const managed = Object.keys(profile).some((k) => !control.includes(k)) ? [mdm] : files;
+    const env = {};
+    for (const file of [user, project, local, ...managed]) {
+      const add = read(file).env || {};
+      if (typeof add.PATH === "string") console.log(`@${file}`);
+      Object.assign(env, add);
+    }
+    for (const [k, v] of Object.entries(env))
+      if (/^[A-Za-z_]\w*$/.test(k) && typeof v === "string" && !v.includes("\n"))
+        console.log(`${k}=${v}`);' \
+    "$CLAUDE_SETTINGS" "$project_settings" "$start/.claude/settings.local.json" \
+    "$MDM" "$MANAGED/managed-settings.json" "$MANAGED"/managed-settings.d/*.json 2>/dev/null)
   while IFS= read -r kv; do
-    [ -n "$kv" ] && set -- "$@" "$kv"
+    case $kv in
+      @*) PATH_FROM=${kv#@} ;;
+      ?*) set -- "$@" "$kv" ;;
+    esac
   done <<SETTINGS
 $settings
 SETTINGS
   env -i "$@" /bin/sh "$0" --path-node >/dev/null 2>&1
+}
+
+# How to fix a failed gui_check: in the file whose PATH won, or the user's
+# settings.json when none sets one. A project's settings.json is shared, so
+# its uncommitted settings.local.json takes this machine's PATH.
+gui_fix() {
+  [ -n "$project_settings" ] && [ "$PATH_FROM" = "$project_settings" ] \
+    && PATH_FROM=$start/.claude/settings.local.json
+  case $PATH_FROM in
+    "$MDM" | "$MANAGED"/*)
+      echo 'PATH comes from the managed settings in '"$PATH_FROM"', which override every other settings file: ask whoever manages this Mac to put that Node'"'"'s directory first.'
+      ;;
+    *)
+      echo 'set PATH in the env block of '"${PATH_FROM:-$CLAUDE_SETTINGS}"' to the whole search path with that Node'"'"'s directory first, such as "/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin".'
+      ;;
+  esac
 }
 
 # CLAUDE_PLUGIN_ROOT decides when a caller exports it. Claude Code's Bash tool
@@ -98,8 +173,6 @@ codex_helper_check() {
   env -i "$@" sh "$LAUNCHER" --check >/dev/null 2>&1
 }
 
-GUI_FIX='set PATH in the env block of '"$CLAUDE_SETTINGS"' to the whole search path with that Node'"'"'s directory first, such as "/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin".'
-
 if [ "${1:-}" = '--check' ]; then
   if claude_code; then
     path_node || {
@@ -119,7 +192,7 @@ if [ "${1:-}" = '--check' ]; then
     # A Linux desktop session's PATH already holds /usr/local/bin and the
     # like; only a macOS Dock launch has the bare system PATH.
     [ "$(uname -s)" = Darwin ] || exit 0
-    gui_check || echo 'Found only with this shell'"'"'s environment: Claude Code started from the Dock or a desktop launcher finds no Node.js 18+ as `node`. Fix: '"$GUI_FIX"
+    gui_check || echo 'Found only with this shell'"'"'s environment: Claude Code started from the Dock or a desktop launcher finds no Node.js 18+ as `node`. Fix: '"$(gui_fix)"
   else
     codex_helper_check || echo 'The MCP header helper, which Codex runs without LOOM_NODE or a version manager'"'"'s variables, finds no Node. Put that Node'"'"'s directory on the PATH Codex starts with.'
   fi
@@ -195,6 +268,6 @@ else
   sh "$LAUNCHER" --check || exit 2
 fi
 if claude_code && [ "$(uname -s)" = Darwin ] && ! gui_check; then
-  echo 'Claude Code started from the Dock or a desktop launcher still finds no Node.js 18+ as `node`. Fix: '"$GUI_FIX"
+  echo 'Claude Code started from the Dock or a desktop launcher still finds no Node.js 18+ as `node`. Fix: '"$(gui_fix)"
 fi
 echo 'Restart the coding-agent session.'

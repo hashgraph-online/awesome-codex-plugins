@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "feraterra",
-  "version": "1.3.0",
-  "description": "Deterministic C++23 L3 FIFO order-book, multi-leg arbitrage, and prediction-market backtester for Polymarket and Hyperliquid with hosted Streamable HTTP MCP gateway.",
+  "version": "1.3.3",
+  "description": "Deterministic C++23 L3 FIFO order-book, multi-leg arbitrage, 0x whale copy-trade bleed, and prediction-market backtester for Polymarket and Hyperliquid with hosted Streamable HTTP MCP gateway.",
   "author": {
     "name": "FeraTerra",
     "url": "https://github.com/FeraTerra"
@@ -16,6 +16,7 @@
     "hyperliquid",
     "backtesting",
     "orderbook",
+    "copy-trading",
     "mcp",
     "quant",
     "trading",

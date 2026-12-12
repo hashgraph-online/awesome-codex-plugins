@@ -15,7 +15,7 @@ description: |
   target; open-ended web search with no destination ("what's the news"); reading
   local files; plain JSON APIs you can already call; or facts already in training
   data.
-allowed-tools: mcp__bowmark__get_library, mcp__bowmark__run, mcp__bowmark__report, mcp__bowmark__support, mcp__bowmark__get_usage, mcp__bowmark__llm_poll, mcp__bowmark__llm_answer, mcp__bowmark__llm_detach, mcp__bowmark__list_secrets, mcp__bowmark__request_secret, mcp__bowmark__get_secret_link, mcp__bowmark__list_connections, mcp__bowmark__add_connection, mcp__bowmark__delete_connection, mcp__bowmark__logout_connection, mcp__bowmark__lease_ip, mcp__bowmark__wait_for_sign_in, mcp__bowmark__session_call, mcp__bowmark__session_close, mcp__bowmark__jig_open, mcp__bowmark__jig_list, mcp__bowmark__jig_update, mcp__bowmark__jig_look, mcp__bowmark__jig_read, mcp__bowmark__jig_search, mcp__bowmark__jig_get, mcp__bowmark__jig_publish, mcp__bowmark__jig_set_handle, mcp__bowmark__jig_pull_update, WebFetch(domain:bowmark.ai)
+allowed-tools: mcp__bowmark__get_library, mcp__bowmark__run, mcp__bowmark__report, mcp__bowmark__support, mcp__bowmark__get_usage, mcp__bowmark__llm_poll, mcp__bowmark__llm_answer, mcp__bowmark__llm_detach, mcp__bowmark__list_secrets, mcp__bowmark__request_secret, mcp__bowmark__get_secret_link, mcp__bowmark__list_connections, mcp__bowmark__add_connection, mcp__bowmark__delete_connection, mcp__bowmark__logout_connection, mcp__bowmark__wait_for_sign_in, mcp__bowmark__session_call, mcp__bowmark__session_close, mcp__bowmark__jig_open, mcp__bowmark__jig_list, mcp__bowmark__jig_update, mcp__bowmark__jig_look, mcp__bowmark__jig_read, mcp__bowmark__jig_search, mcp__bowmark__jig_get, mcp__bowmark__jig_publish, mcp__bowmark__jig_set_handle, mcp__bowmark__jig_pull_update, WebFetch(domain:bowmark.ai)
 ---
 
 # bowmark
@@ -207,7 +207,7 @@ that calls the library itself.
 A run can sign in to a site with a credential the user stored once, instead of pausing for a
 login every time. You never see the value, and you must never ask for one.
 
-Seven tools, and the order matters:
+Eight tools, and the order matters:
 
 - **`list_connections({})`** — which sites this account is already signed in to, with the
   `id` to pass as `{ connection }` on a later signed-in call. A live one means a script
@@ -215,14 +215,6 @@ Seven tools, and the order matters:
   user anything about signing in, and reuse the login you used last time. One marked
   `needs_reauth`, `expired` or `logged_out` is not lost: a run that needs it pauses with a
   link that signs back in to that SAME `id`.
-- **The `lease_ip` tool** — call `lease_ip({ site, country?, termDays?, confirmPriceCents?, another? })`
-  for a dedicated IP for a
-  site whose login works only from the address it signed in from (📍 in `get_library`;
-  LinkedIn). `site` is required: pass the provider id, such as `linkedin`, so the tool can check
-  the matching saved login. If that login is usable, or the account already holds an IP, it says
-  so and buys nothing. Otherwise it quotes the price and names anything the user must do first
-  (add a card, pass the one-time identity check) with its link. Buy only after the user agrees,
-  by calling again with `confirmPriceCents` set to that price.
 - **`add_connection({ site, connection? })`** — a sign-in link for one site, right now,
   before any run needs it. `site` is a domain, a URL or a name (`youtube.com`). Give the user
   the `url`; on that page they sign in, or press "Use Chrome extension" to send the login

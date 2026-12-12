@@ -61,6 +61,9 @@ data out.
   request shows its logs, spans, and error together.
 - Name spans with the route template and the operation, such as
   `GET /orders/{id}` or `db.query orders`.
+- OpenTelemetry SDKs propagate W3C `traceparent` and attach trace IDs and span
+  IDs to logs and spans, so OTLP logs and spans appear in their trace in
+  LogBrew.
 
 ## Flush before exit
 

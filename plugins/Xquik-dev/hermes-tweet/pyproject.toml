@@ -14,7 +14,7 @@ requires-python = ">=3.11"
 license = "MIT"
 authors = [{ name = "Xquik" }]
 dependencies = [
-  "httpx>=0.28.1,<0.29",
+  "httpx>=0.28.1,<0.30",
 ]
 keywords = [
   "agent-skill",

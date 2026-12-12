@@ -41,13 +41,13 @@ The default `--profile core` exposes **eight flat-argument tools** (< 20 KB seri
 
 | Tool | Actions & purpose |
 | --- | --- |
-| `rhost_brief` | `brief` (default), `hosts` (no `host`), `doctor`, `connection_status`. Start here on unfamiliar hosts. |
+| `rhost_brief` | `brief` (default), `hosts` (no `host`), `doctor`, `connection_status`, `observe`, `wait` (requires `after_boot`, optional `expect_host_key`, `until`, `timeout_ms`). Start here on unfamiliar hosts. |
 | `rhost_read` | Bounded file reads by `path` or `paths`. Supports `text`, `image`, and `auto` detection. |
 | `rhost_edit` | `patch`, `write`, `changeset_apply`, `changeset_query`, `changeset_recover`. Auto-uses last observed hash for CAS. |
 | `rhost_find` | Find regular files under a root; add `pattern` for literal text search with hashes. |
-| `rhost_run` | `start` (optional `tree`), `matrix`, `wait`, `watch`, `read`, `search`, `signal`, `list`. Caller ledger fills omitted identities/cursors. |
+| `rhost_run` | `start` (optional `tree`), `matrix`, `wait`, `watch`, `autopsy`, `read`, `search`, `signal`, `list`. Caller ledger fills omitted identities/cursors. |
 | `rhost_exec` | Short foreground shell execution (`command`, optional `cwd`, `env`, `timeout`, `if_boot_id`). |
-| `rhost_term` | `create`, `list`, `exec`, `send`, `read`, `recover`, `close`. Raw byte stream or `mode: "screen"` snapshot. |
+| `rhost_term` | `create`, `list`, `exec`, `send`, `read`, `recover`, `close`. Read accepts `contains`. Send accepts `if_cursor`, `if_tail_contains` and `if_screen`. Raw byte stream or `mode: "screen"` snapshot. |
 | `rhost_transfer` | `put`/`sync` (local → remote), `get` (remote → local), `push` (publish working tree), `pull` (fetch from tree or Run). |
 | `rhost_admin` | `version` (no `host`), `helper_prepare`, `metadata`, `state_list`, `state_usage`, `state_prune`, `run_prune`, `changeset_prune`. Requires `--profile admin` or `full`. |
 
@@ -57,7 +57,7 @@ Example `rhost_read` call:
 {"host":"gpu","path":"~/work/project/config.toml","max_bytes":4096}
 ```
 
-- Every response carries the schema-v8 result envelope in `structuredContent`.
+- Every response carries the schema-v9 result envelope in `structuredContent`.
 - Image reads return native MCP image items alongside structured metadata (media type and SHA-256).
 - Always inspect completion and partial-result fields before retrying—a successful `exec` or `run` observation can still report a nonzero child exit code.
 - `rhost_brief` reports boot-keyed facts, live activity, and remote instructions (`refresh: true` forces a fresh probe). You rarely need `helper_prepare` manually; `rhost_run` and file tools prepare the helper automatically.
@@ -79,7 +79,7 @@ Pipe a single closed JSON request (up to 16 MiB) through the CLI:
 
 ```bash
 rhost request --from - <<'EOF'
-{"schema_version":8,"operation":"fs.read","host":"gpu","params":{"path":"~/work/project/config.toml","max_bytes":4096}}
+{"schema_version":9,"operation":"fs.read","host":"gpu","params":{"path":"~/work/project/config.toml","max_bytes":4096}}
 EOF
 ```
 

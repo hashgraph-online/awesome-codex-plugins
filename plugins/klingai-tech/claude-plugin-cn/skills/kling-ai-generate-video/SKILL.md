@@ -5,9 +5,9 @@ description: Write Kling AI / 可灵 video prompts and storyboards, prepare vide
 
 # Kling AI video generation
 
-Deliver the user's current step. Use the execution workflow only when preparing or submitting generation. The [core Kling Skill](../kling-ai/SKILL.md) owns OAuth, billing, task identity and result handling.
+For an explicit verbatim bypass, return only the original text, whitespace intact, without tool calls. Wait for a confirmed bundled route before opening creative guides. Never preload them during routing. Deliver the user's current step. Use the execution workflow only when preparing or submitting generation. The [core Kling Skill](../kling-ai/SKILL.md) owns OAuth, billing, task identity and result handling. For an authorized submission, finish all other calls before checking credits. If any call intervenes, check credits again before submitting.
 
-First follow the core [creative workflow router](../kling-ai/references/workflow-routing.md), even when this Skill is invoked directly. Reuse the selected workflow and save continuation state. A loaded remote workflow owns creative guidance; bypass preserves the original plan. The local motion, scene, model-preference, quality, and creative QA rules below apply only to the local route. Shared asset, live-capability/schema, authorization, billing, single-submission, and result checks apply to every generation route.
+First follow the core [creative workflow router](../kling-ai/references/workflow-routing.md), even when this Skill is invoked directly. Reuse the selected workflow and save continuation state. After remote entry load, stop reading local Skills and references. Bypass preserves the original plan without local model routing. The local motion, scene, model-preference, quality, and creative QA rules below apply only to the local route. Shared asset, live-capability/schema, authorization, billing, single-submission, and result checks apply to every generation route.
 
 ## Choose the current step
 
@@ -35,14 +35,14 @@ On the local route, read [scene patterns](references/scene-patterns.md) for prod
 
 - Element use requires explicit support for its resource type and binding argument in the selected model; do not infer it from the entry point name.
 - Image-to-video and omni reference distinguish first frame, tail frame, keyframes, identity or product reference, style, video, and audio. Pass only roles declared by the selected model and satisfy all conditional combination limits. Pure-text omni reference requires a model that permits no media input.
-- For omni reference, a slot that declares both URL and VOICE_ID accepts either the media URL or a resolved voice ID, counted against the same caps. Keep audio references, generated sound, and original-sound retention distinct. Use the selected model's declared audio controls and input slots. Describe the submitted controls separately from audio or video quality you inspected.
+- For omni reference, before binding a `VOICE_ID`, check live `tools/list` and `who_am_i` to verify that the selected model's audio slot declares `VOICE_ID`; if absent or refused due to gradual rollout, explain that the feature is rolling out gradually and not yet enabled for this account, then stop (no re-login, no region/channel switch, no retry, no `feedback`). A slot that declares both URL and VOICE_ID accepts either the media URL or a resolved voice ID, counted against the same caps. Keep audio references, generated sound, and original-sound retention distinct. Use the selected model's declared audio controls and input slots. Describe the submitted controls separately from audio or video quality you inspected.
 - For a continuous-shot request, express that intent in the prompt and use only legal shot settings. If the user needs a hard guarantee, require explicit model support before submitting.
 - Motion control requires a subject image. Choose exactly one motion source - a motion-library ID or a source video - as directed by the live tool. Use the core asset workflow to resolve library IDs and validate motion direction and duration.
 - A multi-shot plan is one confirmed video task. Do not submit one generation per shot unless the user explicitly approves separate tasks.
 
 ## Quality defaults
 
-- Prefer `1080p` for normal delivery and supported `4k` for commercial, large-screen, or post-production work. Use `720p` for drafts, speed, credit savings, or model limitations. Never lower a higher live default.
+- Use `1080p` for normal delivery when supported, even if the model defaults higher. Use `720p` for drafts, speed, cost savings or model limits. Use `4k` only when the user explicitly requests or approves that resolution and `who_am_i` supports it. Explain unsupported settings and ask before changing them.
 - Use about 5 seconds for one action or shot, about 10 seconds for dialogue, a complete product action, or two connected beats, and longer only when supported and narratively necessary.
 - Honor the user's explicit duration, ratio, resolution and count before applying defaults. For text-to-video with no requested ratio, infer it from the destination. For image-to-video with no requested ratio, preserve the first-frame composition unless the tool requires a ratio. An explicitly requested ratio must be passed when supported, even with a first frame.
 - Use one primary camera movement in a five-second shot. Use multiple shots only when location, time, scale, or information state changes.

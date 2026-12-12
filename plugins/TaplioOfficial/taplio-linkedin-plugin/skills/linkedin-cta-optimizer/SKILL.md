@@ -90,7 +90,7 @@ Why : [one-liner]
 
 Once connected, use these tools to ground this skill in the user's real LinkedIn data instead of guessing.
 
-1. Call `get_me` first to read the user's `ai_settings` (industry, role, language, target audience, topics). Frame CTA options for this audience and language.
+1. Call `get_me` first to read the user's AI context (industry, role, language, target audience, topics). Frame CTA options for this audience and language.
 2. Call `get_post_analytics(limit=30)` plus `list_posts` to see which of the user's OWN past CTAs actually drove engagement. Compare comments and shares against impressions per post, spot the closings that converted, and ground the rewrite in that real pattern rather than generic best practice.
 3. Call `search_inspiration` with the post's topic for CTA patterns that work in the niche, to widen the option set beyond the user's own history.
 4. If the post already lives in Taplio as a draft, apply the chosen new CTA with `update_draft(id, content)`. If the user wants it scheduled, offer `schedule_draft(id, scheduled_for)` and ask for timing. Never call `publish_draft` (publishes now, irreversible) without explicit user confirmation, and say so.

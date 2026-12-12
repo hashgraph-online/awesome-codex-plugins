@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Sync the HOL plugin scanner version and wheel SHA256 in contributing.md.
+"""Sync the HOL plugin scanner pins in the contribution guide and listing skill.
 
 Fetches the latest published ``plugin-scanner`` release from PyPI and updates
-``contributing.md`` so that the pip install commands and the expected wheel
-SHA256 always reflect the current release.
+the install commands in both documents and the wheel SHA256 in the guide.
 
 Usage:
     python3 scripts/sync_scanner_version.py [--check]
@@ -25,6 +24,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CONTRIBUTING_MD = REPO_ROOT / "CONTRIBUTING.md"
+LIST_MY_PLUGIN_SKILL = REPO_ROOT / ".agents/skills/list-my-plugin/SKILL.md"
 PYPI_JSON_URL = "https://pypi.org/pypi/plugin-scanner/json"
 USER_AGENT = "awesome-codex-plugins-scanner-sync"
 REQUEST_TIMEOUT_SECONDS = 30
@@ -62,29 +62,31 @@ def fetch_latest_release() -> tuple[str, str]:
     return version, sha256
 
 
-def update_contributing(version: str, sha256: str) -> bool:
-    """Update contributing.md in-place. Returns True if content changed."""
-    content = CONTRIBUTING_MD.read_text(encoding="utf-8")
+def sync_scanner_docs(version: str, sha256: str, *, check: bool) -> bool:
+    """Return whether either document drifts from the selected release."""
+    changed = False
+    for path in (CONTRIBUTING_MD, LIST_MY_PLUGIN_SKILL):
+        content = path.read_text(encoding="utf-8")
+        if check and not VERSION_PATTERN.search(content):
+            print(f"No scanner version pin in {path.name}")
+            changed = True
+        if check and path == CONTRIBUTING_MD and not SHA256_PATTERN.search(content):
+            print(f"No wheel SHA256 in {path.name}")
+            changed = True
 
-    new_version = f"plugin-scanner=={version}"
-    updated = VERSION_PATTERN.sub(
-        lambda m: f"{m.group(1)}{version}", content
-    )
-
-    updated = SHA256_PATTERN.sub(
-        lambda m: f"{m.group(1)}{sha256}{m.group(3)}", updated
-    )
-
-    if updated == content:
-        return False
-
-    CONTRIBUTING_MD.write_text(updated, encoding="utf-8")
-    return True
+        updated = VERSION_PATTERN.sub(lambda m: f"{m.group(1)}{version}", content)
+        if path == CONTRIBUTING_MD:
+            updated = SHA256_PATTERN.sub(lambda m: f"{m.group(1)}{sha256}{m.group(3)}", updated)
+        if updated != content:
+            changed = True
+            if not check:
+                path.write_text(updated, encoding="utf-8")
+    return changed
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Sync plugin-scanner version in contributing.md"
+        description="Sync plugin-scanner pins in the guide and listing skill"
     )
     parser.add_argument(
         "--check",
@@ -99,28 +101,11 @@ def main() -> int:
         print(f"ERROR: failed to fetch latest release: {exc}", file=sys.stderr)
         return 1
 
+    changed = sync_scanner_docs(version, sha256, check=args.check)
     if args.check:
-        # Read-only drift check
-        content = CONTRIBUTING_MD.read_text(encoding="utf-8")
-        current_version_match = VERSION_PATTERN.search(content)
-        current_sha_match = SHA256_PATTERN.search(content)
-        if current_version_match and current_sha_match:
-            current_version = current_version_match.group(2)
-            current_sha = current_sha_match.group(2)
-            if current_version != version or current_sha != sha256:
-                print("DRIFT")
-                print(f"  current: {current_version} / {current_sha[:16]}…")
-                print(f"  latest:  {version} / {sha256[:16]}…")
-            else:
-                print("OK")
-        else:
-            print("DRIFT")
-            print("  could not find version or SHA256 in contributing.md")
-        return 0
-
-    changed = update_contributing(version, sha256)
-    if changed:
-        print(f"Updated contributing.md → plugin-scanner=={version}")
+        print("DRIFT" if changed else "OK")
+    elif changed:
+        print(f"Updated the contribution guide and listing skill to plugin-scanner=={version}")
         print(f"  SHA256: {sha256}")
     else:
         print(f"Already up to date: plugin-scanner=={version}")

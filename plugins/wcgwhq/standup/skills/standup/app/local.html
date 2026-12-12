@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Standup</title>
+<link rel="icon" href="data:,">
+<!--
+  The report view in a browser, for agents that can't show it (standup_mcp.py --view).
+  This page plays the agent app: it holds the view in a frame, gives it the report,
+  and passes its tool calls to the local server that sent this page.
+  Static (standup_mcp.py --export): the view is in this file and there is no server,
+  so the view is told it can't call tools, and asks for the prompt to be copied instead.
+-->
+<style>
+html { color-scheme: light dark; }
+html, body { margin: 0; min-height: 100%; background: #efede8; }
+@media (prefers-color-scheme: dark) { html, body { background: #1c1b19; } }
+body { display: flex; justify-content: center; }
+iframe { display: block; border: 0; width: 100%; max-width: 1180px; height: 100vh; }
+/* Wrapped: the window, edge to edge. */
+.wide iframe { max-width: none; }
+</style>
+</head>
+<body>
+<iframe id="view" title="Standup report"></iframe>
+<script>
+const START = /*START*/null;
+const APP = /*APP*/null;
+const frame = document.getElementById('view');
+if (START.wide) {
+  document.documentElement.classList.add('wide');
+  addEventListener('resize', () => { frame.style.height = innerHeight + 'px'; });
+}
+const post = (msg) => frame.contentWindow.postMessage({ jsonrpc: '2.0', ...msg }, '*');
+const reply = (id, result) => post({ id, result });
+
+async function callTool(params) {
+  const r = await fetch('rpc', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params) });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+async function download(params) {
+  for (const res of (params && params.contents) || []) {
+    const file = res && res.resource;
+    if (!file || !file.blob) continue;
+    const bytes = Uint8Array.from(atob(file.blob), (c) => c.charCodeAt(0));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([bytes], { type: file.mimeType || 'application/octet-stream' }));
+    a.download = (file.uri || 'standup.png').split('/').pop();
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    await new Promise((r) => setTimeout(r, 250)); // browsers drop downloads started together
+  }
+}
+
+addEventListener('message', async (event) => {
+  if (event.source !== frame.contentWindow) return;
+  const m = event.data;
+  if (!m || m.jsonrpc !== '2.0') return;
+  switch (m.method) {
+    case 'ui/initialize':
+      return reply(m.id, { protocolVersion: (m.params && m.params.protocolVersion) || '2026-01-26',
+        hostCapabilities: START.static ? { openLinks: {} } : { serverTools: {}, downloadFile: {}, openLinks: {} },
+        hostInfo: { name: 'standup', version: '1' } });
+    case 'ui/notifications/initialized':
+      post({ method: 'ui/notifications/tool-input', params: { arguments: START.input } });
+      return post({ method: 'ui/notifications/tool-result', params: START.result });
+    case 'ui/notifications/size-changed':
+      // Wrapped is the window, sized to it; the report grows with its cards.
+      frame.style.height = (START.wide ? innerHeight : Math.max(m.params.height, innerHeight)) + 'px';
+      return;
+    case 'tools/call':
+      try { return reply(m.id, await callTool(m.params)); }
+      catch (e) { return post({ id: m.id, error: { code: -32000, message: 'The Standup view has stopped. Run it again from your agent.' } }); }
+    case 'ui/download-file':
+      download(m.params);
+      return reply(m.id, {});
+    case 'ui/open-link':
+      window.open(m.params && m.params.url, '_blank', 'noopener');
+      return reply(m.id, {});
+    default:
+      if (m.id != null) post({ id: m.id, error: { code: -32601, message: `Not here: ${m.method}` } });
+  }
+});
+
+// The server stops after a while unused; an open, visible tab keeps it up.
+if (!START.static) setInterval(() => { if (document.visibilityState === 'visible') fetch('ping').catch(() => {}); }, 5 * 60 * 1000);
+
+// Loaded last, so the frame's first message finds the listener above.
+if (APP) frame.srcdoc = APP; else frame.src = 'app';
+</script>
+</body>
+</html>

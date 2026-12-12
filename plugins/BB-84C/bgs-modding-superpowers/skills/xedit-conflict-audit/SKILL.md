@@ -21,7 +21,7 @@ For a record or a plugin in scope, produce a verdict: `no_conflict | itpo | itm 
 
 Use these MCP intent tools (do not drop to `xedit_call` unless an intent tool does not fit):
 
-- `xedit_session` (always first; once per conversation).
+- `xedit_status` first, then `xedit_session` after readiness to confirm the active target.
 - `xedit_list_capabilities` (once per conversation; sanity-check drift).
 - `xedit_find_record` (locate the record(s) you want to audit).
 - `xedit_inspect_conflicts` (the verdict tool).
@@ -162,7 +162,7 @@ Deep reference: `xedit.apply-filter-extensions.v1`.
 
 ## Workflow
 
-1. **Bootstrap session.** `xedit_session({})`. Confirm `gameMode`, `consentEnabled` not needed here (read-only), and `loadOrderSize` matches expectation.
+1. **Verify the session.** Start with `xedit_status({})`; if idle, select and launch the intended target using `xedit-automation`. Once ready, use `xedit_session({})` and `files.list` through `xedit_call` to confirm the intended game and roster. Conflict audits do not need mutation consent.
 2. **Sanity-check capabilities.** `xedit_list_capabilities({})`. Read the `drift.onlyInLive` and `drift.onlyInDigest` arrays plus the r6 support keys. If a target command you intend to use is missing from live, stop and tell the user.
 3. **Scope the audit.** Decide whether the audit is per-record, per-plugin, per-signature, or parent-scoped (e.g. all REFRs under a CELL).
 4. **Locate records with the narrowest supported query.**
@@ -195,7 +195,7 @@ If you cannot meet these for a record, mark it `unknown` in the report and expla
 - Calling `xedit_call records.conflict_status` directly when `xedit_inspect_conflicts` would do it with the verdict label already mapped; use raw `records.conflict_status` only when you need r6 response blocks such as `result.childGroup`.
 - Treating `no_conflict` as proof of safety without reading at least one representative record.
 - Looping through hundreds of records in the orchestrator's context when r6 `recursive`, `childGroup`, `apply_filter`, or delegation would collapse the work.
-- Forgetting to call `xedit_session` first; downstream tools will refuse with `state_violation`.
+- Querying records before verifying that the intended daemon is ready and has loaded the expected roster.
 - Asking the daemon for a file that is not in the load order; `LOAD001` will fire — load it via the session first.
 
 ## Delegation hints

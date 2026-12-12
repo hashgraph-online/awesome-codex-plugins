@@ -39,24 +39,18 @@
 - "the skill is well written, so it helps" offered as a utility claim without a paired baseline
 - human review recorded as "looks bad" instead of a specific, actionable complaint
 - an unattended loop or a fan-out with no numeric cap, no independent checker, or no declared join shape
+- host-specific tool names, slash commands, or proprietary URI schemes hardcoded in `SKILL.md` or shared rules instead of capability-neutral prose (`scripts/check-skill-harness.sh`)
+- citing retired vendor surfaces (such as OpenAI's `2026-11-30` shut-down Evals API, `/v1/prompts`, or Agent Builder), redirecting URLs, or unversioned archive pages (such as an undated OWASP LLM Top 10 page still serving 2025)
+- using platform-reserved skill names (`anthropic`, `claude`, or Claude Code `v2.1.273+` sync names `synced` and `anthropic-skills`)
 
 ## The Artifact Audit
 
-These test what a skill **is**, not what it receives. A skill is distributed code plus instructions, so audit it before shipping. All seven rows, not a subset:
-
-| Category | What to look at | Severity as assigned by the source |
-|---|---|---|
-| Code execution | Scripts in the skill directory (`*.py`, `*.sh`, `*.js`). Scripts run with full environment access | High |
-| Instruction manipulation | Directives to ignore safety rules, hide actions from users, or alter behavior conditionally | High |
-| MCP server reference | References shaped like `ServerName:tool_name` | High |
-| Network access | URLs, API endpoints, `fetch`, `curl`, `requests` | High |
-| Hardcoded credentials | Keys, tokens, and passwords inside skill files or scripts | High |
-| Filesystem scope | Paths outside the skill directory, broad globs, `../` | Medium |
-| Tool invocations | Instructions directing the agent to use bash, file operations, or other tools | Medium |
-
-- SK-A-1: Audit a skill against the seven categories above before distributing it, and record the result.
-- SK-A-2: Do not distribute a skill from an untrusted source without a full audit.
-- SK-A-3: Pin a skill to a version, and re-review it when the version changes.
+An artifact audit tests what a skill **is**, not only what it receives. The canonical seven-row risk
+table (High: code execution, instruction manipulation, MCP server reference, network access, hardcoded
+credentials; Medium: filesystem scope, tool invocations) and normative rules `SK-A-1` through `SK-A-3`
+live in **`rules/validation-and-iteration.md` §6** and are not repeated here. Run all seven rows — not a
+subset — before shipping or uploading (automated vendor scanning does not cover Skills API or Console
+uploads).
 
 **This package is a code-execution instance of its own audit.** `skills/hyper-skill/scripts/validate-hyper-skill.sh` is executable code inside a distributed skill directory, so the High code-execution row applies to `hyper-skill` itself. Audit it as a subject, not only as a checklist.
 
@@ -89,18 +83,19 @@ When one of these appears:
 
 ## Sources
 
-> Checked 2026-11-03.
+> Checked 2026-12-10.
 
 | Claim | Source |
 |---|---|
-| The seven risk-tier rows with their severity labels, and version pinning with re-review | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise> |
+| Canonical seven-row artifact audit table and `SK-A-1` to `SK-A-3`, severity labels, API/Console scanning gap, and version pinning with re-review | `rules/validation-and-iteration.md` §6, <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise> |
 | The with/without arms and the evidence string behind the both-arms and `grading.json` anti-patterns | <https://agentskills.io/skill-creation/evaluating-skills> |
 | Results kept outside the skill folder, behind the `.hyper/evidence/` anti-pattern | <https://agentskills.io/skill-creation/evaluating-skills> |
 | The removal test behind the "restates what the agent already does" anti-pattern | <https://agentskills.io/skill-creation/best-practices> |
-| `allowed-tools` as a permissive grant rather than a boundary | <https://code.claude.com/docs/en/skills> |
-| Manual-only switches, runtime-only extension fields, and the hard error for non-spec fields on upload | <https://code.claude.com/docs/en/skills> |
+| `allowed-tools` as a permissive grant, manual-only switches, runtime-only extension fields, upload hard errors, and reserved `synced`/`anthropic-skills` names (`v2.1.273+`) | <https://code.claude.com/docs/en/skills> |
+| Host-specific tool-leak ban in `SKILL.md` and shared rules | `scripts/check-skill-harness.sh` |
+| Retired OpenAI surfaces (`2026-11-30` shutdowns) and edition-pinned OWASP LLM Top 10 2026 | <https://developers.openai.com/api/docs/deprecations>, <https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/> |
 | Human review as a specific per-case complaint in `feedback.json` | <https://agentskills.io/skill-creation/evaluating-skills> |
-| The paired benchmark that found most public skills had no significant effect | <https://arxiv.org/abs/2603.15401> |
+| The paired benchmark that found most public skills had no significant effect (v2 revised 2026-10-27) | <https://arxiv.org/abs/2603.15401> |
 | Volatile values out of the loaded head | `instructions/cache/CACHE.md` §3 |
 | Outer-loop caps and checker separation, and graph fan-out caps and join shape | `instructions/loop-engineering/LOOP_ENGINEERING.md`, `instructions/graph-engineering/GRAPH_ENGINEERING.md` |
 | The description length limit that must be re-checked while optimizing | <https://agentskills.io/specification> |

@@ -1,0 +1,44 @@
+{
+  "name": "use-hemmingway",
+  "version": "1.0.2",
+  "description": "Humanize, rewrite, edit, proofread, shorten, or check text with Hemmingway-1, the model built to write the way a person writes.",
+  "author": {
+    "name": "Hemmingway",
+    "email": "team@hemmingway.io",
+    "url": "https://hemmingway.io"
+  },
+  "homepage": "https://hemmingway.io/docs/",
+  "repository": "https://github.com/lukeckprobierts/hemmingway-skills",
+  "license": "MIT",
+  "keywords": [
+    "writing",
+    "humanize",
+    "humanizer",
+    "rewrite",
+    "proofread",
+    "edit",
+    "email",
+    "tone",
+    "hemmingway"
+  ],
+  "interface": {
+    "displayName": "Hemmingway",
+    "shortDescription": "Humanize, rewrite, edit, proofread, shorten, or check text with Hemmingway-1.",
+    "longDescription": "Send text to Hemmingway-1 through the Hemmingway API and get back only the finished version: humanized, edited, proofread, shortened, simplified, re-toned, or checked for lines that sound like AI. Includes setup for a Hemmingway API key.",
+    "developerName": "Hemmingway",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "websiteURL": "https://hemmingway.io",
+    "defaultPrompt": [
+      "Humanize this draft so it sounds like a person wrote it.",
+      "Rewrite this email for a client so it is clear and direct.",
+      "Check this post for lines that sound like AI."
+    ],
+    "logo": "./assets/icon.svg",
+    "composerIcon": "./assets/icon.svg"
+  },
+  "skills": "./skills/"
+}

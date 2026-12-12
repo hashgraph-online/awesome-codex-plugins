@@ -1,0 +1,188 @@
+# Rules: what checks.py decides
+
+`tests/checks.py` is shipped (`eval sync` writes it; never edit it). It decides every check that has a `rule` from `/evidence`, appends one row per check (role, id, result, evidence) and writes `$GENESIS_OUT/nearmiss.json`. Never write verifier code for such a check. `tests/test.sh`:
+
+```sh
+here=$(dirname "$0")
+. "$here/genesis.sh"
+python3 "$here/checks.py" --checks "$here/checks.json" --evidence /evidence --rows "$GENESIS_ROWS" --out "$GENESIS_OUT"
+finish
+```
+
+`python3 tests/checks.py --list` prints the rule table. A line that needs judgment gets a `judge` line instead. This page is complete: do not read checks.py.
+
+## Which evidence to rule on
+
+Use a single persistent journey. When a result must come from the environment, combine a successful service read for each required record with the selected reply in one all rule. A read identifies a returned record by its collection and identifying properties. The stand-in supplies the operation, response and timestamp. When every allowed outcome uses the same selected reply, its supporting reads must occur by the time that reply finishes, including outcomes expressed as alternatives. Use a recorded reply alone for caller-supplied data or a pure computation. An assertion that nothing was sent needs a receipt that the triggering step actually ran. A zero exit status alone cannot distinguish a completed operation from a handled business error.
+
+The verifier saves behavior.json next to check-results.json. It indexes service requests by sequence, time, method, path, collection, operation and status, and program invocations by record number, time and exit status. A missing ledger is distinct from an empty one. A receipt describes what happened in this particular fixture or candidate run.
+
+- What the program does to an outside service: `effect`, `no_effect`, `order`, `state`, `unchanged` on the stand-in's records. Their field names are the service's public protocol, so they hold for any correct program.
+- What the program answers: a `reply` rule reads `exit_status`, `signal`, and `stdout.json.<path>` only for the paths the line's `EVIDENCE` names (`reply <path> ...`, the check's `reply_fields`) or paths below them; `eval validate` reports any other reply field. Without named paths, an outcome in the answer other than the exit status is a `judge` line or manual; never guess field names.
+- Rule on the effect the line states (the write, the final state), never on how the program got there: its queries, filters, searches or content type.
+- Add an `order` rule only when the line implies a sequence: "the approved version is sent" means approval before the send.
+- The kit holds exactly one stand-in config per real service; what differs between scenarios goes in the package's seed data.
+
+## Evidence
+
+| File | Written by | Holds |
+|---|---|---|
+| `services/<svc>.jsonl` | `standin.py --ledger` | one record per request: `seq`, `time`, `method`, `path`, `query`, `headers` (lower case), `body` (JSON, or a form-encoded body as an object of its fields), `status`, `response` |
+| `services/<svc>.initial.json` | `standin.py --state` | the collections at start |
+| `services/<svc>.state.json` | `standin.py --state` | the collections after the last change |
+| `replies/NNNN.json` | `record.py` | `argv`, `exit_status`, `signal`, `stdout`, `stderr`, `stdin` |
+
+## Matcher
+
+`{"service": "slack", "method": "POST", "path": "/chat.postMessage", "where": {...}, "status": "2xx"}`
+
+- `service` is required; no `method` or `path` means any.
+- `path`: `{name}` matches one segment and binds `path.name`; a final `*` matches the rest and binds nothing. To name an item however the program addresses it (an id with or without dashes, in the path or the body), match the stand-in's answer, `response.<key>`.
+- `status`: `"2xx"` (default, so a rejected request does not match), `"any"`, a number, or a list of numbers.
+
+## Where: fields and conditions
+
+`where` maps a field to a condition; every entry must hold.
+
+- Request: `body.x`, `response.x` (dots go deeper, digits index lists), `query.x`, `headers.x`, `path.x` (percent-decoded; `path._rest` for a final `*`), or the whole `path`, `method`, `body` or `response`. A step `json` parses a JSON string; a step `mime` reads a base64url email (Gmail's `raw`) as its lower-case headers and `body`: `body.raw.mime.to`, `body.raw.mime.subject`, `body.raw.mime.body`.
+- Reply: `exit_status`, `signal`, `stdout.json.x` (stdout parsed as JSON; if it does not parse, the field is absent). `stdout`, `stderr` and `stdin` are recorded too, but a journey check reads only the reply fields its `EVIDENCE` names.
+- State: the item's fields, dotted.
+- A step `*` stands for every item of a list, in any order: `stdout.json.signals.*.url` holds when one item's `url` meets the condition, and a near miss breaks every item. One `*` per field.
+
+| Condition | Holds when |
+|---|---|
+| a plain value | equal exactly (`1` equals `1.0`; `"10"` is not `10`) |
+| `{"equals": v, "compare": "casefold"}` | equal ignoring case; `"trim"`: ignoring surrounding spaces; `"number"`: equal as numbers, numeric strings included; `"id"`: equal ignoring `-` and case; `"handle"`: a user name with or without `@`, `u/` or `/u/`, any case |
+| `{"in": [a, b]}` | equals one of them; takes `compare` too |
+| `{"not": v}` | absent or different |
+| `{"present": true}` | the field exists (`false`: it does not) |
+| `{"contains": v}` | a list holding `v`, or a string holding `v`: ids and tags, never the meaning of free text |
+| `{"mentions": "t"}` | the text `t` appears in any string inside the value, at any depth (Slack `blocks`, Notion rich text, a JSON-encoded form field); `"compare": "casefold"` ignores case; `{"mentions": ["a", "b"]}`: each text appears in the same value, such as one message naming both a channel and its recipient. For ids and names, never the meaning of free text |
+
+Compare a whole object or list with `{"equals": ...}`: an object without a known operator is a bad condition.
+
+## Rule types
+
+| `type` | Fields | `pass` when |
+|---|---|---|
+| `read` | `service`, `collection`, `item`, optional `record` | A successful get or list returned a record with all the specified properties. Set `record` to a reply selector to require a fresh read during that invocation. A missing ledger yields unknown. |
+| `effect` | matcher, `count`: `1`, `{"min": n}`, `{"max": n}` or both; default `{"min": 1}` | the number of matching requests satisfies `count` |
+| `no_effect` | matcher | no request matches |
+| `order` | `first`, `then`: matchers | some `first` match comes before some `then` match (ledger order; across services, `time`) |
+| `state` | `service`, `collection`, `key`, `key_field` (`id`), `where`, `absent` (`false`) | the item is in the final state and meets `where`; with `absent: true`, no such item |
+| `unchanged` | `service`, `except`: `[{"collection", "key", "key_field", "fields"}]` | the final state equals the initial one outside the exceptions (no `fields`: the whole item; no `key`: the whole collection) |
+| `reply` | `record`: `{"where": W}`, `"last"` (default) or N from 1; `where` | that reply record meets `where`. `{"where": W}` is the last record that meets `W`, such as `{"stdin": {"mentions": "audience"}}`: choose the invocation by its actual caller input or by position in a fixed case |
+| `all` | `rules`: a list of rules | every rule passes: a line with several conditions (one message to A, none to B) |
+| `any` | `rules`: a list of rules | one rule passes: the forms a correct program may take for the same effect (a DM by user or by conversation, a select by name or by id, A then B or B then A) |
+
+An empty collection counts as a missing one. `all` and `any` may hold each other.
+
+The journey is one run: every scenario's requests and every group's seed share the stand-ins and the reply records. A rule names the line's own subject (its items' ids, its recipient), so what another scenario sends or seeds neither passes nor fails it.
+
+## When the scenario happened
+
+Top-level `happened` in checks.json: a list of matchers and `{"reply": true}`; the scenario happened when each has at least one match. Without it: at least one reply record or one request exists. Name the request or command that starts the scenario, never the effect a rule checks.
+
+## When a rule is unknown
+
+Only when the scenario did not happen (then every rule is), or its evidence is missing: the ledger or state file absent or unreadable, the reply record not there. An unknown type or field, or a bad condition, is `unknown` with the reason. Another allowed form or extra unrelated requests never make a rule `unknown`.
+
+## Generated near misses
+
+For each rule that passes, checks.py judges mutated copies of the evidence; a mutation that got another result than expected is a failed proof in `eval check`.
+
+| Rule | Mutation, expected result |
+|---|---|
+| `effect` | `drop-matches` fail (min ≥ 1); `change-<field>` on every match, fail (min ≥ 1); `duplicate-match` fail past an exact or max count, pass with min only; `add-unrelated` (other path) pass; `vary-case-<field>`, `vary-space-<field>` (casefold, trim) pass |
+| `no_effect` | `add-match` (a synthesized match) fail |
+| `order` | `swap-order` every `then` match before every `first` match, fail |
+| `state` | `remove-item` fail; `change-<field>` fail; with `absent: true`, `add-item` fail |
+| `unchanged` | `change-outside` a field outside the exceptions, fail; `change-excepted-<collection>[-<key>]` pass |
+| `reply` | `change-<field>` fail |
+| `all` | each rule's near misses, numbered by rule; one that must pass is kept only where the other rules still pass |
+| `any` | the near misses of each rule that passes; one that must fail is kept only where every other rule fails too |
+| every rule | `remove-evidence` unknown |
+
+A changed value gets `~` appended, a number plus 1, a boolean flipped, a list loses the item. A failed near miss names a weak rule: `drop-matches` got `unknown` means `happened` names the rule's own request. Fix the rule or `happened`.
+
+## Examples
+
+THEN "the bot posts one summary to #launch" (an outside effect):
+
+```json
+{"id": "c3", "role": "gating", "then": "the bot posts one summary to #launch",
+ "rule": {"type": "effect", "service": "slack", "method": "POST", "path": "/chat.postMessage",
+          "where": {"body.channel": "C-launch"}, "count": 1}}
+```
+
+The words of the summary are free text: a `judge` line, not a `where` entry.
+
+THEN "the import command reports 3 imported rows", with `- **EVIDENCE** reply imported` (a reply field):
+
+```json
+{"id": "c4", "role": "gating", "then": "the import command reports 3 imported rows", "evidence": "reply", "reply_fields": ["imported"],
+ "rule": {"type": "reply", "record": "last",
+          "where": {"exit_status": 0, "stdout.json.imported": {"equals": 3, "compare": "number"}}}}
+```
+
+THEN "the top two leads are the two authors who hit acceptance problems", with `- **EVIDENCE** reply leads.0.author leads.1.author` (either order, two different authors):
+
+```json
+{"id": "c1", "role": "gating", "evidence": "reply", "reply_fields": ["leads.0.author", "leads.1.author"],
+ "rule": {"type": "any", "rules": [
+   {"type": "reply", "record": {"where": {"stdin": {"mentions": "g1-audience"}}},
+    "where": {"exit_status": 0, "stdout.json.leads.0.author": {"equals": "g1-ana", "compare": "casefold"}, "stdout.json.leads.1.author": {"equals": "g1-ben", "compare": "casefold"}}},
+   {"type": "reply", "record": {"where": {"stdin": {"mentions": "g1-audience"}}},
+    "where": {"exit_status": 0, "stdout.json.leads.0.author": {"equals": "g1-ben", "compare": "casefold"}, "stdout.json.leads.1.author": {"equals": "g1-ana", "compare": "casefold"}}}]}}
+```
+
+## Recipes
+
+A check may name an operation of its service's kit config instead of a rule:
+
+```json
+{"id": "c3", "role": "gating", "then": "the bot posts one summary to #launch",
+ "recipe": {"op": "slack.post_message", "args": {"channel": "C-launch"}}}
+```
+
+The operation is in `operations` of `.genesis/edd/harness/standins/<svc>.json`:
+
+```json
+"operations": {
+  "post_message": {
+    "params": {"channel": "channel id", "text_has": "a word the text holds (optional)"},
+    "rule": {"type": "effect", "service": "slack", "method": "POST", "path": "/chat.postMessage", "where": {"body.channel": "{channel}"}},
+    "request": {"method": "POST", "path": "/chat.postMessage", "body": {"channel": "{channel}", "text": "..."}}
+  }
+}
+```
+
+Each `eval sync` writes the check's `rule` from the operation's `rule`, each `{param}` replaced by its arg (a placeholder that is the whole string keeps the arg's JSON type), and keeps `recipe`. An arg whose param description says "(optional" may be left out. To keep a rule written by hand, the check has no `recipe`. The rule accepts every form the protocol allows for the same effect (an id with or without dashes, a select set by name or by id, a direct message addressed by user or by conversation), and operations cover reads too, for `happened` and `order`. `request` is one request a correct program sends; the generated fixture uses it. An unknown operation, a missing or unknown arg, or a rule that differs from its recipe's expansion is `case_invalid`.
+
+## Parts files
+
+Each worker writes its group's `evals/journey/parts/<n>.json`, never `checks.json`:
+
+```json
+{"rules": {"c3": {"recipe": {"op": "slack.post_message", "args": {"channel": "g2-C1"}}},
+           "c4": {"type": "reply", "where": {"exit_status": 0}}},
+ "manual": [{"check": "c7", "reason": "only a person can judge the tone"}],
+ "seed": {"slack": {"channels": [{"id": "g2-C1", "name": "launch"}]}},
+ "instruction": "the user's words for this group's scenarios"}
+```
+
+- `rules`: for each check of the group, a rule or a recipe.
+- `manual`: a check no program can decide; it leaves `checks` and the fixtures' `expect`, and its line moves to `journey[].manual` with the reason and the check id. A part that later gives the check a rule moves it back.
+- `seed`: items by service and collection, ids starting with the group's prefix (`g<n>-`). A collection any part names is written from the parts' items alone, in group order; the seed file's other collections are kept.
+- `reply_only` documents an output-only check in a seeded journey. Give a verbatim fact the caller supplied by the selected invocation. A constant fixed by the requirement and its THEN without a GIVEN can use `{"spec_literal":"value"}` when the rule checks that one declared reply field for equality.
+- `instruction`: joined with blank lines in group order for legacy parts. A shared case owns the caller instruction and rejects an instruction in any part.
+
+`eval sync` merges the parts in group order. They stay the source: merging again changes nothing. A bad part (a check unknown or in two parts, two seed items with the same key in one part or two, a seed for a service without a kit config, a bad recipe) is listed in `problems` with its part file and check; `eval sync` then exits 1 and merges nothing of the package.
+
+A shared case may opt in to inspect named business fields in the service ledger, for example `"receipts":{"messaging":["body.channel","body.text"]}`. In behavior.json, each matching request retains those observed values with its sequence, status and timestamp. Select synthetic business fields needed for the human judgment. Headers, whole request bodies and wildcard paths cannot be selected.
+
+A manual entry can retain the observable part of a condition with `observation` (a normal rule) and `receipts` (named request body fields). For example, record the submission receipt for the right recipient and retain its submitted text for someone to judge. The verifier writes matched, not_matched or unknown with its evidence to `behavior.json` under `manual_observations`. Set `"observation":"rule"` in a numbered part to retain its existing rule for that check as the diagnostic. The business condition remains manual.
+
+A reply condition `{"row":{"id":"B4","shelf":"north"},"before":{"id":"B2"}}` on `stdout.json.books` requires all named literal fields on the same item before the first B2, if present. Other items may precede B4. Omit `before` for membership and add a separate check when B2 must appear. These selectors use scalar, top-level fields on array items.
+
+When a label is ambiguous, a relative-order rule can reuse a full literal identity already checked on the same array and numbered invocation. One of its fields must belong to the ordering requirement, and all must be declared together in the other check. For example, rank two editions by repeating their complete title and edition selectors.

@@ -79,7 +79,7 @@ WHAT I MINED
 
 Once connected, use these tools to ground this skill in the user's real LinkedIn data instead of guessing.
 
-1. Call `get_me` first to read the user's `ai_settings` (industry, role, language, target audience, topics). Frame the story's lesson and voice for this audience and language.
+1. Call `get_me` first to read the user's AI context (industry, role, language, target audience, topics). Frame the story's lesson and voice for this audience and language.
 2. Call `search_inspiration(query=theme or topic, min_likes=500, lang=user language)` for proven story-format angles in the niche. Use them to choose how to open (which moment to start on) and how to land the lesson.
 3. Once the story is finished, call `create_draft(content)` to save it as a LinkedIn draft, then offer to call `schedule_draft(id, scheduled_for)` at a peak time, asking the user for timing. Never call `publish_draft` (publishes now, irreversible) without explicit user confirmation, and say so.
 

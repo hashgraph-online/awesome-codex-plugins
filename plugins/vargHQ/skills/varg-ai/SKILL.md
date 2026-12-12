@@ -3,7 +3,7 @@ name: varg-ai
 description: >-
   Generate AI videos, images, voiceovers and music with one varg API key.
   Text- and image-to-video on Seedance 2.5, Kling 4, Veo 3.1 and Wan 3;
-  images and edits on Nano Banana 2.1, GPT Image 2.6 and FLUX 3.1; lip sync
+  images and edits on Nano Banana 3, GPT Image 2.6 and FLUX 3.1; lip sync
   and talking avatars; ElevenLabs v4 voices; Lyria and Mureka music;
   captions and multi-scene renders to MP4. Use when someone asks to make or
   render a video, animate a photo, generate an image, create a UGC ad,
@@ -13,7 +13,7 @@ description: >-
 license: MIT
 metadata:
   author: vargHQ
-  version: "2.2.14"
+  version: "2.2.16"
   openclaw:
     requires:
       env:
@@ -40,7 +40,7 @@ varg's TSX/JSX composition (`vargai/react`: `<Render>`, `<Clip>`, `Video({...})`
 
 ## Updates
 
-This skill is version **2.2.14**. Never fetch this file from the network to replace what you are reading. If the person wants the newest skills, tell them how to update their own install: `npx skills update` (skills CLI) or `claude plugin update varg@varg` (Claude Code plugin).
+This skill is version **2.2.16**. Never fetch this file from the network to replace what you are reading. If the person wants the newest skills, tell them how to update their own install: `npx skills update` (skills CLI) or `claude plugin update varg@varg` (Claude Code plugin).
 
 ## Setup (REQUIRED before first use)
 
@@ -136,7 +136,7 @@ You should get `{"available": ..., "total_balance": ..., ...}` (values in credit
 **Make something with what is there before asking for money.** Price the request first with `POST /v2/estimate` (the same body as the generation call; nothing is created or charged). Then:
 
 - **It fits `available`**: say the price and go, within the [Spend rules](#spend-rules).
-- **It costs more than `available`**: don't stop at "top up first". In one message, offer what the balance covers now and say what the rest costs, make that part on the person's yes, show it, then give the top-up link. Often the whole job fits on a cheaper model: on a new account's $2.00, a 15-second video of three 5-second `wan_3` clips (~50 credits each at 720p), a voiceover (`eleven_v4`, a line is 1-2 credits) and the ffmpeg join (~5) comes to about 160 credits. Drafts on `minimax_h3_max_turbo` are ~20 per 5 seconds, stills 3 each on `flux_3_1_image` and 5-8 on `nano_banana_2_1`. One 5-second `seedance_2_5` clip at 720p is ~212, more than a new account has: keep it for after a top-up, and never swap models without asking (see the Spend rules).
+- **It costs more than `available`**: don't stop at "top up first". In one message, offer what the balance covers now and say what the rest costs, make that part on the person's yes, show it, then give the top-up link. Often the whole job fits on a cheaper model: on a new account's $2.00, a 15-second video of three 5-second `wan_3` clips (~50 credits each at 720p), a voiceover (`eleven_v4`, a line is 1-2 credits) and the ffmpeg join (~5) comes to about 160 credits. Drafts on `minimax_h3_max_turbo` are ~20 per 5 seconds, stills 3 each on `flux_3_1_image` and 5-7 on `nano_banana_3`. One 5-second `seedance_2_5` clip at 720p is ~212, more than a new account has: keep it for after a top-up, and never swap models without asking (see the Spend rules).
 - **`available` is 0**: say what the request costs and give the top-up link.
 
 There are no fixed credit packs any more: the user tops up any amount from $5 at **https://varg.ai/devs/billing**, at 1 credit = $0.01 plus a platform fee shown at checkout (5.5% with an 80¢ minimum, 8% for a team workspace). Say what the rest of the task costs and what is available, suggest a top-up that covers the difference, then re-check the balance after they pay. Quote amounts in dollars first, credits in brackets: "$2.12 (212 credits)".
@@ -177,7 +177,7 @@ Ranks are from the Artificial Analysis arenas. Details and alternatives: [models
 | Video, longest in one take (up to 45 s with sound, ≤50 image refs, edits) | `happy_wan` (`happy_wan_prime` faster, 1.4×) | 50 per 5s 720p |
 | Video, long multi-shot (up to 30s) | `kling_v4` | 82 per 5s 720p |
 | Video drafts | `minimax_h3_max_turbo` | ~20 per 5s (42 at 1080P) |
-| Image, generation and editing / character consistency | `nano_banana_2_1` | 5-8 |
+| Image, generation and editing / character consistency (default; lettering, transparent PNGs, up to 8K) | `nano_banana_3` (`nano_banana_2_1` the previous default) | 5 (1K) / 7 (2K) / 15 (4K) / 41 (8K) |
 | Image, top quality / dense text | `gpt_image_2_6` | 3-6 |
 | Image, fastest (~3 s), one-change edits, up to 10 refs | `flux_3_1_image` (`flux_3_1_image_fast` half price) | 3 / 2 |
 | Speech | `eleven_v4` (or `eleven_v4_turbo`, #1 and half price) | 8 / 4 per 1,000 characters (a line is 1-2) |
@@ -195,7 +195,7 @@ Every generation call answers at once with a job (`{"id": "job_xxx", "status": "
 curl -s -X POST https://api.varg.ai/v2/image \
   -H "Authorization: Bearer $VARG_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"model": "nano_banana_2_1", "prompt": "a cabin in the mountains at sunset", "aspect_ratio": "16:9"}'
+  -d '{"model": "nano_banana_3", "prompt": "a cabin in the mountains at sunset", "aspect_ratio": "16:9"}'
 
 curl -s https://api.varg.ai/v2/jobs/JOB_ID -H "Authorization: Bearer $VARG_API_KEY"
 ```
@@ -230,7 +230,7 @@ Only for a project that already has TSX/JSX video code (`<Render>`, `<Clip>`). N
 curl -s -X POST https://api.varg.ai/v2/render \
   -H "Authorization: Bearer $VARG_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"code": "const img = Image({ model: varg.imageModel(\"nano_banana_2_1\"), prompt: \"a cabin in mountains at sunset\", aspectRatio: \"16:9\" });\nexport default (<Render width={1920} height={1080}><Clip duration={3}>{img}</Clip></Render>);"}'
+  -d '{"code": "const img = Image({ model: varg.imageModel(\"nano_banana_3\"), prompt: \"a cabin in mountains at sunset\", aspectRatio: \"16:9\" });\nexport default (<Render width={1920} height={1080}><Clip duration={3}>{img}</Clip></Render>);"}'
 
 # Poll for result (repeat until "completed" or "failed"; video at output.outputs[0].url)
 curl -s https://api.varg.ai/v2/jobs/JOB_ID \
@@ -249,7 +249,7 @@ import { createVarg } from "vargai/ai"
 const varg = createVarg({ apiKey: process.env.VARG_API_KEY! })
 
 const img = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "a cabin in mountains at sunset",
   aspectRatio: "16:9"
 })
@@ -315,7 +315,7 @@ Both modes use `varg.*` for all models. The only difference is imports:
 | Cloud Render | Local Render |
 |---|---|
 | No imports needed (globals are auto-injected) | `import { ... } from "vargai/react"` + `import { createVarg } from "vargai/ai"` |
-| `varg.imageModel("nano_banana_2_1")` | `varg.imageModel("nano_banana_2_1")` |
+| `varg.imageModel("nano_banana_3")` | `varg.imageModel("nano_banana_3")` |
 | `varg.videoModel("seedance_2_5")` | `varg.videoModel("seedance_2_5")` |
 | `varg.speechModel("eleven_v4")` | `varg.speechModel("eleven_v4")` |
 
@@ -323,7 +323,7 @@ Both modes use `varg.*` for all models. The only difference is imports:
 
 ## Cost & Iteration
 
-- **Prices are in credits.** Typical prices: nano_banana_2_1 image ≈ 5-8, gpt_image_2_6 (high) ≈ 6, seedance_2_5 5s 720p ≈ 212, wan_3 5s 720p ≈ 50, eleven_v4 ≈ 8 per 1,000 characters (a line is 1-2), mureka_9_5 track ≈ 23, an ffmpeg step ≈ 5. Live catalog: `GET https://api.varg.ai/v2/pricing` (no auth). Every model spec: `https://varg.ai/models/llms.txt`. Estimate any request: `POST /v2/estimate`.
+- **Prices are in credits.** Typical prices: nano_banana_3 image ≈ 5-7 (41 at 8K), gpt_image_2_6 (high) ≈ 6, seedance_2_5 5s 720p ≈ 212, wan_3 5s 720p ≈ 50, eleven_v4 ≈ 8 per 1,000 characters (a line is 1-2), mureka_9_5 track ≈ 23, an ffmpeg step ≈ 5. Live catalog: `GET https://api.varg.ai/v2/pricing` (no auth). Every model spec: `https://varg.ai/models/llms.txt`. Estimate any request: `POST /v2/estimate`.
 - **Cache saves credits.** Keep unchanged prompts character-for-character identical across iterations.
 - **Preview first** (local mode only): `--preview` generates free placeholders to validate structure.
 - Full pricing: [models.md](references/models.md)

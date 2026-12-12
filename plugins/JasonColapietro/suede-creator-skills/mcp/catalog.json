@@ -65,6 +65,7 @@
         "suede-ship-copy",
         "suede-site-alchemy",
         "suede-sync-packaging",
+        "suede-v2-simplifier",
         "suede-visibility-grader",
         "suede-workflow-skills"
       ]
@@ -150,7 +151,7 @@
       "key": "ship",
       "label": "Ship",
       "summary": "Get the change built, reviewed, and merged.",
-      "count": 14,
+      "count": 15,
       "lanes": [
         {
           "label": "Orchestration & routing",
@@ -158,7 +159,7 @@
         },
         {
           "label": "Code review & CI",
-          "count": 4
+          "count": 5
         },
         {
           "label": "Apps: iOS & Android",
@@ -862,6 +863,15 @@
       "description": "Prepare a song for sync review: scene fit, supervisor one-sheet, asset checklist, lyric flags, mood tags, AI disclosure, and open clearance questions. Use when asked to \"make a sync one-sheet\" or package a track for film, TV, ads, games, trailers, or creator campaigns. Drafts pitch materials with open clearance questions labeled. NOT FOR: rights investigations or transfer packages (use suede-rights-passport), folder linting (use suede-release-linter), or rollouts (use suede-campaign-in-a-box).",
       "useWhen": "Prepare a song or catalog asset for film, TV, ads, games, trailers, creator campaigns, or brand briefs with clear open questions.",
       "displayName": "Suede Sync Packaging Skills"
+    },
+    {
+      "name": "suede-v2-simplifier",
+      "area": "workflow",
+      "lane": "Code review & CI",
+      "specialty": "ship",
+      "description": "Suede V2 Simplifier Skills. Use when asked to \"simplify this code without breaking behavior\", remove duplicated logic, streamline a user flow or plan a smaller v2. Measure a baseline, compare test cases and explain what to keep. NOT FOR: grading a pull request (suede-code), synchronizing platform constants (suede-parity-contract), or setting up CI (suede-ci-gate).",
+      "useWhen": "Find duplicate logic, test the smaller design against the same cases and see which changes are worth keeping.",
+      "displayName": "Suede V2 Simplifier Skills"
     },
     {
       "name": "suede-video",

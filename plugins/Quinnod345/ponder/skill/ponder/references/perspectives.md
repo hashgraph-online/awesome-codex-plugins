@@ -31,10 +31,10 @@ the Builder's, `unit-delete` the Skeptic's, but any perspective may emit any of 
 one that found the problem. What matters is the attribution on the delta being true.
 
 **The deliberation is also the only place anything gets said about the set as a whole.** Findings are
-per-unit by construction; a pattern running across forty of them lives nowhere but in an argument. On
-a 228-screen run the highest-value output of the whole session was one such cross-screen through-line,
-and no individual finding could have carried it. Write each `argument` so it would be worth reading on
-its own, and let the deltas fall out of it - not the other way round.
+per-unit by construction; a pattern running across forty of them lives nowhere but in an argument. A
+cross-screen through-line like that can be the most useful output of a session, and no individual
+finding can carry it. Write each `argument` so it would be worth reading on its own, and let the
+deltas fall out of it - not the other way round.
 
 ## Shared preamble
 
@@ -63,10 +63,8 @@ Skeptic kills it again, and `thrash` climbs past 0.25 into an `escalate` you cau
 ## Your argument is a deliverable
 
 `voices` counts a non-empty `argument`, which makes the field easy to read as a formality. It is
-not. On the 228-screen run this guidance is drawn from, the single most valuable output of four
-passes was not any of the 832 findings - it was one paragraph in the Dreamer's `argument` naming
-what was wrong with the subject as a whole. It is the first thing a human reads in `report.md`,
-above every finding.
+not. One paragraph naming what is wrong with the subject as a whole can matter more than any single
+finding, and it is the first thing a human reads in `report.md`, above every finding.
 
 Write it for that reader. What you found, what you killed and why, and what you would say if they
 had time for one paragraph and not for the list. On the pass you expect to stop on, that paragraph
@@ -147,8 +145,7 @@ reversal named was the Dreamer's, not the seed's.
 ### Verify mechanically, not by reading
 
 Your highest-leverage move is not reading findings sceptically - it is checking the whole corpus in
-one query. On the 228-screen run, the Skeptic verified all **2,705** `path:line` anchors in a single
-pass and found exactly one off-by-one. That is minutes of work and it settles the evidentiary floor
+one query. Verifying every `path:line` anchor is minutes of work and it settles the evidentiary floor
 for the entire session.
 
 Write the check; do not eyeball it. With python3 or jq over `findings.json`:
@@ -254,9 +251,8 @@ That is the intended behaviour. Add it anyway.
 ### Query the corpus, don't read the findings
 
 Everyone else is reading findings. Your leverage is running something across the whole subject that
-no per-unit grader would ever run. On the reference run the Dreamer's best contribution was an
-import graph: 20 source files backing 25 graded units had no importer anywhere in the repo, so 91
-findings - 11% of the set, six of them `must` - were graded on interface no gesture can open. No
+no per-unit grader would ever run. An import graph is a good example: a source file with no importer
+anywhere in the repo backs interface no gesture can open, and every finding graded on it is moot. No
 amount of careful reading finds that. One query does.
 
 Shapes that pay:

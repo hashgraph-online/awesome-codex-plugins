@@ -23,10 +23,10 @@ https://api.varg.ai/v2
 | Concept | Example | What it is |
 |---------|---------|------------|
 | **Tool** | `image`, `video`, `speech` | A capability with its own endpoint (`POST /v2/image`) |
-| **Model** | `seedance_2_5`, `nano_banana_2_1` | The `model` field. One model can be served by multiple providers |
+| **Model** | `seedance_2_5`, `nano_banana_3` | The `model` field. One model can be served by multiple providers |
 | **Provider** | `fal`, `elevenlabs` | Who runs the generation. varg picks automatically, or pin with `fal:flux_schnell` |
 
-Model ids use underscores (`seedance_2_5`, `nano_banana_2_1`). Dashed spellings (`seedance-2-5`) are accepted and normalized. Full list: `https://varg.ai/models/llms.txt`.
+Model ids use underscores (`seedance_2_5`, `nano_banana_3`). Dashed spellings (`seedance-2-5`) are accepted and normalized. Full list: `https://varg.ai/models/llms.txt`.
 
 ---
 
@@ -42,13 +42,13 @@ POST /v2/image
 
 ```json
 {
-  "model": "nano_banana_2_1",
+  "model": "nano_banana_3",
   "prompt": "a sunset over mountains, cinematic, golden hour",
   "aspect_ratio": "16:9"
 }
 ```
 
-Image editing: send a source image in `files` with `nano_banana_2_1` or `gpt_image_2_6` (both edit when `files` are present). Upscaling: `clarity_upscaler`, `aura_sr`, `topaz`.
+Image editing: send a source image in `files` with `nano_banana_3` (the default) or `gpt_image_2_6` (both edit when `files` are present). Upscaling: `clarity_upscaler`, `aura_sr`, `topaz`.
 
 ### Generate Video
 
@@ -345,7 +345,7 @@ const varg = createVarg({ apiKey: process.env.VARG_API_KEY! })
 import { generateImage } from "ai"
 
 const result = await generateImage({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "a sunset over mountains"
 })
 ```

@@ -505,7 +505,9 @@ delay recurs, suggest a declared `freshness.deadline` or a later schedule,
 which is the orchestrator's change and not a project file. `snapshots.series: none` means no baseline was committed, so a
 confirmed cause is present now and when it entered the break is unseen. The
 repair in `next_steps` is a `transform` plan for the transform workflow to
-author; diagnosis writes nothing.
+author; diagnosis writes nothing. Each step also carries a `code` naming the
+repair (`keep_one_row_per_key`, `verify_changed_models`, ...), which is what a
+Dagster asset's `dex_diagnosis` entry holds in place of the command.
 
 Per-axis fields and finding codes are in
 `${CLAUDE_SKILL_DIR}/references/axes.md`. Read it when a finding's code or field

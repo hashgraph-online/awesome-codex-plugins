@@ -83,17 +83,30 @@ export function shownNotes(index: ThreadIndex, image: IndexedImage): Notes | und
 // turns counting as earlier (sideChatSelection).
 // v0.12: `pre`, the body the engine already decoded and parsed (transport.ts, parseBody); it is not parsed again.
 export function rewriteBody(original: Buffer, encoding: string | undefined, threadId: string, sessionsDir: string, dir = selectionDir, turnId: string | null = null, forkedFrom: string | null = null, pre?: ParsedBody, deferEncode = false): { body: Buffer; raw?: Buffer; report: Json } {
-  const origin = sideChatOrigin(threadId, forkedFrom, sessionsDir);
-  const side = origin ? sideChatSelection(origin, sessionsDir, dir) : null;
   const decoded = pre?.decoded ?? decodeBody(original, encoding);
   if (!decoded) return { body: original, report: { skipped: "undecodable body" } };
   const text = pre?.text ?? decoded.toString("utf8");
   let json: Json;
   try { json = pre?.json ?? JSON.parse(text); } catch { return { body: original, report: { skipped: "unparsable body" } }; }
-  if (!Array.isArray(json.input)) return { body: original, report: { skipped: "no input array" } };
-  if (hasUnsafeInteger(text)) return { body: original, report: { skipped: "integer beyond 2^53 would change when re-serialized" } };
+  const { changed, report } = rewriteCodexInput({ json, text }, threadId, sessionsDir, dir, turnId, forkedFrom);
+  if (!changed) return { body: original, report };
+  const next = Buffer.from(JSON.stringify(json), "utf8");
+  const summary = { ...report, decodedBefore: decoded.length, decodedAfter: next.length, encodedBefore: original.length };
+  if (deferEncode) return { body: next, raw: next, report: summary };
+  const body = encodeBody(next, encoding);
+  return { body, report: { ...summary, encodedAfter: body.length } };
+}
+
+// Both the buffered and streaming readers hand over the whole input sequence, including tool call pairs.
+// Only the buffered path can fall back to the original bytes when rewriting is unsafe.
+export function rewriteCodexInput({ json, text }: Pick<ParsedBody, "json" | "text">, threadId: string, sessionsDir: string, dir: string,
+  turnId: string | null, forkedFrom: string | null): { changed: boolean; report: Json } {
+  if (!Array.isArray(json.input)) return { changed: false, report: { skipped: "no input array" } };
+  if (hasUnsafeInteger(text)) return { changed: false, report: { skipped: "integer beyond 2^53 would change when re-serialized" } };
+  const origin = sideChatOrigin(threadId, forkedFrom, sessionsDir);
+  const side = origin ? sideChatSelection(origin, sessionsDir, dir) : null;
   let index: ThreadIndex;
-  try { index = loadThreadIndex(sessionsDir, origin ?? threadId); } catch (error) { return { body: original, report: { skipped: `thread index: ${String(error)}` } }; }
+  try { index = loadThreadIndex(sessionsDir, origin ?? threadId); } catch (error) { return { changed: false, report: { skipped: `thread index: ${String(error)}` } }; }
   const selection = side ?? effectiveSelection(threadId, sessionsDir, dir);
   // v0.8: feature lines in a task's own requests, not a side chat's or a subagent's.
   const features = !origin && writesNotes(sessionsDir, threadId);
@@ -112,7 +125,11 @@ export function rewriteBody(original: Buffer, encoding: string | undefined, thre
     const stored = selection.unchecked[ref.key];
     return stored ? { id: stored.id, name: ref.name, label: ref.label, kind: ref.kind, turn: null, width: ref.width, height: ref.height } : undefined;
   };
-  const pixels = (ref: ImageRef) => index.byKey.get(ref.key)?.pixelSha256 ?? pixelHashOf(json.input, ref);
+  const pixels = (ref: ImageRef) => {
+    const known = index.byKey.get(ref.key);
+    // A cached null also counts. Rereading a deferred JPEG for every comparison cannot produce a PNG hash.
+    return known?.contentId === ref.contentId ? known.pixelSha256 : pixelHashOf(json.input, ref);
+  };
   const rewritten = rewriteItems(json.input, describe, leaveOut, pixels, { lang: currentLang(), copies, features, ...(selection.auto ? { auto: { currentTurn: current } } : {}) });
   const { report } = rewritten;
   let items = rewritten.items;
@@ -145,10 +162,7 @@ export function rewriteBody(original: Buffer, encoding: string | undefined, thre
     ...(report.unknown ? { unknown: report.unknown } : {}),
     ...(compacted ? { compacted } : {}),
   };
-  if (!report.replaced.length && !report.copies.length && report.featureAt === undefined && !compacted) return { body: original, report: summary };
-  json.input = items;
-  const next = Buffer.from(JSON.stringify(json), "utf8");
-  if (deferEncode) return { body: next, raw: next, report: { ...summary, decodedBefore: decoded.length, decodedAfter: next.length, encodedBefore: original.length } };
-  const body = encodeBody(next, encoding);
-  return { body, report: { ...summary, decodedBefore: decoded.length, decodedAfter: next.length, encodedBefore: original.length, encodedAfter: body.length } };
+  const changed = !!(report.replaced.length || report.copies.length || report.featureAt !== undefined || compacted);
+  if (changed) json.input = items;
+  return { changed, report: summary };
 }

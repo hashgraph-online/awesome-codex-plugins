@@ -36,7 +36,7 @@ Affected user: <누구>, 오늘은 <어떻게 쓰는지>, 실행 뒤에는 <어�
 
 ### Wave 1
 
-- Todo <번호>
+- Todos 1
 
 | Todo | Depends on | Wave | Write scope |
 |---|---|---|---|
@@ -44,7 +44,7 @@ Affected user: <누구>, 오늘은 <어떻게 쓰는지>, 실행 뒤에는 <어�
 
 ## Todos
 
-- [ ] 1. <제목>
+- [ ] 1. <제목> (GAP-1)
   Wave: 1
   Depends on: none
   Write scope: <정확한 경로나 글롭>

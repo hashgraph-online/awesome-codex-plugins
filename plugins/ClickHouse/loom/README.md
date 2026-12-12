@@ -30,7 +30,10 @@ What you get once it is installed:
 - **loom-code-shunt** — in a loom-indexed repository, a `cat` of a whole file
   or an `rg` over the tree is denied with the `code.*` op to call instead.
 - **Blast radius, file context, test gate, working memory, run ledger** — as
-  in the Claude Code plugin; the README there documents every knob.
+  in the Claude Code plugin; the README there documents every knob. The run
+  the ledger keeps is not graded and names no memory as relied on; a pipeline
+  that starts a session can grade it
+  ([grade runs from CI](../../docs/guides/grade-runs-from-ci.md)).
 
 ## Data handling
 
@@ -68,7 +71,10 @@ The plugin brings its own MCP entry (`.mcp.json`): the server URL with
 `?toolset=core,coding,tracker,tasks`, authenticated by the header helper
 `bin/loom-mcp-headers.mjs`. Do not run `codex mcp add loom` on top: an entry
 with the same name replaces the plugin's, and one under another name lists
-every tool twice.
+every tool twice. The helper also names the repository of Codex's working
+directory (`X-Loom-Repo: repo:<id>`, `X-Loom-Client: codex`), as the hooks do
+on the primer, the prompt recall and the file lookup: the server then leaves
+out the memories that the repository's `AGENTS.md` already carries.
 
 The helper and the hooks read the token from `LOOM_API_KEY`; then, for an
 agent (`LOOM_CLIENT_ID` with `LOOM_WORKLOAD_TOKEN` or

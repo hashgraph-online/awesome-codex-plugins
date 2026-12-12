@@ -67,12 +67,19 @@ file rules" in `reference.md` for removing a wrong one.
 - Read the receipt: it was saved unless `noop` is true; a merge
   (`noop: true`) wrote nothing: `merged_into_key` holds the fact;
   `status: duplicate`: leave both rows; a conflict: revise as `next` says.
+- `status: proposed` with `review_required` in `advisories`: the write
+  waits for an admin's review and is not recalled until then; do not write
+  it under another key. A fact already there is changed by a correction
+  (`knowledge.corrections.open` via `loom_op`), which an admin accepts.
 - `abstain` and `below_threshold` are answers; `verified: false` or a stale
   `valid_at` means say so; a moved key answers with `canonical_key`.
 - `code_state: changed` means the code the memory is about changed after it
   was written: check the code before relying on it, then `memory.update` it.
   `unresolved` means it was renamed or removed and not followed: find it again;
   `missing` means it is gone.
+- A line marked `(undecided)` is an idea nobody decided: ask the user before
+  acting on it, and never rewrite it as decided yourself. The user decides it
+  by pinning it.
 - A fact or passage that is wrong or out of date and not yours to change:
   report it, never rewrite it ("Reporting a problem with knowledge that is
   not yours to change" in `reference.md`).

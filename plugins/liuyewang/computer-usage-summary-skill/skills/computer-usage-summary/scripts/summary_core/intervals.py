@@ -102,7 +102,10 @@ def afk_intervals(events, start, end):
 
 
 def window_entries(events, start, end):
-    longest = {}
+    # Repeated watcher samples may overlap without sharing a start timestamp.
+    # Union only identical app/title observations; conflicting titles remain
+    # separate evidence rather than inventing a foreground winner.
+    grouped = {}
     for event in events:
         event_start, event_end = clip_event(event, start, end)
         if event_end <= event_start:
@@ -110,11 +113,11 @@ def window_entries(events, start, end):
         data = event.get("data", {})
         app = data.get("app") or "Unknown"
         title = normalize_title(data.get("title", ""))
-        key = (event_start, app, title)
-        longest[key] = max(longest.get(key, event_start), event_end)
+        grouped.setdefault((app, title), []).append((event_start, event_end))
     return sorted(
         (event_start, event_end, app, title)
-        for (event_start, app, title), event_end in longest.items()
+        for (app, title), intervals in grouped.items()
+        for event_start, event_end in merge_intervals(intervals)
     )
 
 

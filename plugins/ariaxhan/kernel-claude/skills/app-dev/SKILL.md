@@ -44,7 +44,9 @@ bolt on a second pipeline.
    - [ ] Bundle size: within limits, no large accidental assets
    - [ ] iOS toolchain: built with Xcode 26+ / iOS 26 SDK or later (uploads rejected otherwise
          since 2026-04-28) and deployment target iOS 13+ (since 2026-09-09)
-         ([Apple requirements](https://developer.apple.com/news/upcoming-requirements/))
+         ([Apple requirements](https://developer.apple.com/news/upcoming-requirements/));
+         starting April 2027 uploads need the iOS/iPadOS/tvOS/visionOS/watchOS 27 SDK (Xcode 27)
+         ([Apple news](https://developer.apple.com/news/?id=k1mtkt1k))
    - [ ] Android targetSdk 36+ for new apps and updates (since 2026-08-31; Wear OS/Auto 35,
          TV/XR 34; existing apps keep 35+ to stay available to new users)
          ([Play target API](https://developer.android.com/google/play/requirements/target-sdk))

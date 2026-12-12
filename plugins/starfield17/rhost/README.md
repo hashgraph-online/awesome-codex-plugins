@@ -1,15 +1,15 @@
 # rhost
 
-**Operate SSH-reachable Linux hosts from coding agents or scripts over standard OpenSSH.**
+**Operate SSH-reachable Linux and FreeBSD hosts from coding agents or scripts over standard OpenSSH.**
 
 [![CI](https://github.com/starfield17/rhost/actions/workflows/ci.yml/badge.svg)](https://github.com/starfield17/rhost/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/starfield17/rhost)](https://github.com/starfield17/rhost/releases/latest)
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD--3--Clause-315276.svg)](LICENSE)
 
-`rhost` gives coding agents (Claude Code, Codex, or any stdio MCP client) and CLI scripts local-like execution semantics over your existing OpenSSH setup: foreground commands, recoverable background Runs, compare-and-swap file edits with rollback, and persistent `tmux` sessions—backed by one capability layer (`CLI`, schema-v8 `JSON`, and stdio `MCP`), with zero remote daemon and zero remote Python.
+`rhost` gives coding agents (Claude Code, Codex, or any stdio MCP client) and CLI scripts local-like execution semantics over your existing OpenSSH setup: foreground commands, recoverable background Runs, compare-and-swap file edits with rollback, and persistent `tmux` sessions—backed by one capability layer (`CLI`, schema-v9 `JSON`, and stdio `MCP`), with zero remote daemon and zero remote Python.
 
 ```text
-Claude Code / Codex / CLI / JSON (schema v8)
+Claude Code / Codex / CLI / JSON (schema v9)
   -> local OpenSSH (~/.ssh/config, ssh-agent, host keys, ControlMaster)
      -> standalone C99 remote helper / tmux (recoverable Runs, CAS files, PTYs)
 ```
@@ -18,6 +18,7 @@ Claude Code / Codex / CLI / JSON (schema v8)
 
 - **OpenSSH instead of a custom SSH stack**: Reuses `~/.ssh/config` (aliases, `ProxyJump`, `Match`), `ssh-agent`, strict host-key verification, and `ControlMaster` (`ControlPersist=15m`). `rhost` never prompts for passwords, stores keys, or weakens host-key checks.
 - **Survives disconnects and timeouts**: Long-running jobs (`run start` / `rhost_run`) execute under a standalone remote monitor with durable state under `~/.local/state/rhost/v5` (`RHOST_REMOTE_STATE`). Client timeouts or cancellations only stop local observation, and uncertain submissions deduplicate safely.
+- **Scoped Run options** let a waited Run [use an authorized local HTTP or CONNECT destination](skills/rhost/references/RUNS.md#waited-local-egress) or [stage Linux cwd changes for review](skills/rhost/references/RUNS.md#ephemeral-runs) with `--ephemeral`. [Lazy workspaces](skills/rhost/references/RUNS.md#lazy-workspaces) use `--lazy <local_dir> --wait 30s` to fetch local blocks on demand over SSH.
 - **Bounded reads and safe file edits**: File reads default to **8 KiB** (`8192` bytes) and Run/session log previews default to **4 KiB** (`4096` bytes) with byte cursors (`run watch` follows both streams) instead of flooding agent context. File replacements verify whole-file SHA-256 and record changesets for rollback (`fs undo`).
 - **C99 helper instead of remote Python**: Native file operations and recoverable Runs run through a standalone C99 binary (`helper/`) cached privately at `~/.cache/rhost/helper/`. Preparation reuses a valid cache, compiles with an existing remote C99 `cc`, or uploads a SHA-256-verified static Linux musl release binary (`linux-x86_64`, `linux-aarch64`), with no remote daemon and no package installs.
 
@@ -84,11 +85,11 @@ rhost pull gpu output.json ./output.json --at demo
 rhost exec gpu --cwd '~/work/project' --command 'uname -a'
 ```
 
-Single closed JSON requests (`schema_version: 8`, matching MCP `structuredContent`) work via stdin:
+Single closed JSON requests (`schema_version: 9`, matching MCP `structuredContent`) work via stdin:
 
 ```bash
 rhost request --from - <<'EOF'
-{"schema_version":8,"operation":"fs.read","host":"gpu","params":{"path":"~/work/project/config.toml","max_bytes":4096}}
+{"schema_version":9,"operation":"fs.read","host":"gpu","params":{"path":"~/work/project/config.toml","max_bytes":4096}}
 EOF
 ```
 
@@ -104,14 +105,32 @@ EOF
 | Helper cache/build policy, `error.code` recovery, safety | Policy & recovery tables | [NATIVE.md](skills/rhost/references/NATIVE.md#preparation-policies), [RECOVERY.md](skills/rhost/references/RECOVERY.md), [SAFETY.md](skills/rhost/references/SAFETY.md) |
 
 - **Diagnosis vs. preparation**: `rhost doctor` probes shell tools and resolved `command -v` paths (`ok:true` means the probe completed; inspect `capabilities`). Native `fs.*` and `run.*` prepare the C99 helper automatically; `rhost helper prepare` returns `generation`, `remote_time_unix`, and helper identity explicitly (`rhost helper status` reads an existing namespace without creating one).
-- **Remote requirements**: `exec` and `doctor` require `/bin/sh`, `bash`, `ps`, `base64`, and either `setsid` or Perl with `POSIX::setsid`. `session` requires `bash`, `tmux`, `flock` (`session attach` is refused with `USAGE_ERROR`); resumable/checksum transfers require `rsync`; native `fs.*` and `run.*` require only POSIX `sh` utilities to bootstrap the C99 helper (no remote Python or `tmux`).
-- **Schema and boundaries**: Public JSON uses schema v8 (`v7.1.0+`); branch on `error.code` and `error.recovery`, not prose. See [state discovery and retention](skills/rhost/references/FILES.md#state-discovery-and-retention) for `run.list`, `fs.changeset.list`, `state.list`, `state.usage`, and `state.prune`. `rhost` does not manage SSH credentials, system packages, Git branches/worktrees, or job scheduling.
+- On Linux, `exec` and `doctor` require `/bin/sh`, `bash`, `ps`, `base64`, and either `setsid` or Perl with `POSIX::setsid`. `session` requires `bash`, `tmux`, `flock` (`session attach` is refused with `USAGE_ERROR`); resumable/checksum transfers require `rsync`; native `fs.*` and `run.*` require only POSIX `sh` utilities to bootstrap the C99 helper (no remote Python or `tmux`).
+- **Schema and boundaries**: Public JSON uses schema v9 in this tree; branch on `error.code` and `error.recovery`, not prose. See [state discovery and retention](skills/rhost/references/FILES.md#state-discovery-and-retention) for `run.list`, `fs.changeset.list`, `state.list`, `state.usage`, and `state.prune`. `rhost` does not manage SSH credentials, system packages, Git branches/worktrees, or job scheduling.
+
+## FreeBSD remote support
+
+Verified over SSH on FreeBSD 15.2-RC2 amd64. The base system provides the
+shell tools and C99 compiler needed for the supported operations. Automatic
+helper preparation uses a verified cache or builds locally on the remote
+host with `cc`. Release helper downloads remain Linux-only.
+
+| Capability | Status | Behavior |
+| --- | --- | --- |
+| `exec`, `doctor`, `brief`, connection reuse | Supported | With Bash absent, use POSIX commands under `/bin/sh`. Doctor reports missing tools individually. |
+| `observe`, `wait --after-boot`, boot guards | Supported | `kern.boot_id` identifies the boot. Without reliable bytes, observation degrades to `unknown` and cannot satisfy wait. |
+| Native file read, write, patch and changeset apply | Supported | Hash guards, no-follow opens and kernel file locking work without a `flock` command. |
+| Detached PGID Runs | Supported | Start, poll, wait, read logs with `run read` and cancel with `run signal --sig TERM`. |
+| Waited local egress | Supported | Verified HTTP over RH02 with `--egress-via-local` and an explicit allowed destination. |
+| Sessions and guarded terminal input | Degraded | Base systems lack tmux, Bash and the flock utility. Create and list report `REMOTE_DEPENDENCY_MISSING`. Only refusal was verified. |
+| Run autopsy | Degraded | Terminal records report `wait4` usage. Live Linux procfs inspection returns `UNSUPPORTED_REMOTE_OS`. |
+| cgroup containment, ephemeral and lazy workspaces | Unsupported | `UNSUPPORTED` before execution. No fallback to a normal Run. |
 
 ## Docs, schemas, and verification
 
 - [Architecture and ownership](docs/ARCHITECTURE.md)
 - [Contract ledger](docs/CONTRACT.md)
-- [Request schema v8](schemas/request-v8.schema.json) and [Result schema v8](schemas/result-v8.schema.json)
+- [Request schema v9](schemas/request-v9.schema.json) and [Result schema v9](schemas/result-v9.schema.json)
 - [Agent skill](skills/rhost/SKILL.md)
 - [Glama MCP server listing](https://glama.ai/mcp/servers/starfield17/rhost)
 - [Contributor rules](AGENTS.md) and [Maintenance policy](docs/MAINTENANCE.md)

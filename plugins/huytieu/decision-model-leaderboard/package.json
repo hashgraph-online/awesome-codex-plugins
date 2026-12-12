@@ -1,0 +1,78 @@
+{
+  "name": "decision-model-leaderboard",
+  "version": "0.4.3",
+  "description": "The list you give your coding agent so it picks the right decision model for a job. MCP server, agent skill, CLI and a benchmarked catalog of typed, calibrated decision models.",
+  "keywords": [
+    "decision-model",
+    "llm-as-a-judge",
+    "reward-model",
+    "llm-router",
+    "guardrails",
+    "classifier",
+    "benchmark",
+    "openrouter",
+    "calibration",
+    "awesome-list",
+    "mcp",
+    "mcp-server",
+    "agent-skill",
+    "claude-code",
+    "codex",
+    "gemini-cli",
+    "cursor",
+    "ai-agents"
+  ],
+  "homepage": "https://decision.land/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/huytieu/decision-model-leaderboard.git"
+  },
+  "bugs": "https://github.com/huytieu/decision-model-leaderboard/issues",
+  "license": "MIT",
+  "author": "Huy Tieu",
+  "type": "commonjs",
+  "main": "index.js",
+  "bin": {
+    "decision-model-leaderboard": "bin/cli.js",
+    "dml": "bin/cli.js",
+    "decision-model-leaderboard-mcp": "bin/mcp.js"
+  },
+  "files": [
+    "bin/",
+    "pr-review/lib/",
+    "pr-review/rules/",
+    "pr-review/cli.js",
+    "commands/",
+    ".codex-plugin/",
+    ".agents/",
+    "assets/",
+    "index.js",
+    "skills/",
+    ".claude-plugin/",
+    ".mcp.json",
+    "gemini-extension.json",
+    "server.json",
+    "AGENTS.md",
+    "GEMINI.md",
+    "docs/install-for-agents.md",
+    "data/entries.json",
+    "data/tasks.json",
+    "data/bench-results.json",
+    "data/usecases.json",
+    "data/offers.json",
+    "data/office.json",
+    "README.md",
+    "web/scan.md",
+    "lib/",
+    "data/pricing.json",
+    "data/room-items.json",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "mcpName": "io.github.huytieu/decision-model-leaderboard",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}

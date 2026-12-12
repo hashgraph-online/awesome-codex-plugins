@@ -242,11 +242,11 @@ Follow the [Getting Started](https://docs.getaxonflow.com/docs/getting-started/)
 
 #### Marketplace release archive
 
-After downloading the versioned `axonflow-codex-plugin-1.12.0.tar.gz` release asset, extract it to an empty directory and register that directory with Codex:
+After downloading the versioned `axonflow-codex-plugin-1.12.1.tar.gz` release asset, extract it to an empty directory and register that directory with Codex:
 
 ```bash
 mkdir axonflow-codex-marketplace
-tar -xzf axonflow-codex-plugin-1.12.0.tar.gz -C axonflow-codex-marketplace
+tar -xzf axonflow-codex-plugin-1.12.1.tar.gz -C axonflow-codex-marketplace
 codex plugin marketplace add "$PWD/axonflow-codex-marketplace"
 codex plugin list --marketplace axonflow
 codex plugin add axonflow@axonflow
@@ -254,7 +254,7 @@ codex plugin add axonflow@axonflow
 
 The archive contains `.agents/plugins/marketplace.json` and the installable plugin under `plugins/axonflow`. The `codex plugin` commands discover and install that exact layout. The repository's `.codex-plugin/marketplace.json` remains a metadata source for the archive builder; adding the source checkout directly as a marketplace is not the release install path.
 
-For a local archive, run `python3 scripts/package-marketplace.py /tmp/axonflow-codex-plugin-1.12.0-install.tar.gz` and `bash tests/test-marketplace-install.sh /tmp/axonflow-codex-plugin-1.12.0-install.tar.gz` before distributing it.
+For a local archive, run `python3 scripts/package-marketplace.py /tmp/axonflow-codex-plugin-1.12.1-install.tar.gz` and `bash tests/test-marketplace-install.sh /tmp/axonflow-codex-plugin-1.12.1-install.tar.gz` before distributing it.
 
 #### 2.1 Clone the plugin
 
@@ -419,10 +419,18 @@ is all the plugin needs.
 
 ## Hosted plans
 
-On Community SaaS the plugin runs on the plan of the Hosted account it is linked to:
+On Community SaaS the plugin runs on the plan of the Hosted account it is linked to. Hosted has four plans. All are billed monthly, and the paid plans carry a 14-day refund. Plans and prices: [getaxonflow.com/saas-pricing](https://getaxonflow.com/saas-pricing/).
 
-- **Free** — the default after Hosted signup, with Free-tier limits on governed events, custom policies, and HITL approvals.
-- **Hosted Starter** — the paid Hosted plan, a monthly subscription you buy in the AxonFlow customer portal after [Hosted signup](https://portal.try.getaxonflow.com/hosted/start). It applies to the linked account, so there is nothing to install in the plugin. See [getaxonflow.com/pricing](https://getaxonflow.com/pricing/) for what each plan includes.
+| Plan | Price | Governed events | Requests per minute | Seats | Audit retention | Cases |
+|---|---|---|---|---|---|---|
+| Free | $0 | 1,000 per UTC day | 25 | 1 | 3 days | none |
+| Hosted Starter | $9.99/month | 100,000 per month | 120 | 2 | 30 days | 100 per month |
+| Hosted Team | $99.99/month | 1,500,000 per month | 750 | 5 | 90 days | 2,000 per month |
+| Hosted Scale | $499.99/month | 10,000,000 per month | 5,000 | 25 | 365 days | 20,000 per month |
+
+Free is the default after [Hosted signup](https://portal.try.getaxonflow.com/hosted/start). A paid plan is a monthly subscription you buy in the AxonFlow customer portal. It applies to the linked account, so there is nothing to install in the plugin.
+
+At a governed-event or request limit, AxonFlow stops governing that tenant until the period resets (the UTC month for a paid plan, the UTC day for Free) or until an upgrade. The plugin keeps running your tool calls with a warning that names your plan, and its local seatbelt still applies (see [When governance is degraded](#when-governance-is-degraded-not-linked-or-over-a-hosted-limit)). Work AxonFlow runs itself, such as a proxied model call, waits for the reset.
 
 The plugin no longer sends a licence token. If an older install still exports `AXONFLOW_LICENSE_TOKEN` or has a `license_token` line in `~/.codex/axonflow.toml`, the plugin ignores it and you can remove it. Re-run `bash scripts/install-mcp-with-headers.sh` once after upgrading so the `X-License-Token` mapping an older version wrote is removed from `~/.codex/config.toml`.
 
@@ -531,7 +539,7 @@ Beyond the hook surface, the agent's MCP server exposes **15 tools** Codex can c
 | `axonflow_create_tenant_policy` | Visible + Free-tier active-policy limit | Higher active-policy limit |
 | `axonflow_get_cost_estimate` | Filtered out of `tools/list` — a Hosted Starter feature | Visible + callable |
 
-These tool results come from the AxonFlow server the plugin is connected to: Codex calls the server's MCP endpoint directly, and the plugin's hooks never see the results. So when a Free-tier cap is hit on one of these tools, Codex shows the limit envelope as the server returns it. The plugin's bundled skills tell the agent to state the limit facts (which limit, its numbers, when it resets), point at [getaxonflow.com/pricing](https://getaxonflow.com/pricing/), and never relay the server's wording or links. The hook-side prompt is described in [Limits and upgrade prompts](#limits-and-upgrade-prompts) below.
+These tool results come from the AxonFlow server the plugin is connected to: Codex calls the server's MCP endpoint directly, and the plugin's hooks never see the results. So when a plan limit is hit on one of these tools, Codex shows the limit envelope as the server returns it. The plugin's bundled skills tell the agent to state the limit facts (which limit, its numbers, when it resets), point at [getaxonflow.com/pricing](https://getaxonflow.com/pricing/), and never relay the server's wording or links. The hook-side prompt is described in [Limits and upgrade prompts](#limits-and-upgrade-prompts) below.
 
 See [Session Overrides](https://docs.getaxonflow.com/docs/governance/overrides/).
 
@@ -546,6 +554,14 @@ When the plugin's hooks hit a plan limit (daily or monthly governed events, acti
 [AxonFlow] Upgrade: https://getaxonflow.com/pricing/ (Hosted Starter)
 ```
 
+A current Hosted server also names your plan, when governance resumes and where to upgrade. The plugin then prints one line instead, for example:
+
+```
+[AxonFlow] Your Hosted Team plan reached its limit (monthly_governed_events). AxonFlow is not governing calls until 2027-01-01T00:00:00Z or an upgrade: https://getaxonflow.com/saas-pricing/
+```
+
+The server's values are checked before they are printed: the plan name keeps only letters, digits and spaces, a reset or resume time is printed only as an RFC 3339 timestamp, and the upgrade link only when it is an `https` URL on `getaxonflow.com` (the pricing page is printed otherwise). For a per-minute limit the line says governance resumes when the limit resets, not at the end of the billing period. Without the plan name (an older server) the plugin prints the lines above.
+
 The plugin also stamps a local file from the response's `Retry-After` header. It is used only to word the warning (when the limit resets); it never lets a Hosted call skip its check, because it is a file the agent could write. On a self-hosted deployment, a fresh per-minute or rate-limit stamp keeps calls off the network, and denied, for at most two minutes, so a real per-minute lockout is not extended by re-checks; a stamp written by hand can only deny. The upgrade nudge is shown at most once per UTC day so it doesn't spam every hook.
 
 ### When governance is degraded: not linked, or over a Hosted limit
@@ -553,7 +569,7 @@ The plugin also stamps a local file from the response's `Retry-After` header. It
 AxonFlow never bricks a session. On Hosted, in three cases the hook lets a shell command run unchecked instead of blocking it:
 
 - **Not linked.** No linked Hosted credential (missing, expired or unreadable). Nothing is sent to AxonFlow. An installation that has run linked never degrades this way: once any call ran with a linked credential, the plugin records that in `~/.config/axonflow/install-linked` and `~/.cache/axonflow/install-linked` (either copy counts). If the credential later goes missing, unreadable, expired or changed, every call, in this conversation and every later one, is blocked until you re-link in your own terminal, so an agent cannot unlink governance by losing the credential. To stop using Hosted on purpose, run `node "<plugin dir>/scripts/hosted-link.mjs" --unlink` yourself: it removes the credential and those records.
-- **Over a request limit.** Any 429 (the monthly governed-event allowance, a daily quota, a per-minute limit) or a recognised limit envelope. Every call still asks AxonFlow, so governance resumes by itself when the limit resets.
+- **Over a request limit.** Any 429 (the monthly governed-event allowance, a daily quota, a per-minute limit) or a recognised limit envelope. Every call still asks AxonFlow, so governance resumes by itself when the limit resets. A current Hosted server also names your plan; the warning then begins, for example, `AxonFlow: your Hosted Team plan reached its limit (the monthly governed-event allowance is used up). AxonFlow is not governing calls until 2027-01-01T00:00:00Z or an upgrade: https://getaxonflow.com/saas-pricing/`.
 - **No active plan.** HTTP 402. The warning names the Hosted Portal. Degraded calls get no governance, not the paid product.
 
 While degraded:

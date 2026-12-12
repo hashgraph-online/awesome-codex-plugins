@@ -1,0 +1,37 @@
+{
+  "name": "trustabl",
+  "version": "0.1.4",
+  "description": "Self-audit AI agent, tool, and MCP-server code for security and reliability misconfigurations with Trustabl, the agent reliability scanner for the OpenAI Agents SDK, Claude Agent SDK, Google ADK, and MCP. Ships two skills: trustabl-scan scans your agent code with Trustabl (via a bundled MCP server) right after you write or change it, before you commit — optionally matching your declared dependencies against the OSV database for known CVEs — and trustabl-enrich applies the scan findings directly to your source files as targeted code edits.",
+  "author": {
+    "name": "Trustabl",
+    "url": "https://github.com/trustabl"
+  },
+  "homepage": "https://github.com/trustabl/agent-reliability-analyzer",
+  "repository": "https://github.com/trustabl/agent-reliability-analyzer",
+  "license": "Apache-2.0",
+  "keywords": [
+    "security",
+    "static-analysis",
+    "agents",
+    "mcp",
+    "openai-agents-sdk",
+    "claude-agent-sdk",
+    "google-adk"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Trustabl",
+    "shortDescription": "Find and fix reliability and security defects in AI agent and MCP-server code.",
+    "longDescription": "Trustabl audits agent code built with the OpenAI Agents SDK, Claude Agent SDK, Google ADK, MCP, LangChain, CrewAI, and more. Ships two skills: trustabl-scan scans your agent code right after you write or change it — optionally matching declared dependencies against the OSV database for known CVEs — and trustabl-enrich applies the scan findings as targeted code edits directly to your source files.",
+    "developerName": "Trustabl",
+    "category": "security",
+    "capabilities": [
+      "scan",
+      "analyze",
+      "fix"
+    ],
+    "websiteURL": "https://github.com/trustabl/agent-reliability-analyzer",
+    "composerIcon": "./assets/logo_favicon.png",
+    "logo": "./assets/logo-256.png"
+  }
+}

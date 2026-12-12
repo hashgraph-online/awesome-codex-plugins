@@ -28,7 +28,7 @@ wrong-password alert. Locators: `screen.getByLabel('Username')`,
 ## Proof
 
 The URL is `/dashboard` and `Greeting` reads `Welcome back, admin!`.
-Store: a `session` cookie exists (`browser.cookies()`); after sign out it
+Store: a `session` cookie exists (`context.cookies()`); after sign out it
 is gone and `/dashboard` lands on `/login`.
 
 ## Charters
