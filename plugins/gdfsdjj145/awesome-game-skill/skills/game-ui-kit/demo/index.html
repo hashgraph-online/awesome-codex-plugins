@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>game-ui-kit · gameskill.dev</title>
+<link rel="stylesheet" href="../scripts/game-ui.css">
+<style>
+*{margin:0;box-sizing:border-box}html,body{height:100%;overflow:hidden;background:transparent;touch-action:manipulation}
+html{background:#0b0a1f}
+.hud{position:fixed;top:calc(78px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));width:min(300px,60vw);display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:14px;background:#0b081880;border:1px solid #ffffff1c}
+.hud .name{font-weight:800;color:#fff}
+.skills{position:fixed;right:14px;bottom:calc(150px + env(safe-area-inset-bottom));display:flex;gap:10px}
+.mid{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;pointer-events:none}
+/* Blur behind buttons that sit over moving effects re-renders every frame; a solid tint is much cheaper on phones. */
+.gui-btn{-webkit-backdrop-filter:none;backdrop-filter:none;background:#141022d9}
+.mid>*{pointer-events:auto}.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:0 10px;max-width:760px}
+</style></head><body class="gui" id="b">
+<div class="hud"><div class="name" data-i18n="hero"></div><div id="hp"></div><div id="mp"></div></div>
+<div class="mid"><div id="combo"></div>
+<div class="row"><button class="gui-btn" id="atk" data-i18n="atk"></button><button class="gui-btn" id="hurt" data-i18n="hurt"></button><button class="gui-btn" id="heal" data-i18n="heal"></button><button class="gui-btn" id="talk" data-i18n="talk"></button><button class="gui-btn" id="circle" data-i18n="circle"></button><button class="gui-btn" id="fw" data-i18n="fw"></button><button class="gui-btn" id="theme"></button></div></div>
+<div class="skills" id="skills"></div>
+<script type="module">
+import { createBar, createSkillButton, createDialog, toast, createCombo } from '../scripts/game-ui.js';
+import { createFxLayer, magicCircle, firework, fireworkShow } from '../scripts/game-fx.js';
+import { createShowcase } from './showcase.js';
+const sc = createShowcase({
+  icon: '🎮', stage: true, motes: false, ground: 0.74,
+  title: { zh: 'game-ui-kit 游戏 UI', en: 'game-ui-kit' },
+  tagline: { zh: '血条 · 冷却 · 打字机对话 · 通知 · 连击 · 魔法阵 · 烟花', en: 'HP bars · cooldowns · typewriter dialogue · toasts · combo · magic circle · fireworks' },
+  badge: 'FREE',
+  strings: {
+    zh: { hero: '勇者 Lv.12', atk: '攻击 (A)', hurt: '受伤', heal: '治疗', talk: '对话', circle: '魔法阵', fw: '烟花', theme: '主题', t0: '默认', t1: '像素', t2: '奇幻',
+      noMana: '法力不足', fireball: '<b>火球术</b> 已释放', shield: '<b>护盾</b> 持续 4 秒', ach: '<b>🏆 成就解锁</b> 十连击', summon: '<b>召唤阵</b> 展开', clear: '<b>🎆 关卡完成！</b>',
+      chief: '村长', l1: '勇者啊，北方的火山又冒烟了。', l2: '带上这把钥匙，小心岩浆史莱姆！' },
+    en: { hero: 'Hero Lv.12', atk: 'Attack (A)', hurt: 'Take hit', heal: 'Heal', talk: 'Talk', circle: 'Magic circle', fw: 'Fireworks', theme: 'Theme', t0: 'Default', t1: 'Pixel', t2: 'Fantasy',
+      noMana: 'Not enough mana', fireball: '<b>Fireball</b> cast', shield: '<b>Shield</b> up for 4 s', ach: '<b>🏆 Achievement</b> 10-hit combo', summon: '<b>Summoning circle</b> open', clear: '<b>🎆 Stage clear!</b>',
+      chief: 'Village Chief', l1: 'Hero, the northern volcano is smoking again.', l2: 'Take this key, and watch out for the lava slimes!' },
+  },
+});
+const t = sc.t;
+const fx = createFxLayer({ zIndex: 0 });
+let mc = null;
+const hp = createBar(document.getElementById('hp'), { max: 320, value: 320 });
+const mp = createBar(document.getElementById('mp'), { max: 100, value: 80, color: 'var(--gui-mp)' });
+const combo = createCombo(document.getElementById('combo'));
+const dlg = createDialog();
+const sk = document.getElementById('skills');
+const s1 = createSkillButton(sk, { icon: '🔥', cooldown: 3, key: 'q', onUse: () => { if (mp.value < 20) { toast(t('noMana')); return false; } mp.damage(20); toast(t('fireball')); } });
+const s2 = createSkillButton(sk, { icon: '🛡', cooldown: 6, key: 'e', onUse: () => toast(t('shield')) });
+const atk = () => { const n = combo.add(); if (n === 10) toast(t('ach')); };
+document.getElementById('atk').onclick = atk; addEventListener('keydown', e => { if (e.key === 'a') atk(); });
+document.getElementById('hurt').onclick = () => hp.damage(40 + Math.random() * 40 | 0);
+document.getElementById('heal').onclick = () => { hp.heal(80); mp.heal(30); };
+document.getElementById('talk').onclick = () => dlg.say([{ who: t('chief'), text: t('l1') }, { who: t('chief'), text: t('l2') }]);
+const themes = ['', 'gui-theme-pixel', 'gui-theme-fantasy']; let ti = 0;
+const themeBtn = document.getElementById('theme');
+const themeLabel = () => { themeBtn.textContent = `${t('theme')}: ${t('t' + ti)}`; };
+themeBtn.onclick = () => { ti = (ti + 1) % 3; document.getElementById('b').className = 'gui ' + themes[ti]; themeLabel(); };
+sc.onLang(themeLabel); themeLabel();
+document.getElementById('circle').onclick = () => { if (mc && mc.state !== 'closing') { mc.dismiss(); mc = null; return; } mc = magicCircle(fx, { x: innerWidth / 2, y: innerHeight * 0.72, radius: Math.min(innerWidth, innerHeight) * 0.22 }); toast(t('summon')); };
+document.getElementById('fw').onclick = () => { fireworkShow(fx, { n: 5 }); toast(t('clear')); };
+window.__demo = { hp, mp, combo, dlg, s1, s2, toast, fx, magicCircle, firework, showcase: sc, get mc() { return mc; } };
+</script></body></html>

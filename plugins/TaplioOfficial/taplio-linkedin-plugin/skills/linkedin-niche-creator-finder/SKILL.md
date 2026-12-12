@@ -68,7 +68,7 @@ HOW TO USE THIS LIST
 
 Once connected, use these tools to ground this skill in real LinkedIn data instead of guessing.
 
-1. Call `get_me` first to orient. Read `ai_settings` for the user's industry, role, target audience, topics, keywords, and language. Use these to seed the niche and the search queries below, and to keep recommendations on-brand.
+1. Call `get_me` first to orient. Read the AI context for the user's industry, role, target audience, topics, keywords, and language. Use these to seed the niche and the search queries below, and to keep recommendations on-brand.
 2. Run SEVERAL `search_inspiration` queries to source real winning posts in the niche. Vary the keyword and angle on each pass, for example `search_inspiration(query="<niche keyword or angle>", min_likes=500, max_followers=50000, lang="<user language>", limit=50)`. Use the `max_followers` cap to surface reachable tier-2 creators. Then run a SECOND pass with NO `max_followers` to catch the tier-1 names.
 3. Note: the MCP returns POSTS, not creator profiles. So infer the creator list yourself by clustering the returned posts BY AUTHOR. The authors that recur with high engagement are the creators worth modeling. For each one, read what their winning posts have in common (hook pattern, format, angle) and give the user 1 concrete thing to model.
 4. Limitation : the MCP does not expose follower counts, engagement rate, or posting cadence as creator-level fields, and it cannot resolve a profile URL. Estimate frequency and tier from how often an author appears in results, and label anything you cannot verify "verify". If the user needs hard creator stats, tell them to check the creator in the Taplio app.

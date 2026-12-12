@@ -81,6 +81,15 @@ node shipkey-agent.mjs mcp --host codex                               # the issu
 What it keeps from the agent's eyes: tokens are stored with mode 600 and printed only by `env --export`; `status`,
 `gateway` and `env` show names and addresses. `exec` and `env --write` are how a command gets them.
 
+## A self-hosted node
+
+A [shipkey node](https://github.com/chekusu/shipkey/tree/main/packages/node) runs the issuer and the gateway on the
+owner's own machine, reachable only inside their Tailscale tailnet. `setup --issuer https://<node>` recognises one
+(`"kind": "node"` in its `shipkey.json`) and takes its gateway (`https://<node>/gateway`) from it. The machine the agent
+runs on must be on the tailnet: `cloud-setup` adds a first step that joins it with an ephemeral auth key tagged
+`tag:shipkey-agent` (tailscaled in userspace, its local proxy for tailnet traffic). Joining grants nothing: every
+grant still waits for the owner's passkey.
+
 ## MCP server
 
 Every shipkey issuer answers MCP at `<issuer>/mcp` (Streamable HTTP): `get_deployment`, `request_grant`,

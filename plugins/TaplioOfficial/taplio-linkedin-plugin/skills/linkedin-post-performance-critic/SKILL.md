@@ -85,7 +85,7 @@ VERDICT
 
 Once connected, use these tools to ground this skill in real LinkedIn data instead of guessing.
 
-1. **Always start with `get_me`.** Pull the user's `ai_settings` (industry, role, language, target audience, topics, keywords). This is the bar : the rewrite must sound like this person and speak to this audience, not a generic creator. Use it to fill the Voice and Specificity dimensions with real context.
+1. **Always start with `get_me`.** Pull the user's AI context (industry, role, language, target audience, topics, keywords). This is the bar : the rewrite must sound like this person and speak to this audience, not a generic creator. Use it to fill the Voice and Specificity dimensions with real context.
 
 2. **Locate the draft.** If the post already lives in Taplio, call `get_draft(id)` to read the exact content. Otherwise the user pastes the draft directly. Do not invent a draft.
 

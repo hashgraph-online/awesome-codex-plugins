@@ -29,7 +29,7 @@ exist or be in progress.
 - Starting or re-categorizing a story in one of the covered genres
 - Planning genre load-bearing elements (clues, clocks, season goals)
 - Auditing a draft against its genre's contract
-- NOT for line-level genre voice (that belongs to the `better-writing`
+- NOT for line-level genre voice (that belongs to the `blue-pencil`
   skill's genre work); these packs are structural
 - NOT for literary fiction as a pack — its conventions resist deterministic
   encoding by design

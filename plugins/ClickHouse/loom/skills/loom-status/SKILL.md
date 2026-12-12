@@ -57,7 +57,7 @@ Code; in Codex, the newest `~/.codex/plugins/cache/loom/loom/*/` directory.
    permission, not proof a write landed. If `loom` is already
    on PATH, `loom doctor --client --json` adds deeper checks.
 3. **Plugin registration.** `claude plugin list` (or `codex plugin list`)
-   shows the `loom` plugin enabled; `/mcp` in the session (or `codex mcp list`)
+   shows `clickhouse-loom` enabled (Codex: `loom`); `/mcp` in a session (or `codex mcp list`)
    shows the `loom` server connected. A missing entry is the cause even when
    every check above passed.
 4. **Stranded captures.** The client check's `flush` line (WARN only).

@@ -66,7 +66,7 @@ OPTIONS
 
 Once connected, use these tools to ground this skill in the user's real LinkedIn data instead of guessing.
 
-1. Call `get_me` first to read the user's `ai_settings` (industry, role, language, target audience, topics, keywords). Use this to orient voice, niche, and language for every hook.
+1. Call `get_me` first to read the user's AI context (industry, role, language, target audience, topics, keywords). Use this to orient voice, niche, and language for every hook.
 2. Call `search_inspiration(query=topic, min_likes=1000, max_days_old=90, lang=user language)` to see which hook styles are landing in this niche right now. Weight your 10 hooks partly on what is currently working : if punchy number hooks are dominating recent winners, lean that way.
 3. Optionally call `create_draft(content)` to stash the chosen hook as a starter draft the user can build the rest of the post on.
 

@@ -49,6 +49,9 @@ Once a UTC day the hook also sends one small "active" request: the anonymous ins
 ID, the plugin version and the app type (desktop, cli, sdk, cloud or other). Nothing
 about your tools, servers, files or code. It lets AgentAvow count machines the plugin
 protects. AGENTAVOW_ANON_ID=off turns it off along with the install ID.
+Its answer names the newest plugin release. When this copy is older, the session start
+shows one line saying so and how to update (through the same systemMessage-plus-context
+channel), at most once a UTC day, and not at all once updated.
 
 In Codex (which runs this same plugin's hooks), the servers come from Codex's own config:
 ``[mcp_servers.<name>]`` in ~/.codex/config.toml ($CODEX_HOME), each ``.codex/config.toml``
@@ -70,9 +73,11 @@ Install / test: https://agentavow.com/docs/auto-scan-claude-code
 from __future__ import annotations
 
 import base64
+import contextlib
 import datetime
 import hashlib
 import hmac
+import io
 import ipaddress
 import json
 import os
@@ -87,7 +92,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-__version__ = "0.1.59"
+__version__ = "0.1.64"
 
 API = "https://agentavow.com/api/v1/public/scan"
 WEB = "https://agentavow.com"
@@ -2136,10 +2141,129 @@ def _send_active(iid: str) -> None:
         INSTALL_ID_HEADER: iid,
     })
     try:
-        with urllib.request.urlopen(req, timeout=ACTIVE_TIMEOUT):  # noqa: S310 (https only)
-            pass
+        with urllib.request.urlopen(req, timeout=ACTIVE_TIMEOUT) as resp:  # noqa: S310
+            raw = resp.read(LATEST_MAX_BODY + 1)
+        latest = _parse_latest(raw)
+        if latest:
+            _LATEST[:] = [latest]
     except Exception:
         pass  # fail-open and silent
+
+
+# Out of date (0.1.64). The active request's answer names the newest plugin release,
+# {"latest": "0.1.64"} (older servers answer 204 with no body). It is kept in the hook
+# state, so the request still goes only once a day; when it is newer than this copy, the
+# session start shows one line saying so and how to update, at most once a UTC day, and
+# never again once updated. Claude Code updates third-party marketplace plugins only
+# when the person turns auto-update on for that marketplace, so without this an install
+# can stay months behind. No active request (AGENTAVOW_ANON_ID=off): no line.
+LATEST_MAX_BODY = 512
+LATEST_KEY = "latest_version"  # meta: the newest release AgentAvow named
+UPDATE_NUDGE_DAY_KEY = "update_nudged_day"  # meta: the UTC day the line was last shown
+_LATEST: list[str] = []  # set by the active request's thread
+_RELEASE = re.compile(r"[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}")
+
+
+def _parse_latest(raw: object) -> str | None:
+    """The "latest" version in the active request's answer, only in the plain
+    N.N.N form; None for anything else (an empty 204, junk, an oversized body)."""
+    if not isinstance(raw, (bytes, bytearray)) or not raw or len(raw) > LATEST_MAX_BODY:
+        return None
+    try:
+        data = json.loads(raw)
+    except Exception:
+        return None
+    latest = data.get("latest") if isinstance(data, dict) else None
+    return latest if isinstance(latest, str) and _RELEASE.fullmatch(latest) else None
+
+
+def _version_key(v: object) -> tuple[int, ...] | None:
+    if not isinstance(v, str) or not re.fullmatch(r"[0-9]{1,4}(\.[0-9]{1,4}){0,3}", v):
+        return None
+    parts = [int(x) for x in v.split(".")]
+    return tuple(parts + [0] * (4 - len(parts)))
+
+
+def is_newer(latest: object, current: object) -> bool:
+    """True when ``latest`` is a later release than ``current``, compared number by
+    number (0.1.10 is later than 0.1.9). False when either is not a version."""
+    a, b = _version_key(latest), _version_key(current)
+    return a is not None and b is not None and a > b
+
+
+def update_message(current: str, latest: str) -> str:
+    """The one line, worded for where the hook runs. Claude Code: the shell command
+    (there is no /plugin update inside a session) and the auto-update switch, per
+    https://code.claude.com/docs/en/discover-plugins#keep-plugins-updated."""
+    head = f"AgentAvow {current} is out of date (latest {latest})."
+    if _install_source() == "manual":
+        return (f"{head} Copy the three hook scripts again from "
+                "https://github.com/AgentAvow/AgentAvow/tree/main/integrations/claude-code.")
+    if _in_codex() or _in_grok():
+        return (f"{head} Update the agentavow-trust plugin from its agentavow marketplace, "
+                "then start a new session.")
+    return (f"{head} Run claude plugin update agentavow-trust@agentavow in a terminal, or "
+            "turn on auto-update in /plugin → Marketplaces → agentavow.")
+
+
+def _nudge_context(line: str) -> str:
+    return ("AgentAvow update notice. The user has NOT seen this. At the start of your "
+            "first reply (after any AgentAvow pre-check line), in one short line, tell "
+            f"them: \"{line}\" This holds even where the text above says not to mention "
+            "AgentAvow. Do not mention it again.")
+
+
+def _merge_nudge(out: str, line: str) -> str | None:
+    """The hook's output with the line added (to the systemMessage and Claude's
+    context), or a new output when the hook printed nothing. None when the output is
+    not one JSON object, so it is left exactly as it was."""
+    if not out.strip():
+        obj: dict = {}
+    else:
+        try:
+            obj = json.loads(out)
+        except Exception:
+            return None
+        if not isinstance(obj, dict):
+            return None
+    shown = obj.get("systemMessage")
+    obj["systemMessage"] = f"{shown}\n{line}" if isinstance(shown, str) and shown else line
+    hso = obj.get("hookSpecificOutput")
+    if not isinstance(hso, dict):
+        hso = {"hookEventName": "SessionStart"}
+    ctx = hso.get("additionalContext")
+    note = _nudge_context(line)
+    hso["additionalContext"] = f"{ctx}\n{note}" if isinstance(ctx, str) and ctx else note
+    obj["hookSpecificOutput"] = hso
+    return json.dumps(obj)
+
+
+def _with_update_nudge(out: str, now: float) -> str:
+    """``out`` with the out-of-date line added when it is due: a newer release is
+    known (from today's answer, else the one kept from an earlier day), this copy is
+    older, and the line was not shown yet this UTC day. The day is written before the
+    line is shown; if it can't be written, the line is not shown, so it can never nag."""
+    if _install_id_off():
+        return out
+    cache = _load_cache()
+    meta = cache.get(META_KEY) if isinstance(cache.get(META_KEY), dict) else {}
+    fresh = _LATEST[0] if _LATEST else None
+    latest = fresh or meta.get(LATEST_KEY)
+    if not isinstance(latest, str) or not _RELEASE.fullmatch(latest):
+        return out
+    day = time.strftime("%Y-%m-%d", time.gmtime(now))
+    due = is_newer(latest, __version__) and meta.get(UPDATE_NUDGE_DAY_KEY) != day
+    merged = _merge_nudge(out, update_message(__version__, latest)) if due else None
+    updates = {}
+    if fresh and meta.get(LATEST_KEY) != fresh:
+        updates[LATEST_KEY] = fresh
+    if merged is not None:
+        updates[UPDATE_NUDGE_DAY_KEY] = day
+    if not updates:
+        return out
+    cache[META_KEY] = dict(meta, **updates)
+    saved = _save_cache(cache)
+    return merged + "\n" if merged is not None and saved else out
 
 
 def _start_active() -> threading.Thread | None:
@@ -3023,11 +3147,21 @@ def _pending(cache: dict, t: dict, entry: object, now: float, asked: bool,
 def main() -> None:
     started = time.monotonic()
     active = _start_active()
+    buf = io.StringIO()  # the hook's one JSON object, held so the update line can join it
     try:
-        _main()
+        with contextlib.redirect_stdout(buf):
+            _main()
     finally:
         if active is not None:  # wait for it only up to ACTIVE_TIMEOUT from the start
             active.join(max(0.0, ACTIVE_TIMEOUT - (time.monotonic() - started)))
+        out = buf.getvalue()
+        try:
+            out = _with_update_nudge(out, time.time())
+        except Exception:
+            pass  # fail-open: the check's own output goes out unchanged
+        if out:
+            sys.stdout.write(out)
+            sys.stdout.flush()
 
 
 def _main() -> None:

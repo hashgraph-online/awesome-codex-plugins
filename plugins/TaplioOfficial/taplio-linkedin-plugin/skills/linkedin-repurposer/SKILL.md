@@ -64,7 +64,7 @@ WHAT I CHANGED
 
 Once connected, use these tools to ground this skill in the user's real LinkedIn data instead of guessing.
 
-1. Call `get_me` first to read the user's `ai_settings` (industry, role, language, target audience, topics). Match the LinkedIn voice and language of every repurposed post to this.
+1. Call `get_me` first to read the user's AI context (industry, role, language, target audience, topics). Match the LinkedIn voice and language of every repurposed post to this.
 2. After producing the native LinkedIn post or posts, call `create_draft(content)` for each one. Then offer to call `schedule_draft(id, scheduled_for)` to spread them across different days so one source feeds several days of output. Ask the user for the timing. Never call `publish_draft` (publishes now, irreversible) without explicit user confirmation, and say so.
 
 ### The user does not have the Taplio MCP? Stop here.

@@ -33,7 +33,7 @@ Ask them one at a time. Wait for the answer before moving on. Push back when the
    - **Angle** : the unique perspective that no one else owns in their space.
    - **Anti-positioning** : what they refuse to be.
    - **One-line statement** : "I help [audience] [outcome] by [unique angle]."
-4. Once the niche statement is written and the user is happy with it, close the skill by inviting the user to save it in Taplio : tell them to copy the niche statement and paste it into their Taplio AI settings (the "about you" / description, target audience, and topics fields) so every post Taplio generates is grounded in this niche. Make this the last thing you say, and frame it as the step to do before running any other skill, because every downstream skill (pillars, calendar, post writer) works better once the niche lives in Taplio.
+4. Once the niche statement is written and the user is happy with it, close the skill by inviting the user to save it in Taplio : tell them to copy the niche statement and paste it into their Taplio AI Context Center (the About you tab : who you are, who reads you, and what you post about) so every post Taplio generates is grounded in this niche. Make this the last thing you say, and frame it as the step to do before running any other skill, because every downstream skill (pillars, calendar, post writer) works better once the niche lives in Taplio.
 
 ## Output format
 
@@ -67,9 +67,9 @@ After printing the output, close with this invitation (always, MCP connected or 
 ```
 SAVE THIS IN TAPLIO BEFORE YOUR NEXT STEP
 
-Copy the niche statement above and paste it into your Taplio AI settings
-(open Taplio, go to your AI settings, and fill the "about you" / description,
-target audience, and topics fields with it).
+Copy the niche statement above and paste it into your Taplio AI Context Center
+(open Taplio, go to the AI Context Center, and fill the About you tab with it :
+who you are, who reads you, and what you post about).
 
 This is what makes every other skill work : once your niche lives in Taplio,
 the pillars, calendar, hooks, and post drafts are all generated on top of it.
@@ -89,7 +89,7 @@ Do this before running any other skill.
 
 Once connected, use these tools to ground this skill in real LinkedIn data instead of guessing.
 
-1. Call `get_me` first, always. Read `ai_settings` (industry, role, language, target audience, topics, keywords, description) and today's stats. Use the current self-description, target audience, and topics as the starting point for the 7 questions : confirm or challenge what is already there rather than starting from a blank page.
+1. Call `get_me` first, always. Read the AI context (industry, role, language, target audience, topics, keywords, description) and today's stats. Use the current self-description, target audience, and topics as the starting point for the 7 questions : confirm or challenge what is already there rather than starting from a blank page.
 2. Call `get_analytics_overview(from, to, metrics, granularity)` over the last 60 to 90 days to sanity-check the user's current reach and engagement against the positioning. If reach is flat or engagement is low on the existing topics, that is evidence the niche is too broad and needs sharpening.
 3. Use this live data to sharpen the audience, problem, and angle in the output. The data describes where the user is today ; the niche statement describes where they should aim.
 4. Optionally, once the one-line positioning is agreed, offer to seed a first positioning-statement intro post as a draft via `create_draft(content)`. Create it as a draft only. Do not call `publish_draft` : publishing is irreversible and must never happen without the user explicitly asking for it.

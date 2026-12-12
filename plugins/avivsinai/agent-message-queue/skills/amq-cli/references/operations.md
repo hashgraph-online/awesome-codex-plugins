@@ -453,7 +453,8 @@ on the Mac. Exchange between those host queues is companion `amq-bridge`
 only. A registered-machine shell executing AMQ on the destination Mac is the
 lane in [registered-machine execution](registered-machine.md); it does not transfer a cloud Maildir.
 
-- Address receiver-owned aliases `<host>/<agent>`.
+- Address receiver-owned aliases `<host>/<agent>` with `amq send --to <host>/<agent>`. Reply normally to an inbound host-qualified sender; both queue a signed record for the next exchange.
+- Host-qualified routes refuse `--project`, `--session`, `--wait-for`, `--follow-up`, and `--news-within`: delivery, receipts, and reminder clocks are not synchronous across hosts.
 - The destination host applies the signed envelope into its own Maildir.
 - The proven hop is `amq-bridge apply-file` (operator-moved drop file, no
   public locker). Replies keep the inbound opaque thread id.

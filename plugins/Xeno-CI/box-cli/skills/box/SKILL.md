@@ -57,4 +57,4 @@ Exit codes: 0 ok, 1 build or tests failed (read the errors, fix, run again), 2 b
 4 not signed in yet: run `box login --no-browser`, give the user the link, then `box login --no-browser --wait` until it says signed in.
 
 In cloud agents set the `BOX_API_KEY` secret instead of logging in. Never ask for a key in the chat or write it into the repo.
-Full instructions: https://xenoci.com/setup
+Full instructions: https://xenobox.dev/setup

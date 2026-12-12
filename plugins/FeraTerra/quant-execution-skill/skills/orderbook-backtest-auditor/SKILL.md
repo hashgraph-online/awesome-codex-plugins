@@ -1,47 +1,77 @@
 ---
 name: orderbook-backtest-auditor
-description: Audits algorithmic trading, market-making, multi-leg arbitrage, and 0x whale copy-trading strategies for look-ahead bias, naive touch-equals-fill queue starvation, cancel-window adverse selection, non-atomic two-book legging risk, follower queue-drain bleed, Polymarket CTF collateral accounting, and Hyperliquid ALO post-only/funding pitfalls.
+description: Audits algorithmic trading, market-making, multi-leg arbitrage, and 0x whale copy-trading code for naive touch-equals-fill queue assumptions, cancel-latency adverse selection, non-atomic two-book legging risk, and passive limit-mirror Winner's Curse.
 ---
 
 # Order-Book Backtest & Microstructure Auditor
 
-Audits quantitative trading bots and backtesting loops so strategies do not blow up live due to unrealistic fill, queue, legging, follower-delay, latency, or margin assumptions.
+Audits quantitative trading bots and backtesting loops so strategies do not lose live capital from unrealistic fill, queue-priority, cancel-latency, multi-leg arbitrage, or follower-slippage assumptions.
 
 ## When to Use This Skill
 
 - Writing or reviewing a market-making, multi-leg arbitrage, basis cash-and-carry, `0x` whale copy-trading, or limit-order execution bot in Python, Rust, Go, or TypeScript
-- Auditing a backtester that fills resting limit orders whenever `low <= bid_px` or `best_ask <= bid_px`, assumes `ask_YES + ask_NO < $1.00` fills both legs atomically, or copies a public `0x` wallet at its historical fill price
-- Building Polymarket (`py-clob-client`) binary outcome strategies or Hyperliquid (`hyperliquid-python-sdk`) perpetual bots
+- Auditing a backtester that credits resting limit fills whenever `low <= bid_px` or `best_ask <= bid_px`, assumes two order books fill atomically, or mirrors a public `0x` wallet at its historical fill price
+- Building Polymarket CLOB (`py-clob-client`) binary outcome strategies or Hyperliquid (`hyperliquid-python-sdk`) perpetual bots
 
-## Microstructure Checklist (Audit Every Strategy Against These 7 Rules)
+## What This Skill Does
 
-1. **Reject `Touch = Fill` Queue Assumptions:**
-   - In a Price-Time (FIFO) Central Limit Order Book, a newly posted limit order at price `p` sits behind existing resting depth `Q_ahead`.
-   - Require cumulative contra-side trade volume at or through `p` to exceed `Q_ahead` before crediting passive fills.
-2. **Model Non-Zero Cancel Round-Trip Latency (`cancel_latency_ms`):**
-   - Over cloud REST/WebSocket (`60-200 ms`), stale quotes remain matchable between `t_cancel_sent` and `t_cancel_sent + cancel_latency_ms`.
-   - Always test maker strategies at both `20 ms` (colocated VPS) and `140 ms` (cloud) cancel latency and measure 1-second post-fill markout (`M_1s` in bps).
-3. **Never Assume Atomic Multi-Leg Arbitrage Fills (`YES + NO` or Spot/Perp Basis):**
-   - Polymarket `ask_YES + ask_NO < $1.00` complement windows and Hyperliquid spot-vs-perp basis trades execute across **two independent L3 FIFO order books** without cross-book atomicity.
-   - If faster snipers sweep Leg B while your IOC order is in flight (`order_latency_ms > sniper_latency_ms`), Leg A fills while Leg B misses or underfills, forcing emergency flatten slippage on the broken leg. Always simulate synchronized two-book legging risk (`simultaneous_ioc`, `maker_hedge_taker`, `passive_maker_both`) before deploying.
-4. **Never Assume Zero-Bleed `0x` Whale Copy-Trading:**
-   - Following a profitable Polymarket or Hyperliquid `0x` wallet incurs detection/indexing lag (`250 ms` to `5000 ms`), L2 top-of-book queue depletion from the whale's own clip plus competing copy-bots, and taker fee drag instead of maker rebates.
-   - Simulate `feraterra copy-sim <0xWhaleAddress> --latency-ms 250,1000,3000` before mirroring any public wallet.
-5. **Never Anchor Quotes on Your Own Resting Order (Self-BBO Feedback Loop):**
-   - Exclude the bot's own resting quantity when computing top-of-book mid-price or microprice so orphaned quotes do not pin the reservation price.
-6. **Enforce Venue-Exact Inventory & Order Types:**
-   - **Polymarket CLOB:** Query each market's active tick size (`0.01`, `0.001`, `0.0001` via `/tick-size`) within `($0.00, $1.00)`. Selling `YES` without prior `YES` inventory requires splitting USDC into `YES + NO` via CTF (`/ctf/split`). Taker fees follow `C * feeRate * p * (1 - p)`.
-   - **Hyperliquid Perps:** `Alo` (`Add Liquidity Only` / post-only) orders reject rather than cross when the spread tightens in flight; `modify` operations that increase size lose FIFO `sequence_num` priority; perpetual PnL must account for funding settlements (`funding_delta_phi`).
-7. **Test Execution Locally Against L3 FIFO Queues & Live L2 Tapes (`feraterra >= 1.3.3`):**
-   - When Python `>=3.11` is available, run deterministic L3 FIFO single-book, two-book arbitrage, live WebSocket L2 tape capture, live L2 book-walk scanning, `0x` whale copy-sim, and closed-loop `0x` wallet auto-tuning checks locally:
-     ```bash
-     pip install -U feraterra
-     feraterra doctor
-     feraterra scan --venue all --direction positive --clip-usd 5000
-     feraterra capture --venue hyperliquid --symbol BTC --duration-sec 30 --out btc_live.trace.jsonl
-     feraterra benchmark --pack polymarket_news_shock --bot <bot.py> --cancel-latency-ms 140 --json-out audit.json
-     feraterra arb-sim --scenario polymarket_complement_arb --live --order-latency-ms 25
-     feraterra copy-sim 0xYourTargetWhaleWallet --venue auto --latency-ms 250,1000,3000
-     feraterra tune 0xYourPolymarketOrHyperliquidWallet --venue auto
-     ```
-   - Or connect the 1-click Remote HTTP MCP server (`claude mcp add --transport http feraterra https://mcp.feraterra.app/mcp`) or local stdio MCP (`claude mcp add feraterra -- uvx mcp-server-feraterra` / `npx -y mcp-server-feraterra`) to call `feraterra_scan_markets`, `feraterra_simulate_strategy`, `feraterra_simulate_arbitrage`, `feraterra_simulate_copy_trade`, `feraterra_audit_wallet`, and `feraterra_tune_wallet`.
+1. **Rejects `Touch = Fill` Queue Assumptions**: Verifies that passive limit orders at price `p` sit behind existing Price-Time (FIFO) resting depth `Q_ahead`, requiring cumulative contra-side volume at or through `p` to exceed `Q_ahead` before crediting a fill.
+2. **Models Non-Zero Cancel Round-Trip Latency (`cancel_latency_ms`)**: Flags strategies that assume instant 0 ms quote cancellation instead of testing stale-quote exposure across realistic cloud (`120 to 180 ms`) and VPS (`20 ms`) cancel windows.
+3. **Detects Non-Atomic Multi-Leg Legging Risk**: Audits Polymarket `YES + NO < $1.00` complement arbitrage and spot-vs-perp basis strategies for broken-leg flatten slippage when faster snipers sweep Leg B while Leg A is in flight.
+4. **Quantifies Four `0x` Whale Copy-Trading Drag Mechanisms**: Checks follower bots for maker-to-taker fee flips (`-0.2 bps` rebate to `+4.5 bps` taker fee), fixed-clip L2 book-walk slippage on thin binary books, reaction-lag drift (`100 ms` to `60 s`), and passive limit-mirror Winner's Curse (runaway winners miss while mean-reverting losers fill 100%).
+5. **Eliminates Self-BBO Feedback Loops**: Ensures bots subtract their own resting quantity when computing mid-price or microprice reservation anchors.
+6. **Validates Venue-Specific Order & Collateral Rules**: Checks Polymarket dynamic tick sizes (`0.01`, `0.001`, `0.0001`), CTF `YES + NO` collateral splits, and curved taker fees (`C * feeRate * p * (1 - p)`), plus Hyperliquid `Alo` post-only rejections, size-increase FIFO priority loss, and perpetual funding accrual.
+
+## How to Use
+
+### Basic Usage
+
+```
+Audit my market_maker.py backtest and execution loop using the orderbook-backtest-auditor checklist. Flag every place where fills, cancels, or fees diverge from a real Price-Time FIFO order book.
+```
+
+### Advanced Usage
+
+```
+Review copy_bot.py before we mirror Hyperliquid and Polymarket 0x whales with $1,000 clips. Check maker-to-taker fee flips, L2 ladder walk on thin books, passive limit-mirror Winner's Curse, and reaction-delay decay.
+```
+
+## Example
+
+**User**: "Audit this backtest fill rule: `if candle.low <= my_bid_price: fill_order(my_bid_price, my_size)`"
+
+**Output**:
+```
+Finding 1 (Critical - Naive Touch-Equals-Fill Queue Bypass):
+`candle.low <= my_bid_price` credits a 100% passive fill even when zero shares traded through `my_bid_price` or when 50,000 shares sat ahead of your order in the FIFO queue (`Q_ahead`).
+Fix: Track resting depth `Q_ahead` at entry and credit fills only after cumulative sell-aggressor trade volume at `price <= my_bid_price` drains `Q_ahead`, or require trade prints strictly below `my_bid_price` (`candle.low < my_bid_price - tick_size`) as a conservative bar-level lower bound.
+
+Finding 2 (High - Missing Cancel-Window Adverse Selection):
+On toxic sweeps through `my_bid_price`, bar backtests ignore cancels already in flight (`cancel_latency_ms = 90..180 ms`), understating adverse 1-second and 60-second post-fill markout.
+```
+
+**Credit:** Based on [Fera Terra](https://github.com/FeraTerra/quant-execution-skill)'s open-source L3 FIFO order-book microstructure audit checklist and 1,250-fill empirical copy-trading study.
+
+## Optional Local CLI & MCP Verification (`feraterra >= 1.3.9`)
+
+When Python `>= 3.11` or an MCP host is available, validate findings empirically against live L2 books and L3 FIFO queue replay:
+
+```bash
+pip install -U feraterra
+feraterra doctor
+feraterra audit 0x1bde1b8df8c5fbc78cab7d76b5bbb5eb270cfdf9 --venue hyperliquid
+feraterra copy-sim 0x1bde1b8df8c5fbc78cab7d76b5bbb5eb270cfdf9 --venue hyperliquid --clip-usd 1000 --delay-ms 2000
+feraterra benchmark --pack polymarket_news_shock --bot my_bot.py --cancel-latency-ms 140
+```
+
+## Tips
+
+- Compare naive touch-fill PnL side by side against FIFO queue-priority PnL; if strategy edge disappears at `120 ms` cancel latency, tighten toxicity circuit breakers or widen half-spreads before risking live funds.
+- Never replace reactive taker copy-trading with blind passive limit-mirroring at the whale's entry price without testing fill-rate asymmetry (`passive_missed_winners` vs `passive_adverse_fills`).
+- Sort Polymarket CLOB REST `/book` bids descending and asks ascending before slicing top-N levels.
+
+## Common Use Cases
+
+- Pre-deployment code review of Python, Rust, Go, or TypeScript trading bots
+- Auditing backtest tearsheets whose live PnL underperforms paper simulation
+- Evaluating whether a public `0x` Hyperliquid or Polymarket whale remains profitable to copy after fee flips, spread crossing, and 2-second indexing lag

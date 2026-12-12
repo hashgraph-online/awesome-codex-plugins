@@ -1,6 +1,6 @@
 ---
 name: ip-watch-and-leads
-description: Use when auditing a company's or competitor's international IP filings and Madrid, PCT or worldwide EPO/INPADOC patent portfolio, checking non-use cancellation candidates, or running a practice digest of incoming refusals, renewals, domain gaps, watch matches and open work for an IP attorney's jurisdiction. Uses the IPRwise connector.
+description: Use when monitoring brands or auditing a company's or competitor's international IP filings and Madrid, PCT or worldwide EPO/INPADOC patent portfolio, checking non-use cancellation candidates and country domain gaps, or running a brand watch and practice digest of incoming refusals, renewals, watch matches and open work for an IP office jurisdiction. Uses the IPRwise connector.
 ---
 
 # Global IP portfolio audit and practice digest

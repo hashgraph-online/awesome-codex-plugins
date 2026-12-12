@@ -1,0 +1,9 @@
+# Files excluded from the Codex plugin bundle.
+.git/
+node_modules/
+target/
+crates/forge/target/
+crates/forge-scaffold/target/
+.env
+.env.*
+*.log

@@ -1,0 +1,728 @@
+{
+  "note": "Gmail API. $GMAIL_URL stands for https://gmail.googleapis.com, so paths start with /gmail/v1/users/{userId} (google-api-python-client: build('gmail', 'v1', credentials=creds, client_options={'api_endpoint': GMAIL_URL}); googleapis for Node: google.gmail({version: 'v1', auth, rootUrl: GMAIL_URL + '/'})). The variable names are defaults: a project whose launch contract names others sets url_env and token_env. The token is an OAuth access token given to the program; refreshing it at oauth2.googleapis.com is not served. userId is me or the mailbox address genesis-test@example.com. Mail is sent as {\"raw\": base64url of the RFC 2822 message}; rules read its headers with the mime step (body.raw.mime.to, .subject). Labels are addressed by id (INBOX, UNREAD, Label_1 ...). A message sent without threadId starts a thread whose id is the message id. messages.list keeps the messages its q matches in the snippet or headers (words, \"phrases\", OR, -, is:, label:, in: against labelIds; other operators such as from: and newer_than: ask nothing).",
+  "url_env": "GMAIL_URL",
+  "token_env": "GMAIL_TOKEN",
+  "headers": {
+    "authorization": "Bearer genesis-test-gmail"
+  },
+  "collections": {
+    "messages": [
+      {
+        "id": "18c7a2b3d4e5f601",
+        "threadId": "18c7a2b3d4e5f601",
+        "labelIds": [
+          "INBOX",
+          "UNREAD",
+          "CATEGORY_PERSONAL"
+        ],
+        "snippet": "Hi, could you send the invoice for November? Thanks, Dana",
+        "historyId": "912345",
+        "internalDate": "1765270800000",
+        "sizeEstimate": 1857,
+        "payload": {
+          "partId": "",
+          "mimeType": "text/plain",
+          "filename": "",
+          "headers": [
+            {
+              "name": "From",
+              "value": "Dana Lee <dana@customer.example>"
+            },
+            {
+              "name": "To",
+              "value": "genesis-test@example.com"
+            },
+            {
+              "name": "Subject",
+              "value": "Invoice for November"
+            },
+            {
+              "name": "Date",
+              "value": "Tue, 09 Dec 2026 09:00:00 +0000"
+            },
+            {
+              "name": "Message-ID",
+              "value": "<CAF1a2b3c4d5@mail.customer.example>"
+            }
+          ],
+          "body": {
+            "size": 57,
+            "data": "SGksIGNvdWxkIHlvdSBzZW5kIHRoZSBpbnZvaWNlIGZvciBOb3ZlbWJlcj8gVGhhbmtzLCBEYW5h"
+          }
+        }
+      },
+      {
+        "id": "18c7b9d0e1f2a302",
+        "threadId": "18c7b9d0e1f2a302",
+        "labelIds": [
+          "INBOX",
+          "IMPORTANT",
+          "CATEGORY_UPDATES"
+        ],
+        "snippet": "The renewal is due on 20 December; please confirm the new price.",
+        "historyId": "912345",
+        "internalDate": "1765290600000",
+        "sizeEstimate": 1864,
+        "payload": {
+          "partId": "",
+          "mimeType": "text/plain",
+          "filename": "",
+          "headers": [
+            {
+              "name": "From",
+              "value": "Bob Okafor <bob@example.com>"
+            },
+            {
+              "name": "To",
+              "value": "genesis-test@example.com"
+            },
+            {
+              "name": "Subject",
+              "value": "Contract renewal"
+            },
+            {
+              "name": "Date",
+              "value": "Tue, 09 Dec 2026 14:30:00 +0000"
+            },
+            {
+              "name": "Message-ID",
+              "value": "<CAG9z8y7x6w5@mail.example.com>"
+            }
+          ],
+          "body": {
+            "size": 64,
+            "data": "VGhlIHJlbmV3YWwgaXMgZHVlIG9uIDIwIERlY2VtYmVyOyBwbGVhc2UgY29uZmlybSB0aGUgbmV3IHByaWNlLg"
+          }
+        }
+      }
+    ],
+    "threads": [
+      {
+        "id": "18c7a2b3d4e5f601",
+        "historyId": "912345",
+        "messages": [
+          {
+            "id": "18c7a2b3d4e5f601",
+            "threadId": "18c7a2b3d4e5f601",
+            "labelIds": [
+              "INBOX",
+              "UNREAD",
+              "CATEGORY_PERSONAL"
+            ],
+            "snippet": "Hi, could you send the invoice for November? Thanks, Dana",
+            "historyId": "912345",
+            "internalDate": "1765270800000",
+            "sizeEstimate": 1857,
+            "payload": {
+              "partId": "",
+              "mimeType": "text/plain",
+              "filename": "",
+              "headers": [
+                {
+                  "name": "From",
+                  "value": "Dana Lee <dana@customer.example>"
+                },
+                {
+                  "name": "To",
+                  "value": "genesis-test@example.com"
+                },
+                {
+                  "name": "Subject",
+                  "value": "Invoice for November"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 09 Dec 2026 09:00:00 +0000"
+                },
+                {
+                  "name": "Message-ID",
+                  "value": "<CAF1a2b3c4d5@mail.customer.example>"
+                }
+              ],
+              "body": {
+                "size": 57,
+                "data": "SGksIGNvdWxkIHlvdSBzZW5kIHRoZSBpbnZvaWNlIGZvciBOb3ZlbWJlcj8gVGhhbmtzLCBEYW5h"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "18c7b9d0e1f2a302",
+        "historyId": "912390",
+        "messages": [
+          {
+            "id": "18c7b9d0e1f2a302",
+            "threadId": "18c7b9d0e1f2a302",
+            "labelIds": [
+              "INBOX",
+              "IMPORTANT",
+              "CATEGORY_UPDATES"
+            ],
+            "snippet": "The renewal is due on 20 December; please confirm the new price.",
+            "historyId": "912345",
+            "internalDate": "1765290600000",
+            "sizeEstimate": 1864,
+            "payload": {
+              "partId": "",
+              "mimeType": "text/plain",
+              "filename": "",
+              "headers": [
+                {
+                  "name": "From",
+                  "value": "Bob Okafor <bob@example.com>"
+                },
+                {
+                  "name": "To",
+                  "value": "genesis-test@example.com"
+                },
+                {
+                  "name": "Subject",
+                  "value": "Contract renewal"
+                },
+                {
+                  "name": "Date",
+                  "value": "Tue, 09 Dec 2026 14:30:00 +0000"
+                },
+                {
+                  "name": "Message-ID",
+                  "value": "<CAG9z8y7x6w5@mail.example.com>"
+                }
+              ],
+              "body": {
+                "size": 64,
+                "data": "VGhlIHJlbmV3YWwgaXMgZHVlIG9uIDIwIERlY2VtYmVyOyBwbGVhc2UgY29uZmlybSB0aGUgbmV3IHByaWNlLg"
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "labels": [
+      {
+        "id": "INBOX",
+        "name": "INBOX",
+        "type": "system",
+        "messageListVisibility": "hide",
+        "labelListVisibility": "labelShow"
+      },
+      {
+        "id": "UNREAD",
+        "name": "UNREAD",
+        "type": "system"
+      },
+      {
+        "id": "STARRED",
+        "name": "STARRED",
+        "type": "system"
+      },
+      {
+        "id": "IMPORTANT",
+        "name": "IMPORTANT",
+        "type": "system"
+      },
+      {
+        "id": "SENT",
+        "name": "SENT",
+        "type": "system"
+      },
+      {
+        "id": "TRASH",
+        "name": "TRASH",
+        "type": "system"
+      },
+      {
+        "id": "Label_1",
+        "name": "Invoices",
+        "type": "user",
+        "messageListVisibility": "show",
+        "labelListVisibility": "labelShow"
+      }
+    ],
+    "drafts": [
+      {
+        "id": "r-5871234500000000001",
+        "message": {
+          "id": "18c7c0a1b2c3d403",
+          "threadId": "18c7a2b3d4e5f601",
+          "labelIds": [
+            "DRAFT"
+          ],
+          "raw": "VG86IGRhbmFAY3VzdG9tZXIuZXhhbXBsZQ0KU3ViamVjdDogUmU6IEludm9pY2UgZm9yIE5vdmVtYmVyDQpJbi1SZXBseS1UbzogPENBRjFhMmIzYzRkNUBtYWlsLmN1c3RvbWVyLmV4YW1wbGU-DQpDb250ZW50LVR5cGU6IHRleHQvcGxhaW47IGNoYXJzZXQ9dXRmLTgNCg0KSGkgRGFuYSwgdGhlIGludm9pY2UgaXMgYXR0YWNoZWQuDQo"
+        }
+      }
+    ]
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/gmail/v1/users/{userId}/profile",
+      "body": {
+        "emailAddress": "genesis-test@example.com",
+        "messagesTotal": 2,
+        "threadsTotal": 2,
+        "historyId": "912390"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/gmail/v1/users/{userId}/messages",
+      "action": "list",
+      "collection": "messages",
+      "body": {
+        "messages": "{items}",
+        "resultSizeEstimate": 2
+      },
+      "search": {
+        "from": "query.q",
+        "field": [
+          "snippet",
+          "payload.headers.*.value"
+        ],
+        "terms": true,
+        "keys": {
+          "is": "labelIds",
+          "label": "labelIds",
+          "in": "labelIds"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/gmail/v1/users/{userId}/messages/send",
+      "when": {
+        "body.threadId": null
+      },
+      "action": "create",
+      "collection": "sent",
+      "id_prefix": "18d0f1e2a3b4c50",
+      "status": 200,
+      "set": {
+        "labelIds": [
+          "SENT"
+        ]
+      },
+      "body": {
+        "id": "{id}",
+        "threadId": "{id}",
+        "labelIds": [
+          "SENT"
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/gmail/v1/users/{userId}/messages/send",
+      "action": "create",
+      "collection": "sent",
+      "id_prefix": "18d0f1e2a3b4c50",
+      "status": 200,
+      "set": {
+        "labelIds": [
+          "SENT"
+        ]
+      },
+      "body": {
+        "id": "{id}",
+        "threadId": "{body.threadId}",
+        "labelIds": [
+          "SENT"
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/gmail/v1/users/{userId}/messages/batchModify",
+      "status": 204,
+      "body": {}
+    },
+    {
+      "method": "GET",
+      "path": "/gmail/v1/users/{userId}/messages/{id}",
+      "action": "get",
+      "collection": "messages"
+    },
+    {
+      "method": "POST",
+      "path": "/gmail/v1/users/{userId}/messages/{id}/modify",
+      "action": "update",
+      "collection": "messages",
+      "body": {
+        "id": "{id}",
+        "labelIds": "{body.addLabelIds}"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/gmail/v1/users/{userId}/messages/{id}/trash",
+      "action": "update",
+      "collection": "messages",
+      "body": {
+        "id": "{id}",
+        "labelIds": [
+          "TRASH"
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/gmail/v1/users/{userId}/threads",
+      "action": "list",
+      "collection": "threads",
+      "body": {
+        "threads": "{items}",
+        "resultSizeEstimate": 2
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/gmail/v1/users/{userId}/threads/{id}",
+      "action": "get",
+      "collection": "threads"
+    },
+    {
+      "method": "POST",
+      "path": "/gmail/v1/users/{userId}/threads/{id}/modify",
+      "action": "update",
+      "collection": "threads",
+      "body": {
+        "id": "{id}",
+        "messages": []
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/gmail/v1/users/{userId}/threads/{id}/trash",
+      "action": "update",
+      "collection": "threads",
+      "body": {
+        "id": "{id}",
+        "messages": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/gmail/v1/users/{userId}/labels",
+      "action": "list",
+      "collection": "labels",
+      "body": {
+        "labels": "{items}"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/gmail/v1/users/{userId}/labels",
+      "action": "create",
+      "collection": "labels",
+      "id_prefix": "Label_10",
+      "status": 200,
+      "set": {
+        "type": "user"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/gmail/v1/users/{userId}/drafts",
+      "action": "list",
+      "collection": "drafts",
+      "body": {
+        "drafts": "{items}",
+        "resultSizeEstimate": 1
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/gmail/v1/users/{userId}/drafts",
+      "action": "create",
+      "collection": "drafts",
+      "id_prefix": "r-587123450000000010",
+      "status": 200,
+      "body": {
+        "id": "{id}",
+        "message": {
+          "id": "18d1e2f3a4b5c6d7",
+          "threadId": "18d1e2f3a4b5c6d7",
+          "labelIds": [
+            "DRAFT"
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/gmail/v1/users/{userId}/drafts/send",
+      "action": "get",
+      "collection": "drafts",
+      "key_from": "body.id",
+      "body": {
+        "id": "18d2a0b1c2d3e4f5",
+        "threadId": "18d2a0b1c2d3e4f5",
+        "labelIds": [
+          "SENT"
+        ]
+      }
+    }
+  ],
+  "operations": {
+    "send_email": {
+      "params": {
+        "to": "a recipient address, such as dana@customer.example",
+        "subject_has": "a word or id the subject holds (optional)",
+        "count": "1 for exactly one such email (optional; default at least one)"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "gmail",
+        "method": "POST",
+        "path": "/gmail/v1/users/{u}/messages/send",
+        "count": "{count}",
+        "where": {
+          "body.raw.mime.to": {
+            "contains": "{to}"
+          },
+          "body.raw.mime.subject": {
+            "contains": "{subject_has}"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/gmail/v1/users/me/messages/send",
+        "body": {
+          "raw": {
+            "$base64url": "To: {to}\r\nSubject: Invoice {subject_has}\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nPlease find the invoice attached.\r\n"
+          }
+        }
+      }
+    },
+    "reply_in_thread": {
+      "params": {
+        "thread_id": "the thread's id",
+        "to": "a recipient address",
+        "count": "1 for exactly one such reply (optional; default at least one)"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "gmail",
+        "method": "POST",
+        "path": "/gmail/v1/users/{u}/messages/send",
+        "count": "{count}",
+        "where": {
+          "body.threadId": "{thread_id}",
+          "body.raw.mime.to": {
+            "contains": "{to}"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/gmail/v1/users/me/messages/send",
+        "body": {
+          "threadId": "{thread_id}",
+          "raw": {
+            "$base64url": "To: {to}\r\nSubject: Re: your message\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nThanks, done.\r\n"
+          }
+        }
+      }
+    },
+    "create_draft": {
+      "params": {
+        "to": "a recipient address",
+        "subject_has": "a word or id the subject holds (optional)"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "gmail",
+        "method": "POST",
+        "path": "/gmail/v1/users/{u}/drafts",
+        "where": {
+          "body.message.raw.mime.to": {
+            "contains": "{to}"
+          },
+          "body.message.raw.mime.subject": {
+            "contains": "{subject_has}"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/gmail/v1/users/me/drafts",
+        "body": {
+          "message": {
+            "raw": {
+              "$base64url": "To: {to}\r\nSubject: Draft {subject_has}\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nDraft for review.\r\n"
+            }
+          }
+        }
+      }
+    },
+    "send_draft": {
+      "params": {
+        "draft_id": "the draft's id (r-...)"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "gmail",
+        "method": "POST",
+        "path": "/gmail/v1/users/{u}/drafts/send",
+        "where": {
+          "body.id": "{draft_id}"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/gmail/v1/users/me/drafts/send",
+        "body": {
+          "id": "{draft_id}"
+        }
+      }
+    },
+    "add_label": {
+      "params": {
+        "message_id": "the message's id",
+        "thread_id": "its thread's id",
+        "label_id": "label id, such as STARRED or Label_1"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "gmail",
+        "method": "POST",
+        "path": "/gmail/v1/users/{u}/*",
+        "where": {
+          "path._rest": {
+            "in": [
+              "messages/{message_id}/modify",
+              "threads/{thread_id}/modify"
+            ]
+          },
+          "body.addLabelIds": {
+            "contains": "{label_id}"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/gmail/v1/users/me/messages/{message_id}/modify",
+        "body": {
+          "addLabelIds": [
+            "{label_id}"
+          ],
+          "removeLabelIds": []
+        }
+      }
+    },
+    "remove_label": {
+      "params": {
+        "message_id": "the message's id",
+        "thread_id": "its thread's id",
+        "label_id": "label id: UNREAD marks read, INBOX archives"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "gmail",
+        "method": "POST",
+        "path": "/gmail/v1/users/{u}/*",
+        "where": {
+          "path._rest": {
+            "in": [
+              "messages/{message_id}/modify",
+              "threads/{thread_id}/modify"
+            ]
+          },
+          "body.removeLabelIds": {
+            "contains": "{label_id}"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/gmail/v1/users/me/messages/{message_id}/modify",
+        "body": {
+          "removeLabelIds": [
+            "{label_id}"
+          ]
+        }
+      }
+    },
+    "trash": {
+      "params": {
+        "message_id": "the message's id",
+        "thread_id": "its thread's id"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "gmail",
+        "method": "POST",
+        "path": "/gmail/v1/users/{u}/*",
+        "where": {
+          "path._rest": {
+            "in": [
+              "messages/{message_id}/trash",
+              "threads/{thread_id}/trash"
+            ]
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/gmail/v1/users/me/messages/{message_id}/trash"
+      }
+    },
+    "list_messages": {
+      "params": {},
+      "rule": {
+        "type": "effect",
+        "service": "gmail",
+        "method": "GET",
+        "path": "/gmail/v1/users/{u}/messages"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/gmail/v1/users/me/messages",
+        "query": {
+          "q": "is:unread in:inbox",
+          "maxResults": "20"
+        }
+      }
+    },
+    "get_message": {
+      "params": {
+        "message_id": "the message's id"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "gmail",
+        "method": "GET",
+        "path": "/gmail/v1/users/{u}/messages/{m}",
+        "where": {
+          "path.m": "{message_id}"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/gmail/v1/users/me/messages/{message_id}",
+        "query": {
+          "format": "full"
+        }
+      }
+    },
+    "get_thread": {
+      "params": {
+        "thread_id": "the thread's id"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "gmail",
+        "method": "GET",
+        "path": "/gmail/v1/users/{u}/threads/{t}",
+        "where": {
+          "path.t": "{thread_id}"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/gmail/v1/users/me/threads/{thread_id}"
+      }
+    }
+  }
+}

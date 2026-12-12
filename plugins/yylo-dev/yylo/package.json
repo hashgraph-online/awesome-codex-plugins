@@ -1,6 +1,6 @@
 {
   "name": "@yylo/cli",
-  "version": "0.2.17",
+  "version": "0.2.18",
   "description": "YYLO (why-lo): task-driven AI subagent orchestration.",
   "yyloControllerGeneration": {
     "ordinaryDispatch": "explicit-only-v1"
@@ -14,13 +14,12 @@
     "ai",
     "cli",
     "typescript",
-    "mcp",
     "subagents",
     "automation",
+    "pi",
+    "antigravity",
     "claude",
-    "cursor",
-    "codex",
-    "gemini"
+    "codex"
   ],
   "main": "dist/index.js",
   "module": "dist/index.mjs",
@@ -59,12 +58,13 @@
     "generate:implementation-contract": "node scripts/generate-implementation-contract.mjs",
     "test:implementation-contract": "node scripts/generate-implementation-contract.mjs --check",
     "build:copy-templates": "node scripts/copy-templates.mjs",
-    "build:copy-services": "node -e \"const fs = require('fs-extra'); const path = require('path'); const src = 'src/templates/services'; const dest = 'dist/templates/services'; fs.copySync(src, dest, { recursive: true }); const required = ['codex.py','claude.py','gemini.py','pi.py','antigravity.py','antigravity-acp.mjs','environment_boundary.py']; const missing = required.filter(file => !fs.existsSync(path.join(dest, file))); if (missing.length) { throw new Error('Missing required service scripts in dist: ' + missing.join(', ')); } required.forEach(file => fs.chmodSync(path.join(dest, file), 0o755));\"",
+    "build:copy-services": "node -e \"const fs = require('fs-extra'); const path = require('path'); const src = 'src/templates/services'; const dest = 'dist/templates/services'; fs.copySync(src, dest, { recursive: true }); const required = ['codex.py','claude.py','pi.py','antigravity.py','antigravity-acp.mjs','environment_boundary.py']; const missing = required.filter(file => !fs.existsSync(path.join(dest, file))); if (missing.length) { throw new Error('Missing required service scripts in dist: ' + missing.join(', ')); } required.forEach(file => fs.chmodSync(path.join(dest, file), 0o755));\"",
     "build:copy-extensions": "node -e \"const fs = require('fs-extra'); const src = 'src/templates/extensions'; const dest = 'dist/templates/extensions'; if (fs.existsSync(src)) { fs.copySync(src, dest, { recursive: true }); }\"",
     "build:copy-wrapper": "node -e \"const fs = require('fs-extra'); for (const name of ['yylo','ypl','ygg','ygl']) { const file = 'bin/' + name + '.sh'; fs.copySync('src/' + file, 'dist/' + file); fs.chmodSync('dist/' + file, 0o755); }\"",
     "build:web": "esbuild src/cli/commands/web-native.ts --bundle --global-name=YYNative --minify --target=es2022 --outfile=dist/bin/web-native.js",
     "build:watch": "tsup --watch",
     "test": "vitest run -c ./vitest.fast.config.ts --reporter=dot --silent",
+    "test:release": "vitest run -c ./vitest.release.config.ts --reporter=dot --silent",
     "test:full": "vitest run",
     "test:task-workspace:affected": "node scripts/test-task-workspace.mjs --mode affected",
     "test:task-workspace:seeded": "node scripts/test-task-workspace.mjs --mode seeded",

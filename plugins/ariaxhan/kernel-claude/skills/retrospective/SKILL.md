@@ -68,6 +68,11 @@ ls -t _meta/reports/retrospective-*.json 2>/dev/null | head -3
 A run that adds a new promise while an old one lies dead has made the problem worse, so this
 phase runs first and cannot be skipped.
 
+0. Before auditing anything else, check that the implementation loop runs at all:
+   `python3 scripts/claude-loop-check.py --repo OWNER/NAME` (exit 0 LIVE, 1 DEAD, 2 cannot check).
+   It looks at claude.yml's issues-event runs for the most recent bot-filed `claude` issue. DEAD
+   means filed issues are not being executed: report it as a REGRESSION before any new finding,
+   and file nothing new into that loop until it is fixed.
 1. Read the previous retrospective's `mechanisms[]` and the last 20 rows of each ledger.
 2. For each promised mechanism, resolve a verdict. **LIVE requires two facts: the file exists AND
    something invokes it.** Prove the second with a grep, never by reading the file.

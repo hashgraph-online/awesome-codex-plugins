@@ -14,14 +14,41 @@ start with the small MCP intent tools, ask the live daemon which r6 capability
 blocks it supports, then switch to the richer one-call patterns only when the
 corresponding `system.capabilities.supports.*` key is present.
 
-- **Discovery & session** — `xedit_session`, `xedit_list_capabilities`. Call
-  `xedit_session` first every conversation. Then call `xedit_list_capabilities`
-  once to see the command digest, `contractVersionExpected`, and r6
-  `supports.*` anchors.
+- **Discovery & session** — Start with `xedit_status({})`, which does not launch
+  anything. `xedit_session({})` can auto-start on idle hosts with configured defaults;
+  call it only after `ready`. Verify that the running target matches the task,
+  then call `xedit_list_capabilities` once for the command digest,
+  `contractVersionExpected`, and the daemon's live `data.supports`. The expected
+  version belongs to the curated digest; `drift.onlyInLive` lists usable native
+  commands not yet in that digest, not a compatibility failure.
 - **Reading records & conflicts** — `xedit_find_record`, `xedit_read_record`,
   `xedit_inspect_conflicts`. These are the W2 (conflict audit) backbone; branch
   to atomic passthrough when W2 needs an r6 response block that no intent tool
   exposes yet.
+- **Verifying your own edits** — `xedit_diff_against_master {file, formId}` (contract
+  0.36+). After changing a record, call it instead of comparing elements by hand: it
+  returns one entry per differing element as `{path, kind, old, new}`, where `path` and
+  the values are exactly what `xedit_call('elements.set_value')` takes, so an entry can
+  be fed straight back to undo the change. The record header is excluded; a record that
+  is not an override answers `isOverride:false` with `diffCount 0`. Use `limit`
+  (default 400, ceiling 4000) on a large record and check `truncated`. If an
+  older Stock launcher refuses this read, use `xedit_read_record` to inspect the
+  winning override. Do not change launch mode or use a save operation to get a diff.
+- **Using `records.referenced_by` in a lazy session** — since contract 0.34 the daemon
+  does not build the reverse-reference table at startup (cold start dropped from ~80 s to
+  ~11 s). Two ways to get it: `xedit_start({buildRefs:true})` when you know up front, or
+  `xedit_build_references` on an already-running session. The latter is BLOCKING — the
+  daemon answers nothing else until it returns (TES5 ~90 s, Starfield ~10 min), which is
+  why that tool owns a 900 s budget. Prefer the launch flag for a planned audit and the
+  tool only when restarting would lose in-memory edits. Without either, the read fails
+  with `references_not_built` rather than returning an empty list.
+- **Lights in one call** — `cell.references` takes `includeLightRadius:true` and then
+  reports light data per reference, so a light list does not need one
+  `elements.children` walk per light. TES5/FO4 return `lightRadius {value, unit:'native
+  BU'}` from the reference's own XRDS (stored negated — take `abs`); Starfield returns
+  `lightRadius {value, unit:'native', unitNote}` because its XRDS is not a world-unit
+  radius, plus `lightData` (REFR `XLIG`), `areaLight` (REFR `XALD`) and `baseLight` (LIGH
+  `DAT2`). Do not feed Starfield's XRDS into a distance calculation.
 - **Atomic passthrough** — `xedit_call(command, args)`. For any native daemon
   command that does not have an intent tool yet. Still runs the full pipeline
   (validation → state → rules → audit). Use it whenever the intent tools do not
@@ -306,6 +333,23 @@ Never do any of the following. Each ban is encoded as an MCP rule or daemon-side
 4. **Do not page `system.capabilities` every session.** The digest in `xedit_list_capabilities` already carries the curated map; only call live capabilities once to check drift.
 5. **Do not delete or mark-deleted a record that is referenced by other plugins** without first calling `xedit_call records.referenced_by` and accepting the consequences. Snapshot does not cleanly recover deletions.
 
+## Reference lookups need a launch-time reference build
+
+`records.referenced_by` (and anything that needs the reverse-reference index) answers
+only from a daemon that xEdit built a reference table for. That build is opt-in,
+because on a large load order it adds minutes to startup:
+
+```
+xedit_start({ iKnowWhatImDoing: true, buildRefs: true, ...other overrides })
+```
+
+Without it the command refuses with `code: "references_not_built"` and the MCP says
+which flag to pass. The build is fixed at launch, so changing it on a live session
+is `xedit_restart({ buildRefs: true, force: true })`, not `xedit_start`.
+`xedit_session` reports `referencesBuilt` together with `referencesSource`
+(`null` / `not_reported` means the daemon's contract does not expose the fact —
+that is not evidence the table is missing).
+
 ## Enabling consent (`-IKnowWhatImDoing`)
 
 Mutating intent tools (`xedit_create_child_record`, `xedit_call records.create`,
@@ -394,31 +438,42 @@ When in doubt, load it.
   MO2 `gamePath` inspection step you must do before launching xEdit with the
   `dataPath` override.
 
-## Launching xEdit with explicit args (NEW)
+## Select the target and verify readback
 
-The `xedit_start` MCP tool accepts optional overrides:
+1. Read `xedit_status({})`. If ready, compare `xedit_health`, `xedit_session`,
+   and `xedit_call({ command: "files.list", args: {} })` with the intended
+   game and roster. Use `system.describe` through the same MCP if Data/mode
+   identity is needed. Reuse a matching daemon. If it differs, identify the
+   actual daemon and check dirty/pending state. Do not switch, stop, or adopt
+   an unrelated or shared daemon without authorization.
+2. If idle, choose the route based on the required data, not the name of the
+   game. DSH's generic adapter requires a complete explicit selection. Hosts
+   with legacy single-target defaults may allow an argument-free start, but
+   do not mix a new explicit selection with those defaults.
 
-```
-xedit_start({
-  launcherPath?: string,    // xEdit.exe path
-  gameMode?: string,        // "Fallout4", "SkyrimSE", etc.
-  dataPath?: string,        // -D: flag; MO2 <gamePath>\\Data
-  pluginsFile?: string,     // -P: flag; agent-authored plugins.txt
-  moProfile?: string,       // MO2 profile name; defaults to env
-  starfieldRedPill?: boolean, // Starfield save-unlock trio; defaults true
-})
-```
-
-**Always pass `dataPath`** when the user wants xEdit to see the MO2-managed
-game tree. Without it, xEdit falls back to the Windows registry, which
-returns the raw Steam install path — and your conflict audit will be against
-the wrong game data. Read MO2's `ModOrganizer.ini` `gamePath` value, append
-`\\Data`, and pass that.
-
-For load-order experimentation (test a subset of plugins to isolate a
-conflict, or rehearse a sort), generate a plugins.txt under an
-**agent-owned artifacts path** per `writing-bgs-load-order` and pass it as
-`pluginsFile`.
+   - **MO2 / VFS:** Inspect `mo2_session({})`; when needed, bind with
+     `mo2_session({ mo2Root, profile })`. Read `mo2_status` and confirm the
+     running Organizer's profile independently. A disk binding is not a live
+     VFS proof. Derive `dataPath` from that instance's `ModOrganizer.ini`
+     `gamePath` plus `Data`. Call
+     `xedit_start({ launchMode: "mo2", moRoot, moProfile, launcherPath, gameMode, dataPath })`.
+     If the host does not expose `launchMode`, MO2 is the ordinary route.
+     For a custom load order, pass `pluginsFile` from the selected profile or
+     an agent-owned artifact prepared using `writing-bgs-load-order`.
+   - **Physical stock data:** If the host exposes and enables `stock-read-only`,
+     call `xedit_start({ launchMode: "stock-read-only", gameMode, dataPath })`
+     with a host-approved physical `Data` directory. The host supplies its trusted
+     executable and the server derives the roster of official plugins by default.
+     Pass `launcherPath` or `pluginsFile` only to select an explicit compatible
+     executable or roster. Do not pass `moRoot`, `moProfile`, mutation
+     consent or save-unlock flags. This route does not project MO2 mods and
+     does not substitute for readback of a modded load order.
+3. Poll `xedit_status` only while starting. Read back mode, roster and a known
+   record once ready. For a missing target or mismatch, inspect the error and
+   actual paths/profile/roster, correct the input, and rerun via the same MCP
+   entry. If a previous process may still be alive, establish its identity and
+   safe disposition before retrying. Do not fix a routing error by cloning
+   a game-specific server or launcher.
 
 ## Starfield save unlock (RedPill switches)
 
@@ -431,7 +486,7 @@ all three by **default** for `gameMode: "Starfield"` sessions. Opt out only when
 you are intentionally testing vanilla SF1 save gates:
 
 ```
-xedit_start({ gameMode: "Starfield", starfieldRedPill: false })
+xedit_start({ ...verifiedMo2Target, starfieldRedPill: false })
 ```
 
 Side effects when RedPill is on:
@@ -462,10 +517,12 @@ write is durable. The MCP exposes these lifecycle helpers:
   in-band rename remains queued for one final normal exit-time retry. Start a
   fresh daemon and read the plugin back before deciding whether a partial result
   became durable.
-- `xedit_stop({ force?: true })` — if the session is dirty or the MCP has a
-  pending-shutdown save and `force` is not set, refuses with `code:
+- `xedit_stop({ force?: true })` — on the MO2 route, if the session is dirty or
+  the MCP has a pending-shutdown save and `force` is not set, refuses with `code:
   "dirty_state"` or `"pending_save"` respectively. `force:true` remains an
-  explicit abandonment and returns an auditable risk record. If the dirty-state
+  explicit abandonment and returns an auditable risk record. `stock-owned-edit`
+  is intentionally in-memory: stopping that session discards the edits without
+  `force` and cannot save them. If the dirty-state
   probe itself fails, normal lifecycle action refuses with
   `dirty_state_unavailable`; retry `xedit_dirty` instead of guessing.
 - `xedit_restart({ launcherPath?, gameMode?, dataPath?, pluginsFile?, moProfile?, force?: true })`

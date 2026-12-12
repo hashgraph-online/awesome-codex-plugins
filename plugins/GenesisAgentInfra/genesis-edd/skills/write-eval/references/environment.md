@@ -1,0 +1,182 @@
+# Building the environment
+
+Build the smallest resettable world the journey needs. Keep the program's
+code and interfaces as production has them; replace the service or data
+behind an interface. Implement only the operations, records and errors the
+journey uses, and no service the Spec does not need. The Genesis Map copy
+(`openspec/changes/<change>/business-map.json`) and the handoff's `impact`
+show what the journey touches.
+
+## Stand-in services
+
+Each outside HTTP service the program calls is a stand-in run by the shipped
+`standin.py`.
+
+- Config: `.genesis/edd/harness/standins/<svc>.json`, exactly one per real
+  service; the file name is the Compose service name. `eval plan` copies it
+  from the shipped library when the library has the service. The format
+  (collections, routes, actions, `when`, `sequence`, `headers`) is in the
+  docstring of [assets/standin.py](../assets/standin.py). Reuse a config;
+  add the routes and collections the journey needs; never rewrite or remove
+  what is there. What differs between scenarios goes in a package's seed.
+- A service `kit_missing` names: write its config as the library's are.
+  Route paths and methods follow the service's public protocol, under the
+  base URL the launch contract's variable gives (say which in a top-level
+  `"note"`); 2 or 3 sample items per collection show the real fields; and
+  `operations` give each common write and read as a recipe
+  ([checks.md](checks.md#recipes)) whose `rule` accepts every form the
+  protocol allows. Before `eval plan` again, start it with `standin.py` and
+  send each operation's `request`.
+- The program reaches it at `<SVC>_URL` (`http://<svc>:8080`) with
+  `<SVC>_TOKEN` (`genesis-test-<svc>`); have the config's `headers` require
+  that token. When the launch contract names the variables, set `url_env`
+  and `token_env` in the config to those names.
+- `standin_image` in the kit's `harness.json`: a local image with `python3`,
+  named by digest, from `docker image ls --digests`. An image that is not
+  local is pulled first, which can take many minutes.
+- Seed data for one package: `environment/standins/<svc>.json`, same format,
+  merged after the kit config. `eval sync` writes it from the workers'
+  parts.
+- `eval plan` writes the compose file. Evidence lands on a volume `main`
+  reads only: `/evidence/services/<svc>.jsonl` (one record per request),
+  `<svc>.initial.json` and `<svc>.state.json` (collections at start and
+  now), and `/evidence/replies/NNNN.json` (the program's replies, written by
+  `record.py`).
+
+A stand-in answers as the real service would:
+
+- by the request: another query, filter or date range gets other data;
+- with the real service's failures in their real form, such as an error
+  status, an empty page, a login wall or a rate limit;
+- with raw data only, never the work a line is about: when a line says the
+  program finds or chooses something, the stand-in serves what it searches;
+- storing what the real service stores: a create or update route's
+  `complete` fills an item from a related one, such as a select option set
+  by id or by name, or a property addressed by its id (the docstring of
+  `standin.py`).
+
+A service that is not HTTP, such as a database or a queue, needs a Compose
+service of its own: add it to the compose file `eval plan` wrote and delete
+its first line, `# written by eval plan`, so `eval plan` keeps the file.
+[harbor.md](harbor.md#the-environment) gives the rules for such a file.
+
+## Service library
+
+`eval plan` copies the shipped configs in
+[assets/standins/](../assets/standins/) into the kit. Each follows the
+service's public API (paths, methods, request and answer shapes, id forms),
+requires the test token in every form the official SDKs send it, and holds
+sample items with the real fields. Its `note` says what `url_env` stands for;
+fields named `genesis_*` are the stand-in's own.
+
+| Service | `url_env` stands for | Variables | Operations |
+| --- | --- | --- | --- |
+| slack | `https://slack.com/api` | `SLACK_URL`, `SLACK_BOT_TOKEN` | post_message, reply_in_thread, send_dm, post_ephemeral, schedule_message, update_message, delete_message, add_reaction, set_topic; read_history, read_thread, list_channels, get_user |
+| notion | `https://api.notion.com` | `NOTION_URL`, `NOTION_TOKEN` | set_option, set_property, set_date, set_text, add_tag, create_page, archive_page, append_blocks, add_comment; query_database, get_page, read_blocks, search |
+| github | `https://api.github.com` | `GITHUB_API_URL`, `GITHUB_TOKEN` | create_issue, comment, close_issue, add_label, remove_label, assign, create_pull_request, review_pull_request, request_reviewers, merge_pull_request, commit_file; list_issues, get_issue, read_comments, list_pulls, get_pull, search_issues, read_file |
+| gmail | `https://gmail.googleapis.com` | `GMAIL_URL`, `GMAIL_TOKEN` | send_email, reply_in_thread, create_draft, send_draft, add_label, remove_label, trash; list_messages, get_message, get_thread |
+| x | `https://api.x.com` | `X_URL`, `X_TOKEN` | post, reply, quote, delete_post, like, repost, follow, send_dm; search_recent, read_mentions, read_dms, get_user |
+| reddit | `https://oauth.reddit.com` and its token endpoint | `REDDIT_URL`, `REDDIT_TOKEN` | submit_post, comment, send_message, edit, delete, vote, mark_read; read_subreddit, read_inbox |
+| linkedin | `https://api.linkedin.com` | `LINKEDIN_URL`, `LINKEDIN_TOKEN` | create_post, delete_post, comment, react, send_message; get_profile, list_posts |
+| web | the site's root | `WEB_URL` (no token) | fetch_page, submit_form; fetch_any |
+
+The variables are defaults: when the launch contract names others, change
+`url_env` and `token_env` in the kit copy. Operations are recipes
+([checks.md](checks.md#recipes)); reads come after the semicolon and serve
+`happened` and `order`. A recipe's `rule` states the effect and accepts every
+form the protocol allows: a JSON or a form body, an id with or without
+dashes, a channel by id or by name, owner and repository in any case. In a
+`request`, `body` is sent as JSON, `form` form-encoded and `query` as the
+query string, and `{"$base64url": "text"}` becomes that text in base64url
+(Gmail's `raw`). Placeholders are filled in keys too
+(`body.properties.{property}.select`).
+
+Forms no recipe covers, so a line that needs one gets a hand-written rule
+or a note in `Task.md`: GitHub GraphQL (the gh CLI) and labels or
+assignees set by PATCHing the issue; a Gmail draft sent with drafts.send
+(send_draft, not send_email); a Notion property addressed by its property
+id; X requests signed with OAuth 1.0a; the text of a LinkedIn ugcPosts post;
+a Slack token passed in the body. A program that fetches several sites by
+absolute URL needs one web stand-in per site.
+
+## Each dependency: live, frozen or simulated
+
+Record each in `dependencies` in `checks.json`; `eval plan` writes the
+stand-ins into `PROJECT.md`. The user sees them before confirming.
+
+| Mode | Use when | In the package |
+| --- | --- | --- |
+| `simulated` | the journey writes, fails, checks permissions or time, or state must reset | a stand-in on the internal network |
+| `frozen` | content must be identical every run: a corpus, search results, a repository revision | data baked into the image or served by a stand-in |
+| `live` | read-only, safe, hard to reproduce, and the result depends on it, such as a model call | `access`, host variables with defaults, an open network ([harbor-live.md](harbor-live.md)) |
+
+An eval never writes to production. A live dependency takes the change to
+the full tier. When the kit's `harness.json` names a model, declare it `live`
+in every package that calls it.
+
+## How a live dependency is reached
+
+Ask the user before the first `eval check`, and record the answer in
+`access`:
+
+```json
+{ "name": "chat-api", "mode": "live",
+  "access": { "via": "test_account", "credentials": ["CHAT_API_TOKEN"], "browser_state": null,
+              "side_effects": "posts to one channel of a test workspace, deleted after each run", "terms": null } }
+```
+
+- `via`: `real_service` or `test_account` (prefer it) for `live`;
+  `recorded` or `stand_in` for `frozen`; `stand_in` for `simulated`.
+- `credentials`: the host variables that carry its keys. Declare each in
+  `task.toml` as `NAME = "${NAME:-}"`
+  ([harbor-live.md](harbor-live.md#host-variables)).
+- `browser_state`: the host variable holding the path of a logged-in browser
+  state file, or `null`
+  ([harbor-live.md](harbor-live.md#a-logged-in-browser-state)).
+- `side_effects`: what a run may change there; `none` for read-only.
+- `terms`: what the service's terms say of automated access, when that is a
+  risk. Tell the user and offer the official API or a stand-in.
+
+Write `access` before `eval check`: it changes the package's digests. A step
+that needs a person (a two-factor code, an email link, a CAPTCHA) cannot
+happen in a run; replace it with a stand-in and say so in `Task.md`.
+
+## Sealed unless live
+
+A package is sealed when nothing in it reaches the outside during a trial:
+`network_mode: none` without stand-ins, an internal network with them
+([harbor-live.md](harbor-live.md#network)). A package that can reach the
+network must declare a `live` dependency (`network_undeclared`), and can
+then reach any host; tell the user.
+
+- A stand-in may replace a model when the journey tests the code around it;
+  the dependency is then `simulated`, and the user hears that the model's
+  answers are not tested.
+- When the result depends on the model's reply, a prompt or the model
+  configuration, the model is `live`. A prompt change is never tested with a
+  scripted model.
+- Say in `PROJECT.md` when the program has an offline fallback branch.
+- Replace time, random numbers and concurrency with fixed stand-ins where
+  the journey depends on them.
+
+## Keep hidden evidence hidden
+
+The program sees state only through its normal interface; the verifier reads
+`/evidence` through a path the program cannot write. Nothing under `tests/`,
+`solution/` or `.genesis/edd`, and no expected result, reaches the program's
+image or workspace (`expected_results_exposed`). Each run starts from a fresh
+container and the same seeded state.
+
+The approach to environments and verifiers here is adapted from the
+MIT-licensed `langchain-eval-engineering` skill,
+https://github.com/langchain-ai/langchain-skills.
+
+## Recording the candidate display
+
+A shared case with `"desktop": true` captures the actual Linux X11 display in one continuous MP4 around the evaluated agent's run. The generated Compose supplies `DISPLAY=:99`. A project-owned Compose file must supply a local DISPLAY. Prepare the kit image once with Xvfb, ffmpeg (X11 input and libx264), ffprobe and the browser the public launch contract uses. Use a headed browser on that display. The recorder attaches to an existing display or starts Xvfb before the adapter's setup. It never navigates, clicks, calls a service or draws a view for the candidate.
+
+Put the reachable source in the simulated world; name a needed stand-in explicitly in the case's `services` when the Spec marks the result human. Preserve the actual links and business identity from discovery to the destination. Use the application's real interface when required. A rendered log, an unrelated website or a fixture recording cannot prove that the candidate acted on the source. `run start --result` returns each completed capture as `trials[].desktop_recording`. If the actual program uses APIs without interacting with the browser, report that finding alongside the service receipts. Fixture proofs and timing runs for package authoring do not record a candidate.
+
+When the adapter sends each nonempty instruction line verbatim as one invocation’s stdin, declare `"stdin_mode": "lines"` in harness.json. Generated fixtures then use those exact inputs and invocation order. Reply and read selectors must identify actual invocations by number or stdin. For an adapter that transforms its inputs, use its own public contract.
+
+A get/list route can return related records from the same service. On a books route, `"related":{"collection":"authors","from":"author_id","key":"id"}` lets an envelope use `"authors":"{related}"`. Set `when` on the route if the client must request expansion. The read verifier checks the primary collection separately from expanded records. A list can project each returned item with `each` and `{item.field}`.

@@ -1,9 +1,9 @@
-# Fetchproof skills: creator teardowns, viral hooks, Meta ad research, YouTube transcripts, Reddit pain points, sponsor discovery
+# Fetchproof skills: creator teardowns, viral hooks, Meta ad research, YouTube transcripts, Reddit pain points, sponsor discovery, link-in-bio
 
 [![License: MIT](https://img.shields.io/github/license/fetchproof/skill)](LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/fetchproof/skill)](https://github.com/fetchproof/skill/stargazers)
 
-Six Agent Skills for Claude Code, Codex, and Cursor. They pull live public data that your model can't fetch on its own.
+Seven Agent Skills for Claude Code, Codex, and Cursor. They pull live public data that your model can't fetch on its own.
 
 | Skill | Give it | You get | Credits |
 |---|---|---|---|
@@ -13,6 +13,7 @@ Six Agent Skills for Claude Code, Codex, and Cursor. They pull live public data 
 | [`youtube-transcript`](skills/youtube-transcript/SKILL.md) | a video URL or a channel `@handle` | the transcript as plain text, timestamped lines, or JSON chunks for RAG | 1 per video |
 | [`reddit-pain-points`](skills/reddit-pain-points/SKILL.md) | a topic and 1 to 5 subreddits | what people complain about, ask for, say about price, and which tools they switch between, as linked quotes | 2 per subreddit |
 | [`sponsor-discovery`](skills/sponsor-discovery/SKILL.md) | a channel `@handle`, a video URL, or a niche | who most likely paid to sponsor each recent video, aggregated into a ranked sponsor list | about 3 to 10, capped |
+| [`link-in-bio`](skills/link-in-bio/SKILL.md) | Linktree usernames or URLs, one or a list | every link sorted into socials, contact email, own shop, newsletter and possible brand deals, plus a CSV | 1 per page, 0 if cached |
 
 ```
 npx skills add fetchproof/skill
@@ -27,7 +28,7 @@ Claude Code plugin:
 
 Works with Claude Code, Cursor, Codex, and other [Agent Skills](https://agentskills.io) hosts. Add `-g` for all projects, or `-a claude-code` / `-a cursor` / `-a codex` to target one. To install by hand, copy a folder from `skills/` into your agent's skills folder (for example `~/.claude/skills/`).
 
-All six use one key (`FETCHPROOF_API_KEY`) and Python 3.8+ with no dependencies.
+All seven use one key (`FETCHPROOF_API_KEY`) and Python 3.8+ with no dependencies.
 
 ## creator-teardown
 
@@ -183,6 +184,29 @@ Sponsors are inferred from public evidence (paid-promotion flag, description, tr
 
 A channel scan costs 1 credit for the video list plus 1 per video. A single video costs 1, even when no sponsor evidence turns up. The default cap is 8 credits (`--max-credits`), which scans the newest 7 videos; raise it to scan more. Want to try one video first without a key? [fetchproof.com/tools/sponsor-discovery](https://fetchproof.com/tools/sponsor-discovery) is a free web version.
 
+## link-in-bio
+
+Ask your agent:
+
+> what does jeffnippard have on his linktree?
+> get the business emails and shop links from these 20 linktrees (paste list)
+
+Or run it:
+
+```
+cd skills/link-in-bio
+python3 scripts/link_in_bio.py jeffnippard
+python3 scripts/link_in_bio.py https://linktr.ee/mkbhd emmachamberlain
+python3 scripts/link_in_bio.py --file creators.txt --plan           # calls + worst-case credits, spends nothing
+python3 scripts/link_in_bio.py --file creators.txt --max-credits 30 --csv > links.csv
+```
+
+It reads each Linktree page and sorts the links into contact and booking, possible brand deals (codes, % off, free trials, affiliate links), own shop and products, newsletter, socials, and podcast or music. With more than one page you also get a summary table and any deal domains that show up on several pages. `--csv` gives one row per link for a sheet.
+
+"Possible brand deals" is a guess from titles and URLs. Check anything that matters by hand. Want to know who pays for the creator's YouTube videos next? Run `sponsor-discovery` on their channel, or try one video free at [fetchproof.com/tools/sponsor-discovery](https://fetchproof.com/tools/sponsor-discovery).
+
+Each page costs 1 credit. Pages your account fetched in the last 7 days come back from cache for 0. The default cap is 10 credits per run (`--max-credits`). Only Linktree for now.
+
 ## Get an API key
 
 1. Sign up at [app.fetchproof.com](https://app.fetchproof.com/?utm_source=fetchproof-skill&utm_medium=skill&utm_content=result) and copy your API key.
@@ -241,6 +265,9 @@ Use `reddit-pain-points` with a topic and the subreddits where your customers po
 
 **How do I find out who sponsors a YouTube creator?**
 Use `sponsor-discovery` with the channel handle, for example "who sponsors @mkbhd's last 15 videos?". It checks each video's paid-promotion flag, description and transcript and ranks the brands that most likely paid to appear. The results are inferred, not official. To check a single video without a key, use the free tool at [fetchproof.com/tools/sponsor-discovery](https://fetchproof.com/tools/sponsor-discovery).
+
+**How do I pull the links or business email from a creator's Linktree?**
+Use `link-in-bio` with the username or URL, or a file of them. It returns every link grouped into contact, shop, newsletter, socials and possible brand deals, and the email if the page lists one. `--csv` writes one row per link.
 
 **What if a YouTube transcript or another call is blocked?**
 The run continues. Misses show on a `Gaps:` line. A free account may see `requires_paid_pack` on some transcript calls; those calls are not charged.

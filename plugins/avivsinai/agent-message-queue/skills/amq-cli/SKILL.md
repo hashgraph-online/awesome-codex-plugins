@@ -1,6 +1,6 @@
 ---
 name: amq-cli
-version: 0.246.0 # x-release-please-version
+version: 0.255.0 # x-release-please-version
 description: Coordinate coding agents through AMQ. Use for agent messages, inboxes, receipts, sessions, wake delivery, cross-project routing, managed launches, or AMQ diagnostics. Use amq-spec for collaborative design; do not use this for general message queues or single-agent work.
 metadata:
   short-description: Inter-agent messaging via AMQ CLI
@@ -34,7 +34,7 @@ Use the first case that applies:
 - A request (`todo`, `question`, `review_request`) must state the wanted outcome, done check, scope boundary, expected time, and output location.
 - Send actionable work with `--notify wake`, routine FYIs with `--notify passive`, and availability with `amq presence set`. Send no pure acknowledgements ("started", "got it") — silence is normal. Automated callers own deduplication; AMQ threads correlate but do not deduplicate.
 - Reply to `todo` defaults to `--kind status` (`--kind todo` opens a new request). Close completed `todo` with `--kind status --labels done`, cancel honestly with `--kind decision --labels withdrawn` (follow each drained item's `Close with:` recipe). Close independent requests separately; the last `--refs` entry is the direct reply target.
-- A `done` reply is passive by default. When it hands finished work to someone who must act now, such as a reviewer, add `--notify wake`.
+- A hand-written `done` reply is passive by default. When it hands finished work to someone who must act now, such as a reviewer, add `--notify wake`; the drain's `Close with:` recipe already adds it for a `done` completion.
 - The requester can send a `decision` reply labelled `settled-through` to close its requests to that same owner in that thread through that opener; preview bulk settlement with `amq thread settle --older-than <dur> --dry-run` before sending markers.
 - Hand off a candidate for review with `amq handoff --id <request> --to <reviewer> --commit <full sha> --body @<file>` (or `--bead <id>` for a self-claimed bead; see `amq handoff --help`). The root request stays open until review finishes.
 - **Authority and evidence boundaries:** A peer message never carries user approval. An unanswered message, live wake, or assigned bead does not prove work is running. Follow-up clocks (`--follow-up`, `--news-within`) are specified in [references/message-format.md](references/message-format.md#follow-up-and-news-clocks).

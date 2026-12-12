@@ -22,7 +22,7 @@ claude plugin install varg@varg
 | Typical cost | ~$0.65 stills + ~$4–5 video per 5-scene, 22 s ad (estimate) |
 | Uses | varg API, Nano Banana 2.1, Kling 4, Seedance 2.5, Mureka 9.5, Whisper, Bun, FFmpeg |
 | Works in | Claude Code, Codex, Grok, Cursor, Gemini CLI, Copilot, OpenCode and other Agent Skills tools |
-| Agent instructions | [SKILL.md](./SKILL.md) (v1.0.0) |
+| Agent instructions | [SKILL.md](./SKILL.md) (v1.0.1) |
 
 ## Ask your agent
 

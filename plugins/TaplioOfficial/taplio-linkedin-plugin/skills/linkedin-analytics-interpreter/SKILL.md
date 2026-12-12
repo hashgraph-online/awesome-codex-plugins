@@ -102,7 +102,7 @@ GOAL ALIGNMENT
 
 Once connected, use these tools to ground this skill in real LinkedIn data instead of guessing. This skill is fully MCP-powered : when connected, pull the numbers directly rather than asking the user to paste them. If the user has not given a date range, default to the last 30 days (from = today minus 30 days, to = today).
 
-1. **Always start with `get_me`.** Pull the user's `ai_settings` and stated context so the diagnosis ties to their real goal, industry, and audience, not a generic creator.
+1. **Always start with `get_me`.** Pull the user's AI context and stated context so the diagnosis ties to their real goal, industry, and audience, not a generic creator.
 
 2. **Get the trend.** Call `get_analytics_overview(from, to)` for followers, impressions, and engagement over the period. This fills THE NUMBERS AT A GLANCE and the trend reads.
 

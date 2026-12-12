@@ -1,6 +1,6 @@
 {
   "name": "kling-ai",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "private": true,
   "type": "module",
   "description": "Create and edit images, generate videos with Kling 4.0 or Kling 4.0 Flash when available, generate and edit audio with Kling Audio 1.0, manage voices and Elements, apply motion control, and track tasks with Kling AI in Claude.",

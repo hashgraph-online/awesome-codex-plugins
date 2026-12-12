@@ -1,0 +1,16 @@
+interface:
+  display_name: "Check before send (SafeToCall)"
+  short_description: "Read-only EVM contract change check"
+  brand_color: "#102A54"
+  default_prompt: "Was this contract upgraded recently, is a change queued, and who can change it?"
+
+policy:
+  allow_implicit_invocation: true
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "safetocall"
+      description: "SafeToCall remote MCP server (read-only, no account)"
+      transport: "streamable_http"
+      url: "https://safetocall.xyz/mcp"

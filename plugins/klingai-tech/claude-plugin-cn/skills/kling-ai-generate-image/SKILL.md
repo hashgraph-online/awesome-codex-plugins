@@ -46,7 +46,7 @@ For a request to continue after a top-up, start with [resuming a paused generati
 
 ## Quality defaults
 
-- Prefer live-supported `2k` for normal delivery, live-declared `4k` for commercial work, advertising, fine materials, or crop-heavy post-production, and `1k` only for drafts, speed, or credit savings. Do not assume `4k` or `8k` is supported without `who_am_i` declaration, never lower a higher live default, and never silently downgrade a user-requested unsupported resolution.
+- Prefer live-supported `2k` for normal delivery (and `1k` only for drafts, speed, or credit savings); do not auto-escalate unrequested images to `4k` or `8k` as a quality tier, even on commercial, advertising, or fine-material prompts—use `4k` or `8k` only when explicitly requested by the user and declared by `who_am_i`. Do not assume `4k` or `8k` is supported without `who_am_i` declaration, never lower a higher live default, and never silently downgrade a user-requested unsupported resolution.
 - Infer ratio from destination: `1:1` for square social or product media, `4:5` for portrait feeds, `9:16` for stories or vertical covers, and `16:9` for banners or thumbnails.
 - Generate one image unless the user requests more.
 - Unless the user explicitly requests text inside the generated image, prefer a clean image with intentional copy-safe space.

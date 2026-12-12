@@ -1,0 +1,20 @@
+{
+  "name": "safetocall",
+  "interface": {
+    "displayName": "SafeToCall"
+  },
+  "plugins": [
+    {
+      "name": "safetocall",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

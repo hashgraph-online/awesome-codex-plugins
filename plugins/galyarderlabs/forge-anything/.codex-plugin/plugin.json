@@ -1,0 +1,61 @@
+{
+  "author": {
+    "name": "Galyarder Labs",
+    "url": "https://galyarderlabs.com"
+  },
+  "description": "Forge anything with AI agents.",
+  "homepage": "https://github.com/galyarderlabs/forge-anything",
+  "hooks": "./hooks/hooks-codex.json",
+  "interface": {
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "category": "Developer Tools",
+    "composerIcon": "./docs/assets/favicon.webp",
+    "defaultPrompt": [
+      "Help me forge something with AI agents.",
+      "Plan and build this with the Forge Anything workflow."
+    ],
+    "developerName": "Galyarder Labs",
+    "displayName": "Forge Anything",
+    "logo": "./docs/assets/logo.webp",
+    "longDescription": "Forge Anything gives AI agents the rules and workflow to work the right way: goal, plan, build, verify, ship. Skills cover the full lifecycle, in your company and in your life.",
+    "screenshots": [
+      "./docs/assets/social-preview.png"
+    ],
+    "shortDescription": "Essential skills and workflows for AI agents: goal, plan, build, verify, ship.",
+    "websiteURL": "https://galyarderlabs.com"
+  },
+  "keywords": [
+    "forge-anything",
+    "mcp",
+    "model-context-protocol",
+    "ai-agents",
+    "agent-skills",
+    "skills",
+    "commands",
+    "claude-code",
+    "codex",
+    "cursor",
+    "opencode",
+    "hermes",
+    "rust"
+  ],
+  "license": "GPL-3.0-or-later",
+  "mcpServers": {
+    "forge-anything": {
+      "args": [
+        "mcp"
+      ],
+      "command": "forge-anything",
+      "description": "Forge Anything MCP server: read the skills, agents, and commands, and scaffold a new Forge Anything project. Local-only, no network.",
+      "type": "stdio"
+    }
+  },
+  "name": "forge-anything",
+  "repository": "https://github.com/galyarderlabs/forge-anything",
+  "skills": "./.agents/skills/",
+  "version": "4.17.2"
+}

@@ -10,6 +10,7 @@ export type Platform = string;
 export type ProviderRoute = { id: string; platform: Platform; baseUrl: string };
 const ID = /^[a-f0-9]{32}$/;
 export const PLATFORM_NAME = /^[a-z][a-z0-9-]{1,31}$/;
+export const ANTIGRAVITY_GOOGLE_ENDPOINT = "https://daily-cloudcode-pa.googleapis.com";
 
 export const routingPort = (enginePort: number): number => {
   if (!Number.isInteger(enginePort) || enginePort < 1 || enginePort > 65534) throw new Error("invalid engine port");
@@ -28,18 +29,30 @@ export function validateBaseUrl(value: string, enginePort?: number): URL {
   return url;
 }
 
+function validateProviderBaseUrl(platform: Platform, value: string): URL {
+  const url = validateBaseUrl(value);
+  if (platform === "antigravity" && url.href !== `${ANTIGRAVITY_GOOGLE_ENDPOINT}/` && url.href !== "https://cloudcode-pa.googleapis.com/") {
+    throw Object.assign(new Error("Antigravity requires a stock Google Code Assist HTTPS origin"), { key: "conflict.antigravityEndpoint" });
+  }
+  return url;
+}
+
+function routeId(keyFile: string, platform: Platform, baseUrl: string): string {
+  const key = readFileSync(keyFile, "utf8");
+  if (!/^[a-f0-9]{64}$/.test(key)) throw new Error("invalid provider route key");
+  return createHmac("sha256", key).update(`${platform}\n${baseUrl}`).digest("hex").slice(0, 32);
+}
+
 export function registerRoute(input: { platform: Platform; baseUrl: string }, root = dataDir()): ProviderRoute {
   if (typeof input.platform !== "string" || !PLATFORM_NAME.test(input.platform)) throw new Error("invalid provider platform");
-  const baseUrl = validateBaseUrl(input.baseUrl).href;
+  const baseUrl = validateProviderBaseUrl(input.platform, input.baseUrl).href;
   const dir = join(root, "routes");
   mkdirSync(dir, { recursive: true });
   // wx prevents simultaneous plugin processes from replacing the shared signing key.
   const keyFile = join(dir, "key");
   try { writeFileSync(keyFile, randomBytes(32).toString("hex"), { flag: "wx", mode: 0o600 }); }
   catch (error) { if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error; }
-  const key = readFileSync(keyFile, "utf8");
-  if (!/^[a-f0-9]{64}$/.test(key)) throw new Error("invalid provider route key");
-  const id = createHmac("sha256", key).update(`${input.platform}\n${baseUrl}`).digest("hex").slice(0, 32);
+  const id = routeId(keyFile, input.platform, baseUrl);
   const route = { id, platform: input.platform, baseUrl };
   try { writeFileSync(join(dir, `${id}.json`), JSON.stringify(route), { flag: "wx", mode: 0o600 }); }
   catch (error) {
@@ -55,7 +68,10 @@ export function readRoute(id: string, root = dataDir()): ProviderRoute | null {
   try {
     const value = JSON.parse(readFileSync(join(root, "routes", `${id}.json`), "utf8"));
     if (value.id !== id || typeof value.platform !== "string" || !PLATFORM_NAME.test(value.platform)) return null;
-    return { id, platform: value.platform, baseUrl: validateBaseUrl(value.baseUrl).href };
+    const baseUrl = validateProviderBaseUrl(value.platform, value.baseUrl).href;
+    // Changing both fields must not turn an existing signed-in route into a route to another provider.
+    if (routeId(join(root, "routes", "key"), value.platform, baseUrl) !== id) return null;
+    return { id, platform: value.platform, baseUrl };
   } catch { return null; }
 }
 

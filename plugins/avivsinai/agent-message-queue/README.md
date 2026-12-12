@@ -32,10 +32,18 @@ amq drain --root .agent-mail/demo --me bob --include-body
 - **Keep control of the workflow.** The bus handles messaging, threads,
   routing, and receipts. The optional factory layer covers the fleet board,
   seat worktrees, and one-way action policy. Your orchestrator or lead seat
-  owns task decomposition, scheduling, and merges. To assign work, build in a
-  seat worktree, review, land and finish, see [Work items](COOP.md#work-items).
-  For the scope of each layer, see the
-  [layer responsibilities](docs/adr-factory-layer.md).
+  owns task decomposition, scheduling, and merges.
+
+## Run a fleet
+
+1. The lead assigns work with `amq dispatch assign <item> --to <builder> --body @brief.md`, or labels a ready, unassigned Beads item `fleet` for any idle builder.
+2. An idle builder runs `amq dispatch next` to claim a labeled item. Set `dispatch.lead` in the project's `.amqrc` so the lead gets the assignment notice.
+3. The builder opens a pull request and sends the commit for review with `amq handoff --id <request-id> --to <reviewer> --commit <full-commit> --body "Ready for review"`.
+4. After the reviewer records GO on that commit and required CI checks pass, the reviewer merges with `amq dispatch land <item> --pr <number> --head <full-commit>`.
+5. With a fresh board snapshot, the lead runs `amq-board check` to find stalled seats and pull requests that need attention.
+6. The lead runs `amq-board retro` to see how long requests waited for a reply or completion.
+
+[Work items](COOP.md#work-items) · [Fleet board](cmd/amq-board/README.md) · [Factory layer](docs/adr-factory-layer.md)
 
 <a id="quick-start"></a>
 
@@ -167,7 +175,9 @@ routine mail without restarting a running wake (`amq wake config`).
 
 AMQ is for local agent coordination, not a distributed broker. The optional
 [bridge companion](cmd/amq-bridge/README.md) exchanges messages between hosts;
-each host keeps control of its own queue.
+each host keeps control of its own queue. The optional
+[zap companion](cmd/amq-zap/README.md) moves dirty Git worktrees between
+directories or hosts.
 
 ## Remote control
 
@@ -190,6 +200,7 @@ and the trust model are in that README.
 | Run agent pairs, isolate sessions, or supervise notifications | [Co-op operations](COOP.md) |
 | Batch routine wake notifications by priority | [Wake operations](docs/wake-operations.md#hold-by-priority) |
 | Inspect fleet work, stalled seats, and spend | [Board guide](cmd/amq-board/README.md) |
+| Receive selected chat replies through a configured reader | [Chat watch](docs/chat-watch.md) |
 | Look up a command or flag | [CLI reference](docs/cli.md) |
 | Diagnose delivery or wake problems | [Wake operations](docs/wake-operations.md) · [Trace](docs/trace.md) |
 | Attach to a running harness session | [amq-remote](cmd/amq-remote/README.md) |
