@@ -1,0 +1,35 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "setsuzei",
+  "version": "0.6.1",
+  "description": "Cited, tested Japanese income/resident tax estimates (furusato nozei, iDeCo, mutual aid, blue return) as MCP tools and a skill. Local only; the model does not do the arithmetic.",
+  "author": {
+    "name": "Kosuke Ozawa",
+    "url": "https://github.com/ozko00"
+  },
+  "homepage": "https://ozko00.github.io/setsuzei/",
+  "repository": "https://github.com/ozko00/setsuzei",
+  "license": "MIT",
+  "keywords": [
+    "japan",
+    "tax",
+    "tax-calculator",
+    "furusato-nozei",
+    "ideco",
+    "kakutei-shinkoku",
+    "mcp",
+    "mcp-server",
+    "freelance"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "setsuzei",
+        "shortDescription": "Japanese income and resident tax estimates, cited and tested",
+        "developerName": "Kosuke Ozawa",
+        "websiteURL": "https://ozko00.github.io/setsuzei/",
+        "composerIcon": "./assets/icon.svg"
+      }
+    }
+  }
+}

@@ -41,6 +41,14 @@ def setup_gpu(scene):
     return []
 
 
+def _set_if(owner, attr, val):
+    if hasattr(owner, attr):
+        try:
+            setattr(owner, attr, val)
+        except (TypeError, AttributeError):
+            pass
+
+
 def setup_render(scene):
     engine = CFG.get("engine", "cycles")
     # The EEVEE identifier changed between Blender versions, so try each name it has had.
@@ -51,28 +59,46 @@ def setup_render(scene):
         except TypeError as exc:
             print("B2M3D_WARN engine:", exc)
     devices = setup_gpu(scene) if engine == "cycles" else []
+    samples = int(CFG.get("samples", 96 if engine == "cycles" else 32))
     if engine == "cycles":
         c = scene.cycles
-        c.samples = int(CFG.get("samples", 96))
+        c.samples = samples
         c.use_adaptive_sampling = True
-        c.adaptive_threshold = 0.02
+        c.adaptive_threshold = float(CFG.get("adaptive_threshold", 0.02))
         c.use_denoising = True
-        for attr, val in (("denoiser", "OPENIMAGEDENOISE"), ("denoising_use_gpu", True)):
-            if hasattr(c, attr):
-                try:
-                    setattr(c, attr, val)
-                except (TypeError, AttributeError):
-                    pass
-        c.max_bounces = 8
-        c.glossy_bounces = 4
-        c.transmission_bounces = 8
+        for attr, val in (
+            ("denoiser", "OPENIMAGEDENOISE"),
+            ("denoising_input_passes", "RGB_ALBEDO_NORMAL"),
+            ("denoising_use_gpu", True),
+            ("use_light_tree", True),
+            ("sample_clamp_indirect", float(CFG.get("clamp_indirect", 10.0))),
+        ):
+            _set_if(c, attr, val)
+        c.max_bounces = int(CFG.get("max_bounces", 8))
+        c.diffuse_bounces = int(CFG.get("diffuse_bounces", 4))
+        c.glossy_bounces = int(CFG.get("glossy_bounces", 4))
+        c.transmission_bounces = int(CFG.get("transmission_bounces", 8))
+    else:
+        e = scene.eevee
+        for attr, val in (
+            ("taa_render_samples", samples),
+            ("use_raytracing", bool(CFG.get("raytracing", True))),
+            ("use_shadows", True),
+            ("shadow_ray_count", int(CFG.get("shadow_ray_count", 2))),
+            ("shadow_step_count", int(CFG.get("shadow_step_count", 6))),
+            ("shadow_resolution_scale", float(CFG.get("shadow_resolution_scale", 1.0))),
+            ("gi_diffuse_bounces", int(CFG.get("gi_diffuse_bounces", 1))),
+        ):
+            _set_if(e, attr, val)
     r = scene.render
+    _set_if(r, "use_persistent_data", bool(CFG.get("persistent_data", True)))
     r.resolution_x, r.resolution_y = int(CFG.get("width", 1920)), int(CFG.get("height", 1080))
     r.resolution_percentage = 100
     r.fps = int(CFG.get("fps", 30))
     r.film_transparent = bool(CFG.get("transparent", False))
     r.image_settings.file_format = "PNG"
     r.image_settings.color_mode = "RGBA" if r.film_transparent else "RGB"
+    _set_if(r.image_settings, "compression", int(CFG.get("png_compression", 15)))
     r.filepath = CFG["out_dir"].rstrip("/") + "/frame_"
     scene.frame_start, scene.frame_end = 1, int(CFG.get("frames", 120))
     want = {"agx": "AgX", "neutral": "Khronos PBR Neutral", "filmic": "Filmic"}[CFG.get("view", "agx")]
@@ -181,8 +207,9 @@ def camera(centre, size, frames):
     a0, a1 = math.radians(CFG.get("orbit_from", -30)), math.radians(CFG.get("orbit_to", 30))
     rig.rotation_euler = (0, 0, a0)
     rig.keyframe_insert("rotation_euler", index=2, frame=1)
-    rig.rotation_euler = (0, 0, a1)
-    rig.keyframe_insert("rotation_euler", index=2, frame=frames)
+    if frames > 1:
+        rig.rotation_euler = (0, 0, a1)
+        rig.keyframe_insert("rotation_euler", index=2, frame=frames)
 
 
 def main():
@@ -203,6 +230,8 @@ def main():
         bpy.ops.render.render(animation=True)
     print("B2M3D_BLENDER " + json.dumps({
         "out_dir": CFG["out_dir"], "frames": scene.frame_end, "engine": scene.render.engine,
+        "preset": CFG.get("preset"),
+        "samples": int(CFG.get("samples", 96 if scene.render.engine == "CYCLES" else 32)),
         "gpu": devices, "device": scene.cycles.device if scene.render.engine == "CYCLES" else "GPU/EEVEE", "meshes": len(meshes), "size_m": round(size, 4),
         "view": scene.view_settings.view_transform, "seconds": round(time.time() - t0, 1)}))
 

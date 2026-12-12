@@ -61,13 +61,15 @@ already has the e2e plugin, pass `--skills none --mcp none`, since the
 plugin gives both.
 
 Init adds dependencies and a `test:e2e` script to `package.json`, writes
-`e2e.config.ts` and `tests/example.e2e.ts`, updates `.gitignore`, and leaves
-existing configs and tests alone. Re-running is safe: beside an existing
-config it writes no example test and adds the engine and model packages the
-config imports that `package.json` lacks, unless `package.json` declares
-another `e2e` than the one running init (then run the project's own
-`e2e init` after installing). Re-run after upgrading to refresh the skill
-and MCP entries; it keeps the MCP server's environment and client settings.
+`e2e.config.ts` (using `defineConfig`), `tests/e2e-fixtures.ts` (using
+`createTest(config)`), and example test file(s) under `tests/`, updates
+`.gitignore`, and leaves existing configs and tests alone. Re-running is safe: beside
+an existing config it writes no fixture or example test and adds the engine and
+model packages the config imports that `package.json` lacks, unless
+`package.json` declares another `e2e` than the one running init (then run the
+project's own `e2e init` after installing). Re-run after upgrading to refresh
+the skill and MCP entries; it keeps the MCP server's environment and client
+settings.
 `init` can restore a missing `SKILL.md` in an existing copy when pnpm links
 the skill in another directory.
 Codex reads `.codex/config.toml` only in trusted projects; start a new

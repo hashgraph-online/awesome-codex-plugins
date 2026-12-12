@@ -70,4 +70,5 @@ One cause — the first failing step — and one next action from
 [reference.md](reference.md). Do not guess at causes no check reported. If
 everything passes, ask what the user expected to find: the memory may never
 have been written. Or `memory.get` shows it reads `stage=undecided`: an idea
-nobody decided, left out of session start. The user decides it by pinning it.
+nobody decided, left out of session start. The user decides it by saying so
+in a session, which the capture adopts, or by pinning it.

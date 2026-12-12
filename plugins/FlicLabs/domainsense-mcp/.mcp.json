@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "domainsense": {
+      "type": "http",
+      "url": "https://domainsense.org/mcp"
+    }
+  }
+}

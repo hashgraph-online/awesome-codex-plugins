@@ -22,6 +22,7 @@ story passes .
 story passes . --init
 story passes . --start structure
 story passes . --done structure
+story passes . --chapter 2 --done line
 story names 'Mira' 'Kelvos'
 story mentions character sera-voss --path .
 story mentions --path .
@@ -37,8 +38,9 @@ story compare . --ref draft-1
 story compare . --against ../book-draft-1
 story snapshot draft-1 --path .
 story snapshot --list --path .
-story compare . --snapshot draft-1
+story compare . --snapshot draft-1 --diff
 story snapshot --restore draft-1 --dry-run --path .
+story snapshot --restore draft-1 --only chapters/chapter-02.md --dry-run --path .
 story compare . --ref beta-round-1 --anchor ch03-p12
 story notes returned.docx --path .
 story apply returned.docx --path . --ref sent-to-editor-1 --dry-run

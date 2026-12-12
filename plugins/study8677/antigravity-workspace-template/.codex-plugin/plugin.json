@@ -1,7 +1,7 @@
 {
   "name": "repobrain",
-  "version": "0.4.1",
-  "description": "Repository knowledge engine plugin (Codex CLI). Bundles slash commands (/rb-setup, /rb-init, /rb-refresh, /rb-ask) plus the agent-repo-init skill. Backed by the rb-ask / rb-refresh CLI; MCP optional.",
+  "version": "0.5.0",
+  "description": "Repository knowledge engine plugin (Codex CLI). Bundles slash commands (/rb-setup, /rb-init, /rb-refresh, /rb-ask) plus the rb-context and agent-repo-init skills. Backed by the rb-ask / rb-refresh CLI; MCP optional.",
   "skills": "./skills/",
   "interface": {
     "composerIcon": "./assets/icon.png"

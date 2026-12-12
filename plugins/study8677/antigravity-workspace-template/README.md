@@ -79,6 +79,13 @@ For platform-specific installation or manual configuration, see
 [the installation guide](INSTALL.md) and [the quick-start guide](docs/en/QUICK_START.md).
 Installing RepoBrain into an existing project does not require `rb init` or `rb-init`.
 
+## Local evidence for coding agents
+
+Run `rb-context --anchor submitRefund` in a Git checkout. Search multiple
+repositories in one call, inspect potential HTTP, RPC and event consumers,
+then expand only the relevant source references. Queries need no model.
+See [project manifests, evidence, impact and refresh](docs/en/AGENT_CONTEXT.md).
+
 ## Everyday Use
 
 Run these commands in your project directory after installation and configuration:

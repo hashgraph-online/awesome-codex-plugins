@@ -5,12 +5,26 @@
 [![MCP Protocol](https://img.shields.io/badge/MCP-2025--03--26%20Streamable%20HTTP-38bdf8)](https://compliance.bltech.tech/docs/mcp)
 [![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1.0-1f2328)](https://compliance.bltech.tech/openapi.json)
 
-Check an invoice, convert a CSV export to XML, or validate supplier identifiers. The hosted service offers 27 tools over [MCP](https://compliance.bltech.tech/docs/mcp) and [REST](https://compliance.bltech.tech/docs/api). This repository contains the manifests, documentation and examples for version `2.28.0`.
+Check an invoice, convert a CSV export to XML, or validate supplier identifiers. The hosted service offers 27 tools over [MCP](https://compliance.bltech.tech/docs/mcp) and [REST](https://compliance.bltech.tech/docs/api). This repository contains the manifests, documentation and examples for version `2.28.3`.
 
 | Start with | English | Français | Deutsch |
 |---|---|---|---|
 | CSV → invoice XML | [Convert a CSV](https://compliance.bltech.tech/tools/csv-to-facturx) | [Créer un fichier Factur-X](https://compliance.bltech.tech/fr/convertir-csv-en-factur-x) | [XRechnung oder ZUGFeRD erstellen](https://compliance.bltech.tech/de/csv-zu-xrechnung-zugferd) |
 | Usage and plans | [Compare plans](https://compliance.bltech.tech/pricing) | [Voir les tarifs](https://compliance.bltech.tech/fr/tarifs) | [Preise vergleichen](https://compliance.bltech.tech/de/preise) |
+
+### Try two sample invoices
+
+[Download the CSV sample](https://github.com/usernamap/eu-b2b-compliance-mcp/raw/refs/heads/main/examples/invoice-register.csv) and open the [conversion guide](examples/csv-to-facturx.md). The preview should show **2 invoices totaling €200.00 before VAT**. Previewing a file in your browser costs no credits. Generating invoices sends the entered data to the service, one request per attempted invoice.
+
+Before using your own spreadsheet, check the seller details and payment account. Importing a CSV clears the demo seller and bank account. If you generated documents with an earlier version, review the payment details before sending them.
+
+### Check a payment balance
+
+[Open the converter](https://compliance.bltech.tech/guides/stripe-to-facturx) · [Essayer en français](https://compliance.bltech.tech/fr/stripe-vers-factur-x) · [Node.js example](examples/stripe_webhook_to_facturx.mjs)
+
+A €120 invoice with €40 already paid has €80 left to pay. Run the example to check the generated PDF digest and the amounts extracted from its XML. A paid invoice should show €0 due.
+
+**Before sending an older conversion**, compare the outstanding balance, recipient account and any QR code with the latest provider record. If the invoice has been paid in whole or in part, regenerate the PDF from current data. An existing PDF keeps the original printed payment instructions.
 
 ### Try a checksum without an account
 
@@ -68,9 +82,9 @@ For clients using an `mcpServers` configuration, add this entry. Other clients c
 
 ### Plans and API keys
 
-The free sandbox accepts up to 12 requests per minute per IP, with a separate daily allowance of 25 for operations subject to the live and audit limit. Start there to check your inputs. [Compare the plans](https://compliance.bltech.tech/pricing) before opening Polar checkout.
+The free sandbox accepts up to 12 requests per minute per IP, with a separate limit of 25 premium calls per 24 hours per IP. Start there to check your inputs. [Compare the plans](https://compliance.bltech.tech/pricing) before opening Polar checkout.
 
-| Plan | Price before VAT | Calls on the key | Items per validation batch |
+| Plan | Price before VAT | Calls included per paid month or pack | Items per validation batch |
 |---|---|---:|---:|
 | Free | €0 | Rate limited | 5 |
 | [Indie](https://buy.polar.sh/polar_cl_X7WOmiqRPzBi8Eh63LsTLugGPVlUGUFxkHzya35akp1) | €9 per month | 10,000 | 50 |
@@ -78,9 +92,15 @@ The free sandbox accepts up to 12 requests per minute per IP, with a separate da
 | [Starter](https://buy.polar.sh/polar_cl_VUulhznEgTHoizRs8hsVz7QxNB8Mj6J1MOesE0C6XFK) | €29 per month | 100,000 | 100 |
 | [Scale](https://buy.polar.sh/polar_cl_ka0kM1WKUXIdRJxsQmnPtJ6Hgy3m9gO8kSs0e137kmS) | €99 per month | 1,000,000 | 100 |
 
-In a paid validation batch, the combined limit for Peppol and VIES lookups is 20. XML validation is limited to 15 items and 150,000 bytes of XML in total per paid batch.
+The first month is included with your subscription license. Each subsequent full paid month adds the plan allowance once after payment verification. Unused calls carry forward while the same subscription is active. The prepaid pack is a separate, one-time balance.
 
-After purchase, use the license key issued by Polar. Keep it in a secret store and pass it in `Authorization: Bearer <YOUR_POLAR_LICENSE_KEY>`. Keep keys out of URLs, prompts and shared configuration files. `GET /v1/auth/whoami` checks the key without spending a call. Inspect `authenticated`, `tier` and `remaining_calls`. A `null` balance means the service has no numeric balance to display.
+For example, after a verified Indie renewal your cumulative limit reaches 20,000 calls. If you have used 7,000 in total, you have 13,000 left.
+
+In a paid validation batch, the combined limit for Peppol lookups, VIES checks and readiness checks is 20. XML validation is limited to 15 items and 150,000 bytes of XML in total per paid batch.
+
+After purchase, use the license key issued by Polar. Keep it in a secret store and pass it in `Authorization: Bearer <YOUR_POLAR_LICENSE_KEY>`. Keep keys out of URLs, prompts and shared configuration files. `GET /v1/auth/whoami` checks the key without spending a call. Inspect `authenticated`, `tier`, `usage`, `limit_usage` and `remaining_calls`. A balance of `0` is exhausted. A `null` balance is unknown.
+
+In the browser, choose **Verify and activate in this tab** only when you want tools to use that key. **Refresh balance** checks the saved key for free. A checkout return page alone does not activate the key. If a call returns `402` with `license_quota_exceeded`, refresh the balance before retrying. Failed or ambiguous provider responses never trigger a second debit attempt by the service.
 
 ---
 
@@ -90,7 +110,7 @@ After purchase, use the license key issued by Polar. Keep it in a secret store a
 - **Universal E-Invoice Viewer & ERP JSON Parser (XML / Hybrid PDF/A-3 -> JSON & Readable Preview)**: https://compliance.bltech.tech/tools/einvoice-viewer · [Français](https://compliance.bltech.tech/fr/lecteur-factur-x-xml) · [Deutsch XRechnung Viewer](https://compliance.bltech.tech/de/xrechnung-viewer-online) · [Nederlands UBL Lezer](https://compliance.bltech.tech/nl/ubl-factuur-lezer)
 - **Dutch / Flemish Belgium 2026 Peppol & OGM Tools (NL)**: https://compliance.bltech.tech/nl/peppol-check-belgie · https://compliance.bltech.tech/nl/ogm-gestructureerde-mededeling
 - **Bidirectional E-Invoice Converter (Peppol UBL 2.1 / XRechnung 3.0 ↔ Factur-X CII ↔ Printable Hybrid PDF/A-3 + EPC QR)**: https://compliance.bltech.tech/tools/ubl-to-facturx · [Français](https://compliance.bltech.tech/fr/convertir-ubl-factur-x) · [Deutsch XRechnung -> ZUGFeRD PDF](https://compliance.bltech.tech/de/xrechnung-zu-zugferd-pdf)
-- **Convert Any PDF (or JSON) -> Hybrid Factur-X PDF/A-3 (EN 16931)**: https://compliance.bltech.tech/tools/pdf-to-facturx · [Français](https://compliance.bltech.tech/fr/convertir-pdf-en-factur-x) · [Stripe Guide](https://compliance.bltech.tech/guides/stripe-to-facturx) · [ZUGFeRD DE](https://compliance.bltech.tech/de/zugferd-facturx-api)
+- **Embed invoice XML in a PDF (or generate from JSON) -> Hybrid Factur-X PDF/A-3 (EN 16931)**: https://compliance.bltech.tech/tools/pdf-to-facturx · [Français](https://compliance.bltech.tech/fr/convertir-pdf-en-factur-x) · [Stripe Guide](https://compliance.bltech.tech/guides/stripe-to-facturx) · [ZUGFeRD DE](https://compliance.bltech.tech/de/zugferd-facturx-api)
 - **Live OpenPeppol Participant Lookup (BE 0208, FR 0225, EU 2026)**: https://compliance.bltech.tech/tools/peppol-lookup · [Français](https://compliance.bltech.tech/fr/verification-peppol) · [Belgium Peppol 2026](https://compliance.bltech.tech/be/peppol-2026-api)
 - **ISO 20022 SEPA Credit Transfer XML Generator (`pain.001.001.03` & `.09`)**: https://compliance.bltech.tech/tools/sepa-pain001 · [Français](https://compliance.bltech.tech/fr/generateur-sepa-xml-pain001)
 - **ISO 20022 SEPA `pain.001` XML Bank Rejection Pre-Flight Validator (Qonto, BNP, Sparkasse, DATEV)**: https://compliance.bltech.tech/tools/sepa-validator · [Français](https://compliance.bltech.tech/fr/validateur-sepa-xml-pain001) · [Deutsch](https://compliance.bltech.tech/de/sepa-xml-pruefer-pain001)
@@ -124,9 +144,9 @@ After purchase, use the license key issued by Polar. Keep it in a secret store a
 |---|---|---|
 | `audit_einvoice_readiness_2026` | `POST /v1/readiness/einvoice-2026` | **1-Call Pan-EU 2026 E-Invoicing Readiness Audit**: Parallel live INSEE SIRENE (`GE`/`ETI` vs `PME`/`TPE` Sept 2026/2027 deadline), live EU VIES Art. 138 & live OpenPeppol (`0208`/`0225`/`9930`/EU-27) -> `0–100` score, recommended format & bulk CSV `type: "readiness"` mode |
 | `validate_sepa_pain001` | `POST /v1/validate/sepa-pain001` | **ISO 20022 SEPA `pain.001.001.03`/`.09` Bank Pre-Flight Validator**: Catches `NbOfTxs`, cent-exact `CtrlSum`, Mod-97-10 IBAN/BIC, non-EPC Latin characters (with sanitized fix suggestions), duplicate `EndToEndId` & structured `RF`/OGM references before bank upload (`5` Free / `50` Indie / `250` Paid) |
-| `convert_einvoice_format` | `POST /v1/convert/einvoice` | **Bidirectional E-Invoice Format Converter**: Losslessly converts Peppol UBL 2.1, German XRechnung 3.0 (`BR-DE`), Factur-X CII, and Printable Hybrid PDF/A-3 (+ auto vector GiroCode/EPC SEPA QR preserving BIC + ISO 11649 `RF`/OGM references) in 1 call — also converts Hybrid PDF/A-3 -> Peppol UBL / XRechnung (`Accept: application/pdf` or `application/xml`) |
+| `convert_einvoice_format` | `POST /v1/convert/einvoice` | Convert supported invoice fields between UBL, XRechnung, CII and Factur-X PDF. Check currency, document type, VAT, total, prepayments, rounding and balance. Review references and unmapped fields before sending. |
 | `verify_peppol_participant` | `POST /v1/verify/peppol` | **Live OpenPeppol Directory Lookup**: Resolves EU VAT, French SIREN (`0225`/`0002`), Belgian `0208`/`9925` enterprise IDs & company names -> exact Peppol BIS 3.0 UBL / Factur-X CII / CDV capabilities |
-| `embed_facturx_pdf` | `POST /v1/embed/facturx-pdf` | **Hybrid Factur-X PDF/A-3 Converter**: Embeds multi-VAT EN 16931 `factur-x.xml` + ISO 19005-3 XMP `pdfaid:part=3` into any existing PDF (classic `xref` & PDF 1.5+ XRef streams) OR generates a complete A4 hybrid PDF/A-3 (with optional scannable vector **EPC069-12 / GiroCode SEPA QR** via `include_epc_qr: true` & FR Art. L441-10 mentions) from JSON (`Accept: application/pdf`) |
+| `embed_facturx_pdf` | `POST /v1/embed/facturx-pdf` | Embed invoice XML in an existing PDF or generate a new page. Check visible text, currency, totals, beneficiary and QR separately on any supplied page. |
 | `generate_epc_qr` | `POST /v1/generate/epc-qr` | **EPC069-12 / GiroCode SEPA Payment QR Generator**: Bank-scannable ISO/IEC 18004 ECC-M vector SVG (`Accept: image/svg+xml`) & EPC v002 payload with Mod-97-10 IBAN and ISO 11649 RF check |
 | `validate_payment_reference` | `POST /v1/validate/payment-ref` | **EU Payment & E-Invoice Routing Reference Engine**: Validate & generate Belgian OGM/VCS (`+++XXX/XXXX/XXXXX+++` Mod-97), German XRechnung 3.0 Leitweg-ID (`BT-10` ISO 7064 Mod-97-10), ISO 11649 `RF`, and Swiss 27-digit `QRR` |
 | `generate_sepa_pain001` | `POST /v1/generate/sepa-pain001` | **ISO 20022 SEPA `pain.001.001.03` / `.09` Generator**: SEPA XML transfer batches (`5` Free / `50` Indie / `250` Paid) with Mod-97-10 IBAN check, EPC charset transliteration & cent-exact `CtrlSum` (`Accept: application/xml`) |
@@ -144,7 +164,7 @@ After purchase, use the license key issued by Polar. Keep it in a secret store a
 | `validate_facturx_pdf` | `POST /v1/validate/facturx-pdf` | Native zero-dependency **Factur-X / ZUGFeRD PDF/A-3** extractor (`application/pdf` or `pdf_base64`, `FlateDecode` zlib, `512 KiB` zip-bomb hard cap) + EN 16931 audit |
 | `calculate_fr_2026_fiscal` | `POST /v1/fiscal/fr-2026` | France 2026 Micro-BNC (25.8% SSI+CFP, Art. 293 E) vs SASU (PFU 31.4% / PUMa) |
 | `parse_einvoice_to_json` | `POST /v1/parse/einvoice` | Extract invoice data as JSON from a supported XML or hybrid PDF. |
-| `convert_stripe_invoice_to_facturx` | `POST /v1/convert/stripe-to-facturx` | Convert a Stripe Billing invoice or credit note to Factur-X. |
+| `convert_stripe_invoice_to_facturx` | `POST /v1/convert/stripe-to-facturx` | Convert supported Stripe, Polar or Paddle JSON to XML or a hybrid PDF. Contradictions return HTTP 422 without a file. See the [balance checks](integrations/stripe-node-python-make-facturx-pdf.md). |
 | `generate_sepa_pain008` | `POST /v1/generate/sepa-pain008` | Generate a SEPA direct debit XML document. |
 | `validate_sepa_pain008` | `POST /v1/validate/sepa-pain008` | Check direct debit XML before sending it to a bank. |
 | `parse_sepa_camt_to_json` | `POST /v1/parse/sepa-camt` | Read entries from CAMT.053 statements and CAMT.054 notifications as JSON. |

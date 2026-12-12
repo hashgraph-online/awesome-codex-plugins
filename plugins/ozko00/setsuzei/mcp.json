@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "setsuzei": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "setsuzei@0.6.1",
+        "mcp"
+      ]
+    }
+  }
+}

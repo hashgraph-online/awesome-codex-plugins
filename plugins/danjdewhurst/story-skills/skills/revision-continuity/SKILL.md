@@ -27,6 +27,8 @@ story passes . --done pacing     # mark it done
 story next .                     # with story status revising, recommends the next unfinished pass
 ```
 
+For a chapter review, use `story passes . --chapter <id> --start line` and mark that chapter with `--done line` after review. Recheck any pass that shows `stale` after a title or prose edit. Use `story compare . --snapshot <name> --diff` to inspect paragraph changes against a saved draft.
+
 The default ladder is `structure`, `character`, `theme`, `continuity`,
 `pacing`, `line`, `copyedit`, `proof`. Each entry is `{pass, status}` with
 status `pending`, `in-progress`, or `done`; add a custom kebab-case pass

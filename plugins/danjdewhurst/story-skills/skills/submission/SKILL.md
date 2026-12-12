@@ -35,6 +35,8 @@ are targeting and follow those; never present English-market conventions
 as universal. Write the package in the language the agent or publisher
 reads, which is usually the book's.
 
+For sample pages, use `story build . --format docx --to <chapter>` or `--max-words <n>` as the market requests. Check the actual page count, the front and back matter and the last complete paragraph. Use the chapter's frontmatter number, which may differ from the printed number. Keep sample files out of `story apply`.
+
 ## When to Use
 
 - Checking whether a manuscript is ready to submit

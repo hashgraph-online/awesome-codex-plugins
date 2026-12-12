@@ -15,6 +15,7 @@ import type { RewriteReport } from "../../core/plan.ts";
 import { pixelHashOfData } from "../../core/pixels.ts";
 import { CORE_FETCH_REF_MARKER, ensureImageReference, hasStoredImage, namedRequestSession, openRequestIndex, remember, saveRequestIndex, seenImage, type RequestIndex } from "../../core/request-index.ts";
 import type { Described } from "../../core/words.ts";
+import { canReadMedia, foldReadMedia } from "./gemini/antigravity-media.ts";
 import { imageBlocks, rewriteBlocks, type RequestImage } from "./anthropic-messages/rewrite.ts";
 import { geminiContents, geminiImages, isGeminiPrompt, rewriteGemini, withContents, withoutToolWrapper, type GeminiImage } from "./gemini/rewrite.ts";
 import { chatImages, rewriteChat, type ChatImage } from "./openai-chat/rewrite.ts";
@@ -257,8 +258,27 @@ export function rewritePlatformRequest(platform: string, path: string, original:
   const text = pre?.text ?? decoded.toString("utf8");
   let json: Json;
   try { json = pre?.json ?? JSON.parse(text); } catch { return asIs({ skipped: "unparsable body" }); }
-  if (!canFetch(format, json)) return asIs({ skipped: "no compatible image fetch tool" });
+  const imagesEnabled = canFetch(format, json);
+  const contents = platform === "antigravity" && format === "gemini" ? geminiContents(json) : null;
+  const mediaEnabled = contents && canReadMedia(Array.isArray(json.contents) ? json : json.request);
+  if (!imagesEnabled && !mediaEnabled) return asIs({ skipped: "no compatible image fetch tool" });
   if (hasUnsafeInteger(text)) return asIs({ skipped: "integer beyond 2^53 would change when re-serialized" });
+  const media = contents && mediaEnabled ? foldReadMedia(contents, lang) : null;
+  if (media?.count) json = withContents(json, media.contents);
+  const changed = (finalBody: Json, summary: Json, session: string | null): PlatformRewrite => {
+    const next = Buffer.from(JSON.stringify(finalBody), "utf8");
+    const report = { ...summary, ...(media?.count ? { omittedMedia: media.count } : {}),
+      decodedBefore: decoded.length, decodedAfter: next.length, encodedBefore: original.length };
+    if (deferEncode) return { body: next, raw: next, report, session };
+    const body = encodeBody(next, encoding);
+    return { body, report: { ...report, encodedAfter: body.length }, session };
+  };
+  // Native read_file is independent of the MCP image tool. Never omit images or open an
+  // image index on the strength of a read_file declaration alone.
+  if (!imagesEnabled) {
+    const summary = { format, auto: true, images: 0, replaced: [] };
+    return media?.count ? changed(json, summary, null) : asIs(summary);
+  }
   let read = readRequest(format, json);
   if (!read) return asIs({ skipped: `no ${format} history` });
   const session = sessionOfRequest(platform, named, read.first);
@@ -300,9 +320,6 @@ export function rewritePlatformRequest(platform: string, path: string, original:
     }
   }
   const summary: Json = { format, auto: true, images: report.images, replaced: report.replaced.map(({ key: _key, ...rest }) => rest), sentImageHashes: report.sentContentIds.map((id) => id.slice(0, 16)), ...(report.copies.length ? { copies: report.copies } : {}), ...(restored ? { restoredFetches: restored } : {}) };
-  if (!report.replaced.length && !report.copies.length && !restored && !cleaned) return asIs(summary, session);
-  const next = Buffer.from(JSON.stringify(finalBody), "utf8");
-  if (deferEncode) return { body: next, raw: next, report: { ...summary, decodedBefore: decoded.length, decodedAfter: next.length, encodedBefore: original.length }, session };
-  const body = encodeBody(next, encoding);
-  return { body, report: { ...summary, decodedBefore: decoded.length, decodedAfter: next.length, encodedBefore: original.length, encodedAfter: body.length }, session };
+  if (!report.replaced.length && !report.copies.length && !restored && !cleaned && !media?.count) return asIs(summary, session);
+  return changed(finalBody, summary, session);
 }

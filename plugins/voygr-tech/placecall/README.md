@@ -65,12 +65,11 @@ Two commands install it, with no shell or git:
 /plugin install placecall@placecall
 ```
 For the Anthropic plugin directory, submit the `claude-directory` folder. It
-connects to `https://api.voygr.tech/claude/mcp`, where every call is prepared
-first (`prepare_call`) and placed only with the plan the user approved
-(`place_call` with its `plan_id`), with the same browser sign-in and an
-MCP-only skill. The root
-marketplace retains the API-key instructions for clients that need API-only
-options.
+connects to `https://api.voygr.tech/claude/mcp`, where the server shows a form
+with the number, brief and cost before every call and dials only after the
+user accepts it. It uses the same browser sign-in and an MCP-only skill. The
+root marketplace retains the API-key instructions for clients that need
+API-only options.
 
 Choose user scope ("Install for you") unless you want it confined to one
 repository. Then run `/mcp`, pick the `placecall` server and sign in. The

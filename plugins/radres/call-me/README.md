@@ -19,7 +19,13 @@ iPhone or Android phone, ask you a question and get your spoken answer back as t
 <p align="center">
   <a href="https://callmemcp.com/go/readme"><img src="assets/app-store-badge.svg" height="60" alt="Download on the App Store"></a>
   <a href="https://callmemcp.com/go/play-readme"><img src="assets/google-play-badge.svg" height="60" alt="Get it on Google Play"></a>
-  <br>
+</p>
+
+<h3 align="center">
+  <a href="https://callmemcp.com/">CallMeMCP (callmemcp.com) · Visit website for guides</a>
+</h3>
+
+<p align="center">
   <a href="https://mcpservers.org/servers/radres/call-me"><img src="https://mcpservers.org/badge.svg" alt="Listed on mcpservers.org"></a>
   <a href="https://glama.ai/mcp/servers/radres/call-me"><img src="https://glama.ai/mcp/servers/radres/call-me/badges/score.svg" alt="radres/call-me MCP server on Glama"></a>
 </p>

@@ -128,8 +128,13 @@ the project edits, migrations and dev builds described below.
    change is still open: `data.completion.unverified` names each model and
    reason (`comparison_not_run`, `comparison_contradicted`,
    `undeclared_population_change`, `introduced_high_finding`,
-   `unattributed_high_finding`, `downstream_population_changed`). It is not
-   done.
+   `unattributed_high_finding`, `downstream_population_changed`,
+   `orchestration_disagrees`, `orchestration_not_built`). It is not done.
+   A plan that touched orchestration builds through Dagster in the component's
+   `dev_build` mode on the dev target: `data.completion.orchestration` holds
+   each selected model as Dagster and dbt ran it (`built`, `skipped`,
+   `failed`, `not_run`, `not_an_asset`, `disagrees`) with the blocking checks
+   that failed; a `skipped` child of a failed blocking check is not built.
    `data.verification.introduced` lists the findings this plan introduced,
    judged against the last `--verify` build before it was applied, and they
    lead `findings`; an `existing` finding predates the plan, an `unattributed`

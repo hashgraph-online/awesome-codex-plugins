@@ -15,6 +15,10 @@ shows the install command for each package manager.
 Show the person each install command and code change, and wait for a yes
 before you apply it.
 
+The Python, Ruby, Go, PHP, and Java clients read `LOGBREW_SERVER_API_KEY`
+when the code passes no key. A key passed in code wins. Browser and mobile
+clients never read it.
+
 ## Packages
 
 | Runtime or framework | Packages | Package README |
@@ -22,13 +26,16 @@ before you apply it.
 | Node.js | `@logbrew/sdk`, `@logbrew/node` from npm | [`@logbrew/node`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-node) |
 | Express | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/express` from npm, with `express` | [`@logbrew/express`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-express) |
 | Fastify | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/fastify` from npm, with `fastify` | [`@logbrew/fastify`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-fastify) |
+| Hono | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/hono` from npm, with `hono` 5 or later | [`@logbrew/hono`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-hono) |
 | NestJS | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/nestjs` from npm, with `@nestjs/common`, `@nestjs/core`, `@nestjs/platform-express`, `reflect-metadata`, `rxjs` | [`@logbrew/nestjs`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-nestjs) |
 | Next.js | `@logbrew/sdk`, `@logbrew/node`, `@logbrew/next` from npm, with `next`, `react`, `react-dom` | [`@logbrew/next`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-next) |
 | React | `@logbrew/sdk`, `@logbrew/react` from npm, with `react` | [`@logbrew/react`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-react) |
 | Browser | `@logbrew/sdk`, `@logbrew/browser` from npm | [`@logbrew/browser`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-browser) |
 | Vue | `@logbrew/sdk`, `@logbrew/vue` from npm | [`@logbrew/vue`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-vue) |
+| Nuxt | `@logbrew/nuxt`, `@logbrew/vue`, `@logbrew/browser`, `@logbrew/node`, `@logbrew/sdk` from npm, with Nuxt 4 or later | [`@logbrew/nuxt`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-nuxt) |
 | Angular | `@logbrew/sdk`, `@logbrew/angular` from npm | [`@logbrew/angular`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-angular) |
 | Svelte and SvelteKit | `@logbrew/sdk`, `@logbrew/browser`, `@logbrew/svelte` from npm | [`@logbrew/svelte`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-svelte) |
+| Astro | `@logbrew/astro`, `@logbrew/browser`, `@logbrew/sdk` from npm, with Astro 5 or later. Add `@logbrew/node` for server requests | [`@logbrew/astro`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-astro) |
 | React Native | `@logbrew/sdk`, `@logbrew/react-native` from npm | [`@logbrew/react-native`](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-react-native) |
 | Python | `logbrew-sdk` from PyPI | [`logbrew-sdk`](https://github.com/LogBrewCo/sdk/tree/main/python/logbrew_py) |
 | FastAPI | `logbrew-fastapi` from PyPI | [`logbrew-fastapi`](https://github.com/LogBrewCo/sdk/tree/main/python/logbrew_fastapi) |
@@ -42,7 +49,7 @@ before you apply it.
 | PHP, Laravel, Symfony | `logbrew/sdk` from Packagist | [`logbrew/sdk`](https://github.com/LogBrewCo/sdk/tree/main/php/logbrew-php) |
 | Rust | `logbrew` crate with the `http` feature (and opt-in `persistence` for durable disk queueing) | [`logbrew`](https://github.com/LogBrewCo/sdk/tree/main/rust/logbrew) |
 | Java and Spring | `co.logbrew:logbrew-sdk` from Maven Central | [`logbrew-java`](https://github.com/LogBrewCo/sdk/tree/main/java/logbrew-java) |
-| Kotlin and Android | `co.logbrew:logbrew-kotlin` from Maven Central | [`logbrew-kotlin`](https://github.com/LogBrewCo/sdk/tree/main/kotlin/logbrew-kotlin) |
+| Kotlin and Android | `co.logbrew:logbrew-kotlin` from Maven Central (0.2.4 or later for Android crash and ANR reporting) | [`logbrew-kotlin`](https://github.com/LogBrewCo/sdk/tree/main/kotlin/logbrew-kotlin) |
 | .NET | `LogBrew` from NuGet | [`LogBrew`](https://github.com/LogBrewCo/sdk/tree/main/dotnet/logbrew-dotnet) |
 | ASP.NET Core | `LogBrew.AspNetCore` from NuGet | [`LogBrew.AspNetCore`](https://github.com/LogBrewCo/sdk/tree/main/dotnet/logbrew-dotnet/src/LogBrew.AspNetCore) |
 | Swift and Apple apps | Add `https://github.com/LogBrewCo/sdk.git` with SwiftPM and use the `LogBrew` product | [`logbrew-swift`](https://github.com/LogBrewCo/sdk/tree/main/swift/logbrew-swift) |
@@ -85,6 +92,35 @@ if (logbrewServerApiKey) {
 }
 ```
 
+## Hono
+
+```js
+import { Hono } from "hono";
+import { defineHandler } from "hono/handler";
+import { logbrewHonoMiddleware } from "@logbrew/hono";
+
+const app = new Hono();
+app.use("*", logbrewHonoMiddleware({ serverApiKey: process.env.LOGBREW_SERVER_API_KEY, captureRequestLogs: true }));
+app.get("/orders/:orderId", defineHandler((c) => {
+  c.get("logbrew")?.log("order lookup started", { metadata: { stage: "read" } });
+  return { ok: true, orderId: c.req.param("orderId") };
+}));
+```
+
+- Each request creates a span named with the method and the matched route
+  template, such as `GET /orders/:orderId`. A valid W3C `traceparent`
+  continues the incoming trace.
+- The middleware captures `c.error` and thrown errors as issues with the
+  mechanism `hono.onError`. It skips 4xx errors such as
+  `new HTTPException(404)` unless you set `captureClientErrors: true`.
+- To use `app.onError`, add `logbrewHonoErrorHandler({ fallback })`. With both
+  active, LogBrew captures each error 1 time.
+- Set `captureRequestMetrics: true` to send the `http.server.duration`
+  histogram. Pass `createLogBrewHonoLogger({ forward: console.log })` to
+  `logger()` from `hono/logger` to connect the request logger.
+- `LOGBREW_SERVICE_NAME` sets the service. Without it, the service is the
+  `name` in `package.json`.
+
 ## Next.js (App Router)
 
 ```ts
@@ -102,6 +138,76 @@ export const onRequestError = createLogBrewNextRequestErrorHandler({
 Issues get the release and environment from `LOGBREW_RELEASE` and
 `LOGBREW_ENVIRONMENT`, or from `VERCEL_GIT_COMMIT_SHA` and `VERCEL_ENV`.
 `LOGBREW_SERVICE_NAME` sets the service.
+
+## Nuxt
+
+Use a key of kind `browser` in `clientKey`.
+
+```ts
+// nuxt.config.ts
+export default defineNuxtConfig({
+  modules: ["@logbrew/nuxt"],
+  logbrew: {
+    clientKey: "LOGBREW_CLIENT_KEY",
+    release: "web@1.2.3",
+    environment: "production",
+    serviceName: "checkout-web"
+  }
+});
+```
+
+- The browser side sends page views, Vue component errors as issues, and a
+  span for each `fetch` and XHR request. Nuxt keeps its own error pages.
+- To capture the Nitro server, set `NUXT_LOGBREW_SERVER_API_KEY` to a server
+  ingest key. The server then sends a span for each page and API request and
+  an issue for each error that a server route or server render throws. A 4xx
+  response stays a span. The server side needs a Node.js compatible Nitro
+  preset.
+- The module keeps the server key in the private runtime config, never in a
+  client bundle. `NUXT_PUBLIC_LOGBREW_CLIENT_KEY` sets the browser key at
+  runtime.
+- In a server route, call `event.context.logbrew?.setUser("user_123")` with
+  an ID from your app. Set `captureRequestMetrics: true` to send the
+  `http.server.duration` histogram.
+- The auto-imported `useLogBrew()` returns the browser client. Call it only in
+  browser code, such as `onMounted`.
+
+## Astro
+
+Use a key of kind `browser` in `clientKey`.
+
+```js
+import { defineConfig } from "astro/config";
+import logbrew from "@logbrew/astro";
+
+export default defineConfig({
+  integrations: [logbrew({ clientKey: "LOGBREW_BROWSER_KEY" })]
+});
+```
+
+- Each page sends page views, the visit source, a session, and an issue for
+  each unhandled error and unhandled Promise rejection. That is the full setup
+  for a static site.
+- Every option ships in the page script, so every value is public. The build
+  stops when it finds `apiKey` or `serverApiKey` in `astro.config`.
+- For pages that Astro renders on demand on a Node.js server, install
+  `@logbrew/node`, pass `server: true`, and set `LOGBREW_SERVER_API_KEY` in
+  the server environment. Each request then sends a span named with the route
+  pattern, such as `GET /checkout/[cartId]`, an `http.server.duration` metric,
+  and an issue when a page or endpoint throws. Prerendered pages send nothing
+  from the server.
+- On a serverless host, leave `server` off and add the middleware in
+  `src/middleware.js` with `flushOnRequest: true`:
+
+```js
+import { logbrewMiddleware } from "@logbrew/astro/middleware";
+import { sequence } from "astro:middleware";
+
+export const onRequest = sequence(logbrewMiddleware({ flushOnRequest: true }), yourMiddleware);
+```
+
+- Set `fetchSpans: true` so the browser span and the server span of a
+  same-site `fetch` share 1 trace.
 
 ## React
 
@@ -146,7 +252,6 @@ export function App() {
 
 ```python
 import logging
-import os
 
 from fastapi import FastAPI
 from logbrew_fastapi import init_logbrew
@@ -154,7 +259,6 @@ from logbrew_fastapi import init_logbrew
 app = FastAPI()
 logbrew = init_logbrew(
     app,
-    api_key=os.environ["LOGBREW_API_KEY"],
     service_name="checkout-api",
 )
 client = logbrew.client
@@ -162,6 +266,7 @@ logger = logging.getLogger("checkout-api")
 logger.addHandler(logbrew.logging_handler)
 ```
 
+`init_logbrew` reads the key from `LOGBREW_SERVER_API_KEY`.
 `environment` defaults to `LOGBREW_ENVIRONMENT`, then `production`. The
 release comes from `LOGBREW_RELEASE` when it is set.
 
@@ -569,6 +674,44 @@ logbrew read metrics --project "$PROJECT_ID" --service claude-code --since 1h --
 Confirm that `claude_code.api_request` logs and `claude_code.session.count` or
 `claude_code.token.usage` metrics appear under service `claude-code`. See the
 [Claude Code OpenTelemetry guide](https://docs.logbrew.co/guides/claude-code-telemetry).
+
+## Kotlin Android crash and ANR reporting
+
+Add `co.logbrew:logbrew-kotlin:0.2.4` or later. Call
+`LogBrewAndroid.installCrashReporting(...)` 1 time from
+`Application.onCreate`. Use a key of kind `browser` in `apiKey`. Android apps
+never read `LOGBREW_SERVER_API_KEY`.
+
+```kotlin
+class ShopApplication : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        val client = LogBrewAndroid.createClient(apiKey = "LOGBREW_API_KEY", appName = "shop-android")
+        LogBrewAndroid.installCrashReporting(context = this, client = client)
+    }
+}
+```
+
+- An uncaught exception becomes an issue with the mechanism
+  `android.uncaught`, `handled: false`, and the level `critical`. The SDK
+  saves the crash and the queued events to app storage, then calls the
+  handler that was installed before, so other crash tools still work.
+- On Android 11 or later, the next launch reads `ApplicationExitInfo` and
+  sends 1 issue for each ANR (`android.anr`, with the main thread frames) and
+  each native crash (`android.native_crash`, with no frames).
+- The next launch sends the stored reports on a background thread. The
+  default transport is `HttpTransport()`. Pass `transport = ...` to set your
+  own endpoint, headers, or timeouts.
+- The store keeps the 16 newest reports and deletes a report only after the
+  API accepts it or rejects it as invalid. A `429` with `Retry-After` or
+  `code: "rate_limited"` waits and sends again.
+- The first launch with crash reporting reports no earlier ANRs or native
+  crashes. The SDK sends no exception message and no ANR description.
+- If the app has its own crash handler, report from it with
+  `LogBrewAndroid.captureThrowable(..., handled = false)`.
+
+To verify, trigger a test crash in a debug build, open the app again, and read
+issues back with `logbrew read issues`.
 
 ## Campaign visit source attribution
 

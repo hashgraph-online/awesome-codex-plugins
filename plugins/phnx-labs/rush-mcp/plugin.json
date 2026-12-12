@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "rush-cloud",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Hand Rush a task: an agent does the work in its own cloud computer and returns a pull request, a report, files or an answer, with a record of what it did.",
   "author": {
     "name": "Phoenix Horizon, Inc.",
@@ -22,7 +22,7 @@
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "Rush",
+        "displayName": "Rush Agents",
         "shortDescription": "Hand a task to a cloud agent",
         "longDescription": "Rush runs an agent on a task in its own cloud computer, with a browser and a terminal, and hands back the result with proof: a pull request with checks, a report, files or an answer, plus every step the agent took.\n\nAsk in plain language to fix a bug, review a pull request, write tests, investigate an incident or produce a report. Rush starts the work at once and keeps going while you do something else; check on it, reply to it, or stop it from the conversation.\n\nA task can work on a connected GitHub repository or on none. It reaches only the accounts and repository you name.\n\nSign in with your Rush account. Runs use the model account you connected to Rush, or Rush's own models.",
         "developerName": "Phoenix Horizon, Inc.",

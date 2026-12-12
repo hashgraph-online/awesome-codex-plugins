@@ -124,6 +124,19 @@ the first stop with one line only when a finding is critical; it is not
 about your keys but about how the namespace is being used — answer it by
 running `/loom-optimize`, not by rewriting rows by hand.
 
+A memory served with `(out of date: …)` names a PR or issue that has since merged or closed.
+If the reply's legend says a line with `by=` is a teammate's and this line names a writer
+(`by=`, or `by <name>` in the head of a pre-edit block line), tell the user and change
+nothing; say that its writer, or a namespace admin in the dashboard's Memory inspector, can
+update it. Otherwise ask the user once per session, for all of them together, whether to
+update, delete or keep each: before you would rely on one, or else in the same end-of-task
+message as this review, never as a separate question. Act only on the answer:
+`loom_memory_update`, `loom_memory_delete`, or, on a keep, `loom_op memory.verify` with the
+`memory_id` and the `content_sha256` from `loom_memory_get` (as `if_match_sha256`) and
+`actor: "process:you"` (a Loom with sign-in takes the actor from your token and ignores this
+one). To list every out-of-date memory in the namespace, call `loom_op memory.health` with
+`events_only: true` and read `staleness.event_flagged_rows` (`by` names each writer).
+
 ## The gate: verify before you claim, and say so when you cannot
 
 A claim about memory is only as good as the check behind it. Before you tell

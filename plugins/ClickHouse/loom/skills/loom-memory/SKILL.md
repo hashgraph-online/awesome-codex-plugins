@@ -79,7 +79,7 @@ file rules" in `reference.md` for removing a wrong one.
   `missing` means it is gone.
 - A line marked `(undecided)` is an idea nobody decided: ask the user before
   acting on it, and never rewrite it as decided yourself. The user decides it
-  by pinning it.
+  by saying so, which the session's capture adopts, or by pinning it.
 - A fact or passage that is wrong or out of date and not yours to change:
   report it, never rewrite it ("Reporting a problem with knowledge that is
   not yours to change" in `reference.md`).

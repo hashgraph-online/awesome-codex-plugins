@@ -1,0 +1,27 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -n \"$AOPS_CHECKPOINT_KEY\" ] && [ -z \"$AOPS_DEPTH\" ]; then exec \"${CLAUDE_PLUGIN_ROOT}/bin/aops\" checkpoint hook; fi",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -n \"$AOPS_CHECKPOINT_KEY\" ] && [ -z \"$AOPS_DEPTH\" ]; then exec \"${CLAUDE_PLUGIN_ROOT}/bin/aops\" checkpoint hook; fi",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

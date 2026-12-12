@@ -30,9 +30,11 @@ LogBrew.
 
 Some steps create, install, record, or change something. Those steps say
 **Ask first**. Before you do such a step, show the person the exact command
-or change, with every value filled in. Then wait for their yes. The request
-that started the task is not a yes. Without a yes, skip the step and say so
-in the report.
+or change, with every value filled in. Then ask a direct question, such as
+"Shall I apply these changes?", and wait for their yes. The request that
+started the task is not a yes. Without a yes, skip the step and say so in the
+report. In a written plan, mark each step that creates, installs, or changes
+something with **Ask first**, including each edit to a config or source file.
 
 ## Steps
 
@@ -119,6 +121,7 @@ file. Run or change nothing before the person says yes.
    [Rust disk queue](references/frameworks.md#rust),
    [Python AI GenAI metrics](references/frameworks.md#python-ai-frameworks),
    [mobile and Unity attribution](references/frameworks.md#campaign-visit-source-attribution),
+   [Android crash and ANR reporting](references/frameworks.md#kotlin-android-crash-and-anr-reporting),
    or [Apple iOS diagnostics](references/frameworks.md#apple-swift-ios-diagnostics).
 
 For OpenTelemetry or Claude Code, apply

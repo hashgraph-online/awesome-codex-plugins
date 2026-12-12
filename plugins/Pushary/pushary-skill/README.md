@@ -105,6 +105,8 @@ Pushary is an [MCP server](https://modelcontextprotocol.io/) that connects your 
 
 ---
 
+Three Claude Code tabs are open. Your phone buzzes. [Can you tell which tab needs you?](examples/three-sessions/README.md) Try it with your usual setup. No Pushary account needed.
+
 ## Personal setup: phone first
 
 Run the pairing setup in your agent's terminal:
