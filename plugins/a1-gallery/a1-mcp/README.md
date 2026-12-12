@@ -9,6 +9,8 @@
   </p>
 </div>
 
+[![a1-gallery/a1-mcp MCP server](https://glama.ai/mcp/servers/a1-gallery/a1-mcp/badges/score.svg)](https://glama.ai/mcp/servers/a1-gallery/a1-mcp) [![A1 Gallery MCP connector](https://glama.ai/mcp/connectors/gallery.a1/a1-gallery/badges/score.svg)](https://glama.ai/mcp/connectors/gallery.a1/a1-gallery)
+
 ---
 
 A1 is a hand-curated gallery of real website designs. This MCP server puts it inside your

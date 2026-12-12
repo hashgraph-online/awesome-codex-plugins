@@ -95,7 +95,7 @@ Full reference: docs/reference/errors.mdx.
 | `await screen.pause()` in the test | Pause at that line with the app open; resume with `e2e run --step next` from the same directory |
 | `--workers 1 --retries 0` | Take parallelism and retries out of the picture |
 | `--no-cache` | Rule out a stale `agent.act` replay, for one run: a failed run already deletes the replay that failed, so rerun with the cache on first. When the failure repeats after a replay the trace page shows as kept and the `--no-cache` run passes, tighten the next check or wait after that goal: the stale replay then fails it and is deleted |
-| `--debug` | Each agent step's duration, model calls, cost, transcript |
+| `--debug` | Phase timings, including mobile waits, snapshots and swipes, plus agent step durations, model calls, cost and transcripts |
 | `--ai-trace`, then `npx unbox-ai runs .e2e/ai-trace.json` | What the model saw and called |
 | `--video=retain-on-failure` | Watch the failed attempt |
 | `command.log: '.e2e/logs/app.log'` | The app's output when it never gets ready or errors mid-test |

@@ -52,6 +52,8 @@ If the user has no key, set one up in the conversation instead of sending them t
 | `/channel/playlists` | `channel` or `continuation` | the channel's playlists (`id`, `title`, `video_count`), paginated |
 | `/channel/posts` | `channel` or `continuation` | the channel's community posts, paginated |
 | `/channel/banner` | `channel` | `banner` (`original`, `largest`, `sizes`), `avatar`, `has_banner` |
+| `/channel/about` | `channel` | `channel_id`, `handle`, `subscribers`, `total_views` (exact), `videos` (exact), `joined_date` (`YYYY-MM-DD`, UTC), `joined_text`, `country`, `links`; numbers `null` when hidden; 404 for an unknown channel (not charged) |
+| `/channel/history` | `channel`, `days` (1-3650, default 365) | `tracking_since` and `points` (`date`, `subscribers`, `total_views`, `videos`), one per UTC day, oldest first; for a channel not tracked before, this call records today's numbers as the first point and starts tracking it |
 | `/video/related` | `v` | `related`: the videos YouTube suggests next to the video |
 | `/video/dislikes` | `v` | estimated `likes`, `dislikes`, `rating`, `view_count` (`estimated` is always true) |
 | `/video` | `v` | `title`, `description`, `channel`, `views` (exact), `likes` (rounded label), `upload_date`, `duration`, `thumbnails`, `keywords` |

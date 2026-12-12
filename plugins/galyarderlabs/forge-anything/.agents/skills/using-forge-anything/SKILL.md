@@ -131,14 +131,11 @@ The skill itself tells you which.
 
 ## Expansion Layers
 
-Some parts of Forge Anything are optional expansion paths, not mandatory base workflow.
+Optional paths, not base workflow. Foundation: RTK, orchestration, verification, TDD, debugging, core roles. Expansion: domain stacks such as founder-facing capital work (`fundraising-operator`, `founder-context`, `pitch-deck`, `investor-research`, `fundraising-email`, `data-room`, `board-update`, `accelerator-application`, `market-research`, `founder-thought-leadership`), only when the task is genuinely about fundraising or founder-led distribution.
 
-- **Foundation layer**: RTK, orchestration discipline, verification, TDD, debugging, and the core engineering / growth / security roles.
-- **Expansion layer**: domain-specific stacks such as personal knowledge workflows or founder-facing capital workflows.
+## How Technical Output Reads
 
-When the task is explicitly about company-building rather than product-building, route into the founder expansion stack: `fundraising-operator`, `founder-context`, `pitch-deck`, `investor-research`, `fundraising-email`, `data-room`, `board-update`, `accelerator-application`, `market-research`, and `founder-thought-leadership`.
-
-Use it only when the task is genuinely about fundraising, investor communication, startup strategy, or founder-led distribution.
+Technical output at 80% ASD-STE100, the aircraft-manual controlled language: one idea per sentence, short sentences, active voice, named actor, steps as imperatives, same word for the same thing, plain words, identifiers exact, uncertainty kept. Covers explanations, docs, plans, reports, errors, skill text. Copy meant to sound like a person follows `anti-slop-constraint`, which owns the full rules and the boundary.
 
 ## User Instructions
 

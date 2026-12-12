@@ -65,3 +65,14 @@ Call `rhost_term` with `host` and `action` (`create`, `list`, `exec`, `send`, `r
 - Pass `since: "last"` to resume the local cursor, or `mode: "screen"` for a rendered snapshot.
 - `timeout_ms` defaults to 60s for `create`/`exec` and 30s for `list`/`read`/`recover` (`0` selects the default); `send`/`close` have a fixed 30s budget. `exec` accepts inline `command` only (`--command-file` is CLI-only). Sessions do not accept `if_boot_id`.
 - **Cancellation**: MCP cancellation/EOF stops the local observer without sending Ctrl-C or closing the session. However, an already-submitted `exec` timeout is not revoked and may still interrupt the pane if its remote wrapper continues. Sessions have no Run idempotency keys—always inspect with `read` or `list` before repeating input.
+
+## Conditional interaction
+
+```bash
+rhost session read gpu work --contains '>>>' --timeout 10s --json
+rhost session send gpu work --if-cursor "$cursor" --if-tail-contains '>>>' --data 'print(42)' --enter --json
+```
+
+`--contains` polls the last `--max-bytes` raw bytes (4096 by default) for a single-line literal. Existing output counts. Use it without range flags. Copy `data.cursor` verbatim. Its `pane_id:next` binds the session, tmux pane and dimensions to the next raw byte. A partial page with more bytes already present cannot authorize a send.
+
+A complete `--mode screen` read supplies `data.screen_digest` for `--if-screen` (remote `sha256sum`). All supplied conditions must hold under the remote writer lock. Tail matching checks the final 4096 raw bytes. The program can still produce output between the check and paste. On `SESSION_CONFLICT`, inspect the new cursor and up to 4096 bytes of rendered pane before deciding what to do. Never automatically resend.

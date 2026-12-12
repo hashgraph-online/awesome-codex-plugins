@@ -2,7 +2,7 @@
 
 Always branch on `ok`, `error.code`, `error.retryable`, `error.recovery`, and operation `data`—never on English error prose. Missing evidence stays unknown; never assume success or safe replay.
 
-Schema v8 includes `error.recovery` with:
+Schema v9 includes `error.recovery` with:
 
 - `stage`: `validation`, `preparation`, `submission`, `execution`, `observation`, `operation`, `policy`, or `unknown`
 - `submission`: `not_submitted`, `may_have_submitted`, or `confirmed` (note: confirmed submission does not imply successful completion)
@@ -43,12 +43,14 @@ Note that private helper cache preparation may happen even when the requested ca
 
 ## Dependencies and sessions
 
-- `REMOTE_DEPENDENCY_MISSING`: target lacks a tool required for the operation—`exec` needs `/bin/sh`, `bash`, `ps`, base64, and `setsid` (or Perl `POSIX::setsid`); sessions need `tmux` and `flock`; `sync`/`mirror`/resumed transfers need `rsync`; native file and Run ops need a compatible C99 helper (remote Python is never required). Keep using other `rhost` operations whose dependencies exist; if `bash` itself is missing, fall back to direct local `ssh`/`scp` (no schema-v8 JSON or CAS guarantees—see [CLI.md](CLI.md) and [SAFETY.md](SAFETY.md)).
+- `REMOTE_DEPENDENCY_MISSING`: target lacks a tool required for the operation—`exec` needs `/bin/sh`, `bash`, `ps`, base64, and `setsid` (or Perl `POSIX::setsid`); sessions need `tmux` and `flock`; `sync`/`mirror`/resumed transfers need `rsync`; native file and Run ops need a compatible C99 helper (remote Python is never required). Keep using other `rhost` operations whose dependencies exist; if `bash` itself is missing, fall back to direct local `ssh`/`scp` (no schema-v9 JSON or CAS guarantees—see [CLI.md](CLI.md) and [SAFETY.md](SAFETY.md)).
+- `SESSION_CONFLICT` means a send guard changed under the writer lock. Inspect the returned cursor and bounded pane before deciding what to send. Never automatically replay the input.
 - `SESSION_BUSY`: another program owns the pane, so your `session exec` was not submitted. Drive it with `send`/`read`, or call `recover` to interrupt explicitly.
 - `SESSION_UNHEALTHY`: helper, lock, pane, or completion evidence became unreliable. After `send`, `read` before repeating input; after `close`, check `session list` before closing again; call `recover` only when interrupting a running pane is intended.
 - `SESSION_NOT_FOUND`: session does not exist (never recreated silently). Create a new one only if losing previous state is acceptable.
 - If `session create` fails after reaching the host, inspect `data.creation_status` (`not_created`, `unknown`, `created`) and `data.session_id`, then check `session list` before retrying. For `session exec`, check `data.execution.status`, `data.session_preserved`, and `data.output`; paginate `session read` via `--since <data.next>` while `data.more` is true.
 - `CONTAINMENT_UNAVAILABLE`: cgroup v2 containment failed pre-exec delegation checks. Review [Run containment](RUNS.md#run-containment).
+- `UNSUPPORTED` means the private overlay could not be prepared or its stage cannot be exchanged safely. Check [ephemeral Runs](RUNS.md#ephemeral-runs). Never retry by removing isolation.
 
 ## Files and tunnels
 

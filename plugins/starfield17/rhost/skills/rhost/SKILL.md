@@ -58,7 +58,7 @@ Quote a leading `~` in CLI commands so your local shell does not expand it befor
 
 ## Operating rules
 
-- **Branch on structured evidence, not English text.** Pass `--json` on CLI (MCP returns the same schema-v8 envelope in `structuredContent`). Inspect `error.code`, `error.recovery`, and completion/mutation fields before retrying anything.
+- **Branch on structured evidence, not English text.** Pass `--json` on CLI (MCP returns the same schema-v9 envelope in `structuredContent`). Inspect `error.code`, `error.recovery`, and completion/mutation fields before retrying anything.
 - **Read before editing existing files.** `fs write` (without `--create`) and `fs patch` enforce compare-and-swap via the last observed hash in the caller ledger or an explicit `--if-hash`. On `FILE_CONFLICT`, re-read and merge.
 - **Observation ends separately from execution.** Timing out or canceling `run wait` stops watching—it never kills the remote Run. `session exec` timeout, however, may interrupt the pane. Never guess after an uncertain failure; inspect state first.
 - **Trust returned byte cursors.** Stream and file cursors count raw source bytes, not rendered text length. Always advance using the returned `next` cursor and check truncation/gap flags.

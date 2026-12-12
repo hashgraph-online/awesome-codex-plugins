@@ -41,8 +41,8 @@
     "test:examples": "node scripts/check-examples.js",
     "eval:selftest": "node evals/run-evals.js --all evals/examples",
     "story": "bun run ./bin/story.js",
-    "test": "bun test --timeout 60000 ./test/*.test.js",
-    "test:coverage": "bun test --timeout 60000 ./test/*.test.js --coverage --coverage-reporter=lcov --coverage-dir=coverage && node scripts/check-coverage.js coverage/lcov.info src scripts:85 evals:85 && bun run check:fallback"
+    "test": "bun test --parallel=4 --no-isolate --timeout 60000 ./test/*.test.js",
+    "test:coverage": "node scripts/test-shards.js --write-timings coverage/test-timings.json && bun test --parallel=4 --no-isolate --timeout 60000 ./test/*.test.js --timings=coverage/test-timings.json --coverage --coverage-reporter=lcov --coverage-dir=coverage && node scripts/check-coverage.js coverage/lcov.info src scripts:85 evals:85 && bun run check:fallback"
   },
   "keywords": [
     "story",

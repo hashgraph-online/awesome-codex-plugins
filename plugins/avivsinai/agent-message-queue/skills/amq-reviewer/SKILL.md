@@ -1,6 +1,6 @@
 ---
 name: amq-reviewer
-version: 0.258.0 # x-release-please-version
+version: 0.262.0 # x-release-please-version
 description: "Work as the reviewer seat of an AMQ fleet. Use when a seat is told to act as the reviewer or receives a review request or a builder's hand-off: review a change it did not build and return findings to the seat that asked. Not for leading a fleet (use amq-lead) or for AMQ command mechanics (use amq-cli)."
 metadata:
   short-description: The reviewer seat of an AMQ fleet
@@ -34,6 +34,7 @@ Review a change you did not build at its exact commit head and return findings t
 - When the base root enables `dispatch.require_different_review_model`, reply to the builder’s exact-head handoff. Land needs confirmed, different models at handoff and GO time. If a source is unavailable, refresh the board and retry.
 - **Shared-login attribution.** When your GitHub review uses the PR author's login, include `exact-head review by \`your-seat\`` (or `re-check by \`your-seat\``) in its body. This supplies board routing evidence only; it is not GitHub approval and does not grant merge readiness. An unattributed author self-comment does not count as review evidence.
 - **Changed head and escalation.** Any changed head returns to review before merge. Reviewer disagreement or owner-visible risk returns to the lead. An AMQ verdict and a GitHub review have distinct provenance; neither grants undelegated write authority. Release PRs follow the host project's release policy.
+- **CI repair replies name the fix.** When a PR's required check fails and the repair is already on main, reply to the builder with the failed job link, the fix PR, and the landed fix commit. Before requesting an update, confirm the fix is on refreshed main **and absent from the failing head**: `git merge-base --is-ancestor <fix> origin/main` succeeds, and `git merge-base --is-ancestor <fix> <failing-head>` exits 1 (absent). Checking main alone is not enough — a fix can be on main yet already present in the failing head, or still missing from it. If the fix is already in the failing head, or its absence cannot be verified, investigate instead of requesting an update. Name a future merge notifier only for a fix that has not landed yet. An upstream cause requires evidence — never infer it from a matching job name. Do not retry the stale run, write the builder's branch yourself, or carry a prior GO across the base update.
 
 ## Completion check
 

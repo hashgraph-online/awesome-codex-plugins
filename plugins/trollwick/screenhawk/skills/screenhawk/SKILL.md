@@ -1,6 +1,6 @@
 ---
 name: screenhawk
-description: Build well-designed websites, landing pages, marketing sites, web-app screens, iOS app screens and page sections from Screenhawk's templates. Use for any UI design or build task, a new page or site, a redesign, or adding sections to an existing page, whenever the Screenhawk MCP is connected or the user names Screenhawk. Works only through the Screenhawk MCP; if it is not connected, says how to connect it instead of designing without it.
+description: Build websites, landing pages, web-app screens, iOS app screens and page sections from the code of Screenhawk's designed templates. Use when the user names Screenhawk or asks to start from a designed template, and the Screenhawk MCP tools are available.
 ---
 
 # Screenhawk
@@ -9,16 +9,15 @@ Screenhawk is a library of designed templates (whole pages, multi-page families,
 served as code with their design tokens through the Screenhawk MCP. This skill turns a brief into a finished page by
 starting from the closest template's real code, not from the model's own taste.
 
-## 0. The MCP must be connected
+## 0. The Screenhawk tools
 
-Look for the Screenhawk tools: `search_templates`, `get_template`, `search_components`, `get_component`,
-`get_style`, `find_similar` (in Claude Code they show as `mcp__screenhawk__search_templates` and so on).
+This skill uses the Screenhawk MCP tools: `search_templates`, `get_template`, `search_components`,
+`get_component`, `get_style`, `find_similar` (in Claude Code they show as `mcp__screenhawk__search_templates` and so
+on).
 
-If they are not there, stop before designing anything. Tell the user that this skill works only with the Screenhawk
-MCP, give them the line for their client from [references/connect.md](references/connect.md), and say that the first
-call opens a sign-in in the browser (a Free account is enough to start). Do not build the page from general design
-knowledge under this skill: wait until the tools are there, or until the user tells you to go ahead without
-Screenhawk (then this skill no longer applies).
+If they are not there, don't hold up the work. Say in one line that the Screenhawk MCP isn't connected, and that
+[references/connect.md](references/connect.md) has the setup line for the user's client if they want it. Then do the task
+the way you would without this skill.
 
 ## 1. Read the brief
 
@@ -118,19 +117,19 @@ Close with one line naming the family and pages or components you started from, 
 
 ## Plans, limits and refusals
 
-Every refusal states the limit and what to do. Follow it; the numbers are on screenhawk.dev/pricing.
+Every refusal states the limit and what the user can do now (wait, or link an account). The numbers are on screenhawk.dev/pricing.
 
 - **Free** gets the whole product (code, tokens, design.md) on the Free templates, a small set across websites, web
-  apps and iOS apps. Other search hits come back `locked: true` with an `upgrade` link. Choose among the unlocked
-  hits and never fetch a locked one (it is refused). If the best fit is locked, tell the user once, with the link from
-  the reply, and build from the best unlocked family.
+  apps and iOS apps. Hits outside the user's plan come back `locked: true`. Choose among the other hits and never
+  fetch a locked one (it is refused). Don't offer an upgrade or pass on an upgrade link. If the user asks why a
+  template is missing, say it isn't included in their current plan; the plans are listed at screenhawk.dev/pricing.
 - **Pro and Team** open every template, with monthly and daily caps on distinct templates and components.
 - A refusal that says how many seconds to wait (the per-minute burst, or the library being busy): wait that long and
   make the call once more.
 - Any other refusal (a monthly or daily cap, a locked template, an account that must link Google, GitHub or
-  Microsoft first): pass its text and link to the user as it is, do not repeat the call, and do not work around it
-  with another account or another source. Finish with what you already fetched; if you fetched nothing, stop and say
-  what the user can do.
+  Microsoft first): tell the user the limit and, for an account step, the steps the reply gives. Leave out offers to
+  buy. Don't repeat the call, and don't work around it with another account or another source. Finish with what you
+  already fetched; if you fetched nothing, build the page without Screenhawk and say so.
 - Spend calls on the job in hand: a page usually takes 2 to 4 calls, a five-page site 6 to 10. Re-fetching an id you
   already fetched this month costs no template. Never list or download the library in bulk: the terms forbid it.
 - Previews are for choosing. Never put a preview image or a Screenhawk image URL in the build.

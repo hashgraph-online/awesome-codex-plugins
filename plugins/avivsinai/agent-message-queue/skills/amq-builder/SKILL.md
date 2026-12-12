@@ -1,6 +1,6 @@
 ---
 name: amq-builder
-version: 0.258.0 # x-release-please-version
+version: 0.262.0 # x-release-please-version
 description: "Work as the builder seat of an AMQ fleet. Use when a seat is told to act as the builder or receives a brief to build: do the work in the brief's scope, hand the candidate to the named reviewer, and report the result. Not for leading a fleet (use amq-lead) or for AMQ command mechanics (use amq-cli)."
 metadata:
   short-description: The builder seat of an AMQ fleet
@@ -17,6 +17,7 @@ Build what the brief asks, hand the candidate to the named reviewer, and report 
 - **Verify ownership before hand-off.** Before handing off (and after delayed mail), check that the named bead still belongs to you. If reassigned, stop before handing off, preserve your branch and worktree, and report the mismatch and edited files to the lead. A missing tracker or ambiguous owner is not revocation.
 - Run `amq drain --for-turn` immediately before `gh pr create` and again immediately before `amq handoff`; a move notice stops the old seat. Open the PR with `gh pr create --draft`. End the PR body with `Bead: <item>` so the reviewer can land it. Run `gh pr ready <n>` when you hand the candidate to the reviewer with `amq handoff`.
 - **Refresh the PR description on revision.** Before every revised hand-off, compare the description with the actual head. Update behavior, design, removed alternatives, and verification claims that the revision changed; name tests that exist now, not ones the earlier head removed. Keep the reason for the change, not review-round narration.
+- **When the reviewer says the CI fix is on main.** Merge current `origin/main` into your branch (no rebase, no history rewrite), resolve any conflicts, then verify the resulting HEAD actually contains the named fix (`git merge-base --is-ancestor <fix> HEAD`) before you push; if it does not, investigate rather than push. Hand off the new head for fresh CI. Do not retry the stale run and do not treat the prior GO as still valid — the new head needs its own review.
 - **Independent review.** Never review your own work. Run `make handoff-check` and paste its last line into the hand-off. Hand off to the named reviewer with `amq handoff` (see `amq handoff --help`); omit `--to` when the root sets a reviewer pool.
 - **Pre-handoff checklist.** Before `make handoff-check`, clear the findings reviewers raise most often. Run each check on the exact head you will hand off:
   1. **Production correctness first.** Re-read your diff for root-authority, config, security, and rendering bugs, not just the path you touched — these are the most common findings.
@@ -27,6 +28,8 @@ Build what the brief asks, hand the candidate to the named reviewer, and report 
   6. **Shell portability.** Keep scripts safe under Bash 3.2 nounset (no empty-array `"${arr[@]}"` expansion), never merge stderr into a JSON stream, and check `jq -e` multi-document status; run shellcheck.
   7. **Deterministic tests.** No random map selection, no blocking on a channel before the event that fires it, no dependence on timer/goroutine scheduling; assert the specific key/subject, not "some row".
 - **Ask over AMQ, never a UI prompt.** A blocking terminal/`select` prompt stops your seat until a person answers. Send every question to the initiator over AMQ (`--kind question`) and keep working on unaffected scope; reserve a terminal prompt for an owner-only decision and mirror it to the initiator.
+- **Never park on an approval prompt.** If the harness asks a person to approve a command, do not wait on it: cancel if possible, keep the action blocked, and send the command to the lead over AMQ as a question with secrets and sensitive arguments redacted (never paste tokens, private payloads, or credential-bearing URLs into mail). Continue only independent work.
+- **Branch and worktree hygiene.** Start work in its own worktree (`scripts/worktree.sh add <name>`), create a local work branch, and push it with an upstream before `make handoff-check` (which refuses a detached HEAD). After a merge, run only `scripts/worktree.sh remove <name>` on the clean worktree you created; never `git branch -d`/`-D` — a leftover local branch costs nothing and deleting one can trigger an approval prompt.
 - **Pristine change.** Fix the root cause in the layer that owns it, with the smallest change. Before you write a helper or a rule, search for the one the repository has and reuse it. Change a shared rule once; do not add a special case beside it. Remove what your change leaves unused. Comments state invariants, not history.
 - **Stop after three identical failures.** If one test fails the same way a third time, stop editing; state the root cause in one line or ask your reviewer or the last builder of that file.
 

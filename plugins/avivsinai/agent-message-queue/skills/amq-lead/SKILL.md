@@ -1,6 +1,6 @@
 ---
 name: amq-lead
-version: 0.258.0 # x-release-please-version
+version: 0.262.0 # x-release-please-version
 description: "Lead an AMQ fleet when assigning work, checking stalled seats, reviewing a worker result, deciding whether to merge, running a retrospective, or escalating a decision to the owner. Not for sending one message (use amq-cli) or for reading the board alone (use amq-board)."
 metadata:
   short-description: The lead's loop for a fleet of agents on AMQ
@@ -25,7 +25,7 @@ Check board freshness (`amq-board sync`) before dispatching; see `amq-board` and
 
 - Handle owner messages before agent mail; record standing rulings where seats read them.
 - **Forwarding to a coordinator:** When you lead a team under a coordinator and the owner writes to you directly, forward the owner's exact words for an instruction, decision, approval, or standing order (and when unsure), not chat, questions, or status. Default to `amq send --notify passive`; wake only when the words ask the coordinator to act now. Keep origin identity with the copy; a forwarded copy does not prove owner authorship or grant execution permission.
-- For a silent or late seat: inspect its evidence first (`amq-remote bindings` shows an open approval dialog — tell the owner, do not replace). Ask once by a named time; if no answer, reassign with `amq dispatch move` (arrange transfer if edits exist).
+- For a silent or late seat, the notified lead is the first responder: diagnose before escalating with the existing read-only check (`amq wake check --me <seat> --json`, plus `amq-remote bindings`, which shows an open approval dialog — tell the owner, do not replace). Never infer a dead wake from silence alone; a stall is not proof the wake died. When owner action is genuinely required, send **one** request naming the exact remedy and the affected work; skip a second request if the owner already holds the same actionable instruction. Ask the seat once by a named time; if no answer, reassign with `amq dispatch move` (arrange transfer if edits exist). If the lead itself is down, the direct owner path stays. Owner visibility, wake authority and restart checks are unchanged.
 - Prioritize finishing/reviewing started work before dispatching new work.
 
 ## Briefs and bead minimum

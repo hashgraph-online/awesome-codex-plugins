@@ -1,66 +1,75 @@
-<div align="center">
-  <img src="./assets/logo.svg" width="60" height="60" alt="ap logo" />
-  <h1>ap</h1>
-  <p><strong>Labs RSI the Model Weights. <code>ap</code> RSIs the Execution Loop.</strong></p>
-  <p>One zero-dependency Rust binary that turns noisy tool output, shell crashes, and harness friction into instant speedups, 1-second cross-agent handoffs, and declarative Mods.</p>
-  <p>
-    <a href="https://github.com/xgbtxy/ap/actions/workflows/ci.yml"><img src="https://github.com/xgbtxy/ap/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-    <a href="https://github.com/xgbtxy/ap/releases/latest"><img src="https://img.shields.io/github/v/release/xgbtxy/ap?color=22c55e&label=download" alt="Latest Release" /></a>
-    <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-0ea5e9" alt="Platform" />
-    <img src="https://img.shields.io/badge/dependencies-0%20(single%20Rust%20binary)-f59e0b" alt="Zero Dependencies" />
-    <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-64748b" alt="MIT License" /></a>
-    <a href="https://glama.ai/mcp/servers/xgbtxy/ap"><img src="https://glama.ai/mcp/servers/xgbtxy/ap/badges/score.svg" alt="ap MCP server on Glama" /></a>
-  </p>
-  <p>
-    <strong>English</strong> · <a href="./README.zh-CN.md"><strong>简体中文</strong></a> · <a href="./docs/BENCHMARKS.md">Benchmarks</a> · <a href="./CONTRIBUTING.md">Contribute</a> · <a href="https://github.com/xgbtxy/ap/releases/latest">Releases</a>
-  </p>
-  <img src="./assets/ap-demo.svg" width="640" alt="ap terminal demo: atlas, splice, sieve" />
-  <img src="./assets/hero-comparison.svg" width="100%" alt="Without ap vs With ap comparison" />
-</div>
+<img src="./assets/logo.svg" width="52" alt="ap">
 
----
+# ap · Help coding agents spend less time rerunning commands on Windows
 
-## Proof Right Under the Fold
+**English** · [简体中文](README.zh-CN.md) · [Releases](https://github.com/xgbtxy/ap/releases) · [Contribute](CONTRIBUTING.md)
 
-**Before vs. After (`cargo test` noise filtered by `ap` in `< 2 ms`, keeping every real failure):**
+Your agent fixes a Rust test and runs the suite again. Only then does it spot a Python failure that was in the same log all along.
 
-```text
-BEFORE (raw build stream: 184 lines, ~2,400 tokens)        AFTER (ap sieve / ap mod filter: 4 lines, -95% tokens)
-  Compiling serde v1.0.219 ...                           panicked at src/retry.rs:64:9: backoff overflow
-  test net::pool::tests::keepalive ... ok                test result: FAILED. 18 passed; 1 failed
-  ... (180+ passing lines & download noise) ...
-```
+We found that exact problem in one of our own fixtures. The first thing you can do with `ap` is check the digest yourself.
 
-**Unified Cross-Agent Scorecard (`ap gain` — sample output; 100% local, zero cloud upload):**
-
-```text
-+----------------------------------------------------------------------+
-|  ap gain — Unified Process-RSI Scorecard (100% Local, Zero Upload)   |
-+----------------------------------------------------------------------+
-  Harnesses Detected   : codex, antigravity, pi, claude-code
-  Tokens Saved         : ~186,800 (142,300 diet + 44,500 retry avoided)
-  Est. USD Saved       : Gemini $0.2335 | GPT $0.4670 | Claude $0.5604 (+$1.84 KV cache)
-  KV Prompt Cache Hit  : 96.4% (312 turns, 2 cold drops)
-  Prevented Derailments: 19 total (11 Windows heals, 8 quality gates)
-  Log Clutter Filtered : 612.4 KB -> 19.2 KB (-96.9%, ~18.4s wall time saved)
-+----------------------------------------------------------------------+
-```
-
----
-
-## 15-Second Quickstart
-
-No Python, no Node, no Docker. Install one binary and let your existing agents pick it up automatically:
+## Try it without configuring an agent
 
 ```powershell
-# Windows (PowerShell)
-curl.exe -fsSL https://raw.githubusercontent.com/xgbtxy/ap/main/install.ps1 | iex
+ap demo
 ```
 
-```bash
-# macOS / Linux
-curl -fsSL https://raw.githubusercontent.com/xgbtxy/ap/main/install.sh | sh
+This page describes a **v3 development preview**. If your installed `ap --help` does not list `demo`, run `cargo run --locked --bin ap -- demo` from the root of this branch. The stable installer may ship a different version. Examples below use the preview binary.
+
+The command replays the same [67-line synthetic log](mods/tools/cargo-pytest-sieve/fixtures/before.txt) through two local paths. Here is one Windows run.
+
+| Result | Output bytes | Failed test names | Location and assertion | Original archive |
+|---|---:|---:|---|---|
+| Raw log | 2,641 | 2 | Both | Input |
+| Standard digest | 716 | 2 | Both | Byte-for-byte match |
+| Explicit tool Mod | 655 | 2 | Both | Byte-for-byte match |
+
+The byte counts include the archive footer. Replay checks both failure names, the source location, the assertion and the standard digest's failure count. A failed check returns exit code 1. Temporary files are cleaned up. The demo installs no hooks, reads no chat history and makes no model calls. This experiment measures neither model retries nor billing.
+
+```powershell
+ap demo --html | Set-Content -Encoding utf8 report.html
+ap demo --python
+ap demo --json
 ```
+
+The second command also runs Python from PATH with an explicit cp1252 output environment. It compares a direct run with the same script through `ap exec`. Your system encoding stays unchanged.
+
+## Use it on a real task
+
+```powershell
+ap sieve run -- cargo test
+ap sieve run --mod builtin:cargo-pytest-sieve -- python -m pytest -v
+ap gain --observed --since-hours 24
+```
+
+- `run` runs the child once and forwards its exit code. Replace ID in `ap sieve peek ID --lines 40:70` with the archive ID from the footer.
+- For existing logs, try `Get-Content -Raw build.log | ap sieve pipe`. Use UTF-8 text. A pipe receives the input text without the upstream process status.
+- Raw logs are archived locally. For private work, set `SIEVE_HOME` to a separate directory outside version control. Keep sensitive logs out of public reproductions.
+
+## Connect your agent
+
+Start with `ap doctor --json`. Direct CLI use needs no setup. `ap init` can write rules and skills. Hooks and MCP have separate switches. Inspect `ap init --help` before choosing them.
+
+| Harness | First check |
+|---|---|
+| [Pi](docs/PI_RUNTIME.md) | Check the extension version and try a path with hyphens. |
+| [Codex](mods/harnesses/codex/) | Check whether the command actually ran through ap after you connected MCP. |
+| [Antigravity](mods/harnesses/antigravity/) | Identify the active hook before attributing a fix to this package. |
+
+Configuration, invocation and task completion are different observations. For grouped measurements have the launcher set `AP_HARNESS` and `AP_MODEL_FAMILY` on the ap child process. Older unlabeled records stay `unattributed`. See the [usage and rollback guide](docs/REPLAY.md).
+
+## Contribute a reproducible failure
+
+From the repository root, install a local filter. Installation verifies and copies the files. The explicit `--mod` flag selects it for one call. Omit the flag to return to the standard path.
+
+```powershell
+ap mod install mods/tools/cargo-pytest-sieve
+Get-Content -Raw mods/tools/cargo-pytest-sieve/fixtures/before.txt | ap sieve pipe --mod cargo-pytest-sieve --json
+```
+
+Look for `"mode": "mod:cargo-pytest-sieve"` in the result. When a transform has no effect, exceeds the budget or drops protected signals, ap falls back to its standard path. Check `rendered` for the fallback reason.
+
+**A useful contribution can start with three things.** Write a synthetic input, list the details that must survive and add a lookalike that should remain unchanged. Leave real sessions, client files and machine identifiers out of the submission. See the [contribution guide](CONTRIBUTING.md).
 
 <details>
 <summary><strong>More install options (Scoop, Homebrew, Docker, Official MCP Registry, Antigravity Plugin)</strong></summary>
@@ -72,43 +81,6 @@ curl -fsSL https://raw.githubusercontent.com/xgbtxy/ap/main/install.sh | sh
 - **Antigravity Plugin:** run [`plugin/install.ps1`](./plugin/install.ps1) or [`plugin/install.sh`](./plugin/install.sh) from [`plugin/plugin.json`](./plugin/plugin.json)
 
 </details>
-
-Then run four everyday commands whenever you want:
-
-```bash
-ap init                          # Auto-wire detected agents, hooks & MCP profiles
-ap gain                          # See tokens, USD, KV-cache hits & crashes avoided
-ap relay pack && ap relay resume --to codex   # 1-second <=1,500c cross-agent handoff
-ap mine                          # Find your top wasted-token friction & scaffold a Mod
-```
-
----
-
-## Three Clean Layers (Why `ap` Never Goes Obsolete)
-
-### Layer 1 — Everyday Instant Speedup
-Run one command (`ap init`) and keep talking to your agent normally. `ap` handles the physical bottlenecks underneath:
-- **`init` / `relay` / `gain`**: Wire 15+ agents, pack `<=1,500`-char handoff capsules (`.ap/RELAY.md`), and track local ROI.
-- **`atlas` / `undo` / `exec`**: Sub-50ms Tree-sitter code maps, non-Git edit checkpoints, and crash-free UTF-8/PowerShell command execution with log compression.
-- **Built-in Specialist Tools**: `scan` (28 zero-FP security & PQC CBOM rules), `mcp` (39 typed MCP tools with slim `--profile` options), `read` (`.docx`/`.xlsx`/`.pdf`/binaries), `query` (zero-Python SQL), and `probe` (HTTP/WS/CDP/Win32).
-
-### Layer 2 — Upgrade-Safe Harness Mods (`mods/harnesses/`)
-Official CLIs update constantly—so `ap` never patches core agent binaries when an external slot works. [`mods/harnesses/`](./mods/harnesses) ships declarative adapters for **Codex**, **Antigravity**, **Pi**, **Claude Code**, and **OpenCode** (external hooks, extensions, and `.ap/RELAY.md` bridges that survive upstream updates).
-
-### Layer 3 — Adapt ANY Tool or Model (`mods/tools/` & `mods/packs/`)
-**Don't wait for labs. Mine friction with `ap mine`, verify with `ap mod verify`, ship a Mod.**
-- **Tool Mods ([`mods/tools/`](./mods/tools))**: Wrap noisy CLIs, Chrome CDP DOM dumps, SQLite dumps, Office docs, and Cargo/pytest builds (`cli`, `browser`, `database`, `office`, `build`, plus `gui`, `debugger`, `cloud`, `mcp`, `custom`).
-- **Model Packs ([`mods/packs/`](./mods/packs))**: Tune context budgets, strict JSON Schema rules, and reasoning presets per model family (`gpt-6-3`, `gemini-4`, `deepseek`).
-
----
-
-## Let Your Agent Ship a Mod or PR for You
-
-Copy and paste this into **Codex 6.3**, **Antigravity**, **Claude Code**, or **Pi** inside this repo:
-
-> Read [`AGENTS.md`](./AGENTS.md) and [`docs/PROCESS_RSI_SPEC.md`](./docs/PROCESS_RSI_SPEC.md). Run `ap mine` to find the highest-friction tool or noisy output in my recent local sessions, scaffold a new Mod with `ap mod init`, add honest `before`/`after`/`negative_control` fixtures, and verify it passes `ap mod verify` (`>=60%` reduction, `>=80%` negative-control retention, `<5ms` p95, and zero privacy leaks) before preparing a clean PR.
-
----
 
 ## Deep Specs & Guides
 

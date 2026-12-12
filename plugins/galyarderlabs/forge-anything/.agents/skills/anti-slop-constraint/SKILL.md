@@ -98,6 +98,24 @@ For marketing copy only, a humanizer pass is an accepted alternative to the stri
 - **The failure mode to watch:** a humanizer pass can replace generic AI phrasing with a recognizable humanizer voice of fragments and staccato rhythm. A new fingerprint, not the absence of one. If the pass adds a fingerprint of its own, the strict constraint set wins and the humanizer output is discarded.
 - **The test:** for each edit, ask whether its information and stance came from the source or an explicit operator correction. Subtraction and sharpening are in scope when they preserve meaning. Unsupported personality, stance, or facts are not.
 
+## Technical Text: ASD-STE100 at 80%
+
+The rules above govern copy a human reads as a person: articles, posts, emails, marketing. Technical and procedural text has a different reader. Docs, instructions, error messages, reports, plans, and text another agent must act on get ASD-STE100 principles at 80% strength. ASD-STE100 is the controlled language for aircraft maintenance manuals. Models know it well. The full standard is too strict for general use and drops facts, so 80% is the working level.
+
+Rules for technical text:
+
+1. One idea per sentence. Procedure sentences stay under 20 words. Descriptive sentences stay under 25 words.
+2. Active voice. Name the actor. Write steps as imperatives: "Run the test", not "The test should be run".
+3. One word, one meaning. Use the same word for the same thing every time. Do not rotate synonyms.
+4. Plain words win: use, about, before, get, start, change, stop. Not utilize, approximately, prior to, obtain, commence, modify, terminate.
+5. Noun clusters stay at three words or fewer. Split longer clusters.
+6. Paragraphs stay at six sentences or fewer. One topic per paragraph.
+7. Keep domain terms, product names, and code identifiers exact. Never simplify them away. Fact loss starts there.
+8. Keep real hedges: may, could, might. Plain style must not invent certainty, a subject, a cause, or a number.
+9. Conclusion or instruction first. Reasons after.
+
+Where the two modes conflict, the reader decides. A changelog, a README procedure, an error message, a skill body: STE mode. A landing page, a post, a founder letter: the human-copy rules above, including no parataxis. Never mix modes inside one piece without a visible break, such as a heading.
+
 ## Self-Check Before Every Output
 
 Run this silently before delivering any written output:
@@ -113,6 +131,7 @@ Run this silently before delivering any written output:
 9. Fabricated any specifics? Remove them or flag them as hypothetical.
 10. Could any AI have written this for any person? Add something specific.
 11. Sounds like ChatGPT? Rewrite until the answer is no.
+12. Technical text? Check STE mode: one idea per sentence, same word for the same thing, steps as imperatives, identifiers exact.
 
 ## Verification
 

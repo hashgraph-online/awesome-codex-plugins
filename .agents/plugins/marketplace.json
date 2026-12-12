@@ -1211,6 +1211,21 @@
       "icon": "./plugins/bcanfield/agentic-tech-debt/assets/icon.svg"
     },
     {
+      "name": "decision-land",
+      "displayName": "Decision Land",
+      "source": {
+        "source": "local",
+        "path": "./plugins/huytieu/decision-model-leaderboard"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Answers YOLO or NO YOLO on your branch diff with risk by area and likely bug types at file and line, and picks the benchmarked decision model for classify, route, gate and score jobs.",
+      "icon": "./plugins/huytieu/decision-model-leaderboard/assets/logo.png"
+    },
+    {
       "name": "deepseek-minimal-anchor",
       "displayName": "DeepSeek Mini-Router",
       "source": {
@@ -3370,6 +3385,21 @@
       "category": "Development & Workflow",
       "description": "Design and run write/review-isolated multi-agent AI pipelines across Codex, Claude Code, OpenCode, Cursor, Windsurf, and Cline.",
       "icon": "./plugins/gustavo-meilus/superpipelines/assets/superpowers-small.svg"
+    },
+    {
+      "name": "tagteam",
+      "displayName": "tagteam",
+      "source": {
+        "source": "local",
+        "path": "./plugins/MHRabea/tagteam-ai"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Move a Codex session to Claude Code and back, or hand Claude Code one task in its own Git branch, with handoffs checked against Git.",
+      "icon": "./plugins/MHRabea/tagteam-ai/assets/icon.svg"
     },
     {
       "name": "tailtest",

@@ -3,7 +3,7 @@
 Screenhawk is a library of designed page and app templates, and their sections, that your coding agent reads as
 code through the Screenhawk MCP. This plugin adds the MCP and one skill, `screenhawk`, that has the agent start each
 page from the closest template's code: search, look at the previews, fetch the code, build in the template's own
-tokens, then check the result. Without the MCP the skill says how to connect it and does not design without it.
+tokens, then check the result. It runs when you name Screenhawk or ask to start from a template; without the MCP it says so once and the agent carries on as usual.
 
 ## Install
 

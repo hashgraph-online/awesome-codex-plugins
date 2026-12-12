@@ -132,3 +132,7 @@ This skill carries the Forge value in its substance: everything evidence based, 
 ## Research source
 
 alirezarezvani/memory-engineering, https://github.com/alirezarezvani/claude-skills
+
+## The Forge memory tools
+
+The MCP server carries the memory system. `memory` is the only write path: add, patch, or remove one entry, with budgets (project 8,000 chars, agent 4,000, user 2,000). `memory-snapshot` renders the curated files once at session start and freezes them for the session. `session-search` searches every persisted tool call in SQLite FTS5, across restarts. `memory-reflect` turns a session or a file into deterministic proposals: new, merge, conflict. It runs dry by default, applies only on request, and never applies a conflict. Curate with reflect. Do not append blindly.

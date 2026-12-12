@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-12-12",
-  "total": 573,
+  "total": 575,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -820,6 +820,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/bcanfield/agentic-tech-debt/HEAD/codex/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Decision Land",
+      "url": "https://github.com/huytieu/decision-model-leaderboard",
+      "owner": "huytieu",
+      "repo": "decision-model-leaderboard",
+      "description": "Answers YOLO or NO YOLO on your branch diff with risk by area and likely bug types at file and line, and picks the benchmarked decision model for classify, route, gate and score jobs.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/huytieu/decision-model-leaderboard/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "DeepSeek Mini-Router",
@@ -2282,6 +2292,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/gustavo-meilus/superpipelines/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "tagteam",
+      "url": "https://github.com/MHRabea/tagteam-ai",
+      "owner": "MHRabea",
+      "repo": "tagteam-ai",
+      "description": "Move a Codex session to Claude Code and back, or hand Claude Code one task in its own Git branch, with handoffs checked against Git.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/MHRabea/tagteam-ai/HEAD/plugins/codex/.codex-plugin/plugin.json"
     },
     {
       "name": "tailtest",

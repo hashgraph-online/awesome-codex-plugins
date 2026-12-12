@@ -552,3 +552,5 @@ This skill carries the Forge value in its substance: no AI slop, flow ideas to g
 
 ---
  2026 Galyarder Labs. Forge Anything.
+
+Write the text itself at 80% ASD-STE100, per the technical mode in `anti-slop-constraint`: one idea per sentence, short sentences, active voice, steps as imperatives, the same word for the same thing, domain terms and identifiers exact. Skill bodies and docs are instructions another agent acts on, so plain beats elegant.

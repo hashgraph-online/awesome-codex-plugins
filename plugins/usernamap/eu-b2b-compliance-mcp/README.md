@@ -1,19 +1,38 @@
 # EU/FR 2026 B2B Compliance & Factur-X EN 16931 — Remote MCP & REST API
 
-[![Official MCP Registry](https://img.shields.io/badge/MCP%20Registry-tech.bltech%2Feu--b2b--compliance--api-0969da)](https://registry.modelcontextprotocol.io/v0/servers?search=tech.bltech)
-[![Glama Verified Connector](https://img.shields.io/badge/Glama-Verified%20Connector-1a7f37)](https://glama.ai/mcp/connectors/tech.bltech/eu-b2b-compliance-api)
+[![Official MCP Registry](https://img.shields.io/badge/MCP%20Registry-tech.bltech%2Feu--b2b--compliance--api-0969da)](https://registry.modelcontextprotocol.io/v0.1/servers/tech.bltech%2Feu-b2b-compliance-api/versions/latest)
+[![Glama Connector](https://img.shields.io/badge/Glama-Connector-1a7f37)](https://glama.ai/mcp/connectors/tech.bltech/eu-b2b-compliance-api)
 [![MCP Protocol](https://img.shields.io/badge/MCP-2025--03--26%20Streamable%20HTTP-38bdf8)](https://compliance.bltech.tech/docs/mcp)
 [![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1.0-1f2328)](https://compliance.bltech.tech/openapi.json)
 
-Hosted, 100% deterministic + live-registry **European & French 2026 B2B Compliance** Remote MCP server, A2A v0.3 agent, and REST API (`v2.23.0`) — **zero local installation, zero binary download, zero LLM runtime, zero payload persistence**, with self-verifiable full-payload **SHA-256 / HMAC audit receipts**.
+Check an invoice, convert a CSV export to XML, or validate supplier identifiers. The hosted service offers 27 tools over [MCP](https://compliance.bltech.tech/docs/mcp) and [REST](https://compliance.bltech.tech/docs/api). This repository contains the manifests, documentation and examples for version `2.28.0`.
+
+| Start with | English | Français | Deutsch |
+|---|---|---|---|
+| CSV → invoice XML | [Convert a CSV](https://compliance.bltech.tech/tools/csv-to-facturx) | [Créer un fichier Factur-X](https://compliance.bltech.tech/fr/convertir-csv-en-factur-x) | [XRechnung oder ZUGFeRD erstellen](https://compliance.bltech.tech/de/csv-zu-xrechnung-zugferd) |
+| Usage and plans | [Compare plans](https://compliance.bltech.tech/pricing) | [Voir les tarifs](https://compliance.bltech.tech/fr/tarifs) | [Preise vergleichen](https://compliance.bltech.tech/de/preise) |
+
+### Try a checksum without an account
+
+```sh
+curl -fsS https://compliance.bltech.tech/v1/validate/siren \
+  -H 'Content-Type: application/json' \
+  -d '{"siren":"732829320"}'
+```
+
+The example returns `"valid":true` and `"normalized":"732829320"`. It checks the number’s format and checksum. Use the separate company lookup for live registry data. Start with sample data, especially for invoice and bank files.
+
+[Connect an MCP client](llms-install.md) · [Test an API call](https://compliance.bltech.tech/docs/api) · [Download an example invoice](examples/facturx-cii-sample.xml)
+
+### Service endpoints
 
 - **Production Portal & Live Sandbox**: https://compliance.bltech.tech/
 - **Remote MCP Endpoint (`2025-03-26` / `2025-06-18`, Streamable HTTP)**: `https://compliance.bltech.tech/mcp`
 - **A2A v0.3 Endpoint & Agent Card**: `https://compliance.bltech.tech/a2a` · https://compliance.bltech.tech/.well-known/agent.json
 - **MCP Server Card**: https://compliance.bltech.tech/.well-known/mcp.json
 - **Glama Ownership Manifest**: https://compliance.bltech.tech/.well-known/glama.json
-- **Official MCP Registry**: `tech.bltech/eu-b2b-compliance-api` — [Live Registry Listing](https://registry.modelcontextprotocol.io/v0/servers?search=tech.bltech)
-- **Glama Verified Connector**: https://glama.ai/mcp/connectors/tech.bltech/eu-b2b-compliance-api
+- **Official MCP Registry**: `tech.bltech/eu-b2b-compliance-api` — [Live Registry Listing](https://registry.modelcontextprotocol.io/v0.1/servers/tech.bltech%2Feu-b2b-compliance-api/versions/latest)
+- **Glama Connector**: https://glama.ai/mcp/connectors/tech.bltech/eu-b2b-compliance-api
 - **OpenAPI 3.1 Spec**: https://compliance.bltech.tech/openapi.json
 - **APIs.json Catalog (`v0.18`)**: https://compliance.bltech.tech/.well-known/apis.json
 - **LLM Reference**: https://compliance.bltech.tech/llms.txt · https://compliance.bltech.tech/llms-full.txt
@@ -22,11 +41,11 @@ Hosted, 100% deterministic + live-registry **European & French 2026 B2B Complian
 
 ---
 
-## Quick Connect (Zero Signup Free Tier-0 Sandbox)
+## Connect to the free sandbox
 
 - **[Install in Cursor (1 Click)](cursor://anysphere.cursor-deeplink/mcp/install?name=eu-b2b-compliance&config=eyJ0eXBlIjogImh0dHAiLCAidXJsIjogImh0dHBzOi8vY29tcGxpYW5jZS5ibHRlY2gudGVjaC9tY3AifQ%3D%3D)** · **[Install in VS Code (1 Click)](vscode:mcp/install?%7B%22name%22%3A%20%22eu-b2b-compliance%22%2C%20%22type%22%3A%20%22http%22%2C%20%22url%22%3A%20%22https%3A//compliance.bltech.tech/mcp%22%7D)** · **[Live Browser MCP Handshake Tester](https://compliance.bltech.tech/docs/mcp)** · **[LobeChat Plugin Manifest](https://compliance.bltech.tech/.well-known/lobe-plugin.json)**
 
-Add to **Claude Desktop**, **Cursor**, **Windsurf**, **VS Code**, **Antigravity**, or any **MCP `2025-03-26` Streamable HTTP** client:
+For clients using an `mcpServers` configuration, add this entry. Other clients can use the same URL with Streamable HTTP.
 
 ```json
 {
@@ -47,15 +66,21 @@ Add to **Claude Desktop**, **Cursor**, **Windsurf**, **VS Code**, **Antigravity*
 ```
 (Or via CLI: `claude mcp add --transport http eu-b2b-compliance-api https://compliance.bltech.tech/mcp`)
 
-### Production Auth (Instant Polar License Keys — EUR excl. VAT)
+### Plans and API keys
 
-- **Tier-0 Free Sandbox**: `0 EUR/mo` · `12 req/min` & `25 live/KYB calls/24h` per IP · Zero signup.
-- **Indie Dev (`9 EUR/mo HT`)**: `10,000 req/mo` · `50` items/batch · Polar Key (`EUB2BDEV-...`) — [Subscribe Indie](https://buy.polar.sh/polar_cl_X7WOmiqRPzBi8Eh63LsTLugGPVlUGUFxkHzya35akp1)
-- **Prepaid 5k Pack (`19 EUR HT` One-Time — Zero Subscription)**: `5,000` prepaid calls · `100` items/batch · Polar Key (`EUB2BPK5-...`) — [Buy 5k Pack](https://buy.polar.sh/polar_cl_3P19e7hGRDNtCfRdCD0gyBUos6TlhoNimgWyz0g0B7z)
-- **Starter (`29 EUR/mo HT`)**: `100,000 req/mo` · `100` items/batch · Polar Key (`EUB2BSTR-...`) — [Subscribe Starter](https://buy.polar.sh/polar_cl_VUulhznEgTHoizRs8hsVz7QxNB8Mj6J1MOesE0C6XFK)
-- **Scale (`99 EUR/mo HT`)**: `1,000,000 req/mo` · `100` items/batch · Polar Key (`EUB2BSCL-...`) — [Subscribe Scale](https://buy.polar.sh/polar_cl_ka0kM1WKUXIdRJxsQmnPtJ6Hgy3m9gO8kSs0e137kmS)
+The free sandbox accepts up to 12 requests per minute per IP, with a separate daily allowance of 25 for operations subject to the live and audit limit. Start there to check your inputs. [Compare the plans](https://compliance.bltech.tech/pricing) before opening Polar checkout.
 
-Pass your key as `Authorization: Bearer <YOUR_POLAR_LICENSE_KEY>` (or `X-API-Key`).
+| Plan | Price before VAT | Calls on the key | Items per validation batch |
+|---|---|---:|---:|
+| Free | €0 | Rate limited | 5 |
+| [Indie](https://buy.polar.sh/polar_cl_X7WOmiqRPzBi8Eh63LsTLugGPVlUGUFxkHzya35akp1) | €9 per month | 10,000 | 50 |
+| [Prepaid pack](https://buy.polar.sh/polar_cl_3P19e7hGRDNtCfRdCD0gyBUos6TlhoNimgWyz0g0B7z) | €19 once | 5,000 | 100 |
+| [Starter](https://buy.polar.sh/polar_cl_VUulhznEgTHoizRs8hsVz7QxNB8Mj6J1MOesE0C6XFK) | €29 per month | 100,000 | 100 |
+| [Scale](https://buy.polar.sh/polar_cl_ka0kM1WKUXIdRJxsQmnPtJ6Hgy3m9gO8kSs0e137kmS) | €99 per month | 1,000,000 | 100 |
+
+In a paid validation batch, the combined limit for Peppol and VIES lookups is 20. XML validation is limited to 15 items and 150,000 bytes of XML in total per paid batch.
+
+After purchase, use the license key issued by Polar. Keep it in a secret store and pass it in `Authorization: Bearer <YOUR_POLAR_LICENSE_KEY>`. Keep keys out of URLs, prompts and shared configuration files. `GET /v1/auth/whoami` checks the key without spending a call. Inspect `authenticated`, `tier` and `remaining_calls`. A `null` balance means the service has no numeric balance to display.
 
 ---
 
@@ -93,7 +118,7 @@ Pass your key as `Authorization: Bearer <YOUR_POLAR_LICENSE_KEY>` (or `X-API-Key
 
 ## Exposed MCP Capabilities (`2025-03-26`)
 
-### 22 Read-Only Annotated Tools (`readOnlyHint: true`, `destructiveHint: false`) + `GET /v1/auth/whoami`
+### 27 read-only tools (`readOnlyHint: true`, `destructiveHint: false`) + `GET /v1/auth/whoami`
 
 | MCP Tool | REST Endpoint | Capability |
 |---|---|---|
@@ -104,7 +129,7 @@ Pass your key as `Authorization: Bearer <YOUR_POLAR_LICENSE_KEY>` (or `X-API-Key
 | `embed_facturx_pdf` | `POST /v1/embed/facturx-pdf` | **Hybrid Factur-X PDF/A-3 Converter**: Embeds multi-VAT EN 16931 `factur-x.xml` + ISO 19005-3 XMP `pdfaid:part=3` into any existing PDF (classic `xref` & PDF 1.5+ XRef streams) OR generates a complete A4 hybrid PDF/A-3 (with optional scannable vector **EPC069-12 / GiroCode SEPA QR** via `include_epc_qr: true` & FR Art. L441-10 mentions) from JSON (`Accept: application/pdf`) |
 | `generate_epc_qr` | `POST /v1/generate/epc-qr` | **EPC069-12 / GiroCode SEPA Payment QR Generator**: Bank-scannable ISO/IEC 18004 ECC-M vector SVG (`Accept: image/svg+xml`) & EPC v002 payload with Mod-97-10 IBAN and ISO 11649 RF check |
 | `validate_payment_reference` | `POST /v1/validate/payment-ref` | **EU Payment & E-Invoice Routing Reference Engine**: Validate & generate Belgian OGM/VCS (`+++XXX/XXXX/XXXXX+++` Mod-97), German XRechnung 3.0 Leitweg-ID (`BT-10` ISO 7064 Mod-97-10), ISO 11649 `RF`, and Swiss 27-digit `QRR` |
-| `generate_sepa_pain001` | `POST /v1/generate/sepa-pain001` | **ISO 20022 SEPA `pain.001.001.03` / `.09` Generator**: Bank-ready SEPA XML transfer batches (`5` Free / `50` Indie / `250` Paid) with Mod-97-10 IBAN check, EPC charset transliteration & cent-exact `CtrlSum` (`Accept: application/xml`) |
+| `generate_sepa_pain001` | `POST /v1/generate/sepa-pain001` | **ISO 20022 SEPA `pain.001.001.03` / `.09` Generator**: SEPA XML transfer batches (`5` Free / `50` Indie / `250` Paid) with Mod-97-10 IBAN check, EPC charset transliteration & cent-exact `CtrlSum` (`Accept: application/xml`) |
 | `verify_compliance_receipt` | `POST /v1/receipts/verify` | **Zero-Trust Receipt Verifier**: Cryptographically verifies full-payload SHA-256 integrity & constant-time server HMAC-SHA256 authenticity |
 | `generate_facturx_xml` | `POST /v1/generate/facturx-xml` | **JSON -> EN 16931 XML Generator**: Generates self-validated **Factur-X CII (`factur-x.xml`)**, **Peppol BIS 3.0 UBL 2.1**, or **German KoSIT XRechnung 3.0 (`BR-DE-1..21`)** XML with cent-accurate `BR-CO-10/13/15/16` totals, auto FR VAT from SIREN & SHA-256 receipt |
 | `audit_eu_supplier_kyb` | `POST /v1/kyb/eu-supplier` | **1-Call KYB Gate**: Live INSEE SIRENE active/ceased + Live EU VIES Art. 138 `consultation_number` + SEPA IBAN country fraud check + `0–100` risk score |
@@ -118,6 +143,11 @@ Pass your key as `Authorization: Bearer <YOUR_POLAR_LICENSE_KEY>` (or `X-API-Key
 | `validate_facturx_xml` | `POST /v1/validate/facturx-xml` | Linear-time `O(N)` zero-ReDoS validator for **Factur-X CII & Peppol UBL 2.1** (EN 16931 `BR-16`, `BR-CO-10/13/15/16`, XXE fail-closed) |
 | `validate_facturx_pdf` | `POST /v1/validate/facturx-pdf` | Native zero-dependency **Factur-X / ZUGFeRD PDF/A-3** extractor (`application/pdf` or `pdf_base64`, `FlateDecode` zlib, `512 KiB` zip-bomb hard cap) + EN 16931 audit |
 | `calculate_fr_2026_fiscal` | `POST /v1/fiscal/fr-2026` | France 2026 Micro-BNC (25.8% SSI+CFP, Art. 293 E) vs SASU (PFU 31.4% / PUMa) |
+| `parse_einvoice_to_json` | `POST /v1/parse/einvoice` | Extract invoice data as JSON from a supported XML or hybrid PDF. |
+| `convert_stripe_invoice_to_facturx` | `POST /v1/convert/stripe-to-facturx` | Convert a Stripe Billing invoice or credit note to Factur-X. |
+| `generate_sepa_pain008` | `POST /v1/generate/sepa-pain008` | Generate a SEPA direct debit XML document. |
+| `validate_sepa_pain008` | `POST /v1/validate/sepa-pain008` | Check direct debit XML before sending it to a bank. |
+| `parse_sepa_camt_to_json` | `POST /v1/parse/sepa-camt` | Read entries from CAMT.053 statements and CAMT.054 notifications as JSON. |
 | `validate_batch` | `POST /v1/validate/batch` | Atomic multi-item compliance & live OpenPeppol readiness (`type: "peppol"`) batch (`5` items Free Tier-0 / `50` Indie / `100` Paid, up to `20` live Peppol/batch) with single SHA-256 receipt |
 
 ### 3 MCP Resources & 2 MCP Prompts
@@ -130,7 +160,7 @@ Pass your key as `Authorization: Bearer <YOUR_POLAR_LICENSE_KEY>` (or `X-API-Key
 - **AI Agents & IDE Recipes (Claude Code, Cursor, OpenAI Agents SDK, Vercel AI SDK, A2A v0.3)**: [`integrations/ai-agents-mcp-recipes.md`](integrations/ai-agents-mcp-recipes.md)
 - **Stripe / Node.js / Python / Make.com / Zapier -> Hybrid Factur-X PDF/A-3 Recipe**: [`integrations/stripe-node-python-make-facturx-pdf.md`](integrations/stripe-node-python-make-facturx-pdf.md)
 - **n8n Workflow (Factur-X 2026 PDF/A-3 + Supplier KYB)**: [`integrations/n8n-facturx-2026-and-kyb.json`](integrations/n8n-facturx-2026-and-kyb.json)
-- **Postman Collection v2.1 (All REST + MCP + A2A calls)**: [`integrations/postman-collection-v2.1.json`](integrations/postman-collection-v2.1.json)
+- **Postman Collection v2.1**: [`integrations/postman-collection-v2.1.json`](integrations/postman-collection-v2.1.json)
 - **GitHub Actions CI Gate (Validate Factur-X PDFs on PR)**: [`integrations/github-actions-facturx-ci.yml`](integrations/github-actions-facturx-ci.yml)
 
 ## Examples, Ecosystem, Security & Legal
@@ -143,25 +173,25 @@ Pass your key as `Authorization: Bearer <YOUR_POLAR_LICENSE_KEY>` (or `X-API-Key
 - Security disclosure: [`SECURITY.md`](SECURITY.md) & https://compliance.bltech.tech/.well-known/security.txt
 - Terms / Privacy (GDPR Art. 13) / Mentions Légales (LCEN): https://compliance.bltech.tech/terms · https://compliance.bltech.tech/privacy · https://compliance.bltech.tech/mentions-legales
 
-### New in v2.23.0 — ISO 20022 SEPA Direct Debit (`pain.008`) & EPC016-08 Creditor ID (`ICS` / `Gläubiger-ID`)
+### ISO 20022 SEPA Direct Debit (`pain.008`) & EPC016-08 Creditor ID (`ICS` / `Gläubiger-ID`)
 
-- **`POST /v1/generate/sepa-pain008`** (`generate_sepa_pain008`): Generate bank-ready ISO 20022 `pain.008.001.02` & `pain.008.001.08` Direct Debit XML (`CORE` / `B2B`, `FRST`/`RCUR`/`OOFF`/`FNAL`, Mandate `MndtId`/`DtOfSgntr`, cent-exact `CtrlSum`, EPC016-08 Mod-97-10 Creditor Identifier verification).
+- **`POST /v1/generate/sepa-pain008`** (`generate_sepa_pain008`): Generate ISO 20022 `pain.008.001.02` & `pain.008.001.08` Direct Debit XML (`CORE` / `B2B`, `FRST`/`RCUR`/`OOFF`/`FNAL`, Mandate `MndtId`/`DtOfSgntr`, cent-exact `CtrlSum`, EPC016-08 Mod-97-10 Creditor Identifier verification).
 - **`POST /v1/validate/sepa-pain008`** (`validate_sepa_pain008`): Pre-flight bank rejection checker for `pain.008` XML (raw `application/xml` or JSON, XXE fail-closed, Creditor ID Mod-97, IBANs, duplicate `EndToEndId`, EPC Latin charset fix suggestions).
 - **Interactive Web Tools (EN / FR / DE)**: [SEPA pain.008 Generator & Validator](https://compliance.bltech.tech/tools/sepa-pain008) · [Prélèvement SEPA XML FR](https://compliance.bltech.tech/fr/prelevement-sepa-xml-pain008) · [SEPA-Lastschrift XML DE](https://compliance.bltech.tech/de/sepa-lastschrift-xml-pain008).
 
-### New in v2.23.0 — ISO 20022 Bank Statement Reconciliation (`camt.053` & `camt.054`) + Live Status & Trust Center
+### ISO 20022 Bank Statement Reconciliation (`camt.053` & `camt.054`) + Live Status & Trust Center
 
 - **`POST /v1/parse/sepa-camt`** (`parse_sepa_camt_to_json`): Stateless parser for ISO 20022 `camt.053` bank statements and `camt.054` notifications (`.02`/`.04`/`.08`/`.10`) into ERP JSON with cent-exact `OPBD`/`CLBD` balance parity and automatic Belgian OGM, Swiss QRR & ISO 11649 RF reference validation.
 - **Interactive CAMT.053/054 Viewers & CSV Exporters (EN / FR / DE / NL)**: [EN Viewer](https://compliance.bltech.tech/tools/camt053-viewer) · [FR Lecteur](https://compliance.bltech.tech/fr/lecteur-camt053-xml) · [DE Viewer](https://compliance.bltech.tech/de/camt053-viewer-online) · [NL Lezer](https://compliance.bltech.tech/nl/camt053-lezer-belgie-nederland).
 - **Enterprise Status & Trust Center**: [https://compliance.bltech.tech/status](https://compliance.bltech.tech/status) — live 5-probe browser diagnostic, GDPR zero-retention & EU CRA pure-web posture.
 
-### New in v2.23.0 — Universal 6-Format Pan-EU E-Invoice Parser & Converter (Italy FatturaPA v1.2 + Poland KSeF FA(2)/FA(3))
+### E-invoice parsing and conversion (Italy FatturaPA v1.2 + Poland KSeF FA(2)/FA(3))
 
-- **`POST /v1/parse/einvoice` & `POST /v1/convert/einvoice`** now natively parse AND convert **5 European XML formats** into 1 canonical ERP JSON schema, Peppol BIS 3.0 UBL, Factur-X CII, or Printable Hybrid PDF/A-3 (+ vector EPC SEPA QR): Factur-X/ZUGFeRD CII, Peppol UBL 2.1, German XRechnung 3.0, **Italian FatturaPA v1.2 (FPR12/FPA12 SdI)**, and **Polish KSeF FA(2)/FA(3)**!
+- **`POST /v1/parse/einvoice` & `POST /v1/convert/einvoice`** parse and convert the following XML formats into 1 canonical ERP JSON schema, Peppol BIS 3.0 UBL, Factur-X CII, or Printable Hybrid PDF/A-3 (+ vector EPC SEPA QR): Factur-X/ZUGFeRD CII, Peppol UBL 2.1, German XRechnung 3.0, **Italian FatturaPA v1.2 (FPR12/FPA12 SdI)**, and **Polish KSeF FA(2)/FA(3)**.
 - **Interactive Localized Viewers & Converters**: [Italy FatturaPA v1.2 Viewer](https://compliance.bltech.tech/it/lettore-fattura-elettronica-xml) · [Poland KSeF FA(3) Viewer](https://compliance.bltech.tech/pl/podglad-faktury-ksef-xml).
 
-- **New in v2.23.0 — Spain Facturae 3.2 / 3.2.2 (`<fe:Facturae>` FACe / Veri*Factu)**: `POST /v1/parse/einvoice` & `POST /v1/convert/einvoice` now complete all **6 major European e-invoice formats** (Factur-X CII, Peppol UBL, XRechnung 3.0, Italy FatturaPA v1.2, Poland KSeF FA(2)/FA(3), and **Spain Facturae 3.2.x**) — try the [Spanish Facturae Viewer & Converter](https://compliance.bltech.tech/es/visor-facturae-xml-online).
+- **Spain Facturae 3.2 / 3.2.2 (`<fe:Facturae>` FACe / Veri*Factu)**: `POST /v1/parse/einvoice` & `POST /v1/convert/einvoice` also support Spanish Facturae documents. Try the [Spanish Facturae Viewer & Converter](https://compliance.bltech.tech/es/visor-facturae-xml-online).
 
-- **New in v2.23.0 — Zero-Dependency SDK Blueprints (`/docs/sdks` + `examples/`)**: Live-verified copy-paste clients in **TypeScript/Node.js, Python stdlib, PHP 8, and Go** plus runnable sample fixtures for **CAMT.053, Italy FatturaPA v1.2, Poland KSeF FA(3), and Spain Facturae 3.2.2** -> [https://compliance.bltech.tech/docs/sdks](https://compliance.bltech.tech/docs/sdks).
+- **Zero-Dependency SDK Blueprints (`/docs/sdks` + `examples/`)**: Example clients in **TypeScript/Node.js, Python stdlib, PHP 8, and Go** plus runnable sample fixtures for **CAMT.053, Italy FatturaPA v1.2, Poland KSeF FA(3), and Spain Facturae 3.2.2** -> [https://compliance.bltech.tech/docs/sdks](https://compliance.bltech.tech/docs/sdks).
 
-- **New in v2.23.0 — Enterprise B2G/B2B Order/Contract Refs (`BT-13`/`BT-12`) & Bulk Multi-Format E-Invoice Auditor**: Lossless `purchase_order_reference` (`BT-13`) & `contract_reference` (`BT-12`) across CII/UBL/XRechnung + drag-and-drop multi-file EU invoice ledger CSV auditor ([EN](https://compliance.bltech.tech/tools/bulk-einvoice-audit) · [FR](https://compliance.bltech.tech/fr/audit-lot-factures-2026) · [DE](https://compliance.bltech.tech/de/stapel-erechnung-pruefer)).
+- **Enterprise B2G/B2B Order/Contract Refs (`BT-13`/`BT-12`) & Bulk Multi-Format E-Invoice Auditor**: Lossless `purchase_order_reference` (`BT-13`) & `contract_reference` (`BT-12`) across CII/UBL/XRechnung + drag-and-drop multi-file EU invoice ledger CSV auditor ([EN](https://compliance.bltech.tech/tools/bulk-einvoice-audit) · [FR](https://compliance.bltech.tech/fr/audit-lot-factures-2026) · [DE](https://compliance.bltech.tech/de/stapel-erechnung-pruefer)).

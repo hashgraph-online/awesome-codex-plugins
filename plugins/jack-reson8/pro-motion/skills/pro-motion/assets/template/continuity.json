@@ -1,0 +1,13 @@
+{
+  "shots": [
+    {"id": 1, "continuity": {
+      "in":  {"subject": "note-03", "form": "signal", "camera": "wide"},
+      "out": {"subject": "note-03", "form": "coil", "camera": "wide"}
+    }},
+    {"id": 2, "continuity": {
+      "in":  {"subject": "note-03", "form": "coil", "camera": "macro"},
+      "cut": {"camera": "Cut on the orange crest to show the groove under the needle."},
+      "out": {"subject": "note-03", "form": "groove", "camera": "macro"}
+    }}
+  ]
+}

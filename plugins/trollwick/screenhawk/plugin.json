@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "screenhawk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Templates as code, so your agent's pages don't look the same. Stop typing “make it look better.”",
   "author": {
     "name": "Trollwick AS",
