@@ -8,6 +8,7 @@ Use this reference before writing `state.json` or `ledger.jsonl`, and immediatel
 - `state.json`
 - `ledger.jsonl`
 - Event vocabulary
+- Replay contract
 - Example lines
 - Completion block template
 - Resume checklist
@@ -95,10 +96,20 @@ Extra keys such as `wave`, `tier`, `worker`, `write_scope`, `commit`, `pr`, `sta
 | `verdict` | A verifier returns any verdict, including `needs-fix` |
 | `row.closed` | A row flips to `[x]` with its gate artifacts |
 | `row.blocked` | A row flips to `[~]` with its `Unmet:` line and signature |
+| `row.followup` | One recurring harness failure gets a repair row. Include `task` (blocked ID), `new_task` (new ID string), signature and `kind: harness-repair`. |
 | `landed` | A wave lands on its own base: a local merge, or a pull request opened, with the landed sha or the pull-request URL |
 | `delivery` | A push, pull request, or merge is performed or skipped, with the reason |
 | `cleanup` | A worktree, branch, or directory is removed or kept |
 | `stop` | The run stops early, with the reason and the open rows |
+
+## Replay contract
+
+1. Run `--plan` before writing. Use `pwd -P` for `main_root`. Keep `plan_path` relative to it. Never use a wave checkout as root. For each event, start with the ten required keys above. Use one JSON object per line, no blank lines.
+2. Write `run.started` with `ts` equal to `started_at`, then `goal.registered`. For wave events use integer `wave`. Add `wave_bases["1"]` before `wave.started`. Compare `slug`, delivery, base, root and start with the handoff at every resume.
+3. Use `task: "1"` or `"1. Title"`. Record `dispatch` with attempt and first checkpoint time. Record `verdict` with the same attempt. Only `verdict.verdict: confirmed` can precede `row.closed`. On retry dispatch again. A stopped row gets `row.blocked` with `Unmet:` in the plan.
+4. Before closure, copy five distinct files into `.hyper/execute/<slug>/evidence/`. Use flat ASCII filenames. List relative paths in `row.closed.artifact` in gate order (acceptance, automated output, real QA, adversarial results, cleanup). Add actual `commands` and `cleanup`, even when no resource was created. Inspect file contents separately.
+5. Check without flags before `landed`. Record `wave`, `commit` (SHA) or `pr` (make-pr). Record `cleanup` with `wave` and receipts. For in-place runs record skipped operations with reasons. Without VCS use `isolation: in-place (no vcs)` and a `landed` marker with `reason`, never invent a SHA.
+6. After all landings, write `verdict` then `row.closed` with evidence for each `F1` through `F4`. Mark them `[x]`. Log `delivery.commands` including the local skip reason. Clear active worktree paths. Run `--final`, set `status: complete` only on success and run `--final` again. Report blocked rows separately. If a check fails, preserve the records and reconcile the first bad event against disk. Never invent history.
 
 ## Example Lines
 
@@ -147,7 +158,7 @@ Filling rules: read every number from the ledger, not from memory. Name each `- 
 
 ## Sources
 
-> Checked 2026-11-03.
+> Checked 2026-12-12.
 
 | Claim | Source |
 |---|---|

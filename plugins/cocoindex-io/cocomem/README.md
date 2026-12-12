@@ -226,7 +226,7 @@ Every hit has an address, `<session>:<seq>`, a kind, a time and the session titl
 - **The index follows the source.** cocomem keeps no copy of your logs. When an agent deletes a session, cocomem forgets it, so each agent's own retention (Claude Code: `cleanupPeriodDays`) sets how far back you can search.
 - **Leave things out** with `cocomem exclude add path '~/private/*'`, `exclude add project <id>` or `exclude add session <id>`. The session files are never touched.
 - **Everything is under `~/.cocomem`**, readable only by you. `cocomem reindex` throws the index away and builds it again.
-- **Telemetry.** cocomem sends nothing of its own. CocoIndex sends a few anonymous usage events when the daemon starts; its [telemetry page](https://cocoindex.io/docs/about/telemetry/) says what they contain and how to turn them off.
+- **Telemetry.** cocomem sends nothing of its own. CocoIndex sends a few anonymous usage events when the daemon starts, except a daemon started through the plugin's `mcp.json` (Hermes, Codex plugin installs), which turns them off; its [telemetry page](https://cocoindex.io/docs/about/telemetry/) says what they contain and how to turn them off.
 
 ## Manage your setup
 

@@ -145,7 +145,7 @@ After signing in again, a running native or custom-provider router adopts the sa
 | [docs/getting-started.md](docs/getting-started.md) | Install, first login, day-1 commands |
 | [docs/features.md](docs/features.md) | Feature tour |
 | [docs/architecture.md](docs/architecture.md) | Components, request flow, trust boundaries |
-| [docs/configuration.md](docs/configuration.md) | Settings and environment overrides |
+| [docs/configuration.md](docs/configuration.md) | Settings and environment overrides, including the [local request-body limit](docs/configuration.md#local-request-body-size-limit) |
 | [docs/reference/commands.md](docs/reference/commands.md) | Every command, flag, and hotkey |
 | [docs/reference/public-api.md](docs/reference/public-api.md) | Public API stability tiers and semver contract |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | Recovery playbooks |

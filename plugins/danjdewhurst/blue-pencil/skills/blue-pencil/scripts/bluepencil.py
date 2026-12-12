@@ -1170,8 +1170,17 @@ def _is_menu_path(line: str) -> bool:
     )
 
 
+_SOURCE_GAP = re.compile(
+    r"[^.?!\n\[]{0,180}\[(?:(?:source|citation|reference|attribution|evidence|expert names?)"
+    r" (?:needed|missing)|(?:who|which experts?|source)\?)\](?!\()", re.I,
+)
+
+
 def _skip_pattern(rule_id: str, m: re.Match, prose: str, menu_lines: dict) -> bool:
     """Known false positives of a pattern rule that a regex cannot express."""
+    if rule_id == "E1":
+        # The writer has already marked the missing attribution.
+        return bool(_SOURCE_GAP.match(prose, m.end()))
     if rule_id == "S3" and m.group(0)[:1].isupper() and m.group(0).count(".") >= 3:
         # "Proc. Natl. Acad." is a citation, but "No. Just. Stop." is S3.
         tokens = [t.rstrip(".").lower() for t in m.group(0).split()]
@@ -2523,6 +2532,92 @@ def _diff_anchors(a: dict, b: dict, b_raw: str) -> dict:
     return out
 
 
+# Match only explicit bounds. "Under" and "up to" differ at the endpoint.
+_BOUNDS = {
+    "up to": "<=", "at most": "<=", "no more than": "<=", "a maximum of": "<=",
+    "at least": ">=", "no less than": ">=", "a minimum of": ">=",
+    "not more than": "<=", "not less than": ">=", "no fewer than": ">=",
+    "under": "<", "less than": "<", "fewer than": "<", "below": "<",
+    "over": ">", "more than": ">", "above": ">", "exactly": "=",
+    "not over": "<=", "not above": "<=", "not under": ">=", "not below": ">=",
+    "not fewer than": ">=", "not exactly": "!=", "not up to": ">",
+    "not at least": "<", "not at most": ">",
+}
+_BOUND_RE = re.compile(r"\b(" + "|".join(_BOUNDS) + r") (?:about |roughly |approximately )?$", re.I)
+_BOUND_WINDOW = max(map(len, _BOUNDS)) + len(" approximately ")
+
+
+def _quantity_contexts(text: str) -> tuple:
+    """Index bounds by value and subject, and values by subject for swaps."""
+    limits = collections.defaultdict(dict)
+    clauses = collections.defaultdict(dict)
+    prose = prepare(text, keep_quotes=True).prose
+    # Keep table rows separate even when they have no terminal punctuation.
+    prose = re.sub(r"(?m)^(?=[ \t]*\|)", "\n", prose)
+    for sentence in sentences(prose):
+        line = " ".join(sentence.lstrip("> ").split())
+        line = re.sub(r"\*+|~~|(?<!\w)_+|(?<=\d)_+", "", line)
+        for part in re.split(r"[,;] (?:(?:and|but|while) )?| (?:and|but|while) ", line, flags=re.I):
+            clause = part.rstrip(" .!?")
+            numbers = list(_NUMBER_RE.finditer(clause))
+            for i, m in enumerate(numbers):
+                value = _number_key(*m.groups())[0]
+                bound = _BOUND_RE.search(clause, max(0, m.start() - _BOUND_WINDOW), m.start())
+                op = _BOUNDS[bound[1].lower()] if bound else "unspecified"
+                # Neighbouring numbers delimit the context so we never
+                # copy an entire long clause once per number.
+                start = numbers[i - 1].end() if i else 0
+                end = numbers[i + 1].start() if i + 1 < len(numbers) else len(clause)
+                prefix = clause[start:bound.start() if bound else m.start()]
+                suffix = clause[m.end():end]
+                subject = (prefix.lower(), suffix.lower())
+                limits[value].setdefault(subject, set()).add(op)
+                if len(numbers) == 1 and re.search(r"\w", prefix + suffix):
+                    key = (clause[:m.start()].lower(), suffix.lower())
+                    clauses[key][value] = (clause, m.group())
+    return limits, clauses
+
+
+def _quantity_warnings(old: str, new: str) -> list:
+    """Compare matched subjects first. A repeated value may have several limits."""
+    before, original = _quantity_contexts(old)
+    after, edited = _quantity_contexts(new)
+    warnings = []
+    for value, subjects in before.items():
+        targets = after.get(value)
+        if not targets:
+            continue
+        # A paraphrase can change the subject key. Pair only one unmatched
+        # explicit bound on each side. Plain mentions are irrelevant here.
+        removed = [k for k, v in subjects.items() if k not in targets and "unspecified" not in v]
+        added = [k for k, v in targets.items() if k not in subjects and "unspecified" not in v]
+        for subject, bounds in subjects.items():
+            other = targets.get(subject)
+            if other is None:
+                if len(removed) != 1 or len(added) != 1 or subject != removed[0]:
+                    continue
+                other = targets[added[0]]
+            if len(bounds) == len(other) == 1 and bounds != other:
+                label = value.replace("|", " ")
+                if len(subjects) > 1 or len(targets) > 1:
+                    label = (subject[0] + label + subject[1]).strip()
+                warnings.append("limit on %s: %s -> %s" % (
+                    label, next(iter(bounds)), next(iter(other))))
+    # Only report reciprocal exchanges between otherwise unchanged clauses.
+    changes = {}
+    for key, values in original.items():
+        other = edited.get(key)
+        if other and len(values) == len(other) == 1:
+            a, b = next(iter(values)), next(iter(other))
+            if a != b:
+                changes[key] = (a, b)
+    pairs = set(changes.values())
+    for key, (a, b) in changes.items():
+        if (b, a) in pairs:
+            warnings.append("possible swap: %s -> %s" % (original[key][a][0], edited[key][b][1]))
+    return warnings
+
+
 def compare(old: str, new: str, context: str = "") -> dict:
     """Compare a source with its rewrite.
 
@@ -2560,6 +2655,7 @@ def compare(old: str, new: str, context: str = "") -> dict:
             "ratio": round(p_new["words"] / p_old["words"], 2) if p_old["words"] else None,
         },
         "drift": drift,
+        "quantity_warnings": _quantity_warnings(old, new),
         "missing": missing,
         "added": added,
         "artefacts": {"before": len(s_old["artefacts"]), "after": len(s_new["artefacts"])},
@@ -2665,6 +2761,10 @@ def render_compare(res: dict) -> str:
     else:
         out.append("New in the rewrite: nothing")
     out.append("")
+    if res["quantity_warnings"]:
+        out.append("Check these quantities against the source:")
+        out.extend("  " + warning for warning in res["quantity_warnings"])
+        out.append("")
     out.append("Voice drift (FLAG = a move towards model house style, or a big move either way; each flag needs a reason from the brief):")
     for d in res["drift"]:
         out.append("  %-26s %6s -> %-6s %s" % (d["metric"].replace("_", " "), d["before"], d["after"], "FLAG" if d["flag"] else ""))

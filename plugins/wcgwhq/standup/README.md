@@ -133,7 +133,10 @@ repos stay out of the totals. An update for one group never includes another's w
   wrote to a token, output only. The report says how much is estimated.
 - **A task one agent hands another is not your ask.** When T3 Code delegates
   to Cursor, Antigravity or Grok, that session's minutes and tokens count, its
-  prompts do not count as yours.
+  prompts do not count as yours. The same goes for Codex automations and subagents.
+- **Codex compresses finished sessions** (`.jsonl.zst`). Standup opens them with
+  Python 3.14 or later, wherever one is installed, or the `zstd` command. With
+  neither, the report says how many it left out and what to install.
 - **History is only as long as your transcripts.** Claude Code deletes
   transcripts after 30 days unless you raise `cleanupPeriodDays` in
   `~/.claude/settings.json`.
@@ -161,6 +164,11 @@ repos stay out of the totals. An update for one group never includes another's w
 
 The estimate uses each vendor's API list price, standard tier, one row per model,
 as read on the date the report prints. On a subscription you pay none of it per token.
+
+For a year, an agent's prompts whose logs are gone (Claude Code keeps the prompts in
+`history.jsonl` after it deletes the transcripts) are priced at that agent's own cost a
+prompt, or at the year's when it logged fewer than 10. Wrapped's last poster says how much
+was in the logs and how much was added.
 
 Priced out of the box:
 
@@ -199,6 +207,12 @@ means it goes to your model provider like anything else in the conversation: fol
 paths, commit subjects, the names of changed files, short excerpts of what you asked
 your agents and what they answered and, when a repo has commits by someone else, their
 email address.
+
+So that the next report doesn't read the same logs again, the scripts keep what they
+took from each Claude Code, Cowork, Codex and Grok log in `~/.claude/standup/cache.sqlite`,
+which only you can open: your prompts and the agents' replies with secrets hidden, and
+token counts. A log's copy goes when the log goes, and the whole file is thrown away
+when Standup updates. Delete it whenever you like.
 
 In Claude Code, the Claude app and Codex, the plugin also starts a small local MCP server,
 `standup_mcp.py` (Codex finds it in `mcp.json`), and the skill gets its report from it wherever the agent has it. It
@@ -258,19 +272,23 @@ the cards as one static page instead; there, another period gives you the prompt
 ## Wrapped
 
 Say "standup wrapped" (or "my wrapped", "print my year") and your year plays as
-posters, one at a time, like stories: a progress bar on top, each poster up for six
+posters, one at a time, like stories: each poster up for six
 seconds or longer when it has more to read, tap or click the right half (or the right
 arrow, or swipe) for the next and the left half for the one before, and hold it down
 (or press space) to pause. Each poster's parts come in as it was drawn: big words rise,
 the grid's rules draw themselves, numbers count up, photographs push in slowly and the
 small print comes last. With reduced motion on, posters cross-fade and nothing else moves.
-Around the posters is the report view's own frame, from the same `app/view.css` and
-`app/view.js`: its sky and paper for the hour, its keys, picker and glass dock.
-A heart on each poster marks the ones you'd post. After the last poster comes the
-end card: every poster to pick from, a caption written from your two most striking numbers,
+The window is one ruled sheet, and the poster plays in its tallest cell, top to bottom.
+Beside it are the name in letter cells, the keys, and a wall with a cell for each poster,
+which fills in as they play; click a cell to go to its poster. The sheet takes the paper
+and ink of the poster it shows. On a phone, and in a chat, the poster has the width and
+the keys sit under it.
+Pick marks the posters you'd post. After the last one the sheet turns to sharing: the wall
+to pick from, the poster as it will be shared in the tall cell, a caption written from your two most striking numbers,
 Share my Wrapped (the phone's share sheet with the posters and the caption; where that
-can't take files, it saves them and copies the caption), Copy caption, X and LinkedIn.
-With no hearts it shares three: the first poster, one of what your agents said, and
+can't take files, it saves them and copies the caption), Copy caption, X, LinkedIn, and
+Download all PNGs, every poster as a 1080 x 1920 PNG.
+With none picked it shares three: the first poster, one of what your agents said, and
 the last.
 
 It reads the same files as the week report for 1 January to today (`--since` and
@@ -291,7 +309,7 @@ with `python3 skills/standup/standup_mcp.py --view wrapped`, and
 After the numbers comes the work: what the year was about, the kinds of work, who it
 was for, who you worked with (the labs, their models, and each agent month by month),
 the project you worked on most, a poster for each month and a timeline of it
-all. The calendar key goes straight there, and the end card copies the same year as
+all. The Months key goes straight there, and after the last poster a key copies the same year as
 text for a yearly review. These are in every Wrapped. With one project all year, or in
 a month of little else, they show its parts instead: what was done on sign-in, on
 invoices, on the app. With dozens, they show the ones you gave the most days.

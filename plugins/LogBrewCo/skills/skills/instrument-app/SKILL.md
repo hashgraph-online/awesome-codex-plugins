@@ -1,6 +1,6 @@
 ---
 name: instrument-app
-description: Adds LogBrew error tracking, structured logging, and tracing to an app, picks the right SDK or OpenTelemetry OTLP setup for the framework, and reads the first event back from LogBrew to verify delivery. Use when someone asks to set up LogBrew, install a LogBrew SDK, add error tracking with LogBrew, export OpenTelemetry OTLP telemetry to LogBrew, instrument an app with LogBrew, or check that events arrive in LogBrew. Also gives structured logging rules for LogBrew events. Not for setting up other observability tools. To debug an existing production error, use debug-production instead.
+description: Adds LogBrew error tracking, structured logging, and tracing to an app, picks the right SDK or OpenTelemetry OTLP setup for the framework, and reads the first event back from LogBrew to verify delivery. Use when someone asks to set up LogBrew, install a LogBrew SDK, add error tracking with LogBrew, add logging or tracing with LogBrew, export OpenTelemetry OTLP telemetry to LogBrew, instrument an app with LogBrew, or check that events arrive in LogBrew. Also gives structured logging rules for LogBrew events. Not for setting up other observability tools. To debug an existing production error, use debug-production instead.
 license: MIT
 ---
 
@@ -60,13 +60,9 @@ If the `logbrew` CLI is not installed, ask the person to install it. The
 install methods. When `install_plan` is `null` or the CLI is not installed,
 select the package from [references/frameworks.md](references/frameworks.md).
 
-If the app already uses an OpenTelemetry SDK or the OpenTelemetry Collector,
-keep it instead of adding a LogBrew SDK. LogBrew ingests OpenTelemetry logs,
-traces, and metrics natively over OTLP/HTTP at
-`https://api.logbrew.co/v1/logs`, `https://api.logbrew.co/v1/traces`, and
-`https://api.logbrew.co/v1/metrics`. Follow the OTLP section in
-[references/frameworks.md](references/frameworks.md#opentelemetry-otlp) and the
-[OpenTelemetry guide](https://docs.logbrew.co/guides/opentelemetry).
+If the app already uses OpenTelemetry, or you want Claude Code telemetry, keep
+it instead of adding a LogBrew SDK (OTLP setup is in
+[references/frameworks.md](references/frameworks.md#opentelemetry-otlp)).
 
 ### 3. Get a project and a key
 
@@ -90,7 +86,8 @@ logbrew projects create "$APP_NAME" --runtime "$RUNTIME" --environment developme
 logbrew projects keys create "$PROJECT_ID" --kind server --label "$APP_NAME server" --ingest-key-file "$HOME/.logbrew/$APP_NAME.ingest" --json
 ```
 
-Run only the command that you picked. Read `project.id` from the
+Run only the command that you picked. Use `--kind cli` (or `server`) for Claude
+Code OTLP telemetry. Read `project.id` from the
 result. The destination file must not exist. If the result is unclear, run
 the same command again; the CLI reuses its pending request.
 
@@ -111,15 +108,14 @@ file. Run or change nothing before the person says yes.
    SHA. Do not use `latest`, a branch name, or an empty value.
 5. Connect the existing logger to the SDK when the package supports it, so
    current logs flow without code changes at each call.
+6. For Rust services that need events to survive crashes, network outages, or
+   process restarts, enable the opt-in `persistence` feature and
+   `DiskQueueConfig` from [references/frameworks.md](references/frameworks.md#rust).
 
-For an app that already uses OpenTelemetry, skip installing a LogBrew SDK.
-Configure `OTEL_EXPORTER_OTLP_ENDPOINT` to `https://api.logbrew.co` and pass a
-project `server` ingest key in `OTEL_EXPORTER_OTLP_HEADERS` (`x-logbrew-key` or
-`Authorization: Bearer`), or add the OpenTelemetry Collector `otlp_http`
-exporter from
-[references/frameworks.md](references/frameworks.md#opentelemetry-otlp). Set
-`service.name`, `service.version`, and `deployment.environment.name` resource
-attributes so LogBrew records the service, release, and environment.
+For OpenTelemetry or Claude Code, apply
+[references/frameworks.md](references/frameworks.md#opentelemetry-otlp) (or
+[references/frameworks.md](references/frameworks.md#claude-code-opentelemetry-monitoring))
+instead of steps 1 to 5.
 
 ### 5. Send 1 test event
 
@@ -134,12 +130,9 @@ MARKER="setup-check-$(date -u +%Y%m%dT%H%M%SZ)"
 
 Log 1 `info` message that contains the marker. Send it through the logger
 that you connected in step 4, or through the SDK client. Put the marker in
-the message text. Step 6 searches only the message text, not the fields.
-This test message is an exception to the rule in
-[references/logging-rules.md](references/logging-rules.md) that puts
-changing values in fields. Do not search for the log message of a route
-instead. Every request to that route logs the same text, so a match does
-not show that your event arrived.
+the message text, since step 6 searches only the message text (an exception to
+[references/logging-rules.md](references/logging-rules.md)). Do not search for a
+fixed route log message.
 
 Keep the message at `info`; do not make a fake error to find it more
 easily. To test error capture too, trigger 1 handled test error.
@@ -156,10 +149,12 @@ logbrew read issues --project "$PROJECT_ID" --since 1h --json
 
 With a project read key instead of account access, use it only when
 `LOGBREW_TOKEN` already holds it, and leave out `--project`. Never write the
-key value in a command. With the MCP server, use `logs.list.v1`
-with `project_id`, `search`, and `since`. LogBrew stores OTLP logs, traces,
-and metrics in the same way as SDK data, so the same read-back commands verify
-OTLP delivery.
+key value in a command. You can also omit `--project` when `LOGBREW_PROJECT_ID`,
+`LOGBREW_PROJECT`, or a repository `.env.local` or `.env` sets the project UUID
+(`--project` overrides it). With the MCP server, use `logs.list.v1`
+with `project_id`, `search`, and `since`. OTLP data uses the same read-back
+commands (for Claude Code, also check metrics per
+[references/frameworks.md](references/frameworks.md#claude-code-opentelemetry-monitoring)).
 
 Check that the event has the expected service, environment, and release.
 If the list is empty:
@@ -191,32 +186,6 @@ Tell the person:
 
 ## Report a LogBrew bug
 
-Use this workflow only when a LogBrew SDK, the `logbrew` CLI, the hosted MCP
-server, or a skill has a defect that blocks your task. Do not post security
-issues or account problems in a public repository.
-
-1. **Reproduce and confirm.** Run a minimal reproduction to confirm that the
-   failure is a defect in a LogBrew SDK, CLI, MCP server, or skill. Rule out
-   app code and configuration first.
-2. **Search open issues first.** Pick the owning public repository:
-   `LogBrewCo/sdk`, `LogBrewCo/cli`, `LogBrewCo/mcp`, or
-   `LogBrewCo/observability`. Before you draft a report, search its open
-   issues with
-   `gh issue list --repo "$REPO" --state open --search "<keywords>"`. If an
-   open issue already covers the defect, share its link with the person
-   instead of opening a duplicate.
-3. **Redact secrets and customer data.** Before you show any draft, remove
-   API keys, DSNs, OAuth tokens, cookies, email addresses, customer payloads,
-   internal hostnames, and local paths. Replace each removed value with
-   `<redacted>`.
-4. **Fill in the triage fields.** Include the owning repository, package or
-   binary version, and runtime and OS. Add minimal reproduction steps,
-   expected and actual output with status code, and the sanitized error and
-   stack trace.
-5. **Ask first.** Show the redacted draft and the target repository to the
-   person. Wait for their explicit yes. Never run `gh issue create` or submit
-   an issue without approval. After the person approves, run:
-
-```bash
-gh issue create --repo "$REPO" --title "$TITLE" --body-file "$BODY_FILE"
-```
+If a LogBrew SDK, the `logbrew` CLI, the hosted MCP server, or a skill has a
+defect that blocks your task, follow
+[references/report-bug.md](references/report-bug.md).

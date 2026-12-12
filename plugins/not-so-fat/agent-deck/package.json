@@ -17,6 +17,7 @@
     "lint": "turbo run lint",
     "test": "node scripts/rebuild-native.mjs && turbo run test",
     "test:ci": "node scripts/rebuild-native.mjs && turbo run test",
+    "test:vps-worker-memory": "npm --workspace packages/backend run test:vps-worker-memory",
     "prepublish:check": "node scripts/pre-publish-check.mjs",
     "postinstall": "node scripts/rebuild-native.mjs",
     "agent-deck": "node packages/cli/dist/bin.js",

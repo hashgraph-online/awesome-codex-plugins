@@ -1,6 +1,6 @@
 {
   "name": "forge-anything",
-  "version": "4.17.2",
+  "version": "4.17.3",
   "description": "Forge anything with AI agents.",
   "type": "module",
   "main": "./.opencode/plugins/forge-anything.js",

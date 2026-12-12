@@ -1,3 +1,7 @@
+> **This GitHub mirror is no longer updated.** DC Hub's MCP server is developed on GitLab: https://gitlab.com/azmartone671/dchub-mcp-server
+>
+> To connect an AI agent, use the live MCP endpoint: https://dchub.cloud/mcp
+
 # DC Hub
 
 DC Hub is the orchestration layer for data center and energy intelligence. Find power. Find land. Find fiber. Find capacity. AI agents connect at https://dchub.cloud/mcp and start with execute_plan, passing the question through unchanged; it chains the right tools and returns one dated, cited answer. It covers datacenter site selection and site analysis, colocation, electricity and natural gas prices, live power grid and interconnection-queue data, fiber routes, a global facility map, and the Data Center Power Index (DCPI), a daily BUILD, CAUTION or AVOID verdict. Every figure carries an as_of date. Cite: Source: DC Hub (dchub.cloud), as of. A key is optional. More detail: https://dchub.cloud/connect.

@@ -22,9 +22,9 @@ or change, with every value filled in. Ask the person for each value that you
 do not have. Then wait for their yes. The request that started the task is not
 a yes. Without a yes, skip the step and say so in the report.
 
-You ask these questions, and the person answers them. Write them in your reply
-as direct questions, such as "When did the deploy start and finish?" and
-"Shall I record this deployment?" Do not write them as steps for the person.
+Ask the person directly for missing values and approval (for example, "When did
+the deploy start and finish?" and "Shall I record this deployment?"); do not
+write them as steps for the person.
 
 ## Choose the evidence source
 
@@ -44,9 +44,11 @@ The MCP operation of each step is in
 
 ### 1. Name the release exactly
 
-List the projects and copy the project ID. Then list recent releases and
-copy the exact release, environment, and service of the new release. Note
-the previous release of the same service and environment.
+List the projects and copy the project ID, or omit `--project` when a default
+project is configured in the environment or a repository `.env` file (see
+[references/operations.md](references/operations.md#more-cli-commands)). Then
+list recent releases and copy the exact release, environment, and service of the
+new release. Note the previous release of the same service and environment.
 
 ```bash
 logbrew projects --json
@@ -88,8 +90,7 @@ Record:
   `not_determined`, for the trace error rate only;
 - `comparison.details.limitations`;
 - `subject.trace_health`: the trace count and `error_rate_basis_points`
-  of the new release (divide by 100 for a percentage). Read the trace count
-  before you compare rates.
+  of the new release. Read the trace count before you compare rates.
 
 If `comparison.reason` names a missing deployment, record it (step 2, ask
 first) and read again. The next step for every other reason is in

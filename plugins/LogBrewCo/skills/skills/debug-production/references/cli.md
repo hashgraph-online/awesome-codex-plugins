@@ -17,6 +17,24 @@ Read access comes from one of 2 sources:
   project only, so commands do not need `--project`. `logbrew status`
   checks account access only, so test a read key with a read command.
 
+## Default project resolution
+
+When you omit `--project` (or `--project-id`) on project-scoped commands
+(`read logs`, `read issues`, `read actions`, `read releases`, `read metrics`,
+`traces`, `read trace`, `explain span|release|metric`, `deploy`, `analytics`,
+`doctor`, `issues ownership`, `issues assignees`, bulk issue updates, and
+`debug-artifacts`), the CLI resolves a default project UUID in this order:
+
+1. Explicit `--project` or `--project-id` flag.
+2. Process environment variable `LOGBREW_PROJECT_ID` or `LOGBREW_PROJECT`.
+3. Repository `.env.local` or `.env` (written by `logbrew setup`), searching
+   upward from the current directory to the Git repository root.
+
+Invalid UUIDs and conflicting `LOGBREW_PROJECT_ID` and `LOGBREW_PROJECT`
+values in the same scope fail before any network request. With a project read
+key in `LOGBREW_TOKEN`, optional telemetry reads keep the read key's
+single-project scope unchanged.
+
 ## Commands by step
 
 | Step | Command | Read in the JSON |

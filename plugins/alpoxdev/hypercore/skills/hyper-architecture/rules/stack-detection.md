@@ -32,12 +32,11 @@ The Rust row picks its profile inside the guide from the same manifest: `rmcp` d
 
 Apply this order when one target matches more than one row:
 
-1. Tauri and Electron win over Vite + TanStack Router: each desktop guide already owns its packaged Vite renderer, so a renderer with `vite` and `@tanstack/react-router` is part of the desktop target, not a second target.
-2. TanStack Start wins over Vite + TanStack Router: Start builds on Vite and its router.
-3. Expo, Lynx, TanStack Start, Next.js, Astro, Tauri, and Electron are mutually exclusive app frameworks, and each wins over Vite + TanStack Router in its target. Two of them in one target is a conflict: stop and report both signals. Astro framework integrations (`@astrojs/react` and the like) are part of the Astro target, a router library inside a Lynx app is part of the Lynx target, and an Electron renderer built with TanStack Router is part of the Electron target, not a second framework.
-4. Hono is additive. When Hono appears together with an app framework, route the app guide first. Add the Hono guide only when the request touches the Hono layer (the mounted app, its routes, middleware, or RPC client). When Hono is the only match, route Hono alone.
-5. Axum is a server stack, not an app framework. It neither wraps nor is wrapped by the app framework rows: in a repository with both, route each touched package separately. An Axum workspace member routes to the Axum guide even when the workspace root holds a JS app, and an `axum` service embedded inside another server routes to the Axum guide only for the Rust package.
-6. The Rust crate row is the fallback for Rust packages. Tauri owns the `src-tauri` crate and Axum owns a crate with an `axum` dependency, with one exception: a crate with an `rmcp` dependency routes to the Rust guide's `mcp-server` profile even when it also uses `axum` to serve the MCP transport, and adds the Axum guide only when the request touches HTTP routes outside the MCP endpoint.
+1. Collect all exclusive app matches: Tauri, Electron, Expo, Lynx, Start, Next.js and Astro. Two or more → stop with both fields. One → use it, including its Vite renderer and integrations. Tauri owns `src-tauri`.
+2. Only with no app match, use Vite when **both** `vite` and `@tanstack/react-router` exist. Plain Vite does not match.
+3. Add Hono after the app only for Hono routes, middleware, mounting or RPC in scope. If Hono is the sole match, use Hono alone.
+4. Resolve each touched Cargo member separately. Skip virtual roots. For `rmcp` choose Rust `mcp-server` even with Axum transport. Add Axum only for other requested HTTP routes. Otherwise choose Axum on its signal, then Rust by profile. Keep JS apps in their own package.
+5. Example: `package.json` has `@tanstack/react-start`, `vite` and `@tanstack/react-router` → `stacks/tanstack-start/core.md`. Choosing Vite from the first dependency skips step 1.
 
 ## 4. Cases that do not route
 
@@ -52,6 +51,8 @@ Apply this order when one target matches more than one row:
 
 ## 5. Routing report
 
+For an existing package, run `bash <skill-dir>/scripts/verify-tracks.sh <stack> <tracks> detect` from its root after choosing tracks. Use comma-separated names in execution order. This checks common signals only. Validate the actual report in audit or apply mode before finishing.
+
 Print one Korean line per target before loading anything:
 
 ```text
@@ -62,7 +63,7 @@ A stop prints the same line with the reason in place of the stack guide. Text in
 
 ## Sources
 
-> Checked 2026-11-08.
+> Checked 2026-12-12.
 
 | Claim | Source |
 |---|---|

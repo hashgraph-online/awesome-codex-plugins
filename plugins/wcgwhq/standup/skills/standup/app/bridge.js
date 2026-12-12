@@ -62,9 +62,18 @@
   }
   const keyOf = (scope, anchor) => scope === 'all' ? 'all' : scope === 'week' ? `week:${monday(anchor)}` : scope === 'month' ? `month:${anchor.slice(0, 7)}` : `day:${anchor}`;
 
+  // A long history isn't read within one call: the server says so, and the same call again picks it up.
+  const waits = (result) => Boolean(result && result._meta && result._meta['standup/wait']);
+  async function report(args, current) {
+    let result;
+    do result = await request('tools/call', { name: 'standup_report', arguments: args }, 300000);
+    while (waits(result) && current());
+    return result;
+  }
+
   function parse(result) {
     const text = ((result && result.content) || []).filter((c) => c.type === 'text').map((c) => c.text).join('\n');
-    if (!result || result.isError) return { error: text || "Standup couldn't make this report." };
+    if (!result || result.isError || waits(result)) return { error: text || "Standup couldn't make this report." };
     // The update call keeps the report in _meta, for the view only, so the agent isn't sent it twice.
     const full = result._meta && result._meta['standup/report'];
     if (full && full.window) return { report: full };
@@ -119,7 +128,7 @@
     const seq = ++state.seq;
     el.classList.add('is-busy');
     try {
-      const result = await request('tools/call', { name: 'standup_report', arguments: { period: input.period || 'day', args: input.args || [] } }, 300000);
+      const result = await report({ period: input.period || 'day', args: input.args || [] }, () => seq === state.seq);
       if (seq !== state.seq) return;
       el.classList.remove('is-busy');
       const r = parse(result);
@@ -152,7 +161,7 @@
     const handOver = (kind) => { el.classList.remove('is-busy'); state.ask = { kind, text: prompt, scope, anchor, from }; draw(); };
     const slow = setTimeout(() => { if (seq === state.seq) handOver('slow'); }, SLOW_MS);
     try {
-      const result = await request('tools/call', { name: 'standup_report', arguments: { period: c.period, args } }, 300000);
+      const result = await report({ period: c.period, args }, () => seq === state.seq);
       clearTimeout(slow);
       if (seq !== state.seq) return;
       el.classList.remove('is-busy');

@@ -68,7 +68,7 @@ Hypercore 스킬 본문이 쓰는 중립적인 **능력 이름**을 **omp**, **A
 
 | Claim | Source |
 |---|---|
-| `skills@1.9.0` 에이전트 대상(`antigravity`, `antigravity-cli`, `claude-code`, `codex`, `cursor`, `pi`)과 프로젝트·전역 설치 경로 | 로컬 `npx skills --version`(`1.9.0`), `skills/dist/remove.mjs` 확인, 격리 `/tmp` 설치 실측, 2026-11-23 |
+| `skills@1.9.0` 에이전트 대상(`antigravity`, `antigravity-cli`, `claude-code`, `codex`, `cursor`, `pi`)과 프로젝트·전역 설치 경로 | 로컬 `npx skills --version`(`1.9.0`), `skills@1.9.0` 패키지의 `dist/remove.mjs` 확인, 격리 `/tmp` 설치 실측, 2026-11-23 |
 | `omp v19.1.0` CLI 플래그 및 `.agents/skills`·`~/.omp/agent/skills` 로딩 | 로컬 `omp --help`(`v19.1.0`), 2026-11-23; <https://raw.githubusercontent.com/can1357/oh-my-pi/main/docs/skills.md> (확인 2026-11-10) |
 | Antigravity 도구 선언과 `.agents/`·`~/.gemini/config/` 탐색 우선순위 | 현재 Antigravity 세션 도구 선언 및 내장 `agy-customizations` 문서, 2026-11-23 |
 | Claude Code 도구, `.claude/skills`, `CLAUDE.md`·`AGENTS.md` 우선순위 및 머리말 검증 | <https://code.claude.com/docs/en/skills>, <https://code.claude.com/docs/en/sub-agents>, `instructions/context-engineering/references/runtime-profiles.ko.md` (확인 2026-11-08) |

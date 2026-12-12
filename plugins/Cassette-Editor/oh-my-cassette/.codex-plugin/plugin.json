@@ -1,7 +1,7 @@
 {
   "name": "oh-my-cassette",
-  "version": "0.7.5",
-  "description": "Edit video with the Cassette agent from Codex: import local media, send editing turns, read the timeline, export.",
+  "version": "0.8.0",
+  "description": "Edit video with the Cassette desktop app from Codex: open or create a project, import local media, send editing turns, undo them, export.",
   "author": {
     "name": "Oh My Cassette contributors",
     "url": "https://github.com/Cassette-Editor/oh-my-cassette"
@@ -20,28 +20,9 @@
   "skills": "./skills/",
   "mcpServers": {
     "cassette": {
-      "command": "uvx",
-      "args": [
-        "oh-my-cassette==0.7.5"
-      ],
-      "env": {},
+      "command": "cassette-mcp",
       "env_vars": [
-        "CASSETTE_MCP_URL",
-        "CASSETTE_AUTH_TOKEN",
-        "CASSETTE_WORKSPACE",
-        "CASSETTE_ALLOWED_ROOTS",
-        "CASSETTE_DOWNLOAD_DIR",
-        "CASSETTE_MAX_UPLOAD_MB",
-        "CASSETTE_MAX_DOWNLOAD_MB",
-        "CASSETTE_UPLOAD_ANY_TYPE",
-        "CASSETTE_LOCAL_WAIT_SEC",
-        "CASSETTE_CONNECT_TIMEOUT_SEC",
-        "CASSETTE_FFMPEG",
-        "CASSETTE_FFPROBE",
-        "CASSETTE_TEMP_DIR",
-        "CASSETTE_MCP_HOST",
-        "CASSETTE_AUTH_DIRECTORY",
-        "OH_MY_CASSETTE_LOG"
+        "CASSETTE_DESKTOP_DATA"
       ],
       "startup_timeout_sec": 120,
       "tool_timeout_sec": 600
@@ -50,7 +31,7 @@
   "interface": {
     "displayName": "Oh My Cassette",
     "shortDescription": "Edit video with the Cassette agent",
-    "longDescription": "Open or create a Cassette project, import local media, relay the user's editing requests to the Cassette agent one turn at a time, review edits in the browser through links, undo, redo or revert a turn, and export the final video.",
+    "longDescription": "Connects Codex to the Cassette editing agent through the Cassette desktop app: open or create a project, import media from this computer, relay the user's editing requests one turn at a time, show each change in Cassette, undo a turn, and export the final video.",
     "developerName": "Oh My Cassette contributors",
     "category": "Productivity",
     "capabilities": [
@@ -65,9 +46,9 @@
     "composerIcon": "./assets/logo-400.png",
     "defaultPrompt": [
       "Edit this project video with Cassette.",
-      "Let me choose the Cassette model for this edit.",
+      "Show me the last change in Cassette.",
       "Add captions and background music to this clip.",
-      "Revert the last Cassette turn."
+      "Undo the last Cassette turn."
     ],
     "brandColor": "#6D5EF5"
   }

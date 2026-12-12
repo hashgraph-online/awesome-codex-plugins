@@ -16,7 +16,7 @@ import { pixelHashOfData } from "../../core/pixels.ts";
 import { CORE_FETCH_REF_MARKER, ensureImageReference, hasStoredImage, namedRequestSession, openRequestIndex, remember, saveRequestIndex, seenImage, type RequestIndex } from "../../core/request-index.ts";
 import type { Described } from "../../core/words.ts";
 import { imageBlocks, rewriteBlocks, type RequestImage } from "./anthropic-messages/rewrite.ts";
-import { geminiContents, geminiImages, rewriteGemini, withContents, type GeminiImage } from "./gemini/rewrite.ts";
+import { geminiContents, geminiImages, isGeminiPrompt, rewriteGemini, withContents, withoutToolWrapper, type GeminiImage } from "./gemini/rewrite.ts";
 import { chatImages, rewriteChat, type ChatImage } from "./openai-chat/rewrite.ts";
 import { findImages, type ImageRef } from "./openai-responses/images.ts";
 import { rewriteItems } from "./openai-responses/rewrite.ts";
@@ -175,6 +175,69 @@ function restoreDedupedChatFetches(messages: Json[], current: number, index: Req
   return { messages: restored ? next : messages, restored };
 }
 
+const OFFLOADED_RESOURCE_LINE = /^\s*\[Resource offloaded to file:\/\/[^\r\n\]]+\]\s*$/;
+
+// Some Gemini clients (e.g. Antigravity App) offload MCP tool-returned images to local files before sending the next
+// model request, leaving only `[Resource offloaded to file://...]` in `functionResponse.response.output`. Restore the
+// verified originals inline on the current turn so the model sees them directly, while removing the offloaded path
+// notices across turns so the text prefix stays stable for caching.
+function restoreOffloadedGeminiFetches(contents: Json[], current: number, index: RequestIndex, root: string): { contents: Json[]; restored: number; cleaned: boolean } {
+  let turns = 0;
+  let restored = 0;
+  let cleaned = false;
+  const next = contents.map((content) => {
+    if (isGeminiPrompt(content)) turns++;
+    const turn = Math.max(turns, 1);
+    if ((content?.role !== "user" && content?.role !== "model") || !Array.isArray(content.parts)) return content;
+    let contentChanged = false;
+    const parts = content.parts.map((part: Json) => {
+      const fn = part?.functionResponse;
+      if (!fn || typeof fn.name !== "string" || !CAM_FETCH_NAME.test(fn.name) || typeof fn.response?.output !== "string") return part;
+      const lines = fn.response.output.split(/\r?\n/);
+      const missing = lines.filter((line: string) => OFFLOADED_RESOURCE_LINE.test(line)).length;
+      if (!missing) return part;
+      const inline = fn.parts ?? [];
+      if (!Array.isArray(inline) || !inline.every(p => typeof p?.inlineData?.mimeType === "string" && p.inlineData.mimeType.startsWith("image/")
+        && typeof p.inlineData.data === "string" && !p.inlineData.displayName)) return part;
+      const fetched = lines.flatMap((line: string) => fetchedIdIn(withoutToolWrapper(line.trimStart()), true) ?? []);
+      if (fetched.length !== missing + inline.length) return part;
+      // A mixed result may have been re-encoded by the client. Rebuild the whole batch in the
+      // tool's declared order. If any entry cannot be verified, keep the complete client result.
+      const inlineParts = [];
+      for (const id of fetched) {
+        const parsed = CORE_FETCH_ID.exec(id);
+        if (!parsed) return part;
+        const [, bareId, ref] = parsed;
+        if (turn !== current) {
+          if (![...index.images.values()].some(entry => entry.id === bareId && entry.ref === ref)) return part;
+          continue;
+        }
+        const stored = seenImage(index, bareId, root);
+        if (!stored?.data || stored.seen.ref !== ref) return part;
+        inlineParts.push({ inlineData: { mimeType: stored.seen.mime ?? "image/png", data: stored.data } });
+      }
+      contentChanged = true;
+      cleaned = true;
+      const cleanedOutput = lines.filter((line: string) => !OFFLOADED_RESOURCE_LINE.test(line)).join("\n");
+      const response = { ...fn.response, output: cleanedOutput };
+      if (turn !== current) {
+        return { ...part, functionResponse: { ...fn, response, ...(inline.length ? { parts: [] } : {}) } };
+      }
+      restored += missing;
+      return {
+        ...part,
+        functionResponse: {
+          ...fn,
+          response,
+          parts: inlineParts,
+        },
+      };
+    });
+    return contentChanged ? { ...content, parts } : content;
+  });
+  return { contents: cleaned ? next : contents, restored, cleaned };
+}
+
 // The session a request belongs to: the one its headers name, else its first prompt (the same first prompt on the same
 // platform counts as the same session; ids go by content anyway).
 export function sessionOfRequest(platform: string, named: string | null, first: string): string | null {
@@ -196,7 +259,7 @@ export function rewritePlatformRequest(platform: string, path: string, original:
   try { json = pre?.json ?? JSON.parse(text); } catch { return asIs({ skipped: "unparsable body" }); }
   if (!canFetch(format, json)) return asIs({ skipped: "no compatible image fetch tool" });
   if (hasUnsafeInteger(text)) return asIs({ skipped: "integer beyond 2^53 would change when re-serialized" });
-  const read = readRequest(format, json);
+  let read = readRequest(format, json);
   if (!read) return asIs({ skipped: `no ${format} history` });
   const session = sessionOfRequest(platform, named, read.first);
   if (!session) return asIs({ skipped: "no session" });
@@ -204,6 +267,16 @@ export function rewritePlatformRequest(platform: string, path: string, original:
   try { index = openRequestIndex(platform, session, root); } catch (error) { return asIs({ skipped: `request index: ${String(error)}` }, session); }
   if (index.firstPrompt !== !named) { index.firstPrompt = !named; index.changed = true; }
   const current = read.turns;
+  let restored = 0;
+  let cleaned = false;
+  if (platform === "antigravity" && format === "gemini" && text.includes("[Resource offloaded to file://")) {
+    const fixed = restoreOffloadedGeminiFetches(geminiContents(json)!, current, index, root);
+    if (fixed.cleaned) {
+      read = readRequest(format, withContents(json, fixed.contents))!;
+      restored = fixed.restored;
+      cleaned = true;
+    }
+  }
   const ids = new Map<string, Described>();
   for (const image of read.images) {
     if (image.fetchedOf || image.data === null) continue;
@@ -219,7 +292,6 @@ export function rewritePlatformRequest(platform: string, path: string, original:
   const out = read.rewrite((image) => ids.get(image.key), leaveOut, (image) => (image.data === null ? null : pixelHashOfData(image, image.data)), { lang, copies, auto: { currentTurn: current }, fetched: (image) => !!image.fetchedOf });
   const { report } = out;
   let finalBody = out.body;
-  let restored = 0;
   if (format === "openai-chat" && report.replaced.length > 0 && Array.isArray(finalBody?.messages)) {
     const fixed = restoreDedupedChatFetches(finalBody.messages, current, index, root);
     if (fixed.restored > 0) {
@@ -228,7 +300,7 @@ export function rewritePlatformRequest(platform: string, path: string, original:
     }
   }
   const summary: Json = { format, auto: true, images: report.images, replaced: report.replaced.map(({ key: _key, ...rest }) => rest), sentImageHashes: report.sentContentIds.map((id) => id.slice(0, 16)), ...(report.copies.length ? { copies: report.copies } : {}), ...(restored ? { restoredFetches: restored } : {}) };
-  if (!report.replaced.length && !report.copies.length && !restored) return asIs(summary, session);
+  if (!report.replaced.length && !report.copies.length && !restored && !cleaned) return asIs(summary, session);
   const next = Buffer.from(JSON.stringify(finalBody), "utf8");
   if (deferEncode) return { body: next, raw: next, report: { ...summary, decodedBefore: decoded.length, decodedAfter: next.length, encodedBefore: original.length }, session };
   const body = encodeBody(next, encoding);

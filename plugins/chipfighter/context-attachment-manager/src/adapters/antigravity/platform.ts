@@ -1,7 +1,7 @@
 // Antigravity desktop keeps its Google login and points the current App launch at a CAM provider route.
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, posix, resolve } from "node:path";
+import { join, posix, resolve, win32 } from "node:path";
 import { say } from "../../core/messages.ts";
 import { MCP_NAME, type ConnectInfo, type CorePlatform } from "../../core/platform.ts";
 import { ANTIGRAVITY_GOOGLE_ENDPOINT } from "../../core/routes.ts";
@@ -10,10 +10,23 @@ const geminiRoot = (home: string, env: NodeJS.ProcessEnv): string => resolve(env
 const configFile = (root: string): string => join(root, "config", "mcp_config.json");
 const server = (mcp: ConnectInfo["mcp"]) => ({ ...mcp, tools: { cam_view_image: { eager: true } } });
 
-function macExecutable(): string {
-  const candidates = ["/Applications", posix.join(homedir(), "Applications")].flatMap(dir =>
+export function macExecutable(home = homedir()): string {
+  const candidates = ["/Applications", posix.join(home, "Applications")].flatMap(dir =>
     ["Antigravity", "Electron"].map(bin => posix.join(dir, "Antigravity.app/Contents/MacOS", bin)));
   return candidates.find(path => existsSync(path)) ?? candidates[0];
+}
+
+export function macIconPath(home = homedir()): string | null {
+  const candidates = ["/Applications", posix.join(home, "Applications")].map((dir) =>
+    posix.join(dir, "Antigravity.app/Contents/Resources/icon.icns"),
+  );
+  return candidates.find((path) => existsSync(path)) ?? null;
+}
+
+export function windowsExecutable(env: NodeJS.ProcessEnv = process.env, home = homedir()): string {
+  if (env.CAM_ANTIGRAVITY_EXE?.trim()) return win32.resolve(env.CAM_ANTIGRAVITY_EXE.trim());
+  const base = env.LOCALAPPDATA?.trim() || win32.join(home, "AppData", "Local");
+  return win32.join(base, "Programs", "antigravity", "Antigravity.exe");
 }
 
 function launch(info: ConnectInfo, customRoot?: string): string[] {
@@ -31,7 +44,7 @@ function launch(info: ConnectInfo, customRoot?: string): string[] {
   const app = windows ? [
     ...(customRoot ? [`$env:GEMINI_HOME = ${quote(customRoot)}`] : []),
     `$env:CLOUD_CODE_URL = ${quote(info.url)}`,
-    "& (Join-Path $env:LOCALAPPDATA 'Programs/antigravity/Antigravity.exe')",
+    `& ${quote(windowsExecutable())}`,
   ] : [[
     ...(customRoot ? [`GEMINI_HOME=${quote(customRoot)}`] : []),
     `CLOUD_CODE_URL=${quote(info.url)}`,

@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
-  "last_updated": "2026-12-11",
-  "total": 565,
+  "last_updated": "2026-12-12",
+  "total": 567,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -2392,6 +2392,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/TerminallyLazy/tree-ring-memory-codex-plugin/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Trustabl",
+      "url": "https://github.com/trustabl/agent-reliability-analyzer",
+      "owner": "trustabl",
+      "repo": "agent-reliability-analyzer",
+      "description": "Scan AI agent and MCP server code for reliability and security misconfigurations with deterministic rules, then apply the suggested fixes as targeted edits.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/trustabl/agent-reliability-analyzer/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "UIZZE",
@@ -4805,7 +4815,7 @@
       "description": "Remote MCP server and skill that let Codex schedule HTTP requests: once at an exact time or on a cron schedule, with retries and a log of every run; paid, plans from $15/month with a 14-day trial.",
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/runlater-app/runlater-plugin/HEAD/.codex-plugin/plugin.json"
+      "install_url": "https://raw.githubusercontent.com/runlater-app/runlater-plugin/HEAD/plugin.json"
     },
     {
       "name": "Rust Reverse Engineering",
@@ -5308,6 +5318,16 @@
       "install_url": "https://raw.githubusercontent.com/thalius-ai/hippocampus-plugin/HEAD/plugin.json"
     },
     {
+      "name": "The SEO Agent",
+      "url": "https://github.com/jeremy665/AI-SEO-Agent",
+      "owner": "jeremy665",
+      "repo": "AI-SEO-Agent",
+      "description": "Connects Codex to live Google Search Console data, technical SEO and AI Search (AEO) audits, real monthly keyword volume, brand-aligned article briefs, workspace drafts, and confirmed CMS publishing through the hosted OAuth 2.1 MCP server (23 split read/write tools, 0 delete tools; paid account required) plus 12 standalone MIT SEO and AEO skills.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/jeremy665/AI-SEO-Agent/HEAD/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Thermal-Fluid Research Workflow",
       "url": "https://github.com/hanhuark/mechanical-engineering-research-skill",
       "owner": "hanhuark",
@@ -5646,7 +5666,7 @@
       "description": "46 skills for operating Zabbix through the Zabbix MCP Server: status, incident history, host investigation, graphs, reports, capacity, audits and maintenance.",
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/initMAX/zabbix-ai-skills/HEAD/.codex-plugin/plugin.json"
+      "install_url": "https://raw.githubusercontent.com/initMAX/zabbix-ai-skills/HEAD/plugin.json"
     },
     {
       "name": "Zenifra",
