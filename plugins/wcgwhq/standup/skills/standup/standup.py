@@ -26,7 +26,10 @@ import collections
 import datetime as dt
 import glob
 import functools
+import itertools
 import json
+import marshal
+import multiprocessing
 import os
 import hashlib
 import shutil
@@ -35,7 +38,8 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
-from concurrent.futures import ThreadPoolExecutor
+import zlib
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 
 try:
     import fcntl
@@ -306,6 +310,34 @@ def load_config() -> dict:
 
 
 _REPO_DIR_CACHE: dict = {}
+_BELOW: dict = {}
+
+
+def _folders_below(root: str, depth: int) -> dict:
+    """{name: [paths]} of the folders exactly `depth` levels under the ones in
+    `root`, as glob("root/*/…/name") finds them, walked once for every name."""
+    if (root, depth) not in _BELOW:
+        level = [root]
+        for d in range(depth + 1):
+            found: dict = {}
+            below = []
+            for folder in level:
+                try:
+                    entries = list(os.scandir(folder))
+                except OSError:
+                    continue
+                for e in entries:
+                    try:
+                        if e.is_dir():
+                            found.setdefault(e.name, []).append(e.path)
+                            if not e.name.startswith(".") and e.name != "node_modules":
+                                below.append(e.path)
+                    except OSError:
+                        continue
+            if d:
+                _BELOW.setdefault((root, d), found)
+            level = below
+    return _BELOW.get((root, depth), {})
 
 
 def resolve_repo_dir(repo: str, dev_roots: list) -> str | None:
@@ -329,8 +361,7 @@ def resolve_repo_dir(repo: str, dev_roots: list) -> str | None:
     if result is None:
         for root in dev_roots:
             for depth in (1, 2, 3):
-                hits = [h for h in glob.glob(os.path.join(root, *(["*"] * depth), repo))
-                        if os.path.isdir(h)]
+                hits = [h for h in _folders_below(root, depth).get(repo, ()) if os.path.isdir(h)]
                 git_hits = [h for h in hits if os.path.exists(os.path.join(h, ".git"))]
                 pick = git_hits or hits
                 if pick:
@@ -874,28 +905,14 @@ def collect_hours(unit: dict, start: dt.date, end: dt.date, commits: list, turns
                 c["agent"] += 1
                 c["agents"][agent] = c["agents"].get(agent, 0) + 1
 
-    def lines(path: str):
-        try:
-            with open(path, encoding="utf-8", errors="replace") as f:
-                for line in f:
-                    if line.startswith(API_RECORD):
-                        continue
-                    try:
-                        yield json.loads(line)
-                    except ValueError:
-                        continue
-        except OSError:
-            return
-
     # Claude Code and its subagents; Cowork runs the same transcripts in a VM,
     # placed by the folders the session was given.
     seen_ask, seen_reply = set(), set()
 
     def claude_file(path: str, agent: str, place: str | None = None) -> None:
         stamps, proj = [], None
-        for o in lines(path):
-            msg = o.get("message")
-            if not isinstance(msg, dict):
+        for o in read_log(path, claude_lines):
+            if "title" in o:
                 continue
             t = _local_time(o.get("timestamp"))
             if not t or not (start - dt.timedelta(days=1) <= t.date() <= end):
@@ -906,27 +923,20 @@ def collect_hours(unit: dict, start: dt.date, end: dt.date, commits: list, turns
             proj = project(ncwd)
             if not proj:
                 continue
-            content = msg.get("content")
-            if o.get("type") == "user" and not o.get("isSidechain") \
-                    and not o.get("isMeta") and not o.get("isCompactSummary"):
-                if isinstance(content, list) and any(
-                        isinstance(b, dict) and b.get("type") == "tool_result" for b in content):
-                    stamps.append(t)
-                    continue
-                if isinstance(content, list):
-                    content = " ".join(b.get("text", "") for b in content
-                                       if isinstance(b, dict) and b.get("type") == "text")
-                ask = clean_ask(content)
+            if o.get("tool"):
+                stamps.append(t)
+            elif o.get("ask"):
+                ask = o["ask"]
                 key = (o.get("timestamp"), ask)
-                if ask and not is_standup_ask(ask) and key not in seen_ask and start <= t.date() <= end:
+                if not is_standup_ask(ask) and key not in seen_ask and start <= t.date() <= end:
                     seen_ask.add(key)
                     cell(t, proj)["asks"] += 1
             elif o.get("type") == "assistant":
                 stamps.append(t)
-                key = (msg.get("id"), o.get("requestId"))
+                key = (o.get("id"), o.get("requestId"))
                 if key != (None, None) and key not in seen_reply and start <= t.date() <= end:
                     seen_reply.add(key)
-                    cell(t, proj)["out"] += (msg.get("usage") or {}).get("output_tokens") or 0
+                    cell(t, proj)["out"] += (o.get("usage") or {}).get("output_tokens") or 0
         if stamps and proj:
             busy(stamps, proj, agent)
 
@@ -945,37 +955,35 @@ def collect_hours(unit: dict, start: dt.date, end: dt.date, commits: list, turns
                 claude_file(path, "Cowork", place)
 
     # Codex rollouts: asks, token deltas and event times.
-    for root in ("sessions", "archived_sessions") if codex else ():
-        for path in files_like(CODEX_DIR, root, "**", "rollout-*.jsonl"):
-            if not changed_since(path, start):
+    for path in codex_rollouts() if codex else ():
+        if not changed_since(path, start):
+            continue
+        stamps, proj, ncwd, last_ask = [], None, None, None
+        for o in read_log(path, codex_lines):
+            if o.get("cwd"):
+                ncwd = normalize_cwd(o["cwd"], unit["dev_roots"])
+            if not wanted(ncwd):
                 continue
-            stamps, proj, ncwd = [], None, None
-            for o in lines(path):
-                p = o.get("payload") or {}
-                if not isinstance(p, dict):
-                    continue
-                if p.get("cwd"):
-                    ncwd = normalize_cwd(p["cwd"], unit["dev_roots"])
-                if not wanted(ncwd):
-                    continue
-                proj = project(ncwd)
-                t = _local_time(o.get("timestamp"))
-                if not t or not proj:
-                    continue
-                kind = p.get("type")
-                if kind == "user_message":
-                    ask = clean_ask(p.get("message"))
-                    if ask and not is_standup_ask(ask) and start <= t.date() <= end:
-                        cell(t, proj)["asks"] += 1
-                elif kind == "token_count":
-                    last = (p.get("info") or {}).get("last_token_usage") or {}
-                    if start <= t.date() <= end:
-                        cell(t, proj)["out"] += last.get("output_tokens") or 0
-                    stamps.append(t)
-                elif o.get("type") in ("response_item", "event_msg"):
-                    stamps.append(t)
-            if stamps and proj:
-                busy(stamps, proj, "Codex")
+            proj = project(ncwd)
+            t = _local_time(o.get("timestamp"))
+            if not t or not proj:
+                continue
+            kind, ask = o.get("kind"), o.get("ask")
+            # Newer versions write a prompt as an item, older ones as an event, some as both.
+            if ask and ask != last_ask and not is_standup_ask(ask) and start <= t.date() <= end:
+                cell(t, proj)["asks"] += 1
+            last_ask = ask or last_ask
+            if kind == "user_message":
+                continue
+            if kind == "token_count":
+                last = o.get("last") or {}
+                if start <= t.date() <= end:
+                    cell(t, proj)["out"] += last.get("output_tokens") or 0
+                stamps.append(t)
+            elif o.get("type") in ("response_item", "event_msg"):
+                stamps.append(t)
+        if stamps and proj:
+            busy(stamps, proj, "Codex")
 
     # Every other agent, from the turns read_other_agents() already read.
     by_session: dict = {}
@@ -1019,6 +1027,7 @@ def add_agent_prs(report: dict, unit: dict, start: dt.date, end: dt.date) -> Non
 # -------------------------------- tokens ----------------------------------- #
 
 
+@functools.lru_cache(maxsize=None)
 def model_bucket(model: str | None) -> str:
     """The row a model's tokens go in: its own id, tidied.
 
@@ -1147,42 +1156,26 @@ def collect_tokens(unit: dict, start: dt.date, end: dt.date) -> tuple[dict, dict
     for f in files:
         if not changed_since(f, start):
             continue
-        try:
-            fh = open(f, encoding="utf-8", errors="replace")
-        except Exception:
-            continue
-        with fh:
-            for line in fh:
-                # Only a reply carries usage; skip parsing the rest (most of the bytes).
-                if '"usage"' not in line or line.startswith(API_RECORD):
-                    continue
-                try:
-                    o = json.loads(line)
-                except Exception:
-                    continue
-                msg = o.get("message")
-                if not isinstance(msg, dict):
-                    continue
-                usage = msg.get("usage")
-                if not usage or not isinstance(usage, dict):
-                    continue
-                d = parse_local_date(o.get("timestamp"))
-                if d is None or d < start or d > end:
-                    continue
-                ncwd = normalize_cwd(o.get("cwd"), unit["dev_roots"])
-                if not path_matches(ncwd, unit["path"]):
-                    continue
-                if unit["branch"] and o.get("gitBranch") != unit["branch"]:
-                    continue
+        for o in read_log(f, claude_lines):
+            usage = o.get("usage")
+            if not usage:
+                continue
+            d = parse_local_date(o.get("timestamp"))
+            if d is None or d < start or d > end:
+                continue
+            ncwd = normalize_cwd(o.get("cwd"), unit["dev_roots"])
+            if not path_matches(ncwd, unit["path"]):
+                continue
+            if unit["branch"] and o.get("gitBranch") != unit["branch"]:
+                continue
 
-                key = (msg.get("id"), o.get("requestId"))
-                if key == (None, None):
-                    key = (f, len(seen))
-                held = seen.get(key)
-                if held and _n(held[2], "output_tokens") >= _n(usage, "output_tokens"):
-                    continue
-                # Keep only the counts: the whole usage object per reply adds up to hundreds of MB over a year.
-                seen[key] = (ncwd, model_bucket(msg.get("model")), slim_usage(usage))
+            key = (o.get("id"), o.get("requestId"))
+            if key == (None, None):
+                key = (f, len(seen))
+            held = seen.get(key)
+            if held and _n(held[2], "output_tokens") >= _n(usage, "output_tokens"):
+                continue
+            seen[key] = (ncwd, model_bucket(o.get("model")), usage)
     ACTIVITY.clear()
     for ncwd, bucket, usage in seen.values():
         add_usage(sink_for(work, personal, ncwd, unit), bucket, usage)
@@ -1272,7 +1265,16 @@ def worktree_changes(repo: str, start: dt.date, end: dt.date) -> tuple[list, int
     return changed, touched
 
 
+CHANGES: dict = {}  # (repo, start, end): repo_changes(), asked once
+
+
 def repo_changes(repo: str, start: dt.date, end: dt.date) -> tuple[str, list, int]:
+    if (repo, start, end) not in CHANGES:
+        CHANGES[(repo, start, end)] = _repo_changes(repo, start, end)
+    return CHANGES[(repo, start, end)]
+
+
+def _repo_changes(repo: str, start: dt.date, end: dt.date) -> tuple[str, list, int]:
     """(main folder, changed, touched): worktree_changes() summed over the repo's
     main folder and every worktree linked to it. Agent apps (T3 Code, Conductor)
     often work in a worktree outside the code folder, and that is where the
@@ -1434,8 +1436,19 @@ _SECRET_VALUE = re.compile(
     r"(?=[^\s\"']*\d)[^\s\"',;]{6,}")
 
 
+# Text a secret above has to contain: a text with none of it is left as it is, unsearched.
+_SECRET_HINTS = ("AIza", "sk-", "github_pat_", "glpat-", "npm_", "AKIA", "ASIA", "xox", "k_live_", "k_test_",
+                 "whsec_", "eyJ", "-----BEGIN", "://")
+_SECRET_NAMES = ("key", "secret", "token", "passw", "passphrase", "parola")
+
+
 def hide_secrets(text: str) -> str:
-    return _SECRET_VALUE.sub(r"\1[secret]", _SECRET.sub("[secret]", text))
+    if any(h in text for h in _SECRET_HINTS) or ("gh" in text and "_" in text):
+        text = _SECRET.sub("[secret]", text)
+    low = text.casefold()
+    if any(w in low for w in _SECRET_NAMES):
+        text = _SECRET_VALUE.sub(r"\1[secret]", text)
+    return text
 
 
 def clean_ask(text) -> str | None:
@@ -1504,68 +1517,37 @@ def read_claude_session(path: str, unit: dict, start: dt.date, end: dt.date,
     session = new_session(agent, place)
     titles: dict = {}
     turn = None
-    try:
-        fh = open(path, encoding="utf-8", errors="replace")
-    except Exception:
-        return session
-    with fh:
-        for line in fh:
-            if line.startswith(API_RECORD):
+    for o in read_log(path, claude_lines):
+        if "title" in o:
+            titles[o["type"]] = o["title"]
+        elif o.get("ask"):
+            ask, turn = o["ask"], None
+            stamp = local_stamp(o.get("timestamp"))
+            if not in_window(stamp, start, end):
                 continue
-            try:
-                o = json.loads(line)
-            except Exception:
-                continue
-            kind = o.get("type")
-            if kind in ("custom-title", "ai-title", "summary"):
-                titles[kind] = o.get("customTitle") or o.get("aiTitle") or o.get("summary")
-                continue
-            msg = o.get("message")
-            # A compaction summary repeats earlier asks; they were read where they happened.
-            if o.get("isSidechain") or o.get("isMeta") or o.get("isCompactSummary") \
-                    or not isinstance(msg, dict):
-                continue
-            content = msg.get("content")
-            if kind == "user":
-                if isinstance(content, list):
-                    if any(isinstance(b, dict) and b.get("type") == "tool_result" for b in content):
-                        continue  # a tool's output, inside the current turn
-                    content = " ".join(b.get("text", "") for b in content
-                                       if isinstance(b, dict) and b.get("type") == "text")
-                ask = clean_ask(content)
-                if ask is None:
+            ncwd = place
+            if place is None:
+                ncwd = normalize_cwd(o.get("cwd"), unit["dev_roots"])
+                if not path_matches(ncwd, unit["path"]):
                     continue
-                turn = None
-                stamp = local_stamp(o.get("timestamp"))
-                if not in_window(stamp, start, end):
+                if unit["branch"] and o.get("gitBranch") != unit["branch"]:
                     continue
-                ncwd = place
-                if place is None:
-                    ncwd = normalize_cwd(o.get("cwd"), unit["dev_roots"])
-                    if not path_matches(ncwd, unit["path"]):
-                        continue
-                    if unit["branch"] and o.get("gitBranch") != unit["branch"]:
-                        continue
-                # Not the line's uuid: a forked session copies the line under a new one.
-                key = (o.get("timestamp"), ask)
-                if key in seen:
-                    continue
-                seen.add(key)
-                turn = {"at": stamp, "ask": ask, "reply": ""}
-                session["ncwd"] = session["ncwd"] or ncwd
-                # `claude -p` from a script or an orchestrator, not a person at a prompt.
-                session["scripted"] = str(o.get("entrypoint") or "").startswith("sdk-")
-                session["turns"].append(turn)
-            elif kind == "assistant" and turn is not None and isinstance(content, list):
-                for b in content:
-                    if not isinstance(b, dict):
-                        continue
-                    if b.get("type") == "text" and one_line(b.get("text")):
-                        turn["reply"] = one_line(b.get("text"))
-                        note_said(turn, b.get("text"))
-                    elif b.get("type") == "tool_use" and b.get("name") == "Skill" \
-                            and is_standup_ask(str((b.get("input") or {}).get("skill", ""))):
-                        turn["standup"] = True
+            # Not the line's uuid: a forked session copies the line under a new one.
+            key = (o.get("timestamp"), ask)
+            if key in seen:
+                continue
+            seen.add(key)
+            turn = {"at": stamp, "ask": ask, "reply": ""}
+            session["ncwd"] = session["ncwd"] or ncwd
+            # `claude -p` from a script or an orchestrator, not a person at a prompt.
+            session["scripted"] = str(o.get("entrypoint") or "").startswith("sdk-")
+            session["turns"].append(turn)
+        elif turn is not None and not o.get("aside"):
+            if o.get("reply"):
+                turn["reply"] = o["reply"]
+                add_said(turn, o.get("said"))
+            if o.get("standup"):
+                turn["standup"] = True
     session["title"] = titles.get("custom-title") or titles.get("ai-title") or titles.get("summary")
     return session
 
@@ -1589,6 +1571,423 @@ def claude_transcripts() -> list:
     if not _TRANSCRIPTS:
         _TRANSCRIPTS.extend(glob.glob(os.path.join(PROJECTS_DIR, "**", "*.jsonl"), recursive=True))
     return list(_TRANSCRIPTS)
+
+
+# ------------------------------- the logs ---------------------------------- #
+# Claude Code, Cowork and Codex keep gigabytes of logs, and a year reads them
+# all. Each log is read once, cut down to what the collectors use, and kept in
+# CACHE_DB until the log changes. The prompts and replies in it have their
+# secrets hidden, and a log that is deleted takes its copy with it.
+
+CACHE_DB = os.path.join(CONFIG_DIR, "cache.sqlite")
+# New processes start from nothing, never as a copy of this one and its threads.
+SPAWN = multiprocessing.get_context("spawn")
+_CACHE: list = []  # the open database, or None when it can't be used
+_ENGINE: list = []  # what the cache was written by: this file and this Python
+_READ: dict = {}  # (path, reader): ((size, mtime), what it read), for the other collectors in this run
+
+
+def slim_claude(o: dict) -> dict | None:
+    """What the collectors use of one line of a Claude Code transcript: a title, a
+    person's prompt ("ask"), a tool's result ("tool"), or an agent's reply."""
+    kind = o.get("type")
+    if kind in ("custom-title", "ai-title", "summary"):
+        return {"type": kind, "title": o.get("customTitle") or o.get("aiTitle") or o.get("summary")}
+    msg = o.get("message")
+    if not isinstance(msg, dict):
+        return None
+    content = msg.get("content")
+    # A compaction summary repeats earlier prompts; they were read where they happened.
+    aside = bool(o.get("isSidechain") or o.get("isMeta") or o.get("isCompactSummary"))
+    out = {"type": kind, "timestamp": o.get("timestamp"), "cwd": o.get("cwd"), "gitBranch": o.get("gitBranch")}
+    usage = msg.get("usage")
+    if usage and isinstance(usage, dict):
+        out.update(id=msg.get("id"), requestId=o.get("requestId"), model=msg.get("model"), usage=slim_usage(usage))
+    if kind == "user" and not aside:
+        if isinstance(content, list):
+            if any(isinstance(b, dict) and b.get("type") == "tool_result" for b in content):
+                return {**out, "tool": True}
+            content = " ".join(b.get("text", "") for b in content
+                               if isinstance(b, dict) and b.get("type") == "text")
+        ask = clean_ask(content)
+        if ask:
+            return {**out, "ask": ask, "entrypoint": o.get("entrypoint")}
+    elif kind == "assistant":
+        out.update(id=msg.get("id"), requestId=o.get("requestId"))
+        if aside:
+            return {**out, "aside": True}
+        for b in content if isinstance(content, list) else ():
+            if not isinstance(b, dict):
+                continue
+            if b.get("type") == "text" and one_line(b.get("text")):
+                out["reply"] = one_line(b.get("text"))
+                note_said(out, b.get("text"))
+            elif b.get("type") == "tool_use" and b.get("name") == "Skill" \
+                    and is_standup_ask(str((b.get("input") or {}).get("skill", ""))):
+                out["standup"] = True
+        return out
+    return out if "usage" in out else None
+
+
+def slim_codex(o: dict) -> dict | None:
+    """What the collectors use of one line of a Codex rollout. Older versions write
+    `user_message` and `agent_message` events, newer ones `item_completed` items."""
+    p = o.get("payload")
+    if not isinstance(p, dict):
+        return None
+    kind, sub = o.get("type"), p.get("type")
+    out = {"type": kind, "timestamp": o.get("timestamp"), "kind": sub, "cwd": p.get("cwd")}
+    if kind in ("session_meta", "turn_context"):
+        out["model"] = p.get("model")
+    if kind == "session_meta":
+        # `codex exec` (a script, another agent), a scheduled automation, or a thread an agent started.
+        out["scripted"] = (p.get("source") == "exec" or isinstance(p.get("source"), dict)
+                           or p.get("thread_source") in ("automation", "subagent", "agent_created_thread"))
+    if kind != "event_msg":
+        return out
+    ask = reply = None
+    if sub == "token_count":
+        info = p.get("info") or {}
+        out.update(last=info.get("last_token_usage"), total=info.get("total_token_usage"))
+    elif sub == "user_message":
+        ask = p.get("message")
+    elif sub == "agent_message":
+        reply = p.get("message")
+    elif sub == "item_completed":
+        item = p.get("item") or {}
+        text = " ".join(c.get("text", "") for c in item.get("content") or []
+                        if isinstance(c, dict) and c.get("type") in ("text", "Text"))
+        if item.get("type") == "UserMessage":
+            ask = text
+        elif item.get("type") == "AgentMessage":
+            reply = text
+    if ask is not None:
+        out["ask"] = clean_ask(ask)
+    elif one_line(reply):
+        out.update(reply=one_line(reply), said=said_in(reply))
+    return out
+
+
+def codex_rollouts(every: bool = False) -> list:
+    """Every Codex rollout: those still open (.jsonl), and the finished ones Codex
+    compresses (.jsonl.zst) where they can be opened, or all of them with `every`."""
+    files = [f for root in ("sessions", "archived_sessions")
+             for f in files_like(CODEX_DIR, root, "**", "rollout-*.jsonl*")]
+    open_ = {f for f in files if f.endswith(".jsonl")}
+    shut = [f for f in files if f.endswith(".jsonl.zst") and f[:-4] not in open_]
+    return sorted(open_) + (shut if every or can_unzip() else [])
+
+
+def can_unzip() -> bool:
+    return _unzipper() is not None
+
+
+def _zstd():
+    try:
+        from compression import zstd  # Python 3.14 and later
+        return zstd
+    except ImportError:
+        return None
+
+
+# Where a Python 3.14 or later may be when Standup runs on an older one: it opens .zst on its own.
+_NEWER_PYTHONS = ("/opt/homebrew/bin/python3.*", "/usr/local/bin/python3.*", "/usr/bin/python3.*",
+                  "/Library/Frameworks/Python.framework/Versions/3.*/bin/python3",
+                  "~/.local/bin/python3.*", "~/.local/share/uv/python/cpython-3.*/bin/python3",
+                  "~/.pyenv/versions/3.*/bin/python3", "~/AppData/Local/Programs/Python/Python3*/python.exe")
+_UNZIP_PY = "import sys,shutil,compression.zstd as z\nwith z.open(sys.argv[1],'rb') as f: shutil.copyfileobj(f,sys.stdout.buffer,1<<20)"
+
+
+def _newer_python():
+    """A Python on this computer that can open .zst, newest first, or None."""
+    def minor(path):
+        m = re.search(r"3\.(\d+)|Python3(\d\d)", path)
+        return int(m.group(1) or m.group(2)) if m else 0
+    found = {f for g in _NEWER_PYTHONS for f in glob.glob(os.path.expanduser(g)) if minor(f) >= 14}
+    found |= {f for n in range(14, 40) for f in [shutil.which(f"python3.{n}")] if f}
+    here = os.path.realpath(sys.executable)
+    for py in [*sorted(found, key=minor, reverse=True), shutil.which("python3"), shutil.which("python")]:
+        if py and os.path.realpath(py) != here and os.access(py, os.X_OK):
+            try:
+                if subprocess.run([py, "-I", "-c", "import compression.zstd"], capture_output=True, timeout=10).returncode == 0:
+                    return py
+            except (OSError, subprocess.SubprocessError):
+                pass
+    return None
+
+
+@functools.lru_cache(maxsize=None)
+def _unzipper():
+    """How this computer opens a .zst: this Python, the zstd command, or a newer Python. None: it can't."""
+    if _zstd():
+        return ("here", None)
+    if shutil.which("zstd"):
+        return ("zstd", shutil.which("zstd"))
+    py = _newer_python()
+    return ("python", py) if py else None
+
+
+def _install_unzip() -> str:
+    """One way to let Standup open Codex's compressed sessions on this computer: a command, or a page."""
+    if sys.platform == "win32":
+        return "winget install Python.Python.3.14" if shutil.which("winget") else "https://www.python.org/downloads/windows/"
+    tools = (("brew", "brew install zstd"),) if sys.platform == "darwin" else (
+        ("apt-get", "sudo apt-get install -y zstd"), ("dnf", "sudo dnf install -y zstd"), ("pacman", "sudo pacman -S --noconfirm zstd"))
+    for tool, command in (*tools, ("uv", "uv python install 3.14")):
+        if shutil.which(tool):
+            return command
+    return "https://www.python.org/downloads/macos/" if sys.platform == "darwin" else "https://www.python.org/downloads/"
+
+
+def codex_unread():
+    """What Standup leaves out because it can't open Codex's compressed sessions, and how to fix it."""
+    if not os.path.isdir(CODEX_DIR) or can_unzip():
+        return None
+    shut = [f for f in codex_rollouts(every=True) if f.endswith(".zst")]
+    if not shut:
+        return None
+    return {"left_out": f"{len(shut):,} finished Codex session{'s' if len(shut) != 1 else ''}: Codex compresses them, "
+                        "and nothing on this computer can open them.",
+            "install": _install_unzip()}
+
+
+@contextlib.contextmanager
+def _open_log(path: str):
+    """A log's bytes, decompressed when it is a .zst."""
+    if not path.endswith(".zst"):
+        with open(path, "rb") as fh:
+            yield fh
+        return
+    kind, tool = _unzipper() or ("zstd", "zstd")
+    if kind == "here":
+        with _zstd().open(path, "rb") as fh:
+            yield fh
+        return
+    command = [tool, "-dcq", path] if kind == "zstd" else [tool, "-I", "-c", _UNZIP_PY, path]
+    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL) as unzip:
+        yield unzip.stdout
+
+
+def claude_lines(path: str, part=None) -> tuple:
+    return _lines(path, slim_claude, part)
+
+
+def codex_lines(path: str, part=None) -> tuple:
+    return _lines(path, slim_codex, part)
+
+
+def grok_lines(path: str, part=None) -> tuple:
+    return _lines(path, slim_grok, part)
+
+
+def history_lines(path: str, part=None) -> tuple:
+    return _lines(path, slim_history, part)
+
+
+# A log an agent is still writing grows at the end, so only what was added is read:
+# readers of whole lines keep where they stopped and the first bytes of the log.
+HEAD = 4096
+
+
+def _lines(path: str, slim, part=None) -> tuple:
+    """(rows from every whole line, the bytes they span, the log's first bytes, rows
+    from a last line with no newline yet). `part` is a former result to go on from."""
+    rows, at = (list(part[0]), part[1]) if part else ([], 0)
+    head = part[2] if part else b""
+    tail = []
+    whole = path.endswith(".zst")  # a compressed log is finished: it never grows
+    try:
+        with _open_log(path) as fh:
+            if not whole:
+                head = head or fh.read(HEAD)
+                fh.seek(at)
+            for raw in fh:
+                line = raw.decode("utf-8", "replace")
+                kept = None
+                if not line.startswith(API_RECORD):
+                    try:
+                        o = json.loads(line)
+                    except ValueError:
+                        o = None
+                    kept = slim(o) if isinstance(o, dict) else None
+                    if kept:
+                        kept = {k: v for k, v in kept.items() if v is not None or k == "title"}
+                if not raw.endswith(b"\n"):
+                    tail = [kept] if kept else []
+                    break
+                at += len(raw)
+                if kept:
+                    rows.append(kept)
+    except OSError:
+        pass
+    return rows, at, head, tail
+
+
+def _goes_on(path: str, part) -> bool:
+    """Whether a log only grew since `part` was read from it."""
+    if path.endswith(".zst"):
+        return False
+    try:
+        with open(path, "rb") as fh:
+            if fh.read(len(part[2])) != part[2]:
+                return False
+            if part[1]:
+                fh.seek(part[1] - 1)
+                return fh.read(1) == b"\n"
+            return True
+    except OSError:
+        return False
+
+
+def slim_grok(o: dict) -> dict | None:
+    """What the collectors use of one line of a Grok CLI updates.jsonl."""
+    ts = o.get("timestamp")
+    if not isinstance(ts, (int, float)):
+        return None
+    update = ((o.get("params") or {}).get("update")) or {}
+    kind = update.get("sessionUpdate")
+    out = {"ts": ts, "kind": kind}
+    if kind in ("user_message_chunk", "agent_message_chunk"):
+        content = update.get("content")
+        text = content.get("text", "") if isinstance(content, dict) else (content if isinstance(content, str) else "")
+        out["text"] = hide_secrets(text) if isinstance(text, str) else ""
+    elif kind == "turn_completed":
+        u = update.get("usage") or {}
+        out["usage"] = {name: {k: m.get(k) for k in ("cachedReadTokens", "inputTokens", "cacheCreationTokens",
+                                                     "outputTokens", "modelCalls")}
+                        for name, m in (u.get("modelUsage") or {None: u}).items()}
+    return out
+
+
+def slim_history(o: dict) -> dict | None:
+    """A prompt in Claude Code's history.jsonl, when it is one."""
+    ts = o.get("timestamp")
+    disp = o.get("display")
+    if not isinstance(ts, (int, float)) or not isinstance(disp, str) or disp.lstrip().startswith("/"):
+        return None
+    ask = clean_ask(disp)
+    if ask is None or is_standup_ask(ask):
+        return None
+    return {"timestamp": ts, "ask": ask, "project": o.get("project"), "sessionId": o.get("sessionId")}
+
+
+def open_cache():
+    """The database of logs read, or None when it can't be opened or written, as in
+    a sandbox. Emptied when this file changes, and rid of logs that are gone."""
+    if _CACHE:
+        return _CACHE[0]
+    db = None
+    try:
+        with open(os.path.abspath(__file__), "rb") as fh:
+            engine = hashlib.sha256(fh.read() + sys.version.encode()).hexdigest()
+        _ENGINE.append(engine)
+        os.makedirs(CONFIG_DIR, exist_ok=True)
+        os.close(os.open(CACHE_DB, os.O_CREAT | os.O_RDWR, 0o600))
+        db = sqlite3.connect(CACHE_DB, timeout=10, isolation_level=None)
+        db.execute("PRAGMA synchronous=OFF")
+        db.execute("PRAGMA secure_delete=ON")
+        db.execute("DROP TABLE IF EXISTS logs")
+        db.execute("CREATE TABLE IF NOT EXISTS reads (path TEXT, reader TEXT, engine TEXT, size INT, mtime INT, "
+                   "data BLOB, PRIMARY KEY (path, reader))")
+        db.execute("DELETE FROM reads WHERE engine != ?", (engine,))
+        gone = [(p,) for (p,) in db.execute("SELECT DISTINCT path FROM reads").fetchall() if not os.path.exists(p)]
+        db.executemany("DELETE FROM reads WHERE path = ?", gone)
+    except (OSError, sqlite3.Error) as e:
+        # A damaged file is thrown away, for the next run to start again.
+        if isinstance(e, sqlite3.DatabaseError) and not isinstance(e, sqlite3.OperationalError):
+            with contextlib.suppress(OSError):
+                os.unlink(CACHE_DB)
+        db = None
+    _CACHE.append(db)
+    return db
+
+
+def _pack(value) -> bytes:
+    return zlib.compress(marshal.dumps(value), 1)
+
+
+def _read_packed(path: str, reader: str) -> bytes:
+    """For a worker process: one log read and packed."""
+    return _pack(globals()[reader](path))
+
+
+def read_log(path: str, reader) -> list:
+    """What `reader` takes from one log, from the cache when the log has not changed
+    since. Each reader is a function of the path that returns plain data."""
+    return read_logs([path], reader)[0]
+
+
+def read_logs(paths: list, reader) -> list:
+    """read_log() over many logs. Those not in the cache are read on every core
+    when there are enough of them to be worth starting the processes."""
+    name = reader.__name__
+    lines = name.endswith("_lines")
+    stats = []
+    for path in paths:
+        try:
+            st = os.stat(path)
+            stats.append((path, st.st_size, st.st_mtime_ns))
+        except OSError:
+            stats.append((path, -1, -1))
+    found, before = {}, {}
+    missing = []
+    for key in stats:
+        held = _READ.get((key[0], name))
+        if key[1] < 0:
+            found[key] = ([], 0, b"", []) if lines else []
+        elif held and held[0] == key[1:]:
+            found[key] = held[1]
+        else:
+            missing.append(key)
+    db = open_cache()
+    if db and missing:
+        try:
+            rows = {}
+            for i in range(0, len(missing), 500):
+                part = missing[i:i + 500]
+                rows.update((p, (s, m, d)) for p, s, m, d in db.execute(
+                    f"SELECT path, size, mtime, data FROM reads WHERE reader = ? AND path IN ({','.join('?' * len(part))})",
+                    (name, *(k[0] for k in part))))
+            for key in missing:
+                if key[0] not in rows:
+                    continue
+                size, mtime, data = rows[key[0]]
+                value = marshal.loads(zlib.decompress(data))
+                if (size, mtime) == key[1:]:
+                    found[key] = value
+                elif lines and size <= key[1]:
+                    before[key] = value
+        except (sqlite3.Error, zlib.error, ValueError, EOFError, TypeError):
+            pass
+    unread = [k for k in missing if k not in found]
+    unread.sort(key=lambda k: -k[1])
+    grew = [k for k in unread if k in before and _goes_on(k[0], before[k])]
+    new = [k for k in unread if k not in grew]
+    packed = iter(())
+    pool = None
+    if len(new) > 4 and sum(k[1] for k in new) > 32_000_000:
+        try:
+            pool = ProcessPoolExecutor(max_workers=min(len(new), os.cpu_count() or 2), mp_context=SPAWN)
+            packed = zip(new, pool.map(_read_packed, [k[0] for k in new], [name] * len(new)))
+        except Exception:  # no processes here (a sandbox): one at a time
+            pool = None
+    if pool is None:
+        packed = ((k, _pack(reader(k[0]))) for k in new)
+    grown = ((k, _pack(reader(k[0], before[k]))) for k in grew)
+    try:
+        # Kept as each one is read: a run stopped halfway still leaves its work.
+        for key, data in itertools.chain(grown, packed):
+            found[key] = marshal.loads(zlib.decompress(data))
+            if db:
+                with contextlib.suppress(sqlite3.Error):
+                    db.execute("INSERT OR REPLACE INTO reads VALUES (?, ?, ?, ?, ?, ?)",
+                               (key[0], name, _ENGINE[-1], key[1], key[2], data))
+    finally:
+        if pool:
+            pool.shutdown()
+    for key in stats:
+        _READ[(key[0], name)] = (key[1:], found[key])
+    return [found[key][0] + found[key][3] if lines else found[key] for key in stats]
 
 
 # Claude Code's API request records (`{"type":"api-request…`) are a third of a
@@ -1618,56 +2017,40 @@ def _claude_history_sessions(unit: dict, start: dt.date, end: dt.date,
     grouped: dict = {}
     no_sid_last: dict = {}  # ncwd -> (last_epoch, session)
     no_sid_sessions: list = []
-    try:
-        fh = open(CLAUDE_HISTORY, encoding="utf-8", errors="replace")
-    except OSError:
-        return []
-    with fh:
-        for line in fh:
-            try:
-                o = json.loads(line)
-            except Exception:
-                continue
-            ts = o.get("timestamp")
-            if not isinstance(ts, (int, float)):
-                continue
-            stamp = local_stamp(ts)
-            if not in_window(stamp, start, end):
-                continue
-            disp = o.get("display")
-            if not isinstance(disp, str) or disp.lstrip().startswith("/"):
-                continue
-            ask = clean_ask(disp)
-            if ask is None or is_standup_ask(ask):
-                continue
-            ncwd = normalize_cwd(o.get("project"), unit["dev_roots"])
-            if not path_matches(ncwd, unit["path"]):
-                continue
-            sid = o.get("sessionId")
-            if sid and sid in surviving_sids:
-                continue
-            key = (stamp, ask)
-            if key in seen_asks:
-                continue
-            seen_asks.add(key)
-            turn = {"at": stamp, "ask": ask, "reply": ""}
-            if sid:
-                session = grouped.get(sid)
-                if session is None:
-                    session = grouped[sid] = new_session("Claude Code", ncwd)
-                    session["history_only"] = True
-                session["turns"].append(turn)
+    for o in read_log(CLAUDE_HISTORY, history_lines):
+        ts = o["timestamp"]
+        stamp = local_stamp(ts)
+        if not in_window(stamp, start, end):
+            continue
+        ask = o["ask"]
+        ncwd = normalize_cwd(o.get("project"), unit["dev_roots"])
+        if not path_matches(ncwd, unit["path"]):
+            continue
+        sid = o.get("sessionId")
+        if sid and sid in surviving_sids:
+            continue
+        key = (stamp, ask)
+        if key in seen_asks:
+            continue
+        seen_asks.add(key)
+        turn = {"at": stamp, "ask": ask, "reply": ""}
+        if sid:
+            session = grouped.get(sid)
+            if session is None:
+                session = grouped[sid] = new_session("Claude Code", ncwd)
+                session["history_only"] = True
+            session["turns"].append(turn)
+        else:
+            epoch = ts / 1000.0
+            prev = no_sid_last.get(ncwd)
+            if prev is None or epoch - prev[0] > 45 * 60:
+                session = new_session("Claude Code", ncwd)
+                session["history_only"] = True
+                no_sid_sessions.append(session)
             else:
-                epoch = ts / 1000.0
-                prev = no_sid_last.get(ncwd)
-                if prev is None or epoch - prev[0] > 45 * 60:
-                    session = new_session("Claude Code", ncwd)
-                    session["history_only"] = True
-                    no_sid_sessions.append(session)
-                else:
-                    session = prev[1]
-                no_sid_last[ncwd] = (epoch, session)
-                session["turns"].append(turn)
+                session = prev[1]
+            no_sid_last[ncwd] = (epoch, session)
+            session["turns"].append(turn)
     return list(grouped.values()) + no_sid_sessions
 
 
@@ -1704,67 +2087,37 @@ def codex_sessions(unit: dict, start: dt.date, end: dt.date) -> list:
     """Asks and replies from Codex rollouts. Older versions write `user_message`
     and `agent_message` events, newer ones `item_completed` items; both are read."""
     out = []
-    for root in ("sessions", "archived_sessions"):
-        for f in files_like(CODEX_DIR, root, "**", "rollout-*.jsonl"):
-            if not changed_since(f, start):
+    for f in codex_rollouts():
+        if not changed_since(f, start):
+            continue
+        session = new_session("Codex")
+        cwd = None
+        turn = None
+        for o in read_log(f, codex_lines):
+            if o.get("type") in ("session_meta", "turn_context"):
+                cwd = o.get("cwd") or cwd
+                if o.get("type") == "session_meta":
+                    session["scripted"] = bool(o.get("scripted"))
                 continue
-            session = new_session("Codex")
-            cwd = None
-            turn = None
-            try:
-                fh = open(f, encoding="utf-8", errors="replace")
-            except Exception:
-                continue
-            with fh:
-                for line in fh:
-                    try:
-                        o = json.loads(line)
-                    except Exception:
-                        continue
-                    payload = o.get("payload")
-                    if not isinstance(payload, dict):
-                        continue
-                    if o.get("type") in ("session_meta", "turn_context"):
-                        cwd = payload.get("cwd") or cwd
-                        if o.get("type") == "session_meta":
-                            # `codex exec`, started by a script or another agent.
-                            session["scripted"] = payload.get("source") == "exec"
-                        continue
-                    if o.get("type") != "event_msg":
-                        continue
-                    ask = reply = None
-                    kind = payload.get("type")
-                    if kind == "user_message":
-                        ask = payload.get("message")
-                    elif kind == "agent_message":
-                        reply = payload.get("message")
-                    elif kind == "item_completed":
-                        item = payload.get("item") or {}
-                        text = " ".join(c.get("text", "") for c in item.get("content") or []
-                                        if isinstance(c, dict) and c.get("type") in ("text", "Text"))
-                        if item.get("type") == "UserMessage":
-                            ask = text
-                        elif item.get("type") == "AgentMessage":
-                            reply = text
-                    if ask is not None:
-                        ask = clean_ask(ask)
-                        if ask is None:
-                            continue
-                        if turn is not None and turn["ask"] == ask:
-                            continue  # the same prompt, written by both event kinds
-                        turn = None
-                        stamp = local_stamp(o.get("timestamp"))
-                        ncwd = normalize_cwd(cwd, unit["dev_roots"])
-                        if not in_window(stamp, start, end) or not path_matches(ncwd, unit["path"]):
-                            continue
-                        turn = {"at": stamp, "ask": ask, "reply": ""}
-                        session["ncwd"] = session["ncwd"] or ncwd
-                        session["turns"].append(turn)
-                    elif turn is not None and one_line(reply):
-                        if one_line(reply) != turn["reply"]:  # not the same message, written by both event kinds
-                            note_said(turn, reply)
-                        turn["reply"] = one_line(reply)
-            out.append(session)
+            if o.get("ask"):
+                ask = o["ask"]
+                if turn is not None and turn["ask"] == ask:
+                    continue  # the same prompt, written by both event kinds
+                if not session["turns"] and ask.startswith("Automation: ") and " Automation ID: " in ask:
+                    session["scripted"] = True  # an automation, from before Codex marked them
+                turn = None
+                stamp = local_stamp(o.get("timestamp"))
+                ncwd = normalize_cwd(cwd, unit["dev_roots"])
+                if not in_window(stamp, start, end) or not path_matches(ncwd, unit["path"]):
+                    continue
+                turn = {"at": stamp, "ask": ask, "reply": ""}
+                session["ncwd"] = session["ncwd"] or ncwd
+                session["turns"].append(turn)
+            elif turn is not None and o.get("reply"):
+                if o["reply"] != turn["reply"]:  # not the same message, written by both event kinds
+                    add_said(turn, o.get("said"))
+                turn["reply"] = o["reply"]
+        out.append(session)
     return out
 
 
@@ -1910,19 +2263,13 @@ def grok_sessions(unit: dict, start: dt.date, end: dt.date) -> list:
         first_t = None
         last_ask_t = None
         raw_turns: list = []
-        for o in _jsonl(f):
-            ts = o.get("timestamp")
-            if not isinstance(ts, (int, float)):
-                continue
-            t = _local_time(ts * 1000)
+        for o in read_log(f, grok_lines):
+            t = _local_time(o["ts"] * 1000)
             if not t:
                 continue
             if first_t is None or t < first_t:
                 first_t = t
-            update = ((o.get("params") or {}).get("update")) or {}
-            kind = update.get("sessionUpdate")
-            content = update.get("content")
-            text = content.get("text", "") if isinstance(content, dict) else (content if isinstance(content, str) else "")
+            kind, text = o.get("kind"), o.get("text", "")
             if kind == "user_message_chunk":
                 if not raw_turns or last_ask_t is None or (t - last_ask_t).total_seconds() > 2:
                     raw_turns.append({"at": t.strftime("%Y-%m-%d %H:%M"), "raw_ask": text, "raw_reply": ""})
@@ -2142,7 +2489,7 @@ def t3_sessions(unit: dict, start: dt.date, end: dt.date, agents: set, seen_keys
             if session is None:
                 session = by_thread[tid] = new_session(agent_name, ncwd)
                 session["title"] = title
-                if agent_name == "Claude Code":
+                if agent_name != "Cursor":  # its run keeps the tokens; for the others the log is gone
                     session["history_only"] = True
             session["turns"].append({"at": stamp, "ask": ask, "reply": ""})
         elif role == "assistant" and tid in by_thread and by_thread[tid]["turns"] and one_line(text):
@@ -2267,23 +2614,37 @@ _SAYS = [(key, re.compile(pattern, re.IGNORECASE)) for key, _, pattern in SAYS +
 _OPENING = re.compile(r"[^.!?:;,\n]{1,60}")
 
 
-def note_said(turn: dict, text) -> None:
-    """Count one agent message on its turn: the stock phrases in it, and its
-    opening words when they are five or fewer. Only the counts are kept."""
+def said_in(text) -> dict | None:
+    """One agent message, counted: the stock phrases in it, and its opening
+    words when they are five or fewer. Only the counts are kept."""
     if not isinstance(text, str) or not text.strip():
-        return
+        return None
     text = text.replace("’", "'")
-    said = turn.setdefault("said", {"messages": 0, "hits": {}, "opens": {}})
-    said["messages"] += 1
+    said: dict = {"messages": 1, "hits": {}, "opens": {}}
     for key, pattern in _SAYS:
         n = len(pattern.findall(text))
         if n:
-            said["hits"][key] = said["hits"].get(key, 0) + n
+            said["hits"][key] = n
     opening = _OPENING.match(text.lstrip("#*_>-`~ \t\n"))
     words = _PUNCTUATION.sub("", opening.group(0).lower()).split() if opening else []
     if 1 <= len(words) <= 5:
-        key = " ".join(words)
-        said["opens"][key] = said["opens"].get(key, 0) + 1
+        said["opens"][" ".join(words)] = 1
+    return said
+
+
+def add_said(turn: dict, said: dict | None) -> None:
+    """Add a message's counts, from said_in(), to its turn."""
+    if not said:
+        return
+    held = turn.setdefault("said", {"messages": 0, "hits": {}, "opens": {}})
+    held["messages"] += said["messages"]
+    for part in ("hits", "opens"):
+        for key, n in said[part].items():
+            held[part][key] = held[part].get(key, 0) + n
+
+
+def note_said(turn: dict, text) -> None:
+    add_said(turn, said_in(text))
 
 
 def count_replies(rows: list) -> dict:
@@ -2367,10 +2728,13 @@ def count_asks(rows: list) -> dict:
     by_agent: dict = {}
     by_repo: dict = {}
     logged = claude_logged = claude_pruned = 0
+    logs: dict = {}
     for r in rows:
         n = len(r["turns"])
         by_agent[r["agent"]] = by_agent.get(r["agent"], 0) + n
         by_repo[r["repo"]] = by_repo.get(r["repo"], 0) + n
+        held = logs.setdefault(r["agent"], {"logged": 0, "unlogged": 0})
+        held["unlogged" if r.get("history_only") else "logged"] += n
         if r.get("history_only"):
             if r["agent"] == "Claude Code":
                 claude_pruned += n
@@ -2383,6 +2747,8 @@ def count_asks(rows: list) -> dict:
            "logged": logged,
            "claude_logged": claude_logged,
            "claude_pruned": claude_pruned,
+           # Each agent's prompts with a log of their tokens, and those whose log is gone.
+           "logs": logs,
            "conversations": len(rows),
            "typed": len(typed),
            "typed_words": TYPED_WORDS,
@@ -2464,6 +2830,26 @@ def collect_worked_on(unit: dict, start: dt.date, end: dt.date, agents: set) -> 
     return fitted, rung > 0, asks
 
 
+def _elsewhere(job: str, args, start: dt.date, end: dt.date):
+    unit = resolve_unit(args)
+    if job == "worked_on":
+        return collect_worked_on(unit, start, end, worked_on_agents(args))
+    repos = discover_repos(unit["path"])  # "git": the commits, and what is not committed yet
+    return collect_commits(unit, start, end), dict(zip(repos, pmap(lambda r: repo_changes(r, start, end), repos)))
+
+
+def meanwhile(job: str, args, start: dt.date, end: dt.date):
+    """_elsewhere(job) in another process, so it runs while this one reads the logs:
+    a future of its result, or None where no process can start."""
+    try:
+        pool = ProcessPoolExecutor(1, mp_context=SPAWN)
+        future = pool.submit(_elsewhere, job, args, start, end)
+        pool.shutdown(wait=False)
+        return future
+    except Exception:
+        return None
+
+
 def worked_on_agents(args) -> set:
     skip = parse_skip(args.skip)
     agents = {"claude"}
@@ -2512,60 +2898,40 @@ def collect_codex_tokens(unit: dict, start: dt.date, end: dt.date) -> dict:
     """
     work: dict[str, dict] = {}
     personal: dict[str, dict] = {}
-    roots = (os.path.join(CODEX_DIR, "sessions"),
-             os.path.join(CODEX_DIR, "archived_sessions"))
-    files: list[str] = []
-    for root in roots:
-        files.extend(files_like(root, "**", "rollout-*.jsonl"))
-
-    for f in files:
+    for f in codex_rollouts():
         if not changed_since(f, start):
-            continue
-        try:
-            fh = open(f, encoding="utf-8", errors="replace")
-        except Exception:
             continue
         cwd: str | None = None
         model: str | None = None
         seen_totals: set = set()
-        with fh:
-            for line in fh:
-                try:
-                    o = json.loads(line)
-                except Exception:
-                    continue
-                payload = o.get("payload")
-                if not isinstance(payload, dict):
-                    continue
-                kind = o.get("type")
-                if kind in ("session_meta", "turn_context"):
-                    cwd = payload.get("cwd") or cwd
-                    model = payload.get("model") or model
-                    continue
-                if kind != "event_msg" or payload.get("type") != "token_count":
-                    continue
-                d = parse_local_date(o.get("timestamp"))
-                if d is None or d < start or d > end:
-                    continue
-                ncwd = normalize_cwd(cwd, unit["dev_roots"])
-                if not path_matches(ncwd, unit["path"]):
-                    continue
+        for o in read_log(f, codex_lines):
+            if o.get("type") in ("session_meta", "turn_context"):
+                cwd = o.get("cwd") or cwd
+                model = o.get("model") or model
+                continue
+            if o.get("type") != "event_msg" or o.get("kind") != "token_count":
+                continue
+            d = parse_local_date(o.get("timestamp"))
+            if d is None or d < start or d > end:
+                continue
+            ncwd = normalize_cwd(cwd, unit["dev_roots"])
+            if not path_matches(ncwd, unit["path"]):
+                continue
 
-                info = payload.get("info") or {}
-                last = info.get("last_token_usage") or {}
-                # Codex sometimes repeats an event with an unchanged running total.
-                running = json.dumps(info.get("total_token_usage"), sort_keys=True)
-                if info.get("total_token_usage") and running in seen_totals:
-                    continue
-                seen_totals.add(running)
-                inp = _n(last, "input_tokens")
-                cached = _n(last, "cached_input_tokens")
-                b = sink_for(work, personal, ncwd, unit).setdefault(
-                    model_bucket(model or "gpt"), empty_bucket())
-                b["input"] += max(0, inp - cached)
-                b["read"] += cached
-                b["output"] += _n(last, "output_tokens")
-                b["calls"] += 1
+            last = o.get("last") or {}
+            # Codex sometimes repeats an event with an unchanged running total.
+            running = json.dumps(o.get("total"), sort_keys=True)
+            if o.get("total") and running in seen_totals:
+                continue
+            seen_totals.add(running)
+            inp = _n(last, "input_tokens")
+            cached = _n(last, "cached_input_tokens")
+            b = sink_for(work, personal, ncwd, unit).setdefault(
+                model_bucket(model or "gpt"), empty_bucket())
+            b["input"] += max(0, inp - cached)
+            b["read"] += cached
+            b["output"] += _n(last, "output_tokens")
+            b["calls"] += 1
     return work, personal
 
 
@@ -2575,7 +2941,7 @@ def merge_by_model(a: dict, b: dict) -> dict:
     for name, bucket in b.items():
         base = out.get(name, empty_bucket())
         out[name] = {k: base.get(k, 0) + bucket.get(k, 0)
-                     for k in set(base) | set(bucket)}
+                     for k in dict.fromkeys([*base, *bucket])}
     return out
 
 
@@ -2603,9 +2969,14 @@ def cowork_session_folders(transcript_path: str, cache: dict) -> list:
     if sess_dir in cache:
         return cache[sess_dir]
     meta_path = sess_dir + ".json"
-    folders = load_json(meta_path).get("userSelectedFolders") or [] if os.path.isfile(meta_path) else []
+    folders = read_log(meta_path, session_folders)
     cache[sess_dir] = folders
     return folders
+
+
+def session_folders(meta_path: str) -> list:
+    """The folders a Cowork session was given, from its metadata (a large file)."""
+    return load_json(meta_path).get("userSelectedFolders") or [] if os.path.isfile(meta_path) else []
 
 
 def folders_match(folders: list, target: str) -> bool:
@@ -2655,34 +3026,20 @@ def collect_cowork_tokens(unit: dict, start: dt.date, end: dt.date) -> dict:
                                 unit["personal"], unit["dev_roots"])
                     for ff in folders if ff)
         ) else work
-        try:
-            fh = open(f, encoding="utf-8", errors="replace")
-        except Exception:
-            continue
-        with fh:
-            for line in fh:
-                if '"usage"' not in line or line.startswith(API_RECORD):
-                    continue
-                try:
-                    o = json.loads(line)
-                except Exception:
-                    continue
-                msg = o.get("message")
-                if not isinstance(msg, dict):
-                    continue
-                usage = msg.get("usage")
-                if not usage or not isinstance(usage, dict):
-                    continue
-                d = parse_local_date(o.get("timestamp"))
-                if d is None or d < start or d > end:
-                    continue
-                key = (msg.get("id"), o.get("requestId"))
-                if key == (None, None):
-                    key = (f, len(seen))
-                held = seen.get(key)
-                if held and _n(held[2], "output_tokens") >= _n(usage, "output_tokens"):
-                    continue
-                seen[key] = (sink, model_bucket(msg.get("model")), slim_usage(usage))
+        for o in read_log(f, claude_lines):
+            usage = o.get("usage")
+            if not usage:
+                continue
+            d = parse_local_date(o.get("timestamp"))
+            if d is None or d < start or d > end:
+                continue
+            key = (o.get("id"), o.get("requestId"))
+            if key == (None, None):
+                key = (f, len(seen))
+            held = seen.get(key)
+            if held and _n(held[2], "output_tokens") >= _n(usage, "output_tokens"):
+                continue
+            seen[key] = (sink, model_bucket(o.get("model")), usage)
     for sink, bucket, usage in seen.values():
         add_usage(sink, bucket, usage)
     return work, personal
@@ -3006,25 +3363,20 @@ def grok_turns(unit: dict, since: dt.date) -> list:
         sid = os.path.basename(os.path.dirname(f))
         cwd, model = (info.get("info") or {}).get("cwd"), info.get("current_model_id")
         last_ask = None
-        for o in _jsonl(f):
-            ts = o.get("timestamp")
-            if not isinstance(ts, (int, float)):
-                continue
-            t = _local_time(ts * 1000)
+        for o in read_log(f, grok_lines):
+            t = _local_time(o["ts"] * 1000)
             if not t:  # a time it can't read (milliseconds, say): no turn, rather than no report
                 continue
-            update = ((o.get("params") or {}).get("update")) or {}
-            kind = update.get("sessionUpdate")
+            kind = o.get("kind")
             if kind == "user_message_chunk":
                 # One message can arrive as several chunks a moment apart.
                 if not last_ask or (t - last_ask).total_seconds() > 2:
                     out.append(_turn("Grok", sid, t, cwd, "ask"))
                 last_ask = t
             elif kind == "turn_completed":
-                u = update.get("usage") or {}
-                for name, m in ((u.get("modelUsage") or {model or "grok": u}).items()):
+                for name, m in o["usage"].items():
                     read = m.get("cachedReadTokens") or 0
-                    out.append(_turn("Grok", sid, t, cwd, "reply", name,
+                    out.append(_turn("Grok", sid, t, cwd, "reply", name or model or "grok",
                                      _usage((m.get("inputTokens") or 0) - read, read,
                                             m.get("cacheCreationTokens"), m.get("outputTokens"),
                                             m.get("modelCalls"))))
@@ -3224,10 +3576,12 @@ def read_other_agents(unit: dict, start: dt.date, end: dt.date, skip: set) -> li
 def collect_other_agents(unit: dict, start: dt.date, end: dt.date, turns: list) -> tuple:
     """Token totals and session counts from the other agents' turns.
 
-    Returns ((work, personal) token split, sessions, contributed, estimated):
+    Returns ((work, personal) token split, sessions, contributed, estimated, by_agent):
     `sessions` counts each agent's sessions and asks in the window,
-    `contributed` names the agents that put tokens in, and `estimated` those
-    whose tokens were estimated from text length."""
+    `contributed` names the agents that put tokens in, `estimated` those
+    whose tokens were estimated from text length, and `by_agent` each one's
+    work tokens by model."""
+    by_agent: dict = {}
     work: dict = {}
     personal: dict = {}
     sessions: dict = {}
@@ -3244,9 +3598,14 @@ def collect_other_agents(unit: dict, start: dt.date, end: dt.date, turns: list) 
         if t["kind"] != "reply":
             continue
         u = t["usage"]
-        b = sink_for(work, personal, t["ncwd"], unit).setdefault(model_bucket(t["model"]), empty_bucket())
+        sink = sink_for(work, personal, t["ncwd"], unit)
+        b = sink.setdefault(model_bucket(t["model"]), empty_bucket())
+        mine = by_agent.setdefault(t["agent"], {}).setdefault(model_bucket(t["model"]), empty_bucket()) \
+            if sink is work else {}
         for k in ("input", "read", "cw5m", "output", "calls"):
             b[k] += u[k]
+            if mine:
+                mine[k] += u[k]
         if t["est"]:
             b["est"] = b.get("est", 0) + u["output"]
             if t["agent"] not in estimated:
@@ -3254,16 +3613,31 @@ def collect_other_agents(unit: dict, start: dt.date, end: dt.date, turns: list) 
         if t["agent"] not in contributed:
             contributed.append(t["agent"])
     sessions = {k: {"sessions": len(v["sessions"]), "asks": v["asks"]} for k, v in sessions.items()}
-    return (work, personal), sessions, contributed, estimated
+    return (work, personal), sessions, contributed, estimated, by_agent
 
+
+
+def read_all_logs(start: dt.date, args) -> None:
+    """Every log the collectors go through, read at once (on every core) or from the cache."""
+    fresh = lambda files: [f for f in files if changed_since(f, start)]
+    read_logs(fresh(claude_transcripts()), claude_lines)
+    if not args.no_cowork:
+        read_logs(fresh(f for root in COWORK_ROOTS for f in files_like(root, "**", ".claude", "projects", "**", "*.jsonl")),
+                  claude_lines)
+    if not args.no_codex:
+        read_logs(fresh(codex_rollouts()), codex_lines)
+    if not args.no_grok and "grok" not in parse_skip(args.skip):
+        read_logs(fresh(glob.glob(os.path.join(GROK_SESSIONS_DIR, "*", "*", "updates.jsonl"))), grok_lines)
 
 
 def collect_agents(unit: dict, start: dt.date, end: dt.date, args) -> dict:
     """Every agent's tokens for the window, as one (work, personal) split, and
     the other agents' turns for the hour map. The --no-* and --skip flags
     leave agents out."""
+    read_all_logs(start, args)
     claude_split = collect_tokens(unit, start, end)
     split = claude_split
+    by_agent = {"Claude Code": claude_split[0]}
     contributed = []
     for wanted, label, collect in ((not args.no_codex, "Codex", collect_codex_tokens),
                                    (not args.no_cowork, "Cowork", collect_cowork_tokens)):
@@ -3272,11 +3646,13 @@ def collect_agents(unit: dict, start: dt.date, end: dt.date, args) -> dict:
         found = collect(unit, start, end)
         if has_tokens(found):
             contributed.append(label)
+        by_agent[label] = found[0]
         split = merge_split(split, found)
     skip = parse_skip(args.skip) | ({"grok"} if args.no_grok else set())
     turns = read_other_agents(unit, start, end, skip)
-    other_split, sessions, more, estimated = collect_other_agents(unit, start, end, turns)
-    return {"split": merge_split(split, other_split), "claude_work_bm": claude_split[0],
+    other_split, sessions, more, estimated, others = collect_other_agents(unit, start, end, turns)
+    by_agent.update(others)
+    return {"split": merge_split(split, other_split), "claude_work_bm": claude_split[0], "by_agent": by_agent,
             "contributed": contributed + more, "estimated": estimated, "sessions": sessions,
             "turns": turns, "includes_other": [k for k in OTHER_AGENTS if k != "grok" and k not in skip]}
 
@@ -3500,6 +3876,8 @@ def render_text(report: dict) -> str:
     render_sessions(lines, report)
     render_personal(lines, report)
     lines.append("=" * 64)
+    if report.get("unread"):
+        lines += ["", f"Left out: {report['unread']['left_out']} To read them: {report['unread']['install']}"]
     return "\n".join(lines)
 
 
@@ -3518,8 +3896,8 @@ def detect_agents() -> list[dict]:
         return glob.glob(os.path.join(*pattern), recursive=True)
     rows = [
         ("Claude Code", "tokens", files(PROJECTS_DIR, "**", "*.jsonl")),
-        ("Codex", "tokens", files(CODEX_DIR, "sessions", "**", "*.jsonl")
-            + files(CODEX_DIR, "archived_sessions", "**", "*.jsonl")),
+        ("Codex", "tokens", files(CODEX_DIR, "sessions", "**", "*.jsonl*")
+            + files(CODEX_DIR, "archived_sessions", "**", "*.jsonl*")),
         ("Grok", "tokens", files(GROK_SESSIONS_DIR, "*", "*", "updates.jsonl")),
         ("Cowork", "tokens", [f for root in COWORK_ROOTS for f in files(root, "**", "*.jsonl")]),
         ("Gemini CLI", "tokens", files(GEMINI_DIR, "tmp", "*", "chats", "session-*.json*")),
@@ -3556,6 +3934,9 @@ def check_setup() -> dict:
                         '. Put your code folder in config.json as "dev_roots".')
     if not any(a["last_data"] for a in agents):
         problems.append("No agent data found. Reports will list commits with no tokens or cost.")
+    unread = codex_unread()
+    if unread:
+        problems.append(f"Left out: {unread['left_out']} To read them: {unread['install']}")
     for a in agents:
         if a["last_data"] and a["last_data"] < cutoff:
             a["stale"] = True
@@ -3938,6 +4319,9 @@ def main() -> None:
     add_agent_prs(report, unit, start, end)
     if by_group:
         report["by_group"] = by_group
+    unread = None if args.no_codex else codex_unread()
+    if unread:
+        report["unread"] = unread
 
     if args.json:
         report["hours"] = collect_hours(unit, start, end, commits, agents["turns"],

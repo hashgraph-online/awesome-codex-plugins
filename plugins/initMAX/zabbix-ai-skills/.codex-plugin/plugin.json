@@ -1,9 +1,10 @@
 {
   "name": "zabbix-ai-skills",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Zabbix workflows as skills: status, incident history, investigation, graphs, reports, capacity, audits, maintenance, onboarding. They work through the Zabbix MCP Server.",
   "author": {
     "name": "initMAX s.r.o.",
+    "email": "info@initmax.com",
     "url": "https://www.initmax.com"
   },
   "homepage": "https://github.com/initMAX/zabbix-ai-skills",
@@ -16,7 +17,6 @@
     "sre",
     "devops"
   ],
-  "skills": "./skills/",
   "interface": {
     "displayName": "Zabbix AI Skills",
     "shortDescription": "Zabbix workflows through the Zabbix MCP Server",
@@ -30,5 +30,6 @@
     "websiteURL": "https://github.com/initMAX/zabbix-ai-skills",
     "composerIcon": "./assets/icon.png",
     "logo": "./assets/icon.png"
-  }
+  },
+  "skills": "./skills/"
 }

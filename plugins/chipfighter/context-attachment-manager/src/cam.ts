@@ -35,6 +35,18 @@ import { backupConfig, connectDirectly, planEngine, readConfig, readEnv, useEngi
 import { readRoute, registerRoute, routeBaseUrl, routingPort, validateBaseUrl } from "./core/routes.ts";
 import { applyEdits, undoEdits } from "./core/config-edit.ts";
 import { CORE_PLATFORMS, corePlatformOf, detectPlatform } from "./platforms.ts";
+import {
+  confirmAntigravityRelaunch,
+  detectAntigravityState,
+  focusAntigravity,
+  installAntigravityLauncher,
+  quitAntigravityGracefully,
+  readAntigravityLauncher,
+  removeAntigravityLauncher,
+  showLauncherError,
+  spawnAntigravityWithCam,
+  type AntigravityLauncherRecord,
+} from "./adapters/antigravity/launcher.ts";
 
 type Json = Record<string, any>;
 const lang = systemLang();
@@ -269,7 +281,13 @@ async function main(): Promise<void> {
     if (!platform) throw new Error(`usage: cam.ts ${command} <${CORE_PLATFORMS.map((one) => one.name).join("|")}> [--apply] [--provider NAME] [--base-url URL]`);
     if (command === "disconnect") {
       const undone = undoEdits(platform.name, dataDir());
-      console.log([`${platform.title}: settings put back in ${undone.files.length ? undone.files.join(", ") : "no file (nothing was applied)"}.`, ...undone.kept.map((setting) => `Left as you changed it: ${setting}`), `Restart ${platform.title}.`].join("\n"));
+      const removed = platform.name === "antigravity" ? removeAntigravityLauncher(dataDir()).removed : [];
+      console.log([
+        `${platform.title}: settings put back in ${undone.files.length ? undone.files.join(", ") : "no file (nothing was applied)"}.`,
+        ...removed.map((path) => t("cli.antigravity.launcherRemoved", { path })),
+        ...undone.kept.map((setting) => `Left as you changed it: ${setting}`),
+        `Restart ${platform.title}.`,
+      ].join("\n"));
       return;
     }
     const flag = (name: string) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] ?? null : null);
@@ -297,16 +315,94 @@ async function main(): Promise<void> {
     }
     if (apply) {
       if (!plan) throw new Error(`${platform.title}: its settings are not in a file this command writes; set them by hand: cam connect ${platform.name}`);
+      const noLauncher = process.argv.includes("--no-launcher");
+      const launcherDir = flag("--launcher-dir") ?? process.env.CAM_LAUNCHER_DIR?.trim() ?? undefined;
+      let launcher: AntigravityLauncherRecord | null = null;
+      if (platform.name === "antigravity") {
+        try {
+          launcher = installAntigravityLauncher({
+            dataDir: root,
+            port,
+            routeUrl: url,
+            node: mcp.command,
+            camScript: join(import.meta.dirname, "cam.ts"),
+            geminiHome: process.env.GEMINI_HOME?.trim() || undefined,
+            launcherDir: noLauncher ? null : launcherDir,
+          });
+        } catch (error) { throw localized(error); }
+      }
       const files = applyEdits(platform.name, plan.edits(info), root);
+      const quote = (value: string) => `'${value.replaceAll("'", process.platform === "win32" ? "''" : "'\\''")}'`;
+      const launchPrefix = process.platform === "win32"
+        ? (env.CAM_DATA_DIR ? `$env:CAM_DATA_DIR = ${quote(env.CAM_DATA_DIR)}; & ` : "& ")
+        : (env.CAM_DATA_DIR ? `CAM_DATA_DIR=${quote(env.CAM_DATA_DIR)} ` : "");
+      const launchCmd = `${launchPrefix}${quote(mcp.command)} ${quote(join(import.meta.dirname, "cam.ts"))} launch antigravity${port !== DEFAULT_PORT ? ` --port ${port}` : ""}`;
+      const launcherLines = platform.name === "antigravity" ? [
+        ...(launcher?.path ? [t("cli.antigravity.launcherCreated", { path: launcher.path })] : []),
+        t("cli.antigravity.launchCmd", { shell: process.platform === "win32" ? "PowerShell" : "Terminal" }),
+        launchCmd,
+      ] : [];
       const next = plan.launch?.(info) ?? [`Restart ${platform.title}. To undo: cam disconnect ${platform.name}`];
-      console.log([`${platform.title}: requests go through the engine to ${baseUrl}.`, `Changed: ${files.join(", ")}`, ...(plan.note ? [plan.note] : []), ...next].join("\n"));
+      console.log([`${platform.title}: requests go through the engine to ${baseUrl}.`, `Changed: ${files.join(", ")}`, ...(plan.note ? [plan.note] : []), ...launcherLines, ...next].join("\n"));
       return;
     }
     // Plain lines, to copy from: inside JSON the paths' backslashes would be escaped twice.
     console.log([`${platform.title}: ${url} -> ${baseUrl}`, ...platform.connect(info).map((step, at) => `${at + 1}. ${step}`)].join("\n"));
     return;
   }
-  if (!command || !threadId) throw new Error("usage: cam.ts install [--port N] | setup [--port N] | uninstall | status | detect | connect|disconnect <platform> [--apply] [--provider NAME] [--base-url URL] | list|uncheck|check|check-all <thread id> [IMG-…]");
+  if (command === "launch") {
+    if (threadId !== "antigravity") throw new Error("usage: cam.ts launch antigravity [--port N] [--force] [--gui]");
+    const gui = process.argv.includes("--gui");
+    const force = process.argv.includes("--force");
+    const explicitPort = process.argv.includes("--port");
+    const root = resolve(dataDir());
+    const saved = readAntigravityLauncher(root);
+    const effectivePort = explicitPort ? port : (saved?.port ?? port);
+    const id = saved?.routeUrl.match(/^http:\/\/127\.0\.0\.1:\d+\/__cam\/routes\/([a-f0-9]{32})$/)?.[1];
+    if (!saved || !id || readRoute(id, root)?.platform !== "antigravity") {
+      const detail = t("cli.antigravity.notConnected");
+      if (gui) showLauncherError(lang, detail, true);
+      else console.error(detail);
+      process.exitCode = gui ? 2 : 1;
+      return;
+    }
+    const record = { ...saved, port: effectivePort, routeUrl: routeBaseUrl(effectivePort, id).replace("localhost", "127.0.0.1") };
+    const state = detectAntigravityState(record.routeUrl, record.dataDir);
+    if (state === "cam") {
+      focusAntigravity();
+      console.log(t("cli.antigravity.alreadyCam"));
+      return;
+    }
+    if (state === "direct") {
+      if (!force && !confirmAntigravityRelaunch(lang, gui)) {
+        console.log(t("cli.antigravity.relaunchCancelled"));
+        return;
+      }
+      const quitOk = await quitAntigravityGracefully(record.routeUrl, 10_000, record.dataDir);
+      if (!quitOk) {
+        const detail = t("cli.antigravity.quitTimeout");
+        if (gui) showLauncherError(lang, detail, true);
+        else console.error(detail);
+        process.exitCode = gui ? 2 : 1;
+        return;
+      }
+    }
+    const engine = await ensureEngine({ port: record.port, client: "antigravity" });
+    if (!engine.health) {
+      const secondPort = routingPort(record.port);
+      const detail = engine.bindFailure
+        ? t("cli.engineBindFailed", engine.bindFailure)
+        : t("cli.engineNotReady", { port: record.port, secondPort });
+      if (gui) showLauncherError(lang, detail, true);
+      else console.error(detail);
+      process.exitCode = gui ? 2 : 1;
+      return;
+    }
+    await spawnAntigravityWithCam(record);
+    console.log(`Antigravity (CAM): launched via ${record.routeUrl} (engine PID ${engine.health.pid}).`);
+    return;
+  }
+  if (!command || !threadId) throw new Error("usage: cam.ts install [--port N] | setup [--port N] | uninstall | status | detect | connect|disconnect <platform> [--apply] [--provider NAME] [--base-url URL] | launch antigravity [--port N] [--force] | list|uncheck|check|check-all <thread id> [IMG-…]");
   const options = { sessionsDir: join(codexHome(), "sessions") };
   if (command === "list") console.log(table(loadPanelState(threadId, options)));
   else if (command === "uncheck") console.log(table(applySelection(threadId, { uncheck: ids }, options)));

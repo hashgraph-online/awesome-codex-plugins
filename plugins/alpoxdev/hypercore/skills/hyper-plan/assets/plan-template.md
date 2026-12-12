@@ -36,7 +36,7 @@ Affected user: <who>, today <how they use it>, after <how they use it>.
 
 ### Wave 1
 
-- Todos <numbers>
+- Todos 1
 
 | Todo | Depends on | Wave | Write scope |
 |---|---|---|---|
@@ -44,7 +44,7 @@ Affected user: <who>, today <how they use it>, after <how they use it>.
 
 ## Todos
 
-- [ ] 1. <title>
+- [ ] 1. <title> (GAP-1)
   Wave: 1
   Depends on: none
   Write scope: <exact paths or globs>

@@ -517,14 +517,17 @@ write is durable. The MCP exposes these lifecycle helpers:
   in-band rename remains queued for one final normal exit-time retry. Start a
   fresh daemon and read the plugin back before deciding whether a partial result
   became durable.
-- `xedit_stop({ force?: true })` — on the MO2 route, if the session is dirty or
-  the MCP has a pending-shutdown save and `force` is not set, refuses with `code:
-  "dirty_state"` or `"pending_save"` respectively. `force:true` remains an
-  explicit abandonment and returns an auditable risk record. `stock-owned-edit`
-  is intentionally in-memory: stopping that session discards the edits without
-  `force` and cannot save them. If the dirty-state
-  probe itself fails, normal lifecycle action refuses with
-  `dirty_state_unavailable`; retry `xedit_dirty` instead of guessing.
+- `xedit_stop({ session: "xs_…", discard: true })` — close a MO2 preview and throw
+  away only new, unsaved plugins created through `files.create` in that session.
+  The success receipt lists `data.discardedFiles`. Do not combine it with
+  `force: true`. If an existing file is dirty, a save is pending, or the MCP can
+  no longer verify how the dirty file was created (for example after a save attempt
+  or script execution), the session stays open. Check `xedit_dirty`; do not retry
+  with `force` as a workaround.
+- Without `discard`, ordinary MO2 stop refuses dirty files (`dirty_state`) or
+  pending saves (`pending_save`). `force: true` is a separate, broader loss decision.
+  Under `stock-owned-edit`, ordinary stop already discards in-memory changes;
+  the session cannot save them. If the dirty-state probe fails, retry `xedit_dirty`.
 - `xedit_restart({ launcherPath?, gameMode?, dataPath?, pluginsFile?, moProfile?, force?: true })`
   — same pending-save and dirty-state safety as stop, then relaunches
   asynchronously with new overrides only when the lifecycle boundary is safe.

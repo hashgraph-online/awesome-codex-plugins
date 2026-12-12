@@ -114,6 +114,19 @@ def _quiz(grand: int, cost_usd: float) -> dict:
     return {"prompt": "How many tokens?", "options": opts}
 
 
+def price_unlogged(logs: dict, agent_cost: dict, year_rate: float) -> list:
+    """Each agent's prompts whose log of tokens is gone, priced at that agent's own measured cost a
+    prompt, or at the year's when it has fewer than 10 logged."""
+    priced = []
+    for agent, n in sorted(logs.items()):
+        own = float(agent_cost.get(agent) or 0.0)
+        rate = own / n["logged"] if n["logged"] >= 10 and own > 0 else year_rate
+        if n.get("unlogged") and rate > 0:
+            priced.append({"agent": agent, "logged": n["logged"], "unlogged": n["unlogged"],
+                           "rate": round(rate, 2), "usd": round(rate * n["unlogged"], 2), "own_rate": rate != year_rate})
+    return priced
+
+
 def summarize(report: dict) -> dict:
     """What the posters draw, from a week report built with `wrapped=True`."""
     start = dt.date.fromisoformat(report["window"]["start"])
@@ -171,10 +184,10 @@ def summarize(report: dict) -> dict:
     ghosts = [{"name": r["repo"], "turns": r.get("turns", 0)} for r in report.get("activity") or []
               if not r.get("commits") and not r.get("personal")]
 
-    # Full-year API list-price estimate: when Claude Code pruned older .jsonl transcripts
-    # (keeping prompts in history.jsonl), scale the pruned prompts at the user's own measured
-    # Claude $/prompt rate so the posters reflect the whole year rather than just the surviving
-    # retention window. When nothing was pruned, estimated_usd equals measured_usd exactly.
+    # The year at API list prices. An agent's prompts whose log of tokens is gone (Claude Code
+    # deletes transcripts after a month, keeping the prompts in history.jsonl) are priced at that
+    # agent's own measured cost a prompt, or at the year's when it has fewer than 10 logged.
+    # With every log there, estimated_usd is measured_usd exactly.
     asks = dict(report["asks"])
     rows = asks.pop("rows", [])
     total_asks = max(1, int(asks.get("total") or 0))
@@ -182,15 +195,11 @@ def summarize(report: dict) -> dict:
     claude_logged = int(asks.get("claude_logged") or 0)
     claude_pruned = int(asks.get("claude_pruned") or 0)
     claude_cost = float((report.get("claude_tokens") or {}).get("cost_usd_estimate") or 0.0)
-    other_cost = max(0.0, cost - claude_cost)
-    if claude_logged >= 10 and claude_pruned > 0 and claude_cost > 0:
-        claude_rate = claude_cost / claude_logged
-        est_cost = other_cost + claude_cost * ((claude_logged + claude_pruned) / claude_logged)
-        scaled = True
-    else:
-        claude_rate = claude_cost / claude_logged if claude_logged > 0 and claude_cost > 0 else 0.0
-        est_cost = cost
-        scaled = False
+    agent_cost = report.get("agent_cost") or {"Claude Code": claude_cost}
+    priced = price_unlogged(asks.get("logs") or {}, agent_cost, cost / logged_asks if cost > 0 else 0.0)
+    est_cost = cost + sum(p["usd"] for p in priced)
+    scaled = bool(priced)
+    claude_rate = claude_cost / claude_logged if claude_logged > 0 and claude_cost > 0 else 0.0
 
     per_prompt = est_cost / total_asks if est_cost > 0 else 0.0
     ask_days_map = asks.get("days") or {}
@@ -228,6 +237,8 @@ def summarize(report: dict) -> dict:
         "claude_logged": claude_logged,
         "claude_pruned": claude_pruned,
         "claude_rate": round(claude_rate, 2),
+        "unlogged_asks": sum(p["unlogged"] for p in priced),
+        "priced": priced,
         "per_prompt": round(per_prompt, 2),
         "per_day": round(per_day, 2),
         "per_commit": round(per_commit, 2),
@@ -244,6 +255,7 @@ def summarize(report: dict) -> dict:
     return {
         "start": start.isoformat(),
         "end": end.isoformat(),
+        "unread": report.get("unread"),
         "ledger": standup_year.ledger(commits, rows, report["unit"]),
         "asks": asks,
         "calls": calls,
@@ -396,12 +408,10 @@ def _read(*parts: str) -> str:
 
 
 def _fill(start: str) -> str:
-    """The template with its fonts, GSAP, the report view's styles and parts (app/view.css and
-    app/view.js, the same files, so the frame round the posters is the daily report's) and the
-    script that starts it put in."""
+    """The template with its fonts, the posters drawn in files of their own, GSAP and the script
+    that starts it put in."""
     html = _read("wrapped", "template.html")
-    for slot, text in (("/*__FONTS__*/", font_css()), ("/*__VIEW_CSS__*/", _read("app", "view.css")),
-                       ("/*__VIEW_JS__*/", _read("app", "view.js")),
+    for slot, text in (("/*__FONTS__*/", font_css()),
                        ("/*__LABS__*/", _read("wrapped", "labs.js")), ("/*__MONTHS__*/", _read("wrapped", "months.js")), ("/*__GSAP__*/", _read("app", "gsap.min.js")),
                        ("/*__START__*/", start)):
         html = html.replace(slot, text.replace("</script", "<\\/script"), 1)
@@ -463,6 +473,8 @@ def main() -> None:
     asks = data["asks"]
     print(f"{dest}\n{asks['total']:,} prompts in {asks['conversations']:,} conversations, {data['commits_total']:,} commits, "
           f"{data['start']} to {data['end']}." + ("" if args.no_open else " Opened in the browser."))
+    if data.get("unread"):
+        print(f"Left out: {data['unread']['left_out']} To read them: {data['unread']['install']}")
 
 
 if __name__ == "__main__":

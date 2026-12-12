@@ -1,6 +1,6 @@
 ---
 name: amq-board
-version: 0.255.0 # x-release-please-version
+version: 0.256.0 # x-release-please-version
 description: "Read the AMQ fleet board when asked for current work, check the floor for stalled seats, or measure request history in a retrospective."
 metadata:
   short-description: Fleet board

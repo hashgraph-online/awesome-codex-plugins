@@ -53,7 +53,7 @@ No terminal needed. In the Desktop app or at [claude.ai](https://claude.ai/custo
 Audit my Sponsored Products campaigns.
 ```
 
-In chat, Kuudo's startup instructions are not loaded automatically; name `using-kuudo` or a specific skill when you want it. To add a single skill as a ZIP upload instead, see the [installation guide](docs/plugin-installation.md#one-skill-in-claude-desktop-and-claudeai).
+In chat, Kuudo's startup instructions are not loaded automatically; name `using-kuudo` or a specific skill when you want it. To upload the suite as a file instead, download [`kuudo-skills.zip`](https://github.com/KuudoAI/skills/releases/latest/download/kuudo-skills.zip), which always serves the newest release, and choose **Customize > Plugins > Add > Upload plugin**; see [updating an upload](docs/plugin-installation.md#whole-suite-in-claude-desktop-and-claudeai). To add a single skill as a ZIP upload instead, see the [installation guide](docs/plugin-installation.md#one-skill-in-claude-desktop-and-claudeai).
 
 ### Claude Code
 

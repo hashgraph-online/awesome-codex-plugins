@@ -110,7 +110,7 @@ The text hides who said, did, or knows what.
 
 ### E1 Vague attribution
 
-Faceless authority: "experts agree", "studies show", "observers note", "it is widely believed". Name the source if the text has one. If not, drop the authority noun and keep the claim at its strength: "some internal observers suggest the price change may have contributed" becomes "it has been suggested internally that the price change may have contributed". Never invent the source ("the finance team says"). Mark the gap where the reader needs one: `[who said this?]`.
+Faceless authority: "experts agree", "studies show", "observers note", "it is widely believed". Name the source if the text gives one. Where the reader needs evidence, especially in a report, keep the attribution and put a gap marker next to it: "Analysts [source needed] suggest costs may fall." A passive "it has been suggested" still conceals the source. Keep both hedges. Never invent a source. Leave a named, traceable attribution alone. Where evidence is optional, flag the gap in the edit note and preserve the original attribution.
 
 ### E2 Speculation from absence
 

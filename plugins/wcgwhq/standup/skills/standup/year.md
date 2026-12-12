@@ -4,7 +4,9 @@
 
 ## 1. Name the work
 
-Call `standup_year` (no tool: `python3 ${CLAUDE_SKILL_DIR}/standup_year.py`; same `--unit`, `--since`, `--until`). It can take two minutes. It returns the year as text, then what is missing: FOLDERS WITH NO NAME YET, PARTS TO NAME, MONTHS TO WRITE. None of them → go to 2.
+Call `standup_year` (no tool: `python3 ${CLAUDE_SKILL_DIR}/standup_year.py`; same `--unit`, `--since`, `--until`). A long year takes minutes: while it says it is still reading, call it again. It returns the year as text, then what is missing: FOLDERS WITH NO NAME YET, PARTS TO NAME, MONTHS TO WRITE. None of them → go to 2.
+
+Other Standup tools but no `standup_year`, and the sessions are not on your disk (Cowork)? Their app is still running the older Standup. Say so, ask them to quit and reopen it, then ask again, and stop there. Never piece a year together from `standup_report`: it has folder names, no companies, and only the cost of the sessions still on disk.
 
 Save what is missing with `save` (no tool: `standup_year.py --save -`, JSON on stdin):
 

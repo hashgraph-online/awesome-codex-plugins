@@ -26,7 +26,7 @@ setup 트랙에서 스택별로 읽는 언어 파일입니다.
 
 | Request | Tracks |
 |---|---|
-| 더 좁은 범위가 없는 프로젝트 전체 요청: "아키텍처 잡아줘", "셋업해줘", "알아서 다 해줘", "전체 수정", "set up this project", 새 프로젝트, 인자 없는 `hyper-architecture` 호출 | architecture, setup, performance |
+| 더 좁은 범위가 없는 프로젝트 전체 요청: "아키텍처 잡아줘", "셋업해줘", "알아서 다 해줘", "전체 수정", "set up this project", 새 프로젝트, 인자 없는 `hyper-architecture` 호출 | setup, architecture, performance |
 | 폴더, 라우트, 계층, 경계, 데이터 접근, 플랫폼 경계 | architecture |
 | 린트, 포맷, oxlint, Prettier, ESLint·Biome 이전, rustfmt, clippy, analyzer, tsconfig, git hook, CI 검사 | setup |
 | 느린 페이지, 번들 크기, 빌드 크기, Lighthouse, Core Web Vitals, 시작 시간, 끊김, 릴리스 프로필, "최적화", "성능" | performance |
@@ -60,12 +60,22 @@ setup 트랙에서 스택별로 읽는 언어 파일입니다.
 
 ### Performance
 
-- 바꾸기 전에 측정합니다. 빌드, 번들, 프로파일, 감사 명령을 밝히고 그 수치를 기록합니다.
+- 스택별 측정표부터 읽습니다. 관찰한 병목에 가장 가까운 지표를 정하고 적용 가능한 첫 규칙을 고릅니다. 목록 순서만으로 효과를 단정하지 않습니다. 명령, 운영 빌드 입력, 기기, 단위, 개선 방향과 기준값을 기록합니다.
 - 스택 파일의 규칙 목록에서 한 번에 한 가지만 바꾸고, 프로덕션 빌드에서 같은 측정을 다시 실행합니다. 한 실행에서 대상마다 최대 세 건까지만 바꾸고 나머지는 다음 단계로 적습니다.
 - 측정 수치가 나아지고 setup·architecture 트랙의 검사가 모두 통과할 때만 변경을 남기고, 그렇지 않으면 되돌립니다. 전후 수치를 보고합니다.
 - 여기서 측정할 수 없는 규칙(기기 없음, 프로덕션 빌드 불가, 네트워크 없음)은 측정하지 않음으로 보고하며 개선으로 주장하지 않습니다.
 
 ## 5. Report
+셸을 쓸 수 없어도 아래 상태 줄은 일반 텍스트로 그대로 출력합니다. 하이픈은 ASCII 문자를 쓰고 마크다운 장식은 넣지 않습니다.
+
+패키지 루트에서 선택한 스택, 순서대로 나열한 작업과 모드를 보고 내용과 별도로 전달합니다. 표준 입력을 사용합니다. 점검 전용 파일은 만들지 않습니다. 기존 작업 메모가 있으면 경로와 발견 내용을 그곳에 남깁니다. 재개할 때는 같은 단서를 확인하고 첫 미완료 작업부터 시작합니다.
+
+```bash
+printf '%s\n' '{"stack":"tanstack-start","mode":"audit","signal":"package.json @tanstack/react-start","guide":"stacks/tanstack-start/core.md","tracks":[{"name":"setup","status":"audit","evidence":".prettierrc semi=false"},{"name":"architecture","status":"audit","evidence":"src/routes/index.tsx missing route export"}]}' | bash <skill-dir>/scripts/verify-tracks.sh tanstack-start setup,architecture audit
+```
+
+`apply`에서는 작업마다 `status: pass`, `command`, `exit: 0`, `evidence`가 필요합니다. 성능 검사를 통과하려면 `measurements`를 1∼3개 남깁니다. 예시는 `[{"command":"size app","after_command":"size app","unit":"bytes","direction":"lower","before":900,"after":800,"guards_pass":true}]`입니다. 처리량은 `higher`를 씁니다. 실패하거나 측정하지 못한 시도는 따로 기록하고 통과로 표시하지 않습니다. 종료 코드가 0이 아니면 중단합니다. 빠진 단서나 틀린 순서, 측정 실패를 밝히고 해당 단계를 고친 뒤 다시 검사합니다. 검사기는 일반적인 선언 파일과 결과 형식을 확인합니다. 실제 출력, 특수 Cargo 선언, 요청 계층과 플랫폼 한계는 직접 대조합니다. 파일이 없는 새 프로젝트는 선언 파일을 만든 뒤 검사합니다.
+
 
 라우팅 줄 다음에 대상과 트랙마다 한국어 한 줄을 출력합니다.
 
@@ -75,7 +85,7 @@ setup 트랙에서 스택별로 읽는 언어 파일입니다.
 
 ## Sources
 
-> Checked 2026-11-07. 이 파일은 이 패키지 자체의 절차이며, 파일이 이름을 든 도구 선택은 사용자가 밝힌 표준입니다.
+> Checked 2026-12-12. 이 파일은 이 패키지 자체의 절차이며, 파일이 이름을 든 도구 선택은 사용자가 밝힌 표준입니다.
 
 | Claim | Source |
 |---|---|

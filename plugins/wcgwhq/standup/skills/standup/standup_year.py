@@ -226,9 +226,9 @@ def ledger(commits: list, rows: list, unit: dict) -> dict:
         f["kinds"].setdefault(kind, {}).setdefault(day, 0)
         f["kinds"][kind][day] += 1
         scopes, said = set(filter(None, re.split(r"\s*,\s*", scope))), words(line)
-        f["scopes"].update(scopes)
-        f["words"].update(said)
-        for topic in scopes | said:
+        f["scopes"].update(sorted(scopes))
+        f["words"].update(sorted(said))
+        for topic in sorted(scopes | said):
             f["on"][topic].setdefault(day, [0, 0])[1] += 1
         if len(line.split()) >= 3:
             f["lines"].append([c["date"][:10], scope, kind, line])
@@ -249,9 +249,9 @@ def ledger(commits: list, rows: list, unit: dict) -> dict:
                 f["days"].setdefault(day, [0, 0])[0] += 1
                 said = title | (words(t["ask"]) if len(t["ask"].split()) <= standup.TYPED_WORDS else set())
                 about |= said
-                for topic in said:
+                for topic in sorted(said):
                     f["on"][topic].setdefault(day, [0, 0])[0] += 1
-            f["talk"].update(about)
+            f["talk"].update(sorted(about))
             f["chats"].append([len(turns), turns[0]["at"][:10], r.get("title") or turns[0]["ask"][:140]])
     # A word that turns up in most folders says how this person writes, not what they worked on.
     seen: collections.Counter = collections.Counter()
@@ -260,8 +260,11 @@ def ledger(commits: list, rows: list, unit: dict) -> dict:
     common = {w for w, n in seen.items() if len(folders) >= 5 and n > len(folders) * 0.45}
     weight = {"feature": 0, "change": 1, "improvement": 2, "fix": 3, "doc": 4}
     mine = _whoami(unit.get("authors"))
+    # Each hint asks git: ask for all of them at once.
+    paths = [_folder_path(name, unit) for name in folders]
+    hints = dict(zip(folders, standup.pmap(lambda path: read_hint(path, mine), paths)))
     for name, f in folders.items():
-        f["hint"] = read_hint(_folder_path(name, unit), mine)
+        f["hint"] = hints[name]
         for m in f["months"].values():
             scopes = m["scopes"]
             # The lines worth quoting first: features before fixes, the scope worked on most, whole lines.

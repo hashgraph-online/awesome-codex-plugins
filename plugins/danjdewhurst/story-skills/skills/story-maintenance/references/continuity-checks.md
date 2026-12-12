@@ -6,6 +6,8 @@ The rules each check command applies, and what to run it with. `SKILL.md` says w
 
 Run `story continuity .` after drafting or revising a chapter, and whenever the user asks about contradictions, dead characters appearing, unfired setups, or stale state.
 
+Coverage describes recorded data. A chapter without a known cast can be intentional. The notice is informational even under `--strict`. If the writer wants to fill gaps after import, offer `manuscript-bible` for a review of the prose. A full cast count does not establish that every death or fact has a record.
+
 ### Deaths and revivals
 
 It deterministically checks `died-in` ordering:

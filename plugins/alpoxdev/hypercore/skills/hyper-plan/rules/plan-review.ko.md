@@ -16,7 +16,7 @@
 - 요청과 근거가 뒷받침하지 않는 범위를 더했다
 - 결과를 바꾸는 채택 가정이 산문에만 있다
 - todo에 실행 가능한 수용 조건이 없거나 QA가 사람의 판단을 요구한다
-- 같은 wave의 todo 두 개가 쓰기 범위를 공유한다
+- 의존 관계가 없는 병렬 작업이 같은 파일을 수정합니다.
 - 의존성 행렬이 wave 배정과 어긋난다
 - `F1`부터 `F4`가 없거나, 부족분이 todo가 아니라 메모로 적혔다
 - 커밋 줄이 저장소 관례를 무시한다
@@ -34,7 +34,7 @@
 
 ```text
 round_id: <id of the current review round>
-plan_sha256: <shasum -a 256 of the plan file at review time>
+plan_sha256: <digest from verify-plan.sh --digest>
 verdict: approve | changes_requested | inconclusive
 blockers:
   - category: <one of the six in §3> | evidence: <path:line or missing row> | change: <smallest fix>
@@ -112,17 +112,25 @@ subagent 기능이 없으면 다음과 같이 합니다.
 
 모든 리뷰 라운드는 판정을 설명하는 정확한 계획 바이트에 묶습니다.
 
-- 리뷰 시점의 계획 파일에 `shasum -a 256`을 계산해 `plan_sha256`을 구하고, 그 라운드의 `round_id` 옆에 드래프트에 기록합니다.
+- `bash <skill-dir>/scripts/verify-plan.sh <slug> --digest`로 `plan_sha256`을 구합니다. 양식에서 `## Handoff` 제목을 유지합니다. 이 제목 직전의 줄바꿈까지 해시에 포함합니다.
 - 판정은 `plan_sha256`과 `round_id`가 현재 라운드와 일치할 때만 받아들입니다. `plan_sha256`이나 `round_id`가 현재 라운드와 맞지 않는 판정은 `stale`로 기록해 무시합니다. 승인으로 세지 않습니다.
 - 이미 닫힌 라운드에 대한 중복 결과도 `stale`입니다. 더 새 라운드가 대체한 라운드에 대한 늦은 결과도 `stale`이며 새 결과를 덮어쓰지 않습니다.
-- 계획 편집은 digest를 바꾸고 승인된 라운드를 `pending`으로 되돌립니다. 새 digest에 대한 필요한 리뷰를 다시 돌리기 전에는 승인이 무효입니다. §8의 `## Handoff` 예외는 그대로 적용됩니다.
+- `## Handoff` 위쪽을 고치면 `pending`으로 되돌립니다. 새 해시로 다시 검토합니다. 기존 판정 기록은 수정하지 않습니다.
 - 실행이 재개될 때 `launching`이나 `in_flight`에 멈춘 라운드는 `inconclusive`가 되고 새 라운드가 시작됩니다. 승인으로는 세지 않습니다. `launching`과 `in_flight`은 디스패치와 결과 수집 사이에 기록되는 진행 중 상태 두 개이며, 라운드 상태는 드래프트의 `## Review` 절에 `launching`, `in_flight`, `collected`, `stale` 중 하나로 그 라운드의 `round_id` 옆에 적습니다.
 
 기존 상한은 그대로입니다: 리뷰어 두 명, 라운드 세 개.
 
+초안의 `## Review` 아래에 승인자별로 한 줄씩 추가합니다. 현재 회차와 해시를 씁니다. §5에서만 `self`를 쓰고 다음 줄에 한계를 기록합니다. 이중 검토에는 서로 다른 독립 검토자 두 명이 필요합니다. 기한이 지났거나 거절된 판정은 별도 메모로 남깁니다.
+
+```text
+- approved: <round_id> <plan_sha256> <reviewer-id>
+```
+
+검토 전에 `--structure`를 실행합니다. 이후 인계 내용을 채우고 옵션을 빼고 실행합니다. 종료 코드가 0일 때만 전달합니다. 스크립트는 완전히 일치하는 경로를 검사합니다. 패턴으로 지정한 경로가 겹치는지와 근거의 의미는 직접 확인합니다. 셸이 없으면 미실행 사실을 알리고 실행을 보류합니다.
+
 ## Sources
 
-> 확인 2026-11-03.
+> 확인 2026-12-12.
 
 | Claim | Source |
 |---|---|

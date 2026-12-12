@@ -3534,6 +3534,21 @@
       "icon": "./plugins/TerminallyLazy/tree-ring-memory-codex-plugin/assets/tree-ring-memory-logo.png"
     },
     {
+      "name": "trustabl",
+      "displayName": "Trustabl",
+      "source": {
+        "source": "local",
+        "path": "./plugins/trustabl/agent-reliability-analyzer"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Scan AI agent and MCP server code for reliability and security misconfigurations with deterministic rules, then apply the suggested fixes as targeted edits.",
+      "icon": "./plugins/trustabl/agent-reliability-analyzer/assets/logo_favicon.png"
+    },
+    {
       "name": "uizze-ui-slop",
       "displayName": "UIZZE",
       "source": {
@@ -7846,6 +7861,21 @@
       "category": "Tools & Integrations",
       "description": "Search, read and quote a team's documents with their page and link, and save notes back, through Thalius's hosted Hippocampus MCP server with OAuth sign-in and a free plan.",
       "icon": "./plugins/thalius-ai/hippocampus-plugin/assets/icon.png"
+    },
+    {
+      "name": "the-seo-agent",
+      "displayName": "The SEO Agent",
+      "source": {
+        "source": "local",
+        "path": "./plugins/jeremy665/AI-SEO-Agent"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Connects Codex to live Google Search Console data, technical SEO and AI Search (AEO) audits, real monthly keyword volume, brand-aligned article briefs, workspace drafts, and confirmed CMS publishing through the hosted OAuth 2.1 MCP server (23 split read/write tools, 0 delete tools; paid account required) plus 12 standalone MIT SEO and AEO skills.",
+      "icon": "./plugins/jeremy665/AI-SEO-Agent/assets/icon.svg"
     },
     {
       "name": "thermal-fluid-research-workflow",

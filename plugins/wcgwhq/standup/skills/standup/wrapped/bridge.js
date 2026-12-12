@@ -72,6 +72,8 @@
   async function take(result) {
     if (started) return;
     const text = ((result && result.content) || []).filter((c) => c.type === 'text').map((c) => c.text).join('\n');
+    // A long year isn't read within one call. The agent calls again, and that call brings the posters.
+    if (result && result._meta && result._meta['standup/wait']) { wait('Still reading your year. The posters come next.'); return; }
     const data = result && !result.isError && result.structuredContent;
     if (!data || !data.asks) { wait(text || "Standup couldn't read this year."); return; }
     started = true;

@@ -114,7 +114,7 @@ subagent를 쓸 수 있으면 아래 lane을 한 턴에 함께 돌리고, 도는
 
 "아니요"가 하나라도 있으면 그것이 다음 질문입니다. 모두 "예"이면 5단계로 넘어갑니다.
 
-## 7. 5단계: 드래프트와 승인 단계
+## 7. 0단계부터 초안과 승인 상태 관리
 
 드래프트는 컨텍스트 압축과 세션 사이를 견딥니다. 계획 파일보다 먼저 쓰고 결정이 날 때마다 갱신합니다.
 
@@ -129,7 +129,9 @@ approval: auto | user | pending
 status: exploring | planning | reviewing | delivered | stopped
 plan_path: .hyper/plans/<slug>.md
 round_id: <id of the current review round>
-plan_sha256: <shasum -a 256 of the plan file at review time>
+plan_sha256: <digest from verify-plan.sh --digest>
+open_decisions: <integer>
+blockers: <integer>
 ---
 ## Request
 ## Affected user and ideal state
@@ -152,13 +154,13 @@ plan_sha256: <shasum -a 256 of the plan file at review time>
 - components 원장은 토폴로지 고정 결과를 컴포넌트별 한 행으로 담습니다.
 - `question_form`과 `question_form_source`는 이번 실행이 쓰는 질문 형식과, 사용자가 직접 말했는지(`declared`) 답변에서 읽었는지(`observed`)를 담습니다. 두 값은 `rules/stance-calibration.md` §4가 정합니다.
 - `review`는 라운드 수, 판정, 받아들인 블로커, 열린 노트를 담습니다.
-- `round_id`와 `plan_sha256`은 현재 라운드의 digest 바인딩을 담습니다. 계획 편집 뒤마다 `plan_sha256`을 갱신합니다. 편집은 승인된 라운드를 `pending`으로 되돌립니다.
+- `## Handoff` 위 본문이 바뀌면 해시를 다시 구합니다. `open_decisions`와 `blockers`에는 실제 개수를 적습니다. 검토 후 최종 검사 직전에만 `status: delivered`를 씁니다.
 - 이후 턴에서는 드래프트를 먼저 읽고 그 필드에서 재개합니다. 기억으로 라우팅을 다시 하지 않습니다. 범위가 바뀌었으면 드래프트를 갱신하고 영향받는 단계만 다시 실행합니다.
 - slug는 소문자 ASCII 케밥 표기로 `^[a-z0-9]+(-[a-z0-9]+)*$`에 맞고 48자 이하여야 합니다. `..`, `/`, 절대 경로는 거부합니다.
 
 승인은 기록하는 단계이고 암호를 찾는 절차가 아닙니다.
 
-- 기본 자동 인계로 계획을 전달하고 브리핑을 기다리지 않고 알릴 때 `approval: auto`
+- 일반 전달과 계획만 요청한 경우 `approval: auto`로 둡니다. 계획만 요청하면 `Plan-only requested: yes`로 표시하고 실행하지 않습니다.
 - 사용자가 인터뷰를 요청했거나, 계획을 먼저 승인받겠다고 했거나, 소유자 결정이 열려 있을 때 `approval: user`
 - 계획 파일이 생기기 전에는 `approval: pending`
 
@@ -166,7 +168,7 @@ plan_sha256: <shasum -a 256 of the plan file at review time>
 
 브리핑은 한 번 알립니다. 영향받는 사용자, `IS-`와 `GAP-` 행, 경로가 붙은 발견, 이상 상태에 비추어 정리한 갈림길, 권장안이 붙은 열린 소유자 결정, 접근 방식을 담습니다. 승인은 계획 작성만 허가하고 구현은 허가하지 않습니다.
 
-## 8. 6단계: 계획 작성
+## 8. 5단계에서 계획 작성
 
 1. `assets/plan-template.ko.md`에서 `.hyper/plans/<slug>.md` 파일을 만듭니다. 제목은 적힌 그대로, 순서를 지켜 유지합니다.
 2. `## Scope`, `## Verification strategy`, `## Execution strategy`, `## Todos`, `## Final verification wave`, `## Commit strategy`, `## Success criteria`를 채웁니다.
@@ -183,7 +185,7 @@ plan_sha256: <shasum -a 256 of the plan file at review time>
 
 크기 규칙:
 
-- wave마다 todo 5~8개를 목표로 합니다. 마지막이 아닌 wave에서 3개 미만이면 지나치게 덜 나눈 것입니다.
+- 독립 작업이 충분하면 5∼8개로 묶습니다. 한꺼번에 검증해야 하는 작업은 더 작게 묶습니다.
 - 구현과 그 테스트는 todo 하나입니다.
 - `Tier: low`는 기계적이거나 파일 하나짜리 작업의 기본값, `medium`은 일반적인 다중 파일 작업, `high`는 하나로 뭉친 어려운 문제입니다. 병렬로 보이게 하려고 high를 억지로 쪼개지 않습니다.
 - 같은 wave의 todo는 쓰기 범위가 겹치지 않거나 순차로 실행합니다.
@@ -203,7 +205,7 @@ plan_sha256: <shasum -a 256 of the plan file at review time>
 
 ## Sources
 
-> 확인 2026-11-03.
+> 확인 2026-12-12.
 
 | Claim | Source |
 |---|---|

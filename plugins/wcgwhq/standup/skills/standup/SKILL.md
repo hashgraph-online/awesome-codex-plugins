@@ -70,3 +70,5 @@ No tools at all: `python3 ${CLAUDE_SKILL_DIR}/standup_mcp.py --view <period> <ar
 Numbers the update leaves out on purpose (a `style.md` rule): when the `note` mentions the report view, say nothing about them, not even that the cards show them. Elsewhere, at most one plain sentence, like `Left out of the update: 14 commits and about $301 of agent work at list prices.` Never cache reads, fresh input or call counts there.
 
 One "Try next" line outside the paste, unless they asked for the update only.
+
+`unread` in a report (or "Left out:" from a tool) → one line outside the paste: what was left out, and its `install`, a command or a page. Run the command only if the user says yes, then run the report again.

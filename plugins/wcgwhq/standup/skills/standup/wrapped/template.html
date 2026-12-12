@@ -42,141 +42,178 @@
   .sm   { font-family: 'Space Mono', 'JetBrains Mono', monospace; font-weight: 400; letter-spacing: 0; }
   .smb  { font-family: 'Space Mono', 'JetBrains Mono', monospace; font-weight: 700; letter-spacing: -0.03em; }
 </style>
-<style>/*__VIEW_CSS__*/</style>
 <style>
-  /* The player: one poster at a time, like stories. Its frame is the daily report's own parts, from
-     app/view.css above: the sky and paper painted for the hour (.su, paint()), the card (.slip), the
-     keys (.su-key), the segmented picker (.su-picker), the cards in small (.su-mini, .mm) and the glass
-     dock (.su-dock, .su-skybtn). Only how they are laid out here is in this sheet. Its motion is GSAP's. */
-  html { color-scheme: light dark; }
-  html, body { margin: 0; }
-  .player { --w: min(calc(100vw - 32px), calc((100dvh - 104px) * 9 / 16)); min-height: 100dvh; padding: 16px 16px 12px;
-            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
-  /* Inside an agent app the frame grows to fit the player, so the player sets its own width. */
+  /* The player is one ruled sheet, as the first and last posters are. The story plays in the one tall
+     cell. In the rest of the window: the name in letter cells, a wall of every poster that fills in as
+     they play, and the keys. The sheet takes the paper and ink of the poster it shows (tone()). */
+  html, body { margin: 0; background: var(--paper, #f1f3f2); }
+  .player { --ink: #155dfc; --fine: #155dfc; --paper: #f1f3f2; --r: 1.5px; --sans: 'Allo', ui-sans-serif, sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace;
+            position: relative; display: flex; flex-direction: column; min-height: 100dvh; overflow: hidden; background: var(--paper);
+            font: 500 1rem/1.3 var(--sans); letter-spacing: -0.01em; -webkit-font-smoothing: antialiased; }
+  .player *, .player *::before, .player *::after { box-sizing: border-box; }
   .in-app, .in-app body { background: transparent; }
-  .in-app .player { --w: min(100%, 440px); min-height: 0; padding: 14px 12px 12px; border-radius: 12px; }
-  /* The poster sits on the card's paper; the progress lies over its top, white as in any stories. */
-  #stage { position: relative; inset: auto; z-index: 1; width: var(--w); aspect-ratio: 9 / 16; padding: 0; overflow: hidden; cursor: pointer;
+  .in-app .player { min-height: 0; max-width: 440px; margin: 0 auto; }
+  .wr-field { display: contents; }
+  .wr-flood { position: absolute; inset: 0; transform: scaleX(0); transform-origin: 100% 50%; }
+
+  /* Every cell draws its right and bottom rule. Each names its own colour, so only cells are recoloured,
+     and the posters in the wall are left alone. */
+  .cell { position: relative; border: solid var(--ink); border-width: 0 var(--r) var(--r) 0; color: var(--ink); transition: color 0.3s, border-color 0.3s, background-color 0.12s; }
+  button.cell { margin: 0; border-radius: 0; background: transparent; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .cell:focus-visible, #stage:focus-visible { outline: 3px solid var(--ink); outline-offset: -6px; }
+  .wr-wall .cell, .wr-keys .cell, .wr-caption { color: var(--fine); }
+  #btn-heart[aria-pressed='true'], button.wr-share { background: var(--ink); color: var(--paper); }
+  #btn-heart[aria-pressed='true']:focus-visible, .wr-share:focus-visible { outline-color: var(--paper); }
+  @media (hover: hover) { .wr-keys .cell:hover { background: var(--ink); color: var(--paper); } .wr-share:hover svg { transform: translate(4px, -4px); } }
+
+  /* The name, a letter to a cell. The letters change colour from the story's side outwards. */
+  .wr-title { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .wr-title .cell { display: grid; place-items: center; overflow: hidden; font-weight: 600; font-size: var(--letter, 3rem); line-height: 1; letter-spacing: 0; user-select: none; -webkit-user-select: none;
+                    transition-delay: calc((6 - var(--i)) * 45ms); }
+  .wr-title b { font-weight: inherit; }
+
+  /* The wall: a cell for each poster, its own shape. A number until it has played. */
+  .wr-wall { position: relative; display: grid; grid-template-columns: repeat(var(--cols, 14), minmax(0, 1fr)); }
+  .wr-wall .cell { overflow: hidden; transition: border-color 0.3s; contain: strict; }
+  .wr-wall button.cell { aspect-ratio: 9 / 16; padding: 0; }
+  .wr-wall button.cell:not(:has(svg))::before { content: attr(data-n); position: absolute; top: 7px; left: 8px; font: 400 0.6875rem/1 var(--mono); letter-spacing: 0; }
+  .wr-wall button.cell[aria-current='true'] { background: var(--ink); color: var(--paper); }
+  .wr-wall svg { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 0.25s; }
+  /* Picked to share: a tab in the corner, with its place in the post. */
+  .wr-wall button.cell[data-pick]::after { content: attr(data-pick); position: absolute; right: 0; bottom: 0; min-width: 1.5rem; padding: 0.3rem 0.4rem; background: var(--ink); color: var(--paper); font: 600 0.8125rem/1 var(--sans); text-align: center; }
+  .wr-wall button.cell[aria-current='true'][data-pick]::after { background: var(--paper); color: var(--ink); }
+  .is-ended .wr-wall button.cell { background: transparent; }
+  @media (hover: hover) { .player:not(.is-ended) .wr-wall button.cell:not(:has(svg)):hover { background: var(--ink); color: var(--paper); } }
+  /* What the posters leave over: the clock. Its slash is drawn in the time the poster stays up. */
+  .wr-clock { grid-column: span var(--spare, 2); container-type: size; display: flex; align-items: flex-end; padding: 0.5rem 0.75rem; }
+  .wr-clock::before, .wr-clock::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom right, transparent calc(50% - 1px), currentColor calc(50% - 0.6px), currentColor calc(50% + 0.6px), transparent calc(50% + 1px)); }
+  .wr-clock::before { opacity: 0.22; }
+  .wr-clock::after { clip-path: inset(0 calc(100% - var(--t, 0) * 100%) 0 0); }
+  .wr-clock span { display: none; font-size: min(38cqh, 17cqw); line-height: 1.05; }
+  .is-ended .wr-clock::before, .is-ended .wr-clock::after { display: none; }
+  .is-ended .wr-clock span { display: block; }
+
+  /* The keys: the word at the foot of the cell, its drawing at the head. */
+  .wr-keys { position: relative; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); }
+  .wr-keys .cell { grid-column: span 2; display: flex; flex-direction: column; justify-content: space-between; gap: 0.25rem; min-width: 0; padding: 0.7rem 0.75rem 0.6rem; font-size: 0.9375rem; line-height: 1.1; }
+  .wr-keys .one { grid-column: span 1; }
+  .wr-keys svg, .wr-share svg { flex: none; width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: square; stroke-linejoin: miter; transition: transform 0.2s; }
+  .wr-keys span { margin-top: auto; }
+  #btn-pause .k-play, #btn-pause[data-on] .k-pause { display: none; }
+  #btn-pause[data-on] .k-play { display: inline; }
+  #btn-heart[aria-pressed='true'] svg, [data-hide][aria-pressed='true'] .k-dot { fill: currentColor; }
+  .player [hidden], .wr-after, .wr-say, .is-ended .wr-play, .is-ended .wr-std { display: none; }
+  .is-ended .wr-after { display: grid; }
+  [data-wide='true'] .wr-after { grid-template-columns: repeat(16, minmax(0, 1fr)); }
+  [data-wide='true'] .wr-after:has(#review[hidden]) { grid-template-columns: repeat(14, minmax(0, 1fr)); }
+  .is-held .wr-field > * { opacity: 0.4; transition: opacity 0.2s; }
+
+  /* After the last poster: the caption, and the one key in ink. */
+  .wr-caption { margin: 0; padding: 1rem 1.1rem; overflow-wrap: anywhere; text-wrap: pretty; user-select: text; -webkit-user-select: text; }
+  .wr-share { display: flex; flex-direction: column; justify-content: space-between; align-items: stretch; gap: 0.5rem; }
+  .wr-share svg { align-self: flex-end; }
+
+  /* The tall cell. */
+  #stage { position: relative; z-index: 1; flex: none; width: var(--w, 100%); aspect-ratio: 9 / 16; overflow: hidden; background: var(--paper); cursor: pointer; isolation: isolate;
            user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-y; }
-  #stage::before { content: ''; position: absolute; inset: 0 0 auto; height: 40px; z-index: 4; pointer-events: none;
-                   background: linear-gradient(rgb(0 0 0 / 0.16), rgb(0 0 0 / 0)); }
-  .is-ended #stage::before { display: none; }
   #stage:focus { outline: none; }
-  #stage[data-wait]::after { content: attr(data-wait); position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--mono); font-size: 0.8125rem; color: var(--muted); }
+  #stage[data-wait]::after { content: attr(data-wait); position: absolute; inset: 0; display: grid; place-items: center; padding: 2rem; text-align: center; color: var(--ink); font-size: 1.125rem; }
   .segs { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 6; display: flex; gap: 3px; height: 3px; pointer-events: none; }
-  .seg { flex: 1; min-width: 2px; border-radius: 2px; overflow: hidden; background: rgb(255 255 255 / 0.4); box-shadow: 0 0 2px rgb(0 0 0 / 0.25); }
-  .seg i { display: block; height: 100%; background: #fff; transform-origin: 0 50%; transform: scaleX(0); }
-  .sheet { position: absolute; inset: 0; visibility: hidden; opacity: 0; }
-  .sheet svg { display: block; width: 100%; height: 100%; }
+  .seg { flex: 1; min-width: 2px; overflow: hidden; background: color-mix(in srgb, var(--ink) 28%, transparent); }
+  .seg i { display: block; height: 100%; background: var(--ink); transform-origin: 0 50%; transform: scaleX(0); }
+  .sheet, #proof { position: absolute; inset: 0; visibility: hidden; opacity: 0; }
+  .sheet svg, #proof svg { display: block; width: 100%; height: 100%; }
   [data-opt] { cursor: pointer; }
-  /* The keys under the poster stand on the report's glass dock. */
-  .su-dock { --bar-h: 2.5rem; position: relative; z-index: 6; display: flex; align-items: center; gap: 0.5rem; width: fit-content; max-width: 100%; padding: 0.5rem; box-sizing: border-box; }
-  .su-dock > div { display: flex; gap: inherit; }
-  .su-dock .su-skybtn { padding: 0; color: var(--ink); }
-  /* Named as the report names Export: its sans, beside the icon. */
-  .su-dock .su-skybtn:has(.wr-name) { padding: 0 0.8rem 0 0.7rem; }
-  .wr-name { font-size: 0.875rem; }
-  .su-dock .su-skybtn svg { width: 1.05rem; height: 1.05rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-  .su-dock .su-skybtn:hover svg { rotate: none; }
-  .su-dock .k-tick, #btn-pause .k-play, #btn-pause[aria-pressed='true'] .k-pause { display: none; }
-  #btn-pause[aria-pressed='true'] .k-play { display: inline; }
-  #btn-heart[aria-pressed='true'] svg { fill: var(--agent); stroke: var(--agent); }
-  .wr-after, .is-ended .wr-play { display: none !important; }
-  .is-ended .wr-after { display: flex !important; }
-  .is-held .su-dock { opacity: 0.35; transition: opacity 0.2s; }
-  #mock { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
-  /* The end card: after the last poster, everything for posting it, on the card's paper. */
-  .end { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: safe center; gap: 12px; padding: 30px 22px 20px;
-         background: var(--slip); cursor: default; overflow: auto; visibility: hidden; opacity: 0; }
-  .end .slip-title { margin: 0; }
-  .wr-picks { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 0 6px; }
-  .wr-picks button { padding: 0.4rem 0 0; gap: 4px; }
-  .wr-picks .mm { width: 100%; aspect-ratio: 9 / 16; rotate: none !important; }
-  .wr-picks .mm svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .wr-names { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
-  .wr-names .su-picker { margin: 0; }
-  .wr-names[hidden], .su-dock .su-skybtn[hidden] { display: none; }
-  .wr-caption { margin: 0; padding: 0.7rem 0.85rem; border-radius: 0.7rem; background: var(--surface-well); box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.14);
-                font-size: 0.9375rem; line-height: 1.45; text-wrap: pretty; overflow-wrap: anywhere; }
-  /* Share: the one key in ink, the way the report marks the thing chosen. */
-  .su-key.wr-main { width: 100%; min-height: 2.75rem; border-color: var(--ink); background: var(--ink); color: var(--paper); font-weight: 700; }
-  .su-key.wr-main:hover { color: var(--paper); background: color-mix(in srgb, var(--ink) 86%, var(--paper)); }
-  .end .slip-foot { padding-top: 12px; gap: 0.5rem; }
-  .end .cp-say { text-align: left; }
+  .is-waiting .wr-field b, .is-waiting .wr-keys .cell > * { visibility: hidden; }
+  #mock { position: absolute; left: 0.5rem; bottom: 0.25rem; z-index: 7; font: 0.75rem var(--mono); color: var(--ink); }
   #measure { position: absolute; top: 0; left: 0; width: 0; height: 0; visibility: hidden; }
-  /* A phone: the poster edge to edge from the top, the dock across the foot of the screen. */
-  @media (max-width: 599px) {
-    .player { justify-content: space-between; }
-    /* In an app the frame is as tall as the player; never size to it, or the two grow each other. */
-    .player, .in-app .player { --w: 100%; padding: 0; gap: 0; }
-    .in-app .player { min-height: 0; border-radius: 0; }
-    #stage { border-radius: 0; box-shadow: none; }
-    .su-dock { --bar-h: 2.25rem; width: auto; align-self: stretch; justify-content: space-between; margin: 8px; }
-    .su-dock > .wr-after { flex: 1; justify-content: space-between; }
-    /* The end card takes the whole screen above the dock, clear of the progress marks. */
-    .is-ended #stage { aspect-ratio: auto; flex: 1; }
-    .end { padding: 30px 16px 18px; gap: 10px; }
-    .wr-picks { gap: 0 6px; }
-  }
+
+  /* A window wider than tall: the story top to bottom on the right, the sheet beside it. */
+  [data-wide='true'] { display: grid; grid-template-columns: minmax(0, 1fr) calc(100dvh * 9 / 16); height: 100dvh; min-height: 0; }
+  [data-wide='true'] .wr-field { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto clamp(52px, 11.5dvh, 120px); min-width: 0; min-height: 0; container-type: inline-size; }
+  [data-wide='true'] .segs { display: none; }
+  [data-wide='true'] .wr-keys .cell { border-bottom: 0; padding: 0.7em 0.75em 0.65em; font-size: clamp(0.875rem, min(1.6cqi, 2.1dvh), 1.25rem); }
+  [data-wide='true'] .wr-keys svg { width: 1.35em; height: 1.35em; }
+  [data-wide='true'] .wr-wall button.cell::before { font-size: clamp(0.625rem, 1.15cqi, 0.9375rem); }
+  [data-wide='true'].is-ended .wr-say { order: -1; position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 5fr) minmax(0, 2fr); min-height: 0; }
+  [data-wide='true'] .wr-caption { align-self: stretch; overflow: auto; font-size: clamp(0.9375rem, min(2.9cqi, 3.1dvh), 2.25rem); line-height: 1.22; padding: min(2cqi, 2.2dvh) 2cqi; }
+  [data-wide='true'] .wr-share { min-height: 0; padding: min(2cqi, 2.2dvh) 2cqi; font-weight: 600; font-size: clamp(1.0625rem, min(3.6cqi, 3.9dvh), 3rem); line-height: 1.05; letter-spacing: -0.02em; }
+  [data-wide='true'] .wr-share svg { position: absolute; top: min(2cqi, 2.2dvh); right: 2cqi; width: 1.1em; height: 1.1em; stroke-width: 1.25; }
+  [data-wide='true'] .wr-share span { margin-top: auto; }
+
+  /* Taller than wide (a phone, or inside an app): the story, the keys under it. After it, the sheet. */
+  [data-wide='false'] #stage { --w: min(100%, calc((100dvh - 56px) * 9 / 16)); margin: 0 auto; }
+  .in-app [data-wide='false'] #stage { --w: 100%; }
+  [data-wide='false'] .wr-std, [data-wide='false']:not(.is-ended) .wr-wall, .in-app .player:not(.is-ended) .wr-title { display: none; }
+  [data-wide='false'] .wr-title { order: 1; flex: 1 1 0; min-height: 0; border-top: var(--r) solid var(--ink); }
+  [data-wide='false'] .wr-keys { order: 5; flex: none; }
+  [data-wide='false'] .wr-play { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-top: calc(-1 * var(--r)); border-top: var(--r) solid var(--ink); }
+  [data-wide='false'] .wr-play .cell { grid-column: auto; height: 54px; padding: 0; align-items: center; justify-content: center; border-bottom: 0; }
+  [data-wide='false'] .wr-play .one, [data-wide='false'] .wr-play svg + span { display: none; }
+  [data-wide='false'] .wr-play :is(#btn-save, #btn-pdf) svg { display: none; } [data-wide='false'] .wr-play :is(#btn-save, #btn-pdf) span { display: inline; }
+  [data-wide='false'] .wr-play span { margin: 0; }
+  [data-wide='false'].is-ended #stage { display: none; }
+  [data-wide='false'].is-ended .wr-title { flex: 0 0 4.5rem; border-top: 0; }
+  [data-wide='false'].is-ended .wr-wall { order: 2; }
+  [data-wide='false'].is-ended .wr-say { order: 3; display: grid; flex: 1 0 auto; grid-template-rows: 1fr auto; position: relative; }
+  [data-wide='false'] .wr-share { flex-direction: row-reverse; align-items: center; min-height: 4rem; padding: 0.75rem 1.1rem; font-size: 1.25rem; font-weight: 600; }
+  [data-wide='false'] .wr-share svg { align-self: center; }
+  [data-wide='false'] .wr-after { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  [data-wide='false'] .wr-after .cell { grid-column: span 2; min-height: 3rem; }
+  [data-wide='false'] .wr-after .half,
+  [data-wide='false'] .wr-after:has(#review:not([hidden])) :is([data-end='png'], [data-end='review'], [data-end='again'], [data-end='shuffle']) { grid-column: span 3; }
+  [data-wide='false'] .wr-after .cell { flex-direction: row; align-items: center; justify-content: flex-start; gap: 0.6rem; padding-block: 0.5rem; }
+  [data-wide='false'] .wr-after [data-end]:has(span) svg { display: none; }
+  [data-wide='false'] .wr-after span { margin: 0; }
+  @media (prefers-reduced-motion: reduce) { .player * { transition: none !important; } }
 </style>
 </head>
 <body>
-<main class="su player">
-  <div class="su-sky" aria-hidden="true"><div class="su-glow"></div><div class="su-rays"></div><div class="su-stars"></div></div>
-  <div id="stage" class="slip" tabindex="0" role="group" aria-roledescription="stories" data-wait="Reading your year…"
-       aria-label="Standup Wrapped. Tap or press the right arrow for the next poster, the left for the one before; hold or press space to pause.">
-    <div class="segs" id="segs"></div>
-    <div class="end" id="end" role="dialog" aria-label="Share your Wrapped">
-      <p class="slip-title">Post your three. Tag it #StandupWrapped.</p>
-      <nav class="su-mini wr-picks" id="picks" aria-label="Posters to share"></nav>
-      <div class="wr-names"><span class="su-muted su-small" id="names-label">Project names</span>
-        <div class="su-picker cal-tabs" id="names" role="group" aria-labelledby="names-label">
-          <button type="button" data-hide="1" aria-pressed="true">Hidden</button><button type="button" data-hide="0" aria-pressed="false">Shown</button>
-        </div>
-      </div>
-      <p class="wr-caption" id="caption"></p>
-      <button type="button" class="su-key wr-main" data-end="share">Share my Wrapped</button>
-      <div class="wr-names" id="review" hidden><span class="su-muted su-small">For your yearly review</span>
-        <button type="button" class="su-key" id="btn-review" data-end="review"><span>Copy my year as text</span></button>
-      </div>
-      <div class="slip-foot">
-        <span class="cp-say" id="status" aria-live="polite"></span>
-        <button type="button" class="su-key" id="btn-copy" data-end="copy"><span>Copy caption</span></button>
-        <button type="button" class="su-key" data-end="x">X</button>
-        <button type="button" class="su-key" data-end="linkedin">LinkedIn</button>
-      </div>
+<main class="player is-waiting" data-wide="true">
+  <div class="wr-field" id="field">
+    <div class="wr-flood" id="flood" aria-hidden="true"></div>
+    <div class="wr-title wr-std" aria-hidden="true">STANDUP</div>
+    <div class="wr-title" aria-hidden="true">WRAPPED</div>
+    <nav class="wr-wall" id="picks" aria-label="Posters"></nav>
+    <div class="wr-keys wr-play">
+      <button type="button" class="cell one" id="btn-prev" aria-label="The poster before"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8H3M7 3.5 2.5 8 7 12.5"/></svg></button>
+      <button type="button" class="cell one" id="btn-next" aria-label="The next poster"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8H13M9 3.5 13.5 8 9 12.5"/></svg></button>
+      <button type="button" class="cell" id="btn-pause" aria-label="Pause"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="k-pause" d="M5 3v10M11 3v10"/><path class="k-play" d="M4.5 3v10L13 8z"/></svg><span>Pause</span></button>
+      <button type="button" class="cell" id="btn-heart" aria-pressed="false" aria-label="Pick this poster to share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5 3.4 12a5.2 5.2 0 0 1 7.4-7.3L12 5.9l1.2-1.2a5.2 5.2 0 0 1 7.4 7.3z"/></svg><span>Pick</span></button>
+      <button type="button" class="cell" id="btn-shuffle" aria-label="Shuffle"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h3l5 7h3.5M2 11.5h3l1.4-2M8.6 6.5l1.4-2h3.5M11.5 2.5l2 2-2 2M11.5 9.5l2 2-2 2"/></svg><span>Shuffle</span></button>
+      <button type="button" class="cell" id="btn-months" aria-label="Go to what you worked on, month by month" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11v10h-11zM2.5 6.8h11M5.5 1.8v3M10.5 1.8v3"/></svg><span>Months</span></button>
+      <button type="button" class="cell" id="btn-save" aria-label="Save this poster as a PNG" title="1080 x 1920"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8.5M4 6.8l4 4 4-4M2.5 13.5h11"/></svg><span>PNG</span></button>
+      <button type="button" class="cell" id="btn-pdf" aria-label="Save this poster as a PDF to print" title="30 x 53.3 cm"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8.5M4 6.8l4 4 4-4M2.5 13.5h11"/></svg><span>PDF</span></button>
+    </div>
+    <div class="wr-say">
+      <p class="cell wr-caption" id="caption"></p>
+      <button type="button" class="cell wr-share" data-end="share"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M5 3h8v8"/></svg><span id="status" aria-live="polite">Share my Wrapped</span></button>
+    </div>
+    <div class="wr-keys wr-after" id="names">
+      <button type="button" class="cell half" data-hide="1" aria-pressed="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h11v11h-11z"/><path class="k-dot" stroke="none" d="M5 5h6v6H5z"/></svg><span>Names hidden</span></button>
+      <button type="button" class="cell half" data-hide="0" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h11v11h-11z"/><path class="k-dot" stroke="none" d="M5 5h6v6H5z"/></svg><span>Names shown</span></button>
+      <button type="button" class="cell" data-end="copy"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 5.5h8v8h-8zM3.5 10.5h-1v-8h8v1"/></svg><span>Copy caption</span></button>
+      <button type="button" class="cell one" data-end="x"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 12.5l9-9M5.5 3.5h7v7"/></svg><span>X</span></button>
+      <button type="button" class="cell" data-end="linkedin"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 12.5l9-9M5.5 3.5h7v7"/></svg><span>LinkedIn</span></button>
+      <button type="button" class="cell" data-end="png"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8.5M4 6.8l4 4 4-4M2.5 13.5h11"/></svg><span>Download all PNGs</span></button>
+      <button type="button" class="cell" data-end="review" id="review" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 5.5h8v8h-8zM3.5 10.5h-1v-8h8v1"/></svg><span>Copy my year as text</span></button>
+      <button type="button" class="cell" data-end="again"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.8 8a5.2 5.2 0 1 0 1.7-3.8M2.5 2.2v3.3h3.3"/></svg><span>Watch again</span></button>
+      <button type="button" class="cell one" data-end="shuffle" aria-label="Shuffle"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h3l5 7h3.5M2 11.5h3l1.4-2M8.6 6.5l1.4-2h3.5M11.5 2.5l2 2-2 2M11.5 9.5l2 2-2 2"/></svg></button>
     </div>
   </div>
-  <div class="su-dock">
-    <div class="wr-play">
-      <button type="button" class="su-skybtn" id="btn-heart" aria-pressed="false" aria-label="Pick this poster to share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.2-4.4-9.3-8.6C1.3 8.9 3.1 5.5 6.5 5.5c2 0 3.6 1.1 4.5 2.7.9-1.6 2.5-2.7 4.5-2.7 3.4 0 5.2 3.4 3.8 6.4-2.1 4.2-9.3 8.6-9.3 8.6z"/></svg><span class="dk-tip">Pick to share</span></button>
-      <button type="button" class="su-skybtn" id="btn-pause" aria-pressed="false" aria-label="Pause"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="k-pause" d="M5.5 3.5v9M10.5 3.5v9"/><path class="k-play" d="M5 3.2v9.6L12.5 8z"/></svg><span class="dk-tip">Pause</span></button>
-      <button type="button" class="su-skybtn" id="btn-shuffle" aria-label="Shuffle"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h2.2c1.3 0 2.1.6 2.8 1.7l1 1.6c.7 1.1 1.5 1.7 2.8 1.7h2.2M2.5 11.5h2.2c1.3 0 2.1-.6 2.8-1.7M11.5 2.5l2 2-2 2M11.5 9.5l2 2-2 2M9.3 6.2c.7-1.1 1.5-1.7 2.8-1.7h1.4"/></svg><span class="dk-tip">Shuffle</span></button>
-      <button type="button" class="su-skybtn" id="btn-months" aria-label="Go to what you worked on, month by month" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.8h10v9.4H3zM3 6.8h10M5.8 2.3v2.4M10.2 2.3v2.4"/></svg><span class="dk-tip">Your months</span></button>
-    </div>
-    <div class="wr-play">
-      <button type="button" class="su-skybtn" id="btn-save" aria-label="Save this poster as a PNG" title="Save as a PNG, 1080 x 1920"><span class="wr-name">PNG</span></button>
-      <button type="button" class="su-skybtn" id="btn-pdf" aria-label="Save this poster as a PDF to print" title="Save as a PDF to print, 30 x 53.3 cm"><span class="wr-name">PDF</span></button>
-    </div>
-    <div class="wr-after">
-      <button type="button" class="su-skybtn" data-end="again"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.8 8a5.2 5.2 0 1 0 1.6-3.8M2.5 2.5v3h3"/></svg><span class="wr-name">Watch again</span></button>
-      <button type="button" class="su-skybtn" data-end="shuffle"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h2.2c1.3 0 2.1.6 2.8 1.7l1 1.6c.7 1.1 1.5 1.7 2.8 1.7h2.2M2.5 11.5h2.2c1.3 0 2.1-.6 2.8-1.7M11.5 2.5l2 2-2 2M11.5 9.5l2 2-2 2M9.3 6.2c.7-1.1 1.5-1.7 2.8-1.7h1.4"/></svg><span class="wr-name">Shuffle</span></button>
-    </div>
+  <div id="stage" tabindex="0" role="group" aria-roledescription="stories" data-wait="Reading your year…"
+       aria-label="Standup Wrapped. Tap or press the right arrow for the next poster, the left for the one before; hold or press space to pause.">
+    <div class="segs" id="segs"></div>
+    <div id="proof"></div>
   </div>
   <span id="mock" hidden></span>
 </main>
-<script>/*__VIEW_JS__*/</script>
 <script>
-// The frame takes the report's colours for this hour: its sky, paper and ink, its stars at night.
+// The name, a letter to a cell, and the sheet's shape: wider than tall, or not. layout() says more once the posters are here.
 (function () {
-  const el = document.querySelector('.player'), V = window.StandupView, d = new Date();
-  if (!V) return;
-  const light = V.paint(el, d.getHours() * 60 + d.getMinutes());
-  el.dataset.night = el.dataset.sky === 'night';
-  el.style.setProperty('--rays', light && el.dataset.sky !== 'night' ? '0.06' : '0');
-  el.querySelector('.su-stars').innerHTML = V.STARS;
-  el.querySelectorAll('[data-end="copy"]').forEach((b) => b.insertAdjacentHTML('afterbegin', V.COPY_ICON));
-  el.querySelectorAll('#btn-save, #btn-pdf').forEach((b) => b.insertAdjacentHTML('afterbegin', V.SAVE_ICON));
+  document.querySelectorAll('.wr-title').forEach((el) => { el.innerHTML = [...el.textContent].map((c, i) => `<span class="cell" style="--i:${i}"><b>${c}</b></span>`).join(''); });
+  window.isWide = () => !document.documentElement.classList.contains('in-app') && innerWidth >= 760 && innerWidth / innerHeight >= 1.2;
+  document.querySelector('.player').dataset.wide = window.isWide();
 })();
 </script>
 <svg id="measure" aria-hidden="true"><text id="mt"></text></svg>
@@ -231,12 +268,15 @@ function t(x, y, str, cls, size, o = {}) {
   return `<text ${a.join(' ')}>${esc(str)}</text>`;
 }
 const line = (x1, y1, x2, y2, stroke, w = 2, extra = '') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${w}" ${extra}/>`;
-const rect = (x, y, w, h, fill, extra = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" ${extra}/>`;
+// The paper and ink of the poster being drawn: its first full sheet of colour and its logo. The page takes both.
+let TONE = {};
+const rect = (x, y, w, h, fill, extra = '') => (w === W && h === H && !TONE.paper && /^#[\da-f]{6}$/i.test(fill) && (TONE.paper = fill), `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" ${extra}/>`);
 
 // Standup's logo, the same drawing as the site's LogoMark.astro and favicon: an underscore and the u that stood up
 // from it, on a plate, then the name in lower case. The plate takes the poster's ink; the drawing on it is paper or
 // ink, whichever reads on that plate.
 function logo(x, y, size, fg) {
+  TONE.ink = TONE.ink || fg;
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(fg.slice(i, i + 2), 16)), on = (r * 54 + g * 183 + b * 19) / 256 > 140 ? C.ink : C.paper, k = size / 32;
   return `<g transform="translate(${x} ${y}) scale(${k})"><rect width="32" height="32" rx="6" fill="${fg}"/><rect x="5" y="23" width="10" height="3" fill="${on}"/><path d="M19.5 8v6a2.5 2.5 0 0 0 5 0V8" fill="none" stroke="${on}" stroke-width="3"/></g>`
     + t(x + size + size * 0.29, y + size * 0.74, 'standup', 'gw', size * 0.72, { fill: fg });
@@ -274,7 +314,7 @@ const COST = (() => {
   return {
     measured_usd: meas, estimated_usd: est, scaled: Boolean(c.scaled),
     logged_asks: logged, total_asks: tot, claude_logged: Number(c.claude_logged || 0),
-    claude_pruned: Number(c.claude_pruned || 0), claude_rate: Number(c.claude_rate || 0),
+    claude_pruned: Number(c.claude_pruned || 0), claude_rate: Number(c.claude_rate || 0), unlogged_asks: Number(c.unlogged_asks || 0),
     per_prompt: Number(c.per_prompt ?? (est / tot)),
     per_day: Number(c.per_day ?? (est / days)),
     per_commit: Number(c.per_commit ?? (est / commits)),
@@ -327,7 +367,7 @@ function p1() {
   let s = rect(0, 0, W, H, C.paper) + furniture(1, ink);
   let digits = int(A.total).split(''); if (digits.length > cols) digits = String(A.total).split('');
   const pad = (a) => a.concat(Array(Math.max(0, cols - a.length)).fill(null)).slice(0, cols);
-  const letters = [pad(digits), pad('PROMPTS'.split('')), null, pad(('IN' + DATA.start.slice(0, 4)).split(''))];
+  const letters = [pad(digits), pad('PROMPTS'.split('')), null, pad(('IN ' + DATA.start.slice(0, 4)).split(''))];
   const notes = [[span.split(' → ')[0] + ' →', span.split(' → ')[1] || ''], null, [int(A.conversations), 'conver-', 'sations'], null, ['median', `${A.median_words} words`], null, null];
   const size = Math.min(LH * 0.8 / capOf('it'), ...letters.flat().filter(Boolean).map((c) => fit(c, 'it', cw - 22)));
   let y = top, grid = '';
@@ -343,14 +383,19 @@ function p1() {
     for (let i = 0; i <= cols; i++) grid += `M ${M + i * cw} ${y} V ${y + h} `;
     y += h;
   });
-  // The field: a small cell with a slash through it for each ask.
+  // The field: a square cell with a slash through it for each prompt, as big as the field allows, so a few prompts get
+  // the letters' own cells. Past what 400 columns can hold, a slash stands for ten, a hundred ...
   const fieldH = foot - 60 - y, total = A.total;
-  let fc = 12, rows, cs;
-  for (; fc < 400; fc++) { cs = gw / fc; rows = Math.ceil(total / fc); if (rows * cs <= fieldH) break; }
-  const ch = fieldH / Math.max(1, rows);
+  let per = 1, cells, fc, rows, cs;
+  for (;; per *= 10) {
+    cells = Math.ceil(total / per);
+    for (fc = cols; fc <= 400; fc++) { cs = gw / fc; rows = Math.ceil(cells / fc); if (rows * cs <= fieldH) break; }
+    if (fc <= 400) break;
+  }
+  const ch = cs;
   let fine = '';
   for (let r = 0; r < rows; r++) {
-    const n = Math.min(fc, total - r * fc), yy = y + r * ch; let d = '';
+    const n = Math.min(fc, cells - r * fc), yy = y + r * ch; let d = '';
     for (let i = 0; i < n; i++) d += `M ${(M + i * cs).toFixed(1)} ${(yy + ch).toFixed(1)} L ${(M + (i + 1) * cs).toFixed(1)} ${yy.toFixed(1)} `;
     s += path(d, ink, 1.6, `class="fade" style="--d:${500 + r * 22}ms"`);
     fine += `M ${M} ${(yy + ch).toFixed(1)} H ${(M + n * cs).toFixed(1)} `;
@@ -359,7 +404,7 @@ function p1() {
   s += path(fine, ink, 1, 'opacity="0.55"');
   grid += `M ${M} ${y} H ${W - M} M ${M} ${y} V ${foot} M ${W - M} ${y} V ${foot} M ${M} ${foot - 60} H ${W - M} M ${M} ${foot} H ${W - M}`;
   s += path(grid, ink, 2.5);
-  s += t(M + 14, foot - 20, 'ONE SLASH = ONE PROMPT', 'mb', 22, { fill: ink }) + t(W - M - 14, foot - 20, `${int(total)} IN ${int(A.conversations)} CONVERSATIONS`, 'mb', 22, { fill: ink, anchor: 'end' });
+  s += t(M + 14, foot - 20, per === 1 ? 'ONE SLASH = ONE PROMPT' : `ONE SLASH = ${int(per)} PROMPTS`, 'mb', 22, { fill: ink }) + t(W - M - 14, foot - 20, `${int(total)} IN ${int(A.conversations)} CONVERSATIONS`, 'mb', 22, { fill: ink, anchor: 'end' });
   return s;
 }
 
@@ -651,8 +696,14 @@ function p8() {
   grid += `M ${M} ${y} H ${W - M} M ${M} ${y} V ${foot} M ${W - M} ${y} V ${foot} M ${M} ${foot} H ${W - M}`;
   s += path(grid, ink, 2.5);
   const cmd = '/plugin install standup --marketplace wcgwhq/standup', agents = DATA.active_agents.join(' · ');
-  s += t(M + 22, y + 48, 'PRINT YOUR OWN', 'mb', 18, { fill: ink }) + t(M + 22, y + 104, cmd, 'mb', Math.min(fit(cmd, 'mb', gw - 44), 27), { fill: ink });
-  s += t(M + 22, y + 154, 'Then tell your agent "standup wrapped". No account, no upload.', 'm', Math.min(20, fit('Then tell your agent "standup wrapped". No account, no upload.', 'm', gw - 44)), { fill: ink });
+  s += t(M + 22, y + 40, 'PRINT YOUR OWN', 'mb', 18, { fill: ink }) + t(M + 22, y + 82, cmd, 'mb', Math.min(fit(cmd, 'mb', gw - 44), 27), { fill: ink });
+  s += t(M + 22, y + 116, 'Then tell your agent "standup wrapped". No account, no upload.', 'm', Math.min(20, fit('Then tell your agent "standup wrapped". No account, no upload.', 'm', gw - 44)), { fill: ink });
+  // The small print: what the money is, and how much of it was measured.
+  const small = COST.scaled
+    ? [`At public API list prices, not what you paid. ${usd(COST.measured_usd)} is in the logs on this computer.`,
+      `${int(COST.unlogged_asks)} prompts whose logs are gone add ${usd(COST.estimated_usd - COST.measured_usd)}, at each agent's own cost a prompt.`]
+    : ['At public API list prices, not what you paid. All of it is in the logs on this computer.'];
+  s += lines(M + 22, y + 154, small, 'm', Math.min(16, ...small.map((l) => fit(l, 'm', gw - 44))), 22, { fill: ink, op: 0.72 });
   s += t(M + 22, foot - 28, agents, 'm', Math.min(18, fit(agents, 'm', gw - 380)), { fill: ink }) + t(W - M - 22, foot - 28, HOME, 'mb', 20, { fill: ink, anchor: 'end' });
   return s;
 }
@@ -1209,6 +1260,7 @@ function toned(key, dark, light, steps = 0) {
 }
 // A flat colour with a texture in it: the texture redrawn between two near shades of the colour.
 function ground(tex, col, x = 0, y = 0, w = W, h = H) {
+  if (w === W && h === H && !TONE.paper) TONE.paper = col;
   if (!tex || !TEXTURES[tex]) return rect(x, y, w, h, col);
   return `<image href="${toned('tex:' + tex, mix(col, '#000000', 0.16), mix(col, '#ffffff', 0.1))}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>`;
 }
@@ -1971,7 +2023,7 @@ function lineup() {
   return run;
 }
 let POSTERS = lineup();
-const G = window.gsap, player = document.querySelector('.player'), stage = document.getElementById('stage'), segsEl = document.getElementById('segs'), endEl = document.getElementById('end');
+const G = window.gsap, player = document.querySelector('.player'), stage = document.getElementById('stage'), segsEl = document.getElementById('segs'), field = document.getElementById('field'), flood = document.getElementById('flood'), wall = document.getElementById('picks'), proof = document.getElementById('proof');
 // How long a poster stays up: six seconds, longer for one with more to read.
 const SLIDE_MS = 6000, MAX_MS = 12000, HOLD_MS = 200;
 // Drawing a poster can hold the page for a moment; motion then picks up where it was, instead of jumping ahead.
@@ -1979,17 +2031,63 @@ if (G) G.ticker.lagSmoothing(60, 16);
 let sheets = [], segs = [], QUIZ = 0, idx = 0, dur = SLIDE_MS, elapsed = 0, last = performance.now(), started = false;
 let paused = false, held = false, ended = false, enter = null;
 const setVis = (el, vars) => (G ? G.set(el, vars) : Object.assign(el.style, { visibility: vars.autoAlpha ? 'visible' : 'hidden', opacity: vars.autoAlpha ? 1 : 0 }));
-// A sheet and a progress mark for each poster in the lineup.
+// A sheet, a progress mark and a cell in the wall for each poster in the lineup.
+let cells = [], clock = null;
 function mount() {
-  stage.querySelectorAll('.sheet').forEach((s) => s.remove()); segsEl.textContent = '';
-  sheets = POSTERS.map(() => { const d = document.createElement('div'); d.className = 'sheet'; stage.insertBefore(d, endEl); return d; });
+  stage.querySelectorAll('.sheet').forEach((s) => s.remove()); segsEl.textContent = wall.textContent = '';
+  sheets = POSTERS.map(() => { const d = document.createElement('div'); d.className = 'sheet'; stage.insertBefore(d, proof); return d; });
   segs = POSTERS.map(() => { const s = document.createElement('div'); s.className = 'seg'; s.appendChild(document.createElement('i')); segsEl.appendChild(s); return s; });
+  cells = POSTERS.map((fn, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'cell'; b.dataset.i = i; b.dataset.n = String(i + 1).padStart(2, '0'); b.setAttribute('aria-label', `Poster ${i + 1}`);
+    wall.appendChild(b); return b;
+  });
+  clock = Object.assign(document.createElement('div'), { className: 'cell wr-clock', innerHTML: '<span></span>' });
+  wall.appendChild(clock);
   QUIZ = POSTERS.indexOf(p7);
   window.COUNT = POSTERS.length; window.QUIZ = QUIZ; // for the screenshot script
+  layout();
+}
+// The wall's columns, so that its posters keep their shape, the clock has at least two cells, and the
+// letters above it (seven to a row, on the same rules) have the rest of the height.
+function layout() {
+  const wide = window.isWide(), n = POSTERS.length, vh = innerHeight, w = wide ? innerWidth - vh * 9 / 16 : player.clientWidth;
+  player.dataset.wide = wide;
+  const tall = (c) => Math.ceil((n + 2) / c) * (w / c) * 16 / 9, spare = (c) => Math.ceil((n + 2) / c) * c - n;
+  const cols = wide ? [7, 14, 21, 28].sort((a, b) => Math.abs(tall(a) - vh * 0.42) - Math.abs(tall(b) - vh * 0.42))[0]
+    : [7, 8, 9, 10, 11].sort((a, b) => spare(a) - spare(b) || b - a)[0];
+  player.style.setProperty('--cols', cols); wall.style.setProperty('--spare', Math.min(cols, spare(cols)));
+  const row = wide ? (vh - tall(cols) - Math.min(120, Math.max(52, vh * 0.115))) / 2 : 72;
+  player.style.setProperty('--letter', Math.max(12, Math.min(row * 0.7 / CAP, w / 7 * 0.86 / (tw('W', 'gb', 100) / 100))).toFixed(1) + 'px');
+  // The caption, as large as its cell holds.
+  const cap = document.getElementById('caption');
+  cap.style.fontSize = '';
+  if (wide && ended) for (let z = parseFloat(getComputedStyle(cap).fontSize); cap.scrollHeight > cap.clientHeight && z > 12; z--) cap.style.fontSize = z + 'px';
 }
 mount();
-const segFill = (i, p) => { segs[i].firstChild.style.transform = `scaleX(${p})`; };
+addEventListener('resize', layout);
+const segFill = (i, p) => { segs[i].firstChild.style.transform = `scaleX(${p})`; if (i === idx) clock.style.setProperty('--t', p.toFixed(4)); };
 const fillTo = (n) => segs.forEach((s, i) => segFill(i, i < n ? 1 : 0));
+// The page takes the poster's paper and ink: the paper floods the sheet from the story's side.
+const lum = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return (r * 54 + g * 183 + b * 19) / 256; };
+const light = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const contrast = (a, b) => { const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+let worn = '';
+function tone() {
+  const ink = TONE.ink || C.blue, paper = TONE.paper && Math.abs(lum(TONE.paper) - lum(ink)) > 88 ? TONE.paper : lum(ink) > 128 ? '#12110f' : C.paper;
+  if (worn === paper + ink) return;
+  const first = !worn; worn = paper + ink;
+  player.style.setProperty('--ink', ink);
+  // Small words on a light sheet: the ink, darkened until it reads.
+  let fine = ink;
+  while (lum(paper) > 128 && contrast(fine, paper) < 4.5) fine = mix(fine, '#000000', 0.1);
+  player.style.setProperty('--fine', fine);
+  const put = () => { player.style.setProperty('--paper', paper); document.documentElement.style.setProperty('--paper', paper); };
+  if (!G || REDUCED || first) return put();
+  G.killTweensOf(flood);
+  flood.style.background = paper;
+  G.fromTo(flood, { scaleX: 0 }, { scaleX: 1, duration: 0.55, ease: 'power3.inOut', onComplete: () => { put(); G.set(flood, { scaleX: 0 }); } });
+}
 
 /* Motion. No poster has a script of its own: its parts come in by the role the drawing gave them.
    rise, fade, grow, growx, pop, drop and draw are the classes the posters set, --d their delay.
@@ -2034,9 +2132,12 @@ function choreograph(svg, ms) {
   return tl;
 }
 
+const SEEN = new Set(); // the posters that have been on the stage, kept on the wall through a shuffle
 function draw(i, animate = true) {
-  POS = i + 1;
+  SEEN.add(POSTERS[i]);
+  POS = i + 1; TONE = {};
   sheets[i].innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Poster ${i + 1} of ${POSTERS.length}">${POSTERS[i]()}</svg>`;
+  tone();
   const svg = sheets[i].firstChild, words = [...svg.querySelectorAll('text')].reduce((n, el) => n + el.textContent.split(/\s+/).filter(Boolean).length, 0);
   dur = Math.min(MAX_MS, Math.max(SLIDE_MS, 3000 + words * 70));
   if (enter) enter.kill();
@@ -2049,16 +2150,18 @@ function draw(i, animate = true) {
 function show(n, dir = 1) {
   n = Math.max(0, Math.min(POSTERS.length - 1, n));
   if (n === idx && started) return;
-  const old = sheets[idx], next = sheets[n];
+  const old = sheets[idx], next = sheets[n], was = idx;
+  if (enter) enter.progress(1); // as it ends up: that is how it goes on the wall
   idx = n; elapsed = 0; started = true;
   if (G) G.killTweensOf(sheets);
-  closeEnd(); syncHeart();
-  // Only the poster leaving and the one coming are drawn; the rest are emptied.
-  sheets.forEach((s) => { if (s !== old && s !== next) { setVis(s, { autoAlpha: 0 }); s.textContent = ''; } });
+  closeEnd(); current(); syncHeart();
+  // Only the poster leaving and the one coming are on the stage; the rest hang on the wall.
+  sheets.forEach((s, i) => { if (s !== old && s !== next) { hang(i, s); setVis(s, { autoAlpha: 0 }); } });
+  enter = null;
   draw(n);
   fillTo(n);
-  if (!G || old === next) { setVis(next, { autoAlpha: 1, xPercent: 0, yPercent: 0, scale: 1, zIndex: 2 }); return; }
-  const gone = () => { if (sheets[idx] !== old) old.textContent = ''; };
+  if (!G || old === next) { if (old !== next) hang(was, old); setVis(next, { autoAlpha: 1, xPercent: 0, yPercent: 0, scale: 1, zIndex: 2 }); return; }
+  const gone = () => { if (sheets[idx] !== old) hang(was, old); };
   G.set(next, { zIndex: 2 }); G.set(old, { zIndex: 1 });
   if (REDUCED) { // a cross-fade, nothing moves
     G.fromTo(next, { autoAlpha: 0, xPercent: 0, yPercent: 0, scale: 1 }, { autoAlpha: 1, duration: 0.3, ease: 'none' });
@@ -2070,11 +2173,23 @@ function show(n, dir = 1) {
   G.fromTo(next, { xPercent: dir * 16, yPercent: 0, scale: 1, autoAlpha: 0 }, { xPercent: 0, autoAlpha: 1, duration: 0.45, ease: 'power3.out', delay: 0.05 });
 }
 
-// After the last poster, the end card: everything for posting it.
+// The cell of the poster that is up, in ink; and a poster that has played, hung in its cell: the same drawing, moved.
+const current = () => cells.forEach((b, i) => b.setAttribute('aria-current', i === idx && !ended));
+function hang(i, sheet) {
+  const svg = sheet.firstChild;
+  if (!svg || !cells[i]) return;
+  svg.removeAttribute('role'); svg.setAttribute('aria-hidden', 'true');
+  cells[i].replaceChildren(svg);
+  if (G && !REDUCED) G.fromTo(svg, { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: 0.5, ease: 'power2.out', clearProps: 'clipPath' });
+}
+
+// After the last poster, the story's cell shows what will be shared and the sheet has everything for posting it.
 let HIDE = true; // what is saved or shared leaves out project names, unless the toggle is turned off
 const PICKED = new Set(); // the posters picked with the heart
-const heartBtn = document.getElementById('btn-heart'), picksEl = document.getElementById('picks'), statusEl = document.getElementById('status');
-const say = (text) => { statusEl.textContent = text; };
+const heartBtn = document.getElementById('btn-heart'), statusEl = document.getElementById('status');
+// What Share is doing, on the key itself; then its name again.
+let said_ = 0;
+const say = (text, stay) => { clearTimeout(said_); statusEl.textContent = text || 'Share my Wrapped'; if (text && !stay) said_ = setTimeout(say, 5000); };
 // A poster's drawing, with or without the project names.
 const markup = (i, anon) => { const keep = PRIVATE; PRIVATE = SITE_SET || anon; POS = i + 1; try { return POSTERS[i](); } finally { PRIVATE = keep; } };
 // What the agents said back makes the best post; with nothing picked, Share takes the first poster, one of those and the last.
@@ -2110,38 +2225,38 @@ function caption() {
   return `My ${Y} with coding agents: ${P} prompts.${did.length ? ` They ${did.join(' and ')}.` : ` ${T} tokens.`}${tail}`;
 }
 const clipText = (t, n) => (t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t);
-function syncHeart() { heartBtn.setAttribute('aria-pressed', PICKED.has(POSTERS[idx])); }
-function drawPicks() {
-  const pick = new Set(chosen());
-  picksEl.textContent = '';
-  POSTERS.forEach((fn, i) => {
-    const b = document.createElement('button');
-    b.type = 'button'; b.dataset.i = i; b.setAttribute('aria-pressed', pick.has(fn)); b.setAttribute('aria-label', `Poster ${i + 1}`);
-    b.innerHTML = `<span class="mm"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${markup(i, HIDE)}</svg></span>`;
-    picksEl.appendChild(b);
-  });
+const picked = () => { const all = ended ? chosen() : POSTERS.filter((fn) => PICKED.has(fn)); cells.forEach((b, i) => { const n = all.indexOf(POSTERS[i]) + 1; n ? (b.dataset.pick = n) : delete b.dataset.pick; ended ? b.setAttribute('aria-pressed', n > 0) : b.removeAttribute('aria-pressed'); }); return all.length; };
+function syncHeart() { heartBtn.setAttribute('aria-pressed', PICKED.has(POSTERS[idx])); const n = picked(); clock.firstChild.textContent = `${n} ${n === 1 ? 'poster' : 'posters'}`; }
+function drawPicks() { cells.forEach((b, i) => { b.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${markup(i, HIDE)}</svg>`; }); }
+// One poster as it will be shared, in the story's cell.
+let proofed = 0;
+function preview(i) {
+  proofed = i; TONE = {};
+  proof.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Poster ${i + 1}">${markup(i, HIDE)}</svg>`;
+  tone();
+  if (G) G.fromTo(proof, { autoAlpha: 0 }, { autoAlpha: 1, duration: REDUCED ? 0 : 0.35, ease: 'power1.out' }); else setVis(proof, { autoAlpha: 1 });
 }
-function refreshPicks() { const pick = new Set(chosen()); [...picksEl.children].forEach((b) => b.setAttribute('aria-pressed', pick.has(POSTERS[+b.dataset.i]))); syncHeart(); }
 function showEnd() {
   ended = true; player.classList.add('is-ended'); say('');
   if (enter) enter.pause();
   document.getElementById('caption').textContent = caption();
-  drawPicks();
-  if (!G) { setVis(sheets[idx], { autoAlpha: 0 }); return setVis(endEl, { autoAlpha: 1 }); }
-  const d = REDUCED ? 0 : 1;
-  G.to(sheets[idx], { scale: 0.94, autoAlpha: 0, duration: 0.35 * d, ease: 'power2.in' });
-  G.fromTo(endEl, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 * d, delay: 0.1 * d, ease: 'none' });
-  G.from(endEl.children, { y: 18 * d, autoAlpha: 0, duration: 0.5 * d, stagger: 0.05 * d, delay: 0.15 * d, ease: 'power3.out', clearProps: 'opacity,visibility,transform' });
+  drawPicks(); current(); syncHeart(); layout();
+  preview(POSTERS.indexOf(chosen()[0]));
+  if (G) G.killTweensOf(sheets);
+  sheets.forEach((s) => setVis(s, { autoAlpha: 0 }));
+  if (!G || REDUCED) return;
+  G.from(cells.map((b) => b.firstChild), { autoAlpha: 0, duration: 0.3, stagger: 0.012, ease: 'none', clearProps: 'opacity,visibility' });
+  G.from(field.querySelectorAll('.wr-say > *, .wr-after .cell'), { autoAlpha: 0, duration: 0.4, stagger: 0.03, delay: 0.15, ease: 'power1.out', clearProps: 'opacity,visibility' });
 }
-function closeEnd() { ended = false; player.classList.remove('is-ended'); if (G) G.killTweensOf([endEl, ...endEl.children]); setVis(endEl, { autoAlpha: 0 }); }
-// Back from the end card to the last poster, from the start of its motion.
-function backFromEnd() { closeEnd(); setVis(sheets[idx], { autoAlpha: 1, scale: 1, xPercent: 0, yPercent: 0 }); elapsed = 0; draw(idx); }
+function closeEnd() { if (!ended) return; ended = false; player.classList.remove('is-ended'); proof.textContent = ''; setVis(proof, { autoAlpha: 0 }); layout(); }
+// Back from the end to the last poster, from the start of its motion.
+function backFromEnd() { closeEnd(); current(); syncHeart(); setVis(sheets[idx], { autoAlpha: 1, scale: 1, xPercent: 0, yPercent: 0 }); elapsed = 0; draw(idx); }
 
 // Pause: the key or space, or hold the poster down. Both stop the clock and the poster's motion.
 const pauseBtn = document.getElementById('btn-pause');
 function setPaused(on) {
-  paused = on; pauseBtn.setAttribute('aria-pressed', on); pauseBtn.setAttribute('aria-label', on ? 'Play' : 'Pause');
-  pauseBtn.querySelector('.dk-tip').textContent = on ? 'Play' : 'Pause'; sync();
+  paused = on; pauseBtn.toggleAttribute('data-on', on); pauseBtn.setAttribute('aria-label', on ? 'Play' : 'Pause');
+  pauseBtn.querySelector('span').textContent = on ? 'Play' : 'Pause'; sync();
 }
 function setHeld(on) { held = on; player.classList.toggle('is-held', on); sync(); }
 function sync() { if (enter) (paused || held ? enter.pause() : enter.resume()); }
@@ -2159,10 +2274,14 @@ function answer(i) {
   setTimeout(() => { guess = opt; draw(QUIZ); elapsed = 0; }, REDUCED ? 0 : 650);
 }
 
+const forward = () => (idx === POSTERS.length - 1 ? showEnd() : show(idx + 1, 1));
+document.getElementById('btn-prev').onclick = () => show(idx - 1, -1);
+document.getElementById('btn-next').onclick = forward;
+
 // Tap the right half for the next poster, the left half for the one before; swipe the same way; hold to pause.
 let press = null;
 stage.addEventListener('pointerdown', (e) => {
-  if (e.button > 0 || e.target.closest('.end') || !started) return;
+  if (e.button > 0 || ended || !started) return;
   press = { x: e.clientX, y: e.clientY, held: false, timer: setTimeout(() => { if (press) { press.held = true; setHeld(true); } }, HOLD_MS) };
 });
 stage.addEventListener('pointermove', (e) => { if (press && !press.held && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 12) clearTimeout(press.timer); });
@@ -2178,15 +2297,14 @@ stage.addEventListener('pointerup', (e) => {
   if (opt) return answer(+opt.dataset.opt);
   const r = stage.getBoundingClientRect();
   if (e.clientX - r.left < r.width / 2) show(idx - 1, -1);
-  else if (idx === POSTERS.length - 1) { if (!ended) showEnd(); }
-  else show(idx + 1, 1);
+  else forward();
 });
 stage.addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('keydown', (e) => {
   if (!started || e.metaKey || e.ctrlKey || e.altKey) return;
   const onKey = e.target.closest && e.target.closest('button, [data-opt]');
   if (ended) { if (e.key === 'ArrowLeft' || e.key === 'Escape') { e.preventDefault(); backFromEnd(); } return; }
-  if (e.key === 'ArrowRight') { e.preventDefault(); idx === POSTERS.length - 1 ? showEnd() : show(idx + 1, 1); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); forward(); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); show(idx - 1, -1); }
   else if ((e.key === 'Enter' || e.key === ' ') && onKey && onKey.matches('[data-opt]')) { e.preventDefault(); answer(+onKey.dataset.opt); }
   else if (e.key === ' ' && !onKey) { e.preventDefault(); setPaused(!paused); }
@@ -2196,9 +2314,10 @@ addEventListener('keydown', (e) => {
 // Shuffle deals other film posters and other colours, and stays on the poster in view if it is still in the set.
 function deal(from) {
   const cur = POSTERS[idx];
-  POSTERS = lineup(); mount(); closeEnd();
+  POSTERS = lineup(); closeEnd(); mount();
   idx = from != null ? from : Math.max(0, POSTERS.indexOf(cur) >= 0 ? POSTERS.indexOf(cur) : Math.min(idx, POSTERS.length - 1));
-  elapsed = 0; setVis(sheets[idx], { autoAlpha: 1, xPercent: 0, yPercent: 0, scale: 1 }); draw(idx); fillTo(idx); syncHeart();
+  cells.forEach((b, i) => { if (i !== idx && SEEN.has(POSTERS[i])) b.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${markup(i, PRIVATE)}</svg>`; });
+  elapsed = 0; setVis(sheets[idx], { autoAlpha: 1, xPercent: 0, yPercent: 0, scale: 1 }); draw(idx); fillTo(idx); current(); syncHeart();
 }
 heartBtn.onclick = () => {
   const fn = POSTERS[idx];
@@ -2219,7 +2338,7 @@ if (DATA.mock) { const m = document.getElementById('mock'); m.hidden = false; m.
   if (started && !paused && !held && !document.hidden && !(idx === QUIZ && !guess) && !ended) {
     elapsed += step;
     segFill(idx, Math.min(1, elapsed / dur));
-    if (elapsed >= dur) idx === POSTERS.length - 1 ? showEnd() : show(idx + 1, 1);
+    if (elapsed >= dur) forward();
   }
   requestAnimationFrame(loop);
 })(last);
@@ -2268,38 +2387,50 @@ const openLink = (url) => (HOST.open ? HOST.open(url) : window.open(url, '_blank
 // Share: the phone's share sheet with the posters and the caption where it can take files; else save them and copy the caption.
 async function sharePosters() {
   const text = caption(), picks = chosen().map((fn) => POSTERS.indexOf(fn));
-  say('Getting your posters ready…');
+  say('Getting your posters ready…', true);
   const files = [];
   for (const i of picks) files.push(await pngOf(i));
   try {
-    if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, text }); say(''); return; }
-  } catch (e) { if (e && e.name === 'AbortError') { say(''); return; } }
+    if (navigator.canShare && navigator.canShare({ files })) { say(''); await navigator.share({ files, text }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
   await saveFiles(files);
   const copied = await copy(text);
   say(`Saved ${files.length} poster${files.length === 1 ? '' : 's'}${copied ? ' and copied the caption' : ''}.`);
+}
+
+// Every poster, each a 1080 x 1920 PNG, with names hidden or shown as chosen.
+async function saveAll() {
+  const files = [];
+  for (const [n, fn] of POSTERS.entries()) { say(`Drawing ${n + 1} of ${POSTERS.length}…`, true); files.push(await pngOf(n)); }
+  say(`Saving ${files.length} posters…`, true);
+  await saveFiles(files);
+  say(`Saved ${files.length} posters.`);
 }
 
 // Save the poster on screen as a 1080 x 1920 PNG.
 const savePng = async () => { (await raster(1)).toBlob((blob) => download(blob, 'png'), 'image/png'); };
 document.getElementById('btn-save').onclick = savePng;
 player.addEventListener('click', async (e) => {
-  const pick = e.target.closest('.wr-picks button');
+  const pick = e.target.closest('.wr-wall button');
+  if (pick && !ended) { const i = +pick.dataset.i; return show(i, i < idx ? -1 : 1); }
   if (pick) {
     if (!PICKED.size) chosen().forEach((fn) => PICKED.add(fn));
     const fn = POSTERS[+pick.dataset.i];
     PICKED.has(fn) ? PICKED.delete(fn) : PICKED.add(fn);
-    return refreshPicks();
+    preview(+pick.dataset.i);
+    return syncHeart();
   }
   const act = e.target.closest('[data-end]') && e.target.closest('[data-end]').dataset.end, text = caption();
   if (act === 'share') sharePosters();
+  else if (act === 'png') saveAll();
   else if (act === 'copy' || act === 'review') {
-    const ok = await copy(act === 'copy' ? text : WORK.text), key = document.getElementById('btn-' + act);
-    say(ok ? '' : act === 'copy' ? "Couldn't copy here; select the caption above." : "Couldn't copy here; ask your agent for your year as text.");
-    if (ok) { key.dataset.state = 'copied'; setTimeout(() => delete key.dataset.state, 1600); }
+    const ok = await copy(act === 'copy' ? text : WORK.text), key = e.target.closest('[data-end]').querySelector('span'), name = act === 'copy' ? 'Copy caption' : 'Copy my year as text';
+    if (!ok) say(act === 'copy' ? "Couldn't copy here; select the caption." : "Couldn't copy here; ask your agent for your year as text.");
+    else { key.textContent = 'Copied'; setTimeout(() => { key.textContent = name; }, 1600); }
   }
   else if (act === 'x') openLink('https://x.com/intent/post?text=' + encodeURIComponent(text));
   else if (act === 'linkedin') openLink('https://www.linkedin.com/feed/?shareActive=true&text=' + encodeURIComponent(text));
-  else if (act === 'again') show(0, -1);
+  else if (act === 'again') { closeEnd(); cells.forEach((b) => b.replaceChildren()); show(0, -1); }
   else if (act === 'shuffle') { SEED += 1; deal(0); }
 });
 // Project names: hidden (the default) or shown, in what is saved and shared.
@@ -2307,8 +2438,8 @@ document.getElementById('names').addEventListener('click', (e) => {
   const b = e.target.closest('[data-hide]');
   if (!b) return;
   HIDE = b.dataset.hide === '1';
-  b.parentNode.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
-  drawPicks();
+  b.parentNode.querySelectorAll('[data-hide]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  drawPicks(); preview(proofed);
 });
 
 // Save it as a PDF to print and hang: one page, 30 x 53.3 cm, the poster drawn three times as
@@ -2354,6 +2485,12 @@ document.fonts.ready.then(() => Promise.all(["600 100px 'Allo'", "500 100px 'All
   }));
 }).then(() => {
   stage.removeAttribute('data-wait');
+  layout(); // again, now the letters can be measured
+  player.classList.remove('is-waiting');
+  if (G && !REDUCED) {
+    G.from('.wr-title b', { yPercent: 110, duration: 0.8, stagger: 0.035, ease: 'power3.out', clearProps: 'transform' });
+    G.from('.wr-wall .cell, .wr-play .cell', { autoAlpha: 0, duration: 0.3, stagger: 0.012, delay: 0.25, ease: 'none', clearProps: 'opacity,visibility' });
+  }
   show(0);
   window.ready = true;
 });

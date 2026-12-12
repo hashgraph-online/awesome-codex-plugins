@@ -1,6 +1,6 @@
 ---
 name: amq-quality-audit
-version: 0.255.0 # x-release-please-version
+version: 0.256.0 # x-release-please-version
 description: "Audit delivered task diffs against lead verdicts when the AMQ model-quality audit gate is due. Use only when a host explicitly invokes this opt-in audit workflow."
 metadata:
   short-description: Independent model-quality audit

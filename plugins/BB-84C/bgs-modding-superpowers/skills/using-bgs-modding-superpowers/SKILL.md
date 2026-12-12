@@ -58,7 +58,7 @@ with `code: "not_ready"` if you call them before the daemon is ready.
 | `xedit_health` | When ready: sends `system.ping` through the named pipe to catch zombies. After a flush exit timeout, rechecks the retained managed PID so a delayed normal exit can clear lifecycle state without force. |
 | `xedit_dirty` | Returns xEdit dirty state plus authoritative contract-0.23 pending-rename readback when available, with a local fail-closed fallback for older daemons. Pending saves remain visible even when daemon dirty state is false. |
 | `xedit_flush` | Contract-0.23 durability boundary. Requires consent, drains pending renames, validates the response, waits for the managed daemon's promised self-exit, and reports complete, partial, or unknown outcome. Failed in-band renames get one final exit-time retry; fresh-daemon readback decides durability. |
-| `xedit_stop` | Stops the daemon and clears MCP runtime state. It refuses unsaved edits or pending-shutdown saves unless `force: true` is explicitly chosen; forced abandonment is reported and audited. |
+| `xedit_stop` | Stops the daemon and clears its MCP session. MO2 previews can use `discard: true` with the explicit session ID to discard only verified new unsaved test plugins. It refuses dirty existing plugins or pending saves on that route; `force: true` is separate and accepts broader loss. |
 | `xedit_restart` | Stops the daemon with the same dirty/pending-save safety, then kicks off a fresh async launch. Use only when no pending save is tracked; `force: true` is explicit abandonment, not a flush. |
 
 ### Domain tools (6) — require ready, fast-fail otherwise
