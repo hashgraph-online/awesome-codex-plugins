@@ -851,6 +851,21 @@ The score is best used as a quick trust signal and triage summary (not the only 
 - [Tura](https://github.com/Tura-AI/tura) - A local, open-source coding agent for developers who are tired of vague skill claims, token-saving extensions with no evidence, and agents that change a repository before understanding it.
 - [UsageLoop](https://github.com/benthompsondev/usageloop) - Free, local-first standalone Windows/Linux desktop app (not a Codex plugin) that schedules the start of normal Codex five-hour usage windows, with usage checks, no automatic retry after an uncertain start, and no quota bypass.
 
+### Standalone Agent Skills
+
+These workflows can be installed individually in Codex from their upstream repositories. Some require the CLI or runtime documented by the publisher.
+
+| Skill | Purpose |
+| --- | --- |
+| [Agent Browser](https://github.com/vercel-labs/agent-browser/tree/main/skills/agent-browser) | Automate browser interactions and web-app QA using the Agent Browser CLI. |
+| [AI SEO](https://github.com/coreyhaines31/marketingskills/tree/main/skills/ai-seo) | Review how AI search engines discover, understand, and cite a website. |
+| [Anti UI Slop](https://github.com/uizze/uizze/tree/main/skills/anti-ui-slop) | Design and review product interfaces with a design contract and rendered checks. |
+| [Canvas Design](https://github.com/anthropics/skills/tree/main/skills/canvas-design) | Design original posters and other static compositions. |
+| [Caveman](https://github.com/JuliusBrussee/caveman/tree/main/skills/caveman) | Keep agent responses terse while preserving technical details. |
+| [Find Skills](https://github.com/vercel-labs/skills/tree/main/skills/find-skills) | Discover and evaluate reusable agent skills. |
+| [SEO Audit](https://github.com/coreyhaines31/marketingskills/tree/main/skills/seo-audit) | Diagnose indexing, on-page, and other technical SEO issues. |
+| [Video Lens](https://github.com/kar2phi/video-lens/tree/main/skills/video-lens) | Turn YouTube transcripts into summaries and timestamped outlines. |
+
 <div align="center">
 
 <!-- hol-sponsors:start -->
