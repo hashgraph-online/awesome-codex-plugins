@@ -1,0 +1,47 @@
+{
+  "name": "eu-b2b-compliance",
+  "version": "2.23.0",
+  "description": "Deterministic Pan-EU 2026 B2B compliance Remote MCP server (27 read-only tools) and Agent Skill: Factur-X/ZUGFeRD PDF/A-3, Peppol UBL, XRechnung 3.0, FatturaPA, KSeF, Facturae, live INSEE SIRENE, EU VIES Art. 138, OpenPeppol, and ISO 20022 SEPA pain.001/pain.008/CAMT.053.",
+  "author": {
+    "name": "Lucas Blanchard (BLTECH)",
+    "url": "https://github.com/usernamap"
+  },
+  "homepage": "https://compliance.bltech.tech",
+  "repository": "https://github.com/usernamap/eu-b2b-compliance-mcp",
+  "license": "MIT",
+  "keywords": [
+    "eu-compliance",
+    "factur-x",
+    "peppol",
+    "en16931",
+    "xrechnung",
+    "einvoicing",
+    "vies",
+    "sepa",
+    "iso20022",
+    "mcp"
+  ],
+  "interface": {
+    "displayName": "EU B2B Compliance & Factur-X",
+    "shortDescription": "Validate, parse & convert 7 EU e-invoice formats, Stripe->Factur-X, live VIES/INSEE/Peppol & SEPA XML.",
+    "longDescription": "Deterministic zero-LLM remote MCP server (27 read-only tools) hosted at https://compliance.bltech.tech/mcp for EU/FR 2026 Factur-X PDF/A-3, Peppol BIS 3.0 UBL, German XRechnung 3.0, Italian FatturaPA v1.2, Polish KSeF FA(3), Spanish Facturae 3.2.2, live INSEE SIRENE, EU VIES Art. 138, OpenPeppol Directory, and ISO 20022 SEPA pain.001/pain.008/camt.053/camt.054 reconciliation.",
+    "developerName": "BLTECH (Lucas Blanchard — EI)",
+    "category": "Finance",
+    "capabilities": [
+      "Read",
+      "Interactive"
+    ],
+    "websiteURL": "https://compliance.bltech.tech/",
+    "defaultPrompt": [
+      "Audit French SIREN 732829320 and check live OpenPeppol 2026 e-invoicing readiness.",
+      "Validate this Factur-X CII or Peppol UBL XML invoice against EN 16931 math rules.",
+      "Parse this Italian FatturaPA, Polish KSeF, or Spanish Facturae XML into canonical ERP JSON.",
+      "Reconcile this ISO 20022 CAMT.053 bank statement and extract Belgian OGM / Swiss QRR / RF refs."
+    ],
+    "brandColor": "#0B5FFF",
+    "composerIcon": "./assets/logo-400x400.png",
+    "logo": "./assets/logo-400x400.png"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

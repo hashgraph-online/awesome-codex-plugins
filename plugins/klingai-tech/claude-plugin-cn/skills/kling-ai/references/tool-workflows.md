@@ -3,11 +3,11 @@
 ## Generation
 
 Keep the source, workflow version, stage, and submission record selected by
-[workflow routing](workflow-routing.md). These execution steps apply to local,
-remote, and bypass routes; they do not reactivate local creative preferences.
+[workflow routing](workflow-routing.md). Use these steps for local generation. Direct execution validates confirmed settings only.
+After remote handoff, use the selected package and live tools without local references.
 
 1. Use the plugin's single `kling-ai` connection at `https://klingai.com/mcp/plugin` and follow [capability discovery](capability-discovery.md), including all tool-list pages and relevant new entry points.
-2. Create or reuse the objective's UUIDv7 `taskTraceId`, reuse the successful `who_am_i` response for this preparation, and apply [model parameters](model-parameters.md) to the selected tool/model pair. Video selection follows [video routing](../../kling-ai-generate-video/references/model-routing.md), including `omni_ref_video` when available. Refresh capability data when invalidated, not just because another reference was loaded.
+2. Create or reuse the objective's UUIDv7 `taskTraceId`, reuse the successful `who_am_i` response for this preparation, and apply [model parameters](model-parameters.md) to the selected tool/model pair. Bundled video selection follows [video routing](../../kling-ai-generate-video/references/model-routing.md), including `omni_ref_video` when available. Refresh capability data when invalidated, not just because another reference was loaded.
 3. For voice IDs, Elements, motion-library selections, or local media, follow [asset workflows](asset-workflows.md). A library operation does not authorize generation. Do not silently fall back to text-only generation if a required reference is unavailable.
 4. For audio, show voice bindings, mode and any source work. Show the final mode, model, prompt summary, resolution, duration when applicable, aspect ratio, output count, and reference roles. Include live-required billing disclosures, including per-second billing and input video duration when applicable. Describe shot controls only as declared by the model, without inferring the actual number of cuts. Obtain explicit approval under the core Skill's billing rule.
 5. Validate the request against the [MCP contract](mcp-contract.md), including the top-level `model` and all required arguments and media slots.

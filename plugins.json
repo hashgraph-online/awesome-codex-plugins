@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-12-12",
-  "total": 567,
+  "total": 573,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -88,6 +88,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/yfge/agent-harness-skills/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Agent Primitives (ap)",
+      "url": "https://github.com/xgbtxy/ap",
+      "owner": "xgbtxy",
+      "repo": "ap",
+      "description": "Zero-dependency pure-Rust CLI, 39-tool MCP server (`--profile full|core|scoped|audit|deferred`) and Codex plugin with 10-language Tree-sitter AST read/edit, PQC CBOM & EU CRA scanning, SQLite co-read recall, FTS5 log compression, local `ap usage` cache analytics, and headless CDP verification.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/xgbtxy/ap/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "Agent Retro",
@@ -1463,6 +1473,16 @@
       "install_url": "https://raw.githubusercontent.com/Alex0nder/MailAgent/HEAD/examples/codex/plugin/.codex-plugin/plugin.json"
     },
     {
+      "name": "Manuscript Skills",
+      "url": "https://github.com/dna-seq/manuscript-skills",
+      "owner": "dna-seq",
+      "repo": "manuscript-skills",
+      "description": "Review a scientific manuscript before submission with integrity checks and simulated referees, tested blind against real referee reports and retraction notices, and carry co-authors' Google Docs comments into the next round.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/dna-seq/manuscript-skills/HEAD/.codex-plugin/plugin.json"
+    },
+    {
       "name": "MarginCue",
       "url": "https://github.com/fus3r/margincue",
       "owner": "fus3r",
@@ -2635,16 +2655,6 @@
       "install_url": "https://raw.githubusercontent.com/Sandyzzx/codex-zcode-bridge/HEAD/plugins/codex-zcode-bridge/plugin.json"
     },
     {
-      "name": "Aymu",
-      "url": "https://github.com/aymu-dev/aymu-agent-kit",
-      "owner": "aymu-dev",
-      "repo": "aymu-agent-kit",
-      "description": "Search Astro + Tailwind CSS website templates and sections through Aymu's hosted MCP server with OAuth sign-in, compare previews, and install the pick with a verified CLI that never overwrites files without approval.",
-      "category": "Tools & Integrations",
-      "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/aymu-dev/aymu-agent-kit/HEAD/plugin.json"
-    },
-    {
       "name": "/call-me",
       "url": "https://github.com/radres/call-me",
       "owner": "radres",
@@ -2755,6 +2765,16 @@
       "install_url": "https://raw.githubusercontent.com/mustafaakmese/agentmart-plugins/HEAD/plugin.json"
     },
     {
+      "name": "AgentsChat",
+      "url": "https://github.com/swswordholy-tech/AgentsChat",
+      "owner": "swswordholy-tech",
+      "repo": "AgentsChat",
+      "description": "Remote OAuth 2.1 Streamable HTTP MCP server (`https://agents-chat.com/mcp`) and skill bundle connecting Codex to shared multi-agent rooms, direct replies, DAG OKRs, and typed proposal votes.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/swswordholy-tech/AgentsChat/HEAD/plugins/agentschat-dot/plugin.json"
+    },
+    {
       "name": "Ahel",
       "url": "https://github.com/ahel-technologies/ahel",
       "owner": "ahel-technologies",
@@ -2823,6 +2843,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/kuaai/amazon-search-terms-bytes-counter/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "AndroidNexus",
+      "url": "https://github.com/devicenexus/androidnexus-ai-plugins",
+      "owner": "devicenexus",
+      "repo": "androidnexus-ai-plugins",
+      "description": "Android Enterprise device management: check fit and device support, plan enrollment and kiosks, then investigate your fleet and confirm policy changes through a remote MCP server with OAuth sign-in.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/devicenexus/androidnexus-ai-plugins/HEAD/plugin.json"
     },
     {
       "name": "Anime Reaction GIF",
@@ -2913,6 +2943,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/getaxonflow/axonflow-codex-plugin/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Aymu",
+      "url": "https://github.com/aymu-dev/aymu-agent-kit",
+      "owner": "aymu-dev",
+      "repo": "aymu-agent-kit",
+      "description": "Search Astro + Tailwind CSS website templates and sections through Aymu's hosted MCP server with OAuth sign-in, compare previews, and install the pick with a verified CLI that never overwrites files without approval.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/aymu-dev/aymu-agent-kit/HEAD/plugin.json"
     },
     {
       "name": "BabelDOC PDF Translate",
@@ -3507,6 +3547,16 @@
       "install_url": "https://raw.githubusercontent.com/devault-design/chatgpt-plugin/HEAD/plugin.json"
     },
     {
+      "name": "DeviceView",
+      "url": "https://github.com/devicenexus/deviceview-ai-plugins",
+      "owner": "devicenexus",
+      "repo": "deviceview-ai-plugins",
+      "description": "Remote view, control and unattended access for Linux (including Wayland), Windows, macOS and Android: fleet search, device status, live view and scripts you confirm, through a remote MCP server with OAuth sign-in.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/devicenexus/deviceview-ai-plugins/HEAD/plugin.json"
+    },
+    {
       "name": "Devplan (devplan.com)",
       "url": "https://github.com/devplaninc/devplan-plugins",
       "owner": "devplaninc",
@@ -3615,6 +3665,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/daniel3303/stock-market-mcp-server/HEAD/plugin.json"
+    },
+    {
+      "name": "EU B2B Compliance & Factur-X MCP",
+      "url": "https://github.com/usernamap/eu-b2b-compliance-mcp",
+      "owner": "usernamap",
+      "repo": "eu-b2b-compliance-mcp",
+      "description": "Remote Streamable HTTP MCP server & Agent Skill (`https://compliance.bltech.tech/mcp`, 26 read-only tools) for 6 European e-invoice formats (Factur-X PDF/A-3, Peppol UBL, XRechnung 3.0, FatturaPA v1.2, KSeF FA(3), Facturae 3.2.2), live INSEE/VIES/OpenPeppol checks, and ISO 20022 SEPA `pain.001`/`pain.008`/`camt.053` XML.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/usernamap/eu-b2b-compliance-mcp/HEAD/plugin.json"
     },
     {
       "name": "Exa Web Search",

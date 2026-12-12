@@ -1,0 +1,28 @@
+{
+  "note": "Hosted Unstructured. Official offline document partitioners for one UTF-8 text, CSV, TSV or HTML file up to 32 KiB. Seed sources, destinations, workflows by source_name and destination_name and optional jobs with workflow_name and one file. Metadata only for remote connectors. No cloud storage access, PDF, OCR or live exports.",
+  "url_env": "UNSTRUCTURED_API_URL",
+  "token_env": "UNSTRUCTURED_API_KEY",
+  "headers": {
+    "unstructured-api-key": "genesis-test-unstructured"
+  },
+  "collections": {
+    "sources": [],
+    "destinations": [],
+    "workflows": [],
+    "jobs": []
+  },
+  "routes": [
+    {"method":"POST","path":"/general/v0/general","action":"create","collection":"partitions","protocol":"unstructured"},
+    {"method":"GET","path":"/api/v1/sources","action":"list","collection":"sources","protocol":"unstructured"},
+    {"method":"GET","path":"/api/v1/sources/{id}","action":"get","collection":"sources","protocol":"unstructured"},
+    {"method":"GET","path":"/api/v1/destinations","action":"list","collection":"destinations","protocol":"unstructured"},
+    {"method":"GET","path":"/api/v1/destinations/{id}","action":"get","collection":"destinations","protocol":"unstructured"},
+    {"method":"GET","path":"/api/v1/workflows","action":"list","collection":"workflows","protocol":"unstructured"},
+    {"method":"GET","path":"/api/v1/workflows/{id}","action":"get","collection":"workflows","protocol":"unstructured"},
+    {"method":"GET","path":"/api/v1/jobs","action":"list","collection":"jobs","protocol":"unstructured"},
+    {"method":"GET","path":"/api/v1/jobs/{id}","action":"get","collection":"jobs","protocol":"unstructured"},
+    {"method":"POST","path":"/api/v1/workflows/{id}/run","action":"create","collection":"jobs","protocol":"unstructured"},
+    {"method":"POST","path":"/api/v1/jobs/{id}/cancel","action":"update","collection":"jobs","protocol":"unstructured"},
+    {"method":"GET","path":"/api/v1/jobs/{id}/download","action":"get","collection":"outputs","protocol":"unstructured"}
+  ]
+}

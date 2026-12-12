@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "androidnexus": {
+      "type": "streamable-http",
+      "url": "https://api.androidnexus.ai/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://accounts.devicenexus.ai/oauth2/authorize",
+            "tokenUrl": "https://accounts.devicenexus.ai/oauth2/token",
+            "client": {
+              "mode": "cimd"
+            }
+          }
+        }
+      }
+    }
+  }
+}

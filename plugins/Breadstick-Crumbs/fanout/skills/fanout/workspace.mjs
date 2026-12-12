@@ -79,6 +79,18 @@ function pause() {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 150);
 }
 
+// On Windows a reader can temporarily block replacement. Leave the old state
+// visible while waiting, and publish the new state with a single rename.
+export function replaceStateFile(source, target) {
+  for (let attempt = 0; ; attempt++) {
+    try { renameSync(source, target); return; }
+    catch (error) {
+      if (!win || attempt >= 4 || !["EPERM", "EACCES", "EBUSY"].includes(error.code)) throw error;
+      pause();
+    }
+  }
+}
+
 export function alive(pid, group = false) {
   if (!Number.isSafeInteger(pid) || pid <= 1) return false;
   try { process.kill(group && !win ? -pid : pid, 0); return true; } catch (e) { return e.code === "EPERM"; }
@@ -155,7 +167,7 @@ export function writeLive(root, live) {
   const path = join(root, ".fanout", "live.json");
   const tmp = `${path}.${process.pid}.tmp`;
   writeFileSync(tmp, JSON.stringify(live));
-  renameSync(tmp, path);
+  replaceStateFile(tmp, path);
 }
 
 export function markAborted(root, live) {

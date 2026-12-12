@@ -31,6 +31,7 @@ dependencies = [
     "playwright>=1.49.0",
     "markdownify>=0.14.1",
     "pillow>=13.0.0",
+    "websockets>=16.0",  # the Firefox extension bridge
 ]
 
 [project.urls]
@@ -89,7 +90,10 @@ filterwarnings = [
     # "coroutine was never awaited" fires from garbage collection, which pytest reports as this.
     "error::pytest.PytestUnraisableExceptionWarning",
 ]
-markers = ["browser: drives a real headless Chromium (skipped when it is not installed)"]
+markers = [
+    "browser: drives a real headless Chromium (skipped when it is not installed)",
+    "firefox_extension: drives stock Firefox with the BrowserControl extension (skipped when Firefox or geckodriver is missing)",
+]
 
 [tool.bandit]
 exclude_dirs = ["tests", ".venv", "docs/node_modules"]

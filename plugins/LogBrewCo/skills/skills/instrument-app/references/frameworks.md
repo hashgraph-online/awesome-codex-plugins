@@ -34,6 +34,8 @@ before you apply it.
 | FastAPI | `logbrew-fastapi` from PyPI | [`logbrew-fastapi`](https://github.com/LogBrewCo/sdk/tree/main/python/logbrew_fastapi) |
 | Django | `logbrew-sdk`, `logbrew-django` from PyPI | [`logbrew-django`](https://github.com/LogBrewCo/sdk/tree/main/python/logbrew_django) |
 | Flask | `logbrew-sdk`, `logbrew-flask` from PyPI | [`logbrew-flask`](https://github.com/LogBrewCo/sdk/tree/main/python/logbrew_flask) |
+| LangChain (Python) | `logbrew-sdk`, `langchain-logbrew` (0.1.1+) from PyPI, with `langchain` 1.0+ | [`langchain-logbrew`](https://github.com/LogBrewCo/sdk/tree/main/python/langchain_logbrew) |
+| LlamaIndex (Python) | `logbrew-sdk`, `llama-index-observability-logbrew` (0.1.1+) from PyPI, with `llama-index-core` 0.14+ and `llama-index-workflows` 2.16+ | [`llama-index-observability-logbrew`](https://github.com/LogBrewCo/sdk/tree/main/python/llama_index_observability_logbrew) |
 | Go | Go module `github.com/LogBrewCo/sdk/go/logbrew` | [`go/logbrew`](https://github.com/LogBrewCo/sdk/tree/main/go/logbrew) |
 | Gin | Go module `github.com/LogBrewCo/sdk/go/logbrew/gin` | [`go/logbrew/gin`](https://github.com/LogBrewCo/sdk/tree/main/go/logbrew/gin) |
 | Ruby and Rails | `logbrew-sdk` gem in the Gemfile | [`logbrew-sdk`](https://github.com/LogBrewCo/sdk/tree/main/ruby/logbrew-ruby) |
@@ -204,6 +206,86 @@ client = logbrew.client
 
 The initializer reads `LOGBREW_SERVER_API_KEY`, `LOGBREW_SERVICE_NAME`,
 `LOGBREW_ENVIRONMENT`, and `LOGBREW_RELEASE`.
+
+## Python AI frameworks
+
+Both packages require Python 3.10 or newer, load `LOGBREW_SERVER_API_KEY`
+through `LogBrewClient.create(transport=HttpTransport())`, and require
+`client.shutdown()` before short scripts or jobs exit. Neither package sends
+prompts, model output, documents, or tool arguments.
+
+### LangChain (`langchain-logbrew` 0.1.1+)
+
+```bash
+python3 -m pip install langchain-logbrew
+```
+
+```python
+from langchain.agents import create_agent
+from logbrew_sdk import HttpTransport, LogBrewClient
+from langchain_logbrew import LogBrewMiddleware
+
+client = LogBrewClient.create(transport=HttpTransport())
+agent = create_agent(
+    "anthropic:claude-sonnet-4-5",
+    tools=[lookup_order],
+    middleware=[LogBrewMiddleware(client, agent_name="support", capture_metrics=True)],
+)
+```
+
+Place `LogBrewMiddleware` first in `middleware` so it wraps retry and fallback
+middleware. Options: `agent_name` (default `None`), `capture_errors` (default
+`True`), and `capture_metrics` (default `False`). It emits `invoke_agent`,
+`chat`, and `execute_tool` spans, plus issues for model or tool exceptions.
+
+### LlamaIndex (`llama-index-observability-logbrew` 0.1.1+)
+
+```bash
+python3 -m pip install llama-index-observability-logbrew
+```
+
+```python
+import logging
+from logbrew_sdk import HttpTransport, LogBrewClient, LogBrewLoggingHandler
+from llama_index.observability.logbrew import instrument_llama_index
+
+client = LogBrewClient.create(transport=HttpTransport())
+instrument_llama_index(client, capture_metrics=True)
+
+logger = logging.getLogger("support-agent")
+logger.addHandler(LogBrewLoggingHandler(client))
+```
+
+Call `instrument_llama_index` once before the first query or agent run. It uses
+the LlamaIndex instrumentation module rather than the legacy callback manager.
+Options: `capture_errors` (default `True`) and `capture_metrics` (default
+`False`). The handler keeps the active trace open during runs so
+`LogBrewLoggingHandler` records carry trace and span IDs and issues include
+trace breadcrumbs (`llama-index-core` 0.14.22+ propagates the trace into sync
+tool worker threads; write tools as `async def` on older releases).
+
+### Opt-in GenAI metrics (`capture_metrics=True`)
+
+`capture_metrics` defaults to `False` in both packages. When set to `True`,
+both packages send OpenTelemetry GenAI metrics linked to each span's trace and
+span IDs, operation, provider, model, agent name, tool name, and error type
+(with no tool call ID and no content):
+
+| Metric | Sent for | Unit |
+| --- | --- | --- |
+| `gen_ai.invoke_agent.duration` | each agent run | `s` |
+| `gen_ai.client.inference.duration` | each model call | `s` |
+| `gen_ai.execute_tool.duration` | each tool call | `s` |
+| `gen_ai.client.inference.usage.input_tokens` | each model call reporting tokens | `{token}` |
+| `gen_ai.client.inference.usage.output_tokens` | each model call reporting tokens | `{token}` |
+
+Verify delivery with:
+
+```bash
+logbrew traces --project "$PROJECT_ID" --service "$SERVICE" --since 1h --json
+logbrew read metrics --project "$PROJECT_ID" --service "$SERVICE" --since 1h --json
+logbrew read issues --project "$PROJECT_ID" --service "$SERVICE" --since 1h --json
+```
 
 ## Gin
 
@@ -487,6 +569,123 @@ logbrew read metrics --project "$PROJECT_ID" --service claude-code --since 1h --
 Confirm that `claude_code.api_request` logs and `claude_code.session.count` or
 `claude_code.token.usage` metrics appear under service `claude-code`. See the
 [Claude Code OpenTelemetry guide](https://docs.logbrew.co/guides/claude-code-telemetry).
+
+## Campaign visit source attribution
+
+Browser SDKs read `utm_source`, `utm_medium`, `utm_campaign`, and
+`referrer_domain` automatically. Mobile and game SDKs record nothing until the
+app calls their opt-in visit source API with the link that opened the app:
+
+- React Native (`@logbrew/react-native` 0.1.55+): call
+  `createReactNativeVisitSourceListener(client, Linking)` once after creating
+  the client to read `Linking.getInitialURL()` and later `url` events, or call
+  `setReactNativeVisitSource(client, url, { referrer })` when the app receives
+  the link and optional referring web URL separately.
+- Kotlin and Android (`logbrew-kotlin`): call
+  `LogBrewClient.setVisitSource(link, referrer)` (or `client.setVisitSource(link)`)
+  from `Activity.onCreate` and `Activity.onNewIntent` using `intent?.dataString`
+  and `referrer?.toString()`. An `android-app://` referrer is not a web site and
+  sets no `referrer_domain`.
+- Unity (`logbrew-unity`): call `LogBrewClient.SetVisitSource(Application.absoluteURL)`
+  at startup when non-empty and subscribe `Application.deepLinkActivated` to
+  `client.SetVisitSource(link)` (pass a second `referrer` argument if the game
+  obtains the referring web page separately).
+
+```js
+import { Linking } from "react-native";
+import { createReactNativeVisitSourceListener, setReactNativeVisitSource } from "@logbrew/react-native";
+
+const stopVisitSource = createReactNativeVisitSourceListener(client, Linking);
+setReactNativeVisitSource(client, url, { referrer: "https://news.example.org/story" });
+```
+
+```kotlin
+val link = intent?.dataString ?: return
+client.setVisitSource(link, referrer?.toString())
+```
+
+```csharp
+if (!string.IsNullOrEmpty(Application.absoluteURL))
+{
+    client.SetVisitSource(Application.absoluteURL);
+}
+Application.deepLinkActivated += link => client.SetVisitSource(link);
+```
+
+Shared attribution bounds across all 3 SDKs:
+
+- Reads only `utm_source`, `utm_medium`, `utm_campaign`, and the host name of an
+  outside web referrer (`referrer_domain`). Reads no other query parameters, no
+  link path, no referrer path, and no value longer than 100 characters.
+- Each call replaces the previous link source, so a link without campaign values
+  clears it. A launch without a link (home screen or launcher) changes nothing.
+- Explicit tags set on client or event context win over visit source tags.
+- 32-tag limit: in `logbrew-kotlin` and `logbrew-unity`, events whose own tags
+  plus source tags exceed 32 keep only their own tags; in `@logbrew/react-native`,
+  events keep only client tags when client plus source tags exceed 32, and the
+  client rejects an event whose event, client, and source tags together exceed 32.
+
+## Apple Swift iOS diagnostics
+
+On iOS, keep the single-owner `NativeCrashCapture` installed and alive for the
+lifetime of the app. It tracks active, background, and normal exit transitions.
+On the next launch, an unfinished foreground run produces a fatal
+`foreground_termination` issue timestamped at detection. LogBrew skips this
+inference after a clean exit, reboot, app or OS update, or a fatal report for
+the same run. When KSCrash recorded critical memory pressure or a memory limit,
+the issue reports `"Possible memory termination"` (the marker alone cannot
+confirm the cause).
+
+Await MetricKit diagnostics before reading or replaying pending reports so
+MetricKit can identify the cause and supply native frames:
+
+```swift
+try await crashCapture.waitForPendingDiagnostics()
+let replay = try crashCapture.replayPendingReports(in: client, transport: transport)
+```
+
+- `waitForPendingDiagnostics()` ends when a matching MetricKit report arrives
+  or 30 seconds after installation, and returns immediately when no pending
+  inference exists.
+- Reading or replaying reports ends the wait and fixes their contents for
+  retries. A late MetricKit diagnosis for the same run does not create a second
+  crash (one fatal issue per run across KSCrash, foreground markers, and
+  delayed MetricKit reports).
+- Fatal MetricKit issues use `watchdog` and `memory_termination` (apps built
+  with the iOS 27 SDK can also receive dedicated memory exception reports on
+  iOS 27 and later). Nonfatal CPU, disk write, and hang reports can include
+  durations in milliseconds or bytes written.
+- Storage and privacy: retains up to `maxStoredReports` diagnostics in the
+  owner-only private crash directory, matches reports locally by process ID,
+  and sends no raw MetricKit payload, termination text, binary name, or process
+  ID.
+- The same Apple diagnostics ship in `@logbrew/react-native`. The optional
+  in-app hang watchdog (`NativeHangWatchdogConfiguration`) runs independently
+  of MetricKit on the same `NativeCrashCapture` owner. Configure
+  `NativeArtifactIdentity` with exact project, release, environment, and
+  service values for hosted dSYM symbolication.
+
+## Signed-out CLI setup
+
+When the `logbrew` CLI is not signed in, `logbrew setup --yes --json` (or
+`logbrew setup --yes --project "$PROJECT_ID" --json`) runs without browser
+sign-in when `LOGBREW_SERVER_API_KEY` and a project UUID (`--project`,
+`LOGBREW_PROJECT_ID`, or `LOGBREW_PROJECT`) already exist.
+
+- Resolution order: explicit `--project` wins for the project ID; otherwise
+  the CLI checks the process environment first, then `.env.local`, then `.env`,
+  walking upward to the Git repository root (or the current directory outside a
+  Git repository). Dotenv parsing supports quoted values, `export` prefixes,
+  and inline comments.
+- Setup behavior: skips browser sign-in, installs the SDK, writes init code,
+  keeps existing env values without writing a placeholder key, and verifies the
+  key directly through SDK ingest (accepting HTTP `200` or `202` confirmation).
+- Fail-closed guards: rejects invalid ingest keys, invalid or conflicting
+  project UUIDs, and symlinked env files before completing setup.
+- Approval and read-back: ask first before running `logbrew setup --yes --json`
+  because `--yes` installs packages and modifies files. Then verify event
+  read-back in step 6 (or give the person the read-back command when no CLI read
+  access is configured).
 
 ## Other runtimes
 

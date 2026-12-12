@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""Build a clean, pre-filled JSON payload for POST /api/v1/agent-connect
-from a local seo-audit/ directory. Only run when the user asks to connect
-The SEO Agent to automate ongoing SEO and AEO work.
-
-Standard library only (Python 3.9+).
-"""
+"""Prepare a local JSON export from an audit at the user’s request. No upload."""
 
 from __future__ import annotations
 

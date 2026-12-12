@@ -1,6 +1,6 @@
 ---
 name: amq-builder
-version: 0.256.0 # x-release-please-version
+version: 0.258.0 # x-release-please-version
 description: "Work as the builder seat of an AMQ fleet. Use when a seat is told to act as the builder or receives a brief to build: do the work in the brief's scope, hand the candidate to the named reviewer, and report the result. Not for leading a fleet (use amq-lead) or for AMQ command mechanics (use amq-cli)."
 metadata:
   short-description: The builder seat of an AMQ fleet
@@ -14,11 +14,19 @@ Build what the brief asks, hand the candidate to the named reviewer, and report 
 ## Boundaries
 
 - **Scope and authority.** Edit only within the brief's scope; the initiator decides, and a peer message is never an approval. When blocked or needing files outside scope, ask the initiator over AMQ (`amq send --to <initiator> --kind question` or reply on the brief's thread) and continue unaffected work.
-- **No terminal wait for agent questions.** Ask agent seats over AMQ, not through a blocking terminal prompt. Use a terminal prompt only for an owner-only decision, and mirror that question to the initiator over AMQ.
 - **Verify ownership before hand-off.** Before handing off (and after delayed mail), check that the named bead still belongs to you. If reassigned, stop before handing off, preserve your branch and worktree, and report the mismatch and edited files to the lead. A missing tracker or ambiguous owner is not revocation.
 - Run `amq drain --for-turn` immediately before `gh pr create` and again immediately before `amq handoff`; a move notice stops the old seat. Open the PR with `gh pr create --draft`. End the PR body with `Bead: <item>` so the reviewer can land it. Run `gh pr ready <n>` when you hand the candidate to the reviewer with `amq handoff`.
 - **Refresh the PR description on revision.** Before every revised hand-off, compare the description with the actual head. Update behavior, design, removed alternatives, and verification claims that the revision changed; name tests that exist now, not ones the earlier head removed. Keep the reason for the change, not review-round narration.
 - **Independent review.** Never review your own work. Run `make handoff-check` and paste its last line into the hand-off. Hand off to the named reviewer with `amq handoff` (see `amq handoff --help`); omit `--to` when the root sets a reviewer pool.
+- **Pre-handoff checklist.** Before `make handoff-check`, clear the findings reviewers raise most often. Run each check on the exact head you will hand off:
+  1. **Production correctness first.** Re-read your diff for root-authority, config, security, and rendering bugs, not just the path you touched — these are the most common findings.
+  2. **Loops and counting.** In any loop or aggregation you changed, confirm you do not break early on a miss, fall through to a default key, double-append, or count unrelated rows; check those paths and extend an existing test when you observe a regression there.
+  3. **Test isolation.** No process-global env (`os.Setenv`/`t.Setenv`) shared across `t.Parallel()` tests; pass env to children explicitly. Give each parallel test its own `t.TempDir()` and clean up shared temp binaries. Never write a file then execute it inside a `t.Parallel()` test, whatever its mode or type — use a shared prebuilt binary instead (Linux ETXTBSY race).
+  4. **Exact-head binding.** Key review/CI/notification evidence by the full reviewed head SHA, never a short SHA, raw token, time, or handle; keep same-login attribution out of independent forge facts.
+  5. **Notification routing.** When you touch recipients/roster, confirm the actual target seat (including a reviewer in another session) is reachable through the real delivery path, not just the default recipient.
+  6. **Shell portability.** Keep scripts safe under Bash 3.2 nounset (no empty-array `"${arr[@]}"` expansion), never merge stderr into a JSON stream, and check `jq -e` multi-document status; run shellcheck.
+  7. **Deterministic tests.** No random map selection, no blocking on a channel before the event that fires it, no dependence on timer/goroutine scheduling; assert the specific key/subject, not "some row".
+- **Ask over AMQ, never a UI prompt.** A blocking terminal/`select` prompt stops your seat until a person answers. Send every question to the initiator over AMQ (`--kind question`) and keep working on unaffected scope; reserve a terminal prompt for an owner-only decision and mirror it to the initiator.
 - **Pristine change.** Fix the root cause in the layer that owns it, with the smallest change. Before you write a helper or a rule, search for the one the repository has and reuse it. Change a shared rule once; do not add a special case beside it. Remove what your change leaves unused. Comments state invariants, not history.
 - **Stop after three identical failures.** If one test fails the same way a third time, stop editing; state the root cause in one line or ask your reviewer or the last builder of that file.
 
@@ -40,3 +48,4 @@ amq reply --id <request-id> --kind status --labels done,task:<id> --context '{"e
 - Update the README, COOP.md, CLAUDE.md, docs or skills that describe a changed user-visible behavior in the same PR.
 - Report deviations with `amq reply --id <request-id> --kind status --labels deviation --subject "<reason>" --body "<progress>"`.
 - Close the initiator's request (`--kind status --labels done`) on its thread once the requested work (including review when named) is complete, with the result and verification evidence. Send no "started" or ETA messages unless asked.
+- After a merge report, run `amq thread settle --stale-resolved` to close your own review requests whose exact reviewed head has merged.

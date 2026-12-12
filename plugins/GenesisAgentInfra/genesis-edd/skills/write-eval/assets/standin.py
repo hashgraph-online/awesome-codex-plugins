@@ -152,6 +152,7 @@ Only the standard library is used, so any image with python3 runs it.
 """
 
 import argparse
+import base64
 import copy
 import json
 import os
@@ -529,6 +530,10 @@ def merge(configs):
     """Configs in order: later collections replace by name, later routes are tried first, headers merge."""
     merged = {"collections": {}, "headers": {}, "routes": []}
     for config in configs:
+        if "seed_protocol" in config:
+            merged["seed_protocol"] = config["seed_protocol"]
+        if "mcp" in config:
+            merged["mcp"] = config["mcp"]
         merged["collections"].update(config.get("collections", {}))
         merged["headers"].update(config.get("headers", {}))
         merged["routes"] = config.get("routes", []) + merged["routes"]
@@ -550,11 +555,42 @@ def prepare(path):
         os.makedirs(folder, exist_ok=True)
 
 
+# BEGIN protocol loader
+# The standalone source tree and the private API use adjacent operator-owned
+# Python modules. eval sync inlines those same handlers into the sealed kit.
+def _protocols():
+    import importlib.util
+    from pathlib import Path
+    handlers = {}
+    for file in sorted(Path(__file__).with_name("protocols").glob("*.py")):
+        spec = importlib.util.spec_from_file_location("edd_" + file.stem, file)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        handlers[file.stem.replace("_", "-")] = module.respond
+    return handlers
+
+
+PROTOCOLS = _protocols()
+# END protocol loader
+
+
+def initial_state(config, start):
+    # Normalize a data-only seed before capturing the initial snapshot. A
+    # protocol's initialization requests never count as agent behavior.
+    state = timed(copy.deepcopy(config.get("collections", {})), start)
+    if config.get("seed_protocol"):
+        try:
+            PROTOCOLS[config["seed_protocol"]].seed(state)
+        except (KeyError, TypeError, AttributeError, IndexError, OverflowError) as exc:
+            raise ValueError("Invalid protocol seed") from exc
+    return state
+
+
 class Service:
     def __init__(self, config, ledger_path=None, state_path=None):
         self.config = config
         self.routes = [(route, pattern(route["path"])) for route in config.get("routes", [])]
-        self.state = timed(copy.deepcopy(config.get("collections", {})), int(datetime.now(timezone.utc).timestamp()))
+        self.state = initial_state(config, int(datetime.now(timezone.utc).timestamp()))
         self.ledger = []
         self.ledger_path = ledger_path
         self.state_path = state_path
@@ -599,6 +635,14 @@ class Service:
         for name, want in required.items():
             if request["headers"].get(name.lower()) not in (want if isinstance(want, list) else [want]):
                 return 401, {"error": f"missing or wrong header {name}"}, {}
+        if "protocol" in route:
+            handler = PROTOCOLS.get(route["protocol"])
+            if handler is None:
+                return 501, {"error": "protocol unavailable"}, {}
+            result = handler(self, route, request)
+            if 200 <= result[0] < 300 and route.get("action") in ("create", "update", "delete"):
+                self.changed()
+            return result
         if "sequence" in route:
             count = self.served.get(index, 0)
             self.served[index] = count + 1
@@ -705,7 +749,11 @@ class Service:
                 if parts.path == ADMIN + "state":
                     return 200, self.state, {}
             return 404, {"error": "no such admin route"}, {}
-        text = raw.decode("utf-8", "replace")
+        # Binary routes are selected from the trusted descriptor before JSON
+        # decoding. The evidence remains JSON-safe even for non-UTF8 content.
+        binary = any(r.get("binary_in") and method == r["method"] and regex.match(parts.path)
+                     for r,regex in self.routes)
+        text = "" if binary else raw.decode("utf-8", "replace")
         form = "application/x-www-form-urlencoded" in {k.lower(): v for k, v in headers.items()}.get("content-type", "")
         try:
             body = json.loads(text) if text.strip() else None
@@ -714,16 +762,32 @@ class Service:
             if form:
                 fields = parse_qs(text, keep_blank_values=True)
                 body = {key: values[0] if len(values) == 1 else values for key, values in fields.items()}
+        if binary:
+            body = {"content_base64":base64.b64encode(raw).decode("ascii")}
         request = {"method": method, "path": parts.path, "query": parse_qs(parts.query, keep_blank_values=True),
                    "headers": {k.lower(): v for k, v in headers.items()}, "body": body}
         with self.lock:
-            index, route = self.route_for(request)
+            if parts.path == "/mcp" and self.config.get("mcp"):
+                # Individual tools select their evidence collection at runtime.
+                # Each call gets an independent route descriptor.
+                index, route = None, {"protocol": self.config["mcp"]}
+                request["path_params"] = {}
+            else:
+                index, route = self.route_for(request)
+                if route and route.get("protocol"):
+                    # Dynamic operations are determined by the request body.
+                    # Keep their evidence metadata private to this call.
+                    route = dict(route)
             status, answer, extra = (404, {"error": "no stand-in route"}, {}) if route is None else self.answer(index, route, request)
             entry = {"seq": len(self.ledger) + 1, "time": now(), "method": method, "path": parts.path,
                      "query": {k: v if len(v) > 1 else v[0] for k, v in request["query"].items()}, "headers": request["headers"],
                      "body": body, "route": index, "status": status, "response": answer,
                      "operation": route.get("action") if route and "sequence" not in route else None,
                      "collection": (route or {}).get("collection")}
+            if "provider_args" in request:
+                entry["provider_args"] = request["provider_args"]
+            if "mcp_related" in request:
+                entry["related_rows"] = request["mcp_related"]
             if "projected_rows" in request:
                 entry["projected_rows"] = request["projected_rows"]
             related = request.get("related")
@@ -748,7 +812,11 @@ def server(service, port):
             kind = next((value for name, value in extra.items() if name.lower() == "content-type"), "application/json")
             raw_text = isinstance(answer, str) and "json" not in kind
             data = (answer if raw_text else json.dumps(answer, ensure_ascii=False)).encode("utf-8")
+            if kind == "application/octet-stream" and isinstance(answer,dict) and "content_base64" in answer:
+                data = base64.b64decode(answer["content_base64"], validate=True)
             extra = {name: value for name, value in extra.items() if name.lower() != "content-type"}
+            if status in (204, 304) or (status == 202 and answer is None):
+                data = b""
             self.send_response(status)
             self.send_header("Content-Type", kind)
             self.send_header("Content-Length", str(len(data)))

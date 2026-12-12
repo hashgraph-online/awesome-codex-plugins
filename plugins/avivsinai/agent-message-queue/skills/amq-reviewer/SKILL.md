@@ -1,6 +1,6 @@
 ---
 name: amq-reviewer
-version: 0.256.0 # x-release-please-version
+version: 0.258.0 # x-release-please-version
 description: "Work as the reviewer seat of an AMQ fleet. Use when a seat is told to act as the reviewer or receives a review request or a builder's hand-off: review a change it did not build and return findings to the seat that asked. Not for leading a fleet (use amq-lead) or for AMQ command mechanics (use amq-cli)."
 metadata:
   short-description: The reviewer seat of an AMQ fleet
@@ -39,3 +39,4 @@ Review a change you did not build at its exact commit head and return findings t
 
 - Withhold GO if a user-visible change leaves its README, COOP.md, CLAUDE.md, docs or skills out of date.
 - Reply to the requester (the builder after a hand-off) with `amq reply --kind review_response` carrying your verdict (`GO` or blocking findings) for the exact commit. Send no "started" or ETA messages unless asked.
+- When the lead moves the review to another seat, reply `amq reply --verdict transferred --transfer-to <new-reviewer> --body 'Transferred to <new-reviewer>'`. Never use a prose `review_response` to pass on a review.

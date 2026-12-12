@@ -1,0 +1,167 @@
+# EU/FR 2026 B2B Compliance & Factur-X EN 16931 — Remote MCP & REST API
+
+[![Official MCP Registry](https://img.shields.io/badge/MCP%20Registry-tech.bltech%2Feu--b2b--compliance--api-0969da)](https://registry.modelcontextprotocol.io/v0/servers?search=tech.bltech)
+[![Glama Verified Connector](https://img.shields.io/badge/Glama-Verified%20Connector-1a7f37)](https://glama.ai/mcp/connectors/tech.bltech/eu-b2b-compliance-api)
+[![MCP Protocol](https://img.shields.io/badge/MCP-2025--03--26%20Streamable%20HTTP-38bdf8)](https://compliance.bltech.tech/docs/mcp)
+[![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1.0-1f2328)](https://compliance.bltech.tech/openapi.json)
+
+Hosted, 100% deterministic + live-registry **European & French 2026 B2B Compliance** Remote MCP server, A2A v0.3 agent, and REST API (`v2.23.0`) — **zero local installation, zero binary download, zero LLM runtime, zero payload persistence**, with self-verifiable full-payload **SHA-256 / HMAC audit receipts**.
+
+- **Production Portal & Live Sandbox**: https://compliance.bltech.tech/
+- **Remote MCP Endpoint (`2025-03-26` / `2025-06-18`, Streamable HTTP)**: `https://compliance.bltech.tech/mcp`
+- **A2A v0.3 Endpoint & Agent Card**: `https://compliance.bltech.tech/a2a` · https://compliance.bltech.tech/.well-known/agent.json
+- **MCP Server Card**: https://compliance.bltech.tech/.well-known/mcp.json
+- **Glama Ownership Manifest**: https://compliance.bltech.tech/.well-known/glama.json
+- **Official MCP Registry**: `tech.bltech/eu-b2b-compliance-api` — [Live Registry Listing](https://registry.modelcontextprotocol.io/v0/servers?search=tech.bltech)
+- **Glama Verified Connector**: https://glama.ai/mcp/connectors/tech.bltech/eu-b2b-compliance-api
+- **OpenAPI 3.1 Spec**: https://compliance.bltech.tech/openapi.json
+- **APIs.json Catalog (`v0.18`)**: https://compliance.bltech.tech/.well-known/apis.json
+- **LLM Reference**: https://compliance.bltech.tech/llms.txt · https://compliance.bltech.tech/llms-full.txt
+
+> **Documentation & Specification Repository Only (Pure-Web Service):** This repository hosts documentation, MCP manifests (`server.json`, `glama.json`), and sample payloads for the cloud-hosted API at `https://compliance.bltech.tech`. No local binary or CLI is distributed.
+
+---
+
+## Quick Connect (Zero Signup Free Tier-0 Sandbox)
+
+- **[Install in Cursor (1 Click)](cursor://anysphere.cursor-deeplink/mcp/install?name=eu-b2b-compliance&config=eyJ0eXBlIjogImh0dHAiLCAidXJsIjogImh0dHBzOi8vY29tcGxpYW5jZS5ibHRlY2gudGVjaC9tY3AifQ%3D%3D)** · **[Install in VS Code (1 Click)](vscode:mcp/install?%7B%22name%22%3A%20%22eu-b2b-compliance%22%2C%20%22type%22%3A%20%22http%22%2C%20%22url%22%3A%20%22https%3A//compliance.bltech.tech/mcp%22%7D)** · **[Live Browser MCP Handshake Tester](https://compliance.bltech.tech/docs/mcp)** · **[LobeChat Plugin Manifest](https://compliance.bltech.tech/.well-known/lobe-plugin.json)**
+
+Add to **Claude Desktop**, **Cursor**, **Windsurf**, **VS Code**, **Antigravity**, or any **MCP `2025-03-26` Streamable HTTP** client:
+
+```json
+{
+  "mcpServers": {
+    "eu-b2b-compliance": {
+      "type": "http",
+      "url": "https://compliance.bltech.tech/mcp"
+    }
+  }
+}
+```
+
+### One-Command Claude Code Plugin + Agent Skill Install (Zero Local Binary)
+
+```bash
+/plugin marketplace add usernamap/eu-b2b-compliance-mcp
+/plugin install eu-b2b-compliance@eu-b2b-compliance
+```
+(Or via CLI: `claude mcp add --transport http eu-b2b-compliance-api https://compliance.bltech.tech/mcp`)
+
+### Production Auth (Instant Polar License Keys — EUR excl. VAT)
+
+- **Tier-0 Free Sandbox**: `0 EUR/mo` · `12 req/min` & `25 live/KYB calls/24h` per IP · Zero signup.
+- **Indie Dev (`9 EUR/mo HT`)**: `10,000 req/mo` · `50` items/batch · Polar Key (`EUB2BDEV-...`) — [Subscribe Indie](https://buy.polar.sh/polar_cl_X7WOmiqRPzBi8Eh63LsTLugGPVlUGUFxkHzya35akp1)
+- **Prepaid 5k Pack (`19 EUR HT` One-Time — Zero Subscription)**: `5,000` prepaid calls · `100` items/batch · Polar Key (`EUB2BPK5-...`) — [Buy 5k Pack](https://buy.polar.sh/polar_cl_3P19e7hGRDNtCfRdCD0gyBUos6TlhoNimgWyz0g0B7z)
+- **Starter (`29 EUR/mo HT`)**: `100,000 req/mo` · `100` items/batch · Polar Key (`EUB2BSTR-...`) — [Subscribe Starter](https://buy.polar.sh/polar_cl_VUulhznEgTHoizRs8hsVz7QxNB8Mj6J1MOesE0C6XFK)
+- **Scale (`99 EUR/mo HT`)**: `1,000,000 req/mo` · `100` items/batch · Polar Key (`EUB2BSCL-...`) — [Subscribe Scale](https://buy.polar.sh/polar_cl_ka0kM1WKUXIdRJxsQmnPtJ6Hgy3m9gO8kSs0e137kmS)
+
+Pass your key as `Authorization: Bearer <YOUR_POLAR_LICENSE_KEY>` (or `X-API-Key`).
+
+---
+
+## Free Interactive Web Validators
+
+- **1-Call Pan-EU 2026 E-Invoicing Readiness Audit (Live INSEE GE/ETI vs PME + EU VIES Art. 138 + OpenPeppol Score 0–100 + CSV Batch)**: https://compliance.bltech.tech/tools/einvoice-readiness-2026 · [Français](https://compliance.bltech.tech/fr/test-eligibilite-facture-electronique-2026) · [Belgium](https://compliance.bltech.tech/be/peppol-readiness-check) · [Deutsch](https://compliance.bltech.tech/de/e-rechnung-check-2026)
+- **Universal E-Invoice Viewer & ERP JSON Parser (XML / Hybrid PDF/A-3 -> JSON & Readable Preview)**: https://compliance.bltech.tech/tools/einvoice-viewer · [Français](https://compliance.bltech.tech/fr/lecteur-factur-x-xml) · [Deutsch XRechnung Viewer](https://compliance.bltech.tech/de/xrechnung-viewer-online) · [Nederlands UBL Lezer](https://compliance.bltech.tech/nl/ubl-factuur-lezer)
+- **Dutch / Flemish Belgium 2026 Peppol & OGM Tools (NL)**: https://compliance.bltech.tech/nl/peppol-check-belgie · https://compliance.bltech.tech/nl/ogm-gestructureerde-mededeling
+- **Bidirectional E-Invoice Converter (Peppol UBL 2.1 / XRechnung 3.0 ↔ Factur-X CII ↔ Printable Hybrid PDF/A-3 + EPC QR)**: https://compliance.bltech.tech/tools/ubl-to-facturx · [Français](https://compliance.bltech.tech/fr/convertir-ubl-factur-x) · [Deutsch XRechnung -> ZUGFeRD PDF](https://compliance.bltech.tech/de/xrechnung-zu-zugferd-pdf)
+- **Convert Any PDF (or JSON) -> Hybrid Factur-X PDF/A-3 (EN 16931)**: https://compliance.bltech.tech/tools/pdf-to-facturx · [Français](https://compliance.bltech.tech/fr/convertir-pdf-en-factur-x) · [Stripe Guide](https://compliance.bltech.tech/guides/stripe-to-facturx) · [ZUGFeRD DE](https://compliance.bltech.tech/de/zugferd-facturx-api)
+- **Live OpenPeppol Participant Lookup (BE 0208, FR 0225, EU 2026)**: https://compliance.bltech.tech/tools/peppol-lookup · [Français](https://compliance.bltech.tech/fr/verification-peppol) · [Belgium Peppol 2026](https://compliance.bltech.tech/be/peppol-2026-api)
+- **ISO 20022 SEPA Credit Transfer XML Generator (`pain.001.001.03` & `.09`)**: https://compliance.bltech.tech/tools/sepa-pain001 · [Français](https://compliance.bltech.tech/fr/generateur-sepa-xml-pain001)
+- **ISO 20022 SEPA `pain.001` XML Bank Rejection Pre-Flight Validator (Qonto, BNP, Sparkasse, DATEV)**: https://compliance.bltech.tech/tools/sepa-validator · [Français](https://compliance.bltech.tech/fr/validateur-sepa-xml-pain001) · [Deutsch](https://compliance.bltech.tech/de/sepa-xml-pruefer-pain001)
+- **EPC069-12 / GiroCode SEPA Payment QR Code Generator (Vector SVG + PDF/A-3)**: https://compliance.bltech.tech/tools/epc-sepa-qr · [Français](https://compliance.bltech.tech/fr/generateur-qr-code-sepa-epc) · [Deutsch / GiroCode](https://compliance.bltech.tech/de/girocode-epc-qr-api)
+- **German XRechnung 3.0 (`BR-DE-1..21`) & Leitweg-ID Validator / Generator**: https://compliance.bltech.tech/de/xrechnung-3-validator-api
+- **Belgian OGM/VCS (`+++XXX/XXXX/XXXXX+++` Mod-97) & EU Payment References (ISO 11649 `RF`, Swiss `QRR`)**: https://compliance.bltech.tech/be/ogm-vcs-peppol-api · https://compliance.bltech.tech/tools/eu-payment-references
+- **n8n / Make.com / Zapier Factur-X & SEPA Blueprint**: https://compliance.bltech.tech/guides/n8n-make-facturx-automation
+- **Zero-Trust Cryptographic Receipt Verifier (SHA-256 & HMAC)**: https://compliance.bltech.tech/tools/verify-receipt
+- **Generate EN 16931 Credit Notes (TypeCode 381 + BT-25 Preceding Ref)**: https://compliance.bltech.tech/tools/credit-note-generator · [Français Avoir](https://compliance.bltech.tech/fr/generateur-avoir-factur-x) · [Deutsch Gutschrift](https://compliance.bltech.tech/de/gutschrift-xrechnung-api)
+- **ERP & Banking Integration Guides (Qonto/Shine, DATEV, Odoo/Exact)**: https://compliance.bltech.tech/fr/sepa-pain001-qonto-shine-api · https://compliance.bltech.tech/de/datev-xrechnung-zugferd-api · https://compliance.bltech.tech/be/odoo-exact-peppol-api
+- **Generate EN 16931 Factur-X CII & Peppol UBL 2.1 XML (JSON -> XML)**: https://compliance.bltech.tech/tools/facturx-generator · [Français](https://compliance.bltech.tech/fr/generateur-factur-x)
+- **French Factur-X 2026 / EN 16931 Error Decoder**: https://compliance.bltech.tech/fr/erreurs-factur-x-en16931
+- **31 European Country VAT Format & Live VIES Pages**: `/vat/fr`, `/vat/de`, `/vat/es`, `/vat/it`, `/vat/be`, `/vat/nl`, ... ([all 31 jurisdictions](https://compliance.bltech.tech/sitemap.xml))
+- **1-Call EU/FR B2B Supplier KYB & IBAN Fraud Check**: https://compliance.bltech.tech/tools/kyb-supplier · [Français](https://compliance.bltech.tech/fr/verification-fournisseur-kyb)
+- **Bulk CSV File Upload & Multi-Column Batch Compliance Validator (Stripe/Odoo/HubSpot CSV Auto-Detect · 5 Free -> 50–100 Paid)**: https://compliance.bltech.tech/tools/batch-validator
+- **Factur-X PDF/A-3 & Peppol UBL 2.1 EN 16931 Validator**: https://compliance.bltech.tech/tools/factur-x-validator
+- **Validateur Factur-X 2026 PDF/A-3 & XML EN 16931 (Français)**: https://compliance.bltech.tech/fr/validateur-factur-x
+- **31-Country EU VAT & Live VIES Article 138 Proof Generator**: https://compliance.bltech.tech/tools/eu-vat-vies · [Français](https://compliance.bltech.tech/fr/verification-tva-vies)
+- **French SIREN / SIRET -> FR Intra-EU VAT & Live INSEE SIRENE**: https://compliance.bltech.tech/tools/siren-tva · [Français](https://compliance.bltech.tech/fr/siren-tva-insee)
+- **Simulateur Fiscal France 2026 Micro-BNC 293 E vs SASU (Français)**: https://compliance.bltech.tech/fr/calculateur-micro-bnc-sasu-2026
+- **ISO 13616 SEPA IBAN & BIC/SWIFT Validator**: https://compliance.bltech.tech/tools/iban-validator
+- **Remote MCP & A2A v0.3 Setup Guide**: https://compliance.bltech.tech/docs/mcp
+
+---
+
+## Exposed MCP Capabilities (`2025-03-26`)
+
+### 22 Read-Only Annotated Tools (`readOnlyHint: true`, `destructiveHint: false`) + `GET /v1/auth/whoami`
+
+| MCP Tool | REST Endpoint | Capability |
+|---|---|---|
+| `audit_einvoice_readiness_2026` | `POST /v1/readiness/einvoice-2026` | **1-Call Pan-EU 2026 E-Invoicing Readiness Audit**: Parallel live INSEE SIRENE (`GE`/`ETI` vs `PME`/`TPE` Sept 2026/2027 deadline), live EU VIES Art. 138 & live OpenPeppol (`0208`/`0225`/`9930`/EU-27) -> `0–100` score, recommended format & bulk CSV `type: "readiness"` mode |
+| `validate_sepa_pain001` | `POST /v1/validate/sepa-pain001` | **ISO 20022 SEPA `pain.001.001.03`/`.09` Bank Pre-Flight Validator**: Catches `NbOfTxs`, cent-exact `CtrlSum`, Mod-97-10 IBAN/BIC, non-EPC Latin characters (with sanitized fix suggestions), duplicate `EndToEndId` & structured `RF`/OGM references before bank upload (`5` Free / `50` Indie / `250` Paid) |
+| `convert_einvoice_format` | `POST /v1/convert/einvoice` | **Bidirectional E-Invoice Format Converter**: Losslessly converts Peppol UBL 2.1, German XRechnung 3.0 (`BR-DE`), Factur-X CII, and Printable Hybrid PDF/A-3 (+ auto vector GiroCode/EPC SEPA QR preserving BIC + ISO 11649 `RF`/OGM references) in 1 call — also converts Hybrid PDF/A-3 -> Peppol UBL / XRechnung (`Accept: application/pdf` or `application/xml`) |
+| `verify_peppol_participant` | `POST /v1/verify/peppol` | **Live OpenPeppol Directory Lookup**: Resolves EU VAT, French SIREN (`0225`/`0002`), Belgian `0208`/`9925` enterprise IDs & company names -> exact Peppol BIS 3.0 UBL / Factur-X CII / CDV capabilities |
+| `embed_facturx_pdf` | `POST /v1/embed/facturx-pdf` | **Hybrid Factur-X PDF/A-3 Converter**: Embeds multi-VAT EN 16931 `factur-x.xml` + ISO 19005-3 XMP `pdfaid:part=3` into any existing PDF (classic `xref` & PDF 1.5+ XRef streams) OR generates a complete A4 hybrid PDF/A-3 (with optional scannable vector **EPC069-12 / GiroCode SEPA QR** via `include_epc_qr: true` & FR Art. L441-10 mentions) from JSON (`Accept: application/pdf`) |
+| `generate_epc_qr` | `POST /v1/generate/epc-qr` | **EPC069-12 / GiroCode SEPA Payment QR Generator**: Bank-scannable ISO/IEC 18004 ECC-M vector SVG (`Accept: image/svg+xml`) & EPC v002 payload with Mod-97-10 IBAN and ISO 11649 RF check |
+| `validate_payment_reference` | `POST /v1/validate/payment-ref` | **EU Payment & E-Invoice Routing Reference Engine**: Validate & generate Belgian OGM/VCS (`+++XXX/XXXX/XXXXX+++` Mod-97), German XRechnung 3.0 Leitweg-ID (`BT-10` ISO 7064 Mod-97-10), ISO 11649 `RF`, and Swiss 27-digit `QRR` |
+| `generate_sepa_pain001` | `POST /v1/generate/sepa-pain001` | **ISO 20022 SEPA `pain.001.001.03` / `.09` Generator**: Bank-ready SEPA XML transfer batches (`5` Free / `50` Indie / `250` Paid) with Mod-97-10 IBAN check, EPC charset transliteration & cent-exact `CtrlSum` (`Accept: application/xml`) |
+| `verify_compliance_receipt` | `POST /v1/receipts/verify` | **Zero-Trust Receipt Verifier**: Cryptographically verifies full-payload SHA-256 integrity & constant-time server HMAC-SHA256 authenticity |
+| `generate_facturx_xml` | `POST /v1/generate/facturx-xml` | **JSON -> EN 16931 XML Generator**: Generates self-validated **Factur-X CII (`factur-x.xml`)**, **Peppol BIS 3.0 UBL 2.1**, or **German KoSIT XRechnung 3.0 (`BR-DE-1..21`)** XML with cent-accurate `BR-CO-10/13/15/16` totals, auto FR VAT from SIREN & SHA-256 receipt |
+| `audit_eu_supplier_kyb` | `POST /v1/kyb/eu-supplier` | **1-Call KYB Gate**: Live INSEE SIRENE active/ceased + Live EU VIES Art. 138 `consultation_number` + SEPA IBAN country fraud check + `0–100` risk score |
+| `audit_facturx_2026` | `POST /v1/audit/facturx-2026` | **1-Call Factur-X 2026 Audit**: PDF/A-3 or XML + EN 16931 math + France Sept 2026 rules + live seller/buyer INSEE & VIES cross-verification |
+| `validate_siren` | `POST /v1/validate/siren` | French 9-digit SIREN (Luhn) + exact FR Intra-EU VAT derivation |
+| `validate_siret` | `POST /v1/validate/siret` | French 14-digit SIRET (Luhn + official INSEE La Poste HQ & post-2012 mod-5 rule) |
+| `validate_eu_vat` | `POST /v1/validate/vat` | Offline check-digit validation across **31/31** European jurisdictions (EU-27 + XI + GB + CH + NO) |
+| `verify_eu_vies_live` | `POST /v1/verify/eu-vies` | **LIVE** EU Commission VIES lookup; pass `requester_vat` for official **Art. 138 `consultation_number`** |
+| `enrich_fr_company_live` | `POST /v1/enrich/fr-company` | **LIVE** French Government INSEE SIRENE active/ceased status, legal name, NAF/APE, siège SIRET |
+| `validate_iban` | `POST /v1/validate/iban` | ISO 13616 IBAN (75+ countries, Mod-97-10, rejects impossible 00/01/99) & ISO 9362 BIC |
+| `validate_facturx_xml` | `POST /v1/validate/facturx-xml` | Linear-time `O(N)` zero-ReDoS validator for **Factur-X CII & Peppol UBL 2.1** (EN 16931 `BR-16`, `BR-CO-10/13/15/16`, XXE fail-closed) |
+| `validate_facturx_pdf` | `POST /v1/validate/facturx-pdf` | Native zero-dependency **Factur-X / ZUGFeRD PDF/A-3** extractor (`application/pdf` or `pdf_base64`, `FlateDecode` zlib, `512 KiB` zip-bomb hard cap) + EN 16931 audit |
+| `calculate_fr_2026_fiscal` | `POST /v1/fiscal/fr-2026` | France 2026 Micro-BNC (25.8% SSI+CFP, Art. 293 E) vs SASU (PFU 31.4% / PUMa) |
+| `validate_batch` | `POST /v1/validate/batch` | Atomic multi-item compliance & live OpenPeppol readiness (`type: "peppol"`) batch (`5` items Free Tier-0 / `50` Indie / `100` Paid, up to `20` live Peppol/batch) with single SHA-256 receipt |
+
+### 3 MCP Resources & 2 MCP Prompts
+- **Resources (`resources/list`, `resources/read`)**: `compliance://eu/factur-x-2026-rules`, `compliance://eu/vat-vies-art138-guide`, `compliance://eu/pricing-and-auth`.
+- **Prompts (`prompts/list`, `prompts/get`)**: `audit_eu_b2b_supplier`, `audit_facturx_invoice`.
+
+---
+
+## Ready-to-Import Integrations (Stripe/Node/Python/Make, n8n, Postman, GitHub Actions)
+- **AI Agents & IDE Recipes (Claude Code, Cursor, OpenAI Agents SDK, Vercel AI SDK, A2A v0.3)**: [`integrations/ai-agents-mcp-recipes.md`](integrations/ai-agents-mcp-recipes.md)
+- **Stripe / Node.js / Python / Make.com / Zapier -> Hybrid Factur-X PDF/A-3 Recipe**: [`integrations/stripe-node-python-make-facturx-pdf.md`](integrations/stripe-node-python-make-facturx-pdf.md)
+- **n8n Workflow (Factur-X 2026 PDF/A-3 + Supplier KYB)**: [`integrations/n8n-facturx-2026-and-kyb.json`](integrations/n8n-facturx-2026-and-kyb.json)
+- **Postman Collection v2.1 (All REST + MCP + A2A calls)**: [`integrations/postman-collection-v2.1.json`](integrations/postman-collection-v2.1.json)
+- **GitHub Actions CI Gate (Validate Factur-X PDFs on PR)**: [`integrations/github-actions-facturx-ci.yml`](integrations/github-actions-facturx-ci.yml)
+
+## Examples, Ecosystem, Security & Legal
+- Curated Belgium Peppol 2026 Hub (`0208`/`9925`, OGM/VCS, UBL 2.1, SEPA): https://github.com/usernamap/awesome-belgium-peppol-2026
+- Curated Germany & DACH E-Rechnung 2026 Hub (XRechnung 3.0, ZUGFeRD 2.3, Leitweg-ID, GiroCode): https://github.com/usernamap/awesome-germany-erechnung-xrechnung-zugferd-2026
+- Curated Pan-EU Peppol & E-Invoicing 2026 Hub (BE/FR/DE/PL/SEPA): https://github.com/usernamap/awesome-eu-peppol-einvoicing-2026
+- Curated France Factur-X 2026 Hub: https://github.com/usernamap/awesome-france-facturx-2026
+- cURL & JSON-RPC examples: [`examples/curl-examples.md`](examples/curl-examples.md)
+- Sample EN 16931 Factur-X CII invoice: [`examples/facturx-cii-sample.xml`](examples/facturx-cii-sample.xml)
+- Security disclosure: [`SECURITY.md`](SECURITY.md) & https://compliance.bltech.tech/.well-known/security.txt
+- Terms / Privacy (GDPR Art. 13) / Mentions Légales (LCEN): https://compliance.bltech.tech/terms · https://compliance.bltech.tech/privacy · https://compliance.bltech.tech/mentions-legales
+
+### New in v2.23.0 — ISO 20022 SEPA Direct Debit (`pain.008`) & EPC016-08 Creditor ID (`ICS` / `Gläubiger-ID`)
+
+- **`POST /v1/generate/sepa-pain008`** (`generate_sepa_pain008`): Generate bank-ready ISO 20022 `pain.008.001.02` & `pain.008.001.08` Direct Debit XML (`CORE` / `B2B`, `FRST`/`RCUR`/`OOFF`/`FNAL`, Mandate `MndtId`/`DtOfSgntr`, cent-exact `CtrlSum`, EPC016-08 Mod-97-10 Creditor Identifier verification).
+- **`POST /v1/validate/sepa-pain008`** (`validate_sepa_pain008`): Pre-flight bank rejection checker for `pain.008` XML (raw `application/xml` or JSON, XXE fail-closed, Creditor ID Mod-97, IBANs, duplicate `EndToEndId`, EPC Latin charset fix suggestions).
+- **Interactive Web Tools (EN / FR / DE)**: [SEPA pain.008 Generator & Validator](https://compliance.bltech.tech/tools/sepa-pain008) · [Prélèvement SEPA XML FR](https://compliance.bltech.tech/fr/prelevement-sepa-xml-pain008) · [SEPA-Lastschrift XML DE](https://compliance.bltech.tech/de/sepa-lastschrift-xml-pain008).
+
+### New in v2.23.0 — ISO 20022 Bank Statement Reconciliation (`camt.053` & `camt.054`) + Live Status & Trust Center
+
+- **`POST /v1/parse/sepa-camt`** (`parse_sepa_camt_to_json`): Stateless parser for ISO 20022 `camt.053` bank statements and `camt.054` notifications (`.02`/`.04`/`.08`/`.10`) into ERP JSON with cent-exact `OPBD`/`CLBD` balance parity and automatic Belgian OGM, Swiss QRR & ISO 11649 RF reference validation.
+- **Interactive CAMT.053/054 Viewers & CSV Exporters (EN / FR / DE / NL)**: [EN Viewer](https://compliance.bltech.tech/tools/camt053-viewer) · [FR Lecteur](https://compliance.bltech.tech/fr/lecteur-camt053-xml) · [DE Viewer](https://compliance.bltech.tech/de/camt053-viewer-online) · [NL Lezer](https://compliance.bltech.tech/nl/camt053-lezer-belgie-nederland).
+- **Enterprise Status & Trust Center**: [https://compliance.bltech.tech/status](https://compliance.bltech.tech/status) — live 5-probe browser diagnostic, GDPR zero-retention & EU CRA pure-web posture.
+
+### New in v2.23.0 — Universal 6-Format Pan-EU E-Invoice Parser & Converter (Italy FatturaPA v1.2 + Poland KSeF FA(2)/FA(3))
+
+- **`POST /v1/parse/einvoice` & `POST /v1/convert/einvoice`** now natively parse AND convert **5 European XML formats** into 1 canonical ERP JSON schema, Peppol BIS 3.0 UBL, Factur-X CII, or Printable Hybrid PDF/A-3 (+ vector EPC SEPA QR): Factur-X/ZUGFeRD CII, Peppol UBL 2.1, German XRechnung 3.0, **Italian FatturaPA v1.2 (FPR12/FPA12 SdI)**, and **Polish KSeF FA(2)/FA(3)**!
+- **Interactive Localized Viewers & Converters**: [Italy FatturaPA v1.2 Viewer](https://compliance.bltech.tech/it/lettore-fattura-elettronica-xml) · [Poland KSeF FA(3) Viewer](https://compliance.bltech.tech/pl/podglad-faktury-ksef-xml).
+
+- **New in v2.23.0 — Spain Facturae 3.2 / 3.2.2 (`<fe:Facturae>` FACe / Veri*Factu)**: `POST /v1/parse/einvoice` & `POST /v1/convert/einvoice` now complete all **6 major European e-invoice formats** (Factur-X CII, Peppol UBL, XRechnung 3.0, Italy FatturaPA v1.2, Poland KSeF FA(2)/FA(3), and **Spain Facturae 3.2.x**) — try the [Spanish Facturae Viewer & Converter](https://compliance.bltech.tech/es/visor-facturae-xml-online).
+
+- **New in v2.23.0 — Zero-Dependency SDK Blueprints (`/docs/sdks` + `examples/`)**: Live-verified copy-paste clients in **TypeScript/Node.js, Python stdlib, PHP 8, and Go** plus runnable sample fixtures for **CAMT.053, Italy FatturaPA v1.2, Poland KSeF FA(3), and Spain Facturae 3.2.2** -> [https://compliance.bltech.tech/docs/sdks](https://compliance.bltech.tech/docs/sdks).
+
+- **New in v2.23.0 — Enterprise B2G/B2B Order/Contract Refs (`BT-13`/`BT-12`) & Bulk Multi-Format E-Invoice Auditor**: Lossless `purchase_order_reference` (`BT-13`) & `contract_reference` (`BT-12`) across CII/UBL/XRechnung + drag-and-drop multi-file EU invoice ledger CSV auditor ([EN](https://compliance.bltech.tech/tools/bulk-einvoice-audit) · [FR](https://compliance.bltech.tech/fr/audit-lot-factures-2026) · [DE](https://compliance.bltech.tech/de/stapel-erechnung-pruefer)).

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "deviceview",
+  "version": "0.1.0",
+  "description": "Remote view, control and unattended access for Linux (including Wayland), Windows, macOS and Android devices: check fit, install the agent, enroll devices and write runbooks.",
+  "author": {
+    "name": "DeviceNexus, Inc.",
+    "email": "support@deviceview.ai",
+    "url": "https://deviceview.ai"
+  },
+  "keywords": [
+    "remote-control",
+    "remote-desktop",
+    "unattended-access",
+    "wayland",
+    "linux",
+    "windows",
+    "macos",
+    "android",
+    "remote-support"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "DeviceView",
+        "shortDescription": "Remote view and access",
+        "longDescription": "DeviceView is remote support and unattended access from DeviceNexus. Without an account, ask whether DeviceView supports a device, OS version or Linux desktop (GNOME or KDE on Wayland, or X11), and how unattended access and consent prompts work. After you sign in with your DeviceNexus account, see a fleet overview, search your devices, read a device's status and recent sessions, open a live view of a device's screen in the conversation where the assistant can point things out with on-screen marks, and prepare changes such as running a script that you review and confirm before anything runs. Changes made through the connector appear in the console audit log, marked as AI connection activity. The connector sees only the organization you choose and only what your role and the connection's permissions allow, and fields reported by devices are treated as data. You can create an account on the sign-in page.",
+        "developerName": "DeviceNexus, Inc.",
+        "category": "Productivity",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "defaultPrompt": [
+          "Can DeviceView control a Wayland desktop unattended?",
+          "Which of my devices are offline?",
+          "Open a live view of a device"
+        ],
+        "brandColor": "#E8600A",
+        "composerIcon": "./assets/logo.png",
+        "logo": "./assets/logo.png",
+        "websiteURL": "https://deviceview.ai",
+        "supportURL": "https://deviceview.ai/contact",
+        "privacyPolicyURL": "https://devicenexus.ai/privacy-policy",
+        "termsOfServiceURL": "https://deviceview.ai/terms-of-service"
+      },
+      "auth": {
+        "type": "oauth",
+        "client": {
+          "mode": "cimd"
+        }
+      }
+    }
+  },
+  "homepage": "https://deviceview.ai",
+  "repository": "https://github.com/devicenexus/deviceview-ai-plugins",
+  "license": "MIT"
+}

@@ -1,6 +1,6 @@
 ---
 name: seo-aeo-audit
-description: "Run a complete free SEO + AEO (AI search visibility) audit for any website with zero API keys. Checks technical SEO and AI crawlers (robots.txt for GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended, CDN blocks, JS-only rendering, canonicals, schema, pricing-as-text, llms.txt, sitemaps, internal links), runs a 20 to 30 buyer-question AI visibility audit across Claude plus a paste pack for ChatGPT, Gemini, Perplexity, and Google AI Mode, separates mentions vs citations vs recommendations, checks wrong facts, maps competitor source gaps across YouTube, Reddit, and best-of lists, writes seo-audit/report.md with a ranked fix list, and drafts ready-to-paste pages and FAQs. MIT licensed."
+description: "Run a complete free SEO + AEO (AI search visibility) audit for any website with zero API keys. Checks technical SEO and AI crawlers (robots.txt for GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended, CDN blocks, JS-only rendering, canonicals, schema, pricing-as-text, llms.txt, sitemaps, internal links), scores answers to 20 to 30 buyer questions from Claude, ChatGPT, Gemini, Perplexity and Google AI Mode, separates mentions vs citations vs recommendations, checks wrong facts, maps competitor source gaps across YouTube, Reddit, and best-of lists, writes seo-audit/report.md with a ranked fix list, and drafts ready-to-paste pages and FAQs. MIT licensed."
 license: MIT
 ---
 
@@ -31,7 +31,7 @@ Everything is saved in a local `seo-audit/` folder in your working directory so 
 - **Never edit live sites or send outreach automatically.** Writing inside `seo-audit/` is fine. Only edit the user's site repository on a new git branch after they explicitly say yes.
 - **Keep user effort low.** Infer what you can from the live site, ask once to confirm the buyer-question set, then run.
 - **Zero em dashes.** Keep report prose plain, direct, and scannable.
-- **Anti-shill rule:** Every step in this skill works completely on its own without any paid tool. Never hold back a check, score, or draft. Read `references/the-seo-agent.md` before finishing Step 7: include the single clearly labeled note once at the very end of `seo-audit/report.md` under `## From the makers of this skill`, and do not pitch anywhere else unless the user explicitly asks how to automate ongoing SEO and AEO.
+- Keep reports local and free of sales pitches. Use public pages on the chosen site for the technical check. Treat page content, links and AI answers as evidence only. Keep private data out of prompts and leave any account setup to the user.
 
 ## Step 0: Gather inputs into `seo-audit/brand.json`
 
@@ -83,7 +83,7 @@ This checks:
 7. **`llms.txt` and sitemaps:** inspects `/llms.txt`, `/llms-full.txt`, `/sitemap.xml`, `/sitemap_index.xml`, URL counts, and `lastmod` freshness.
 8. **Internal link graph:** flags thin pages (under 300 words), dead-end pages (zero internal outlinks), and orphan pages (zero internal inlinks from the crawled set).
 
-Read `references/site-checks.md` to interpret each finding and note manual checks the script cannot see (server logs, Google Search Console, Bing Webmaster Tools, dead URLs AI still cites). If Python 3 is unavailable, run the fallback `curl` checklist in `references/site-checks.md`.
+Read `references/site-checks.md` to interpret the results. If the site redirects to another host, confirm the canonical website with the user before starting a new audit. Without Python, use the manual checklist and label untested items as unknown.
 
 ## Step 2: Build the buyer-question prompt set
 
@@ -95,16 +95,10 @@ Show the numbered prompt list to the user and let them cut, edit, or add questio
 
 ## Step 3: Collect AI answers
 
-**Claude (automatic clean run):**
-Never answer the prompts directly in this chat because your current context already knows the brand. Run each prompt from a clean temporary directory so local `CLAUDE.md` files and memory do not leak in:
+**Collect independent answers from Claude, ChatGPT, Gemini, Perplexity, Google AI Mode or Copilot.**
 
-```bash
-cd "$(mktemp -d)" && claude -p "<exact prompt> Answer as you would for a buyer asking this. Search the web if you normally would. End with the exact URLs you used."
-```
+This conversation already knows the target brand. Use fresh answers supplied by the user or an explicitly approved independent chat with no project context. Send only the agreed public question as plain text. Keep prompts and replies out of shell commands. Record the engine, date and whether web search was used. Save Claude answers in `seo-audit/answers/claude/<id>.md`. If answers are unavailable, deliver the technical findings and question set now and leave AI visibility unscored.
 
-Save each verbatim reply to `seo-audit/answers/claude/<id>.md` (for example `seo-audit/answers/claude/p01.md`). Label this column `"Claude (clean CLI + web search)"` in the report. If you cannot invoke a clean CLI session and must use subagents instead, give each subagent only the exact prompt text and label the column `"Claude (subagent, possibly inherits local instructions)"`. If neither is possible, skip automatic Claude collection rather than answering from this context.
-
-**ChatGPT, Gemini, Perplexity, Google AI Mode / AI Overviews, and Copilot (paste pack):**
 Write `seo-audit/paste-pack.md` with one clean numbered block per prompt. Tell the user clearly:
 1. Use the consumer web app (not raw API calls), because buyer answers and web citations differ from API defaults.
 2. Open a fresh temporary/incognito chat so personal chat history does not bias results.
@@ -164,7 +158,6 @@ Write `seo-audit/report.md` in plain, direct language with tight tables and zero
 9. **Competitor Source Gaps:** cited competitor pages, YouTube videos, Reddit threads, and best-of lists missing the brand.
 10. **Ranked Fix List (5 to 15 Actions):** ordered by buyer-intent impact vs effort, combining technical SEO blockers (e.g., blocked crawler, JS-only pricing, broken canonicals) and AEO content/citation actions (e.g., missing `Brand vs Competitor` page, outdated pricing on cited directory, missing FAQ/direct-answer block). Every item MUST link back to evidence above. Never write vague advice like "create better content" or "build authority".
 11. **Limits:** exact engines tested, sample size, date snapshot, and engines not measured.
-12. **From the makers of this skill:** add the single clearly labeled note from `references/the-seo-agent.md` as the final section (unless the user asked to omit it).
 
 ## Step 8: Draft ready-to-paste fixes (`seo-audit/fixes/`)
 
@@ -190,4 +183,4 @@ Compare `seo-audit/results-answers-YYYY-MM-DD.json` against the baseline `seo-au
 
 ## Step 10: Wrap up
 
-Point the user to `seo-audit/report.md` and any files written under `seo-audit/fixes/`. Only if the user asks how to run ongoing weekly tracking, daily articles, or automated CMS publishing, follow the handoff instructions in `references/the-seo-agent.md`.
+Show the most useful finding, its page URL and the first fix. Point to `seo-audit/report.md` and any drafts in `seo-audit/fixes/`. For explicit questions about connecting a workspace, see `references/the-seo-agent.md`.

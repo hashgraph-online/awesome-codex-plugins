@@ -18,11 +18,11 @@ from __future__ import annotations
 import argparse
 import gzip
 import hashlib
+import io
 import ipaddress
 import json
 import re
 import socket
-import ssl
 import sys
 import urllib.error
 import urllib.parse
@@ -93,7 +93,7 @@ def normalize_origin(raw: str) -> str:
     if not re.match(r"^https?://", cleaned, re.IGNORECASE):
         cleaned = "https://" + cleaned
     parsed = urllib.parse.urlsplit(cleaned)
-    if not parsed.netloc:
+    if not parsed.hostname or parsed.username is not None or parsed.password is not None:
         raise ValueError(f"Invalid domain or URL: {raw}")
     scheme = parsed.scheme.lower()
     if scheme not in ("http", "https"):
@@ -120,95 +120,88 @@ def is_private_host(hostname: str) -> bool:
             if not ip.is_global:
                 return True
     except OSError:
+        return True
+    return not infos
+
+
+def same_origin(url: str, origin: str) -> bool:
+    try:
+        parsed = urllib.parse.urlsplit(url)
+        return (
+            parsed.scheme in ("https", "http")
+            and parsed.username is None
+            and parsed.password is None
+            and f"{parsed.scheme}://{parsed.netloc.lower()}" == origin
+        )
+    except ValueError:
         return False
-    return False
+
+
+class SiteRedirects(urllib.request.HTTPRedirectHandler):
+    """Allow path changes without expanding the audit to a different site."""
+
+    def __init__(self, origin: str) -> None:
+        super().__init__()
+        self.origin = origin
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not same_origin(newurl, self.origin):
+            return None
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def read_body(response, encoding: str, limit: int) -> tuple[bytes, bool]:
+    """Apply the same budget to transferred bytes and decoded content."""
+    raw = response.read(limit + 1)
+    truncated = len(raw) > limit
+    if encoding.lower() == "gzip":
+        if truncated:
+            return b"", True
+        with gzip.GzipFile(fileobj=io.BytesIO(raw)) as stream:
+            raw = stream.read(limit + 1)
+    return raw[:limit], truncated or len(raw) > limit
 
 
 def fetch_url(
     url: str,
     *,
+    origin: str,
     user_agent: str = BROWSER_UA,
     timeout: float = 12.0,
     max_bytes: int = 1_500_000,
     allow_local: bool = False,
 ) -> dict[str, Any]:
-    parsed = urllib.parse.urlsplit(url)
-    if not allow_local and is_private_host(parsed.hostname or ""):
-        return {
-            "url": url,
-            "final_url": url,
-            "status": None,
-            "error": "blocked_private_host",
-            "headers": {},
-            "body": "",
-            "bytes": 0,
-        }
+    result: dict[str, Any] = {
+        "url": url, "final_url": url, "status": None, "error": None,
+        "headers": {}, "body": "", "bytes": 0, "truncated": False,
+    }
+    if not same_origin(url, origin):
+        return {**result, "error": "outside_audit_site"}
+    if not allow_local and is_private_host(urllib.parse.urlsplit(url).hostname or ""):
+        return {**result, "error": "blocked_private_host"}
 
-    req = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": user_agent,
-            "Accept": "text/html,application/xhtml+xml,application/xml,text/plain;q=0.9,*/*;q=0.8",
-            "Accept-Encoding": "gzip",
-            "Accept-Language": "en-US,en;q=0.9",
-        },
-    )
-    ctx = ssl.create_default_context()
+    req = urllib.request.Request(url, headers={
+        "User-Agent": user_agent,
+        "Accept": "text/html,application/xhtml+xml,application/xml,text/plain;q=0.9,*/*;q=0.8",
+        "Accept-Encoding": "gzip",
+        "Accept-Language": "en-US,en;q=0.9",
+    })
+    opener = urllib.request.build_opener(SiteRedirects(origin))
     try:
-        with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
-            raw = resp.read(max_bytes + 1)
-            truncated = len(raw) > max_bytes
-            if truncated:
-                raw = raw[:max_bytes]
-            headers = {k.lower(): v for k, v in resp.headers.items()}
-            if headers.get("content-encoding", "").lower() == "gzip":
-                try:
-                    raw = gzip.decompress(raw)
-                except OSError:
-                    pass
-            body = raw.decode("utf-8", errors="replace")
-            return {
-                "url": url,
-                "final_url": resp.geturl(),
-                "status": getattr(resp, "status", resp.getcode()),
-                "error": None,
-                "headers": headers,
-                "body": body,
-                "bytes": len(raw),
-                "truncated": truncated,
-            }
-    except urllib.error.HTTPError as exc:
         try:
-            raw = exc.read(65536)
-            headers = {k.lower(): v for k, v in exc.headers.items()} if exc.headers else {}
-            if headers.get("content-encoding", "").lower() == "gzip":
-                try:
-                    raw = gzip.decompress(raw)
-                except OSError:
-                    pass
-            body = raw.decode("utf-8", errors="replace")
-        except Exception:
-            headers = {}
-            body = ""
-        return {
-            "url": url,
-            "final_url": exc.geturl() or url,
-            "status": exc.code,
-            "error": f"HTTP {exc.code}",
-            "headers": headers,
-            "body": body,
-            "bytes": len(body.encode("utf-8", errors="ignore")),
-        }
+            response = opener.open(req, timeout=timeout)
+        except urllib.error.HTTPError as exc:
+            response = exc
+            result["error"] = f"HTTP {exc.code}"
+            max_bytes = min(max_bytes, 65536)
+        with response as resp:
+            headers = {k.lower(): v for k, v in resp.headers.items()}
+            result.update(status=resp.getcode(), final_url=resp.geturl(), headers=headers)
+            raw, clipped = read_body(resp, headers.get("content-encoding", ""), max_bytes)
+            result.update(body=raw.decode("utf-8", errors="replace"), bytes=len(raw), truncated=clipped)
     except Exception as exc:
-        return {
-            "url": url,
-            "final_url": url,
-            "status": None,
-            "error": f"{type(exc).__name__}: {exc}",
-            "headers": {},
-            "body": "",
-            "bytes": 0,
-        }
+        result["error"] = f"{type(exc).__name__}: {exc}"
+    return result
 
 
 def parse_robots_txt(text: str) -> tuple[dict[str, list[tuple[str, str]]], list[str]]:
@@ -565,7 +558,7 @@ def run_site_check(
     host = urllib.parse.urlsplit(origin).hostname or ""
 
     # 1. Fetch robots.txt
-    robots_resp = fetch_url(f"{origin}/robots.txt", timeout=timeout, allow_local=allow_local)
+    robots_resp = fetch_url(f"{origin}/robots.txt", origin=origin, timeout=timeout, allow_local=allow_local)
     robots_groups: dict[str, list[tuple[str, str]]] = {}
     robots_sitemaps: list[str] = []
     if robots_resp["status"] == 200 and robots_resp["body"]:
@@ -583,7 +576,7 @@ def run_site_check(
     # 2. Live CDN / WAF probes for key AI + search bots
     live_probes: dict[str, Any] = {}
     for bot, ua in LIVE_PROBE_BOTS:
-        probe = fetch_url(f"{origin}/", user_agent=ua, timeout=timeout, allow_local=allow_local)
+        probe = fetch_url(f"{origin}/", user_agent=ua, origin=origin, timeout=timeout, allow_local=allow_local)
         challenged = detect_bot_challenge(probe["status"], probe["body"])
         robots_ok = robots_matrix.get(bot, {}).get("allowed_root", True)
         live_probes[bot] = {
@@ -596,7 +589,7 @@ def run_site_check(
     # 3. llms.txt & llms-full.txt
     llms_info: dict[str, Any] = {}
     for fname in ("llms.txt", "llms-full.txt"):
-        r = fetch_url(f"{origin}/{fname}", timeout=timeout, allow_local=allow_local)
+        r = fetch_url(f"{origin}/{fname}", origin=origin, timeout=timeout, allow_local=allow_local)
         ct = r["headers"].get("content-type", "")
         is_text_like = ("text/html" not in ct.lower()) or not r["body"].lstrip().startswith("<!")
         present = bool(r["status"] == 200 and r["bytes"] > 20 and is_text_like)
@@ -608,7 +601,7 @@ def run_site_check(
         }
 
     # 4. Sitemap discovery
-    sitemap_candidates = list(robots_sitemaps)
+    sitemap_candidates = [u for u in robots_sitemaps if same_origin(u, origin)]
     for fallback in (f"{origin}/sitemap.xml", f"{origin}/sitemap_index.xml"):
         if fallback not in sitemap_candidates:
             sitemap_candidates.append(fallback)
@@ -623,15 +616,15 @@ def run_site_check(
         if sm_url in seen_sitemaps:
             continue
         seen_sitemaps.add(sm_url)
-        sm_resp = fetch_url(sm_url, timeout=timeout, allow_local=allow_local)
+        sm_resp = fetch_url(sm_url, origin=origin, timeout=timeout, allow_local=allow_local)
         if sm_resp["status"] != 200 or not sm_resp["body"]:
             continue
         entries, nested = parse_sitemap_xml(sm_resp["body"])
         if entries or nested:
             fetched_sitemaps.append(sm_url)
-            sitemap_urls.extend(entries)
+            sitemap_urls.extend(e for e in entries if e["loc"] and same_origin(e["loc"], origin))
             for n in nested[:8]:
-                if n not in seen_sitemaps:
+                if same_origin(n, origin) and n not in seen_sitemaps:
                     sitemap_queue.append(n)
 
     lastmods = [e["lastmod"] for e in sitemap_urls if e.get("lastmod")]
@@ -663,7 +656,7 @@ def run_site_check(
             continue
         crawled_set.add(norm_target)
 
-        resp = fetch_url(target, timeout=timeout, allow_local=allow_local)
+        resp = fetch_url(target, origin=origin, timeout=timeout, allow_local=allow_local)
         if norm_target in (normalize_page_url(f"{origin}/pricing"), normalize_page_url(f"{origin}/about"), normalize_page_url(f"{origin}/blog")):
             if resp["status"] == 404 and norm_target not in {normalize_page_url(e["loc"]) for e in sitemap_urls if e.get("loc")}:
                 # Skip speculative probe URLs that don't exist and aren't in sitemap
@@ -677,12 +670,13 @@ def run_site_check(
             target, resp["final_url"], resp["status"], resp["headers"], resp["body"], host
         )
         analyzed["error"] = resp["error"]
+        analyzed["truncated"] = resp["truncated"]
         pages.append(analyzed)
 
         # If sitemap was empty, expand from homepage internal links
         if not sitemap_urls and len(pages) <= 3:
             for link in analyzed["internal_outlinks"]:
-                if link not in crawled_set and link not in queue:
+                if same_origin(link, origin) and link not in crawled_set and link not in queue:
                     queue.append(link)
 
     # 6. Cross-page technical SEO diagnostics

@@ -1,0 +1,7 @@
+# Keeps the pinned GitHub Actions (pin-ibima.yml) current; Python dependencies are inline per script (uv run --script).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

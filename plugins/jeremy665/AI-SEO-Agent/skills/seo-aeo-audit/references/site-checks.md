@@ -37,13 +37,6 @@ Mention these clearly under site checks / next steps if relevant:
 3. **Server / CDN access logs:** Confirm real hits (HTTP 200 vs 403/404) from `OAI-SearchBot`, `ClaudeBot`, `PerplexityBot`, and `Googlebot`.
 4. **Dead URLs still cited by AI:** Check every URL cited for the user's domain in Step 3 and Step 5 to verify none return 404 or redirect to an unrelated homepage.
 
-## Fallback `curl` checklist (if Python 3 is unavailable)
+## Manual checks without Python
 
-```bash
-curl -sS -L https://<domain>/robots.txt | head -n 80
-curl -sS -I -A "OAI-SearchBot/1.0" https://<domain>/
-curl -sS -I -A "ClaudeBot/1.0" https://<domain>/
-curl -sS -I -A "PerplexityBot/1.0" https://<domain>/
-curl -sS -L https://<domain>/sitemap.xml | head -n 60
-curl -sS -I https://<domain>/llms.txt
-```
+Ask for the public homepage, robots file and sitemap from the site owner or inspect their supplied copies. Compare the declared paths and page titles to the supplied HTML. Mark unavailable pages, live crawler responses and unsampled URLs as unmeasured. Keep third-party sitemap addresses out of the crawl.

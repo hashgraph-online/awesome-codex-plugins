@@ -1,0 +1,28 @@
+{
+  "name": "agent-primitives",
+  "version": "3.0.0-rc.1",
+  "description": "Single-binary zero-dependency Rust engine & 39-tool MCP 2025-06-18 server for AI coding and desktop agents (Tree-sitter AST, SQLite FTS5, headless CDP, shell auto-heal)",
+  "author": {
+    "name": "xgbtxy",
+    "url": "https://github.com/xgbtxy"
+  },
+  "homepage": "https://github.com/xgbtxy/ap",
+  "repository": "https://github.com/xgbtxy/ap",
+  "license": "MIT",
+  "interface": {
+    "displayName": "Agent Primitives (ap)",
+    "shortDescription": "Single-binary Rust AST, FTS5, Hashline, and 39-tool MCP toolkit",
+    "composerIcon": "./assets/icon-400.png"
+  },
+  "keywords": [
+    "rust",
+    "tree-sitter",
+    "ast",
+    "hashline",
+    "mcp",
+    "codex",
+    "sqlite-fts5",
+    "cdp"
+  ],
+  "skills": "./skills/"
+}

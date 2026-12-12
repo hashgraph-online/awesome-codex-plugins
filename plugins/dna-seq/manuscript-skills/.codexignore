@@ -1,0 +1,13 @@
+# Local state and development material that a Codex install of the plugin does not need.
+.venv/
+.pytest_cache/
+__pycache__/
+.worktrees/
+.claude/settings.local.json
+.env
+.env.*
+*.pem
+*.key
+# Benchmark runs and eval results: copies of published papers and their run folders.
+docs/paper/benchmark/
+evals/results/

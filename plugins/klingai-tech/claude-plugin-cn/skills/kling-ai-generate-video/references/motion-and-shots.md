@@ -7,6 +7,11 @@
 - Resolve consequential gaps, ambiguities, or conflicts using the user's request and references. If a key detail remains unclear, ask before finalizing the prompt.
 - Change only the text needed to resolve the issue or make the requested edit. If the user supplies a sentence that can be added directly, append it to the original. When adding an ending beat, preserve the requested action, timing, and end state. Leave the intervening motion to the model unless the user specifies it. For model-specific reference syntax, adjust only the required references.
 
+## On-screen text
+
+- Keep finished prompts verbatim unless the user asks for edits. For new prompts, omit unrequested captions. Have the video model render a requested short title (up to 6 Chinese characters or 3 words) once. Skip any local title overlay.
+- For requested verbatim dialogue subtitles, keep speech in audio instructions and use `no burned-in subtitles, clean frame` for the picture. Burn a single track only after frame inspection confirms no existing subtitles. If inspection or editing is unavailable, offer a separate subtitle file.
+
 ## Motion-first prompt order
 
 Use the relevant items below when writing a new prompt or filling a gap. Describe action and continuity first. Express broad quality requests such as "cinematic" through visible details such as lighting, materials, depth of field, and framing.

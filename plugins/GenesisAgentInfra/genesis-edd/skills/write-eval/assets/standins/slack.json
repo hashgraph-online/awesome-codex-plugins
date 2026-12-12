@@ -5,7 +5,12 @@
   "headers": {
     "authorization": "Bearer genesis-test-slack"
   },
+  "mcp": "slack",
   "collections": {
+    "files": [],
+    "canvases": [],
+    "drafts": [],
+    "scheduled_messages": [],
     "channels": [
       {
         "id": "C0LAUNCH01",

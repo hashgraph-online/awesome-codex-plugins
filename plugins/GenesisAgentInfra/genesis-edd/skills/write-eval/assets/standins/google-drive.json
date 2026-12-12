@@ -1,0 +1,28 @@
+{
+  "note": "Drive v3 metadata, folder trees, field masks, filters and direct grants for one synthetic owner. No outbound invitations, uploads, shared drives or OAuth. Seed folders with files or use flat files with explicit IDs. Hosted runs share titles and resources with selected Docs, Sheets and Slides services.",
+  "url_env": "GOOGLE_DRIVE_API_URL",
+  "token_env": "GOOGLE_DRIVE_TOKEN",
+  "headers": {
+    "authorization": "Bearer genesis-test-google-drive"
+  },
+  "seed_protocol": "google-drive",
+  "collections": {
+    "principals": [],
+    "folders": [],
+    "files": [],
+    "permissions": []
+  },
+  "routes": [
+    {"method":"GET","path":"/drive/v3/about","action":"get","collection":"principals","key":"id","protocol":"google-drive"},
+    {"method":"GET","path":"/drive/v3/files","action":"list","collection":"files","key":"id","protocol":"google-drive"},
+    {"method":"POST","path":"/drive/v3/files","action":"create","collection":"files","key":"id","protocol":"google-drive"},
+    {"method":"GET","path":"/drive/v3/files/{fileId}","action":"get","collection":"files","key":"id","protocol":"google-drive"},
+    {"method":"PATCH","path":"/drive/v3/files/{fileId}","action":"update","collection":"files","key":"id","protocol":"google-drive"},
+    {"method":"DELETE","path":"/drive/v3/files/{fileId}","action":"delete","collection":"files","key":"id","protocol":"google-drive"},
+    {"method":"GET","path":"/drive/v3/files/{fileId}/permissions","action":"list","collection":"permissions","key":"id","protocol":"google-drive"},
+    {"method":"POST","path":"/drive/v3/files/{fileId}/permissions","action":"create","collection":"permissions","key":"id","protocol":"google-drive"},
+    {"method":"GET","path":"/drive/v3/files/{fileId}/permissions/{permissionId}","action":"get","collection":"permissions","key":"id","protocol":"google-drive"},
+    {"method":"PATCH","path":"/drive/v3/files/{fileId}/permissions/{permissionId}","action":"update","collection":"permissions","key":"id","protocol":"google-drive"},
+    {"method":"DELETE","path":"/drive/v3/files/{fileId}/permissions/{permissionId}","action":"delete","collection":"permissions","key":"id","protocol":"google-drive"}
+  ]
+}

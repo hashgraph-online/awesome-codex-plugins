@@ -147,7 +147,7 @@ See [all 39 tools](https://adityasasidhar.github.io/browsercontrol/reference/), 
 | Content | `screenshot`, `get_page_content`, `run_javascript`, `save_pdf`, `set_response_mode` |
 | Extraction | `extract` |
 | Tabs | `tabs` |
-| Sessions | `session`, `connect_to_chrome` |
+| Sessions | `session`, `connect` |
 | DevTools | `get_console_logs`, `get_network_requests`, `get_page_performance`, `inspect_element`, `cookies`, `storage` |
 | Network | `mock_route`, `wait_for_response`, `get_request_details`, `export_har` |
 | Emulation | `emulate`, `list_devices` |
@@ -168,6 +168,8 @@ See [all 39 tools](https://adityasasidhar.github.io/browsercontrol/reference/), 
 **Use Firefox.** Add `"BROWSER_ENGINE": "firefox"` to your MCP server's `env`, or launch with `uvx browsercontrol --browser firefox`. BrowserControl downloads Playwright's Firefox on first use and keeps its profile in `~/.browsercontrol/user_data-firefox`. Chromium is the default.
 
 **Use your own Chrome.** With the default Chromium engine (not Firefox), start Chrome with `--remote-debugging-port=9222`, then ask the agent to connect to it. It opens its own tab and leaves yours alone. [How to set it up](https://adityasasidhar.github.io/browsercontrol/recipes/your-chrome).
+
+**Use your own Firefox.** Load the BrowserControl extension into Firefox from this repository (it's coming to addons.mozilla.org), ask the agent to connect to Firefox, type the pairing code it shows into the extension, then choose **Share this tab** on the tab it should use. The agent sees and acts only in the tabs you share, with the core tools: navigating, finding, clicking, typing, forms, and reading the page. [How to set it up](https://adityasasidhar.github.io/browsercontrol/recipes/your-firefox).
 
 **Share one browser between clients.** Run it as an HTTP server, and point your clients at `http://127.0.0.1:8000/mcp`:
 

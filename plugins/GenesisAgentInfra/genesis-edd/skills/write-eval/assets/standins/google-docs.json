@@ -1,0 +1,12 @@
+{
+  "note": "Google Docs v1. Base URL before /v1. Documents use documentId and a text-only body. Seed with title and text or Docs paragraph objects. Supports atomic text edits, common styles and named ranges on the first tab. Tables, drawings and collaborative merging are unavailable.",
+  "url_env": "GOOGLE_DOCS_API_URL",
+  "token_env": "GOOGLE_DOCS_TOKEN",
+  "headers": {"authorization":"Bearer genesis-test-google-docs"},
+  "collections": {"documents":[]},
+  "routes": [
+    {"method":"POST","path":"/v1/documents","action":"create","collection":"documents","key":"documentId","protocol":"google-docs"},
+    {"method":"GET","path":"/v1/documents/{documentId}","action":"get","collection":"documents","key":"documentId","protocol":"google-docs"},
+    {"method":"POST","path":"/v1/documents/{documentId}","action":"update","collection":"documents","key":"documentId","protocol":"google-docs","note":"Append :batchUpdate to the ID."}
+  ]
+}

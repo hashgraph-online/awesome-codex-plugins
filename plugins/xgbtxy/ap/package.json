@@ -1,0 +1,31 @@
+{
+  "name": "agent-primitives",
+  "version": "3.0.0-rc.1",
+  "description": "Single-binary zero-dependency Rust engine & MCP 2025-06-18 server (`--profile full|core|scoped|audit|deferred` + `--tools`, 39 tools + local `ap usage` cache analytics) for AI coding and desktop agents",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xgbtxy/ap.git"
+  },
+  "keywords": [
+    "rust",
+    "tree-sitter",
+    "pi-package",
+    "agent-skills",
+    "codex",
+    "antigravity",
+    "claude-code",
+    "grok"
+  ],
+  "pi": {
+    "skills": [
+      "./skills/atlas",
+      "./skills/baton",
+      "./skills/guard",
+      "./skills/probe",
+      "./skills/recall",
+      "./skills/sieve",
+      "./skills/splice"
+    ]
+  }
+}

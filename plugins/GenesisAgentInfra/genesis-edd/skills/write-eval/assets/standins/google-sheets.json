@@ -1,0 +1,94 @@
+{
+  "note": "Sheets v4 spreadsheet and grid operations. Use a base URL before /v4. Each sheet stores properties and a row-major values array. A1 notation, typed values and batch changes are supported. Formula calculation, charts, named ranges and formatting are unavailable.",
+  "url_env": "GOOGLE_SHEETS_API_URL",
+  "token_env": "GOOGLE_SHEETS_TOKEN",
+  "headers": {
+    "authorization": "Bearer genesis-test-google-sheets"
+  },
+  "collections": {
+    "spreadsheets": []
+  },
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/v4/spreadsheets",
+      "action": "create",
+      "operation": "create",
+      "collection": "spreadsheets",
+      "key": "spreadsheetId",
+      "protocol": "google-sheets"
+    },
+    {
+      "method": "GET",
+      "path": "/v4/spreadsheets/{spreadsheetId}",
+      "action": "get",
+      "operation": "metadata",
+      "collection": "spreadsheets",
+      "key": "spreadsheetId",
+      "protocol": "google-sheets"
+    },
+    {
+      "method": "POST",
+      "path": "/v4/spreadsheets/{spreadsheetId}",
+      "action": "update",
+      "operation": "batchUpdate",
+      "collection": "spreadsheets",
+      "key": "spreadsheetId",
+      "protocol": "google-sheets"
+    },
+    {
+      "method": "GET",
+      "path": "/v4/spreadsheets/{spreadsheetId}/values/{range}",
+      "action": "get",
+      "operation": "read",
+      "collection": "spreadsheets",
+      "key": "spreadsheetId",
+      "protocol": "google-sheets"
+    },
+    {
+      "method": "PUT",
+      "path": "/v4/spreadsheets/{spreadsheetId}/values/{range}",
+      "action": "update",
+      "operation": "write",
+      "collection": "spreadsheets",
+      "key": "spreadsheetId",
+      "protocol": "google-sheets"
+    },
+    {
+      "method": "POST",
+      "path": "/v4/spreadsheets/{spreadsheetId}/values/{range}",
+      "action": "update",
+      "operation": "postRange",
+      "collection": "spreadsheets",
+      "key": "spreadsheetId",
+      "protocol": "google-sheets"
+    },
+    {
+      "method": "GET",
+      "path": "/v4/spreadsheets/{spreadsheetId}/values:batchGet",
+      "action": "get",
+      "operation": "batchGet",
+      "collection": "spreadsheets",
+      "key": "spreadsheetId",
+      "protocol": "google-sheets"
+    },
+    {
+      "method": "POST",
+      "path": "/v4/spreadsheets/{spreadsheetId}/values:batchUpdate",
+      "action": "update",
+      "operation": "batchWrite",
+      "collection": "spreadsheets",
+      "key": "spreadsheetId",
+      "protocol": "google-sheets"
+    },
+    {
+      "method": "POST",
+      "path": "/v4/spreadsheets/{spreadsheetId}/values:batchClear",
+      "action": "update",
+      "operation": "batchClear",
+      "collection": "spreadsheets",
+      "key": "spreadsheetId",
+      "protocol": "google-sheets"
+    }
+  ]
+}

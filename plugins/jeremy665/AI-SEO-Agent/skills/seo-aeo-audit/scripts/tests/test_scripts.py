@@ -7,7 +7,9 @@ Run with:
 
 from __future__ import annotations
 
+import gzip
 import http.server
+import io
 import json
 import sys
 import tempfile
@@ -113,6 +115,28 @@ class HtmlAnalyzerTests(unittest.TestCase):
         self.assertTrue(res["js_only_suspect"])
 
 
+class SiteBudgetTests(unittest.TestCase):
+    def test_decoded_and_transferred_limits(self):
+        for limit in (65536, 1500000):
+            for encoding in ("gzip", "identity"):
+                data = b"page " * (limit // 5 + 1)
+                wire = gzip.compress(data) if encoding == "gzip" else data
+                body, clipped = site_seo_aeo_check.read_body(io.BytesIO(wire), encoding, limit)
+                self.assertTrue(clipped)
+                self.assertEqual(body, data[:limit])
+        small = gzip.compress(b"small page")
+        self.assertEqual(site_seo_aeo_check.read_body(io.BytesIO(small), "gzip", 80), (b"small page", False))
+
+    def test_only_the_selected_site(self):
+        base = "https://example.com"
+        self.assertTrue(site_seo_aeo_check.same_origin(base + "/pricing", base))
+        for other in ("https://other.example", "http://example.com", "https://example.com:9000"):
+            self.assertFalse(site_seo_aeo_check.same_origin(other, base))
+            self.assertIsNone(site_seo_aeo_check.SiteRedirects(base).redirect_request(
+                None, None, 302, "Found", {}, other
+            ))
+
+
 class LiveLocalCrawlTests(unittest.TestCase):
     def test_full_local_site_check(self) -> None:
         pages = {
@@ -126,6 +150,7 @@ class LiveLocalCrawlTests(unittest.TestCase):
                 "<url><loc>http://127.0.0.1:{port}/</loc><lastmod>2026-12-01</lastmod></url>"
                 "<url><loc>http://127.0.0.1:{port}/pricing</loc><lastmod>2026-12-01</lastmod></url>"
                 "<url><loc>http://127.0.0.1:{port}/orphan</loc><lastmod>2026-11-15</lastmod></url>"
+                "<url><loc>https://other.example/about</loc></url>"
                 "</urlset>",
             ),
             "/": (
@@ -180,6 +205,7 @@ class LiveLocalCrawlTests(unittest.TestCase):
             result = site_seo_aeo_check.run_site_check(
                 f"http://127.0.0.1:{port}", crawl_limit=10, timeout=5.0, allow_local=True
             )
+            self.assertEqual(result["sitemaps"]["total_urls"], 3)
             self.assertTrue(result["llms"]["llms.txt"]["present"])
             self.assertIn("GPTBot", result["issues"]["blocked_training_crawlers_robots"])
             self.assertIn("PerplexityBot", result["issues"]["silent_cdn_blocks"])

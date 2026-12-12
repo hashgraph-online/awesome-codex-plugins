@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "eu-b2b-compliance",
+  "version": "2.23.0",
+  "description": "Deterministic Pan-EU 2026 B2B compliance Remote MCP server (27 read-only tools) and Agent Skill: Factur-X/ZUGFeRD PDF/A-3, Peppol UBL, XRechnung 3.0, FatturaPA, KSeF, Facturae, live INSEE SIRENE, EU VIES Art. 138, OpenPeppol, and ISO 20022 SEPA pain.001/pain.008/CAMT.053.",
+  "author": {
+    "name": "Lucas Blanchard (BLTECH)",
+    "url": "https://github.com/usernamap"
+  },
+  "homepage": "https://compliance.bltech.tech",
+  "repository": "https://github.com/usernamap/eu-b2b-compliance-mcp",
+  "license": "MIT",
+  "keywords": [
+    "eu-compliance",
+    "factur-x",
+    "peppol",
+    "en16931",
+    "xrechnung",
+    "einvoicing",
+    "vies",
+    "sepa",
+    "iso20022",
+    "mcp"
+  ]
+}

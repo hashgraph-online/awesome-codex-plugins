@@ -1,0 +1,14 @@
+{
+  "note": "Cloud-only native Supabase Postgres in a disposable VM. Set the Management API base URL here. Use /mcp for JSON-RPC. One projects row with id, name, migrations (name and query) and sql (statement strings). Each entry is one statement. Only public base tables are captured. Use synthetic data. Local HTTP kits cannot execute SQL.",
+  "url_env":"SUPABASE_API_URL",
+  "token_env":"SUPABASE_ACCESS_TOKEN",
+  "headers":{"authorization":"Bearer genesis-test-supabase"},
+  "mcp":"supabase",
+  "collections":{"projects":[]},
+  "routes":[
+    {"method":"GET","path":"/v1/projects","action":"list","collection":"projects","protocol":"supabase"},
+    {"method":"GET","path":"/v1/projects/{ref}","action":"get","collection":"projects","protocol":"supabase"},
+    {"method":"GET","path":"/v1/projects/{ref}/database/migrations","action":"list","collection":"migrations","protocol":"supabase"},
+    {"method":"POST","path":"/v1/projects/{ref}/database/query","action":"update","collection":"tables","protocol":"supabase"}
+  ]
+}

@@ -106,7 +106,7 @@ It works only inside a paper folder. Rewrites never change the facts: `manuwrigh
 
 Two ways, one engine. Pick one.
 
-**A. Template (no install).** Clone the repository and write inside it. Claude Code picks up `.claude/`; Codex and Gemini read `AGENTS.md` and `GEMINI.md`.
+**A. Template (no install).** Clone the repository and write inside it. Claude Code picks up `.claude/`; Codex and Antigravity read `AGENTS.md`.
 
 ```sh
 git clone https://github.com/grotyx/Academic_writing_c_claudecode my-paper
@@ -116,19 +116,19 @@ git clone https://github.com/grotyx/Academic_writing_c_claudecode my-paper
 
 ```sh
 # macOS: Terminal
-curl -fsSL https://raw.githubusercontent.com/grotyx/Academic_writing_c_claudecode/v1.11.21/install/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/grotyx/Academic_writing_c_claudecode/v1.11.26/install/install.sh | bash
 ```
 
 ```powershell
 # Windows: PowerShell (not as administrator)
-[Net.ServicePointManager]::SecurityProtocol='Tls12'; iex ([Text.Encoding]::UTF8.GetString((iwr https://raw.githubusercontent.com/grotyx/Academic_writing_c_claudecode/v1.11.21/install/install.ps1 -UseBasicParsing).RawContentStream.ToArray()))
+[Net.ServicePointManager]::SecurityProtocol='Tls12'; iex ([Text.Encoding]::UTF8.GetString((iwr https://raw.githubusercontent.com/grotyx/Academic_writing_c_claudecode/v1.11.26/install/install.ps1 -UseBasicParsing).RawContentStream.ToArray()))
 ```
 
 **B. Installed engine.** One CLI for all your papers, plus adapters for each agent.
 
 ```sh
 uv tool install manuwright
-# or: pip install manuwright  |  a pinned tag: uv tool install git+https://github.com/grotyx/Academic_writing_c_claudecode@v1.11.21
+# or: pip install manuwright  |  a pinned tag: uv tool install git+https://github.com/grotyx/Academic_writing_c_claudecode@v1.11.26
 manuwright agents install --dry-run     # preview, then run without --dry-run
 manuwright setup                        # picks the main model and reviewers for you; updates, Obsidian
 manuwright init my-paper
@@ -143,7 +143,7 @@ manuwright target                      # inside the paper: target journal + Word
 | opencode | skills in `~/.config/opencode/skills` | `manuwright verify` |
 | Muse | user skills | `manuwright verify` |
 
-**Update.** `manuwright update` installs the newest release and then refreshes the agent adapters (`manuwright agents update`; skip with `--no-agents`), then updates the agent rules of every registered paper without asking (`manuwright init --refresh-rules --all --auto`; only unedited AGENTS/CLAUDE/GEMINI.md copies that ManuWright wrote change, .bak kept; a file you wrote or edited is left alone, as is a paper that pins another engine version). A paper folder you open in Claude Code or Codex also updates its own rules at session start, so nothing is missed on Windows or for papers not yet registered. `manuwright check` shows in one screen whether everything is current (version, each agent's plugin, main model, OpenRouter key, auto-update, paper rules) and the command that fixes each ✗. Opt in to automatic patch updates with `manuwright config set auto-update on`: it checks once a day and never applies an update that would invalidate a paper's current review. On Windows (uv install) Windows cannot replace the running `manuwright.exe`, so `manuwright update` opens a PowerShell window that waits until ManuWright has closed, installs the new version and refreshes the agent adapters and paper rules; if no window can open, it prints the same steps as one line (`uv tool install --force ...; if ($?) { manuwright agents update; manuwright init --refresh-rules --all --auto }`) to paste into a new PowerShell window. Template users: `git pull`, or see the [migration guide](docs/migration_guide.md).
+**Update.** `manuwright update` installs the newest release and then refreshes the agent adapters (`manuwright agents update`; skip with `--no-agents`), then updates the agent rules of every registered paper without asking (`manuwright init --refresh-rules --all --auto`; only unedited AGENTS.md/CLAUDE.md copies that ManuWright wrote change, .bak kept; a file you wrote or edited is left alone, as is a paper that pins another engine version). A paper folder you open in Claude Code or Codex also updates its own rules at session start, so nothing is missed on Windows or for papers not yet registered. `manuwright check` shows in one screen whether everything is current (version, each agent's plugin, main model, OpenRouter key, auto-update, paper rules) and the command that fixes each ✗. Opt in to automatic patch updates with `manuwright config set auto-update on`: it checks once a day and never applies an update that would invalidate a paper's current review. On Windows (uv install) Windows cannot replace the running `manuwright.exe`, so `manuwright update` opens a PowerShell window that waits until ManuWright has closed, installs the new version and refreshes the agent adapters and paper rules; if no window can open, it prints the same steps as one line (`uv tool install --force ...; if ($?) { manuwright agents update; manuwright init --refresh-rules --all --auto }`) to paste into a new PowerShell window. Template users: `git pull`, or see the [migration guide](docs/migration_guide.md).
 
 **Uninstall.** `claude plugin uninstall manuwright@manuwright`, `codex plugin remove manuwright@manuwright`, `agy plugin uninstall manuwright`, `muse skills uninstall manuwright`, then `uv tool uninstall manuwright`.
 

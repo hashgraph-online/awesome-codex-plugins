@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "androidnexus": {
+      "type": "http",
+      "url": "https://api.androidnexus.ai/mcp"
+    }
+  }
+}

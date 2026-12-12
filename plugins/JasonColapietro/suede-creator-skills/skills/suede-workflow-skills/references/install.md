@@ -46,6 +46,7 @@ python3 ~/.codex/skills/.system/skill-installer/scripts/install-skill-from-githu
   skills/suede-design \
   skills/suede-component-lab \
   skills/suede-interface-explain \
+  skills/suede-v2-simplifier \
   skills/suede-code \
   skills/suede-ci-gate \
   skills/suede-agent-teams \

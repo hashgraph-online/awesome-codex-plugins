@@ -124,6 +124,21 @@
       "icon": "./plugins/yfge/agent-harness-skills/assets/icon.svg"
     },
     {
+      "name": "agent-primitives",
+      "displayName": "Agent Primitives (ap)",
+      "source": {
+        "source": "local",
+        "path": "./plugins/xgbtxy/ap"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Zero-dependency pure-Rust CLI, 39-tool MCP server (`--profile full|core|scoped|audit|deferred`) and Codex plugin with 10-language Tree-sitter AST read/edit, PQC CBOM & EU CRA scanning, SQLite co-read recall, FTS5 log compression, local `ap usage` cache analytics, and headless CDP verification.",
+      "icon": "./plugins/xgbtxy/ap/assets/icon-400.png"
+    },
+    {
       "name": "agent-retro",
       "displayName": "Agent Retro",
       "source": {
@@ -2161,6 +2176,21 @@
       "icon": "./plugins/Alex0nder/MailAgent/assets/icon.svg"
     },
     {
+      "name": "manuscript-skills",
+      "displayName": "Manuscript Skills",
+      "source": {
+        "source": "local",
+        "path": "./plugins/dna-seq/manuscript-skills"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Review a scientific manuscript before submission with integrity checks and simulated referees, tested blind against real referee reports and retraction notices, and carry co-authors' Google Docs comments into the next round.",
+      "icon": "./plugins/dna-seq/manuscript-skills/assets/icon.png"
+    },
+    {
       "name": "margincue",
       "displayName": "MarginCue",
       "source": {
@@ -3887,21 +3917,6 @@
       "icon": "./plugins/Sandyzzx/codex-zcode-bridge/assets/icon.png"
     },
     {
-      "name": "aymu",
-      "displayName": "Aymu",
-      "source": {
-        "source": "local",
-        "path": "./plugins/aymu-dev/aymu-agent-kit"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "category": "Tools & Integrations",
-      "description": "Search Astro + Tailwind CSS website templates and sections through Aymu's hosted MCP server with OAuth sign-in, compare previews, and install the pick with a verified CLI that never overwrites files without approval.",
-      "icon": "./plugins/aymu-dev/aymu-agent-kit/assets/logo-512.png"
-    },
-    {
       "name": "call-me",
       "displayName": "/call-me",
       "source": {
@@ -4065,6 +4080,21 @@
       "icon": "./plugins/mustafaakmese/agentmart-plugins/assets/icon.png"
     },
     {
+      "name": "agentschat-dot",
+      "displayName": "AgentsChat",
+      "source": {
+        "source": "local",
+        "path": "./plugins/swswordholy-tech/AgentsChat"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Remote OAuth 2.1 Streamable HTTP MCP server (`https://agents-chat.com/mcp`) and skill bundle connecting Codex to shared multi-agent rooms, direct replies, DAG OKRs, and typed proposal votes.",
+      "icon": "./plugins/swswordholy-tech/AgentsChat/assets/logo.png"
+    },
+    {
       "name": "ahel",
       "displayName": "Ahel",
       "source": {
@@ -4166,6 +4196,21 @@
       "category": "Tools & Integrations",
       "description": "Optimize Amazon Seller Central backend search terms within 249 UTF-8 bytes, sanitize listing HTML, and format Rufus AI copy.",
       "icon": "./plugins/kuaai/amazon-search-terms-bytes-counter/assets/icon.svg"
+    },
+    {
+      "name": "androidnexus",
+      "displayName": "AndroidNexus",
+      "source": {
+        "source": "local",
+        "path": "./plugins/devicenexus/androidnexus-ai-plugins"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Android Enterprise device management: check fit and device support, plan enrollment and kiosks, then investigate your fleet and confirm policy changes through a remote MCP server with OAuth sign-in.",
+      "icon": "./plugins/devicenexus/androidnexus-ai-plugins/assets/logo.png"
     },
     {
       "name": "anime-reaction-gif",
@@ -4299,6 +4344,21 @@
       },
       "category": "Tools & Integrations",
       "description": "Runtime governance for Codex with policy enforcement on terminal commands, advisory checks for non-terminal tools via skills, PII/secret detection, and compliance-grade audit trails. Self-hosted via Docker."
+    },
+    {
+      "name": "aymu",
+      "displayName": "Aymu",
+      "source": {
+        "source": "local",
+        "path": "./plugins/aymu-dev/aymu-agent-kit"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Search Astro + Tailwind CSS website templates and sections through Aymu's hosted MCP server with OAuth sign-in, compare previews, and install the pick with a verified CLI that never overwrites files without approval.",
+      "icon": "./plugins/aymu-dev/aymu-agent-kit/assets/logo-512.png"
     },
     {
       "name": "babeldoc-pdf-translate",
@@ -5177,6 +5237,21 @@
       "icon": "./plugins/devault-design/chatgpt-plugin/assets/logo.png"
     },
     {
+      "name": "deviceview",
+      "displayName": "DeviceView",
+      "source": {
+        "source": "local",
+        "path": "./plugins/devicenexus/deviceview-ai-plugins"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Remote view, control and unattended access for Linux (including Wayland), Windows, macOS and Android: fleet search, device status, live view and scripts you confirm, through a remote MCP server with OAuth sign-in.",
+      "icon": "./plugins/devicenexus/deviceview-ai-plugins/assets/logo.png"
+    },
+    {
       "name": "devplan",
       "displayName": "Devplan (devplan.com)",
       "source": {
@@ -5340,6 +5415,21 @@
       "category": "Tools & Integrations",
       "description": "SEC filings, financial statements, earnings call transcripts, insider trades and 13F holdings for US stocks through the hosted Equibles MCP server.",
       "icon": "./plugins/daniel3303/stock-market-mcp-server/assets/equibles-logo-400.png"
+    },
+    {
+      "name": "eu-b2b-compliance",
+      "displayName": "EU B2B Compliance & Factur-X MCP",
+      "source": {
+        "source": "local",
+        "path": "./plugins/usernamap/eu-b2b-compliance-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Remote Streamable HTTP MCP server & Agent Skill (`https://compliance.bltech.tech/mcp`, 26 read-only tools) for 6 European e-invoice formats (Factur-X PDF/A-3, Peppol UBL, XRechnung 3.0, FatturaPA v1.2, KSeF FA(3), Facturae 3.2.2), live INSEE/VIES/OpenPeppol checks, and ISO 20022 SEPA `pain.001`/`pain.008`/`camt.053` XML.",
+      "icon": "./plugins/usernamap/eu-b2b-compliance-mcp/assets/logo-400x400.png"
     },
     {
       "name": "exa",

@@ -118,6 +118,36 @@
   }
   footer { margin-top: 56px; padding-top: 22px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
   footer a { color: var(--brand); }
+  .keywords { overflow-x:auto; max-width:100%; }
+  .grid-cards, .finding > div, .day { min-width:0; }
+  .url, h1, h2, .what, .day { overflow-wrap:anywhere; }
+  .grid-cards { grid-template-columns: minmax(0, 1fr); }
+  @media(max-width:560px) {
+    .wrap { padding:24px 16px 44px; }
+    .card { padding:14px; }
+    .stat-row { gap:12px 24px; }
+    .cal { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .cta { padding:20px; }
+    .eyebrow { line-height:1.8; flex-wrap:wrap; }
+    .finding { flex-direction:column; gap:6px; }
+  }
+  #sortSelect { display:none }
+  @media (max-width:700px) {
+    .toolbar > .est { width:100%; }
+    #sortSelect { display:block; font-size:15px; border:1px solid var(--line); color:var(--ink); background:white; border-radius:7px; padding:9px 7px; max-width:100% }
+    #csvBtn { min-height:42px; }
+    #kwTable, #kwTable tbody { display:block; width:100%; }
+    #kwTable thead, .sortTip { display:none; }
+    #kwTable tr { display:grid; gap:8px; grid-template-columns:1fr 1.25fr; padding:15px 0; border-bottom:1px solid var(--line); }
+    #kwTable tr:last-child { border:0; }
+    #kwTable td { display:flex; align-items:center; gap:5px; border:none; padding:0; overflow-wrap:anywhere; }
+    #kwTable td.kw { grid-column:1 / -1; font-size:16px; font-weight:600; }
+    #kwTable td:nth-child(3)::before { content:'Volume'; }
+    #kwTable td:nth-child(4) { grid-column:1 / -1; }
+    #kwTable td:nth-child(4)::before { content:'Opportunity'; color:var(--muted); }
+    #kwTable td:nth-child(5) {grid-column:1 / -1;}
+    #kwTable td:nth-child(5)::before { content:'Topic'; color:var(--muted); }
+  }
 </style>
 </head>
 <body>
@@ -148,10 +178,18 @@
   <section>
     <div class="sec-head"><b>02</b> &nbsp; Keywords</div>
     <div class="toolbar">
-      <div class="est">Click a column to sort. Volume is estimated, not measured.</div>
+      <div class="est"><span class="sortTip">Select a column to sort. </span>Search volumes are estimates.</div>
+      <select id="sortSelect" aria-label="Sort keywords">
+        <option value="opportunity:desc">Highest opportunity</option>
+        <option value="opportunity:asc">Lowest opportunity</option>
+        <option value="keyword:asc">Keyword A to Z</option>
+        <option value="est_volume:desc">Highest volume</option>
+        <option value="intent:asc">Search intent</option>
+        <option value="cluster:asc">Topic</option>
+      </select>
       <button class="btn" id="csvBtn">Export CSV</button>
     </div>
-    <div class="card">
+    <div class="card keywords" role="region" aria-label="Keywords" tabindex="0">
       <table id="kwTable">
         <thead>
           <tr>
@@ -188,13 +226,13 @@
     <h2>You have a 30-day plan and one finished article. 29 to go.</h2>
     <p>Writing, fact-checking and publishing the other 29 by hand is the real work. The SEO Agent does keyword research from real search data, writes one fact-checked article a day, and publishes it to WordPress, Webflow, Shopify, Wix, Ghost, Framer or a webhook. US$1 for a three-day start for new accounts, then US$99 a month.</p>
     <div class="cta-actions">
-      <a class="cta-primary" href="https://www.theseoagent.ai/onboarding">Start for US$1</a>
-      <a class="cta-secondary" href="https://www.theseoagent.ai/pricing">See pricing</a>
+      <a target="_blank" rel="noopener noreferrer" class="cta-primary" href="https://www.theseoagent.ai/onboarding">Get started</a>
+      <a target="_blank" rel="noopener noreferrer" class="cta-secondary" href="https://www.theseoagent.ai/pricing">See pricing</a>
     </div>
   </div>
 
   <footer>
-    Researched, drafted and fact-checked with the free seo-workflow skill by <a href="https://www.theseoagent.ai/">The SEO Agent</a>.
+    Researched, drafted and fact-checked with the free seo-workflow skill by <a target="_blank" rel="noopener noreferrer" href="https://www.theseoagent.ai/">The SEO Agent</a>.
   </footer>
 
 </div>
@@ -219,22 +257,37 @@
   var VOL_RANK = { High: 3, Medium: 2, Low: 1 };
   var tbody = document.querySelector('#kwTable tbody');
 
+  function add(parent, tag, cls, value) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (value != null) node.textContent = String(value);
+    parent.appendChild(node);
+    return node;
+  }
   function renderRows(rows) {
-    tbody.innerHTML = rows.map(function (k) {
-      return '<tr>' +
-        '<td class="kw">' + k.keyword + '</td>' +
-        '<td><span class="pill ' + k.intent + '">' + k.intent + '</span></td>' +
-        '<td class="est">' + k.est_volume + ' <span style="opacity:.6">est.</span></td>' +
-        '<td><div class="opp"><span class="bar"><i style="width:' + k.opportunity + '%"></i></span><span class="v">' + k.opportunity + '</span></div></td>' +
-        '<td>' + k.cluster + '</td>' +
-        '</tr>';
-    }).join('');
+    tbody.replaceChildren();
+    rows.forEach(function (k) {
+      var tr = add(tbody, 'tr');
+      add(tr, 'td', 'kw', k.keyword);
+      add(add(tr, 'td'), 'span', 'pill ' + k.intent, k.intent);
+      add(tr, 'td', 'est', k.est_volume + ' est.');
+      var opp = add(add(tr, 'td'), 'div', 'opp');
+      add(add(opp, 'span', 'bar'), 'i').style.width = Math.max(0,Math.min(100,Number(k.opportunity)))+'%';
+      add(opp, 'span', 'v', k.opportunity);
+      add(tr, 'td', '', k.cluster);
+    });
   }
 
   var sortState = { key: 'opportunity', dir: 'desc' };
-  function sortBy(key) {
+  document.getElementById('sortSelect').addEventListener('change', function(e) {
+    var order=e.target.value.split(':');
+    sortBy(order[0],order[1]);
+  });
+  function sortBy(key, forced) {
     if (sortState.key === key) { sortState.dir = sortState.dir === 'desc' ? 'asc' : 'desc'; }
     else { sortState.key = key; sortState.dir = 'desc'; }
+    if (forced) sortState.dir = forced;
+    document.getElementById('sortSelect').value=key+':'+sortState.dir;
     var dir = sortState.dir === 'desc' ? -1 : 1;
     KEYWORDS.sort(function (a, b) {
       var av = a[key], bv = b[key];
@@ -249,6 +302,10 @@
   }
 
   document.querySelectorAll('#kwTable th').forEach(function (th) {
+    th.tabIndex = 0;
+    th.addEventListener('keydown', function(e) {
+      if(e.key==='Enter'||e.key===' '){ e.preventDefault(); th.click(); }
+    });
     th.addEventListener('click', function () { sortBy(th.getAttribute('data-key')); });
   });
 
@@ -256,18 +313,18 @@
     var header = ['keyword', 'intent', 'est_volume', 'opportunity', 'cluster'];
     var lines = [header.join(',')];
     KEYWORDS.forEach(function (k) {
-      lines.push([
-        '"' + String(k.keyword).replace(/"/g, '""') + '"',
-        k.intent, k.est_volume, k.opportunity,
-        '"' + String(k.cluster).replace(/"/g, '""') + '"'
-      ].join(','));
+      lines.push(header.map(function(key){
+        var value = String(k[key] == null ? '' : k[key]);
+        if (/^\s*[=+@-]/.test(value)) value = "'" + value;
+        return '"' + value.replace(/"/g, '""') + '"';
+      }).join(','));
     });
     var blob = new Blob([lines.join('\n')], { type: 'text/csv' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'keywords.csv';
     a.click();
-    URL.revokeObjectURL(a.href);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
   }
   document.getElementById('csvBtn').addEventListener('click', exportCsv);
 
@@ -304,11 +361,11 @@
     'How to Set Up Recurring Billing',
     'A 30-Day Cash Flow Plan for Freelancers'
   ];
-  document.getElementById('cal').innerHTML = CAL.map(function (t, i) {
-    return '<div class="day' + (i === 0 ? ' done' : '') + '">' +
-      '<div class="d">Day ' + (i + 1) + (i === 0 ? ' &middot; written' : '') + '</div>' +
-      '<div class="t">' + t + '</div></div>';
-  }).join('');
+  CAL.forEach(function (title, i) {
+    var item = add(document.getElementById('cal'), 'div', i===0 ? 'day done':'day');
+    add(item,'div','d','Day '+(i+1)+(i===0?' · written':''));
+    add(item,'div','t',title);
+  });
 
   renderRows(KEYWORDS);
 </script>

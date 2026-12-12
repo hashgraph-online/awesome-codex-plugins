@@ -49,6 +49,29 @@ starts with the property and its value, such as
 `tag.utm_source=newsletter:step:2`. Units with any other value form the
 `tag.utm_source other values` group.
 
+## Campaign visit source attribution
+
+Browser SDKs attach `tag.utm_source`, `tag.utm_medium`, `tag.utm_campaign`, and
+`tag.referrer_domain` automatically from the landing URL and referring web page.
+Mobile and Unity apps emit the same tags once they call their opt-in visit
+source API on app open and deep links:
+
+- React Native (`@logbrew/react-native` 0.1.55+): call
+  `createReactNativeVisitSourceListener(client, Linking)` to track
+  `Linking.getInitialURL()` and `url` events, or `setReactNativeVisitSource(client, url, { referrer })`
+  when passing a link and optional referring web URL directly.
+- Kotlin and Android (`logbrew-kotlin`): call
+  `LogBrewClient.setVisitSource(link, referrer)` with `intent.dataString` and
+  `Activity.getReferrer()` in `onCreate` and `onNewIntent` (an `android-app://`
+  referrer is not a web site and sets no `referrer_domain`).
+- Unity (`logbrew-unity`): call `LogBrewClient.SetVisitSource(link, referrer)`
+  with `Application.absoluteURL` at startup and on `Application.deepLinkActivated`.
+
+Each SDK reads only those 3 UTM keys and the host name of an outside web
+referrer (max 100 characters, no other query values or paths), replaces the
+previous link source on each call, lets explicit app tags win, and leaves
+launches without a link unchanged.
+
 ## Limits
 
 - Unique session and user counts are approximate. Event counts are exact.

@@ -51,7 +51,7 @@ tracked in the [release matrix](submission/current-release-matrix.md).
 
 | Tool | What it does | Key arguments |
 | --- | --- | --- |
-| `get_shopping_decision` | Runs the BestPrice Shopping Brain: an evidence-backed recommendation, need-based comparison, or read-only basket plan with reasons, tradeoffs, and unknowns. | `message` (the need in Greek or English, including any budget), optional `postal_code` (required for a completed basket plan), optional `evidence_detail` (`summary`, the default: only the evidence the answer cites; `full`: every claim and source) |
+| `get_shopping_decision` | Runs the BestPrice Shopping Brain: an evidence-backed recommendation, need-based comparison, or read-only basket plan with reasons, tradeoffs, and unknowns. | `message` (the need in Greek or English, including any budget), optional `postal_code` (required for a completed basket plan), `request_state` for replies, `skip_clarification` for explicit skips, optional `evidence_detail` (`summary`, the default: only the evidence the answer cites; `full`: every claim and source) |
 | `search_products` | Finds canonical products in the catalog. Returns product IDs and the catalog minimum price before shipping. | `query` (2–400 characters: a name, model, category, or a bare GTIN/EAN barcode), optional `price_min`, `price_max`, `required_features`, `sort` (`relevance`, `price_asc`, `price_desc`), `limit` (1–8) |
 | `compare_offers` | Compares current merchant offers for one exact product, separating item price, shipping, and delivered total. | `product_id` from a previous result, optional `postal_code` (a Greek postcode, 10000–85999, for delivered totals), `objective`, `in_stock_only`, `minimum_merchant_rating`, `limit` (1–10) |
 | `get_price_history` | Summarises how a product's price moved over time, against its 180-day median. | `product_id`, optional `period_days` (30, 90 or 180) |
@@ -63,11 +63,19 @@ data. Results link to a BestPrice product page, never directly to a merchant. Un
 shipping is reported as unknown, not as free. Search covers safe physical products;
 digital goods, services, and age-restricted categories are excluded.
 
-### One optional clarification
+### Follow-up questions
 
-A broad request can return `outcome: "clarification"` with `clarifications[].choices`. Each choice contains a display `label` and a self-contained `message`. Ask the shopper to choose, then call `get_shopping_decision` with that message. When they choose **Skip**, also send `skip_clarification: true` as returned by that choice. Never choose on the shopper’s behalf. Exact models and requests that already state the missing type bypass this step. Mandatory budget, age-group, product-type and accessory checks still apply after Skip.
+When `get_shopping_decision` returns `outcome: "clarification"`, ask all the questions in `clarifications` together. Show the choice labels and accept a free-text reply. Let the shopper decide whether to skip. Set `skip_clarification: true` only for an explicit skip. Required checks still apply.
 
-For example, “ANC headphones up to €150 for commuting” can ask whether the shopper wants over-ear or in-ear headphones. The recommendation excludes children’s models and replacement accessories unless the shopper asks for them. This is the same Shopping Brain used by [BestPrice Ask](https://www.bestprice.gr/ask).
+For example, after “I need a laptop” the shopper might answer both the use and budget questions at once. Send this follow-up using the exact `request_state` from the last result.
+
+```js
+const reply = { message: 'For university, up to €600', request_state: result.structuredContent.request_state };
+```
+
+Keep the signed state private. Send only the new answer or correction and discard the state when the task changes. If it is unavailable, start again with a concise shopping request. Never send a transcript.
+
+“ANC headphones up to €150 for commuting” can ask whether the shopper wants over-ear or in-ear headphones. The recommendation excludes children’s models and replacement accessories unless the shopper asks for them. This is the same Shopping Brain used by [BestPrice Ask](https://www.bestprice.gr/ask).
 
 Ask’s product cards can open BestPrice’s existing alert and saved-list flows. Public research remains read-only. On an MCP Events-capable host, optional account linking can separately create and cancel the exact price alerts the shopper requests. No alert is active until subscription succeeds. Saved comparisons in the 1.3.0 candidate remain separately gated; account conversations and image bytes are not accessed.
 
@@ -269,6 +277,11 @@ development, run `node stdio.mjs`. It accepts two environment variables:
 [Glama](https://glama.ai/mcp/servers/TheBestCo/bestprice-mcp) and similar hosts. It is
 not an install command and it does not download or execute a remote package.
 
+The bridge identifies itself at startup. For subsequent requests to the default
+BestPrice endpoint, it forwards the local app's declared name and version when
+they fit the supported header format. Custom endpoints keep the bridge identity.
+The bridge passes through matching JSON-RPC rate-limit errors without retrying the call.
+
 This package is private. It is not published to npm under `bestprice-mcp` or any scoped name.
 There is no registry package to install or to run with npx. A directory that shows an npm
 install for version 1.2.7 is repeating a stale crawler inference; that version is not in the
@@ -290,7 +303,11 @@ Queries work in Greek or English. Result summaries, catalog data and merchant na
 
 ## Browser-native WebMCP
 
-BestPrice pages register 22 contextual WebMCP tools (contract 2.8) in compatible browsers — each one
+For shopping replies on the same page, pass the returned `follow_up_ref` with the new `message`.
+The page keeps signed state in memory for up to ten minutes. Start a fresh request after
+navigation, expiry, or a change of shopping task.
+
+BestPrice pages register 22 contextual WebMCP tools (contract 2.10) in compatible browsers — each one
 reads or acts, never both — covering search with structured results (narrowed by price, stock, deals and
 order) and opening the results page a search returned in the tab, the shopper's shopping list and
 comparisons (read everywhere, added to and removed from on a product page), a price-drop alert dialog, the visible products and loading more, filters and sorting,
@@ -333,6 +350,10 @@ npm test        # node --test: bridge, WebMCP, manifests, dataset
 
 Tests need no network: the bridge is exercised against an in-process fake remote. Node 20
 or newer is required; `.nvmrc` pins 22.
+
+Run `node scripts/live-smoke.mjs --shopping-reply` to check the live gateway with a
+two-turn Greek laptop request. It checks the selected product against the €600 item budget
+and keeps the signed state out of the report.
 
 ## Versioning
 

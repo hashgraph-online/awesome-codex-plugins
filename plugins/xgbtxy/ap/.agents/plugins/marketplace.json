@@ -1,0 +1,22 @@
+{
+  "name": "agent-primitives",
+  "owner": {
+    "name": "xgbtxy",
+    "url": "https://github.com/xgbtxy"
+  },
+  "plugins": [
+    {
+      "name": "agent-primitives",
+      "description": "Single-binary Rust OS/Tree-sitter-AST/Heap/SQLite primitives for coding & personal assistant agents",
+      "category": "Developer Tools",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "NONE"
+      }
+    }
+  ]
+}

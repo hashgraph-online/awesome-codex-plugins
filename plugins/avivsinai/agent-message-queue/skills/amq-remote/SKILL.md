@@ -1,6 +1,6 @@
 ---
 name: amq-remote
-version: 0.256.0 # x-release-please-version
+version: 0.258.0 # x-release-please-version
 description: "Connect the current session to its owner channel, inspect or disconnect its binding, or change session mirroring. Use for /amq-remote or $amq-remote and their native, off, status and mirror operations."
 metadata:
   short-description: Reach this agent from Buzz
@@ -32,7 +32,7 @@ Run in order; stop and report any refusal:
 
 ## Other operations
 
-- **Answer a Buzz DM (`from: buzz`, subject `"Buzz DM"`):** Reply with `amq reply --id <id>` (short for chat; `--kind status` for interim updates). A reply from `user` referencing your request is the owner's answer. A message from `amq-remote` labelled `post-uncertain` means the relay did not confirm your reply, and it is never posted again: to reach the owner, send it with `amq send --to user --kind question`, starting with "May be a repeat:", and do not close that request yourself (a request closed before it is posted is never shown). If an image line reads `[image not attached: <name>: <reason>]`, say so and ask the owner to describe it if needed.
+- **Answer a Buzz DM (`from: buzz`, subject `"Buzz DM"`):** Reply with `amq reply --id <id>` (short for chat; `--kind status` for interim updates). A reply from `user` referencing your request is the owner's answer. A message from `amq-remote` labelled `post-uncertain` means the relay has not confirmed your reply; it says whether the reply may still arrive late (outcome unknown) or will not (refused). If the owner still needs it, send it with `amq send --to user --kind question`, starting with "May be a repeat:", and do not close that request yourself (a request closed before it is posted is never shown). If an image line reads `[image not attached: <name>: <reason>]`, say so and ask the owner to describe it if needed.
 - **`/amq-remote off`:** `amq-remote detach --self` (session keeps running; same channel returns on reconnect).
 - **`/amq-remote mirror on|off|people|status`:** `amq-remote mirror <on|off|people|status> --self` (`people` posts only person-started turns; turns that ended while suppressed are not posted later; the mode is kept when the session restarts or reconnects under the same name).
 - **`/amq-remote status`:** `amq-remote bindings` (machine agent status, connected sessions, open permission dialogs).

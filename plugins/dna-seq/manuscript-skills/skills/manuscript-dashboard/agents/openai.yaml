@@ -1,0 +1,3 @@
+interface:
+  display_name: "Manuscript review dashboard"
+  short_description: "Show what manuscript reviews caught, changed and left open"

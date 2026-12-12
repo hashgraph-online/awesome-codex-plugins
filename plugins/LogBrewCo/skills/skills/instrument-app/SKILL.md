@@ -66,6 +66,13 @@ it instead of adding a LogBrew SDK (OTLP setup is in
 
 ### 3. Get a project and a key
 
+If an ingest key and project ID already exist in the environment or a repo env
+file, skip browser sign-in: **Ask first**, then run `logbrew setup --yes --json`
+(see [references/frameworks.md](references/frameworks.md#signed-out-cli-setup))
+and go to step 6.
+
+Otherwise, check CLI access:
+
 ```bash
 logbrew status --json
 ```
@@ -108,9 +115,11 @@ file. Run or change nothing before the person says yes.
    SHA. Do not use `latest`, a branch name, or an empty value.
 5. Connect the existing logger to the SDK when the package supports it, so
    current logs flow without code changes at each call.
-6. For Rust services that need events to survive crashes, network outages, or
-   process restarts, enable the opt-in `persistence` feature and
-   `DiskQueueConfig` from [references/frameworks.md](references/frameworks.md#rust).
+6. Enable optional SDK features as needed:
+   [Rust disk queue](references/frameworks.md#rust),
+   [Python AI GenAI metrics](references/frameworks.md#python-ai-frameworks),
+   [mobile and Unity attribution](references/frameworks.md#campaign-visit-source-attribution),
+   or [Apple iOS diagnostics](references/frameworks.md#apple-swift-ios-diagnostics).
 
 For OpenTelemetry or Claude Code, apply
 [references/frameworks.md](references/frameworks.md#opentelemetry-otlp) (or
@@ -147,13 +156,12 @@ logbrew read logs --project "$PROJECT_ID" --search "$MARKER" --since 1h --json
 logbrew read issues --project "$PROJECT_ID" --since 1h --json
 ```
 
-With a project read key instead of account access, use it only when
-`LOGBREW_TOKEN` already holds it, and leave out `--project`. Never write the
-key value in a command. You can also omit `--project` when `LOGBREW_PROJECT_ID`,
-`LOGBREW_PROJECT`, or a repository `.env.local` or `.env` sets the project UUID
-(`--project` overrides it). With the MCP server, use `logs.list.v1`
-with `project_id`, `search`, and `since`. OTLP data uses the same read-back
-commands (for Claude Code, also check metrics per
+Omit `--project` when `LOGBREW_TOKEN` holds a project read key or a default
+project is set in env or `.env` (see
+[references/frameworks.md](references/frameworks.md#signed-out-cli-setup)).
+With the MCP server, call `logs.list.v1` with `project_id`, `search`, and
+`since`. OTLP uses the same read-back commands (for Claude Code, also check
+metrics per
 [references/frameworks.md](references/frameworks.md#claude-code-opentelemetry-monitoring)).
 
 Check that the event has the expected service, environment, and release.

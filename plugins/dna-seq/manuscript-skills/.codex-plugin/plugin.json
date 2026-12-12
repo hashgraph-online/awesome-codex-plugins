@@ -1,0 +1,83 @@
+{
+  "name": "manuscript-skills",
+  "version": "0.88.0",
+  "description": "Help authors publish sound manuscripts with less avoidable work: review evidence and references, check reporting standards, review figures as they will be printed, simulate and answer peer review, choose suitable journals, reduce clinical/ethics/privacy misclassification, preserve meaning while editing, keep papers interesting to their readers without changing their science or chosen direction, and track which AI edits await a person's review. Includes deslop, also as a stage of the improvement workflow, which ends with the corrected version of the paper as track changes and a dashboard of what the run found, changed and left open, with the annotated manuscript and the comparison with a human review. On request, the simulated referees, readers and critics also run on another AI model through the command-line agents the authors already use. Rounds with co-authors who comment on Google Docs are tracked too: their comments, how the next round answers each, the changelog, and each release pushed to Drive.",
+  "author": {
+    "name": "DNA Seq",
+    "url": "https://github.com/dna-seq"
+  },
+  "homepage": "https://github.com/dna-seq/manuscript-skills",
+  "repository": "https://github.com/dna-seq/manuscript-skills",
+  "license": "MIT",
+  "keywords": [
+    "manuscript",
+    "peer-review",
+    "publishing",
+    "ai-disclosure",
+    "references",
+    "journals",
+    "preprints",
+    "ethics",
+    "privacy",
+    "reviewer-simulation",
+    "rebuttal",
+    "reporting-guidelines",
+    "data-availability",
+    "statistics",
+    "referee",
+    "response-to-reviewers",
+    "code-availability",
+    "equator",
+    "claim-support",
+    "citation-verification",
+    "retractions",
+    "revision-marks",
+    "traceability",
+    "ai-edits",
+    "typesetting",
+    "storytelling",
+    "readability",
+    "deslop",
+    "dashboard",
+    "figures",
+    "multi-model",
+    "co-authors",
+    "google-drive",
+    "changelog"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Manuscript Skills",
+    "shortDescription": "Help authors publish with less avoidable work",
+    "longDescription": "Author-led manuscript review, a review of every figure as it will be printed (legibility, colour, captions, numbers, the code that draws it) with what to change, merge, make more compact, move to the supplement or add, simulated referee panels, response letters checked against the revision, reporting-standard and availability checks, journal choice, practical policy interpretation, clinical/ethics/privacy scope review including voluntarily self-published genomes, content-preserving editing, and revision marks that show who revised each passage and which AI edits no person has reviewed yet. Includes deslop, also as a stage of the improvement workflow, and an offline dashboard of each review run, grounded in its saved evidence: problems counted once, the annotated manuscript, the corrected version as track changes, machine-writing patterns by type, the journals, the readers' paths and the comparison with a human review.",
+    "developerName": "DNA Seq",
+    "category": "Research",
+    "capabilities": [
+      "Research",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/dna-seq/manuscript-skills",
+    "brandColor": "#6435C9",
+    "defaultPrompt": [
+      "Check this manuscript before submission.",
+      "Which journals are least strict about AI for this paper?",
+      "Copy-edit this section without changing what it says.",
+      "Review this manuscript for avoidable ethics or clinical misclassification; the demonstration genome is my own public data.",
+      "Red-team this draft like Reviewer 2 before we submit.",
+      "Help me answer these referee comments and check that our revision addresses each one.",
+      "Visualize what this manuscript review caught and changed so I can show my colleagues.",
+      "Check our figures as they will look in print and tell us which belong in the supplement.",
+      "Pull what our co-authors commented on the last round's Google Doc and show how the new round answers each comment."
+    ],
+    "privacyPolicyURL": "https://github.com/dna-seq/manuscript-skills/blob/main/PRIVACY.md",
+    "termsOfServiceURL": "https://github.com/dna-seq/manuscript-skills/blob/main/LICENSE",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/logo.png",
+    "screenshots": [
+      "./docs/images/dashboard-overview.png",
+      "./docs/images/dashboard-manuscript.png",
+      "./docs/images/dashboard-reviewers.png",
+      "./docs/images/dashboard-journals.png"
+    ]
+  }
+}

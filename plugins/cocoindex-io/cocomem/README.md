@@ -198,7 +198,7 @@ The agent searches, finds the earlier session, and answers with the records it c
 
 - **One writer.** A background daemon watches the session folders (and polls the databases of opencode and Cursor), parses each session with an adapter for its agent, and writes rows to one SQLite database under `~/.cocomem`. It starts on first use and stops after three idle hours.
 - **Incremental.** Built on [CocoIndex](https://github.com/cocoindex-io/cocoindex): an ultra performant incremental process engine that materialize over unstructured data like sessions, codebase, meeting notes. Only process what changed for both source and code, and adapts to agent speed.
-- **Plain text, labeled.** Every event keeps its kind: `prompt`, `answer`, `tool_call`, `tool_result`. Search ranks what people and agents said above tool output. Known secret formats are replaced with `[redacted]`; long tool output is cut at 4,000 characters, and `read --raw` still shows the original.
+- **Plain text, labeled.** Every event keeps its kind: `prompt`, `answer`, `tool_call`, `tool_result`. Search ranks what people and agents said above tool output. Known secret formats are replaced with `[redacted]`, in `read --raw` too; long tool output is cut at 4,000 characters, and `read --raw` still shows it whole.
 - **Full-text search and SQL.** No embeddings, no vector database. FTS5 over the events, and read-only SQL over all six tables.
 - **Your agent's tools.** The CLI, an MCP server (`cocomem mcp`), a skill, and two Claude Code hooks: a brief at session start and a pointer after compaction. Other agents get the MCP server with instructions on when to use it.
 
