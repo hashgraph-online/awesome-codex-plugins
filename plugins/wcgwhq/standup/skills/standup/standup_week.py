@@ -35,11 +35,15 @@ if _HERE not in sys.path:
 
 try:
     from standup import (  # noqa: E402
+        codex_unread,
         resolve_unit,
         parse_day,
         load_pricing,
         collect_commits,
         collect_agents,
+        read_all_logs,
+        meanwhile,
+        CHANGES,
         summarize_tokens,
         summarize_groups,
         human,
@@ -163,6 +167,8 @@ def render_text(report: dict) -> str:
     render_sessions(lines, report)
     render_personal(lines, report)
     lines.append("=" * 64)
+    if report.get("unread"):
+        lines += ["", f"Left out: {report['unread']['left_out']} To read them: {report['unread']['install']}"]
     return "\n".join(lines)
 
 
@@ -224,9 +230,17 @@ def build_report(args, wrapped: bool = False) -> dict:
         start, end = week_bounds(today, args.week_offset)
     pricing = load_pricing(args.pricing)
 
-    commits, personal_commits = collect_commits(unit, start, end)
-    by_day = group_commits_by_day(commits, start, end)
+    # git and the conversations are read by other processes, while this one counts the tokens.
+    git = meanwhile("git", args, start, end)
+    read_all_logs(start, args)
+    worked = meanwhile("worked_on", args, start, end)
     agents = collect_agents(unit, start, end, args)
+    try:
+        (commits, personal_commits), changes = git.result()
+        CHANGES.update(((repo, start, end), c) for repo, c in changes.items())
+    except Exception:  # no other process here, or it failed: do it here
+        commits, personal_commits = collect_commits(unit, start, end)
+    by_day = group_commits_by_day(commits, start, end)
     work_bm, personal_bm = agents["split"]
     tokens, by_group = summarize_groups(unit, work_bm, commits, pricing)
     personal_tokens = summarize_tokens(personal_bm, pricing) if personal_bm else None
@@ -261,15 +275,24 @@ def build_report(args, wrapped: bool = False) -> dict:
         "sessions": agents["sessions"],
         "activity": summarize_activity(unit, commits, personal_commits, start, end),
     }
-    report["worked_on"], report["worked_on_trimmed"], asks = collect_worked_on(
-        unit, start, end, worked_on_agents(args))
+    try:
+        found = worked.result()
+    except Exception:  # no other process here, or it failed: do it here
+        found = collect_worked_on(unit, start, end, worked_on_agents(args))
+    report["worked_on"], report["worked_on_trimmed"], asks = found
     if wrapped:
         report["asks"] = asks
         report["claude_tokens"] = summarize_tokens(agents["claude_work_bm"], pricing)
+        # What each agent's logged work cost, to price the prompts whose logs are gone.
+        report["agent_cost"] = {agent: summarize_tokens(bm, pricing)["cost_usd_estimate"]
+                                for agent, bm in agents["by_agent"].items() if bm}
     else:
         add_agent_prs(report, unit, start, end)
     if by_group:
         report["by_group"] = by_group
+    unread = None if args.no_codex else codex_unread()
+    if unread:
+        report["unread"] = unread
     if args.json:
         report["hours"] = collect_hours(unit, start, end, commits, agents["turns"],
                                         not args.no_codex, not args.no_cowork)

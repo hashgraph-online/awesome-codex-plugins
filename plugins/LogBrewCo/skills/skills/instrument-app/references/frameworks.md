@@ -38,7 +38,7 @@ before you apply it.
 | Gin | Go module `github.com/LogBrewCo/sdk/go/logbrew/gin` | [`go/logbrew/gin`](https://github.com/LogBrewCo/sdk/tree/main/go/logbrew/gin) |
 | Ruby and Rails | `logbrew-sdk` gem in the Gemfile | [`logbrew-sdk`](https://github.com/LogBrewCo/sdk/tree/main/ruby/logbrew-ruby) |
 | PHP, Laravel, Symfony | `logbrew/sdk` from Packagist | [`logbrew/sdk`](https://github.com/LogBrewCo/sdk/tree/main/php/logbrew-php) |
-| Rust | `logbrew` crate with the `http` feature | [`logbrew`](https://github.com/LogBrewCo/sdk/tree/main/rust/logbrew) |
+| Rust | `logbrew` crate with the `http` feature (and opt-in `persistence` for durable disk queueing) | [`logbrew`](https://github.com/LogBrewCo/sdk/tree/main/rust/logbrew) |
 | Java and Spring | `co.logbrew:logbrew-sdk` from Maven Central | [`logbrew-java`](https://github.com/LogBrewCo/sdk/tree/main/java/logbrew-java) |
 | Kotlin and Android | `co.logbrew:logbrew-kotlin` from Maven Central | [`logbrew-kotlin`](https://github.com/LogBrewCo/sdk/tree/main/kotlin/logbrew-kotlin) |
 | .NET | `LogBrew` from NuGet | [`LogBrew`](https://github.com/LogBrewCo/sdk/tree/main/dotnet/logbrew-dotnet) |
@@ -312,6 +312,51 @@ app.MapGet("/", () => "ok");
 app.Run();
 ```
 
+## Rust
+
+Add the `logbrew` crate with `http`. Enable the opt-in `persistence` feature
+when buffered events must survive client drops, crashes, network outages, or
+process restarts:
+
+```bash
+cargo add logbrew --features http,persistence
+```
+
+```rust
+use logbrew::{DiskQueueConfig, LogBrewClient, LogEvent};
+
+let api_key = std::env::var("LOGBREW_SERVER_API_KEY")?;
+let mut client = LogBrewClient::builder("checkout-service", "1.2.3")
+    .api_key(api_key)
+    .disk_queue(
+        DiskQueueConfig::new("/var/lib/checkout/logbrew-queue")
+            .with_max_events(500)
+            .with_max_bytes(2 * 1024 * 1024),
+    )
+    .build()?;
+client.log(
+    "evt_log_001",
+    "2026-06-02T10:00:00Z",
+    LogEvent::new("worker started", "info"),
+)?;
+```
+
+`DiskQueueConfig` backs the bounded delivery queue with disk storage and zero
+new dependencies:
+
+- Owner-only permissions (`0700` queue directory and `0600` event files on
+  Unix): the client redacts, serializes, and checksums each event atomically
+  before capture returns, and never writes API keys to disk.
+- Single-owner directory lock: one client owns each queue directory at a time
+  (a second live owner fails with `persistence_in_use`), while a restarted
+  process reclaims a crashed owner's lock and replays valid events in FIFO
+  order.
+- Startup recovery and background flush: recovery deletes truncated, tampered,
+  and leftover temporary files and counts discarded records in
+  `delivery_health().dropped_events`; pair `disk_queue` with
+  `build_with_owned_transport` so the background worker starts on open when
+  recovered events wait on disk.
+
 ## OpenTelemetry (OTLP)
 
 LogBrew ingests OpenTelemetry logs, traces, and metrics natively over
@@ -370,6 +415,78 @@ service:
 LogBrew maps `service.name` to service, `service.version` to release, and
 `deployment.environment.name` (or `deployment.environment`) to environment.
 Keep `LOGBREW_INGEST_KEY` in your secret store, never in source control.
+
+### Claude Code OpenTelemetry monitoring
+
+Claude Code emits OpenTelemetry metrics and logs over OTLP/HTTP to
+`https://api.logbrew.co` with no LogBrew SDK. Ask first before creating an
+ingest key, editing `~/.claude/settings.json`, or creating a headers helper
+script. Create a `cli` ingest key (a `server` ingest key also works) and export
+these variables before you start `claude`:
+
+```bash
+export CLAUDE_CODE_ENABLE_TELEMETRY=1
+export OTEL_METRICS_EXPORTER=otlp
+export OTEL_LOGS_EXPORTER=otlp
+export OTEL_EXPORTER_OTLP_PROTOCOL="http/protobuf"
+export OTEL_EXPORTER_OTLP_ENDPOINT="https://api.logbrew.co"
+export OTEL_EXPORTER_OTLP_HEADERS="x-logbrew-key=${LOGBREW_INGEST_KEY}"
+export OTEL_EXPORTER_OTLP_COMPRESSION="gzip"
+export OTEL_RESOURCE_ATTRIBUTES="deployment.environment.name=development"
+export OTEL_METRIC_EXPORT_INTERVAL="10000"
+export OTEL_LOGS_EXPORT_INTERVAL="5000"
+```
+
+LogBrew accepts OTLP over HTTP only (`http/protobuf` or `http/json`), never
+`grpc`. Set `OTEL_EXPORTER_OTLP_ENDPOINT` to `https://api.logbrew.co` without
+a trailing `/v1/logs` or `/v1/metrics`; Claude Code appends the signal path.
+Raise or remove `OTEL_METRIC_EXPORT_INTERVAL` after testing to restore the
+60-second default.
+
+To keep telemetry active in every session without storing a static key in
+`~/.claude/settings.json`, add the non-secret variables under `"env"` and set
+`"otelHeadersHelper"` to an executable script that prints
+`{"x-logbrew-key":"<value>"}` from `LOGBREW_INGEST_KEY`:
+
+```json
+{
+  "env": {
+    "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
+    "OTEL_METRICS_EXPORTER": "otlp",
+    "OTEL_LOGS_EXPORTER": "otlp",
+    "OTEL_EXPORTER_OTLP_PROTOCOL": "http/protobuf",
+    "OTEL_EXPORTER_OTLP_ENDPOINT": "https://api.logbrew.co",
+    "OTEL_EXPORTER_OTLP_COMPRESSION": "gzip",
+    "OTEL_RESOURCE_ATTRIBUTES": "deployment.environment.name=development"
+  },
+  "otelHeadersHelper": "/path/to/logbrew-otel-headers.sh"
+}
+```
+
+Claude Code omits prompt text and tool parameters by default. Enable
+`OTEL_LOG_USER_PROMPTS=1` or `OTEL_LOG_TOOL_DETAILS=1` only when your security
+policy allows them.
+
+Claude Code sets `service.name` to `claude-code` in the terminal
+(`claude-code-desktop` in the Claude Desktop Code tab). It exports metrics
+(`claude_code.session.count`, `claude_code.token.usage`,
+`claude_code.cost.usage`, `claude_code.active_time.total`,
+`claude_code.lines_of_code.count`, `claude_code.code_edit_tool.decision`) and
+log events (`claude_code.user_prompt`, `claude_code.api_request`,
+`claude_code.api_error`, `claude_code.tool_result`,
+`claude_code.tool_decision`).
+
+To verify delivery, run a test prompt (`claude -p "List the files in this directory."`),
+wait up to 10 seconds, and read back logs and metrics:
+
+```bash
+logbrew read logs --project "$PROJECT_ID" --service claude-code --since 1h --json
+logbrew read metrics --project "$PROJECT_ID" --service claude-code --since 1h --json
+```
+
+Confirm that `claude_code.api_request` logs and `claude_code.session.count` or
+`claude_code.token.usage` metrics appear under service `claude-code`. See the
+[Claude Code OpenTelemetry guide](https://docs.logbrew.co/guides/claude-code-telemetry).
 
 ## Other runtimes
 

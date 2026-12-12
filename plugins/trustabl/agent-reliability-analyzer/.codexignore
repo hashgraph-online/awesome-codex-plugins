@@ -1,0 +1,5 @@
+# Keep the installed Codex plugin lean: test fixtures and dev-only files are not shipped.
+testdata/
+*_test.go
+distributions/
+report.json

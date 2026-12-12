@@ -21,6 +21,11 @@ for `analytics.overview.v4`, and use the input fields of its schema.
 
 ## More CLI commands
 
+- Default project resolution: omitting `--project` resolves
+  `LOGBREW_PROJECT_ID` or `LOGBREW_PROJECT` from the process environment, then
+  `.env.local` or `.env` upward to the Git repository root. Explicit
+  `--project` wins; invalid UUIDs or conflicting values in the same scope fail
+  before any network request.
 - The pages that users open after a page in step 3:
   `logbrew analytics paths following --project "$PROJECT_ID" --since 24h --anchor-kind page-view --anchor-event /signup --json`
 

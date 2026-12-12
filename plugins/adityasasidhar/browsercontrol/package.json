@@ -1,6 +1,6 @@
 {
   "name": "opencode-browsercontrol",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "BrowserControl MCP server and agent skill for OpenCode 2",
   "license": "MIT",
   "repository": "github:adityasasidhar/browsercontrol",
@@ -16,6 +16,6 @@
     "uv.lock"
   ],
   "dependencies": {
-    "@opencode/plugin": "2.4.3"
+    "@opencode/plugin": "2.4.6"
   }
 }

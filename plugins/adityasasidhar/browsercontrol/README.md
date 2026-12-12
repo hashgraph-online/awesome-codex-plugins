@@ -17,6 +17,7 @@
   <a href="https://github.com/adityasasidhar/browsercontrol/blob/main/LICENSE"><img src="https://img.shields.io/github/license/adityasasidhar/browsercontrol" alt="MIT license"></a>
   <a href="https://glama.ai/mcp/servers/adityasasidhar/browsercontrol"><img src="https://glama.ai/mcp/servers/adityasasidhar/browsercontrol/badges/score.svg" alt="adityasasidhar/browsercontrol MCP server"></a>
   <a href="https://serverdex.io/server/io-github-adityasasidhar-browsercontrol?utm_source=badge"><img src="https://serverdex.io/brand/badge.svg" height="20" alt="BrowserControl — listed on Serverdex"></a>
+  <a href="https://lobehub.com/mcp/adityasasidhar-browsercontrol"><img src="https://lobehub.com/badge/mcp/adityasasidhar-browsercontrol" alt="BrowserControl on LobeHub"></a>
   <br>
   <a href="https://adityasasidhar.github.io/browsercontrol/"><img src="https://img.shields.io/badge/docs-read_the_guide-7c5cff?logo=readthedocs&logoColor=white" alt="Documentation"></a>
   <a href="https://adityasasidhar.github.io/browsercontrol/reference/"><img src="https://img.shields.io/badge/MCP-39_tools-7c5cff?logo=modelcontextprotocol&logoColor=white" alt="39 MCP tools"></a>
@@ -31,7 +32,7 @@
 </p>
 
 <p align="center">
-  <b>BrowserControl is an <a href="https://modelcontextprotocol.io">MCP</a> server that lets Claude, Codex, Cursor, VS Code, or any other MCP client drive a real Chromium browser on your machine.</b>
+  <b>BrowserControl is an <a href="https://modelcontextprotocol.io">MCP</a> server that lets Claude, Codex, Cursor, VS Code, or any other MCP client drive a real Chromium or Firefox browser on your machine.</b>
   After every action, the agent gets back a screenshot with a <b>numbered box on every button, link, and field</b>, plus the same list as text.
   To press the button marked 5, it calls <code>click(5)</code>. No CSS selectors, no guessing coordinates.
 </p>
@@ -132,6 +133,26 @@ This is called [Set of Marks](https://adityasasidhar.github.io/browsercontrol/co
 
 See [all 39 tools](https://adityasasidhar.github.io/browsercontrol/reference/), with every parameter.
 
+## Tools
+
+39 tools, one per family of actions. Each tool's arguments pick the variant, as in `tabs(action="new")` or `click(id, count=2)`.
+
+| Family | Tools |
+| --- | --- |
+| Navigation | `navigate`, `scroll`, `find` |
+| Interaction | `click`, `type_text`, `press_key`, `hover`, `drag`, `act` |
+| Waiting and dialogs | `wait_for`, `handle_dialog`, `list_downloads` |
+| Assertions | `verify` |
+| Forms | `select_option`, `check_checkbox`, `upload_file` |
+| Content | `screenshot`, `get_page_content`, `run_javascript`, `save_pdf`, `set_response_mode` |
+| Extraction | `extract` |
+| Tabs | `tabs` |
+| Sessions | `session`, `connect_to_chrome` |
+| DevTools | `get_console_logs`, `get_network_requests`, `get_page_performance`, `inspect_element`, `cookies`, `storage` |
+| Network | `mock_route`, `wait_for_response`, `get_request_details`, `export_har` |
+| Emulation | `emulate`, `list_devices` |
+| Recording | `recording`, `export_test` |
+
 ## Common setups
 
 **Run it hidden.** The browser opens a visible window by default. To run it headless (servers, CI), set `BROWSER_HEADLESS`:
@@ -144,7 +165,9 @@ See [all 39 tools](https://adityasasidhar.github.io/browsercontrol/reference/), 
 }
 ```
 
-**Use your own Chrome.** Start Chrome with `--remote-debugging-port=9222`, then ask the agent to connect to it. It opens its own tab and leaves yours alone. [How to set it up](https://adityasasidhar.github.io/browsercontrol/recipes/your-chrome).
+**Use Firefox.** Add `"BROWSER_ENGINE": "firefox"` to your MCP server's `env`, or launch with `uvx browsercontrol --browser firefox`. BrowserControl downloads Playwright's Firefox on first use and keeps its profile in `~/.browsercontrol/user_data-firefox`. Chromium is the default.
+
+**Use your own Chrome.** With the default Chromium engine (not Firefox), start Chrome with `--remote-debugging-port=9222`, then ask the agent to connect to it. It opens its own tab and leaves yours alone. [How to set it up](https://adityasasidhar.github.io/browsercontrol/recipes/your-chrome).
 
 **Share one browser between clients.** Run it as an HTTP server, and point your clients at `http://127.0.0.1:8000/mcp`:
 
@@ -179,7 +202,7 @@ Every setting is listed in [Configuration](https://adityasasidhar.github.io/brow
 ## Good to know
 
 - **It runs locally.** The browser runs on your machine. Nothing goes through a BrowserControl server.
-- **Logins are kept.** The browser profile lives in `~/.browsercontrol/user_data`, so sites you sign in to stay signed in between runs.
+- **Logins are kept.** Profiles in `~/.browsercontrol` keep you signed in between runs.
 - **It's built for vision models.** Every action returns an image. That gives the agent the full picture, but uses more tokens than text-only tools. See [how it compares](https://adityasasidhar.github.io/browsercontrol/concepts/comparison) to other approaches.
 - **The HTTP mode has no authentication unless you set `BROWSER_AUTH_TOKEN`.** Keep it on `127.0.0.1` unless you set a token or put something in front of it.
 - **Something not working?** Check [Troubleshooting](https://adityasasidhar.github.io/browsercontrol/help/troubleshooting), or [open an issue](https://github.com/adityasasidhar/browsercontrol/issues).

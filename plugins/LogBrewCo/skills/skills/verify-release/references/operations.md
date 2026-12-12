@@ -21,6 +21,11 @@ named after the operation without its version, such as `issues_list` for
 
 ## More CLI commands
 
+- Default project resolution: omitting `--project` resolves
+  `LOGBREW_PROJECT_ID` or `LOGBREW_PROJECT` from the process environment, then
+  `.env.local` or `.env` upward to the Git repository root. Explicit
+  `--project` wins; invalid UUIDs or conflicting values in the same scope fail
+  before any network request.
 - Error traces of a release in step 5:
   `logbrew traces --project "$PROJECT_ID" --release "$RELEASE" --environment production --service "$SERVICE" --status error --since "$DEPLOYED_AT" --json`
 - After a fix deploys (no MCP operation):

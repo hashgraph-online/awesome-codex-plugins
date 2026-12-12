@@ -1,6 +1,6 @@
 # Codex agent settings for the blue-pencil skill.
 name: blue-pencil
-version: "0.3.0" # x-release-please-version
+version: "0.4.0" # x-release-please-version
 
 interface:
   display_name: "Blue Pencil"

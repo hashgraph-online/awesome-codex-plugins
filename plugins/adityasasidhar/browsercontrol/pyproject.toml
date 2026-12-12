@@ -1,6 +1,6 @@
 [project]
 name = "browsercontrol"
-version = "0.5.1"
+version = "0.6.0"
 description = "MCP server that gives AI agents a real browser: screenshots with numbered elements, so the agent clicks by number"
 readme = "README.md"
 license = { text = "MIT" }

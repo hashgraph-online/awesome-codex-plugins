@@ -1,9 +1,12 @@
+<!-- claude-package:omit -->
 <p align="center">
   <img src="assets/publora-skills-hero.png" alt="Publora skills: post to ten social networks from Claude Code, Codex, Cursor or OpenClaw through the Publora MCP server" width="900" />
 </p>
+<!-- /claude-package:omit -->
 
 # Publora Skills: post to 10 social networks from your AI agent
 
+<!-- claude-package:omit -->
 <p align="center">
   <img src="https://img.shields.io/github/v/release/publora/skills?color=0F766E&label=release" alt="Latest release">
   <img src="https://img.shields.io/badge/MCP_tools-21-0F766E" alt="21 MCP tools">
@@ -12,6 +15,7 @@
   <img src="https://img.shields.io/badge/License-MIT-22C55E.svg" alt="MIT License">
   <img src="https://img.shields.io/github/stars/publora/skills?style=social" alt="GitHub stars">
 </p>
+<!-- /claude-package:omit -->
 
 **Official skills from the Publora team.** Nine `SKILL.md` files that teach Claude Code, Codex, Cursor, OpenCode, OpenClaw or any skills-aware agent how to publish and schedule posts on LinkedIn, X, Instagram, Threads, TikTok, YouTube, Facebook, Bluesky, Mastodon and Telegram through the [Publora MCP server](https://docs.publora.com/mcp/client-setup).
 

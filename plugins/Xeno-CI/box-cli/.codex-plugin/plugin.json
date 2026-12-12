@@ -22,7 +22,7 @@
   "interface": {
     "displayName": "box",
     "shortDescription": "iOS and macOS app builds and tests for your agent",
-    "longDescription": "box sends your project folder (changed files only, .gitignore respected, .env never sent) to a real Mac running Xcode and returns the result: compile errors as file:line, one line per test, screenshots, and a running app your agent can describe, tap, type into and swipe. Works from Windows, Linux and macOS. Prepaid balance, charged per started minute of build and test time only. The skill runs the box CLI; install it with npm install -g @xenoci/box (other ways: https://docs.xenobox.dev/ios/install).",
+    "longDescription": "XenoBox runs iOS and macOS builds and tests on a real Mac, then returns compile errors as file:line, test results, screenshots, and a running app your agent can describe and interact with. Works from Windows, Linux and macOS. Prepaid balance, charged per started minute of build and test time only. Install the box CLI with npm install -g @xenoci/box (other ways: https://docs.xenobox.dev/ios/install).",
     "developerName": "IDEALAB",
     "category": "Developer Tools",
     "capabilities": [

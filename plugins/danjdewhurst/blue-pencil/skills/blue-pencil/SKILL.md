@@ -3,7 +3,7 @@ name: blue-pencil
 description: Edit, rewrite, review, and draft prose so it reads clear, specific, and human, without inventing facts or flattening the writer's voice. Use when the user wants text improved, tightened, proofread, copy edited, or light edited; when it sounds generic, AI-written, like ChatGPT, salesy, or padded and they ask to humanise, de-AI, or remove slop; when they ask whether a text reads as AI or want a critique; and when they want a draft written from notes. Works for emails, docs, READMEs, PR and commit messages, reports, marketing copy, social posts, UI strings, essays, and fiction. Not for summarising or translating.
 license: MIT
 metadata:
-  version: "0.3.0" # x-release-please-version
+  version: "0.4.0" # x-release-please-version
 ---
 
 # Blue Pencil
@@ -69,14 +69,16 @@ IDs from `patterns.md`. Artefacts stand alone; everything else counts only in a 
 
 ```bash
 python3 <skill-dir>/scripts/bluepencil.py scan input.md                 # artefacts, pattern hits with IDs, clusters, rhythm notes
-python3 <skill-dir>/scripts/bluepencil.py compare input.md output.md    # facts dropped or added, voice drift
+python3 <skill-dir>/scripts/bluepencil.py compare input.md output.md    # facts dropped or added, quantity warnings, voice drift
 python3 <skill-dir>/scripts/bluepencil.py profile sample.md             # a writer's voice profile
 ```
 
-Scan the source before you edit, so you know which clusters and artefacts are there. Run compare on the finished edit as the completion check; when the brief or notes hold facts the source does not, pass them as `--context -` on standard input, or as a file outside the user's project, so those facts do not show as new. Its "missing" list should hold only what the brief asked you to cut, its "new" list should be empty apart from gap markers and register changes the genre needs, and each "drift" flag needs a reason from the brief. Fix what it finds once, then deliver; do not loop. The script cannot see an invented opinion or a hope restated as a fact, so read the last sentence of your edit against the source too. If you cannot run Python, make the same checks by reading the source and the edit side by side.
+Scan the source before you edit, so you know which clusters and artefacts are there. Run compare on the finished edit as the completion check; when the brief or notes hold facts the source does not, pass them as `--context -` on standard input, or as a file outside the user's project, so those facts do not show as new. Its "missing" list should hold only what the brief asked you to cut, its "new" list should be empty apart from gap markers and register changes the genre needs, and each "drift" flag needs a reason from the brief. Check each quantity warning against the source. Fix confirmed errors once, then deliver; do not loop. The script cannot see an invented opinion or a hope restated as a fact, so read the last sentence of your edit against the source too. If you cannot run Python, make the same checks by reading the source and the edit side by side.
 
 An edit or draft is done when:
 
+- each number still belongs to the same subject and keeps its limits
+- in report rewrites, put `[source needed]` in the same sentence, preferably directly after each unnamed authority so the reader can check the claim. Keep the uncertainty and who made the claim. A passive phrase such as "it has been suggested" hides the gap.
 - every fact, name, number, quote, hedge, and scope word from the source survives, or the brief asked for it to go
 - the edit contains nothing new except gap markers and the register changes the genre needs (contractions in an email, second person in instructions); texture added only to sound human is not a register change (V3)
 - each artefact is gone, except an unfilled slot (A5) or a doubtful citation (A10), which stays flagged for the writer; a proofread leaves every artefact in place and names it in a note
@@ -89,7 +91,7 @@ A review changes nothing, so it is done when it meets the delivery rules below. 
 ## What to deliver
 
 - **Edits and drafts:** the text first. Add a short change note only when it carries information: facts you cut or flagged, gaps you marked, an artefact you left in place, assumptions about a thin brief, or drift you kept on purpose. Say what changed, not what you kept. A light edit that finds nothing wrong returns the text unchanged, and says so.
-- **Reviews:** findings first, most serious first. For each, give the ID from `patterns.md`, the quoted text, why it matters for this reader, and a fix. Then a one-line verdict. On a text below about 200 words, give a reads-as-AI verdict only if the user asked for one, and say how the length limits it. Rewrite only if asked. If the text is short or clean, say that plainly.
+- **Reviews:** findings first, most serious first. Unless the user asks for detail, keep reviews under 500 words. For short copy, use one compact bullet per distinct issue. Put the pattern ID right beside the words it describes, as in `S4 "In today’s world" delays the point. Start with the decision.` Group repeated examples so the reader can see what to fix first. For each, give the ID from `patterns.md`, the quoted text, why it matters for this reader, and a fix. End with a one-line verdict. Below about 200 words, give a reads-as-AI verdict only on request. Pair the answer with a confidence caveat in the same sentence, for example "Yes, it reads like template copy, though the short length limits my confidence." A word count or a note about rhythm alone does not explain how certain you are. Rewrite only if asked. If the text is short or clean, say that plainly.
 - **Files edited in place:** change prose only. Keep code, identifiers, front matter, link targets, and quoted text byte for byte, and match the file's heading and list style.
 
 Format your own output for where it will be read. The patterns describe the source text; headings and lists in your reply are fine where the reader expects them.

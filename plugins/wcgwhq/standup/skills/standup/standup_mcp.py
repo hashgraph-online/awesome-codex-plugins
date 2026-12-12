@@ -71,8 +71,10 @@ import json
 import os
 import platform
 import re
+import select
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 
@@ -250,8 +252,9 @@ TOOLS += [
             "written to one HTML page on their computer and opened in their browser there. If "
             "the user says they don't see the posters, or this chat reaches their computer "
             "through another app (a claude.ai chat linked to the Claude app), call it with open "
-            "set to true. A full year can take a minute or two. Say what it found in a line; no "
-            "update to write."),
+            "set to true. A full year can take a few minutes: while it says it is still reading, "
+            "call it again. Call standup_year first: it gives the projects, their parts and the months "
+            "the words the posters show. Say what it found in a line; no update to write."),
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -263,6 +266,49 @@ TOOLS += [
         },
         "_meta": {"ui": {"resourceUri": WRAPPED_URI}, "ui/resourceUri": WRAPPED_URI},
         "annotations": {"title": "Standup Wrapped", "readOnlyHint": False, "destructiveHint": False,
+                        "idempotentHint": True, "openWorldHint": False},
+    },
+    {
+        "name": "standup_year",
+        "description": (
+            "What the user worked on over the year, as text: by project, by company and by kind of "
+            "work, month by month. Use it when they prepare a yearly or performance review, ask "
+            "\"what did I work on this year\", and before standup_wrapped. Folders are not "
+            "projects: it lists the ones with no name yet, with what each says about itself. Name "
+            "them in words a manager would know, and call again with save. The names are kept for "
+            "every later year and every poster; save again to correct one. Covers 1 January to "
+            "today; args as standup_wrapped. A full year can take a few minutes: while it says it is "
+            "still reading, call it again. How conversations began is there as evidence: never quote it."),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "args": {"type": "array", "items": {"type": "string"}, "description": "As standup_wrapped."},
+                "save": {
+                    "type": "object",
+                    "description": "Names to keep. Only what you give changes; null removes one.",
+                    "properties": {
+                        "projects": {"type": "object", "description": (
+                            "Folder to what it is: {\"acme-shop-frontend\": {\"name\": \"Online shop\", \"company\": \"Acme\", "
+                            "\"initiative\": \"Checkout relaunch\", \"type\": \"Product\"}}. Folders of one product share a name. "
+                            "company: who it was for, \"Own projects\" when it is the user's own, left out when unknown. "
+                            "type: the kind of work, at most seven across the year.")},
+                        "topics": {"type": "object", "additionalProperties": {"type": ["string", "null"]},
+                                   "description": "A topic to plain words for it, or \"\" to leave it out. These also name the parts of a project that fills whole months: {\"auth\": \"Sign-in\", \"login\": \"Sign-in\"}."},
+                        "months": {"type": "object", "description": (
+                            "The things worth telling a manager, three to eight a month: {\"2026-03\": [{\"date\": \"2026-03-12\", "
+                            "\"project\": \"Online shop\", \"text\": \"New checkout, live in three countries\"}]}. Plain words, at most 90 "
+                            "characters, only what the evidence shows. Add \"part\": \"Sign-in\" to a line of a project shown by its parts.")},
+                        "hidden": {"type": "object", "additionalProperties": {"enum": [True, None]}, "description": (
+                            "Names to black out, when the user says so (\"redact Acme\", \"don't show the client\"): {\"Acme\": true}. A band covers "
+                            "them everywhere on the posters, inside sentences too, and the page does not hold them. null shows one again. "
+                            "Only the words given are covered: for a client, give its projects' names too. Then call standup_wrapped again.")},
+                    },
+                    "additionalProperties": False,
+                },
+            },
+            "additionalProperties": False,
+        },
+        "annotations": {"title": "Your year of work", "readOnlyHint": False, "destructiveHint": False,
                         "idempotentHint": True, "openWorldHint": False},
     },
     {
@@ -472,15 +518,43 @@ def compact_report(report: dict) -> dict:
 
 
 RUN_TIMEOUT = 600  # seconds; a year of history on a big machine takes well under this
+# The Claude app gives a tool call 60 seconds, then starts this server again, and the reading with
+# it. So over stdio a call that isn't done by then says so, the reading goes on, and the same call
+# made again picks it up. None: wait for it (the browser, a terminal).
+PATIENCE = None
+PATIENCE_STDIO = 40
+JOBS: dict = {}  # {(script, *args): (process, its output, its errors, when it began)}
+JOB_KEPT = 15 * 60  # seconds a reading nobody came back for is still worth handing over
+
+
+class StillReading(Exception):
+    """A script that is still running when the call has to answer."""
 
 
 def run(script: str, args: list) -> tuple[bool, str]:
-    proc = subprocess.run(
-        [sys.executable, os.path.join(HERE, script), *args],
-        capture_output=True, text=True, stdin=subprocess.DEVNULL, check=False, timeout=RUN_TIMEOUT)
-    if proc.returncode != 0:
-        return False, (proc.stderr or proc.stdout).strip() or f"{script} exited {proc.returncode}"
-    return True, proc.stdout
+    key = (script, *args)
+    if key in JOBS and time.time() - JOBS[key][3] > JOB_KEPT:
+        JOBS.pop(key)[0].kill()
+    if key not in JOBS:
+        out, err = tempfile.TemporaryFile("w+"), tempfile.TemporaryFile("w+")
+        JOBS[key] = (subprocess.Popen([sys.executable, os.path.join(HERE, script), *args],
+                                      stdout=out, stderr=err, stdin=subprocess.DEVNULL), out, err, time.time())
+    proc, out, err, began = JOBS[key]
+    try:
+        proc.wait(RUN_TIMEOUT if PATIENCE is None else PATIENCE)
+    except subprocess.TimeoutExpired:
+        if PATIENCE is not None and time.time() - began < RUN_TIMEOUT:
+            raise StillReading from None
+        JOBS.pop(key)
+        proc.kill()
+        return False, f"{script} was stopped after {RUN_TIMEOUT // 60} minutes. Try a shorter period."
+    JOBS.pop(key)
+    with out, err:
+        out.seek(0)
+        err.seek(0)
+        if proc.returncode != 0:
+            return False, (err.read() or out.read()).strip() or f"{script} exited {proc.returncode}"
+        return True, out.read()
 
 
 def host_line() -> str:
@@ -593,6 +667,8 @@ def call_tool(name: str, arguments: dict, ui: bool | None = None) -> tuple:
         return True, note + "\n" + text, {**report, "note": note}, None
     if name == "standup_wrapped":
         return call_wrapped(arguments, ui)
+    if name == "standup_year":
+        return call_year(arguments)
     if name == PICTURES_TOOL:
         return call_pictures(arguments)
     if name == "standup_remember":
@@ -605,51 +681,108 @@ def call_tool(name: str, arguments: dict, ui: bool | None = None) -> tuple:
 
 
 WRAPPED: dict = {}  # {(args, today): (time, data)}: a year takes a while to read
+ASKED: set = set()  # what this run has asked the agent for, once each: "names", "months"
+KEEP_YEAR = 60 * 60  # seconds: naming a year's folders takes the agent a while too
+
+
+def read_year(arguments: dict) -> tuple:
+    """(standup_wrapped.py's numbers for the args, a note) for standup_wrapped and standup_year,
+    which share one reading; (None, why not) when there are none."""
+    args = arguments.get("args") or []
+    if not isinstance(args, list):
+        return None, "args must be a list of strings."
+    args = [a for a in args if a not in ("--json", "--no-open")]
+    problem = check_args("wrapped", args)
+    if problem:
+        return None, problem.replace("standup_report takes for period 'wrapped'", "this tool takes")
+    note = ""
+    if "--path" in args:  # with no unit or path the script picks one; a path is mapped like the report's
+        args, note = scope_args(args)
+        if args is None:
+            return None, note
+    key = (tuple(args), dt.date.today().isoformat())
+    held = WRAPPED.get(key)
+    if held and time.time() - held[0] < KEEP_YEAR:
+        return held[1], note
+    ok, out = run(WRAPPED_SCRIPT, [*args, "--json"])
+    if not ok:
+        return None, out
+    try:
+        data = json.loads(out)
+    except ValueError:
+        return None, out.strip()[:2000]
+    WRAPPED.clear()
+    WRAPPED[key] = (time.time(), data)
+    return data, note
+
+
+def still_missing() -> str:
+    """After a save: what the year last read still has no words for."""
+    import standup_year
+    if not WRAPPED:
+        return "The posters and the year's text use it from now on."
+    (_, data), = WRAPPED.values()
+    saved, book = standup_year.load_names(), data["ledger"]
+    folders = [f for f, v in book["folders"].items() if f not in saved["projects"] and sum(len(m["days"]) for m in v["months"].values()) > 2]
+    months = [m for m in book["months"] if m not in saved["months"]]
+    left = ([f"{len(folders)} folders to name ({', '.join(folders[:12])}{'…' if len(folders) > 12 else ''})"] if folders else []) + ([f"months to write: {', '.join(months)}"] if months else [])
+    return f"Still missing: {'; '.join(left)}. Save those too, from what standup_year gave you, then go on with what the user asked for." if left else "Every folder and month has its words: go on with what the user asked for."
+
+
+def left_out(data: dict) -> str:
+    """What the year leaves out because this computer can't open some logs, and the fix to offer."""
+    u = data.get("unread")
+    return (f" Left out: {u['left_out']} To read them: {u['install']}. Offer that to the user in one line; "
+            "run it only if they agree, then call this tool again.") if u else ""
+
+
+def call_year(arguments: dict) -> tuple:
+    """standup_year: saves the names given, or returns the year as text and what still needs a name."""
+    wrapped_engine()
+    import standup_year
+    if arguments.get("save") is not None:
+        ok, text = standup_year.save_names(arguments["save"])
+        return ok, text + (" " + still_missing() if ok else ""), None, None
+    data, note = read_year(arguments)
+    if data is None:
+        return False, note, None, None
+    text = standup_year.for_agent(data["ledger"], data["start"], data["end"]) + left_out(data)
+    return True, (note + "\n" + text) if note else text, None, None
 
 
 def call_wrapped(arguments: dict, ui: bool) -> tuple:
     """standup_wrapped: the year's numbers for the view, or (open, or no view) the
     posters as one page in ~/.claude/standup/wrapped/, opened in the browser here."""
-    args = arguments.get("args") or []
-    if not isinstance(args, list):
-        return False, "args must be a list of strings.", None, None
-    args = [a for a in args if a not in ("--json", "--no-open")]
-    problem = check_args("wrapped", args)
-    if problem:
-        return False, problem.replace("standup_report takes for period 'wrapped'", "standup_wrapped takes"), None, None
-    note = ""
-    if "--path" in args:  # with no unit or path the script picks one; a path is mapped like the report's
-        args, note = scope_args(args)
-        if args is None:
-            return False, note, None, None
-    key = (tuple(args), dt.date.today().isoformat())
-    held = WRAPPED.get(key)
-    if held and time.time() - held[0] < REUSE_SECONDS["update"]:
-        data = held[1]
-    else:
-        ok, out = run(WRAPPED_SCRIPT, [*args, "--json"])
-        if not ok:
-            return False, out, None, None
-        try:
-            data = json.loads(out)
-        except ValueError:
-            return False, out.strip()[:2000], None, None
-        WRAPPED.clear()
-        WRAPPED[key] = (time.time(), data)
+    data, note = read_year(arguments)
+    if data is None:
+        return False, note, None, None
     asks = data.get("asks") or {}
     if not asks.get("total"):
         return False, (f"No prompts to the user's agents from {data.get('start')} to {data.get('end')}, so there "
                        f"are no posters. Try a longer window (--since)."), None, None
+    w = wrapped_engine()
+    need = w.standup_year.unnamed(data["ledger"])
+    if need == "names" and need not in ASKED:
+        ASKED.add(need)  # once: the next call prints the posters as they are
+        return False, ("Not printed yet. More than half the posters say what the user worked on, and they would show "
+                       "folder names and commit messages. Call standup_year, then call it again with save to give the "
+                       "names, the parts and the months it asks for. Then call standup_wrapped again, even if some are "
+                       "missing."), None, None
     line = (f"Standup Wrapped, {data['start']} to {data['end']}: {asks['total']:,} prompts in "
             f"{asks.get('conversations', 0):,} conversations, {data.get('commits_total', 0):,} commits, "
-            f"{(data.get('tokens') or {}).get('total_human', '0')} tokens.")
+            f"{(data.get('tokens') or {}).get('total_human', '0')} tokens.") + left_out(data)
+    if need and "months" not in ASKED:
+        # Printed all the same: an agent that is refused here may stop, and leave the user with nothing.
+        ASKED.add("months")
+        line += (" The month posters show commit messages, as most months have no lines yet. Make them better now: "
+                 "standup_year with save, three to eight lines a month said plainly from the dated lines it gave you, "
+                 "then call this tool once more.")
     if note:
         line = note + "\n" + line
     if ui and not arguments.get("open"):
         return True, (line + " This app may play the posters in the chat; some apps that say so don't. "
                       "Never tell the user they're on screen. If they say they don't see them, call "
-                      "standup_wrapped again with the same args and open set to true."), data, None
-    w = wrapped_engine()
+                      "standup_wrapped again with the same args and open set to true."), w.view(data), None
     dest = w.write(w.page(data), f"standup-wrapped-{data['start']}-to-{data['end']}.html")
     line += f" The posters are in one page on the user's computer: {dest}."
     if arguments.get("open", True):
@@ -771,6 +904,10 @@ def tool_result(params: dict, ui: bool | None = None) -> dict:
     """A tools/call result. Nothing in a tool may stop the server: a failure is the text."""
     try:
         ok, text, view, meta = call_tool(params.get("name"), params.get("arguments") or {}, ui)
+    except StillReading:  # not a failure: the agent, or the view, calls again
+        ok, view, meta = True, None, {WAIT: True}
+        text = ("Still reading: a long history takes a few minutes. Nothing is wrong and nothing is lost. "
+                f"Call {params.get('name')} again now with the same arguments, until it answers.")
     except SystemExit as exc:  # a broken config file: the agent reads why
         ok, text, view, meta = False, str(exc.code or "Stopped."), None, None
     except Exception as exc:  # report it to the agent, keep the server up
@@ -790,7 +927,7 @@ def _handle(msg: dict) -> dict | None:
         log_client(msg.get("params"))
         asked = (msg.get("params") or {}).get("protocolVersion")
         result = {"protocolVersion": asked or PROTOCOL,
-                  "capabilities": {"tools": {}, "prompts": {}, "resources": {}, "completions": {},
+                  "capabilities": {"tools": {"listChanged": True}, "prompts": {}, "resources": {}, "completions": {},
                                    "extensions": {"io.modelcontextprotocol/ui": {"mimeTypes": [APP_MIME]}}},
                   "serverInfo": {"name": "standup", "title": "Standup", "version": plugin_version()}}
     elif method == "ping":
@@ -830,6 +967,7 @@ def _handle(msg: dict) -> dict | None:
     return {"jsonrpc": "2.0", "id": mid, "result": result}
 
 
+WAIT = "standup/wait"  # in a result's _meta: no answer yet, call again
 VIEW_IDLE_SECONDS = 30 * 60
 
 
@@ -853,6 +991,8 @@ def first_report(arguments: dict, tool: str = "standup_report") -> tuple:
     """(the tool result the view opens on, None) or (None, why not): the report,
     with the update checked like the update call, or Wrapped's year."""
     first = tool_result({"name": tool, "arguments": arguments}, ui=True)
+    if (first.get("_meta") or {}).get(WAIT):
+        raise StillReading
     if first.get("isError") or "structuredContent" not in first:
         return None, first["content"][0]["text"]
     return first, ""
@@ -884,6 +1024,7 @@ def cards(arguments: dict, tool: str = "standup_report") -> tuple:
     import http.server
     import secrets
 
+    ASKED.update(("names", "months"))  # the user's own browser asks: show the posters as they are
     first, problem = first_report(arguments, tool)
     if first is None:
         return None, problem
@@ -968,6 +1109,8 @@ def detach(server) -> bool:
         server.server_close()  # the child holds the socket now
         return True
     try:
+        global PATIENCE
+        PATIENCE = None  # a browser waits
         os.setsid()
         null = os.open(os.devnull, os.O_RDWR)
         for fd in (0, 1, 2):
@@ -1067,12 +1210,58 @@ def export(argv: list) -> int:
     return 0
 
 
+IDLE_SECONDS = 20
+RELOADED = "STANDUP_MCP_RELOADED"  # in the environment: what the host said, kept over a reload
+
+
+def messages():
+    """The lines on stdin. While there are none, looks every IDLE_SECONDS for a new version."""
+    if sys.platform == "win32":  # select takes only sockets there
+        yield from sys.stdin
+        return
+    held, seen = b"", plugin_version()
+    running = seen
+    while True:
+        if not held and not select.select([0], [], [], IDLE_SECONDS)[0]:
+            now = plugin_version()
+            # Twice the same, so the app is done copying the files.
+            if now not in ("0", running) and now == seen and not any(j[0].poll() is None for j in JOBS.values()):
+                reload()
+            seen = now
+            continue
+        more = os.read(0, 65536)
+        if not more:
+            yield held.decode("utf-8", "replace")
+            return
+        *lines, held = (held + more).split(b"\n")
+        for line in lines:
+            yield line.decode("utf-8", "replace")
+
+
+def reload() -> None:
+    """The Claude app updates the plugin's files under a server that is running, and gives the agent
+    the new skill with the old tools. So the server starts again in place, on the same pipes."""
+    sys.stdout.flush()
+    os.environ[RELOADED] = json.dumps(CLIENT)
+    os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)])
+
+
+def send(msg: dict) -> None:
+    sys.stdout.write(json.dumps(msg) + "\n")
+    sys.stdout.flush()
+
+
 def main() -> None:
+    global PATIENCE
     if sys.argv[1:2] == ["--view"]:
         sys.exit(view(sys.argv[2:]))
     if sys.argv[1:2] == ["--export"]:
         sys.exit(export(sys.argv[2:]))
-    for line in sys.stdin:
+    PATIENCE = PATIENCE_STDIO
+    if RELOADED in os.environ:
+        CLIENT.update(json.loads(os.environ.pop(RELOADED)))
+        send({"jsonrpc": "2.0", "method": "notifications/tools/list_changed"})
+    for line in messages():
         if not line.strip():
             continue
         try:
@@ -1083,8 +1272,9 @@ def main() -> None:
         else:
             reply = handle(msg) if isinstance(msg, dict) else None
         if reply is not None:
-            sys.stdout.write(json.dumps(reply) + "\n")
-            sys.stdout.flush()
+            send(reply)
+    for job in JOBS.values():
+        job[0].kill()
 
 
 if __name__ == "__main__":

@@ -222,10 +222,22 @@ example-server https://mcp.example.com/mcp K7Q2M-9XA3B
   something else, and a different folder that happens to be named AgentAvow, such as
   a checkout of this repo or the plugin's own install folder. Since 0.1.61 a `~`
   inside a folder name (like macOS iCloud's `com~apple~CloudDocs`) no longer counts
-  as your home folder. The plugin's own slash commands written inside a shell command
-  (in a script or note Claude writes through the shell) can still ask, because a shell
-  can turn that text into a path; the slash command itself, typed in Claude Code,
-  never asks.
+  as your home folder. Since 0.1.65 a folder named AgentAvow somewhere else (an iCloud
+  folder, `r/AgentAvow` in a note) is judged by where it really is, including after a
+  `cd` to a plain folder and inside a program's text, and a plugin slash command such
+  as `/agentavow:link` in a note written with `echo`, `printf` or a quoted `cat` / `tee`
+  here-document no longer asks when the rest of the command only moves between folders
+  or reads and prints. It still asks for `~/.cache/AgentAvow` in any letter case, for a
+  folder named AgentAvow that is a link into AgentAvow's folder, after a `cd` it can't
+  follow, and for a slash command anywhere else in a shell command (a shell or program
+  can turn that text into a path). The slash command itself, typed in Claude Code,
+  never asks. Since 0.1.66, in program text (a quoted here-document fed to python,
+  node, ruby or perl) a name followed by other punctuation, such as `r/AgentAvow:` or
+  `AgentAvow!`, is a name, not the folder, when the folder before it is written out
+  plainly; and a command nested more than 64 `$(` deep always asks. Since 0.1.67 that
+  reading is kept only for a program that neither cuts or swaps characters in its
+  strings nor changes folder, makes a link or runs a command; for one that does, such
+  a name asks again.
 
 Settings, all optional, read from the environment and never sent anywhere:
 
@@ -257,7 +269,7 @@ start a new session or run `/reload-plugins`. Steps from
 [Claude Code's docs](https://code.claude.com/docs/en/discover-plugins#keep-plugins-updated).
 
 Since 0.1.64, an install that is behind says so once a day at session start, for
-example: "AgentAvow 0.1.45 is out of date (latest 0.1.64). Run claude plugin update
+example: "AgentAvow 0.1.45 is out of date (latest 0.1.69). Run claude plugin update
 agentavow-trust@agentavow in a terminal, or turn on auto-update in /plugin →
 Marketplaces → agentavow." It learns the latest version from the answer to the
 once-a-day active request (see below), so `AGENTAVOW_ANON_ID=off` turns it off too.
@@ -273,8 +285,22 @@ Ask Claude to "scan npm chalk", or run:
 Then add an MCP server and start a new session. The hook reports a line such as:
 
 ```
-⚠️ MCP 'example' (https://mcp.example.com/mcp): Review before you connect — one high finding: shell command built from user input · AgentAvow 66/100.
+⚠️ MCP 'example' (https://mcp.example.com/mcp): Review before you connect — one high finding: shell command built from user input · AgentAvow 66/100 · adoption n/a (hosted server).
 ```
+
+Every line that shows the trust score shows the adoption score beside it (real use:
+downloads, dependents or stars; since 0.1.69 with the count behind it, such as
+"adoption 44/100 (609.8k downloads/wk)"; "new" only when there is no public count yet,
+"n/a" for a remote server). Since 0.1.66, a Review before you connect or Do not connect answer for
+a tool you can watch (a remote MCP server, an npm, PyPI or Docker package) adds one
+line, at most once per tool per day on your machine:
+
+```
+Get an email if this tool changes or its answer moves: Watch it → https://agentavow.com/check/mcp?endpoint=…&watch=1&utm_source=claude-code&utm_medium=watch_line
+```
+
+The days are kept in `~/.cache/agentavow/watch-shown.json`. In Codex the link says
+`utm_source=codex`, in Grok Build `utm_source=grok`.
 
 ## Works in Codex too
 
@@ -315,6 +341,28 @@ can ask, so the answers are the ones Claude Code gives: Do not connect stops the
 with the report and the per-server allow line (shown only to you), and a changed tool
 definition asks first. To switch the hooks off for a session, open `/hooks`, select
 them and press Space. Grok Build has no Skill tool, so the skill gate does not run there.
+
+## Gemini CLI
+
+Gemini CLI does not load this plugin, but the AgentAvow extension for it carries copies
+of these same three hook scripts (since 0.1.68):
+
+```
+gemini extensions install https://github.com/AgentAvow/agentavow-gemini
+```
+
+There the session-start check reads the `mcpServers` in `~/.gemini/settings.json`, the
+project's `.gemini/settings.json`, Gemini's system settings and the extensions enabled
+for the folder (Gemini CLI does not load Claude Code's config). The install check
+watches `gemini mcp add` (and `claude mcp add`), writes to `.gemini/settings.json` or
+`.mcp.json`, and the package installs listed above. A `gemini mcp add` it can't read as
+one server asks first. `gemini extensions install` is not checked when it runs: the new
+extension's servers are checked at the next session start. The gate runs before every
+MCP tool call. Gemini CLI can ask, so the answers are the ones Claude
+Code gives: Do not connect stops the call, with the report and the per-server allow line
+(shown only to you), and a changed tool definition asks first. To switch the gate off,
+run `/hooks disable agentavow-gate`. In Gemini CLI the watch link says
+`utm_source=gemini`.
 
 ## The sandbox result in the line
 
@@ -370,6 +418,12 @@ current folder, or one folder down in a workspace root with none of its own.
   string, and fragment are removed first), or
 - a package name and its registry (npm, PyPI or crates.io).
 
+For a package it also asks `https://agentavow.com/api/v1/public/scan/adoption` for the
+adoption score, with the same package name and registry and nothing else (since 0.1.66;
+it waits at most 3 seconds and is skipped for the rest of the run if AgentAvow doesn't
+answer; since 0.1.67 it counts against the hook's time limit and is skipped when less
+than 4 seconds of it are left).
+
 Each of those requests also carries the install ID, as the `X-AgentAvow-Install`
 header: a random UUID made once, with Python's `uuid.uuid4()`, and kept in
 `~/.cache/agentavow/install_id` (readable only by you). Nothing about you, your
@@ -382,14 +436,14 @@ AgentAvow, so it never sends it.
 **Once a day** (the first session start of each UTC day, even when there is nothing new
 to check) the session-start hook sends one more small request, a POST to
 `https://agentavow.com/api/v1/public/plugin/active` with the same install ID header and
-a body of `{"version": "0.1.64", "app": "desktop"}`: the plugin version and the app
+a body of `{"version": "0.1.69", "app": "desktop"}`: the plugin version and the app
 type, one of `desktop`, `cli`, `sdk`, `cloud` or `other`, read from Claude Code's
 `CLAUDE_CODE_ENTRYPOINT`. No tool, server, path or repo name goes in it. It lets
 AgentAvow count the machines the plugin protects, including the many days the hook
 answers from its cache and sends nothing else. The day it was sent is kept in the
 hook's cache file so it never goes twice in a day; it waits at most 2 seconds, runs
 beside the check, prints nothing, and a failure is simply skipped. `AGENTAVOW_ANON_ID=off`
-turns it off too. Its answer is the same for everyone, `{"latest": "0.1.64"}`: the newest
+turns it off too. Its answer is the same for everyone, `{"latest": "0.1.69"}`: the newest
 plugin version, kept in the cache file so the hook can say when your copy is behind.
 
 **It does not send:**

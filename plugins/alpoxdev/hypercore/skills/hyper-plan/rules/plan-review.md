@@ -16,7 +16,7 @@ Check these categories:
 - the plan adds scope the request and evidence do not support
 - an adopted assumption changes the outcome but sits only in prose
 - a todo has no executable acceptance, or its QA needs a human judgment
-- two todos in one wave share a write scope
+- parallel todos share a write scope without a dependency
 - the dependency matrix disagrees with the wave assignments
 - `F1` to `F4` are missing, or a shortfall is written as a note instead of a todo
 - the commit line ignores the repository's convention
@@ -34,7 +34,7 @@ Verdict format for every reviewer. Every verdict also carries the two binding fi
 
 ```text
 round_id: <id of the current review round>
-plan_sha256: <shasum -a 256 of the plan file at review time>
+plan_sha256: <digest from verify-plan.sh --digest>
 verdict: approve | changes_requested | inconclusive
 blockers:
   - category: <one of the six in §3> | evidence: <path:line or missing row> | change: <smallest fix>
@@ -112,17 +112,25 @@ The three `## Handoff` lines (`Auto-execute`, `Delivery`, `Plan-only requested`)
 
 Every review round binds its verdicts to the exact plan bytes they describe:
 
-- Compute `plan_sha256` with `shasum -a 256` over the plan file at review time and record it in the draft next to the round's `round_id`.
+- Compute `plan_sha256` with `bash <skill-dir>/scripts/verify-plan.sh <slug> --digest`. It hashes exactly the bytes before the `## Handoff` heading, including the last newline. Keep the handoff heading in the template.
 - Accept a verdict only when its `plan_sha256` and `round_id` match the current round. A verdict whose `plan_sha256` or `round_id` does not match the current round is recorded as `stale` and ignored; it never counts as approval.
 - A duplicate result for an already-closed round is also `stale`. A late result for a round that a newer round has superseded is `stale` and must not overwrite the newer result.
-- Any edit to the plan changes the digest and returns an approved round to `pending`. The approval is void until the required review reruns against the new digest. The `## Handoff` exception in §8 still applies.
+- An edit above `## Handoff` returns the round to `pending`. Replace the digest and collect new verdicts. Never alter an existing receipt.
 - A round left in `launching` or `in_flight` when a run resumes becomes `inconclusive` and starts a new round; it never counts as approval. `launching` and `in_flight` are the two in-progress states recorded between dispatch and collection of results; record the round's state in the draft's `## Review` section as `launching`, `in_flight`, `collected`, or `stale`, next to its `round_id`.
 
 The existing caps are unchanged: two reviewers, three rounds.
 
+Under the draft’s `## Review`, append one line per approving reviewer. Use the current round and digest. Use `self` only for §5 and state the limitation on the next line. Dual review requires two distinct independent IDs. Keep stale or rejected rounds as notes, never as current approvals.
+
+```text
+- approved: <round_id> <plan_sha256> <reviewer-id>
+```
+
+Run `--structure` before review. Then fill Handoff and run without flags. Only exit 0 permits delivery. The script checks exact shared paths. Expand overlapping globs and check semantic evidence yourself. If the shell is unavailable, report the unrun gate and hold execution.
+
 ## Sources
 
-> Checked 2026-11-03.
+> Checked 2026-12-12.
 
 | Claim | Source |
 |---|---|

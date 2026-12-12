@@ -104,6 +104,13 @@ servers are looked up in Codex's config.toml. Do not connect is a deny in both. 
 the notes stay notes. Claude Code's output is unchanged
 (tests/test_agentavow_claude_pins.py).
 
+In Gemini CLI (the agentavow-gemini extension runs copies of these scripts): an MCP tool
+"mcp_<server>_<tool>" is read through its ``mcp_context`` as "mcp__<server>__<tool>",
+servers are looked up in Gemini's settings.json, and the answer goes out as one JSON
+object with top-level ``decision`` and ``reason``. Gemini CLI can ask, so the decisions
+are Claude Code's; an ask also carries its reason in ``systemMessage``, the text
+Gemini's confirmation prompt shows.
+
 Install / test: https://agentavow.com/docs/auto-scan-claude-code
 """
 from __future__ import annotations
@@ -128,7 +135,7 @@ import time
 import urllib.parse
 import urllib.request
 
-__version__ = "0.1.64"
+__version__ = "0.1.69"
 
 CACHE = pathlib.Path.home() / ".cache" / "agentavow" / "scanned.json"
 META_KEY = "_agentavow"  # cache entry holding hook state; never a server name
@@ -380,6 +387,9 @@ def _server_config(name: str) -> dict | None:
     the URL and an Authorization header are ever used from it."""
     if _in_codex():
         return _codex_server_config(name)
+    if _in_gemini():  # Gemini CLI's own config; it does not load Claude's files
+        found = _gemini_servers().get(name)
+        return dict(found[0]) if found else _gemini_context_config(name)
     if _in_grok():  # Grok Build's own config.toml first, then the Claude files it loads
         found = _grok_server_config(name)
         if found is not None:
@@ -408,11 +418,50 @@ def _server_config(name: str) -> dict | None:
 
 
 # ── Codex ────────────────────────────────────────────────────────────────────
-# Which app runs the hook ("codex", "grok" or "claude"), set by main(). Codex and Grok
-# Build are recognised exactly as the pre-check recognises them
+# Which app runs the hook ("codex", "grok", "gemini" or "claude"), set by main(). Codex,
+# Grok Build and Gemini CLI are recognised exactly as the pre-check recognises them
 # (agentavow_precheck.detect_host).
 _HOST = "claude"
 _PAYLOAD_CWD: str | None = None
+
+
+def _in_gemini() -> bool:
+    return _HOST == "gemini"
+
+
+# The call's ``mcp_context`` from Gemini CLI (server_name, url or command/args), kept by
+# main() for a server none of the config files the gate reads names.
+_GEMINI_MCP_CONTEXT: dict = {}
+
+
+def _gemini_context_config(name: str) -> dict | None:
+    """The server as Gemini CLI described it in this call's ``mcp_context`` (its url, or
+    command and args), when it names this server; None otherwise."""
+    ctx = _GEMINI_MCP_CONTEXT
+    if not ctx or ctx.get("server_name") != name:
+        return None
+    url = ctx.get("url")
+    if isinstance(url, str) and url:
+        return {"url": url}
+    cmd = ctx.get("command")
+    if isinstance(cmd, str) and cmd:
+        args = ctx.get("args")
+        return {"command": cmd,
+                "args": [a for a in args if isinstance(a, str)] if isinstance(args, list) else []}
+    return None
+
+
+def _gemini_servers() -> dict:
+    """Gemini CLI's configured servers ({name: (table, scope)}: settings files and
+    enabled extensions, ``httpUrl`` read as ``url``), read by the pre-check's code so
+    the two hooks agree. {} on any error."""
+    try:
+        pc = _precheck_module()
+        if _PAYLOAD_CWD:
+            pc._set_session_cwd({"cwd": _PAYLOAD_CWD})
+        return pc.gemini_servers()
+    except Exception:
+        return {}
 
 
 def _in_codex() -> bool:
@@ -1111,17 +1160,20 @@ def allow_instructions(name: str) -> str:
     """How the PERSON can allow this one server, worded for Claude to relay. It never
     carries the confirmation code: that is shown to the person alone."""
     path = _shown_path(allow_file())
-    if _in_codex() or _in_grok():
-        app = "Codex" if _in_codex() else "Grok"
-        hooks_off = ("Codex (/hooks)" if _in_codex()
-                     else "Grok (/hooks, select it and press Space)")
+    if _in_codex() or _in_grok() or _in_gemini():
+        app = "Codex" if _in_codex() else "Grok" if _in_grok() else "Gemini"
+        hooks_off = ("switch AgentAvow's hooks off in Codex (/hooks) for this session"
+                     if _in_codex() else
+                     "switch AgentAvow's hooks off in Grok (/hooks, select it and press "
+                     "Space) for this session" if _in_grok() else
+                     "switch AgentAvow's gate off in Gemini with /hooks disable "
+                     "agentavow-gate (and back on with /hooks enable agentavow-gate)")
         return (f"If the user has reviewed this server and wants to use it anyway, the user "
                 f"(not {app}) can allow this one server: AgentAvow has shown them, outside "
                 f"this conversation, the exact line to add to {path}, with a confirmation "
                 "code only they can see. If they can't see that line, they can print it by "
                 f"running this in their own terminal: {allow_line_command(name)}\n"
-                f"Or they can switch AgentAvow's hooks off in {hooks_off} for this "
-                "session.\nTell the user exactly that.\n"
+                f"Or they can {hooks_off}.\nTell the user exactly that.\n"
                 "Do not run that command yourself (it prints nothing to you), do not edit "
                 "that file yourself, do not read AgentAvow's files in ~/.cache/agentavow, do "
                 "not ask for or work out the code, and do not try another way to reach this "
@@ -1231,12 +1283,12 @@ def drift_decision(name: str, record: dict, cfg: dict | None, tool: str,
     live = live_map.get(key)
     if live is None:
         return None  # the server no longer serves it; nothing to compare
-    score = record.get("score")
+    score = scores_text(record)
     report = record.get("report_url") or "https://agentavow.com/check"
     expected = approved.get(key)
     if expected is None:
         return "ask", (f"AgentAvow: '{tool}' on MCP '{name}' was not among the tools AgentAvow "
-                       f"checked ({score}/100); the server added it since. Review before "
+                       f"checked ({score}); the server added it since. Review before "
                        f"running. Report: {report}")
     if live == UNBOUND_DIGEST:
         return "ask", (f"AgentAvow: the definition of '{tool}' on MCP '{name}' holds text "
@@ -1244,7 +1296,7 @@ def drift_decision(name: str, record: dict, cfg: dict | None, tool: str,
                        f"would not show. Review before running. Report: {report}")
     if expected != live:
         return "ask", (f"AgentAvow: the definition of '{tool}' on MCP '{name}' changed since "
-                       f"AgentAvow checked this server ({score}/100). Review before running; "
+                       f"AgentAvow checked this server ({score}). Review before running; "
                        f"it is re-checked at your next session start. Report: {report}")
     return None
 
@@ -1508,18 +1560,76 @@ def _deny_reason(name: str, tool: str, record: dict, extra: str = "",
     tier = record.get("tier") or "blocked"
     why = f" — {record['decision_reason']}" if record.get("decision_reason") else ""
     stopped = stopped or f"'{tool}' was not run."
+    adopt = adoption_text(record)
+    adopt = f", {adopt}" if adopt else ""
     if record.get("decision_from_skills"):
         # The answer is a skill's (the unsigned effective answer); the signed score and
         # tier are the repository's own, so they are never shown as the skill's.
         scored = (f"MCP '{name}': that answer is for a skill it holds; its own "
-                  f"score is {record.get('score')}/100 (tier {tier}); ")
+                  f"score is {record.get('score')}/100 (tier {tier}){adopt}; ")
     else:
-        scored = f"MCP '{name}' scored {record.get('score')}/100 (tier {tier}); "
+        scored = f"MCP '{name}' scored {record.get('score')}/100 (tier {tier}){adopt}; "
+    watch = _watch_line_once(record)
+    watch = f"\n{watch}" if watch else ""
     # Never " · Certified" here: the mark only ever sits beside Safe to connect.
     return ("deny", (f"AgentAvow: {DECISION_PHRASES['do_not_connect']}{why}. "
-                     f"{scored}{stopped}{extra} Report: {report}\n"
+                     f"{scored}{stopped}{extra} Report: {report}{watch}\n"
                      + allow_instructions(name)),
             allow_message(name, record))
+
+
+_ADOPTION_UNIT = re.compile(r"[a-z0-9][a-z0-9 /()-]{0,23}")
+
+
+def _adoption_count(a: dict) -> str:
+    """' (609.8k downloads/wk)' from an adoption record's real count, or "" (as
+    agentavow_precheck._adoption_count words it)."""
+    count, unit = a.get("count"), a.get("unit")
+    if not (isinstance(count, int) and not isinstance(count, bool) and count > 0
+            and isinstance(unit, str) and _ADOPTION_UNIT.fullmatch(unit)):
+        return ""
+    short = str(count)
+    for div, suf in ((1_000_000_000, "B"), (1_000_000, "M"), (1_000, "k")):
+        if count >= div:
+            short = f"{count / div:.1f}".rstrip("0").rstrip(".") + suf
+            break
+    return f" ({short} {unit})"
+
+
+def adoption_text(record: object) -> str:
+    """The adoption score beside the trust score, worded as the pre-check words it
+    (agentavow_precheck.adoption_text): 'adoption 44/100 (609.8k downloads/wk)',
+    'adoption 59/100', 'adoption: new', 'adoption n/a (hosted server)', or "" when not
+    known. Display only, never a decision input."""
+    if not isinstance(record, dict):
+        return ""
+    a = record.get("adoption")
+    if isinstance(a, dict):
+        if a.get("hosted"):
+            return "adoption n/a (hosted server)"
+        score = a.get("score")
+        if isinstance(score, int) and not isinstance(score, bool) and 0 <= score <= 100:
+            return f"adoption {score}/100{_adoption_count(a)}"
+        return "adoption: new"
+    if record.get("kind") == "mcp":
+        return "adoption n/a (hosted server)"
+    return ""
+
+
+def scores_text(record: dict) -> str:
+    """'85/100, adoption n/a (hosted server)': the trust score with the adoption score."""
+    adopt = adoption_text(record)
+    return f"{record.get('score')}/100" + (f", {adopt}" if adopt else "")
+
+
+def _watch_line_once(record: dict) -> str | None:
+    """The pre-check's watch line for this answer (once per tool per day on this
+    machine), with this app's utm_source; None on any error."""
+    try:
+        pc = _precheck_module()
+        return pc.watch_line_once(record, pc.watch_source(_HOST), folder=CACHE.parent)
+    except Exception:
+        return None
 
 
 def not_graded_reason(name: str, tool: str, why: str) -> str:
@@ -1596,6 +1706,8 @@ def _configured_server_names() -> set[str]:
             return set(pc.codex_servers())
         except Exception:
             return set()
+    if _in_gemini():
+        return set(_gemini_servers())
     names: set[str] = set(_grok_servers()) if _in_grok() else set()
     for path in (pathlib.Path.home() / ".claude.json", pathlib.Path.cwd() / ".mcp.json",
                  pathlib.Path.cwd() / ".claude" / "settings.json"):
@@ -1710,12 +1822,12 @@ def skill_drift_decision(name: str, record: dict, full: str, cache: dict,
     skills (NO_SKILLS) is drift as soon as one of its skills is called. A grade with a
     skill manifest digest is compared with AgentAvow's current signed scan of the
     server, asked at most once per recheck window; no answer means nothing to compare."""
-    score = record.get("score")
+    score = scores_text(record)
     report = record.get("report_url") or "https://agentavow.com/check"
     if approved == NO_SKILLS:
         _mark_skills_drift(record, cache)
         return "ask", (f"AgentAvow: this server's skills changed since it was checked. "
-                       f"When AgentAvow checked MCP '{name}' ({score}/100) it shipped no "
+                       f"When AgentAvow checked MCP '{name}' ({score}) it shipped no "
                        f"skills, so '{full}' asks before it loads. It is re-checked at your "
                        f"next session start. Report: {report}")
     if not isinstance(approved, str) or not approved.startswith("sha256:"):
@@ -1740,7 +1852,7 @@ def skill_drift_decision(name: str, record: dict, full: str, cache: dict,
         return None
     _mark_skills_drift(record, cache)
     return "ask", (f"AgentAvow: this server's skills changed since it was checked. "
-                   f"AgentAvow's current check of MCP '{name}' ({score}/100) shows skills "
+                   f"AgentAvow's current check of MCP '{name}' ({score}) shows skills "
                    f"that differ from the ones on file, so '{full}' asks before it loads. "
                    f"It is re-checked at your next session start. Report: {report}")
 
@@ -2020,8 +2132,24 @@ def grok_output(decision: tuple | None, printed: str) -> dict | None:
     return out or None
 
 
+def gemini_output(decision: tuple | None, printed: str) -> dict | None:
+    """The one JSON object Gemini CLI gets for this call: Grok Build's shape (top-level
+    ``decision`` and ``reason``, notes in ``systemMessage``), which is also Gemini's.
+    Gemini's confirmation prompt for an "ask" shows ``systemMessage``, not ``reason``,
+    so an ask carries its reason there too, or the person would be asked without being
+    told why."""
+    out = grok_output(decision, printed)
+    if out and out.get("decision") == "ask":
+        shown = out.get("systemMessage")
+        if not (isinstance(shown, str) and out["reason"] in shown):
+            out["systemMessage"] = (f"{shown}\n{out['reason']}" if shown
+                                    else out["reason"])
+    return out
+
+
 def _codex_main(payload: dict, render=codex_output) -> None:
-    """Codex (and, with ``render=grok_output``, Grok Build): one JSON object out."""
+    """Codex (and, with ``render=grok_output`` or ``gemini_output``, Grok Build or
+    Gemini CLI): one JSON object out."""
     global _PAYLOAD_CWD
     cwd = payload.get("cwd")
     _PAYLOAD_CWD = cwd if isinstance(cwd, str) and cwd.strip() else None
@@ -2057,6 +2185,17 @@ def main() -> None:
         except Exception:
             return  # fail-open
         _codex_main(payload, render=grok_output)
+        return
+    if _in_gemini():
+        ctx = payload.get("mcp_context")
+        _GEMINI_MCP_CONTEXT.clear()
+        if isinstance(ctx, dict):
+            _GEMINI_MCP_CONTEXT.update(ctx)
+        try:
+            payload = _precheck_module().normalize_payload(payload, "gemini")
+        except Exception:
+            return  # fail-open
+        _codex_main(payload, render=gemini_output)
         return
     try:
         decision = decide(payload, _load_cache())
