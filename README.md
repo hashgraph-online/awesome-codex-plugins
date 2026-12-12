@@ -863,6 +863,7 @@ These workflows can be installed individually in Codex from their upstream repos
 | [Canvas Design](https://github.com/anthropics/skills/tree/main/skills/canvas-design) | Design original posters and other static compositions. |
 | [Caveman](https://github.com/JuliusBrussee/caveman/tree/main/skills/caveman) | Keep agent responses terse while preserving technical details. |
 | [Find Skills](https://github.com/vercel-labs/skills/tree/main/skills/find-skills) | Discover and evaluate reusable agent skills. |
+| [Playwright](https://github.com/openai/skills/tree/main/skills/.curated/playwright) | Automate browser checks and debug web app flows with Playwright. |
 | [SEO Audit](https://github.com/coreyhaines31/marketingskills/tree/main/skills/seo-audit) | Diagnose indexing, on-page, and other technical SEO issues. |
 | [Video Lens](https://github.com/kar2phi/video-lens/tree/main/skills/video-lens) | Turn YouTube transcripts into summaries and timestamped outlines. |
 
