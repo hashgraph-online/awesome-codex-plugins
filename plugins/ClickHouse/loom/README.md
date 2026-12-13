@@ -30,9 +30,10 @@ What you get once it is installed:
 - **loom-code-shunt** — in a loom-indexed repository, by default, a `cat` of
   a whole file over 800 lines is refused with the file's declarations, and a
   `grep` or `rg` for a symbol in one file with its definition, once per symbol
-  per session; a search over the tree, a targeted read, a file with uncommitted
-  changes or that git does not track, a command of several parts and anything
-  the index does not answer in full run.
+  per session; a search over the tree, a targeted read, a file the checkout
+  changed since the indexed commit (a commit, an edit, an untracked file), a
+  command of several parts and anything the index does not answer in full
+  run.
   With `LOOM_SHUNT_READ_CAP` set, a `sed -n`, `head`, `tail` or `awk` slice
   longer than the cap is refused with the declarations in its span, at most
   twice per file per session.

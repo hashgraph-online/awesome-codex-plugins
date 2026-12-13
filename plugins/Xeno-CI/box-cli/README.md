@@ -1,6 +1,7 @@
 # box
 
 [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/xeno-ci/box-cli)
+[![XenoBox MCP connector on Glama](https://glama.ai/mcp/connectors/dev.xenobox/xeno-box/badges/score.svg)](https://glama.ai/mcp/connectors/dev.xenobox/xeno-box)
 
 **iOS and macOS app builds and tests for your coding agent, from any machine.** Claude Code, Codex, Cursor or any MCP client runs `box build`, `box test` or `box screenshot` from Windows, Linux or macOS; the job runs in Xcode on a real Mac, and the result comes back to the agent: compile errors as `file:line`, one line per test, screenshots, and a running app it can read, tap, type into and swipe.
 
@@ -40,7 +41,7 @@ codex plugin add box@xenoci
 
 ```sh
 npm install -g --prefix ~/.local @xenoci/box   # without Node: see https://docs.xenobox.dev/ios/install
-box login        # GitHub sign-in; your first sign-in adds $10 of credit, good for 1 year (once per GitHub account).
+box login        # GitHub sign-in
 box setup        # box notes in CLAUDE.md / AGENTS.md, the skill for Claude Code and Codex, a Cursor rule
 ```
 
@@ -58,8 +59,8 @@ Sign in with `box login` (or the MCP `login` tool), or set `BOX_API_KEY` as a se
 
 | MCP tool | CLI | What it does |
 |---|---|---|
-| `build` | `box build` | build for the simulator or emulator (`--device-build`: unsigned Release build) |
-| `test` | `box test` | build and run tests on a fresh simulator or emulator |
+| `build` | `box build` | build for the simulator (`--device-build`: unsigned Release build) |
+| `test` | `box test` | build and run tests on a fresh simulator |
 | `screenshot` | `box screenshot` | launch the app and return a picture (dark mode, other languages, video, compare with the last run) |
 | `run` | `box run` | build and keep the app open |
 | `describe`, `tap`, `type`, `swipe`, `press_button`, `look` | `box ui ...` | use the running app like a person |
@@ -79,7 +80,7 @@ Sign in with `box login` (or the MCP `login` tool), or set `BOX_API_KEY` as a se
 
 ## Pricing
 
-Prepaid USD balance; only the time a build or test runs is charged, per started minute. `box status` shows your balance and the current per-minute rates, and https://xenobox.dev lists the prices. Your first sign-in adds $10 of credit, good for 1 year (once per GitHub account).
+Each GitHub organization gets $10 of Mac time free every month (it does not roll over). After that it is prepaid: top up at least $5, and iOS build and test time costs $0.05 per minute, billed by the second. Jobs are billed to a GitHub organization; put personal repositories in an organization. `box status` shows your balance, and https://xenobox.dev lists the prices.
 
 ## This repository
 

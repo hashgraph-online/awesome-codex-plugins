@@ -686,6 +686,10 @@ function rejectSymlinkTarget(filePath, action) {
 function lstatIfExists(filePath) {
   return fs.lstatSync(filePath, { throwIfNoEntry: false }) ?? null;
 }
+function fileIdentity(file) {
+  const stats = fs.lstatSync(file, { bigint: true, throwIfNoEntry: false });
+  return stats === undefined ? null : `${stats.dev}:${stats.ino}`;
+}
 function portablePath(filePath, sep = path.sep) {
   return typeof filePath !== "string" || sep === "/" ? filePath : filePath.split(sep).join("/");
 }
@@ -1775,7 +1779,37 @@ var KEY_PATTERN = /^([A-Za-z0-9_-]+):([^\r]*)$/;
 var ITEM_KEY_PATTERN = /^([A-Za-z0-9_-]+):([ \t][^\r]*)?$/;
 var LIST_ITEM_PATTERN = /^( *)-([ \t][^\r]*)?$/;
 var BLOCK_HEADER_PATTERN = /^([|>])(?:([-+])([1-9])?|([1-9])([-+])?)?$/;
-function parseYamlBlocks(source, firstLine = 2) {
+function frontmatterValues(lines) {
+  const entries = [];
+  const record = (key, index, parsed, item = false) => {
+    if (parsed.header) {
+      const column = parsed.value ? lines[index + 1].indexOf(parsed.value) : -1;
+      if (column >= 0) {
+        entries.push({ key, value: parsed.value, line: index + 2, start: column, end: column + parsed.value.length });
+      }
+      return;
+    }
+    const line = lines[index];
+    let from = line.indexOf(item ? "-" : ":") + 1;
+    for (const { value, text } of parsed.flow ?? [parsed]) {
+      if (text === undefined) {
+        continue;
+      }
+      const column = line.indexOf(text, from);
+      from = column + text.length;
+      const quote = text.length >= 2 && (text[0] === '"' || text[0] === "'") && text.at(-1) === text[0] ? 1 : 0;
+      entries.push({ key, value, line: index + 1, start: column + quote, end: from - quote });
+    }
+  };
+  try {
+    parseYamlBlocks(lines.join(`
+`), record);
+  } catch {
+    return [];
+  }
+  return entries;
+}
+function parseYamlBlocks(source, record) {
   const rawLines = source === "" ? [] : source.split(`
 `);
   const lines = rawLines.map((line) => line.replace(/\r$/, ""));
@@ -1783,7 +1817,10 @@ function parseYamlBlocks(source, firstLine = 2) {
   const texts = Object.create(null);
   const blocks = [];
   const fail = (index, hint, problem = `Unsupported frontmatter line: ${lines[index].trim()}`) => {
-    throw projectError(`${problem} (line ${index + firstLine}). ${hint}`);
+    const number = index + 2;
+    const error = projectError(`${problem} (line ${number}). ${hint}`);
+    error.frontmatterLine = { number, hint };
+    throw error;
   };
   const strayReturn = lines.findIndex((line) => line.includes("\r"));
   if (strayReturn >= 0) {
@@ -1919,15 +1956,17 @@ function parseYamlBlocks(source, firstLine = 2) {
 `;
     return { value: joined + trailing, end };
   };
-  const readValue = (target, key, text, index, indent) => {
+  const readValue = (target, key, text, index, indent, listKey) => {
     const parsed = inlineValue(text, index);
     const source = { end: index + 1, comment: parsed.comment, flow: parsed.flow };
     if (parsed.header) {
       const block = blockScalar(parsed.header, index, indent);
       target[key] = block.value;
+      record?.(listKey ?? key, index, { header: parsed.header, value: block.value });
       source.end = block.end;
     } else {
       target[key] = parsed.empty ? "" : parsed.value;
+      record?.(listKey ?? key, index, parsed, listKey !== undefined);
     }
     return source;
   };
@@ -1941,7 +1980,7 @@ function parseYamlBlocks(source, firstLine = 2) {
     }
     return "Write a value that runs over several lines as a block scalar, such as   - | then the text on lines indented past the dash";
   };
-  const parseList = (start, indent) => {
+  const parseList = (start, indent, listKey) => {
     const items = [];
     const sources = [];
     let index = start;
@@ -1974,7 +2013,7 @@ function parseYamlBlocks(source, firstLine = 2) {
           fail(index, nestedHint(itemText));
         }
         const holder = Object.create(null);
-        const { end, comment, flow } = readValue(holder, "item", rest, index, indent);
+        const { end, comment, flow } = readValue(holder, "item", rest, index, indent, listKey);
         index = end;
         items.push(holder.item);
         sources.push({ before, lines: rawLines.slice(itemStart, index), childIndent, comment, flow });
@@ -2026,12 +2065,14 @@ function parseYamlBlocks(source, firstLine = 2) {
     if (parsed.header) {
       const block = blockScalar(parsed.header, index, 0);
       data[key] = block.value;
+      record?.(key, index, { header: parsed.header, value: block.value });
       blocks.push({ key, lines: rawLines.slice(index, block.end), items: [], comment });
       index = block.end;
       continue;
     }
     if (!parsed.empty) {
       data[key] = parsed.value;
+      record?.(key, index, parsed);
       if (parsed.text !== undefined) {
         texts[key] = parsed.text;
       }
@@ -2047,7 +2088,7 @@ function parseYamlBlocks(source, firstLine = 2) {
       index += 1;
       continue;
     }
-    const list = parseList(index + 1, first[1].length);
+    const list = parseList(index + 1, first[1].length, key);
     data[key] = list.items;
     const leading = list.sources[0].before;
     list.sources[0].before = [];
@@ -10633,6 +10674,127 @@ function nextCharacter(text, index) {
   return index + (text.codePointAt(index) > 65535 ? 2 : 1);
 }
 
+// src/scan-links.js
+function mapOutsideLinks(body, transform) {
+  let result = "";
+  let last = 0;
+  for (const definition of body.matchAll(LINK_DEFINITION_PATTERN)) {
+    const target = definition[3];
+    const end = definition.index + definition[0].length;
+    result += mapOutsideInlineLinks(body.slice(last, end - target.length), transform, last) + target;
+    last = end;
+  }
+  return result + mapOutsideInlineLinks(body.slice(last), transform, last);
+}
+function mapOutsideInlineLinks(body, transform, offset) {
+  let result = "";
+  let last = 0;
+  for (const [start, end] of linksAndUrls(body)) {
+    result += transform(body.slice(last, start), offset + last) + body.slice(start, end);
+    last = end;
+  }
+  return result + transform(body.slice(last), offset + last);
+}
+var ID_NEIGHBOUR = `[\\p{N}_-]|(?![${UNSPACED_LETTERS}\\p{Script=Hangul}])[\\p{L}\\p{M}]`;
+function idTokenPattern(source) {
+  return new RegExp(`(?<!${ID_NEIGHBOUR})${source}(?!${ID_NEIGHBOUR})`, "gu");
+}
+var ID_CHARACTER = new RegExp(ID_NEIGHBOUR, "uy");
+function isIdCharacterAt(text, column) {
+  ID_CHARACTER.lastIndex = column;
+  return ID_CHARACTER.test(text);
+}
+var CHAPTER_OR_SCENE = idTokenPattern("chapter-\\d+(-scene-\\d+)?");
+function visitChapterAndSceneIds(body, visit) {
+  mapOutsideLinks(body, (text, offset) => {
+    for (const match of text.matchAll(CHAPTER_OR_SCENE)) {
+      visit(match[1] ? "scene" : "chapter", match[0], offset + match.index);
+    }
+    return text;
+  });
+}
+var LINK_OR_URL_START = /[\]<]|(?<![A-Za-z0-9_])[A-Za-z]/g;
+var SCHEME_RUN = /[A-Za-z0-9+.-]*/y;
+function linksAndUrls(body) {
+  const spans = [];
+  const next = (pattern, from) => {
+    pattern.lastIndex = from;
+    return pattern.exec(body)?.index ?? -1;
+  };
+  let destinationEnd = -2;
+  let autolinkEnd = -2;
+  LINK_OR_URL_START.lastIndex = 0;
+  for (let match;(match = LINK_OR_URL_START.exec(body)) !== null; ) {
+    const start = match.index;
+    let end = -1;
+    if (match[0] === "]") {
+      if (body[start + 1] === "(") {
+        if (destinationEnd !== -1 && destinationEnd < start + 2) {
+          destinationEnd = next(/[)\n]/g, start + 2);
+        }
+        end = body[destinationEnd] === ")" ? destinationEnd + 1 : -1;
+      }
+    } else if (match[0] === "<") {
+      SCHEME_RUN.lastIndex = start + 1;
+      const colon = start + 1 + SCHEME_RUN.exec(body)[0].length;
+      if (/[A-Za-z]/.test(body[start + 1] ?? "") && body[colon] === ":") {
+        if (autolinkEnd !== -1 && autolinkEnd < colon + 1) {
+          autolinkEnd = next(/[>\s]/g, colon + 1);
+        }
+        end = body[autolinkEnd] === ">" ? autolinkEnd + 1 : -1;
+      }
+    } else {
+      SCHEME_RUN.lastIndex = start;
+      const scheme = start + SCHEME_RUN.exec(body)[0].length;
+      if (body.startsWith("://", scheme)) {
+        const stop = next(/[\s<>)\]]/g, scheme + 3);
+        end = stop === -1 ? body.length : stop;
+      } else {
+        LINK_OR_URL_START.lastIndex = scheme;
+      }
+    }
+    if (end !== -1) {
+      spans.push([start, end]);
+      LINK_OR_URL_START.lastIndex = end;
+    }
+  }
+  return spans;
+}
+var LINK_NEXT_LINE = String.raw`\n(?![ \t>]*\r?$)`;
+var titleText = (close) => String.raw`(?:\\[^\n]|[^${close}\\\n]|\\?${LINK_NEXT_LINE}){0,1000}`;
+var LINK_TITLE = String.raw`(?:"${titleText('"')}"|'${titleText("'")}'|\(${titleText("()")}\))`;
+var DEFINITION_LABEL = String.raw`(?!\^|[ \t\r\n]*\])((?:[^[\]\\\r\n]|\\[^\r\n]|\r?\n(?![ \t]*$)){1,999})`;
+var DEFINITION_TARGET = String.raw`[ \t]*(?:\r?\n[ \t]*)?(<[^<>\r\n]*>|[^\s<]\S*)`;
+var LINK_DEFINITION_PATTERN = new RegExp(String.raw`^( {0,3}\[)${DEFINITION_LABEL}\]:${DEFINITION_TARGET}(?=(?:[ \t]+${LINK_TITLE})?[ \t]*$)`, "gm");
+function extractMarkdownLinkTargets(body) {
+  const targets = [];
+  let open = body.indexOf("](");
+  while (open !== -1) {
+    const close = body.indexOf(")", open + 2);
+    if (close === -1) {
+      break;
+    }
+    if (close === open + 2) {
+      open = body.indexOf("](", open + 1);
+      continue;
+    }
+    const inner = body.slice(open + 2, close).trim();
+    const bracketed = /^<([^>]*)>/.exec(inner);
+    const target = (bracketed ? bracketed[1] : inner.replace(/(?<!\s)\s+(?:"[^"]*"|'[^']*')$/, "")).trim();
+    if (target && !/^(https?:|mailto:|#)/i.test(target)) {
+      targets.push(target.split("#")[0].split("?")[0]);
+    }
+    open = body.indexOf("](", close + 1);
+  }
+  for (const definition of body.matchAll(LINK_DEFINITION_PATTERN)) {
+    const target = definition[3].replace(/^<|>$/g, "").trim();
+    if (target && !/^(https?:|mailto:|#)/i.test(target)) {
+      targets.push(target.split("#")[0].split("?")[0]);
+    }
+  }
+  return targets;
+}
+
 // src/markdown.js
 var LATIN_FOLDS = {
   "Æ": "AE",
@@ -11523,16 +11685,13 @@ function maskMarkup(text) {
   return result + source.slice(position);
 }
 var QUOTE_MARKERS = String.raw`(?:[ \t]*>)*`;
-var NEXT_LINE = String.raw`\n(?![ \t>]*\r?$)`;
-var LINK_BREAK = String.raw`[ \t]*\r?${NEXT_LINE}${QUOTE_MARKERS}[ \t]*`;
-var titleText = (close) => String.raw`(?:[^${close}\n]|${NEXT_LINE}){0,1000}`;
-var LINK_TITLE = String.raw`(?:"${titleText('"')}"|'${titleText("'")}'|\(${titleText("()")}\))`;
+var LINK_BREAK = String.raw`[ \t]*\r?${LINK_NEXT_LINE}${QUOTE_MARKERS}[ \t]*`;
 var LINK_DEFINITION = new RegExp(String.raw`^${QUOTE_MARKERS}[ \t]*\[(?!\^)([^[\]\n]{1,999})\]:(?:${LINK_BREAK}|[ \t]*)(?:<[^<>\n]*>|[^\s<]\S{0,2000})(?:(?:${LINK_BREAK}|[ \t]+)${LINK_TITLE})?[ \t]*$`, "gm");
-var FULL_REFERENCE_LABEL = String.raw`(?<=\])\[(?:[^[\]\n]|${NEXT_LINE}){0,999}\]`;
+var FULL_REFERENCE_LABEL = String.raw`(?<=\])\[(?:[^[\]\n]|${LINK_NEXT_LINE}){0,999}\]`;
 var LINK_TARGET = new RegExp([
   FULL_REFERENCE_LABEL,
   String.raw`<[a-z][a-z0-9+.-]{1,31}:[^<>\s]*>`,
-  String.raw`<\/?[a-z][a-z0-9-]*(?:\s(?:[^<>\n]|${NEXT_LINE}){0,2000})?\/?>`
+  String.raw`<\/?[a-z][a-z0-9-]*(?:\s(?:[^<>\n]|${LINK_NEXT_LINE}){0,2000})?\/?>`
 ].join("|"), "gim");
 var BARE_ADDRESS = /(?<![a-z0-9+.-])(?:[a-z][a-z0-9+.-]*:\/\/|www\.)[^\s<>]*|(?<![\p{L}\p{N}._%+-])[\p{L}\p{N}][\p{L}\p{N}._%+-]*@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/giu;
 var REFERENCE_TEXT = /\[([^[\]\n]{1,999})\](?:\[\])?(?![([])/g;
@@ -11943,6 +12102,17 @@ function fenceCloser(text) {
     }
     return closers[index].end;
   };
+}
+function codeSpan(text) {
+  if (text === "") {
+    return "";
+  }
+  let longest = 0;
+  for (const [run] of text.matchAll(/`+/g)) {
+    longest = Math.max(longest, run.length);
+  }
+  const fence = "`".repeat(longest + 1);
+  return `${fence} ${text} ${fence}`;
 }
 function codeSpanCloser(text, limit = text.length) {
   const last = new Map;
@@ -13598,11 +13768,11 @@ var OPTIONS = [
   { name: "restore", value: "<name>", help: ["Put a snapshot back over the project for", "snapshot, after saving the project as it is;", "deletes markdown files the snapshot lacks"] },
   { name: "path", value: "<path>", help: ["Project root for every command except init,", "import, and lsp"] },
   { name: "out", value: "<file>", help: ["Output path for export/build/synopsis/diagram", "(a folder for build --format codex or post)"] },
-  { name: "format", value: "<name>", help: ["Output format for build (markdown, epub, docx,", "shunn, html, print, narration, metadata,", "fountain, twee, ink, ics, codex, post), grid", "(markdown, csv), or check (text, github)"] },
+  { name: "format", value: "<name>", help: ["Output format for build (markdown, epub, docx,", "shunn, html, print, narration, metadata,", "fountain, twee, ink, ics, codex, post), grid", "(markdown, csv), or check (text, github, gitlab)"] },
   { name: "trim", value: "<size>", help: ["Trim size for build --format print (5x8,", "5.25x8, 5.5x8.5, 6x9, a5; default 5.5x8.5)"] },
   { name: "paper", value: "<letter|a4>", help: ["Paper for build --format shunn --pdf and", "--format docx --shunn (letter, a4; default letter)"] },
   { name: "stamp", value: "<label>", help: ["Build label printed in build --format html (a", "date, commit, or review round)"] },
-  { name: "note-url", value: "<url>", help: ["Note form linked, prefilled, from every label in", "build --format html (a GitHub new-issue link)"] },
+  { name: "note-url", value: "<url>", help: ["Note form linked, prefilled, from every label in", "build --format html (GitHub or GitLab issues)"] },
   { name: "shunn", help: ["Apply Shunn manuscript formatting (with --format", "docx)"] },
   { name: "anonymous", help: ["Leave every name out of build --format shunn and", "--format docx --shunn, for a market that reads", "blind: byline, editor, contact lines, running head"] },
   { name: "pdf", help: ["Render build --format print or shunn to PDF with an", "installed engine (Prince, WeasyPrint, pagedjs-cli,", "or Chrome/Chromium, found on PATH in that order)"] },
@@ -14890,6 +15060,32 @@ var MULTI_KIND_REFERENCE_FIELDS = {
   mentions: ["character", "artifact"],
   owner: ["character", "faction"]
 };
+var REFERENCE_FIELD_KINDS = {
+  arc: ["arc"],
+  arcs: ["arc"],
+  "arcs-advanced": ["arc"],
+  artifact: ["artifact"],
+  chapter: ["chapter"],
+  character: ["character"],
+  characters: ["character"],
+  "controlled-by": MULTI_KIND_REFERENCE_FIELDS["controlled-by"],
+  "died-in": ["chapter"],
+  "revived-in": ["chapter"],
+  introduced: ["chapter"],
+  "learned-in": ["chapter"],
+  "used-in": ["chapter"],
+  location: ["location"],
+  locations: ["location"],
+  members: ["character"],
+  mentions: MULTI_KIND_REFERENCE_FIELDS.mentions,
+  "notable-characters": ["character"],
+  owner: MULTI_KIND_REFERENCE_FIELDS.owner,
+  payoff: ["chapter"],
+  planted: ["chapter"],
+  pov: ["character"],
+  resolved: ["chapter"],
+  since: ["chapter"]
+};
 var KIND_ALIASES = {
   character: "character",
   characters: "character",
@@ -14934,7 +15130,17 @@ function normalizeKind(kind) {
   }
   return KIND_ALIASES[normalized];
 }
-var REGISTRY_HINT = " (it is a registry: run story reindex to rebuild it)";
+var REGISTRY_FILES = new Set([
+  ...INDEX_SCHEMAS.map(([relativePath]) => relativePath),
+  `${MATTER_DIR}/_index.md`,
+  `${RESEARCH_DIR}/_index.md`
+]);
+function registryHint(label) {
+  if (label === "plot/timeline.md") {
+    return " (repair the timeline by hand and keep its events)";
+  }
+  return REGISTRY_FILES.has(label) ? " (it is a registry: run story reindex to rebuild it)" : "";
+}
 var ENTITY_SCAN_DIRS = [
   "characters",
   "chapters",
@@ -15127,7 +15333,10 @@ function readMarkdown(filePath, root) {
   try {
     return { ...parseFrontmatter(rawMarkdown, filePath), rawMarkdown };
   } catch (error) {
-    throw projectError(error.message.startsWith(`${filePath} `) ? error.message.slice(filePath.length + 1) : error.message);
+    if (error.message.startsWith(`${filePath} `)) {
+      throw projectError(error.message.slice(filePath.length + 1));
+    }
+    throw error;
   }
 }
 function relativePathError(error, filePath, root) {
@@ -15138,14 +15347,23 @@ function relativePathError(error, filePath, root) {
   }
   return projectError(error.message.split(filePath).join(relativePath).split(path8.resolve(root, filePath)).join(relativePath));
 }
-function fileErrorMessage(rawLabel, error) {
+function fileErrorFinding(rawLabel, error) {
   const label = portablePath(rawLabel);
+  let message = error.message;
   for (const prefix of [`${label}: `, `${label} `]) {
-    if (error.message.startsWith(prefix)) {
-      return `${label}: ${error.message.slice(prefix.length)}`;
+    if (message.startsWith(prefix)) {
+      message = message.slice(prefix.length);
+      break;
     }
   }
-  return `${label}: ${error.message}`;
+  const finding = err("unreadable-file", `${label}: ${message}${registryHint(label)}`, label);
+  if (error.frontmatterLine) {
+    const { number, hint } = error.frontmatterLine;
+    const marker = `(line ${number})`;
+    const start = finding.message.lastIndexOf(`${marker}. ${hint}`);
+    Object.defineProperty(finding, "sourceLine", { value: { number, start, end: start + marker.length } });
+  }
+  return finding;
 }
 function safeRead(filePath, root) {
   if (!fs3.existsSync(filePath)) {
@@ -15897,17 +16115,34 @@ function openingWords(text, count = 6) {
   const collapsed = opening.split(/\s+/).filter((word) => word !== "").join(" ");
   return words.length > count ? `${collapsed}…` : collapsed;
 }
-function noteHref(noteUrl, label, stamp, text) {
-  const params = [["title", `[${label}] `], ["anchor", label]];
-  if (stamp !== "") {
-    params.push(["build", stamp]);
+function noteFields(gitlab, label, stamp, quote) {
+  const title = `[${label}] `;
+  if (gitlab) {
+    const where = [label, stamp].filter(Boolean).map(codeSpan).join(" · ");
+    return [["issue[title]", title], ["issue[description]", `${where}
+
+> ${codeSpan(quote)}
+
+`]];
   }
-  params.push(["quote", openingWords(text)]);
-  const query = params.map(([name, value]) => `${name}=${encodeURIComponent(value)}`).join("&");
+  const fields = [["title", title], ["anchor", label]];
+  if (stamp !== "") {
+    fields.push(["build", stamp]);
+  }
+  fields.push(["quote", quote]);
+  return fields;
+}
+function noteLinks(noteUrl, stamp) {
   const hash = noteUrl.indexOf("#");
   const base = hash === -1 ? noteUrl : noteUrl.slice(0, hash);
   const fragment = hash === -1 ? "" : noteUrl.slice(hash);
-  return `${base}${base.includes("?") ? "&" : "?"}${query}${fragment}`;
+  const gitlab = /\/-\/(?:issues|work_items)\/new\/?$/.test(base.split("?", 1)[0]);
+  const prefix = base + (base.includes("?") ? "&" : "?");
+  return (label, text) => {
+    const fields = noteFields(gitlab, label, stamp, openingWords(text));
+    const query = fields.map(([name, value]) => `${encodeURIComponent(name)}=${encodeURIComponent(value)}`).join("&");
+    return `${prefix}${query}${fragment}`;
+  };
 }
 function indentsFirstLines(format, style = CLASSIC_STYLE) {
   return format === "print" ? style.paragraphs !== "block" : style.paragraphs === "indented";
@@ -15916,6 +16151,7 @@ function reviewHtml(book, { stamp = "", noteUrl = "", style = CLASSIC_STYLE } = 
   const labels = book.labels;
   const label = (key, values) => fillLabel(labels, key, values);
   const contents = label("contents");
+  const noteHref = noteUrl === "" ? null : noteLinks(noteUrl, stamp);
   const type = typesetting(book.language, book.writingMode);
   const rtl = type.rtl;
   const fonts = styleFonts(style, type);
@@ -15935,7 +16171,7 @@ function reviewHtml(book, { stamp = "", noteUrl = "", style = CLASSIC_STYLE } = 
         continue;
       }
       const { label: anchor, paragraph } = entry;
-      const note = noteUrl === "" ? "" : `<a class="note-link" href="${escapeHtml(noteHref(noteUrl, anchor, stamp, paragraph.text))}" title="${escapeHtml(label("note-title", { label: anchor }))}" target="_blank" rel="noopener">${escapeHtml(label("note"))}</a>`;
+      const note = noteHref === null ? "" : `<a class="note-link" href="${escapeHtml(noteHref(anchor, paragraph.text))}" title="${escapeHtml(label("note-title", { label: anchor }))}" target="_blank" rel="noopener noreferrer">${escapeHtml(label("note"))}</a>`;
       body.push({ quote: paragraph.quote, markup: `<p id="${anchor}"><a class="anchor" href="#${anchor}" title="${escapeHtml(label("anchor-title", { label: anchor }))}">${anchor}</a>${note}${paragraph.html}</p>` });
     }
     const heading = part.heading ? `<h2>${escapeHtml(part.title)}</h2>` : `<h2 class="visually-hidden">${escapeHtml(part.title)}</h2>`;
@@ -18137,92 +18373,6 @@ function listOption(options, ...names) {
   }
   return list;
 }
-// src/scan-links.js
-function mapOutsideLinks(body, transform) {
-  let result = "";
-  let last = 0;
-  for (const [start, end] of linksAndUrls(body)) {
-    result += transform(body.slice(last, start)) + body.slice(start, end);
-    last = end;
-  }
-  return result + transform(body.slice(last));
-}
-var LINK_OR_URL_START = /[\]<]|(?<![A-Za-z0-9_])[A-Za-z]/g;
-var SCHEME_RUN = /[A-Za-z0-9+.-]*/y;
-function linksAndUrls(body) {
-  const spans = [];
-  const next = (pattern, from) => {
-    pattern.lastIndex = from;
-    return pattern.exec(body)?.index ?? -1;
-  };
-  let destinationEnd = -2;
-  let autolinkEnd = -2;
-  LINK_OR_URL_START.lastIndex = 0;
-  for (let match;(match = LINK_OR_URL_START.exec(body)) !== null; ) {
-    const start = match.index;
-    let end = -1;
-    if (match[0] === "]") {
-      if (body[start + 1] === "(") {
-        if (destinationEnd !== -1 && destinationEnd < start + 2) {
-          destinationEnd = next(/[)\n]/g, start + 2);
-        }
-        end = body[destinationEnd] === ")" ? destinationEnd + 1 : -1;
-      }
-    } else if (match[0] === "<") {
-      SCHEME_RUN.lastIndex = start + 1;
-      const colon = start + 1 + SCHEME_RUN.exec(body)[0].length;
-      if (/[A-Za-z]/.test(body[start + 1] ?? "") && body[colon] === ":") {
-        if (autolinkEnd !== -1 && autolinkEnd < colon + 1) {
-          autolinkEnd = next(/[>\s]/g, colon + 1);
-        }
-        end = body[autolinkEnd] === ">" ? autolinkEnd + 1 : -1;
-      }
-    } else {
-      SCHEME_RUN.lastIndex = start;
-      const scheme = start + SCHEME_RUN.exec(body)[0].length;
-      if (body.startsWith("://", scheme)) {
-        const stop = next(/[\s<>)\]]/g, scheme + 3);
-        end = stop === -1 ? body.length : stop;
-      } else {
-        LINK_OR_URL_START.lastIndex = scheme;
-      }
-    }
-    if (end !== -1) {
-      spans.push([start, end]);
-      LINK_OR_URL_START.lastIndex = end;
-    }
-  }
-  return spans;
-}
-var LINK_DEFINITION_PATTERN = /^( {0,3}\[)([^\]\n]+)\]:[ \t]*(<[^>\n]*>|[^\s]+)/gm;
-function extractMarkdownLinkTargets(body) {
-  const targets = [];
-  let open = body.indexOf("](");
-  while (open !== -1) {
-    const close = body.indexOf(")", open + 2);
-    if (close === -1) {
-      break;
-    }
-    if (close === open + 2) {
-      open = body.indexOf("](", open + 1);
-      continue;
-    }
-    const inner = body.slice(open + 2, close).trim();
-    const bracketed = /^<([^>]*)>/.exec(inner);
-    const target = (bracketed ? bracketed[1] : inner.replace(/(?<!\s)\s+(?:"[^"]*"|'[^']*')$/, "")).trim();
-    if (target && !/^(https?:|mailto:|#)/i.test(target)) {
-      targets.push(target.split("#")[0].split("?")[0]);
-    }
-    open = body.indexOf("](", close + 1);
-  }
-  for (const definition of body.matchAll(LINK_DEFINITION_PATTERN)) {
-    const target = definition[3].replace(/^<|>$/g, "").trim();
-    if (target && !/^(https?:|mailto:|#)/i.test(target)) {
-      targets.push(target.split("#")[0].split("?")[0]);
-    }
-  }
-  return targets;
-}
 // src/twee.js
 import crypto3 from "node:crypto";
 var TWEE_LINK_UNSAFE = /[[\]|\r\n]|->|<-|<$/;
@@ -18706,7 +18856,7 @@ function scanProject(root, { chapterHash } = {}) {
   try {
     story = readMarkdown(storyPath, projectRoot);
   } catch (error) {
-    scanErrors.push(err("unreadable-file", fileErrorMessage("story.md", error), "story.md"));
+    scanErrors.push(fileErrorFinding("story.md", error));
     story = { data: { title: path14.basename(projectRoot) }, body: "", rawMarkdown: "", unreadable: true };
   }
   const storyId = deriveStoryId(story.data.title, projectRoot);
@@ -18717,7 +18867,7 @@ function scanProject(root, { chapterHash } = {}) {
     try {
       continuity = readMarkdown(continuityPath, projectRoot);
     } catch (error) {
-      scanErrors.push(err("unreadable-file", fileErrorMessage("continuity/state.md", error), "continuity/state.md"));
+      scanErrors.push(fileErrorFinding("continuity/state.md", error));
       continuity = null;
     }
   }
@@ -18981,7 +19131,7 @@ function readEntityFiles(root, relativeDir, mapEntity, scanErrors) {
       Object.defineProperty(entity, "frontmatter", { value: markdown.data, enumerable: false });
       entities.push(entity);
     } catch (error) {
-      scanErrors.push(err("unreadable-file", fileErrorMessage(label, error), label));
+      scanErrors.push(fileErrorFinding(label, error));
     }
   }
   return entities;
@@ -18995,7 +19145,7 @@ function readExemptions(root, scanErrors) {
   try {
     raw = readTextFile(exemptionsPath);
   } catch (error) {
-    scanErrors.push(err("unreadable-file", fileErrorMessage("continuity/exemptions.md", relativePathError(error, exemptionsPath, root)), "continuity/exemptions.md"));
+    scanErrors.push(fileErrorFinding("continuity/exemptions.md", relativePathError(error, exemptionsPath, root)));
     return [];
   }
   let data;
@@ -19015,7 +19165,7 @@ function readOptionalRootFile(root, name, scanErrors) {
     const markdown = readMarkdown(filePath, root);
     return { file: filePath, data: markdown.data, rawMarkdown: markdown.rawMarkdown };
   } catch (error) {
-    scanErrors.push(err("unreadable-file", fileErrorMessage(name, error), name));
+    scanErrors.push(fileErrorFinding(name, error));
     return null;
   }
 }
@@ -19028,7 +19178,7 @@ function readStyleSheet(root, scanErrors) {
     const markdown = readMarkdown(filePath, root);
     return { file: filePath, data: markdown.data, body: markdown.body };
   } catch (error) {
-    scanErrors.push(err("unreadable-file", fileErrorMessage(STYLE_SHEET_FILE, error), STYLE_SHEET_FILE));
+    scanErrors.push(fileErrorFinding(STYLE_SHEET_FILE, error));
     return null;
   }
 }
@@ -21797,7 +21947,7 @@ function csvCell(value) {
   return /[",;\t\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
-// src/github.js
+// src/check-formats.js
 import fs6 from "node:fs";
 import path15 from "node:path";
 
@@ -21805,15 +21955,24 @@ import path15 from "node:path";
 function textLines(text) {
   return text.split(/\r?\n/);
 }
+function lineCursor(lines, line = 0) {
+  let start = 0;
+  return (offset) => {
+    while (offset >= start + lines[line].length + 1) {
+      start += lines[line].length + 1;
+      line += 1;
+    }
+    return { line, character: offset - start };
+  };
+}
 function frontmatterEnd(lines) {
-  if (lines[0].replace(/^\uFEFF/, "").trim() !== "---") {
+  if (!/^\uFEFF?---[ \t]*$/.test(lines[0])) {
     return -1;
   }
-  return lines.findIndex((line, index) => index > 0 && line.trim() === "---");
+  return lines.findIndex((line, index) => index > 0 && /^---[ \t]*$/.test(line));
 }
 var KEY_LINE = /^(\s*)(-\s+)?([A-Za-z0-9_-]+):(?=\s|$)/;
 var LIST_ITEM = /^(\s*)-(?:\s|$)/;
-var WORD_CHARACTER = /[\p{L}\p{N}_-]/u;
 function keyAt(lines, line, character) {
   const current = lines[line];
   const match = KEY_LINE.exec(current);
@@ -21870,26 +22029,42 @@ function itemField(lines, item, key) {
   }
   return null;
 }
-var INLINE_LINK = /\[[^\]\n]*\]\(([^)\n]*)\)/g;
-var LINK_DEFINITION2 = /^ {0,3}\[[^\]\n]+\]:[ \t]*(<[^>\n]*>|\S+)/;
-function linkTargetAt(lineText, column) {
-  const targets = [...lineText.matchAll(INLINE_LINK)].map((match) => ({ target: match[1], start: match.index + match[0].length - 1 - match[1].length }));
-  const definition = LINK_DEFINITION2.exec(lineText);
-  if (definition !== null) {
-    targets.push({ target: definition[1], start: definition[0].length - definition[1].length });
+function definitionTargets(lines) {
+  const targets = new Map;
+  const position = lineCursor(lines);
+  for (const match of lines.join(`
+`).matchAll(LINK_DEFINITION_PATTERN)) {
+    const target = match[3];
+    const { line, character } = position(match.index + match[0].length - target.length);
+    targets.set(line, { target, start: character });
   }
-  return targets.find(({ target, start }) => column >= start && column < start + target.length)?.target ?? null;
+  return targets;
+}
+var INLINE_LINK = /\[[^\]\n]*\]\(([^)\n]*)\)/g;
+function linkTargetAt(document, line, column) {
+  document.definitions ??= definitionTargets(document.lines);
+  const definition = document.definitions.get(line);
+  if (definition && column >= definition.start && column < definition.start + definition.target.length) {
+    return definition.target;
+  }
+  for (const match of document.lines[line].matchAll(INLINE_LINK)) {
+    const end = match.index + match[0].length - 1;
+    if (column >= end - match[1].length && column < end) {
+      return match[1];
+    }
+  }
+  return null;
 }
 function indentOf2(lineText) {
   return lineText.length - lineText.trimStart().length;
 }
 function idAt(lineText, character) {
   let start = character;
-  while (start > 0 && WORD_CHARACTER.test(lineText[start - 1])) {
+  while (start > 0 && isIdCharacterAt(lineText, start - 1)) {
     start -= 1;
   }
   let end = character;
-  while (end < lineText.length && WORD_CHARACTER.test(lineText[end])) {
+  while (end < lineText.length && isIdCharacterAt(lineText, end)) {
     end += 1;
   }
   const text = lineText.slice(start, end);
@@ -21898,9 +22073,7 @@ function idAt(lineText, character) {
 function tokenColumns(lineText, token) {
   const columns = [];
   for (let column = lineText.indexOf(token);column !== -1; column = lineText.indexOf(token, column + 1)) {
-    const before = lineText[column - 1];
-    const after = lineText[column + token.length];
-    if (!(before !== undefined && WORD_CHARACTER.test(before)) && !(after !== undefined && WORD_CHARACTER.test(after))) {
+    if ((column === 0 || !isIdCharacterAt(lineText, column - 1)) && !isIdCharacterAt(lineText, column + token.length)) {
       columns.push(column);
     }
   }
@@ -21944,7 +22117,16 @@ function positionAt(text, offset) {
 }
 
 // src/finding-locations.js
-var LINE_NUMBER = /\(line (\d+)\)/;
+var NUMBERED_FINDINGS = new Set([
+  "unreadable-file",
+  "ambiguous-scene-break",
+  "missing-footnote",
+  "unused-footnote",
+  "invalid-image",
+  "remote-image",
+  "image-left-out"
+]);
+var LINE_NUMBERS = /\(lines? (\d+)(?:, \d+)*(?:, and \d+ more)?\)/g;
 var MESSAGE_TOKEN = /(?:(?<![.\\/])(?:\.{1,2}[\\/])+)?[\p{L}\p{N}][\p{L}\p{N}_./\\-]*(?:\[\d+\])?/gu;
 var TRAILING_PUNCTUATION = "./\\-";
 var MAX_MESSAGE_LENGTH = 2000;
@@ -21952,33 +22134,140 @@ var FIELD_PATH = /^([A-Za-z0-9_-]+)\[(\d+)\]$/;
 var SPECIFIC = /[-\d/.\\]/;
 var NUMBER = /^\d+$/;
 var LIST_ITEM2 = /^(\s*)-(?:\s|$)/;
+var RELATIONSHIP_ID = /^relationship to ([a-z0-9-]+) is missing /;
+var MISSING_REFERENCE = "references missing ";
+var FIELD_LABELS = new Map([["pov", "POV character"], ["members", "member"], ["owner", "owner"]]);
 var COMMAND_HINT = /\bstory [a-z-]+(?: --[a-z-]+)*/g;
-function findingRange(text, finding) {
-  const lines = textLines(text);
-  const message = findingMessage(finding);
-  const line = LINE_NUMBER.exec(message);
-  if (line !== null) {
-    return lineRange(lines, Number(line[1]) - 1);
+function sourceLines(finding, message = findingMessage(finding)) {
+  const { code, sourceLine } = finding;
+  if (sourceLine) {
+    return sourceLine;
   }
-  const end = frontmatterEnd(lines);
-  const frontmatter = [...lines.keys()].filter((index) => index > 0 && index < end);
-  const body = [...lines.keys()].filter((index) => index === 0 || index >= end);
+  if (!NUMBERED_FINDINGS.has(code)) {
+    return null;
+  }
+  const offset = finding.message.length - message.length;
+  let location = null;
+  for (const match of message.matchAll(LINE_NUMBERS)) {
+    const start = offset + match.index;
+    location = { number: Number(match[1]), start, end: start + match[0].length };
+  }
+  return location;
+}
+function findingLocator(textOf) {
+  const documents = new Map;
+  return (file, finding) => {
+    if (!documents.has(file)) {
+      const text = textOf(file);
+      documents.set(file, text === null ? null : { lines: textLines(text) });
+    }
+    const document = documents.get(file);
+    return document === null ? null : findingRange(document, finding);
+  };
+}
+function findingRange(document, finding) {
+  const { lines } = document;
+  const message = findingMessage(finding);
+  const line = sourceLines(finding, message);
+  if (line !== null) {
+    return lineRange(lines, line.number - 1);
+  }
+  if (!document.frontmatter) {
+    const end = frontmatterEnd(lines);
+    const indexes = [...lines.keys()];
+    document.frontmatter = indexes.filter((index) => index > 0 && index < end);
+    document.body = indexes.filter((index) => index === 0 || index >= end);
+    document.lists = new Map;
+  }
+  const { frontmatter, lists } = document;
+  const reference = missingReference(document, finding.code, message);
+  if (reference) {
+    return reference;
+  }
   const tokens = [...message.slice(0, MAX_MESSAGE_LENGTH).replace(COMMAND_HINT, " ").matchAll(MESSAGE_TOKEN)].map(([word]) => trimEnd(word));
   for (const [index, token] of tokens.entries()) {
     const fieldPath = FIELD_PATH.exec(token);
     if (fieldPath !== null) {
-      const item = listItem2(lines, frontmatter, fieldPath[1], Number(fieldPath[2]));
-      if (item !== null) {
-        return tokens.slice(index + 1).map((later) => findIn(lines, item, later)).find((found) => found !== null) ?? lineRange(lines, item[0]);
+      const [, key, number] = fieldPath;
+      if (!lists.has(key)) {
+        lists.set(key, listItems(lines, frontmatter, key));
+      }
+      const item = lists.get(key)[Number(number)];
+      if (item !== undefined) {
+        for (const later of tokens.slice(index + 1)) {
+          const found = findIn(lines, item, later);
+          if (found !== null) {
+            return found;
+          }
+        }
+        return lineRange(lines, item[0]);
       }
     } else {
-      const found = findIn(lines, frontmatter, token) ?? (isSpecific(token) ? findIn(lines, body, token) : null);
+      const found = findToken(document, token);
       if (found !== null) {
         return found;
       }
     }
   }
   return lineRange(lines, 0);
+}
+function missingReference(document, code, message) {
+  let target;
+  if (code === "missing-reference" && message.startsWith(MISSING_REFERENCE)) {
+    target = message.slice(MISSING_REFERENCE.length);
+  } else if (code === "missing-field" || code === "missing-backlink") {
+    const match = RELATIONSHIP_ID.exec(message);
+    if (match) {
+      target = `character ${match[1]}`;
+    }
+  }
+  if (!target) {
+    return null;
+  }
+  document.ids ??= referenceRanges(document);
+  const value = document.ids.get(target);
+  if (value || !/^(chapter|scene) chapter-/.test(target)) {
+    return value;
+  }
+  document.bodyIds ??= bodyReferenceRanges(document);
+  return document.bodyIds.get(target);
+}
+function referenceRanges({ lines, frontmatter }) {
+  const found = new Map;
+  const values = frontmatterValues(frontmatter.map((index) => lines[index]));
+  for (const { key, value, line, start, end } of values) {
+    if (!Object.hasOwn(REFERENCE_FIELD_KINDS, key)) {
+      continue;
+    }
+    const kind = FIELD_LABELS.get(key) ?? REFERENCE_FIELD_KINDS[key].join(" or ");
+    const target = `${kind} ${value}`;
+    if (!found.has(target)) {
+      found.set(target, range(line, start, line, end));
+    }
+  }
+  return found;
+}
+function bodyReferenceRanges({ lines }) {
+  const found = new Map;
+  const first = frontmatterEnd(lines) + 1;
+  const position = lineCursor(lines, first);
+  visitChapterAndSceneIds(lines.slice(first).join(`
+`), (kind, id, offset) => {
+    const target = `${kind} ${id}`;
+    if (!found.has(target)) {
+      const { line, character } = position(offset);
+      found.set(target, range(line, character, line, character + id.length));
+    }
+  });
+  return found;
+}
+function withoutLineNumbers(finding) {
+  const line = sourceLines(finding);
+  if (line === null) {
+    return finding.message;
+  }
+  const message = `${finding.message.slice(0, line.start)}(line)${finding.message.slice(line.end)}`;
+  return finding.code === "unused-footnote" ? message.replace(/, on line \d+$/, "") : message;
 }
 function trimEnd(word) {
   let end = word.length;
@@ -21998,10 +22287,20 @@ function findingMessage(finding) {
 function isSpecific(token) {
   return SPECIFIC.test(token) && !NUMBER.test(token);
 }
-function findIn(lines, indexes, token) {
+function findToken(document, token) {
+  const { lines, frontmatter, body } = document;
+  document.tokens ??= new Map;
+  if (!document.tokens.has(token)) {
+    const specific = isSpecific(token);
+    const found = findIn(lines, frontmatter, token, specific) ?? (specific ? findIn(lines, body, token, true) : null);
+    document.tokens.set(token, found);
+  }
+  return document.tokens.get(token);
+}
+function findIn(lines, indexes, token, specific = isSpecific(token)) {
   for (const index of indexes) {
     const lineText = lines[index];
-    if (isSpecific(token)) {
+    if (specific) {
       const [column] = tokenColumns(lineText, token);
       if (column !== undefined) {
         return range(index, column, index, column + token.length);
@@ -22013,10 +22312,10 @@ function findIn(lines, indexes, token) {
   }
   return null;
 }
-function listItem2(lines, frontmatter, key, item) {
+function listItems(lines, frontmatter, key) {
   const keyIndex = frontmatter.find((index) => !/^\s/.test(lines[index]) && lineKey(lines[index]) === key);
   if (keyIndex === undefined) {
-    return null;
+    return [];
   }
   const items = [];
   let indent = null;
@@ -22032,11 +22331,11 @@ function listItem2(lines, frontmatter, key, item) {
       items[items.length - 1].push(index);
     }
   }
-  return items[item] ?? null;
+  return items;
 }
 
-// src/github.js
-var CHECK_FORMATS = ["text", "github"];
+// src/check-formats.js
+var CHECK_FORMATS = ["text", "github", "gitlab"];
 var SUMMARY_ROW_LIMIT = 200;
 function checkFormat(value) {
   const format = value === undefined ? "text" : String(value);
@@ -22052,14 +22351,6 @@ function escapeProperty(text) {
   return escapeData(text).replace(/:/g, "%3A").replace(/,/g, "%2C");
 }
 var SUMMARY_CELL_LIMIT = 500;
-function codeSpan(text) {
-  if (text === "") {
-    return "";
-  }
-  const longest = Math.max(0, ...Array.from(text.matchAll(/`+/g), ([run]) => run.length));
-  const fence = "`".repeat(longest + 1);
-  return `${fence} ${text} ${fence}`;
-}
 function codeCell(text) {
   const characters = Array.from(String(text));
   const cut = characters.length > SUMMARY_CELL_LIMIT ? `${characters.slice(0, SUMMARY_CELL_LIMIT).join("")}…` : characters.join("");
@@ -22073,17 +22364,13 @@ function realPath(filePath) {
   }
 }
 function locate(projectRoot, workspace, findings) {
-  const texts = new Map;
-  const textOf = (file) => {
-    if (!texts.has(file)) {
-      let text = null;
-      try {
-        text = readTextFile(file);
-      } catch {}
-      texts.set(file, text);
+  const rangeOf = findingLocator((file) => {
+    try {
+      return readTextFile(file);
+    } catch {
+      return null;
     }
-    return texts.get(file);
-  };
+  });
   return findings.map(({ level, finding }) => {
     if (typeof finding.file !== "string" || finding.file === "") {
       return { level, finding, file: null, line: null, endLine: null };
@@ -22094,11 +22381,10 @@ function locate(projectRoot, workspace, findings) {
       return { level, finding, file: null, line: null, endLine: null };
     }
     const file = portablePath(relative);
-    const text = textOf(absolute);
-    if (text === null) {
+    const range = rangeOf(absolute, finding);
+    if (range === null) {
       return { level, finding, file, line: null, endLine: null };
     }
-    const range = findingRange(text, finding);
     return { level, finding, file, line: range.start.line + 1, endLine: range.end.line + 1 };
   });
 }
@@ -22160,6 +22446,28 @@ function reportGithub(io, projectRoot, result, { env = process.env, cwd = proces
 `);
     }
   }
+}
+function reportGitlab(io, projectRoot, result, { env = process.env, cwd = process.cwd() } = {}) {
+  const root = realPath(projectRoot);
+  const base = realPath(env.CI_PROJECT_DIR || cwd);
+  const workspace = isPathInside(base, root) ? base : root;
+  const story = projectPath(workspace, path15.join(root, "story.md"));
+  const counts = new Map;
+  const fingerprint = (finding) => {
+    const key = JSON.stringify([story, finding.file, finding.code, withoutLineNumbers(finding)]);
+    const index = counts.get(key) ?? 0;
+    counts.set(key, index + 1);
+    return contentHash(`story-skills:${index}:${key}`);
+  };
+  const report = locate(root, workspace, levelled(result)).map(({ level, finding, file, line }) => ({
+    description: outputText(annotationMessage(finding, line)),
+    check_name: finding.code,
+    fingerprint: fingerprint(finding),
+    severity: level === "error" ? "major" : "minor",
+    location: { path: line === null ? story : file, lines: { begin: line ?? 1 } }
+  }));
+  io.stdout.write(`${JSON.stringify(report)}
+`);
 }
 
 // src/release-schedule.js
@@ -23699,7 +24007,7 @@ function parseCliConfig(data) {
 }
 function parseDefaults(raw, errors) {
   const defaults = {};
-  for (const [index, item] of listItems(raw, "cli-defaults", errors)) {
+  for (const [index, item] of listItems2(raw, "cli-defaults", errors)) {
     const label = `story.md cli-defaults[${index}]`;
     if (typeof item.command !== "string" || item.command.trim() === "") {
       errors.push(`${label} must name a command`);
@@ -23792,7 +24100,7 @@ function parseSeverity(raw, errors, checks) {
     guesses += 1;
     return suggestion(code, candidates.filter((candidate) => candidate.length <= MAX_GUESSED_CODE));
   };
-  for (const [index, item] of listItems(raw, "severity", errors)) {
+  for (const [index, item] of listItems2(raw, "severity", errors)) {
     const label = `story.md severity[${index}]`;
     const extra = Object.keys(item).filter((key) => key !== "warning" && key !== "level");
     if (extra.length > 0) {
@@ -23841,7 +24149,7 @@ function parseSeverity(raw, errors, checks) {
   }
   return severity;
 }
-function listItems(raw, field, errors) {
+function listItems2(raw, field, errors) {
   if (raw === undefined) {
     return [];
   }
@@ -26141,22 +26449,13 @@ function resolvedSample(file) {
     return null;
   }
 }
-function readRegistryValidationData(file, root, label, errors) {
-  const count = errors.length;
-  const data = readValidationData(file, root, label, errors);
-  if (data === null && errors.length > count) {
-    const last = errors[errors.length - 1];
-    errors[errors.length - 1] = { ...last, message: `${last.message}${REGISTRY_HINT}` };
-  }
-  return data;
-}
 function readValidationData(file, root, label, errors) {
   try {
     return readMarkdown(file, root).data;
   } catch (error) {
-    const message = fileErrorMessage(label, error);
-    if (!hasMessage(errors, message)) {
-      errors.push(err("unreadable-file", message, label));
+    const finding = fileErrorFinding(label, error);
+    if (!hasMessage(errors, finding.message)) {
+      errors.push(finding);
     }
     return null;
   }
@@ -26256,7 +26555,7 @@ function validateOptionalRegistry(project, directory, expectedType, errors) {
   const indexPath = path21.join(project.root, directory, "_index.md");
   if (fs9.existsSync(indexPath)) {
     const label = path21.posix.join(directory, "_index.md");
-    const data = readRegistryValidationData(indexPath, project.root, label, errors);
+    const data = readValidationData(indexPath, project.root, label, errors);
     if (data && data.type !== expectedType) {
       errors.push(err("wrong-type", `${label} type must be ${expectedType}`, label));
     }
@@ -27595,12 +27894,14 @@ function validateTimelineAndArcBodyRefs(project, chapters, errors, hasScheduledC
   const chapterIds = new Set(chapters.keys());
   const sceneIds = new Set(project.scenes.map((scene) => scene.id));
   const checkTokens = (label, body, hasChapterToken = (token) => chapterIds.has(token)) => {
-    for (const token of extractChapterIdTokens(body)) {
+    const tokens = { chapter: [], scene: [] };
+    visitChapterAndSceneIds(body, (kind, id) => tokens[kind].push(id));
+    for (const token of tokens.chapter) {
       if (!hasChapterToken(token)) {
         errors.push(err("missing-reference", `${label} references missing chapter ${token}`, label));
       }
     }
-    for (const token of extractSceneIdTokens(body)) {
+    for (const token of tokens.scene) {
       if (!sceneIds.has(token)) {
         errors.push(err("missing-reference", `${label} references missing scene ${token}`, label));
       }
@@ -27609,16 +27910,15 @@ function validateTimelineAndArcBodyRefs(project, chapters, errors, hasScheduledC
   const timelinePath = path24.join(project.root, "plot", "timeline.md");
   if (fs11.existsSync(timelinePath)) {
     try {
-      const raw = readTextFile(timelinePath);
-      const body = parseFrontmatter(raw, timelinePath).body ?? raw;
+      const { body } = readMarkdown(timelinePath, project.root);
       checkTokens("plot/timeline.md", body);
       for (const target of extractMarkdownLinkTargets(body)) {
         checkBodyLinkTarget(project, "plot/timeline.md", target, errors);
       }
     } catch (error) {
-      const message = fileErrorMessage("plot/timeline.md", relativePathError(error, timelinePath, project.root));
-      if (!hasMessage(errors, message)) {
-        errors.push(err("unreadable-file", message, "plot/timeline.md"));
+      const finding = fileErrorFinding("plot/timeline.md", error);
+      if (!hasMessage(errors, finding.message)) {
+        errors.push(finding);
       }
     }
   }
@@ -27628,9 +27928,9 @@ function validateTimelineAndArcBodyRefs(project, chapters, errors, hasScheduledC
     try {
       body = readMarkdown(arc.file, project.root).body ?? "";
     } catch (error) {
-      const message = fileErrorMessage(label, error);
-      if (!hasMessage(errors, message)) {
-        errors.push(err("unreadable-file", message, label));
+      const finding = fileErrorFinding(label, error);
+      if (!hasMessage(errors, finding.message)) {
+        errors.push(finding);
       }
       continue;
     }
@@ -27647,9 +27947,9 @@ function validateMatterBodyLinks(project, errors) {
     try {
       body = readMarkdown(matter.file, project.root).body ?? "";
     } catch (error) {
-      const message = fileErrorMessage(label, error);
-      if (!hasMessage(errors, message)) {
-        errors.push(err("unreadable-file", message, label));
+      const finding = fileErrorFinding(label, error);
+      if (!hasMessage(errors, finding.message)) {
+        errors.push(finding);
       }
       continue;
     }
@@ -27734,20 +28034,6 @@ function checkIdReference(errors, label, value, kind, exists, file = label) {
   if (!exists(text)) {
     errors.push(err("missing-reference", `${label} references missing ${kind} ${text}`, file));
   }
-}
-function extractChapterIdTokens(body) {
-  return idTokensOutsideLinks(body, /(?<![\w-])chapter-\d+(?![\w-])/g);
-}
-function extractSceneIdTokens(body) {
-  return idTokensOutsideLinks(body, /(?<![\w-])chapter-\d+-scene-\d+(?![\w-])/g);
-}
-function idTokensOutsideLinks(body, pattern) {
-  const found = [];
-  mapOutsideLinks(body, (text) => {
-    found.push(...text.match(pattern) ?? []);
-    return text;
-  });
-  return found;
 }
 function inverseRelationshipTypes(type) {
   if (RELATIONSHIP_INVERSES.has(type)) {
@@ -27960,7 +28246,7 @@ function validateIndexFrontmatter(project, errors) {
     if (!fs12.existsSync(path25.join(project.root, relativePath))) {
       continue;
     }
-    const data = readRegistryValidationData(path25.join(project.root, relativePath), project.root, label, errors);
+    const data = readValidationData(path25.join(project.root, relativePath), project.root, label, errors);
     if (!data) {
       continue;
     }
@@ -29354,38 +29640,11 @@ function renameIdTokens(root, file, body, oldId, newId, rename = renameIdText) {
   return mapOutsideLinks(body, (text) => rename(text, oldId, newId));
 }
 function renameChapterIdText(text, oldId, newId) {
-  return text.replace(new RegExp(`(?<![\\w-])${escapeRegExp(oldId)}(?![\\w-])`, "g"), newId);
+  return text.replace(idTokenPattern(escapeRegExp(oldId)), newId);
 }
 function renameIdText(text, oldId, newId) {
-  return text.replace(new RegExp(`(?<![\\w-])${escapeRegExp(oldId)}-scene-(\\d+)(?![\\w-])`, "g"), `${newId}-scene-$1`).replace(new RegExp(`(?<![\\w-])${escapeRegExp(oldId)}(?![\\w-])`, "g"), newId);
+  return text.replace(idTokenPattern(`${escapeRegExp(oldId)}(-scene-\\d+)?`), `${newId}$1`);
 }
-var REFERENCE_FIELD_KINDS = {
-  arc: ["arc"],
-  arcs: ["arc"],
-  "arcs-advanced": ["arc"],
-  artifact: ["artifact"],
-  chapter: ["chapter"],
-  character: ["character"],
-  characters: ["character"],
-  "controlled-by": MULTI_KIND_REFERENCE_FIELDS["controlled-by"],
-  "died-in": ["chapter"],
-  "revived-in": ["chapter"],
-  introduced: ["chapter"],
-  "learned-in": ["chapter"],
-  "used-in": ["chapter"],
-  location: ["location"],
-  locations: ["location"],
-  members: ["character"],
-  mentions: MULTI_KIND_REFERENCE_FIELDS.mentions,
-  "notable-characters": ["character"],
-  owner: MULTI_KIND_REFERENCE_FIELDS.owner,
-  payoff: ["chapter"],
-  planted: ["chapter"],
-  pov: ["character"],
-  resolved: ["chapter"],
-  since: ["chapter"],
-  target: ["artifact"]
-};
 var ENTRY_IDENTITY_FIELDS = {
   relationships: "character",
   "character-state": "character",
@@ -29397,6 +29656,30 @@ var ENTRY_IDENTITY_FIELDS = {
   choices: "to"
 };
 var NESTED_TO_KINDS = { routes: "location", distances: "location", choices: "chapter" };
+function isSceneFile(root, file) {
+  if (!file || path29.basename(file) === "_index.md") {
+    return false;
+  }
+  const folder = path29.dirname(file);
+  const scenes = path29.join(root, "scenes");
+  if (folder === scenes) {
+    return true;
+  }
+  if (folder.toLowerCase() !== scenes.toLowerCase()) {
+    return false;
+  }
+  const actual = fileIdentity(folder);
+  return actual !== null && actual === fileIdentity(scenes);
+}
+function referenceFieldKinds(key, listKey, root, file) {
+  if (key === "to") {
+    return Object.hasOwn(NESTED_TO_KINDS, listKey) ? [NESTED_TO_KINDS[listKey]] : undefined;
+  }
+  if (key === "target") {
+    return listKey === "state-changes" && isSceneFile(root, file) ? ["artifact"] : undefined;
+  }
+  return Object.hasOwn(REFERENCE_FIELD_KINDS, key) ? REFERENCE_FIELD_KINDS[key] : undefined;
+}
 function entityReferenceContext(root, kind, id) {
   const otherExists = new Map;
   const existsAs = (other) => {
@@ -29409,17 +29692,16 @@ function entityReferenceContext(root, kind, id) {
     id,
     kind,
     entityFile: path29.resolve(root, entityConfig(kind).dir, `${id}.md`),
-    isReferenceKey: (key, listKey = null) => {
-      if (key === "to") {
-        return listKey !== null && Object.hasOwn(NESTED_TO_KINDS, listKey) && NESTED_TO_KINDS[listKey] === kind;
-      }
-      const kinds = Object.hasOwn(REFERENCE_FIELD_KINDS, key) ? REFERENCE_FIELD_KINDS[key] : [];
+    isReferenceKey: (key, listKey, file) => {
+      const kinds = referenceFieldKinds(key, listKey, root, file) ?? [];
       return kinds.includes(kind) && !kinds.some((other) => other !== kind && existsAs(other));
     }
   };
 }
 function resolveLinkTarget(root, file, target) {
-  const cleaned = String(target).trim().split(/\s+/)[0].replace(/^<|>$/g, "").split("#")[0].split("?")[0];
+  const text = String(target).trim();
+  const destination = /^<([^>]*)>/.exec(text)?.[1] ?? text.split(/\s+/, 1)[0];
+  const cleaned = destination.split("#")[0].split("?")[0];
   if (cleaned === "" || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(cleaned)) {
     return null;
   }
@@ -29479,7 +29761,8 @@ function planReferenceRewrites(root, context, overrides, transform, transformBod
     }
     const match = FRONTMATTER_PATTERN.exec(text);
     if (!match && sourceFile) {
-      throw projectError(`${projectPath(root, file)} is missing YAML frontmatter${registryHint(root, file)}; nothing was changed`);
+      const label = projectPath(root, file);
+      throw projectError(`${label} is missing YAML frontmatter${registryHint(label)}; nothing was changed`);
     }
     let header = "";
     let body = text;
@@ -29492,11 +29775,12 @@ function planReferenceRewrites(root, context, overrides, transform, transformBod
           data = parseFrontmatter(text, file).data;
         } catch (error) {
           if (sourceFile) {
-            throw projectError(`${projectPath(root, file)}: ${error.message}${registryHint(root, file)}; nothing was changed`);
+            const label = projectPath(root, file);
+            throw projectError(`${label}: ${error.message}${registryHint(label)}; nothing was changed`);
           }
         }
         if (data !== null) {
-          let nextData = transformReferences(data, transform, context);
+          let nextData = transformReferences(data, transform, context, file);
           if (context.kind === "chapter") {
             nextData = reconcileChapterStatuses(data, nextData);
           }
@@ -29518,14 +29802,6 @@ var FRONTMATTER_FILES = new Set([
   "continuity/state.md",
   "continuity/exemptions.md"
 ]);
-var REGISTRY_FILES = new Set([
-  ...INDEX_SCHEMAS.map(([relativePath]) => relativePath),
-  path29.posix.join(MATTER_DIR, "_index.md"),
-  path29.posix.join(RESEARCH_DIR, "_index.md")
-]);
-function registryHint(root, file) {
-  return REGISTRY_FILES.has(projectPath(root, file)) ? REGISTRY_HINT : "";
-}
 function isProjectSourceFile(root, file) {
   const relativePath = projectPath(root, file);
   return SOURCE_ROOT_FILES.has(relativePath) || FRONTMATTER_FILES.has(relativePath) || REGISTRY_FILES.has(relativePath) || ENTITY_SCAN_DIRS.includes(path29.posix.dirname(relativePath));
@@ -29543,18 +29819,18 @@ function reconcileChapterStatuses(before, after) {
   }
   return next;
 }
-function transformReferences(data, transform, context, identityKey = null, listKey = null) {
+function transformReferences(data, transform, context, file, identityKey = null, listKey = null) {
   const next = {};
   const set = (key, value) => Object.defineProperty(next, key, { value, enumerable: true, configurable: true, writable: true });
   const progression = identityKey === "from";
-  const isReference = (key) => (progression && key === "value" ? typeof data.field === "string" && context.isReferenceKey(data.field) : context.isReferenceKey(key, listKey)) || key === "from" && progression && context.kind === "chapter";
+  const isReference = (key) => (progression && key === "value" ? typeof data.field === "string" && context.isReferenceKey(data.field) : context.isReferenceKey(key, listKey, file)) || key === "from" && progression && context.kind === "chapter";
   for (const [key, value] of Object.entries(data)) {
     if (Array.isArray(value)) {
       const items = [];
       const childIdentity = Object.hasOwn(ENTRY_IDENTITY_FIELDS, key) ? ENTRY_IDENTITY_FIELDS[key] : null;
       for (const item of value) {
         if (item && typeof item === "object" && !Array.isArray(item)) {
-          const mapped = transformReferences(item, transform, context, childIdentity, key);
+          const mapped = transformReferences(item, transform, context, file, childIdentity, key);
           if (mapped !== null) {
             items.push(mapped);
           }
@@ -31321,7 +31597,7 @@ function splitAt(paragraphs, index, marker, chapterId) {
   };
 }
 function withoutChoices(context) {
-  return { ...context, isReferenceKey: (key, listKey) => key !== "to" && context.isReferenceKey(key, listKey) };
+  return { ...context, isReferenceKey: (key, ...args) => key !== "to" && context.isReferenceKey(key, ...args) };
 }
 function chapterReferenceFiles(root, chapterId, excluded) {
   const context = withoutChoices(entityReferenceContext(root, "chapter", chapterId));
@@ -32054,10 +32330,6 @@ function planRestore(root, name, { identity = fileIdentity, only } = {}) {
   }
   const deletes = only !== undefined ? [] : markdownFiles(projectRoot).map((file) => projectPath(projectRoot, file)).filter((file) => !reached.has(file)).map((file) => ({ path: file, original: readTextFile(path38.join(projectRoot, ...file.split("/"))) }));
   return { writes, deletes, folders: emptiedFolders(projectRoot, deletes.map((file) => file.path), writes, identity) };
-}
-function fileIdentity(file) {
-  const stats = fs23.lstatSync(file, { bigint: true, throwIfNoEntry: false });
-  return stats === undefined ? null : `${stats.dev}:${stats.ino}`;
 }
 function projectSpelling(projectRoot, identity, id) {
   const listings = new Map;
@@ -37229,16 +37501,20 @@ function createLanguageServer({ send, exit, schedule = setTimeout, cancel = clea
   }
   function checkProject(root) {
     const found = new Map;
+    const rangeOf = findingLocator(textOf);
     const add = (file, diagnostic) => {
       const uri = uriFor(file);
-      found.set(uri, [...found.get(uri) ?? [], diagnostic]);
+      if (!found.has(uri)) {
+        found.set(uri, []);
+      }
+      found.get(uri).push(diagnostic);
     };
     try {
       const result = underOpenDocuments(() => checkWithUnsaved(root));
       for (const [severity, findings] of [[SEVERITY.error, result.errors], [SEVERITY.warning, result.warnings]]) {
         for (const finding of findings) {
           const file = path43.join(root, finding.file ?? "story.md");
-          add(file, { range: findingRange(textOf(file), finding), severity, code: finding.code, source: SOURCE, message: findingMessage(finding) });
+          add(file, { range: rangeOf(file, finding), severity, code: finding.code, source: SOURCE, message: findingMessage(finding) });
         }
       }
     } catch (error) {
@@ -37272,7 +37548,9 @@ function createLanguageServer({ send, exit, schedule = setTimeout, cancel = clea
     }
     return previewChanges(root, (copyRoot) => {
       writeUnsaved(root, copyRoot);
-      return projectCheck(copyRoot, { overrides: projectOverrides(copyRoot) });
+      const { errors, warnings } = projectCheck(copyRoot, { overrides: projectOverrides(copyRoot) });
+      const forEditor = ({ code, file, message, sourceLine }) => ({ code, file, message, sourceLine });
+      return { errors: errors.map(forEditor), warnings: warnings.map(forEditor) };
     }).result;
   }
   function clearProject(root) {
@@ -37310,13 +37588,13 @@ function createLanguageServer({ send, exit, schedule = setTimeout, cancel = clea
       return null;
     }
     const project = scan(context.root);
-    const linked = linkedFile(context, lineText, token.start);
-    const kinds = linked === null ? referenceKinds(context.lines, position.line, token.start) : undefined;
+    const linked = linkedFile(context, position.line, token.start);
+    const kinds = linked === null ? referenceKinds(context, position.line, token.start) : undefined;
     const matches = (projectEntities(project).get(token.text) ?? []).filter((entry) => linked === null ? kinds === undefined || kinds.includes(entry.kind) : entry.file === linked);
     return matches.length === 0 ? null : { token, project, matches, line: position.line, explicit: linked !== null || kinds !== undefined };
   }
-  function linkedFile(context, lineText, column) {
-    const target = linkTargetAt(lineText, column);
+  function linkedFile(context, line, column) {
+    const target = linkTargetAt(context, line, column);
     return target === null ? null : resolveLinkTarget(context.root, context.file, target);
   }
   function tokenRange(reference) {
@@ -37339,11 +37617,11 @@ function createLanguageServer({ send, exit, schedule = setTimeout, cancel = clea
     const locations = params.context?.includeDeclaration ? reference.matches.map((entry) => ({ uri: uriFor(entry.file), range: range(0, 0) })) : [];
     for (const file of [...new Set([...underOpenDocuments(() => markdownFiles(context.root)), ...unsavedFiles(context.root)])].sort()) {
       const lines = textLines(textOf(file));
-      const fileContext = { ...context, file };
+      const fileContext = { root: context.root, file, lines };
       for (const [line, lineText] of lines.entries()) {
         for (const column of tokenColumns(lineText, id)) {
-          const linked = linkedFile(fileContext, lineText, column);
-          if (linked === null ? (referenceKinds(lines, line, column) ?? []).some((kind) => kinds.has(kind)) : files.has(linked)) {
+          const linked = linkedFile(fileContext, line, column);
+          if (linked === null ? (referenceKinds(fileContext, line, column) ?? []).some((kind) => kinds.has(kind)) : files.has(linked)) {
             locations.push({ uri: uriFor(file), range: range(line, column, line, column + id.length) });
           }
         }
@@ -37375,7 +37653,7 @@ function createLanguageServer({ send, exit, schedule = setTimeout, cancel = clea
     const { line, character } = params.position;
     const typed = /[a-z0-9-]*$/.exec((context.lines[line] ?? "").slice(0, character))[0];
     const start = character - typed.length;
-    const kinds = referenceKinds(context.lines, line, start);
+    const kinds = referenceKinds(context, line, start);
     if (kinds === undefined) {
       return [];
     }
@@ -37688,26 +37966,20 @@ function projectEntities(project) {
 function frontmatterKey(lines, line, character) {
   return line > 0 && line < frontmatterEnd(lines) ? keyAt(lines, line, character) : null;
 }
-function referenceKinds(lines, line, character) {
+function referenceKinds({ root, file, lines }, line, character) {
   const key = frontmatterKey(lines, line, character);
   if (key === null) {
     return;
   }
   const item = listItemAt(lines, line, frontmatterEnd(lines));
   const listKey = item?.listKey ?? null;
-  if (key === "to") {
-    return Object.hasOwn(NESTED_TO_KINDS, listKey) ? [NESTED_TO_KINDS[listKey]] : undefined;
-  }
   if (listKey === "progressions" && key === "from") {
     return ["chapter"];
   }
   if (listKey === "progressions" && key === "value") {
-    return fieldKinds(itemField(lines, item, "field"));
+    return referenceFieldKinds(itemField(lines, item, "field"));
   }
-  return fieldKinds(key);
-}
-function fieldKinds(key) {
-  return key !== null && Object.hasOwn(REFERENCE_FIELD_KINDS, key) ? REFERENCE_FIELD_KINDS[key] : undefined;
+  return referenceFieldKinds(key, listKey, root, file);
 }
 function describeEntity(entry, root, chapter, project, sceneDate) {
   const lines = [`**${escapeMarkdown(entry.name)}** · ${entry.kind} · \`${portablePath(path43.relative(root, entry.file))}\``];
@@ -37914,7 +38186,10 @@ function markDeath(root, options) {
 import fs30 from "node:fs";
 import path44 from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
-var ENV_LINE = /^\s*(STORY_VERSION|STORY_REF|STORY_PACKAGE)\s*:\s*["']?([^"'\s#]*)/;
+var ENV_LINE = /^(STORY_VERSION|STORY_REF|STORY_PACKAGE)\s*:\s*/;
+var GITLAB_CI = ".gitlab-ci.yml";
+var GITLAB_VARIABLES = /^variables\s*:\s*(?:&[^\s#]+\s*)?(?:#.*)?$/;
+var BLOCK_VALUE = /(?:^-[ \t]+|:[ \t]+)(?:&\S+[ \t]+)?[|>][-+0-9]*[ \t]*$/;
 var VERSION_PATTERN = /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/;
 var MAX_LABEL = 64;
 var SHOWN_REF = /^[\w./@+-]{1,100}$/;
@@ -38028,7 +38303,7 @@ function workflowPins(projectRoot) {
     } catch {
       continue;
     }
-    const entries = envLines(text);
+    const entries = envLines(text, path44.basename(file) === GITLAB_CI);
     const packages = entries.filter((entry) => entry.name === "STORY_PACKAGE" && entry.value !== "");
     for (const entry of entries) {
       if (entry.name !== "STORY_PACKAGE") {
@@ -38039,25 +38314,40 @@ function workflowPins(projectRoot) {
   }
   return pins;
 }
-function envLines(text) {
+function envValue2(raw) {
+  const quoted = /^(?:"([^"]*)"|'([^']*)')\s*(?:#.*)?$/.exec(raw);
+  return quoted ? quoted[1] ?? quoted[2] : raw.split(/(?:^|\s)#/, 1)[0].trim();
+}
+function envLines(text, gitlab) {
   const entries = [];
   const open = [];
   const lines = text.split(/\r?\n/);
+  let blockIndent = null;
   for (let index = 0;index < lines.length; index += 1) {
     const content = lines[index];
     const indent = content.search(/\S/);
     if (indent === -1 || content[indent] === "#") {
       continue;
     }
+    if (blockIndent !== null && indent > blockIndent) {
+      continue;
+    }
+    const line = content.slice(indent);
+    const item = /^-\s+(?=\S)/.exec(line);
+    const block = BLOCK_VALUE.exec(line.split(/[ \t]#/, 1)[0]);
+    blockIndent = block ? indent : null;
+    if (block && item && block.index > 0) {
+      blockIndent += item[0].length;
+    }
     while (open.length > 0 && open[open.length - 1].indent >= indent) {
       open.pop();
     }
-    const match = ENV_LINE.exec(content);
-    if (match) {
-      entries.push({ line: index + 1, name: match[1], value: match[2], scope: open.slice(0, -1).map((item) => item.id) });
+    const match = ENV_LINE.exec(line);
+    if (match && (!gitlab || match[1] === "STORY_VERSION" && open.at(-1)?.variables)) {
+      const value = envValue2(line.slice(match[0].length));
+      entries.push({ line: index + 1, name: match[1], value, scope: open.slice(0, -1).map((item) => item.id) });
     }
-    open.push({ indent, id: `${index}` });
-    const item = /^-\s+(?=\S)/.exec(content.slice(indent));
+    open.push({ indent, id: `${index}`, variables: gitlab && GITLAB_VARIABLES.test(line) });
     if (item) {
       open.push({ indent: indent + item[0].length, id: `${index}:key` });
     }
@@ -38072,6 +38362,10 @@ function workflowFiles(projectRoot) {
   }
   const files = [];
   for (const dir of dirs) {
+    const gitlab = path44.join(dir, GITLAB_CI);
+    if (fs30.existsSync(gitlab)) {
+      files.push(gitlab);
+    }
     const workflows = path44.join(dir, ".github", "workflows");
     let names;
     try {
@@ -41319,13 +41613,14 @@ var COMMANDS = [
     usage: "check [path]",
     summary: [
       "Run validate, links, and continuity over one scan",
-      "and report each finding once; --strict fails on",
-      "warnings too; --format github adds GitHub Actions",
-      "annotations and a step summary"
+      "and report each finding once. --strict fails on",
+      "warnings too. --format github adds GitHub Actions",
+      "annotations and a step summary. --format gitlab",
+      "prints a GitLab Code Quality report"
     ],
     project: "positional",
     options: ["strict", "format", "json"],
-    run({ parsed, io, root, overrides }) {
+    run({ parsed, io, cwd, root, overrides }) {
       const format = checkFormat(parsed.options.format);
       const projectRoot = root();
       const result = projectCheck(projectRoot, { overrides, strict: isTruthy(parsed.options.strict) });
@@ -41337,8 +41632,11 @@ var COMMANDS = [
           diagnostics: Object.entries(result.findings).flatMap(([name, check]) => diagnosticsFrom(check, name))
         });
       }
+      const env = io.env ?? process.env;
       if (format === "github") {
-        reportGithub(io, projectRoot, result, { env: io.env ?? process.env, cwd: io.cwd ?? process.cwd() });
+        reportGithub(io, projectRoot, result, { env, cwd });
+      } else if (format === "gitlab") {
+        reportGitlab(io, projectRoot, result, { env, cwd });
       }
       return reportResult(io, result, "Checks passed", "Checks failed", { gapsOnly: true });
     }

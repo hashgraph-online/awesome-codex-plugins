@@ -7,11 +7,13 @@ The complete substitution table, result-reading rules and the verification gate.
 > two kinds of call from the index inside an indexed repo by default: a whole-file read
 > of a file over 800 lines (`Read`, or `cat` in Codex's shell) is refused with
 > the file's declarations, and a one-file grep for a symbol with its definition,
-> once per symbol per session. Targeted reads, tree-wide greps, your own modified
-> files and anything the index does not answer in full run. With
+> once per symbol per session. It answers only for files unchanged since the
+> indexed commit: files your checkout changed, targeted reads, tree-wide greps and
+> anything the index does not answer in full run. The refusal is the result, not an
+> error; the identical call again runs. With
 > `LOOM_SHUNT_READ_CAP` set, a ranged read longer than the cap is refused with the
 > declarations in its span, at most twice per file per session.
-> `LOOM_CODE_SHUNT=off` disables it.
+> `LOOM_CODE_SHUNT=off` or `git config loom.codeShunt off` turns it off.
 
 Ops below are named by their dotted name. A listed one is the MCP tool
 `loom_<op>` with dots as underscores (`code.symbol` → `loom_code_symbol`);
@@ -19,9 +21,9 @@ one your tool list does not show (`code.test_gate`, `code.trace`,
 `code.verify`, `code.history`) runs through `loom_op {op, arguments}`.
 
 The index answers for the indexed commit (`as_of`): merged code. Your own
-uncommitted edits are not in it — read or grep those files, and hand the
-diff to `code.impact` / `code.test_gate`, which compute its reach against
-the indexed graph.
+edits and commits since then are not in it — read or grep those files, and
+hand the diff to `code.impact` / `code.test_gate`, which compute its reach
+against the indexed graph.
 
 ## About to reach for a default? Substitute.
 
@@ -57,7 +59,8 @@ that needs no thought. Catch these:
   precision on that call is measured. Do not retry with synonyms more than
   once; fall back to grep instead.
 - The index holds merged commits, never uncommitted or unpushed work; `as_of`
-  on every response names the branch/commit it reflects. A "not found" for a
+  on every response names the branch/commit it reflects. The code hook answers
+  only for files unchanged since `as_of`. A "not found" for a
   symbol you *just wrote* is expected, not a tool failure: read your own
   changes locally.
 - Caller/impact counts are floors, not totals: dynamic dispatch through

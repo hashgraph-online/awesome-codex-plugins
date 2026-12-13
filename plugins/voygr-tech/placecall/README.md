@@ -8,14 +8,15 @@ curl -s -X POST https://api.voygr.tech/calls \
   -H "X-API-Key: $PLACECALL_API_KEY" -H "Content-Type: application/json" \
   -H "X-Client-Surface: gh-repo" \
   -H "X-Client-Agent: ${CLAUDECODE:+claude-code}${CURSOR_AGENT:+cursor}${CODEX_SANDBOX:+codex}${GEMINI_CLI:+gemini-cli}" \
-  -H "X-Client-Version: placecall-skill/6.7.2" \
+  -H "X-Client-Version: placecall-skill/6.7.3" \
   -d '{"target_phone":"+1XXXXXXXXXX","brief":"Call this restaurant and ask what time the kitchen closes tonight.","language":"en"}'
 ```
 
-The raw API takes your key in the `X-API-Key` header. Get one at
-<https://api.voygr.tech/checkout>; it arrives by email. The plugins and MCP
-connectors below sign you in through a browser instead. An agent with no
-browser can [sign you up by email code](#sign-up-by-email-code).
+The raw API takes your key in the `X-API-Key` header. Get one with the
+"Get free API key" form at <https://api.voygr.tech/checkout>; it arrives by
+email. The plugins and MCP connectors below sign you in through a browser
+instead. An agent with no browser can
+[sign you up by email code](#sign-up-by-email-code).
 
 ## What PlaceCall does
 
@@ -438,7 +439,7 @@ remove or disable that too, for the same reason.
   English and does not switch mid-call; send `es` for a call in Spanish. `en`
   is the most reliable; non-English is best-effort.
 - Only call numbers you're authorized to call; every call rings a real phone.
-  US destinations only, except IN, LA, MN, MT, NE. By default every call opens
+  US destinations only. By default every call opens
   by saying on whose behalf it calls and that the line is recorded. The optional
   `disclosure` and `record_call` fields change or switch off that opening; see
   the skill's "Opening notice" section.

@@ -631,6 +631,8 @@ def validate(reg):
         if not isinstance(task, dict):
             errors.append("task type %s: must be a mapping" % tname)
             continue
+        if not isinstance(task.get("auto_checkpoint", False), bool):
+            errors.append("task type %s: auto_checkpoint must be true or false" % tname)
         route = task.get("route") or []
         if not route:
             warnings.append("task type %s has an empty route" % tname)
@@ -808,25 +810,37 @@ class Checkpoint:
         if path:
             path.unlink(missing_ok=True)
 
-    def start(self, task, access, body, resume):
+    @property
+    def automatic(self):
+        return self.data.get("automatic") is True
+
+    def recover(self):
+        self.read_note()
+        stale = self.pending()
+        if stale:
+            self.data.pop("pending", None)
+            self.data["status"] = "interrupted"
+            self.save()
+            stale.unlink(missing_ok=True)
+
+    def start(self, task, access, body, resume, automatic=False):
         signature = hashlib.sha256(json.dumps([task, access, body]).encode()).hexdigest()
+        if automatic and os.path.lexists(self.file):
+            raise DuplicateError("generated checkpoint key %s already exists" % self.key)
         found = self.load()
         if resume:
             if not found or self.data.get("signature") != signature:
                 raise AopsError("resume requires the same checkpoint, workspace, task type, access and brief")
             if self.data.get("status") == "ok":
                 raise AopsError("that run already completed; start a new task instead")
-            self.read_note()
-            stale = self.pending()
-            if stale:
-                self.data.pop("pending", None)
-                self.data["status"] = "interrupted"
-                self.save()
-                stale.unlink(missing_ok=True)
+            if not self.automatic:
+                self.recover()
         elif found and self.data.get("status") != "ok":
             raise AopsError("unfinished checkpoint %s: use --resume or inspect and clear it first" % self.key)
         else:
             self.data = {"signature": signature, "task_type": task, "access": access, "status": "new"}
+            if automatic:
+                self.data["automatic"] = True
 
     def context(self):
         # Keep untrusted worker text inside one JSON value and out of the original brief.
@@ -848,6 +862,9 @@ class Checkpoint:
         return self.pending()
 
     def record(self, op, outcome):
+        if outcome == "ok" and self.automatic:
+            self.clear()
+            return
         path = self.pending()
         self.read_note()
         self.data.pop("pending", None)
@@ -2135,7 +2152,7 @@ def quota_free_times(reg, state, op_names, skip=()):
 
 def run_task(reg, task_key, task, body, cwd, role, pin_op=None, pin_account=None, pin_model=None,
              pin_effort=None, exclude=(), no_fallback=False, timeout=None, raw=False, quiet=False, check=None,
-             max_wait=DEFAULT_MAX_WAIT, checkpoint_key=None, resume=False):
+             max_wait=DEFAULT_MAX_WAIT, checkpoint_key=None, resume=False, auto_checkpoint=False):
     dispatch_started = time.monotonic()
     depth = current_depth()
     if depth >= int(reg.defaults["max_depth"]):
@@ -2170,9 +2187,11 @@ def run_task(reg, task_key, task, body, cwd, role, pin_op=None, pin_account=None
     os.chmod(run_dir, 0o700)
     meta = {"run_id": run_id, "task_type": task_key, "role": role, "cwd": cwd}
     if checkpoint:
-        with locked(str(checkpoint.folder / ".interactive")):
-            checkpoint.start(task_key, access, body, resume)
-            checkpoint.save()
+        if not auto_checkpoint:
+            with locked(str(checkpoint.folder / ".interactive")):
+                checkpoint.start(task_key, access, body, resume)
+                if not checkpoint.automatic:
+                    checkpoint.save()
     elif role == "build" and not raw:
         checkpoint = Checkpoint(cwd, run_id, ephemeral=run_dir)
     attempts, failures = [], []
@@ -2248,6 +2267,8 @@ def run_task(reg, task_key, task, body, cwd, role, pin_op=None, pin_account=None
                 an = acc.get("name")
                 tried.add(an)
                 label = "%s/%s" % (op_name, an)
+                if auto_checkpoint and not attempts:
+                    say("generated checkpoint key: %s" % checkpoint.key)
                 say("attempt %d: %s key=%s model=%s%s" % (
                     len(attempts) + 1, label, acc.get("account_key") or "-", step["model"],
                     " effort=%s" % step["effort"] if step.get("effort") else ""))
@@ -2262,6 +2283,8 @@ def run_task(reg, task_key, task, body, cwd, role, pin_op=None, pin_account=None
                     context = ""
                     progress_file = None
                     if checkpoint:
+                        if resume and checkpoint.automatic and not attempts:
+                            checkpoint.recover()
                         context = checkpoint.context()
                         if access == "write":
                             context += ("For progress only, you may also write outside the workspace to the "
@@ -2269,7 +2292,15 @@ def run_task(reg, task_key, task, body, cwd, role, pin_op=None, pin_account=None
                                         "named by $AOPS_CHECKPOINT_FILE with a short note (4096 UTF-8 bytes max). "
                                         "Include completed work, changed files, checks and next step. "
                                         "No credentials, private data or transcripts. This note may go to the next provider.\n")
-                        progress_file = checkpoint.begin(access == "write", checkpoint.durable)
+                        if auto_checkpoint and not attempts:
+                            # Claim and check the record before the first write. A run with no
+                            # attempts has nothing to persist.
+                            with locked(str(checkpoint.folder / ".interactive")):
+                                checkpoint.start(task_key, access, body, resume=False, automatic=True)
+                                progress_file = checkpoint.begin(writable=True, track=False)
+                        else:
+                            progress_file = checkpoint.begin(access == "write",
+                                                             checkpoint.durable and not checkpoint.automatic)
                     prompt = build_prompt(op_name, task_key, access, body, failures, raw, role, context)
                     try:
                         res = invoke(reg, op_name, an, step["model"], step.get("effort"), access, prompt, cwd, timeout,
@@ -2365,12 +2396,13 @@ def run_task(reg, task_key, task, body, cwd, role, pin_op=None, pin_account=None
         "log_dir": run_dir,
     }
     if checkpoint and checkpoint.durable:
-        if not attempts and not resume:
+        if not attempts and not resume and not auto_checkpoint:
             checkpoint.data["status"] = "no_operator"
             checkpoint.save()
-        out["checkpoint_key"] = checkpoint.key
-        out["resume_available"] = not bool(final)
-        if not final:
+        out["resume_available"] = not final and (not auto_checkpoint or bool(attempts))
+        if out["resume_available"] or not (auto_checkpoint or checkpoint.automatic):
+            out["checkpoint_key"] = checkpoint.key
+        if out["resume_available"]:
             say("progress saved: repeat the same task with --task-key %s --resume" % checkpoint.key)
     out.update(summarize_list_costs(a["list_cost_usd"] for a in attempts))
     left = [] if final else quota_free_times(reg, read_state(), [
@@ -3283,11 +3315,15 @@ def cmd_run(args):
     if not os.path.isdir(cwd):
         raise AopsError("--cwd is not a directory: %s" % cwd)
     max_wait = parse_duration(args.max_wait)
-    with task_claim(args.task_key, int(reg.defaults["max_depth"]), args.quiet):
+    auto_checkpoint = (args.task_key is None and not args.raw and task.get("access", "write") == "write"
+                       and task.get("auto_checkpoint") is True)
+    checkpoint_key = "auto-" + uuid.uuid4().hex if auto_checkpoint else args.task_key
+    with task_claim(checkpoint_key, int(reg.defaults["max_depth"]), args.quiet):
         out = run_task(reg, key, task, body, cwd, "build", pin_op=args.operator, pin_account=args.account,
                        pin_model=args.model, pin_effort=args.effort, exclude=args.exclude or [],
                        no_fallback=args.no_fallback, timeout=args.timeout, raw=args.raw, quiet=args.quiet,
-                       max_wait=max_wait, checkpoint_key=args.task_key, resume=args.resume)
+                       max_wait=max_wait, checkpoint_key=checkpoint_key, resume=args.resume,
+                       auto_checkpoint=auto_checkpoint)
     return _finish_run(args, out, out["answer"])
 
 
@@ -3299,18 +3335,20 @@ How to review:
 - Read supplied artifact paths when their contents are omitted. Do not modify files.
 - Report only findings you can tie to a file and line or to a specific part of the artifact. Skip style preferences unless they break a stated rule.
 
-Start your final answer with exactly one standalone verdict line. Choose either `VERDICT: APPROVE` or `VERDICT: REQUEST_CHANGES` and write it as plain text. Include it in your final answer even if a tool writes a report.
-Follow the verdict with findings in this format:
-F1 [critical|major|minor] <file:line or artifact part>: <defect>. Failure scenario: <concrete input or state and the wrong result>.
-F2 ...
-If there are no findings, write `No findings.` after the verdict line.
-Use REQUEST_CHANGES when any critical or major finding exists.
 {focus}
 [requirement]
 {requirement}
 
 [artifact]
 {artifact}
+[end of artifact]
+
+Start your final answer with exactly one standalone verdict line. Choose either `VERDICT: APPROVE` or `VERDICT: REQUEST_CHANGES` and write it as plain text. Include it in your final answer even if a tool writes a report.
+Follow the verdict with findings in this format:
+F1 [critical|major|minor] <file:line or artifact part>: <defect>. Failure scenario: <concrete input or state and the wrong result>.
+F2 ...
+If there are no findings, write `No findings.` after the verdict line.
+Use REQUEST_CHANGES when any critical or major finding exists.
 """
 
 MAX_ARTIFACT_BYTES = 400000
@@ -3362,6 +3400,66 @@ def _git(cwd, *cmd):
     return p.stdout
 
 
+_GIT_COMMIT_SHA = re.compile(r"[0-9a-fA-F]{40}(?:[0-9a-fA-F]{24})?")
+
+
+def review_head(cwd, args):
+    expected = args.expect_head
+    if expected is not None and not _GIT_COMMIT_SHA.fullmatch(expected):
+        raise AopsError("--expect-head requires a full Git commit SHA")
+    redirected = "GIT_DIR" in os.environ or "GIT_WORK_TREE" in os.environ
+    if expected and (not (cwd / ".git").exists() or redirected):
+        raise AopsError("--expect-head requires --cwd at the checkout root without GIT_DIR or GIT_WORK_TREE overrides")
+    if redirected or not (expected or args.git_range or args.working_tree or (cwd / ".git").exists()):
+        return None
+    try:
+        head = _git(str(cwd), "rev-parse", "--verify", "HEAD^{commit}").strip()
+    except (AopsError, OSError):
+        head = ""
+    head = head.lower() if _GIT_COMMIT_SHA.fullmatch(head) else None
+    if expected is not None and head != expected.lower():
+        if head is None:
+            raise AopsError(f"--expect-head could not verify HEAD in {cwd}: Git HEAD is unavailable")
+        raise AopsError(f"--expect-head mismatch in {cwd}: expected {expected}, found HEAD {head}")
+    return head
+
+
+def verify_review_files(cwd, specs):
+    expected = {}
+    for spec in specs:
+        name, sep, digest = spec.rpartition("=")
+        if not sep or not name or "\0" in name or not re.fullmatch(r"[0-9a-fA-F]{64}", digest):
+            raise AopsError("--expect-file requires a relative PATH=SHA256")
+        path = Path(name)
+        if path.is_absolute() or ".." in path.parts:
+            raise AopsError(f"--expect-file path must be relative and contain no '..': {name!r}")
+        digest = digest.lower()
+        if expected.setdefault(path, digest) != digest:
+            raise AopsError(f"--expect-file conflicting hashes for {str(path)!r}")
+
+    verified = {}
+    for path, digest in expected.items():
+        name = path.as_posix()
+        try:
+            full = (cwd / path).resolve(strict=True)
+            if not full.is_relative_to(cwd):
+                raise AopsError(f"--expect-file path escapes --cwd: {name!r}")
+            if not full.is_file():
+                raise AopsError(f"--expect-file path is not a regular file: {name!r}")
+            actual = hashlib.sha256()
+            with full.open("rb") as f:
+                for chunk in iter(lambda: f.read(65536), b""):
+                    actual.update(chunk)
+        except FileNotFoundError as exc:
+            raise AopsError(f"--expect-file file not found: {name!r}") from exc
+        except (OSError, RuntimeError) as exc:
+            raise AopsError(f"--expect-file could not read {name!r}") from exc
+        if actual.hexdigest() != digest:
+            raise AopsError(f"--expect-file SHA256 mismatch for {name!r}")
+        verified[name] = digest
+    return verified
+
+
 def cmd_review(args):
     reg = Registry()
     key, task = reg.task("code-review")
@@ -3372,6 +3470,9 @@ def cmd_review(args):
         raise AopsError("unknown builder operator '%s'. Known: %s. Use --allow-unknown-builder for a human or "
                         "an unregistered tool." % (builder, ", ".join(sorted(reg.operators))))
     cwd = os.path.abspath(os.path.expanduser(args.cwd or os.getcwd()))
+    resolved_cwd = Path(os.path.realpath(cwd))
+    head = review_head(resolved_cwd, args) if args.json or args.expect_head is not None else None
+    verified_files = verify_review_files(resolved_cwd, args.expect_file or [])
     parts = []
     if args.diff_file:
         with open(os.path.expanduser(args.diff_file), errors="replace") as f:
@@ -3427,6 +3528,12 @@ def cmd_review(args):
     out["builder"] = builder
     out["reviewer"] = out["operator"]
     out["verdict"] = review_verdict(out["answer"]) if out["ok"] else None
+    if args.json:
+        out["review_input"] = {
+            "cwd": str(resolved_cwd), "head": head,
+            "artifact_sha256": hashlib.sha256(artifact.encode("utf-8", "replace")).hexdigest(),
+            "verified_files": verified_files,
+        }
     text = out["answer"]
     if out["ok"] and not args.json:
         text = "[reviewer: %s / %s, builder: %s]\n%s" % (out["operator"], out["model"], builder, out["answer"])
@@ -3610,34 +3717,92 @@ def cmd_route(args):
     return 0
 
 
-def cmd_usage(args):
+def usage_rows(args):
     since = time.time() - args.days * 86400
-    groups = {}
     try:
-        with open(LEDGER_FILE) as f:
+        with open(LEDGER_FILE, "rb") as f:
             for line in f:
                 try:
                     row = json.loads(line)
                     ts = datetime.datetime.fromisoformat(row["ts"]).timestamp()
-                except (ValueError, KeyError):
+                except (ValueError, KeyError, TypeError, OverflowError):
                     continue
                 if ts < since or (row.get("role") == "health" and not args.health) \
                         or row.get("outcome") == "fallback":
                     continue
-                g = groups.setdefault((row.get("operator"), row.get("model"), row.get("task_type")), {
-                    "runs": 0, "ok": 0, "tokens_in": 0, "tokens_out": 0, "seconds": 0.0, "fail": {},
-                    "list_costs": []})
-                g["runs"] += 1
-                g["seconds"] += row.get("duration_s") or 0
-                g["tokens_in"] += row.get("tokens_in") or 0
-                g["tokens_out"] += row.get("tokens_out") or 0
-                g["list_costs"].append(row.get("list_cost_usd"))
-                if row.get("outcome") == "ok":
-                    g["ok"] += 1
-                else:
-                    g["fail"][row.get("outcome")] = g["fail"].get(row.get("outcome"), 0) + 1
+                yield ts, row
     except IOError:
         pass
+
+
+def usage_friction(args, rows):
+    groups, latest_ok = {}, {}
+    for position, (ts, row) in enumerate(rows):
+        # Ledger order breaks ties between attempts recorded in the same second.
+        order = (ts, position)
+        run_id = row.get("run_id")
+        has_run = isinstance(run_id, str) and bool(run_id)
+        outcome = row.get("outcome")
+        if outcome == "ok":
+            if has_run:
+                latest_ok[run_id] = max(latest_ok.get(run_id, order), order)
+            continue
+        operator, task_type = row.get("operator"), row.get("task_type")
+        if not all(isinstance(label, str) and label for label in (operator, task_type, outcome)):
+            continue
+        issue = outcome
+        if outcome == "error":
+            reason = str(row.get("reason") or "").lower()
+            if row.get("role") == "review" and any(phrase in reason for phrase in (
+                    "standalone verdict line", "invalid verdict", "no verdict line")):
+                issue = "invalid_verdict"
+            elif "empty output" in reason or "the cli returned no answer" in reason:
+                issue = "empty_reply"
+
+        group = groups.setdefault((operator, task_type, issue), {
+            "attempts": 0, "attempt_seconds": 0.0, "first_failure": {}})
+        group["attempts"] += 1
+        duration = row.get("duration_s")
+        if type(duration) in (int, float) and 0 <= duration <= sys.float_info.max:
+            group["attempt_seconds"] += duration
+        if has_run:
+            failures = group["first_failure"]
+            failures[run_id] = min(failures.get(run_id, order), order)
+
+    results = []
+    columns = "%-12s %-18s %-16s %8s %6s %8s %15s"
+    lines = [columns % ("operator", "task type", "issue", "attempts", "runs", "later ok", "attempt seconds")]
+    for (operator, task_type, issue), group in sorted(
+            groups.items(), key=lambda entry: (-entry[1]["attempt_seconds"], entry[0])):
+        failures = group["first_failure"]
+        later_ok = sum(latest_ok.get(run_id, order) > order for run_id, order in failures.items())
+        attempts, seconds = group["attempts"], group["attempt_seconds"]
+        results.append(dict(operator=operator, task_type=task_type, issue=issue, attempts=attempts,
+                            runs=len(failures), runs_with_later_ok=later_ok, attempt_seconds=seconds))
+        lines.append(columns % (operator, task_type, issue, attempts, len(failures), later_ok, f"{seconds:.1f}"))
+    lines.append("Seconds sum known attempt durations. Later ok counts ledger outcomes. Correctness is unverified.")
+    emit(args, results, "\n".join(lines) if results else f"No failed attempts in the last {args.days} days.")
+    return 0
+
+
+def cmd_usage(args):
+    rows = usage_rows(args)
+    if getattr(args, "friction", False):
+        return usage_friction(args, rows)
+    groups = {}
+    for _, row in rows:
+        g = groups.setdefault((row.get("operator"), row.get("model"), row.get("task_type")), {
+            "runs": 0, "ok": 0, "tokens_in": 0, "tokens_out": 0, "seconds": 0.0, "fail": {},
+            "list_costs": []})
+        g["runs"] += 1
+        g["seconds"] += row.get("duration_s") or 0
+        g["tokens_in"] += row.get("tokens_in") or 0
+        g["tokens_out"] += row.get("tokens_out") or 0
+        g["list_costs"].append(row.get("list_cost_usd"))
+        if row.get("outcome") == "ok":
+            g["ok"] += 1
+        else:
+            g["fail"][row.get("outcome")] = g["fail"].get(row.get("outcome"), 0) + 1
     obj, lines = [], ["%-12s %-28s %-15s %5s %4s %10s %9s %7s  %s" % (
         "operator", "model", "task type", "runs", "ok", "tokens in", "out", "avg s", "failures")]
     for (op, model, task), g in sorted(groups.items(), key=lambda kv: [str(x) for x in kv[0]]):
@@ -3744,6 +3909,9 @@ def build_parser():
     s.add_argument("--model")
     s.add_argument("--exclude", action="append")
     s.add_argument("--cwd")
+    s.add_argument("--expect-head", help="require a full Git HEAD SHA at the checkout root")
+    s.add_argument("--expect-file", action="append", metavar="PATH=SHA256",
+                   help="verify the SHA256 of a file relative to --cwd (repeat for each file)")
     s.add_argument("--timeout", type=int)
     s.add_argument("--json", action="store_true", help="include attempts and provider-reported USD list costs")
     s.add_argument("--out")
@@ -3811,6 +3979,7 @@ def build_parser():
                                    "Totals are null if any attempt lacks a cost receipt.")
     s.add_argument("--days", type=int, default=7)
     s.add_argument("--health", action="store_true", help="include health checks")
+    s.add_argument("--friction", action="store_true", help="group failed attempts by operator, task type and issue")
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_usage)
     return p

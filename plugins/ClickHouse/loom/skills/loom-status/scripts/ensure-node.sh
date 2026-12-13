@@ -76,38 +76,12 @@ download_setup() {
 MANAGED=${LOOM_CLAUDE_MANAGED_DIR:-/Library/Application Support/ClaudeCode}
 MDM=${LOOM_CLAUDE_MDM_DIR:-/Library/Managed Preferences}
 
-# The directory Claude Code started in is the one this session's transcript
-# folder is named for: its path with each UTF-16 unit other than a letter or
-# digit as `-`. The Bash tool keeps a `cd` between calls, so that is this
-# directory or one above it, or else a working directory the transcript records.
+# The directory Claude Code started in (lib/claude-start-dir.mjs): its Bash
+# tool keeps a `cd` between calls, so that may not be this one.
 start_dir() {
-  case ${CLAUDE_CODE_SESSION_ID:-} in '' | *[!A-Za-z0-9_-]*) return 0 ;; esac
   sh "$LAUNCHER" -e '
-    const fs = require("fs");
-    const path = require("path");
-    const [here, id, root] = process.argv.slice(1);
-    const projects = path.join(root, "projects");
-    const folder = fs.readdirSync(projects).find((dir) => fs.existsSync(path.join(projects, dir, `${id}.jsonl`)));
-    if (folder === undefined) process.exit(0);
-    const named = (d) => d.replace(/[^A-Za-z0-9]/g, "-") === folder;
-    const ups = [here];
-    while (ups.at(-1) !== path.dirname(ups.at(-1))) ups.push(path.dirname(ups.at(-1)));
-    const recorded = () => {
-      const head = Buffer.alloc(1 << 20);
-      const fd = fs.openSync(path.join(projects, folder, `${id}.jsonl`), "r");
-      const n = fs.readSync(fd, head, 0, head.length, 0);
-      return head.subarray(0, n).toString("utf8").split("\n").flatMap((line) => {
-        try {
-          const cwd = JSON.parse(line).cwd;
-          return typeof cwd === "string" && cwd ? [cwd] : [];
-        } catch {
-          return [];
-        }
-      });
-    };
-    const start = ups.find(named) ?? recorded().find(named);
-    if (start !== undefined) console.log(start);' \
-    "$(pwd -P)" "$CLAUDE_CODE_SESSION_ID" "$CLAUDE_DIR" 2>/dev/null
+    import(require("url").pathToFileURL(process.argv[1]).href).then((m) => console.log(m.claudeStartDir()));' \
+    "$(dirname "$0")/../../../lib/claude-start-dir.mjs" 2>/dev/null
 }
 
 gui_check() {

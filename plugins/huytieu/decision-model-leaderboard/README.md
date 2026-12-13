@@ -1,5 +1,7 @@
 # Decision Model Leaderboard
 
+[![GitHub stars](https://img.shields.io/github/stars/huytieu/decision-model-leaderboard?style=social)](https://github.com/huytieu/decision-model-leaderboard/stargazers)
+
 Your coding agent's list of decision models: it finds the LLM calls in your repo that only pick from a fixed set of answers and tells you which cheaper model can take them over, with the request, threshold, measured accuracy, cost and latency.
 
 ```bash
@@ -37,6 +39,8 @@ codex plugin add decision-land@decision-land
 
 OPENROUTER_API_KEY=... npx -y decision-model-leaderboard yolo   # any terminal
 ```
+
+If a verdict saved you a review, a star on this repo helps other people find it.
 
 ```text
 ╭─ yolo-merge · decision.land  api#214

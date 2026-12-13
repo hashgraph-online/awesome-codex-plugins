@@ -3742,6 +3742,21 @@
       "icon": "./plugins/epicsagas/Velith/assets/icon.svg"
     },
     {
+      "name": "vibe-game-publishing",
+      "displayName": "Vibe Game Publishing",
+      "source": {
+        "source": "local",
+        "path": "./plugins/LumioGames/vibe-game-publishing"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "MIT-licensed Agent Skill and 20-platform game publishing advisor backed by the live 68-guide multilingual wiki at wiki.lumio.games (Steam, App Store, Google Play, itch.io, CrazyGames, TikTok, WeChat, TapTap, and more).",
+      "icon": "./plugins/LumioGames/vibe-game-publishing/assets/icon.svg"
+    },
+    {
       "name": "vibe-gaming",
       "displayName": "Vibe Gaming",
       "source": {
@@ -5594,21 +5609,6 @@
       "category": "Tools & Integrations",
       "description": "Connect Codex to Feishu/Lark workflows for Docs, Messenger, Drive, Sheets, Base, Calendar, Tasks, Meetings, Mail, approvals, and more through the official Lark CLI.",
       "icon": "./plugins/zlsbksdxl/codex-lark/assets/logo.svg"
-    },
-    {
-      "name": "feraterra",
-      "displayName": "FeraTerra",
-      "source": {
-        "source": "local",
-        "path": "./plugins/FeraTerra/quant-execution-skill"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "category": "Tools & Integrations",
-      "description": "Quantitative execution skill and hosted Streamable HTTP MCP server for deterministic C++23 L3 FIFO Polymarket and Hyperliquid order-book backtesting, Tardis/S3 replay, and cancel-latency markout auditing.",
-      "icon": "./plugins/FeraTerra/quant-execution-skill/assets/icon.svg"
     },
     {
       "name": "fetchproof",

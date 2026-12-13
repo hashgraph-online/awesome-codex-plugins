@@ -158,7 +158,8 @@ Then repair the index, in this order:
 1. Give the `korean` extra to every memtomem process that opens this store, including the
    ones you only search from: a search tokenizes the query the same way, and every server
    and `mm web` re-indexes the files it sees change. That means this entry, your other
-   agents' memtomem plugins, which leave the `korean` extra out as well, and any `mm`
+   agents' memtomem plugins, which leave the `korean` extra out as well (see
+   [Korean keyword search with agent plugins](https://github.com/memtomem/memtomem/blob/main/docs/guides/korean-keyword-search.md) for each host), and any `mm`
    install you use with this store. Then restart the servers, Hermes included. Ask for
    memtomem status: it should show `search.tokenizer` as `kiwipiepy`, with neither a
    `tokenizer_fallback` nor a `tokenizer_switch_pending` warning. It does not report

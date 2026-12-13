@@ -11,22 +11,22 @@ Give aops a brief and a working directory. It chooses an available login for the
 | Goal | What aops does | What you control |
 | --- | --- | --- |
 | Keep work moving | Spreads concurrent runs across available accounts and skips those in cooldown. | Which accounts can run and how many tasks each can handle. |
-| Resume interrupted work | Saves task checkpoints and shares progress across account switches. | Which tasks to retain and which Claude sessions can share notes. |
+| Resume interrupted work | Passes progress between accounts. [Save failed runs automatically](#save-progress-automatically-on-failed-writes) for selected write tasks. | Which tasks to retain and which Claude sessions can share notes. |
 | Catch mistakes | Excludes the builder from review and requires an explicit verdict. | The acceptance criteria, tests, and changes the reviewer sees. |
 | Control cost | Records retries, time, tokens, and available USD list prices. | Which model runs first for each task type and when to allow fallback. |
 
-[Install aops](#install-aops) · [Try the offline demo](#try-the-offline-demo) · [Codex plugin](#codex-plugin) · [Claude Code plugin](#claude-code-plugin) · [Configure accounts](#configure-accounts) · [Resume work](#resume-after-an-account-switch) · [Review a change](#review-a-change) · [Compare costs](#compare-costs)
+[Install aops](#install-aops) · [Try the offline demo](#try-the-offline-demo) · [Codex plugin](#codex-plugin) · [Claude Code plugin](#claude-code-plugin) · [Configure accounts](#configure-accounts) · [Resume work](#resume-after-an-account-switch) · [Review a change](#review-a-change) · [Find repeated failures](#find-repeated-failures) · [Compare costs](#compare-costs)
 
 ## Install aops
 
 Use Python 3.10+ on macOS, Linux or WSL. If you have Git and [uv](https://docs.astral.sh/uv/), install the CLI in an isolated environment.
 
 ```sh
-uv tool install git+https://github.com/kapilnchauhan77/aops.git@v0.3.2
+uv tool install git+https://github.com/kapilnchauhan77/aops.git@v0.5.0
 aops init
 ```
 
-If your shell cannot find `aops`, add the executable directory printed by uv to your `PATH`. You can also use the [standalone Python script](https://github.com/kapilnchauhan77/aops/releases/download/v0.3.2/aops). Verify it against the [release checksums](https://github.com/kapilnchauhan77/aops/releases/tag/v0.3.2), make it executable and put it on your `PATH`.
+If your shell cannot find `aops`, add the executable directory printed by uv to your `PATH`. You can also use the [standalone Python script](https://github.com/kapilnchauhan77/aops/releases/download/v0.5.0/aops). Verify it against the [release checksums](https://github.com/kapilnchauhan77/aops/releases/tag/v0.5.0), make it executable and put it on your `PATH`.
 
 `aops init` creates two configuration files in `~/.agent-ops`. It leaves an existing pair alone and stops if one file is missing. Both providers and automatic discovery start disabled. [Choose your CLIs](#configure-accounts) when you're ready.
 
@@ -139,7 +139,7 @@ For write access, use `backend-build` with a task brief in a separate checkout. 
 
 ## Resume after an account switch
 
-Suppose Claude has edited the parser and its login expires before it runs the tests. The next account gets the original brief, the outcome of the previous attempt, and any progress note the worker saved. With a task key, aops also checks which Git paths changed during a failed write attempt. The next worker can inspect those edits and run the tests.
+Suppose Claude has edited the parser and its login expires before it runs the tests. The next account gets the original brief, the outcome of the previous attempt, and any progress note the worker saved. With a task key you supply, aops also checks which Git paths changed during a failed write attempt. The next worker can inspect those edits and run the tests.
 
 [Write a handoff note for Codex or Claude Code](https://kapilnchauhan77.github.io/aops/handoff.html). Edit a real debugging example in your browser, then copy the note or download it for `aops checkpoint save`.
 
@@ -163,6 +163,46 @@ aops run --task-type backend-build --task-key parser-fix \
 ```
 
 Resume requires an unfinished task with the same key, workspace, task type, access mode, and brief. Check the branch and any external actions yourself. A checkpoint cannot undo an edit or tell you whether a deployment finished. Run `aops checkpoint clear parser-fix` when you no longer need the record.
+
+### Save progress automatically on failed writes
+
+Try the [offline render test](examples/resume-render.py) from the repository root with Python 3.10+, `ffmpeg` and `ffprobe` on your path.
+
+```bash
+python3 examples/resume-render.py
+```
+
+A local script plays both workers. The first renders a clip, saves its SHA256 in a note and times out after four seconds. The second checks that hash before rendering the next clip. The test compares the first file's hash and modification time before and after resume, then decodes both clips. It uses a temporary workspace and needs no model accounts.
+
+A long job can time out before you realize you needed a task key. In `$AOPS_HOME/routing.yaml`, add `auto_checkpoint: true` under the write task you want to protect. Keep your existing route. For example, this is the starter build route with automatic checkpoints enabled.
+
+```yaml
+task_types:
+  backend-build:
+    access: write
+    auto_checkpoint: true
+    route:
+      - operator: codex
+        model: default
+      - operator: claude
+        model: sonnet
+```
+
+Run `aops validate`. Start the task as usual, keeping a copy of the brief. If a worker starts and the run fails, use the generated `checkpoint_key` from the JSON output or look it up with `aops checkpoint list` in the same directory.
+
+```sh
+aops checkpoint list
+# Replace the example value with the exact key from the failed run.
+key=auto-REPLACE_ME
+aops checkpoint show "$key"
+# Check any edits and external actions before you resume.
+aops run --task-type backend-build --task-key "$key" --resume \
+  --prompt-file brief.txt --cwd "$PWD" --json
+```
+
+Automatic checkpoints keep the worker's latest note if it wrote one, recent attempt history and a hash that identifies the brief and task settings. They skip Git path collection. Workers may include paths in their notes. A successful run clears its automatic checkpoint. Use your own `--task-key` to keep the record after success and collect Git path hints on failed writes.
+
+This setting is off by default. It does not apply to read tasks, raw prompts or reviews. Resuming still requires your action. A saved note can be stale, so verify completed work before repeating a step.
 
 ### Check how old a note is
 
@@ -260,6 +300,37 @@ aops review --builder codex --task-file brief.txt --working-tree --cwd "$PWD" --
 After fallback, use the final `operator` from the run as the builder. Review excludes that operator and aliases pointing to the same executable. You can also pass `--diff-file`, `--git-range`, or `--artifact` instead of `--working-tree`.
 
 Check **both** `ok` and `verdict`. A completed review can return `ok: true` with `REQUEST_CHANGES`. A missing verdict fails the attempt. Even with `APPROVE`, run the tests that establish correctness. Exit code 4 means no attempt completed successfully.
+
+### Check the review inputs
+
+A reviewer once [rejected a live feature](examples/review-cost.md) because we sent it an old checkout. To catch the wrong revision before a model call, take the commit ID from a trusted source, such as your deployment record. Set `--cwd` to the checkout root and pass the full ID to `--expect-head`. A matching commit can still have local edits.
+
+For an exported directory without Git, compare the files that matter. In this example, run the commands from the source clone. Set `REVIEW_DIR` to the exported directory and provide the brief and diff in the current directory.
+
+```sh
+(
+  set -eu
+  : "${REVIEW_DIR:?Set REVIEW_DIR to your export}"
+  digest=$(python3 -c 'import hashlib, subprocess
+data = subprocess.check_output(["git", "show", "7f1af00:docs/handoff.html"])
+print(hashlib.sha256(data).hexdigest())')
+  aops review --builder codex --cwd "$REVIEW_DIR" --task-file brief.txt \
+    --diff-file change.diff --expect-file "docs/handoff.html=$digest" --json
+)
+```
+
+Repeat `--expect-file` for each file you want to check. A missing file or a mismatched hash stops the review before dispatch. The JSON `review_input` records the working directory, Git revision at the checkout root or for Git-based reviews, checked files and a hash of the supplied artifact text after any truncation. The hash excludes the brief and focus instructions. Keep that output private. These checks describe the inputs at the start. Files can change later, and the report cannot tell you which files the reviewer opened.
+
+## Find repeated failures
+
+```sh
+aops usage --friction --days 2
+aops usage --friction --days 2 --json
+```
+
+Find which tasks spent the most time on unsuccessful attempts. The report reads the local usage ledger and groups attempts by operator, task type and issue. A run can have several failed attempts and still get a usable response later. The same run can appear in multiple groups. Attempt times can overlap.
+
+If reviews often return `invalid_verdict`, check for a conflicting output format in the brief. For `empty_reply`, check the CLI result before retrying. For recurring timeouts, split the task and [save a checkpoint](#resume-after-an-account-switch).
 
 ## Compare costs
 

@@ -165,8 +165,11 @@ bkt pr auto-merge disable <id> [flags]
 
 Enable auto-merge for a pull request on Data Center. The pull request will be
 merged automatically when all preconditions are satisfied. You can optionally
-specify a merge strategy, a custom merge commit message, and whether the
-source branch should be closed after merge.
+specify a merge strategy and a custom merge commit message.
+
+If every merge check already passes, Data Center merges the pull request at
+once instead of waiting. If auto-merge is already requested, Data Center keeps
+the existing request and its message.
 
 ### Usage
 
@@ -178,7 +181,6 @@ bkt pr auto-merge enable <id> [flags]
 
 | Flag | Short | Description |
 |---|---|---|
-| `--close-source` |  | Close source branch when auto-merge completes |
 | `--message` |  | Custom merge commit message |
 | `--project` |  | Bitbucket project key override |
 | `--repo` |  | Repository slug override |
@@ -203,14 +205,11 @@ bkt pr auto-merge enable <id> [flags]
 
   # Enable with a specific merge strategy and message
   bkt pr auto-merge enable 42 --strategy squash --message "Squash merge feature X"
-
-  # Enable but keep the source branch
-  bkt pr auto-merge enable 42 --close-source=false
 ```
 
 ## bkt pr auto-merge status
 
-Show the current auto-merge configuration for a pull request on Data Center, including whether it is enabled, the merge strategy, commit message, and close-source-branch setting.
+Show the current auto-merge configuration for a pull request on Data Center, including whether it is enabled, the merge strategy, and commit message.
 
 ### Usage
 

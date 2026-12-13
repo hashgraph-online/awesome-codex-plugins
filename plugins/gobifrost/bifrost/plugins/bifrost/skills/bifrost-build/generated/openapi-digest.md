@@ -59,8 +59,6 @@
 | GET | `/api/agent-runs/metadata-keys` |
 | GET | `/api/agent-runs/metadata-values` |
 | GET | `/api/agent-runs/receipts/{receipt_id}` |
-| POST | `/api/agent-runs/receive` |
-| POST | `/api/agent-runs/record-sent` |
 | GET | `/api/agent-runs/{run_id}` |
 | POST | `/api/agent-runs/{run_id}/cancel` |
 | POST | `/api/agent-runs/{run_id}/dry-run` |
@@ -391,6 +389,8 @@
 | POST | `/api/maintenance/index-docs` |
 | POST | `/api/maintenance/preflight` |
 | POST | `/api/maintenance/reimport` |
+| POST | `/api/maintenance/run-retention/export` |
+| GET | `/api/maintenance/run-retention/export/{job_id}` |
 | GET | `/api/maintenance/run-retention/preview` |
 | POST | `/api/maintenance/run-retention/run` |
 | GET | `/api/maintenance/run-retention/settings` |
@@ -660,6 +660,11 @@
 | DELETE | `/api/tables/{table_id}/documents/{doc_id}` |
 | GET | `/api/tables/{table_id}/documents/{doc_id}` |
 | PATCH | `/api/tables/{table_id}/documents/{doc_id}` |
+| POST | `/api/threads/append` |
+| GET | `/api/threads/{thread_id}` |
+| PATCH | `/api/threads/{thread_id}` |
+| POST | `/api/threads/{thread_id}/share` |
+| DELETE | `/api/threads/{thread_id}/share/{grant_id}` |
 | GET | `/api/tools` |
 | GET | `/api/tools/system` |
 | GET | `/api/users` |

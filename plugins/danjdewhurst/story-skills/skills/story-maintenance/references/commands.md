@@ -2,12 +2,16 @@
 
 Example command lines for every `story` command, for when you need the exact form of one. `SKILL.md` says when to run each command, and the other references hold their rules. `story --help` lists every command and `story <command> --help` its flags, and `docs/cli-reference.md` documents every flag.
 
+For `story check --format gitlab`, use a Story Skills release after 0.27.0. Confirm that `story help check` lists `gitlab`.
+
 <!-- command-reference -->
 ```shell
 story reindex .
 story wordcount . --write
 story check .
 story check . --strict
+story check . --format github
+story check . --format gitlab
 story validate .
 story links .
 story continuity .

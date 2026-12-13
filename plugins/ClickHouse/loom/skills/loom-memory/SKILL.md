@@ -2,7 +2,7 @@
 name: loom-memory
 description: >
   Loom memory, not code. Use before you write to Loom, when the user states,
-  decides or corrects a fact to keep, and at the end of a substantial task.
+  decides or corrects a fact, when a task ends, and to review or hold Loom memories.
 ---
 
 # loom-memory — write facts a future session can trust
@@ -90,6 +90,7 @@ file rules" in `reference.md` for removing a wrong one.
   report it, never rewrite it ("Reporting a problem with knowledge that is
   not yours to change" in `reference.md`).
 - Before you report done: one pass over what should outlive the session.
+- Memories waiting for review (capture review): "Review" in reference.md.
 
 The full shape rules, the receipt table, the end-of-task review and the
 verification gate are in `reference.md` beside this file.

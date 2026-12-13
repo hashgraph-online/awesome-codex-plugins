@@ -2534,6 +2534,16 @@
       "install_url": "https://raw.githubusercontent.com/epicsagas/Velith/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "Vibe Game Publishing",
+      "url": "https://github.com/LumioGames/vibe-game-publishing",
+      "owner": "LumioGames",
+      "repo": "vibe-game-publishing",
+      "description": "MIT-licensed Agent Skill and 20-platform game publishing advisor backed by the live 68-guide multilingual wiki at wiki.lumio.games (Steam, App Store, Google Play, itch.io, CrazyGames, TikTok, WeChat, TapTap, and more).",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/LumioGames/vibe-game-publishing/HEAD/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Vibe Gaming",
       "url": "https://github.com/TripoGrowthLab/vibe-gaming-interactive-playbook",
       "owner": "TripoGrowthLab",
@@ -3785,16 +3795,6 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/zlsbksdxl/codex-lark/HEAD/plugins/feishu2codex/.codex-plugin/plugin.json"
-    },
-    {
-      "name": "FeraTerra",
-      "url": "https://github.com/FeraTerra/quant-execution-skill",
-      "owner": "FeraTerra",
-      "repo": "quant-execution-skill",
-      "description": "Quantitative execution skill and hosted Streamable HTTP MCP server for deterministic C++23 L3 FIFO Polymarket and Hyperliquid order-book backtesting, Tardis/S3 replay, and cancel-latency markout auditing.",
-      "category": "Tools & Integrations",
-      "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/FeraTerra/quant-execution-skill/HEAD/plugin.json"
     },
     {
       "name": "Fetchproof",

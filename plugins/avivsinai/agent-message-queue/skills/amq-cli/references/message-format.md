@@ -61,6 +61,7 @@ Notes:
 - `reply_to`, `reply_project`, and `from_project` are transport metadata stamped by the CLI.
 - Delivery outcomes are tracked separately in consumer-local receipt files. `drained` means the consumer ingested the message; `dlq` means ingest failed and the message moved to DLQ.
 - `amq drain --for-turn` writes the same `drained` receipt for a passive message it shows as a digest: the consumer ingested the original, which stays in `inbox/cur`, and received its compact representation. Neither the receipt nor the digest proves that the model read every byte of the body or did the work.
+- `amq send`, `amq reply`, `amq handoff`, and `amq dispatch` check outgoing bodies with the same shared secret patterns used for redaction. `amq thread settle` and `amq instruction resolve` apply the same check to reason text. A match warns on stderr with only the pattern kind and one-based line number, never the matched text; delivery continues and the text is not redacted. The scope is message bodies and these two reason flags, not subjects, notes, or context.
 
 ## Delivery results
 
@@ -93,7 +94,11 @@ A recipient reports a deviation with a direct `status` reply labelled `deviation
 The board reads a local `decision` from `user` labeled `standing-order`
 as an active standing order. A `decision` from the same owner labeled
 `standing-order-withdrawn` withdraws each order whose message ID appears
-in its `refs`. See [Standing orders](../../../cmd/amq-board/README.md#standing-orders).
+in its `refs`. A change has both that withdrawal and a replacement
+`standing-order` whose `refs` links the withdrawn ID. The board sends matching
+seats passive status notices. The coop SessionStart hook lists active records
+for each seat from only the base-root owner mailbox in the `standing-orders`
+thread. See [Standing orders](../../../cmd/amq-board/README.md#standing-orders).
 
 ## Follow-up and news clocks
 

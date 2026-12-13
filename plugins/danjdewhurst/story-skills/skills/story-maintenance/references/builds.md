@@ -13,8 +13,8 @@ A matter page with `permission: pending`, a misspelt `permission` key, or any va
 `build --format html` when the user wants a review or reading copy for people who never open a terminal: a single HTML file with a table of contents and a paragraph label on every paragraph, shown faintly in the margin as a link labelled `ch03-p12` (chapter 3, paragraph 12), that reviewers cite in notes.
 
 - A label is the paragraph's position in that build, so any earlier edit renumbers it; add `--stamp <round or date>` so notes can name the build, and ask reviewers to quote each paragraph's first few words.
-- `--note-url <url>` adds a Note link beside each label, prefilled with `title`, `anchor`, `build`, and `quote` query parameters for the reader-note issue form.
-- The `feedback-triage` skill sets up the GitHub Pages workflow that publishes it, and the issue form.
+- `--note-url <url>` adds a Note link beside each label. It prefills the GitHub reader-note form with `title`, `anchor`, `build` and `quote`. With a Story Skills release after 0.27.0, GitLab URLs that end in `/-/work_items/new` or `/-/issues/new` get the same details in the issue title and description. Check who can see the issues before sharing quotes.
+- The `feedback-triage` skill covers GitHub and GitLab Pages setup, access and reader notes.
 
 ## print
 

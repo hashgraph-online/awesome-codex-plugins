@@ -2472,8 +2472,16 @@ def _resolve_arxiv(client: httpx.Client, ref: Reference) -> None:
     # arXiv asks for 3 s between calls: HOST_GAP spaces them, one at a time, whichever thread asks.
     r = _get(client, "https://export.arxiv.org/api/query", id_list=ref.arxiv or "")
     if r is None or r.status_code != 200:
+        # The arXiv DOI's registrar, DataCite, is the second route (arXiv versions aside: the DOI names the work).
+        doi, ref.doi = ref.doi, ref.doi or f"10.48550/arXiv.{re.sub(r'v\d+$', '', ref.arxiv or '')}"
+        answered = bool(ref.arxiv) and _resolve_datacite(client, ref)
+        ref.doi = doi
+        if answered:
+            ref.is_preprint = True
+            ref.lookup_notes.append("arXiv did not answer; the arXiv DOI's DataCite record did.")
+            return
         ref.status = "lookup_failed"
-        ref.lookup_notes.append("arXiv did not answer.")
+        ref.lookup_notes.append("arXiv did not answer, nor did DataCite for its DOI.")
         return
     entry = re.search(r"<entry>(.*?)</entry>", r.text, re.DOTALL)
     m = re.search(r"<title>(.*?)</title>", entry.group(1), re.DOTALL) if entry else None

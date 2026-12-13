@@ -6,7 +6,7 @@
 
 Agent execution operations.
 
-**`agents.enqueue(agent_name: str, input: dict[str, Any] | None = None, output_schema: dict[str, Any] | None = None, run_as: str | None = None) -> AgentRunHandle`**
+**`agents.enqueue(agent_name: str | None = None, input: dict[str, Any] | None = None, output_schema: dict[str, Any] | None = None, run_as: str | None = None, message_id: str | None = None, respondent_user_id: str | None = None, reply_workflow_id: str | None = None) -> AgentRunHandle`**
   Queue an agent and return as soon as the run is accepted.
 
 **`agents.get_addressed_result(receipt_id: str) -> AgentAddressedResult`**
@@ -15,13 +15,7 @@ Agent execution operations.
 **`agents.get_run(run_id: str) -> AgentRun`**
   Get the current status and result for an agent run.
 
-**`agents.receive(address: AgentConversationAddress, external_message_id: str, author_user_id: str, content: str, agent_name: str | None = None, input_request_id: str | None = None, reply_workflow_id: str | None = None, organization_id: str | None = None, respondent_user_id: str | None = None) -> AgentReceiveReceipt`**
-  Accept a verified external message or answer without waiting for execution.
-
-**`agents.record_sent(address: AgentConversationAddress, external_message_id: str, content: str, organization_id: str | None = None) -> AgentSentReceipt`**
-  Record a connector message that was sent to an addressed conversation.
-
-**`agents.run(agent_name: str, input: dict[str, Any] | None = None, output_schema: dict[str, Any] | None = None, timeout: float | None = None, run_as: str | None = None) -> dict[str, Any] | str | AgentRunPending`**
+**`agents.run(agent_name: str | None = None, input: dict[str, Any] | None = None, output_schema: dict[str, Any] | None = None, timeout: float | None = None, run_as: str | None = None, message_id: str | None = None, respondent_user_id: str | None = None, reply_workflow_id: str | None = None) -> dict[str, Any] | str | AgentRunPending`**
   Run an agent and wait for the result.
 
 **`agents.wait(run_id: str, output_schema: dict[str, Any] | None = None, timeout: float | None = None) -> dict[str, Any] | str | AgentRunPending`**
@@ -154,6 +148,9 @@ Event publishing operations (async).
 
 **`integrations.list_mappings(name: str, scope: str | None = None, instance: str | None = None) -> list[IntegrationMappingResponse] | None`**
 
+**`integrations.require_mapping(name: str, entity_id: str, instance: str | None = None) -> IntegrationMappingResponse`**
+  Resolve a verified provider entity to one authorized organization.
+
 **`integrations.upsert_mapping(name: str, scope: str, entity_id: str, entity_name: str | None = None, config: dict | None = None, instance: str | None = None) -> IntegrationMappingResponse`**
 
 ### knowledge
@@ -251,6 +248,25 @@ Event publishing operations (async).
 
 **`tables.upsert_batch(table: str, documents: list[dict[str, Any]], scope: str | None = None, created_by: str | None = None, updated_by: str | None = None) -> BatchResult`**
 
+### threads
+
+External conversation thread operations.
+
+**`threads.append(address: AgentConversationAddress, external_message_id: str, content: str, author: str | None = None, sent: bool = False, organization_id: str | None = None, input_request_id: str | None = None) -> ThreadAppendResponse`**
+  Append a provider message to an external conversation thread.
+
+**`threads.get(thread_id: str) -> ThreadPublic`**
+  Read one thread the caller is permitted to view.
+
+**`threads.revoke(thread_id: str, grant_id: str) -> None`**
+  Revoke one persistent thread access grant.
+
+**`threads.share(thread_id: str, user_ids: list[str] | None = None, role_ids: list[str] | None = None) -> ThreadPublic`**
+  Grant persistent thread access to users or role members.
+
+**`threads.update(thread_id: str, status: Literal['open', 'waiting', 'done'] | EllipsisType = Ellipsis, assignee_user_id: str | None | EllipsisType = Ellipsis) -> ThreadPublic`**
+  Update owner-managed thread status or assignment.
+
 ### users
 
 
@@ -265,6 +281,9 @@ Event publishing operations (async).
 **`users.get(user_id: str) -> UserPublic | None`**
 
 **`users.list(org_id: str | None = None, include_inactive: bool = False) -> list[UserPublic]`**
+
+**`users.require_active(emails: list[str], organization_id: str) -> UserPublic`**
+  Match authenticated directory addresses to one active local user.
 
 **`users.revoke_magic_link(link_id: str) -> None`**
   Revoke an unused sign-in link.
