@@ -1,0 +1,42 @@
+{
+  "name": "seo-geo-rankmaxxing",
+  "version": "0.1.8",
+  "description": "SEO and GEO skills: get your business listed, cited and found by search and AI engines.",
+  "author": {
+    "name": "JustRank",
+    "url": "https://justrank.it"
+  },
+  "homepage": "https://justrank.it/rankmaxxing",
+  "repository": "https://github.com/justrank/seo-geo-rankmaxxing",
+  "license": "MIT",
+  "keywords": [
+    "seo",
+    "geo",
+    "ai-search",
+    "local-seo",
+    "schema-org",
+    "llms-txt",
+    "citations",
+    "agent-skills"
+  ],
+  "interface": {
+    "displayName": "SEO GEO Rankmaxxing",
+    "shortDescription": "SEO + GEO skills for your site",
+    "longDescription": "Six skills that audit a site for search and AI engines, fix what the audit finds, review and plan pages, list a business in free directories with the owner's consent and track results with your own free data. No skill promises rankings or citations in AI answers.",
+    "developerName": "JustRank",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://justrank.it/rankmaxxing",
+    "defaultPrompt": [
+      "Audit my website for Google and AI search.",
+      "Fix the issues from the SEO report.",
+      "List my business in free directories."
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon-1024.png"
+  },
+  "skills": "./skills/"
+}

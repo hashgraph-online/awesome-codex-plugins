@@ -294,6 +294,16 @@ Event interest is optional. It does not register anyone for a competition or imp
 
 ---
 
+## Optional file uploads
+
+Founders can [apply directly](https://creditable.vc/apply) or authorize an agent to send a file. Use [the standalone Python client](./client/README.md) for a PDF up to 24 MiB, a PNG or JPEG up to 3 MiB, or a JSON application with approved links. It checks inputs locally by default, requires the approved digest to send, and reuses a private retry file to recover a receipt. This client uses the submission API separately from the MCP tools.
+
+```sh
+python3 client/creditable-submit.py client/example.json
+```
+
+The offline example cannot be sent. Keep private files outside this repository. See the [upload guide](https://creditable.vc/agents#upload) for consent and retry details.
+
 ## Machine Discovery Endpoints
 
 | Standard | Live URL |

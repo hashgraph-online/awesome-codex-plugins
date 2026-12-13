@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["typer>=0.12", "httpx>=0.27", "pydantic>=2.6", "pyyaml>=6"]
+# dependencies = ["typer>=0.12", "httpx>=0.27", "pydantic>=2.6", "pyyaml>=6", "pymupdf>=1.24,<2", "openpyxl>=3.1"]
 # ///
 """The passage behind each claim, chosen from its source's text rather than copied by hand.
 

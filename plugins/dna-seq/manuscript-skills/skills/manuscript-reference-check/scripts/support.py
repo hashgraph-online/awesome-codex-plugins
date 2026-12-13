@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["typer>=0.12", "httpx>=0.27", "pydantic>=2.6", "pyyaml>=6"]
+# dependencies = ["typer>=0.12", "httpx>=0.27", "pydantic>=2.6", "pyyaml>=6", "pymupdf>=1.24,<2", "openpyxl>=3.1"]
 # ///
 """Mechanical checks behind claim support: is the quoted passage in the cited source, does it carry the
 claim's numbers, and does it point the same way as the claim?
@@ -70,6 +70,8 @@ import html
 import importlib.util
 import json
 import os
+import shutil
+import subprocess
 import re
 import sys
 import threading
@@ -952,6 +954,31 @@ def _fetched(kind: str, value: str, fetch: Fetcher) -> tuple[Optional[str], Sour
     return text, _scope_by_length(text, info)
 
 
+def pdf_text(path: Path) -> str:
+    """A PDF's text: pdftotext -layout where it is installed (it keeps table columns apart), else PyMuPDF."""
+    if exe := shutil.which("pdftotext"):
+        done = subprocess.run([exe, "-layout", "-enc", "UTF-8", str(path), "-"], capture_output=True, timeout=300)
+        if done.returncode == 0:
+            return done.stdout.decode("utf-8", errors="replace")
+    import fitz  # PyMuPDF
+    with fitz.open(str(path)) as doc:
+        return "\n\n".join(page.get_text() for page in doc)
+
+
+def workbook_text(path: Path) -> str:
+    """A spreadsheet as text: each sheet under its name, one row per line, cells separated by tabs, so a quote of a
+    row ("Table 8 ... 0.42") is located like any passage and its numbers are read."""
+    from openpyxl import load_workbook
+    book = load_workbook(path, read_only=True, data_only=True)
+    out = []
+    for sheet in book.worksheets:
+        rows = ["\t".join("" if v is None else str(v) for v in row).rstrip("\t")
+                for row in sheet.iter_rows(values_only=True)]
+        out.append(f"Sheet: {sheet.title}\n" + "\n".join(r for r in rows if r.strip()))
+    book.close()
+    return "\n\n".join(out)
+
+
 def load_source(given: Optional[str], base: Path, fetch: Optional[Fetcher],
                 cache_dir: Path, shared: bool = True) -> tuple[Optional[str], SourceInfo]:
     if not given:
@@ -959,10 +986,19 @@ def load_source(given: Optional[str], base: Path, fetch: Optional[Fetcher],
     path = Path(given).expanduser()
     path = path if path.is_absolute() else base / path
     if path.is_file():
-        if path.suffix.lower() == ".pdf":
-            return None, SourceInfo(given=given, kind="file",
-                                    reason="The source is a PDF; convert it to text first (pdftotext -layout "
-                                           "FILE.pdf) and give the .txt file.")
+        suffix = path.suffix.lower()
+        if suffix in (".pdf", ".xlsx", ".xlsm"):
+            try:
+                text = pdf_text(path) if suffix == ".pdf" else workbook_text(path)
+            except Exception as exc:  # a damaged or encrypted file: say so, never crash the whole gate
+                return None, SourceInfo(given=given, kind="file",
+                                        reason=f"The source file {path.name} could not be read ({type(exc).__name__}: "
+                                               f"{exc}); convert it to text and give the .txt file.")
+            if not text.strip():
+                return None, SourceInfo(given=given, kind="file",
+                                        reason=f"{path.name} holds no text layer (a scanned PDF?); give its text.")
+            return unescaped(text), SourceInfo(given=given, kind="file", scope="supplied",
+                                               via="pdf" if suffix == ".pdf" else "spreadsheet")
         text = unescaped(read_text_file(path))
         return text, SourceInfo(given=given, kind="file", scope="supplied", via="file")
     ident = parse_identifier(given)
@@ -1055,8 +1091,9 @@ class ClaimsFileError(ValueError):
         self.problems = problems
 
 
-def load_claims(path: Path) -> tuple[list[ClaimIn], Path]:
-    """The claims and the directory relative source paths resolve against. Raises ClaimsFileError."""
+def load_claims(path: Path, fetching: bool = False) -> tuple[list[ClaimIn], Path]:
+    """The claims and the directory relative source paths resolve against. Raises ClaimsFileError. `fetching`: the
+    list only names sources to read (--fetch-only), so a claim needs no location yet."""
     try:
         raw = path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as exc:
@@ -1083,6 +1120,8 @@ def load_claims(path: Path) -> tuple[list[ClaimIn], Path]:
         if not isinstance(item, dict):
             problems.append(f"{label}: expected a mapping of fields, got {type(item).__name__}")
             continue
+        if fetching and not item.get("location"):
+            item = {**item, "location": "not given yet"}
         try:
             claim = ClaimIn.model_validate(item)
         except ValidationError as exc:
@@ -1274,7 +1313,7 @@ def fetch_sources(claims_path: Path, online: bool, cache_dir: Path, shared: bool
     """Each distinct source of the claims file, read into the cache with nothing checked: where its text is, how much
     of the work it holds, or why there is none. The claims may have no quote yet: the texts are read first, the
     passages copied from them after, so no agent runs the gate empty to fill the cache."""
-    claims, base = load_claims(claims_path)
+    claims, base = load_claims(claims_path, fetching=True)
     fetch = Fetcher(total) if online else None
     try:
         texts = read_sources([c.source for c in claims], base, fetch, cache_dir, shared, budget)

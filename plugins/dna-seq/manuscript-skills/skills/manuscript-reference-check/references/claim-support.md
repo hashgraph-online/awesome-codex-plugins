@@ -102,7 +102,11 @@ beside the claims file, or `sources_dir: sources` with `source: smith2021.txt` f
 
 The Markdown report quotes each claim and its passage, gives identifiers as links and says each status in
 words; a `location` written as `paper.md:42 (Results)` is shown as "under Results (paper.md, line 42)".
-A PDF must be converted first (`pdftotext -layout paper.pdf paper.txt`, or the document tool's text export).
+A PDF or a spreadsheet (`.xlsx`) is read as given: a PDF's text layer (pdftotext where installed, else PyMuPDF; a
+scanned PDF has none and is said so), a workbook as each sheet under its name, one row per line, cells separated by
+tabs, so a supplementary table's values are located and their numbers read. Keep large originals (a supplement's
+archive, a long PDF) out of the run folder: save them in the shared source cache or a scratch folder and give their
+path, so the run folder stays small enough to commit.
 `--online` reads Europe PMC full text for PMC articles (NCBI's PMC service, efetch, when Europe PMC errs or
 gives none), bioRxiv and medRxiv full-text XML, and arXiv HTML, a few sources at once with one request at a time
 per host and a time budget per source for its own requests (`--source-budget`, 120 s; waiting behind another source of the same host does not count) and a limit on the clock

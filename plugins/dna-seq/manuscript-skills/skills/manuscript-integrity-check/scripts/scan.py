@@ -799,6 +799,28 @@ REF_LEAD_IN = re.compile(rf"(?P<lead>[^:]{{3,160}}?):\s+(?={REF_START})")
 RUN_IN_HEADING = re.compile(r"^\*\*(?![^*]*\b(?:19|20)\d{2}\b)[^*]{2,200}\*\*(?!\s*\(?(?:19|20)\d{2})")
 
 
+def _table_entries(lines: list[str], first: int) -> list[tuple[int, str]]:
+    """A reference list written as a Markdown table: each body row is one entry, its cells joined in their order
+    (authors, year, title, venue, identifier, whatever the columns are), a bare row number left out."""
+    rows: list[tuple[int, list[str]]] = []
+    for i in range(first, len(lines)):
+        line = lines[i].strip()
+        if not line.startswith("|"):
+            break
+        cells = [c.strip() for c in re.split(r"(?<!\\)\|", line.strip("|"))]
+        if all(re.fullmatch(r":?-{3,}:?", c) for c in cells if c):
+            continue  # the rule under the header
+        rows.append((i + 1, cells))
+    body = rows[1:] if len(rows) > 1 else rows
+    out = []
+    for line_no, cells in body:
+        kept = [c for k, c in enumerate(cells) if c and not (k == 0 and re.fullmatch(r"\[?\d{1,3}\]?\.?", c))]
+        text = ". ".join(c.rstrip(".") for c in kept)
+        if len(text) >= 25:
+            out.append((line_no, text))
+    return out
+
+
 def _list_entries(lines: list[str], start: int, further: bool) -> list[tuple[int, str]]:
     """Each non-empty line after a list's label, up to the next heading, is one entry. A list also ends at a table
     or a paragraph opening with a bold run-in heading ("**S8. Software repositories.**"), as a supplement's
@@ -807,6 +829,8 @@ def _list_entries(lines: list[str], start: int, further: bool) -> list[tuple[int
     entries: list[tuple[int, str]] = []
     for i in range(start, len(lines)):
         line = lines[i].strip()
+        if line.startswith("|") and not entries:
+            return _table_entries(lines, i)  # the list itself is a table: one entry per row
         if (HEADING.match(line) or line.startswith("|") or RUN_IN_HEADING.match(line)
                 or (further and line.startswith("**"))):
             break
@@ -3552,6 +3576,11 @@ CITATION_MARKS_RE = re.compile(r"\[\[?\s*\d+(?:\s*[-–,]\s*\d+)*\s*\]\]?(?:\([^
                                r"\^[\d,–-]+\^")
 
 
+# The authors' own measurement ("we have so far annotated 12 genomes", "our run currently takes 40 s"): the paper
+# dates it, and the check is for borrowed figures that go stale.
+OWN_RESULT_RE = re.compile(r"\b(?:we|our|us|this (?:study|paper|work|run|analysis|benchmark)|here)\b", re.IGNORECASE)
+
+
 def _undated(lines: list[tuple[int, str]]) -> list[tuple[int, str]]:
     """(line, sentence head) for each sentence with a number and a live cue ("currently", "as of", "to date",
     "so far", "now", "at present", "at the time of writing") but no year: a live figure must say when."""
@@ -3578,7 +3607,8 @@ def _undated(lines: list[tuple[int, str]]) -> list[tuple[int, str]]:
             s = text[pos:end].strip()
             if s:
                 body = CITATION_MARKS_RE.sub(" ", INLINE_URL_RE.sub(" ", s))  # "[[28]]" is a citation, no figure
-                if LIVE_NUMBER_RE.search(body) and LIVE_CUE_RE.search(body) and not YEAR_RE.search(body):
+                if LIVE_NUMBER_RE.search(body) and LIVE_CUE_RE.search(body) and not YEAR_RE.search(body) \
+                        and not OWN_RESULT_RE.search(body):
                     lead = len(text[pos:end]) - len(text[pos:end].lstrip())
                     at = max(ln for off, ln in starts if off <= pos + lead)
                     head = " ".join(s.split())

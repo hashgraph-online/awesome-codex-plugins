@@ -1,0 +1,12 @@
+{
+  "name": "linkbunny",
+  "interface": { "displayName": "LinkBunny" },
+  "plugins": [
+    {
+      "name": "linkbunny-exchange",
+      "source": { "source": "local", "path": "./" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

@@ -2440,6 +2440,21 @@ def compare(before_text: str, after_text: str, threshold: float = 0.5, *, revisi
             added[item] -= n
             if not added[item]:
                 del added[item]
+    # A term dropped where the paragraph's own other name for it came in ("GPU-hours" to "A100-hours", which the table
+    # beside it uses): a renaming for the authors to confirm, not a lost term to revert. Paired by a shared part.
+    renamed: list[dict[str, object]] = []
+    removed_terms = protected["terms"]["removed"]
+    for item, n in list((repeated.get("terms") or {}).items()):
+        parts = set(re.split(r"[-_./]", item.lower())) - {""}
+        lost = next((x for x in removed_terms if removed_terms[x] and x != item
+                     and parts & (set(re.split(r"[-_./]", x.lower())) - {""})), None)
+        if lost is None:
+            continue
+        k = min(n, removed_terms[lost])
+        renamed.append({"from": lost, "to": item, "count": k})
+        removed_terms[lost] -= k
+        if not removed_terms[lost]:
+            del removed_terms[lost]
     # A pointer to an item the paper or a file the text went to holds ("Supplementary Table S4") adds no content:
     # its number and its label are not counted as added. Only for an edit that moves text (--moved-to, --relocated).
     pointers: dict[str, dict[str, int]] = {}
@@ -2464,6 +2479,7 @@ def compare(before_text: str, after_text: str, threshold: float = 0.5, *, revisi
         "title": document_title(after_text) or document_title(before_text),
         "allow_strengthening": allow_strengthening,
         "protected": {k: v for k, v in protected.items() if v["removed"] or v["added"]},
+        "renamed": renamed,
         "watched": {k: v for k, v in watched.items() if v["removed"] or v["added"]},
         "moved_to": {"files": [name for name, _ in moved], "sentences": alignment["moved_to_other_file"],
                      "sentences_changed": alignment["moved_to_other_file_changed"],
@@ -2957,6 +2973,9 @@ def to_markdown(report: dict[str, object]) -> str:
         lines.append(f"- The {noun} {_count_items(items)} {'was' if len(items) == 1 else 'were'} added again in a "
                      f"paragraph that already had {'it' if len(items) == 1 else 'them'}, which is not counted as a "
                      "change of content.")
+    for r in report.get("renamed") or []:  # type: ignore[union-attr]
+        lines.append(f"- “{r['from']}” became “{r['to']}”, the name the same paragraph already uses: a renaming for "
+                     "the authors to confirm, not a lost term.")
     watched = _count_lines(report["watched"])  # type: ignore[arg-type]
     lines += ["", "Hedges, negations and claim words also change with ordinary editing, and these counts have no "
                   "location. The sections above list each sentence in which the checks saw a claim change; for a "

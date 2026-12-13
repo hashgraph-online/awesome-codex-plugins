@@ -1,0 +1,44 @@
+{
+  "name": "linkbunny-exchange",
+  "version": "1.0.0",
+  "description": "Run contextual nofollow link exchanges for sites you control, approving each placement before it goes live.",
+  "author": {
+    "name": "LinkBunny",
+    "url": "https://getlinkbunny.com/about"
+  },
+  "homepage": "https://getlinkbunny.com/mcp#exchange",
+  "repository": "https://github.com/hboon/linkbunny-exchange-codex",
+  "license": "MIT",
+  "keywords": [
+    "backlinks",
+    "nofollow",
+    "link-exchange",
+    "seo",
+    "mcp"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "LinkBunny Exchange",
+    "shortDescription": "Contextual nofollow link exchanges for your sites",
+    "longDescription": "Connect Codex to LinkBunny's hosted exchange MCP server to check your sites' status, register a site you control and work through one link request at a time. You approve each account change and each placement before it goes live, and every link uses rel=\"nofollow\". Requires a LinkBunny account.",
+    "developerName": "LinkBunny",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://getlinkbunny.com/mcp#exchange",
+    "supportURL": "https://getlinkbunny.com/about",
+    "privacyPolicyURL": "https://getlinkbunny.com/privacy",
+    "termsOfServiceURL": "https://getlinkbunny.com/terms",
+    "defaultPrompt": [
+      "Use LinkBunny to call get_status once and pause.",
+      "Register my site with LinkBunny.",
+      "Check LinkBunny for a link request for my site."
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  }
+}

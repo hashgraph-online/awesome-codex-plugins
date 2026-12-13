@@ -1769,15 +1769,44 @@ def main(
         typer.echo(str(exc), err=True)
         raise typer.Exit(code=2)
     md = to_markdown(report)
+    written = []
     if md_out:
+        md_out = free_attempt(md_out)
         md_out.write_text(md, encoding="utf-8")
+        written.append(md_out.name)
     else:
         typer.echo(md)
     if json_out:
+        json_out = free_attempt(json_out)
         json_out.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+        written.append(json_out.name)
     s = report["summary"]
     ok = s["pass"] == s["findings"] and s["strengths_not_anchored"] == 0 and s["reports_failed"] == 0
+    typer.echo(result_line(report, ok) + (f" Written: {', '.join(written)}." if written else ""),
+               err=not md_out)  # beside a report printed to stdout, the line goes to stderr
     raise typer.Exit(code=0 if ok else 1)
+
+
+def free_attempt(path: Path) -> Path:
+    """`path`, or its next free attempt (check.2.md, check.3.md) when an earlier report is there: a failing check's
+    report is kept beside the passing one, so the run shows what changed between them."""
+    if not path.exists():
+        return path
+    n = 2
+    while (candidate := path.with_name(f"{path.stem}.{n}{path.suffix}")).exists():
+        n += 1
+    return candidate
+
+
+def result_line(report: dict[str, Any], ok: bool) -> str:
+    """One line, always printed: how many findings passed, and each failure's id and first problem."""
+    s = report["summary"]
+    failed = [f for f in report["findings"] if f["contract"] == "fail"]
+    head = (f"check_findings: {'passed' if ok else 'FAILED'}: {s['pass']} of {s['findings']} findings pass"
+            + (f", {s['strengths_not_anchored']} strengths not anchored" if s["strengths_not_anchored"] else "")
+            + (f", {s['reports_failed']} referee reports fail" if s["reports_failed"] else "") + ".")
+    shown = "; ".join(f"{f['id']}: {(f['problems'] or ['failed'])[0]}" for f in failed[:5])
+    return head + (f" {shown}" + (f"; {len(failed) - 5} more in the report" if len(failed) > 5 else "") if shown else "")
 
 
 def _utf8_streams() -> None:

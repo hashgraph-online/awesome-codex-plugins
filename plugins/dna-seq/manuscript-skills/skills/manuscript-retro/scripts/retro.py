@@ -34,6 +34,7 @@ not one of the plugin's skills or scripts, a quote its file does not hold, or a 
 from __future__ import annotations
 
 import json
+import getpass
 import re
 import sys
 from datetime import datetime
@@ -75,11 +76,28 @@ def _only_adds_answers(path: Path, m: re.Match) -> bool:
 HOME = re.compile(r"(?:/home|/Users)/[^/\s]+|[A-Za-z]:\\\\Users\\\\[^\\\\\s]+")
 
 
+# Mounts where a machine keeps people's own folders: the part after them names a person, a project or a host.
+MOUNTS = re.compile(r"(?<![~\w.<>-])/(?:mnt|scratch|work|storage|media|Volumes|srv|gpfs|lustre|nfs|projects?|groups?)/[^\s\"'`)\]]+"
+                    r"|/var/folders/[^\s\"'`)\]]+|/private/var/[^\s\"'`)\]]+")
+
+
+def _account() -> str:
+    try:
+        return getpass.getuser()
+    except Exception:  # no login name (a container): nothing to hide
+        return ""
+
+
 def private(text: str) -> str:
-    """No machine paths in what a signal quotes: home folders become ~, data folders <data>, temp folders <tmp>."""
+    """No machine paths in what a signal quotes: home folders become ~, data folders <data>, temp folders <tmp>,
+    other mounts of people's folders <path>, and the account's name <user> wherever it is left."""
     text = HOME.sub("~", str(text))
     text = re.sub(r"/data/[^/\s\"']+", "<data>", text)  # a cluster's per-account data folder names the account
-    return re.sub(r"/tmp/[^\s\"']+", "<tmp>", text)
+    text = re.sub(r"/tmp/[^\s\"']+", "<tmp>", text)
+    text = MOUNTS.sub("<path>", text)
+    if (user := _account()) and len(user) >= 3:
+        text = re.sub(rf"(?<![\w-]){re.escape(user)}(?![\w-])", "<user>", text)
+    return text
 
 
 def first_lines(text: str, n: int = 3, width: int = 240) -> str:

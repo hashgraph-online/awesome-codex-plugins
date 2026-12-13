@@ -43,6 +43,7 @@ the earlier one did not (an edit put detail in the wrong section, or moved a pas
 from __future__ import annotations
 
 import importlib.util
+import difflib
 import json
 import re
 import sys
@@ -360,8 +361,18 @@ def compare(before: Report, after: Report) -> dict[str, list[Candidate]]:
     has = {(_fold(c.quote), c.direction) for c in after.candidates}
     for c in after.candidates:
         c.introduced = (_fold(c.quote), c.direction) not in had
-    return {"introduced": [c for c in after.candidates if c.introduced],
-            "resolved": [c for c in before.candidates if (_fold(c.quote), c.direction) not in has]}
+    gone = [c for c in before.candidates if (_fold(c.quote), c.direction) not in has]
+    # A small edit to a sentence the earlier version already flagged is that candidate changed, not one new and one
+    # gone: matched by direction, section kind and a close wording.
+    changed = []
+    for c in [c for c in after.candidates if c.introduced]:
+        twin = next((b for b in gone if b.direction == c.direction and b.section_kind == c.section_kind
+                     and difflib.SequenceMatcher(None, _fold(b.quote), _fold(c.quote)).ratio() >= 0.6), None)
+        if twin is not None:
+            gone.remove(twin)
+            c.introduced = False
+            changed.append(c)
+    return {"introduced": [c for c in after.candidates if c.introduced], "resolved": gone, "changed": changed}
 
 
 def markdown(report: Report, moved: dict[str, list[Candidate]] | None = None) -> str:
@@ -371,7 +382,8 @@ def markdown(report: Report, moved: dict[str, list[Candidate]] | None = None) ->
            "it is.", ""]
     shown = moved["introduced"] if moved is not None else report.candidates
     if moved is not None:
-        out += [f"{len(moved['introduced'])} new in this version, {len(moved['resolved'])} gone since the earlier one.",
+        out += [f"{len(moved['introduced'])} new in this version, {len(moved['resolved'])} gone since the earlier one"
+                + (f", {len(moved['changed'])} the earlier version had, edited" if moved.get("changed") else "") + ".",
                 ""]
     if not shown:
         out.append("Nothing to list." if moved is None else "The edits put no detail in the wrong section.")

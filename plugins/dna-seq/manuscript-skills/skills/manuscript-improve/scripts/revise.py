@@ -506,6 +506,11 @@ def build(original: str, working: str, data: viz.Inventory, choices: dict, docum
             asked = [re.sub(r"^\[AUTHORS:\s*|\]$", "", piece.new[a:b]).strip() for a, b in spans]
             questions[piece.ids[0]] = [*questions.get(piece.ids[0], []), *asked]
             piece.new = viz.strip_notes(piece.new)
+    # A question recorded on a change itself (`runs.py apply --comment`), applied or proposed, goes to the authors as
+    # every other question does: the Word review, the workbook and the dashboard all read these comments.
+    for cid, change in changes.items():
+        if (change.comment or "").strip() and change.comment.strip() not in questions.get(cid, []):
+            questions[cid] = [*questions.get(cid, []), change.comment.strip()]
     in_text = {cid for piece in document.pieces for cid in piece.ids}
     # The notes the applied edits brought into the working copy: those the original did not already have.
     own = [original[a:b] for a, b in viz.author_notes(original)]

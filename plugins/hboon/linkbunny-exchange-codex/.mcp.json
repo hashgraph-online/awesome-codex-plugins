@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "linkbunny-exchange": {
+      "type": "http",
+      "url": "https://mcp.getlinkbunny.com/exchange"
+    }
+  }
+}

@@ -69,9 +69,9 @@ Change it in one loop:
 
 1. Read it: `knowledge.get` answers its `revision` and its text.
 2. Make your edit on that text.
-3. Write it with `knowledge.upsert`: your text with the `title`, `tags` and
-   `metadata` `knowledge.get` answered (an upsert replaces them whole, and
-   clears a description it is not sent), `expected_revision` set to that
+3. Write it with `knowledge.upsert`: your text with the `title`,
+   `description`, `tags` and `metadata` `knowledge.get` answered (an upsert
+   replaces them whole), `expected_revision` set to that
    `revision` (`0` creates only: it stores only when no document is live). A
    document read at `revision` 0 was stored before Loom numbered revisions, and
    no `expected_revision` names it: write it once without the field, which

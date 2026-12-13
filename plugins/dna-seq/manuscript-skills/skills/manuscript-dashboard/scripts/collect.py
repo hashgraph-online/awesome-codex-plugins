@@ -1124,6 +1124,28 @@ def warnings_for(output: Path, merge: Path | None) -> list[str]:
     return out
 
 
+def changed_options(output: Path, inventory: dict) -> list[str]:
+    """What this collection set differently from the newest earlier one beside it (its version, its title, its
+    scope): a slip there writes an attempt nobody meant, so say it while it can be collected again."""
+    earlier = sorted((p for p in output.resolve().parent.glob("findings*.json") if p.resolve() != output.resolve()),
+                     key=lambda p: p.stat().st_mtime)
+    if not earlier:
+        return []
+    try:
+        before = json.loads(earlier[-1].read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    out = []
+    for label, now, then in (("--version", inventory["manuscript"].get("version", ""),
+                              (before.get("manuscript") or {}).get("version", "")),
+                             ("--title", inventory.get("title", ""), before.get("title", ""))):
+        if (now or "") != (then or ""):
+            out.append(f"{output.name} was collected with {label} {now!r}, and {earlier[-1].name} with {then!r}. If "
+                       f"that was not meant, collect again with the earlier value and say in the run's notes that "
+                       f"{output.name} is not used.")
+    return out
+
+
 @app.command()
 def main(run: Annotated[Path, typer.Argument(exists=True, file_okay=False)],
          output: Annotated[Path, typer.Option("--output", help="findings.draft.json for the draft; findings.json, "
@@ -1225,7 +1247,7 @@ def main(run: Annotated[Path, typer.Argument(exists=True, file_okay=False)],
         raise typer.Exit(1) from exc
     output.write_text(json.dumps(checked.model_dump(mode="json"), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     summary = viz.summarize(checked)
-    warnings = warnings_for(output, merge)
+    warnings = warnings_for(output, merge) + changed_options(output, inventory)
     for warning in warnings:
         typer.echo(f"Warning: {warning}", err=True)
     carried = {"todo": {"file": checked.todo.file, "marks": len(checked.todo.marks), "restated": restated(checked)}} if checked.todo else {}
