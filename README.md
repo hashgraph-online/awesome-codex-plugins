@@ -260,7 +260,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [exam-prep-skills](https://github.com/keienhrri-bit/exam-prep-skills) - Exam-prep plugin with nine skills: try-first tutoring, photo-to-report grading with rubric scoring and an independent regrade, checkpoint reviews and Markdown-to-PDF reports.
 - [falsegreen-skill](https://github.com/vinicq/falsegreen-skill) - Finds tests that stay green when the code they cover is broken, applying six ordered judgments over Python, TypeScript, JavaScript, and Robot Framework suites in Codex CLI and Claude Code.
 - [fanout](https://github.com/Breadstick-Crumbs/fanout) - Tests parallel Codex and Claude Code sessions’ branches merged together before main, and stops two sessions doing the same task.
-- [Feega](https://github.com/andreabuttarelli/feega/tree/main/plugins/feega) - Set up a web project for visual editing, start the Feega editor and write markup it can edit back into source.
+- [Feega](https://github.com/andreabuttarelli/feega) - Set up a web project for visual editing, start the Feega editor and write markup it can edit back into source.
 - [Figma Maxxing](https://github.com/thiagoxikota/figma-maxxing) - Eight Agent Skills for real Figma files, with Plugin API gotchas, a read-only preflight before any write, checks after the write and before handoff, and open comments turned into fixes with evidence.
 - [FigureAtlas](https://github.com/TardisBooo/figureatlas) - Pick one of 300 verified figure types for a paper, slide, poster, or video frame, then export HTML or SVG.
 - [Flaky Detector](./plugins/mturac/flaky-detector) - Run a test command N times, report per-test flakiness %.
