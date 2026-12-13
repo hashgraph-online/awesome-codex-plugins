@@ -751,7 +751,7 @@ def _blank(s: str) -> str:
     return re.sub(r"[^\n]", " ", s)
 
 
-def prepare(text: str, keep_quotes: bool = False) -> Prepared:
+def prepare(text: str, keep_quotes: bool = False, *, mark_inline: bool = False) -> Prepared:
     """Blank out text that is not the writer's prose, keeping offsets.
 
     Front matter, fenced code and inline code are never prose. Block quotes
@@ -800,8 +800,18 @@ def prepare(text: str, keep_quotes: bool = False) -> Prepared:
             out.append(_blank(line))
             continue
         out.append(line)
-    prose = _blank_code_and_comments("\n".join(out))
-    prose = _URL_RE.sub(lambda m: _blank(m.group(0)), prose)
+    prose = _blank_code_and_comments("\n".join(out), mark_inline)
+    if mark_inline:
+        # Keep the clause boundary after a bare URL, even when the URL
+        # pattern also consumes the final punctuation.
+        def mark_url(m):
+            url = m.group()
+            end = len(url.rstrip(".,;!?"))
+            return "\ufffc" * end + url[end:]
+
+        prose = _URL_RE.sub(mark_url, prose)
+    else:
+        prose = _URL_RE.sub(lambda m: _blank(m.group(0)), prose)
     return Prepared(
         raw=text,
         prose=prose,
@@ -812,7 +822,7 @@ def prepare(text: str, keep_quotes: bool = False) -> Prepared:
     )
 
 
-def _blank_code_and_comments(prose: str) -> str:
+def _blank_code_and_comments(prose: str, mark_inline: bool = False) -> str:
     """Blank inline code and HTML comments in one pass, left to right.
 
     Whichever starts first wins: `<!--` in code does not open a comment, and
@@ -835,7 +845,10 @@ def _blank_code_and_comments(prose: str) -> str:
         else:
             end = m.end()
         parts.append(prose[done : m.start()])
-        parts.append(_blank(prose[m.start() : end]))
+        if mark_inline and m.group(0) != "<!--":
+            parts.append("\ufffc" * (end - m.start()))
+        else:
+            parts.append(_blank(prose[m.start() : end]))
         pos = done = end
     parts.append(prose[done:])
     return "".join(parts)
@@ -2618,6 +2631,49 @@ def _quantity_warnings(old: str, new: str) -> list:
     return warnings
 
 
+_AUX_NOT_RE = re.compile(
+    r"\b(am|is|are|was|were|be|been|being|do|does|did|have|has|had|can|could|"
+    r"may|might|must|shall|should|will|would) not (?!(?:only|just|merely|even)\b)(?=\w)",
+    re.I,
+)
+
+
+def _claim_index(text: str) -> dict:
+    """Group clauses by their affirmative form. A repeated key is ambiguous."""
+    index = {}
+    # Skip clauses with masked subjects, but allow prose beside comments.
+    prose = prepare(text, keep_quotes=True, mark_inline=True).prose
+    prose = re.sub(r"(?m)^[ \t]*(?:>[ \t]*)+", "", prose)
+    for sentence in sentences(prose):
+        line = " ".join(sentence.split())
+        for part in re.split(r"[;,|]| (?:and|but|while) ", line, flags=re.I):
+            if "\ufffc" in part or "~~" in part:
+                continue
+            clause = part.strip().rstrip(".!?")
+            if not clause:
+                continue
+            visible = "".join(c for c in clause if unicodedata.category(c) != "Cf")
+            key = unicodedata.normalize("NFC", _norm_quotes(visible)).casefold()
+            key = re.sub(r"(?<!\w)(\*{1,3}|_{1,3})(\w+)\1(?!\w)", r"\2", key)
+            key = re.sub(r"\bcannot\b", "can not", key)
+            key, count = _AUX_NOT_RE.subn(r"\1 ", key)
+            if count > 1 or re.search(r"\bnot\b", key):
+                continue
+            index[key] = None if key in index else (clause, bool(count))
+    return index
+
+
+def _negation_warnings(old: str, new: str) -> list:
+    before = _claim_index(old)
+    after = _claim_index(new)
+    warnings = []
+    for key, original in before.items():
+        edited = after.get(key)
+        if original and edited and original[1] != edited[1]:
+            warnings.append({"before": original[0], "after": edited[0]})
+    return warnings
+
+
 def compare(old: str, new: str, context: str = "") -> dict:
     """Compare a source with its rewrite.
 
@@ -2656,6 +2712,7 @@ def compare(old: str, new: str, context: str = "") -> dict:
         },
         "drift": drift,
         "quantity_warnings": _quantity_warnings(old, new),
+        "negation_warnings": _negation_warnings(old, new),
         "missing": missing,
         "added": added,
         "artefacts": {"before": len(s_old["artefacts"]), "after": len(s_new["artefacts"])},
@@ -2742,6 +2799,12 @@ def render_profile(m: dict, path: str) -> str:
     return "\n".join(out)
 
 
+def _compare_line(line: str) -> str:
+    """Keep control sequences and direction overrides out of terminal output."""
+    return "".join(ascii(c)[1:-1] if unicodedata.category(c) == "Cc" or c in BIDI_CONTROLS else c
+                   for c in line)
+
+
 def render_compare(res: dict) -> str:
     out = []
     w = res["words"]
@@ -2765,6 +2828,11 @@ def render_compare(res: dict) -> str:
         out.append("Check these quantities against the source:")
         out.extend("  " + warning for warning in res["quantity_warnings"])
         out.append("")
+    if res["negation_warnings"]:
+        out.append("Check these negation changes against the source:")
+        for change in res["negation_warnings"]:
+            out.append("  %s -> %s" % (change["before"], change["after"]))
+        out.append("")
     out.append("Voice drift (FLAG = a move towards model house style, or a big move either way; each flag needs a reason from the brief):")
     for d in res["drift"]:
         out.append("  %-26s %6s -> %-6s %s" % (d["metric"].replace("_", " "), d["before"], d["after"], "FLAG" if d["flag"] else ""))
@@ -2773,7 +2841,7 @@ def render_compare(res: dict) -> str:
         out.append("Still in the rewrite:")
         for f in res["artefacts_after"] + res["patterns_after"]:
             out.append("  %d:%d  %s %s  %s" % (f["line"], f["col"], f["id"], f["name"], json.dumps(f["text"], ensure_ascii=False)))
-    return "\n".join(out)
+    return "\n".join(map(_compare_line, out))
 
 
 def main(argv=None) -> int:
@@ -2842,7 +2910,7 @@ def _run(args) -> int:
         return 0
     context = _read(args.context) if args.context else ""
     res = compare(_read(args.old), _read(args.new), context=context)
-    _emit(json.dumps(res, indent=2, ensure_ascii=False) if args.json else render_compare(res))
+    _emit(json.dumps(res, indent=2, ensure_ascii=True) if args.json else render_compare(res))
     if args.fail_on == "missing" and res["missing"]:
         return 1
     if args.fail_on == "added" and res["added"]:

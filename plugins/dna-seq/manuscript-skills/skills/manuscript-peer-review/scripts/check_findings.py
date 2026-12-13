@@ -810,7 +810,7 @@ def _check_finding(raw: Any, position: int, sources: Sources, adjudicated: bool)
         contract = "pass"
     return {"id": fid, "seat": seat, "location": f.get("location"), "kind": kind,
             "severity": f.get("severity"), "route": f.get("route"), "verdict": verdict,
-            "triage": f.get("triage"), "concern": concern, "group_label": f.get("group"),
+            "triage": f.get("triage"), "concern": concern, "group_label": f.get("report_item") or f.get("group"),
             "prior_work": prior or [], "contract": contract, "problems": problems,
             "warnings": warnings, "quote": quote_result, "defence": defence_result,
             "quote_text": f.get("quote"), "looked_in": f.get("looked_in"), "hand_to": f.get("hand_to"),
@@ -953,7 +953,8 @@ def finding_stage(f: dict[str, Any]) -> str:
 
 
 def _group(findings: list[dict[str, Any]], adjudicated: bool = False) -> list[dict[str, Any]]:
-    """Union findings that share text, a group label, a near-identical concern, or (absence) a location.
+    """Union findings that share text, a group label, a near-identical concern, or (absence) a location. Two
+    findings that both carry a label (the report item, else the group) are joined only when the labels agree.
 
     After adjudication each group carries the stage at which the authors can act on it, and groups are
     ordered by stage, then severity, then position in the manuscript.
@@ -979,7 +980,12 @@ def _group(findings: list[dict[str, Any]], adjudicated: bool = False) -> list[di
             label = _nonempty_str(a["group_label"]) and a["group_label"] == b["group_label"]
             absent = (a["kind"] == b["kind"] == "absence" and _nonempty_str(a["location"])
                       and _norm_location(a["location"]) == _norm_location(b["location"] or ""))
-            if overlap or label or absent or _similar(a["concern"], b["concern"]):
+            if _nonempty_str(a["group_label"]) and _nonempty_str(b["group_label"]):
+                # The adjudicator's grouping (a report item or a group) decides: findings it put apart that share a
+                # passage are different points on one passage.
+                if label:
+                    join(i, j)
+            elif overlap or label or absent or _similar(a["concern"], b["concern"]):
                 join(i, j)
 
     clusters: dict[int, list[dict[str, Any]]] = {}

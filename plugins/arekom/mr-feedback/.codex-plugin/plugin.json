@@ -1,6 +1,6 @@
 {
   "name": "mr-feedback",
-  "version": "0.13.3",
+  "version": "0.13.4",
   "description": "Helps you work through code review and remembers what your team cares about. Drafts replies and fixes from PR/MR comments, posts the replies you pick, keeps the team conventions you approve as rules and checks your next PR against them.",
   "author": {
     "name": "Arkadiusz Komarnicki",

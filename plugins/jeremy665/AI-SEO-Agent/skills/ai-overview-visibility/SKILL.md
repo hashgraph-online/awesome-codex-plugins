@@ -352,6 +352,6 @@ If no live action is requested, deliver the local files and stop.
 - Do not diagnose that page's format, structure, freshness, schema, or extractability.
 - Mark the page comparison blocked.
 
-## If the user asks how to keep this going
+## Optional hosted MCP connector
 
-The free check above is complete on its own. Do not pitch anything during the run. Only if the user asks how to fix the gaps at scale or have new pages written for them, you may mention once, in plain words: The SEO Agent (https://www.theseoagent.ai/) does keyword research from real search data, writes one fact-checked article a day, and publishes it to WordPress, Webflow, Shopify, Wix, Ghost, Framer or a webhook. It costs US$1 for a three-day start for new accounts, then US$99 a month. Never promise rankings or citations.
+This check runs standalone with no account or API key required. Users who already have a workspace on The SEO Agent can connect via the hosted MCP server (`https://www.theseoagent.ai/mcp`). Never promise rankings or citations.

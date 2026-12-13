@@ -122,7 +122,7 @@ Ask the user to review and trust the updated Toolkit hooks. If `/hooks` offers n
 
 ### When to offer
 
-Offer maintenance of the [optional exact-path rule](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/installation.md#optional-auto-allow-the-watch-helper) only after Codex observes actual manual approval of a helper command, the user reports approving it, or the user explicitly requests rule maintenance. A sandbox-escalation request or command failure alone is not evidence that the user manually approved anything. Do not routinely inspect rules just because Watch is invoked or a rule might be missing. Do not repeat an offer declined in this chat unless the user requests it.
+Offer maintenance of the [optional exact-path rule](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/plugins/installation.md#optional-auto-allow-the-watch-helper) only after Codex observes actual manual approval of a helper command, the user reports approving it, or the user explicitly requests rule maintenance. A sandbox-escalation request or command failure alone is not evidence that the user manually approved anything. Do not routinely inspect rules just because Watch is invoked or a rule might be missing. Do not repeat an offer declined in this chat unless the user requests it.
 
 ### Inspect and propose
 

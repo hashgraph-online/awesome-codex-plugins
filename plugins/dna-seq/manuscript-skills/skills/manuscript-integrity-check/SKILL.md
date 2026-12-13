@@ -259,11 +259,13 @@ which reference panel and release a score or percentile uses, the defaults a use
 settings the interface starts with). A description the files contradict is a "Fix now" finding with the
 file and line that settle it; one the files cannot settle is a question for the authors.
 
-**Each claim about the software on its own, with its file and line.** When the paper has a repository, every
+**Each claim about the software on its own, with its file and line.** When the run can read the paper's code (a
+code root, a checkout, a deposited archive), every
 sentence that says what the software does is checked against the code and goes in
 `RUN/manuscript-integrity-check/code-claims.yaml`, whatever the verdict: which step joins or filters what and
 how, the defaults a user gets, how a reported number was measured, which repository or package holds which
-part, a version. One entry per claim, with:
+part, a version. When the paper names a repository the run cannot read, there is no ledger: one "Not checked"
+line names the repository and the kinds of claim that would need it. One entry per claim, with:
 - the claim quoted verbatim from the manuscript;
 - `where` the text places it (the step, join or stage), because the evidence is that step's code: a memory limit
   on the Ensembl join does not support a sentence about the module joins;

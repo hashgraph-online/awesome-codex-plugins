@@ -18,14 +18,82 @@ A one-off answer belongs in the chat; a follow-up belongs in a note.
   with fixed dates; Candor runs them as part of the save and the page gets
   those stored results.
 
+## Reuse a calculation
+
+Use `measures.list` to find a calculation the person already saved. A live
+report can call `candor.query({dataset:"cashflow",filters:{measure:{key:"contractor"}}})`.
+The key follows edits. Include `revision` beside the key to keep the original
+assumptions while reading current records. Show the version and period from
+`data.measure`. If the read fails or the value is withheld, explain what needs
+review. Never substitute zero. Removing the page leaves the calculation intact.
+
+For a household or business cash deadline use `available_liquidity` with `through`, a
+reserve and dated commitments. Put a purchase in commitments on its payment
+date. Use `funding_goal` only for extra cash needed throughout the period.
+Show the lowest balance and how much is still needed, with the deadline.
+Only compare scenarios when both have status `estimate`. Otherwise
+use `measure.review` and the suggested reads to explain what to check.
+Ask which card a bank payment covers if the link is unclear. Only record
+a link when the person confirms it. Then rerun the calculation.
+
+To try a different cost, query the full definition from the cashflow schema
+with that change. Only use `measures.save` when asked to keep the calculation.
+Supply a title, key, definition and `expected_revision` (0 for a new key).
+After a conflict, read what changed before editing again. Saving a measure
+never schedules a check or moves money.
+
+For a watched decision, read `decisions.list` and match its id to the opening's
+`decision_id`. The original figures are in `measure_evidence.reading`. A pinned
+query uses today's records. Use the key alone for the current plan. Only
+`met` and `below` settle the threshold. A provisional figure cannot settle it.
+
+## Start from a template
+
+Check what this workspace offers before writing HTML.
+
+```text
+candor_get({
+  "operation": "templates.list",
+  "reason": "See the available report templates"
+})
+candor_get({
+  "operation": "templates.list",
+  "reason": "Find a page for the payoff question",
+  "args": {
+    "search": "pay off my cards"
+  }
+})
+candor_get({
+  "operation": "templates.get",
+  "reason": "Read the payoff page and its inputs",
+  "args": {
+    "template": "debt_payoff"
+  }
+})
+```
+
+Personal offers pages such as `debt_payoff`, `cash_runway`, `checking_ahead`,
+`goals_plan`, `spending_creep`, `home_equity`, `spare_cash`, and `period_recap`.
+Personal + Wealth also offers `wealth_retirement_simulation` and
+`wealth_tax_projection`. Business includes `cash_ahead`, `pay_yourself`, and
+`tax_estimate`. Use the key and input definitions the workspace returns.
+
+Read the template with `templates.get`. Check its reads, time period, and
+assumptions against the question. When it fits and includes a `reference_page`,
+start a new `report_key` with `from_template`, a
+distinctive `title`, a `summary`, and the owner's inputs in `values`.
+The page supplies its mode and snapshot reads. Send targeted `edits` if a
+detail needs changing. If the template fits but has no `reference_page`, write
+`html` and pass its key in `template`. Use custom HTML for a new question.
+Call `reports.preview` before `reports.save` for both custom pages and
+`from_template` pages.
+
 ## The page
 
 One complete HTML document, from a doctype to `</html>`, up to 500 KB. It
 runs in a sandbox with no network, so inline every script, style, and image;
 a library you need (D3, say) goes inline too. Candor adds a runtime before
 your code:
-
-Start from the starting page below and change what the person asked for.
 
 - `candor.query(arguments)`, `candor.get(arguments)`,
   `candor.snapshot(arguments)`, `candor.changes(arguments)`, and
@@ -40,6 +108,10 @@ Start from the starting page below and change what the person asked for.
 - `candor.watch("query", arguments, onResult)` (or "get", "visualize", and
   so on) calls `onResult` with the first result and again whenever the
   figures change. Use it in live pages that should move with the data.
+- On a live page, read a control from `candor.state.key`, falling back to
+  `candor.values.key` or the record. Call `candor.setState({ key: value })`
+  in the control's input or change handler so it reopens where they left it.
+  Drawing the page should never write defaults.
 - `candor.money(text)` turns an amount as Candor writes it ("USD -1,234.56")
   into a number for a chart. Keep the original text for anything you print.
 - `candor.render(element, result)` draws a `candor.visualize` result with the
@@ -47,6 +119,8 @@ Start from the starting page below and change what the person asked for.
   it straight in the page or beside a section, never inside one.
 - `candor.chart(element, spec)` draws a chart with Candor's chart library
   (below).
+- `candor.agent` is your name as Candor shows it ("Claude", say), or null.
+  Put it in the tag on your own arithmetic, falling back to "Your agent".
 - Link to Candor wherever a figure has detail behind it, with a plain link by
   path or `view_url`: `/transactions?q=Whole%20Foods`,
   `/transactions?category=Dining`, `/budget`, `/recurring`, `/goals`,
@@ -61,34 +135,35 @@ can sit in the page; say they are yours and state the assumptions.
 
 ## Looking like Candor
 
-Write plain semantic HTML and Candor styles it like the dashboard, in its font
-and colors, with no classes. Candor shows the report's title and who wrote it
-above the page, so write neither. In order:
+Candor shows the title and author above the page. Never write an `<h1>`.
+Give the report a title the person will recognize in their library.
 
-- One `<p>` first, plain text on what the page shows. Candor shows it as the
-  page's caption.
-- A `<dl>` of at most four terms: each `<dt>` a label, its `<dd>` the figure,
-  an optional second `<dd>` a short note. This is the panel the page opens on,
-  as every Candor page does. The first term leads, large, so put the number
-  the page is about first. Leave a figure empty until its read lands: it holds
-  its place, cents step back, and a value that changes later tints as the
-  dashboard's do.
-- A `<section>` with an `<h2>` is a panel for a chart or table. A `<div>` of
-  sections sets them side by side, matched in height.
-- Tables, lists, and links work as they do anywhere.
+- Lead with `<section class="answer">`. Wrap a short `<p class="eyebrow">`, the
+  answer in `<p class="figure">` (tabular figures, optional `<span class="unit">`), and
+  a sentence in `<p class="why">` explaining what drives it inside one `<div>`. If a figure needs an
+  APR or another missing input, name it. Put the supporting figures beside
+  the answer in `.sum`. Use `.sum.plain` for label/value pairs, or add a
+  first span with the arithmetic sign. Mark the result row `.total`.
+- Put sliders and `fieldset.segmented` choices in a direct child
+  `.controls` and the chart in a sibling `.picture`. Changing a control
+  should update the answer, the sums, and the chart together.
+- Use a `<section>` with an `<h2>` for supporting detail. Pair sections in
+  `.split` for unequal columns or `.flats` for equal columns. Use
+  `section.flat` for a section under a rule, `ul.rows` for line items,
+  `.parts` for a proportional bar, and `.meter` for progress. A `.delta.good` or
+  `.delta.bad` pill can give a change its sign and amount. Use `.up` (green)
+  for a favorable figure and `.down` (red) for an unfavorable one. Give
+  a `.bar-fill` a percentage width and a tone class such as `blue`,
+  `progress`, `in`, `out`, `ink`, `ghost`, `accent`, or `chart-1` to `chart-8`.
+- Put assumptions in `<details class="figured"><summary>How this is figured</summary>…</details>`.
+  Follow it with `.asks` (an `h3` and an `ol`) only when the person can
+  supply something missing. End with one quiet line in `footer.whose`.
+- A `.tag.agent` beside a figure names your estimate, `.tag.you` marks an
+  owner input, and `.tag.hold` names a missing input. Keep tags to 1–3 words;
+  put longer caveats or footnotes in `<p class="note">`. Leave record figures
+  untagged. Candor supplies the fonts, colors, and phone layout.
 
-Optional refinements: `class="num"` on number cells, `up` and `down` for money
-in and out, `<p class="note">` for a caveat, `<p class="source">` for a closing
-line on what the page reads, and `<div class="bars">` of `bar-label`,
-`bar-track` holding `bar-fill` (its width the share), and `bar-value` for a
-ranked list.
-
-Add your own styles only for layout the blocks do not cover, and leave colors,
-fonts, and the page background to Candor. Keep widths fluid (the page is as
-wide as the person's window, down to a phone) and give a chart a fixed pixel
-height.
-
-A save is refused when the page cannot work in its sandbox: anything loaded by
+A save is refused when the page breaks its sandbox: anything loaded by
 address, network calls, code that navigates the page, `vh` units, or a script
 that does not parse. The refusal says what to fix. A saved page's warnings say
 what would make it read better, and `reports.get` shows `page_error` when the
@@ -98,21 +173,54 @@ page threw for the person.
 
 ```html
 <!doctype html>
-<html><head><title>Spending this month</title></head>
+<html><head><title>Monthly cashflow</title></head>
 <body><main>
-  <p>Where the money went so far, against the budget.</p>
-  <dl>
-    <div><dt>Spent</dt><dd id="spent"></dd></div>
-    <div><dt>Budget left</dt><dd id="left"></dd></div>
-  </dl>
-  <section><h2>By category</h2><div id="chart"></div></section>
-  <p class="source">Reads Candor's budget each time you open it.</p>
+  <section class="answer">
+    <div><p class="eyebrow" id="month">Monthly cashflow</p>
+      <p class="figure" id="lead">Reading cashflow…</p>
+      <p class="why">Transfers and card payments are excluded.</p></div>
+    <div class="sum plain"><div><span>Earlier month</span><span class="fig" id="earlier"></span></div></div>
+    <div class="controls">
+      <label>Months to show <input id="count" type="range" min="2" max="12"></label>
+      <fieldset class="segmented"><legend>Show</legend>
+        <label><input type="radio" name="flow" value="spending">Spending</label>
+        <label><input type="radio" name="flow" value="income">Income</label>
+      </fieldset>
+    </div>
+    <div class="picture" id="chart"></div>
+  </section>
+  <footer class="whose">Figures come from your recorded USD cashflow.</footer>
 </main>
 <script>
-  candor.watch("get", { operation: "budget.status" }, (result) => {
-    const budget = result.data;
-    // Fill #spent and #left from the amounts budget.status returned, then
-    // draw its lines with candor.chart (below).
+  const el = id => document.getElementById(id);
+  const count = el("count");
+  count.value = candor.state.count ?? 6;
+  const radios = [...document.querySelectorAll('[name="flow"]')];
+  radios[candor.state.flow === "income" ? 1 : 0].checked = true;
+  let months = [];
+  function draw() {
+    const flow = radios.find(r => r.checked).value;
+    const key = flow + "_by_currency";
+    const rows = months.slice(-Number(count.value));
+    const latest = rows.at(-1);
+    const amount = row => row?.[key]?.USD;
+    const money = row => amount(row) == null ? "No USD figure" : candor.formatMoney(amount(row));
+    el("lead").textContent = money(latest);
+    el("month").textContent = [flow === "income" ? "Income" : "Spending", latest?.month].filter(Boolean).join(" · ");
+    el("earlier").textContent = rows.length > 1 ? rows[0].month + " · " + money(rows[0]) : "No earlier month";
+    candor.chart(el("chart"), {
+      type: "bar", x: "month", highlight: { x: latest?.month ?? "", color: flow === "income" ? "flow-in" : "ink" }, barSize: 40,
+      data: rows.map(m => ({ month: m.month, amount: amount(m) == null ? null : candor.money(amount(m)) })),
+      series: [{ key: "amount", label: flow === "income" ? "Income" : "Spending", color: "ink" }]
+    });
+  }
+  count.oninput = () => { candor.setState({ count: Number(count.value) }); draw(); };
+  radios.forEach(r => r.onchange = () => { candor.setState({ flow: r.value }); draw(); });
+  candor.watch("query", { dataset: "cashflow" }, ({ data }) => {
+    const incomplete = data.result.coverage?.incomplete_months ?? [];
+    months = data.result.months.filter(m => m.transaction_count > 0 && !incomplete.includes(m.month))
+      .sort((a, b) => a.month.localeCompare(b.month));
+    draw();
   });
 </script>
 </body></html>
@@ -129,16 +237,46 @@ one chart, with the dashboard's conventions: a hairline grid, rounded bars,
 a tooltip on every mark, and Candor's colors.
 
 - `data`: rows of plain numbers; `x`: the key each row is placed by.
-- `series`: each `{ key, label, kind, color, stack, axis, dashed }`. `kind`
-  is bar, line, or area (the chart's `type` by default). `color` is a token,
-  chart-1 to chart-8, flow-in, flow-out, or muted, or any CSS color. Series
-  with the same `stack` stack. `axis: "right"` uses a second axis.
+- `series` entries take `key`, `label`, and optionally `kind` (bar, line, or
+  area), `color`, `stack`, and `axis`. Draw plans, projections, and balances
+  ahead in slate blue (`chart-1`) with a `ghost` baseline. Use teal
+  (`progress`) for progress toward a savings goal, green (`flow-in`) for
+  money in, profit, or savings, and muted crimson (`flow-out`) for an
+  overrun, shortfall, or loss. Use `ink` for spending beside income. For a
+  category breakdown, use `chart-1` through `chart-8`. A bar series can
+  set `negativeColor: "flow-out"` to mark losses below zero. Series with the
+  same `stack` stack.
+  `axis: "right"` uses the second axis.
+- Never set `dashed: true` on a data series. Reserve dashes for
+  `referenceLines`, such as a budget, cash floor, or zero.
+- `points: [{ x, label }]` marks a milestone with a persimmon dot, halo,
+  and automatically placed label. Add `series` to name a series by key
+  (the first is the default). Use `curve: "step"` for balances that hold
+  until a payment. `highlight: { x, color }` singles out a bar and fades
+  the rest to ghost. Omit `color` to keep its series color. `barSize` caps
+  its width in pixels, and `grid: false` quiets a simple trajectory.
 - `y` and `y2`: `{ format: "money" | "percent" | "number", currency, hide,
   zero }`. Axes and tooltips read as money unless `format` says otherwise.
 - `layout: "vertical"` draws horizontal bars with categories down the side.
   Bars for named things turn that way on their own on a phone.
 - `referenceLines`: `[{ y, label }]` or `[{ x, label }]`, such as a budget.
 - `height` in pixels (280 by default), `legend`, `smooth`.
+- A range: a series with `kind: "band"`, `low`, and `high` shades between
+  two fields of each row, such as the range most simulated outcomes stay
+  inside, or the gap between what is owed and what is set aside. Give it its
+  own `key`. `tooltip: false` or `legend: false` on any series keeps it out
+  of the tooltip or the key.
+- `endLabel` on a line or area writes what it comes to beside its last
+  point, such as "$3.9M in a typical market". Use it over `points` when two
+  lines end close together.
+- `paths: { data, alertBelow, label }` draws whole outcomes faintly behind
+  the series, such as simulated lifetimes behind the typical one. `data` is
+  a list of paths, each a list of values in row order. A path that falls to
+  `alertBelow` (0 for money that runs out) ends there in persimmon.
+- `valueLabels: true` writes each bar's figure at its end, so `y: { hide:
+  true }` can drop the axis. `zeroLine: true` draws a solid line at zero for
+  bars that run both ways. `y` also takes `signed: true`, which writes a
+  rise with its plus sign, and `suffix`, such as " pts".
 
 Spending by month, stacked by category, against a monthly budget:
 
@@ -166,8 +304,8 @@ candor.chart(document.getElementById("flow"), {
   x: "month",
   series: [
     { key: "income", label: "Income", kind: "bar", color: "flow-in" },
-    { key: "spending", label: "Spending", kind: "bar", color: "flow-out" },
-    { key: "rate", label: "Savings rate", kind: "line", axis: "right", color: "chart-1" },
+    { key: "spending", label: "Spending", kind: "bar", color: "ink" },
+    { key: "rate", label: "Savings rate", kind: "line", axis: "right", color: "progress" },
   ],
   y: { format: "money" },
   y2: { format: "percent" },
@@ -181,25 +319,52 @@ candor.chart(document.getElementById("merchants"), {
   layout: "vertical",
   data: merchants, // [{ name: "Trader Joe's", spent: 412 }, ...]
   x: "name",
-  series: [{ key: "spent", label: "Spent", color: "chart-1" }],
+  series: [{ key: "spent", label: "Spent", color: "ink" }],
   y: { format: "money" },
   height: 40 * merchants.length + 40,
 });
 ```
 
-A projection with a range, as an area and two lines:
+A payoff projection with a baseline and a milestone:
 
 ```js
 candor.chart(document.getElementById("projection"), {
-  type: "area",
-  data: years, // [{ year: 2027, low: 41000, likely: 48000, high: 55000 }, ...]
-  x: "year",
+  type: "area", x: "month", data: months, curve: "step", grid: false,
   series: [
-    { key: "high", label: "Strong markets", color: "chart-4" },
-    { key: "likely", label: "Likely", kind: "line", color: "chart-1" },
-    { key: "low", label: "Weak markets", kind: "line", dashed: true, color: "muted" },
+    { key: "plan", label: "With extra payments", color: "chart-1" },
+    { key: "baseline", label: "At current payments", kind: "line", color: "ghost" },
   ],
-  y: { format: "money", zero: false },
+  points: [{ x: payoffMonth, label: "Debt-free" }],
+  y: { format: "money" },
+});
+```
+
+A simulation as the range most outcomes stay inside, with the typical and
+tough outcomes named at their ends:
+
+```js
+candor.chart(document.getElementById("outlook"), {
+  type: "line", x: "age", data: years, grid: false, zeroLine: true,
+  // [{ age: 65, tough: 2400000, typical: 2400000, strong: 2400000 }, ...]
+  series: [
+    { key: "range", kind: "band", low: "tough", high: "strong", color: "chart-1", label: "8 in 10 markets" },
+    { key: "typical", color: "chart-1", endLabel: "$3.9M in a typical market", legend: false },
+    { key: "tough", color: "ghost", endLabel: "$450K in a tough one", legend: false, tooltip: false },
+  ],
+  y: { format: "money", hide: true },
+});
+```
+
+What changes an answer, as bars both ways from zero:
+
+```js
+candor.chart(document.getElementById("changes"), {
+  layout: "vertical", x: "change", grid: false, legend: false,
+  data: changes, // [{ change: "Spend 10% more", moved: -5.5 }, { change: "Retire at 67", moved: 1.6 }]
+  series: [{ key: "moved", label: "Change in markets funded", color: "flow-in", negativeColor: "flow-out" }],
+  y: { format: "number", hide: true, signed: true, suffix: " pts" },
+  valueLabels: true, zeroLine: true,
+  height: 34 * changes.length + 32,
 });
 ```
 
@@ -225,25 +390,43 @@ candor.mount(
 
 ## Preview
 
-`reports.preview` takes the same body as `reports.save`, draws the page in its
-real sandbox with the person's figures, and saves nothing. You get pictures of
-it at desktop and phone widths, what its code threw, reads that failed,
-addresses the sandbox refused, whether it scrolls sideways on a phone, and its
-text as drawn. It takes a few seconds, so use it when you built or changed a
-page and want to see it, then fix what you find and save.
+Always call `reports.preview` before `reports.save`, including for
+`from_template`. Send the exact body you intend to save. Inspect the desktop
+and phone renders, sideways scroll, script errors, blocked requests, and
+failed or unfinished reads. Fix any issues and preview again. Save the
+draft that drew cleanly. Check its answer against the records it used
+and see how the answer changes when you move a control. Use the figures from the preview's
+rendered text when you summarize the saved page in chat.
+
+```text
+candor_preview({
+  "operation": "reports.preview",
+  "reason": "Check the desktop and phone page before saving",
+  "input": "<reports.preview input object; candor_schema lists its fields>"
+})
+```
 
 ## Save
 
 ```text
 candor_write({
   "operation": "reports.save",
-  "reason": "Keep the person's spending page",
+  "reason": "Keep the person's payoff page",
   "input": {
-    "report_key": "monthly-spending",
-    "title": "Spending this month",
-    "summary": "Where the money went this month by category, against the budget.",
-    "mode": "live",
-    "html": "<!doctype html><html><head><title>Spending this month</title></head><body><main class=\"report\"><h1>Spending this month</h1><div id=\"spending\"></div></main><script>candor.watch(\"visualize\", { panel: \"spending\", preset: \"1m\" }, (result) => candor.render(document.getElementById(\"spending\"), result));</script></body></html>"
+    "report_key": "my-card-payoff",
+    "from_template": "debt_payoff",
+    "title": "My card payoff",
+    "summary": "Compares the current payoff schedule with an extra $200 per month toward the highest-rate card.",
+    "values": {
+      "extra_payment": {
+        "value": 200,
+        "source": "owner"
+      },
+      "strategy": {
+        "value": "highest_rate",
+        "source": "owner"
+      }
+    }
   }
 })
 ```
@@ -302,3 +485,31 @@ candor_write({
 `reports get` returns the page source only with `include_html`. A report
 marked `blocked` tried to leave its page and was stopped; read its source,
 remove whatever navigates away, and save a new revision.
+
+## On Today
+
+`reports place` puts a report's tile on Today, four at most, and `reports unplace` takes it off:
+
+```text
+candor_write({
+  "operation": "reports.place",
+  "reason": "The owner wants it on Today",
+  "args": {
+    "report_key": "REPORT_KEY"
+  }
+})
+candor_write({
+  "operation": "reports.unplace",
+  "reason": "The owner no longer needs it there",
+  "args": {
+    "report_key": "REPORT_KEY"
+  }
+})
+```
+
+The owner can do the same from the report's page with Add to Today, and
+take off any report, yours too. A report shows `placed_by` (`agent` or
+`owner`) while it is on Today, and `owner_took_off_at` once the owner took it
+off; the opening marks these as `placed_by_owner` and `owner_took_off_at`.
+Leave a report the owner took off where they left it unless they ask for it
+back.

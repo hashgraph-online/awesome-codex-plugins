@@ -2,7 +2,7 @@
 
 The Codex build of Loom's coding-agent plugin. It is the [Claude Code
 plugin](https://github.com/ClickHouse/loom/tree/main/integrations/claude-code-plugin) with different wiring: the same
-hook scripts and seven skills, byte for byte (kept in sync by
+hook scripts and ten skills, byte for byte (kept in sync by
 `python scripts/codegen/agent_plugin_sync.py`, checked in CI), driven by Codex's
 lifecycle hooks instead of Claude Code's.
 
@@ -27,8 +27,15 @@ What you get once it is installed:
   last window or once two do and it is 30 minutes old, and at the
   session's end (a window with under 40 bytes of user and assistant text
   is not sent). No model call in the hooks.
-- **loom-code-shunt** — in a loom-indexed repository, a `cat` of a whole file
-  or an `rg` over the tree is denied with the `code.*` op to call instead.
+- **loom-code-shunt** — in a loom-indexed repository, by default, a `cat` of
+  a whole file over 800 lines is refused with the file's declarations, and a
+  `grep` or `rg` for a symbol in one file with its definition, once per symbol
+  per session; a search over the tree, a targeted read, a file with uncommitted
+  changes or that git does not track, a command of several parts and anything
+  the index does not answer in full run.
+  With `LOOM_SHUNT_READ_CAP` set, a `sed -n`, `head`, `tail` or `awk` slice
+  longer than the cap is refused with the declarations in its span, at most
+  twice per file per session.
 - **Blast radius, file context, test gate, working memory, run ledger** — as
   in the Claude Code plugin; the README there documents every knob. The run
   the ledger keeps is not graded and names no memory as relied on; a pipeline
@@ -135,15 +142,32 @@ observations](../../docs/operations/monitoring.md#loom-call-observations).
 
 ## Skills
 
-`skills/` carries the same eight skills as the Claude Code plugin:
+`skills/` carries the same ten skills as the Claude Code plugin:
 `loom-memory` (what to write and where, how to read what comes back, the
 end-of-task review), `loom-code` (route-then-read on an indexed repository),
-`loom-mentor` (which plane and op a hint points at), `loom-optimize` (rework
+`loom-mentor` (which plane and op a hint points at), `loom-promote` (write
+the rules a person decided into the instruction file, on request), `loom-optimize` (rework
 a namespace from its audit with redirects), `loom-session` (save or resume a
 session brief, on request only), `loom-setup` (write the instruction block
-into the repository's `AGENTS.md`, or remove it where prompts get pointers), `loom-status` (why Loom is quiet) and
+into the repository's `AGENTS.md`, or remove it where prompts get pointers), `loom-status` (why Loom is quiet),
+`loom-switch` (relays a `loom:` switch, on request only) and
 `improve-loom-for-my-repo`. Codex loads them from the plugin; invoke one by
 name (`$loom-memory`) or let the description trigger it.
+
+A `loom:` switch typed as a prompt's first line steers one session:
+`loom: off-record` keeps the rest of it out of Loom until `loom: on-record`
+(only the run's mark is sent), `loom: no-recall` answers one prompt without
+recall, and `loom: help` says where the session stands. Codex cannot block a
+prompt, so `loom-session-switch` tells the agent to reply with the answer,
+and `loom-tool-hold` denies the agent's Loom tool calls while the session is
+off; each prompt of an off session also tells the agent not to call them.
+Trust the plugin's hooks in `/hooks`. Until the prompt hook runs, no switch
+gets an answer: `loom: off-record` takes effect only when the capture at the
+end of the reply finds the line, and `loom: on-record` does nothing, so the
+session stays off until the hook is trusted and the switch typed again. Until
+the tool hold runs, the agent is only told; the `hooks` row of `loom-status`
+names a hook Codex has not run
+([off the record](../../docs/features/integrations/claude-code.md#off-the-record)).
 
 ## Files
 
@@ -153,6 +177,6 @@ name (`$loom-memory`) or let the description trigger it.
   the script's third argument (`… PostToolUse codex`).
 - `.mcp.json`, `plugin-defaults.json` — the bundled MCP entry and the hooks'
   default server; host-specific, not generated.
-- `hooks/*.mjs`, `bin/*.mjs`, `lib/*.mjs`, `skills/**`, `assets/` — **generated copies**. Edit the
+- `hooks/*.mjs`, `bin/*.mjs`, `lib/*.mjs`, `lib/adapters/*.mjs`, `skills/**`, `assets/` — **generated copies**. Edit the
   originals under `integrations/claude-code-plugin/` and run
   `python scripts/codegen/agent_plugin_sync.py`.

@@ -164,7 +164,11 @@ Set one verdict per finding, each with `verdict_evidence`, beside the finding's 
 A **partly answered** finding is never confirmed as raised. Narrow it to the part the defence left open
 (rewrite `concern` and `change_my_mind` to that part, set `narrowed: true` and keep the referee's words
 in `original_concern`) and confirm that part when it still threatens the claim, or downgrade it when it
-no longer does. Its `verdict_evidence` names the answering text and the open part. When nearly every
+no longer does. Its `verdict_evidence` names the answering text and the open part. First test the answer: a
+passage that states the very position the concern disputes (the paper's own recommendation, its chosen trade-off,
+its claim restated) answers nothing, and the finding is unanswered, judged as raised. A narrowed concern keeps the
+referee's specific point (the mechanism, the case, the comparison it names) and drops only what the answer covers;
+when the open part offered loses that point, write it again from `original_concern`. When nearly every
 finding comes back partly answered, check that the defender tested each premise and that each open part
 is a real gap, not the concern restated.
 

@@ -4,37 +4,35 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/danjdewhurst/story-skills/main/assets/readme/hero-dark.svg">
-  <img src="https://raw.githubusercontent.com/danjdewhurst/story-skills/main/assets/readme/hero-light.svg" alt="Story Skills" width="408">
+  <img src="https://raw.githubusercontent.com/danjdewhurst/story-skills/main/assets/readme/hero-light.svg" alt="Story Skills — Agent skills and a continuity checker for fiction in Markdown" width="100%">
 </picture>
 
-<p><b>Write fiction in Markdown. Catch continuity errors across chapters.</b><br>
-Agent Skills for Claude Code, Codex, and other agents, plus the optional <code>story</code> CLI.</p>
+<p><b>Write fiction in Markdown. Catch continuity errors across chapters.</b></p>
 
 <p>
-  <a href="https://www.npmjs.com/package/story-skills"><img src="https://img.shields.io/npm/v/story-skills?style=flat-square&color=7c3aed&label=npm" alt="npm version"></a>
-  <a href="https://github.com/danjdewhurst/story-skills/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/danjdewhurst/story-skills/ci.yml?branch=main&style=flat-square&label=CI" alt="CI status"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-7c3aed?style=flat-square" alt="MIT license"></a>
-</p>
-
-<p>
-  <a href="#quick-start"><b>Quick start</b></a> ·
-  <a href="#skills">Skills</a> ·
-  <a href="#companion-cli">CLI</a> ·
-  <a href="#examples">Examples</a> ·
-  <a href="https://danjdewhurst.github.io/story-skills/">Documentation</a>
+  <a href="#quick-start"><b>Get started</b></a> &nbsp; · &nbsp;
+  <a href="#the-continuity-engine">Continuity check</a> &nbsp; · &nbsp;
+  <a href="#skills">Skills</a> &nbsp; · &nbsp;
+  <a href="#companion-cli">CLI</a> &nbsp; · &nbsp;
+  <a href="#examples">Examples</a> &nbsp; · &nbsp;
+  <a href="https://danjdewhurst.github.io/story-skills/">Docs</a>
 </p>
 
 </div>
 
-| [Chapter 2 · The Millpond](examples/the-unraveled-thread/chapters/chapter-02.md) | [Chapter 4 · The Lock Gate](examples/the-unraveled-thread/chapters/chapter-04.md) |
-| :--- | :--- |
-| *“Edran Vale was pulled from the millpond on a grey Tuesday.”* | *“Jonas met Edran at the lock gate at midnight, and Edran told him which page mattered.”* |
+## You buried Edran two chapters ago.
 
-**Edran died in chapter 2.** Why is he in the cast of chapter 4? The [continuity checker](#the-continuity-engine) compares the death record with each chapter’s cast and points you to the file to fix.
+> “Jonas met Edran at the lock gate at midnight, and Edran told him which page mattered.”
+>
+> — [The Unraveled Thread, chapter 4](examples/the-unraveled-thread/chapters/chapter-04.md)
+
+A ghost, a memory, or a mistake? **Story Skills** flags the conflict between [Edran’s death](examples/the-unraveled-thread/chapters/chapter-02.md) and the cast of chapter 4. You decide what belongs in the book.
+
+Write with Claude Code, Codex, or another agent. The skills help you plan scenes, draft chapters, and revise. Your manuscript, cast, and timeline live in Markdown files you can open in any editor. The optional `story` CLI checks the facts you record and builds the finished book.
 
 ## Quick start
 
-Choose one install method, then ask your agent to **“Start a new story.”** The agent creates a story bible, folders, and indexes. As you add characters, scenes, and chapters, each gets a Markdown file you can edit in any text editor.
+**Choose your agent.** Each option installs the same skills. For Claude in a browser, [upload a skill to claude.ai](docs/writers-start-here.md).
 
 **Claude Code** · Run these commands inside a Claude Code session.
 
@@ -56,14 +54,17 @@ codex plugin add story-skills@story-skills
 npx skills add danjdewhurst/story-skills
 ```
 
-| If you want to… | Start here |
-| :--- | :--- |
-| Use Claude without a terminal | [Upload a skill to claude.ai](docs/writers-start-here.md) |
-| Work on a book you already started | [Import a manuscript](#import-an-existing-manuscript) |
-| Try a guided first session | [Getting started](docs/getting-started.md) |
-| Work in a browser without setup | [Plothold](#prefer-an-app), a paid, hosted app with a free trial |
+**Give your agent a first assignment.**
+
+> Start a new story. A lock keeper finds his own name in the register of the dead. Help me plan three scenes before we draft.
+
+The agent creates a story bible, folders, and indexes. [Follow a first session](docs/getting-started.md), [bring an existing manuscript](#import-an-existing-manuscript), or [try Plothold](#prefer-an-app), a paid app with a free trial.
 
 ## The continuity engine
+
+The checker compares YAML fields such as `died-in` and `characters`. It cannot infer a death from a sentence. In Edran’s case, it points to `chapters/chapter-04.md` and suggests a fix.
+
+If Jonas only remembers Edran, move him to `mentions`. If Jonas really does meet a ghost, record the exception in `continuity/exemptions.md`.
 
 Try [The Unraveled Thread](examples/the-unraveled-thread/), a mystery with deliberate mistakes. Watch the demo below, or clone the repository and run the check with Node 18 or later. The command exits with status 1 because the story has continuity errors.
 
@@ -79,7 +80,7 @@ node bin/story.js continuity examples/the-unraveled-thread
 
 </div>
 
-The checker reads YAML frontmatter. It does not infer deaths or promises from the prose. Here it finds four errors and three warnings, including a payoff that comes before its setup.
+The sample has four errors and three warnings, including a payoff that comes before its setup.
 
 <details>
 <summary><b>See all seven findings</b></summary>
@@ -100,18 +101,18 @@ warning: continuity/state.md object-state[0] status active conflicts with worldb
 
 </details>
 
-For a memory or a posthumous reference, put the character in `mentions` instead of the cast. Record intentional exceptions in `continuity/exemptions.md`.
-
 [How the checker works](https://ddewhurst.com/blog/story-skills-continuity-compiler-for-ai-fiction/) · [Project files](#how-it-works)
 
 ## Skills
 
-<b>25 skills, premise to print</b> · Ask for the task in your own words. The [skills catalogue](docs/skills.md) explains which files each skill reads and updates.
+<b>25 skills, premise to print</b>
+
+Ask in your own words. Try *“What does Jonas know by chapter three?”* or *“Line edit this scene. Keep the lock keeper’s voice.”* The [catalogue](docs/skills.md) shows which files each skill reads and updates.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/danjdewhurst/story-skills/main/assets/readme/skills-dark.svg">
-    <img src="https://raw.githubusercontent.com/danjdewhurst/story-skills/main/assets/readme/skills-light.svg" alt="The skills in five stages: set up, plan, draft, revise, and send it out. series-continuity loops back to start the next book, and story-maintenance runs the CLI checks under every stage." width="100%">
+    <img src="https://raw.githubusercontent.com/danjdewhurst/story-skills/main/assets/readme/skills-light.svg" alt="Five stages: set up, plan, draft, revise, and send it out. The last two rows show story-maintenance for checks at every stage and series-continuity for the next book." width="100%">
   </picture>
 </p>
 
@@ -152,7 +153,7 @@ For a general prose check alongside `line-editing`, try [blue-pencil](https://gi
 
 ## Companion CLI
 
-Use `story` with or without an agent. The CLI checks files, tracks progress, and builds books. It has no runtime dependencies beyond Node 18 or later.
+You can run `story` without an agent. Check a draft, look up what a character knows, or build an EPUB. The npm package needs Node 18 or later and has no other runtime dependencies.
 
 ```shell
 npm install -g story-skills
@@ -181,7 +182,11 @@ Import Markdown, plain text, Word, OpenDocument, EPUB, or a folder of chapter fi
 
 ## How it works
 
-Each skill reads the story bible in `story.md`. Chapters identify characters and locations by ID. Each scene names its chapter. The files in `continuity/` track who knows what, who owns each object, and which promises still need a payoff. The next session starts from those same files.
+The story bible in [`story.md`](examples/the-unraveled-thread/story.md) gives each session the same starting point. Follow one fact through the sample mystery.
+
+1. **The character** · [Edran’s profile](examples/the-unraveled-thread/characters/edran-vale.md) records his death in chapter two.
+2. **The chapter** · [The Lock Gate](examples/the-unraveled-thread/chapters/chapter-04.md) lists `edran-vale` in its cast. The shared ID lets the checker connect the two files.
+3. **The loose ends** · [Continuity records](examples/the-unraveled-thread/continuity/) track who knows what, who owns each object, and which promises still need a payoff.
 
 <details>
 <summary><b>The project layout that <code>story-init</code> creates</b></summary>
@@ -225,17 +230,20 @@ Some files appear only when needed: `matter/` for front and back matter, `resear
 
 ## Examples
 
-Complete books made with Story Skills:
+**Start at the lighthouse.** In [The Gull Rock Light](examples/the-gull-rock-light/), the reader decides what happens next. Follow the choices in [chapter one](examples/the-gull-rock-light/chapters/chapter-01.md), then build the story for [Twine](docs/manuscripts.md#twine-story) or [ink](docs/manuscripts.md#ink-story).
+
+**Read a finished book**
 
 - [**The Cormorant Tide**](https://github.com/danjdewhurst/the-cormorant-tide)
 - [**Pippa and the Borrowed Star**](https://github.com/danjdewhurst/christmas-childrens-story), a children's Christmas story
+
+**Explore the sample projects**
 
 | Project | What to look for |
 | :--- | :--- |
 | [The Last Ember](examples/the-last-ember/) | A fantasy with a magic system, a plot arc with foreshadowing, and a drafted chapter |
 | [The Fall of the Citadel](examples/the-fall-of-the-citadel/) | A prequel to The Last Ember, linked with `series`. Run `story series examples/the-last-ember` for the chronology |
 | [Harbor of Second Light](examples/harbor-of-second-light/) | A near-future mystery with memory technology and populated continuity state |
-| [The Gull Rock Light](examples/the-gull-rock-light/) | A short branching story, built to Twine and ink |
 | [Bo and the Missing Moon](examples/bo-and-the-missing-moon/) | A 32-page picture book with spread briefs |
 | [The Left Luggage Office](examples/the-left-luggage-office/) | A weekly serial with episode questions and cliffhangers |
 | [Salt and Lantern](examples/salt-and-lantern/) | An anthology of three stories by different writers |
@@ -275,6 +283,11 @@ The Story Skills maintainer runs Plothold as a separate paid service with a free
 Story Skills is released under the [MIT License](LICENSE).
 
 <div align="center">
-<br>
+<p>
+  <a href="https://www.npmjs.com/package/story-skills"><img src="https://img.shields.io/npm/v/story-skills?style=flat-square&color=b73c24&label=npm" alt="npm version"></a>
+  <a href="https://github.com/danjdewhurst/story-skills/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/danjdewhurst/story-skills/ci.yml?branch=main&style=flat-square&label=CI" alt="CI status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-b73c24?style=flat-square" alt="MIT license"></a>
+</p>
+
 <sub><a href="#readme-top">Back to top</a></sub>
 </div>

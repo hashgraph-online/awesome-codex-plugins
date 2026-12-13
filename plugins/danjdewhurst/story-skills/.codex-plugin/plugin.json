@@ -21,7 +21,7 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Story Skills",
-    "shortDescription": "Plan stories, manage characters and worlds, and write chapters.",
+    "shortDescription": "Write fiction in Markdown and catch continuity errors across chapters.",
     "longDescription": "Story Skills adds end-to-end fiction-writing workflows for Codex, in English or any other language: premise development, story initialization, story bibles from existing drafts, character management, worldbuilding, plot structure, theme, scene craft, outlined and discovery drafting, chapter writing, interactive fiction, series continuity, verse, genre craft, voice and style, line editing, revision passes, continuity, pacing and fair-play checks, beta-reader feedback, simulated reader panels, editorial review, research, query letters and submissions, publishing, and adaptation, plus deterministic project maintenance with markdown registries and YAML frontmatter.",
     "developerName": "Daniel Dewhurst",
     "category": "Productivity",
@@ -36,7 +36,7 @@
       "Continuity-check my latest chapter.",
       "Validate my story project."
     ],
-    "brandColor": "#7C3AED",
+    "brandColor": "#C5452A",
     "websiteURL": "https://github.com/danjdewhurst/story-skills",
     "composerIcon": "./assets/logo.png",
     "logo": "./assets/logo.png",

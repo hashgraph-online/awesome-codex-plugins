@@ -5,7 +5,7 @@
 [![MCP Protocol](https://img.shields.io/badge/MCP-2025--03--26%20Streamable%20HTTP-38bdf8)](https://compliance.bltech.tech/docs/mcp)
 [![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1.0-1f2328)](https://compliance.bltech.tech/openapi.json)
 
-Check an invoice, convert a CSV export to XML, or validate supplier identifiers. The hosted service offers 27 tools over [MCP](https://compliance.bltech.tech/docs/mcp) and [REST](https://compliance.bltech.tech/docs/api). This repository contains the manifests, documentation and examples for version `2.28.3`.
+Check an invoice, convert a CSV export to XML, or validate supplier identifiers. The hosted service offers 27 tools over [MCP](https://compliance.bltech.tech/docs/mcp) and [REST](https://compliance.bltech.tech/docs/api). This repository contains the manifests, documentation and examples for version `2.28.4`.
 
 | Start with | English | Français | Deutsch |
 |---|---|---|---|
@@ -14,9 +14,23 @@ Check an invoice, convert a CSV export to XML, or validate supplier identifiers.
 
 ### Try two sample invoices
 
+[Try two invoices in English](https://compliance.bltech.tech/tools/csv-to-facturx#two-invoices) · [Essayer en français](https://compliance.bltech.tech/fr/convertir-csv-en-factur-x#two-invoices) · [Auf Deutsch testen](https://compliance.bltech.tech/de/csv-zu-xrechnung-zugferd#two-invoices)
+
+Open the preview and check the two amounts. Choose **Generate Batch (.zip)** to use two free calls. Download the ZIP and compare both PDF checksums with `audit-manifest.csv`. No account or payment card is required.
+
 [Download the CSV sample](https://github.com/usernamap/eu-b2b-compliance-mcp/raw/refs/heads/main/examples/invoice-register.csv) and open the [conversion guide](examples/csv-to-facturx.md). The preview should show **2 invoices totaling €200.00 before VAT**. Previewing a file in your browser costs no credits. Generating invoices sends the entered data to the service, one request per attempted invoice.
 
 Before using your own spreadsheet, check the seller details and payment account. Importing a CSV clears the demo seller and bank account. If you generated documents with an earlier version, review the payment details before sending them.
+
+### Review a payment file
+
+If you used an older generator, check the amount, currency, beneficiary, account and any mandate against your own records before submitting a file. Discard a file that contains example details or refers to a different invoice. Never pay an example invoice.
+
+- [Read an XML or PDF invoice](https://compliance.bltech.tech/tools/einvoice-viewer). The reader shows which document you selected. To convert your XML, open the [PDF converter](https://compliance.bltech.tech/tools/xml-to-pdf-invoice) and select it again.
+- [Check a transfer file](https://compliance.bltech.tech/tools/sepa-validator) or [prepare direct debit XML](https://compliance.bltech.tech/tools/sepa-pain008). Each amount must be positive and in EUR with at most two decimal places. Check the mandate reference and signature date for each debit.
+- [Create a SEPA QR](https://compliance.bltech.tech/tools/epc-sepa-qr). Choose an open amount only if you want the payer to enter it. Read the QR and compare its contents to the invoice before sharing it.
+
+The service creates and checks files. Your bank handles authorization and execution. A file checksum confirms file integrity only.
 
 ### Check a payment balance
 
@@ -147,9 +161,9 @@ In the browser, choose **Verify and activate in this tab** only when you want to
 | `convert_einvoice_format` | `POST /v1/convert/einvoice` | Convert supported invoice fields between UBL, XRechnung, CII and Factur-X PDF. Check currency, document type, VAT, total, prepayments, rounding and balance. Review references and unmapped fields before sending. |
 | `verify_peppol_participant` | `POST /v1/verify/peppol` | **Live OpenPeppol Directory Lookup**: Resolves EU VAT, French SIREN (`0225`/`0002`), Belgian `0208`/`9925` enterprise IDs & company names -> exact Peppol BIS 3.0 UBL / Factur-X CII / CDV capabilities |
 | `embed_facturx_pdf` | `POST /v1/embed/facturx-pdf` | Embed invoice XML in an existing PDF or generate a new page. Check visible text, currency, totals, beneficiary and QR separately on any supplied page. |
-| `generate_epc_qr` | `POST /v1/generate/epc-qr` | **EPC069-12 / GiroCode SEPA Payment QR Generator**: Bank-scannable ISO/IEC 18004 ECC-M vector SVG (`Accept: image/svg+xml`) & EPC v002 payload with Mod-97-10 IBAN and ISO 11649 RF check |
+| `generate_epc_qr` | `POST /v1/generate/epc-qr` | Generate a payment QR in SVG. Use `amount_eur` for a fixed amount. Omit that field for a payer-chosen amount. Check the decoded account and amount. |
 | `validate_payment_reference` | `POST /v1/validate/payment-ref` | **EU Payment & E-Invoice Routing Reference Engine**: Validate & generate Belgian OGM/VCS (`+++XXX/XXXX/XXXXX+++` Mod-97), German XRechnung 3.0 Leitweg-ID (`BT-10` ISO 7064 Mod-97-10), ISO 11649 `RF`, and Swiss 27-digit `QRR` |
-| `generate_sepa_pain001` | `POST /v1/generate/sepa-pain001` | **ISO 20022 SEPA `pain.001.001.03` / `.09` Generator**: SEPA XML transfer batches (`5` Free / `50` Indie / `250` Paid) with Mod-97-10 IBAN check, EPC charset transliteration & cent-exact `CtrlSum` (`Accept: application/xml`) |
+| `generate_sepa_pain001` | `POST /v1/generate/sepa-pain001` | Prepare a transfer batch in EUR. Supply verified payer and payee information. Limits per file are 5 transfers free, 50 on Indie and 250 with the prepaid pack, Starter or Scale. |
 | `verify_compliance_receipt` | `POST /v1/receipts/verify` | **Zero-Trust Receipt Verifier**: Cryptographically verifies full-payload SHA-256 integrity & constant-time server HMAC-SHA256 authenticity |
 | `generate_facturx_xml` | `POST /v1/generate/facturx-xml` | **JSON -> EN 16931 XML Generator**: Generates self-validated **Factur-X CII (`factur-x.xml`)**, **Peppol BIS 3.0 UBL 2.1**, or **German KoSIT XRechnung 3.0 (`BR-DE-1..21`)** XML with cent-accurate `BR-CO-10/13/15/16` totals, auto FR VAT from SIREN & SHA-256 receipt |
 | `audit_eu_supplier_kyb` | `POST /v1/kyb/eu-supplier` | **1-Call KYB Gate**: Live INSEE SIRENE active/ceased + Live EU VIES Art. 138 `consultation_number` + SEPA IBAN country fraud check + `0–100` risk score |
@@ -165,7 +179,7 @@ In the browser, choose **Verify and activate in this tab** only when you want to
 | `calculate_fr_2026_fiscal` | `POST /v1/fiscal/fr-2026` | France 2026 Micro-BNC (25.8% SSI+CFP, Art. 293 E) vs SASU (PFU 31.4% / PUMa) |
 | `parse_einvoice_to_json` | `POST /v1/parse/einvoice` | Extract invoice data as JSON from a supported XML or hybrid PDF. |
 | `convert_stripe_invoice_to_facturx` | `POST /v1/convert/stripe-to-facturx` | Convert supported Stripe, Polar or Paddle JSON to XML or a hybrid PDF. Contradictions return HTTP 422 without a file. See the [balance checks](integrations/stripe-node-python-make-facturx-pdf.md). |
-| `generate_sepa_pain008` | `POST /v1/generate/sepa-pain008` | Generate a SEPA direct debit XML document. |
+| `generate_sepa_pain008` | `POST /v1/generate/sepa-pain008` | Prepare direct debit XML in EUR with the creditor ID, each mandate reference and its signature date. Check each mandate separately before submitting the file. |
 | `validate_sepa_pain008` | `POST /v1/validate/sepa-pain008` | Check direct debit XML before sending it to a bank. |
 | `parse_sepa_camt_to_json` | `POST /v1/parse/sepa-camt` | Read entries from CAMT.053 statements and CAMT.054 notifications as JSON. |
 | `validate_batch` | `POST /v1/validate/batch` | Atomic multi-item compliance & live OpenPeppol readiness (`type: "peppol"`) batch (`5` items Free Tier-0 / `50` Indie / `100` Paid, up to `20` live Peppol/batch) with single SHA-256 receipt |
@@ -180,7 +194,8 @@ In the browser, choose **Verify and activate in this tab** only when you want to
 - **AI Agents & IDE Recipes (Claude Code, Cursor, OpenAI Agents SDK, Vercel AI SDK, A2A v0.3)**: [`integrations/ai-agents-mcp-recipes.md`](integrations/ai-agents-mcp-recipes.md)
 - **Stripe / Node.js / Python / Make.com / Zapier -> Hybrid Factur-X PDF/A-3 Recipe**: [`integrations/stripe-node-python-make-facturx-pdf.md`](integrations/stripe-node-python-make-facturx-pdf.md)
 - **n8n Workflow (Factur-X 2026 PDF/A-3 + Supplier KYB)**: [`integrations/n8n-facturx-2026-and-kyb.json`](integrations/n8n-facturx-2026-and-kyb.json)
-- **Postman Collection v2.1**: [`integrations/postman-collection-v2.1.json`](integrations/postman-collection-v2.1.json)
+- [Run the EHF and SEPA example](examples/nordics_ehf_and_sepa_batch.mjs) with `node examples/nordics_ehf_and_sepa_batch.mjs`. Three anonymous requests generate an invoice, convert it to PDF and verify that an empty transfer batch is rejected.
+- **Postman Collection v2.1** with anonymous examples and payment templates to complete: [`integrations/postman-collection-v2.1.json`](integrations/postman-collection-v2.1.json)
 - **GitHub Actions CI Gate (Validate Factur-X PDFs on PR)**: [`integrations/github-actions-facturx-ci.yml`](integrations/github-actions-facturx-ci.yml)
 
 ## Examples, Ecosystem, Security & Legal

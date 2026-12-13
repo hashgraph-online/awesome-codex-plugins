@@ -1255,7 +1255,10 @@ def finish(run: Path, skill: Annotated[str, typer.Option('--skill')],
         if skill != 'manuscript-peer-review' or review_mode not in {'full', 'quick', 'invited'}:
             raise typer.BadParameter('review-mode is full, quick or invited and applies only to peer review.')
         entry['review_mode'] = review_mode
-    entry.update(status=status, reason=reason, routine_only_reason=routine_only_reason, finished_at=now())
+    # Finishing a stage again with the same status (to record a hand-off's answer) keeps when its work ended.
+    again = entry.get('status') == status and entry.get('finished_at')
+    entry.update(status=status, reason=reason, routine_only_reason=routine_only_reason,
+                 finished_at=entry['finished_at'] if again else now())
     errors = problems(run, data)
     if status in {'completed', 'partial'} and skill not in NO_FINDINGS and not findings_problem(run, data, skill):
         errors += contract_problems(run, data, skill)

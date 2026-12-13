@@ -35,7 +35,7 @@ Mention these clearly under site checks / next steps if relevant:
 1. **Google Search Console:** Indexing exclusions ("Crawled - currently not indexed", soft 404s, manual actions) and real query impressions/clicks.
 2. **Bing Webmaster Tools:** Index coverage matters because multiple AI search surfaces draw from Bing's index alongside their own crawlers.
 3. **Server / CDN access logs:** Confirm real hits (HTTP 200 vs 403/404) from `OAI-SearchBot`, `ClaudeBot`, `PerplexityBot`, and `Googlebot`.
-4. **Dead URLs still cited by AI:** Check every URL cited for the user's domain in Step 3 and Step 5 to verify none return 404 or redirect to an unrelated homepage.
+4. **Dead URLs still cited by AI:** Check only verified public `https://` URLs belonging to the user's canonical domain (never follow unverified third-party destinations, localhost/private IPs, or URLs containing embedded credentials) to confirm none return 404 or redirect to an unrelated homepage.
 
 ## Manual checks without Python
 

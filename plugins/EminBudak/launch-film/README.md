@@ -16,6 +16,10 @@ Tools that make videos with code usually start from a brief: you describe the pr
 
 Read the story behind it on my blog: [launch-film: A Launch Film From Your Website](https://eminbudak.com/blog/launch-film-from-your-website/).
 
+## Use it with nothing to install
+
+launch-film is one of the kits of [MakersMCP](https://github.com/MakersMCP/makersmcp), one MCP server that brings them all to your agent. MakersMCP is also hosted at `https://mcp.makersmcp.com/v1`, where launch-film's tools, `make_launch_film`, `plan_launch_film`, `render_launch_film`, `make_launch_stills`, `check_video` and `launch_film_guide`, run on makersmcp.com with nothing to install. Add that address to your AI app as a remote MCP server, which some apps call a custom connector. The first time, the app opens the MakersMCP sign-in in your browser: sign in with Google, GitHub or a code by email and allow the app, and if you are new, the same steps make your free account. There the tools take no paths on your computer: give them a website, a file at a public https address or one an earlier job made, and they hand back links to the files they make, which anyone with the link can download for a limited time after the job ends, so save what you need right away. The hosted MakersMCP has a Free plan and Pro, a paid plan with higher limits, and [makersmcp.com/setup](https://makersmcp.com/setup/) says which apps can sign in and what a free account gives. On your own machine launch-film stays free and open source, with no account and no key, as below.
+
 ## Requirements
 
 - Node.js 22 or newer.

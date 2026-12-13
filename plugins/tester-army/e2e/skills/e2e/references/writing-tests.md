@@ -681,7 +681,8 @@ user".
   `emulateMedia({ colorScheme, reducedMotion })`.
 - **Dialogs and downloads:** register `onDialog('accept' | 'dismiss' |
   handler)` before the tap that opens the dialog (an unanswered dialog
-  fails the next step with `INVALID_STATE`); `waitForDownload(() =>
+  fails the next step with `INVALID_STATE`, and an assertion or
+  `waitForURL` already waiting fails at once); `waitForDownload(() =>
   trigger)` returns `{ path, absolutePath, suggestedFilename }`: read the
   saved file through `absolutePath`.
 - **Identity:** `context.metadata.browser` (`'chromium'`, `'firefox'`, or

@@ -219,11 +219,10 @@ Workspace conflict resolver handles conflicts.
 - `list_pending_inputs` is the current queue; an old run can keep `awaiting_input`. A
   `consent_tool` row is an outward write: only the human approves it or grants standing
   consent, in the web app.
-- Requests go to the worker's creator, or to the owner for the manager. The owner can
-  also answer a worker's request. Other members can read it and may answer after the
-  account's timeout, 30 minutes by default. Viewers never answer. Standing grants and
-  secret answers stay owner-only. `list_pending_inputs` includes `assigned_to`,
-  `open_to_members_at` and `can_act` for the caller. Credential restrictions still apply.
+- A request is answered by its conversation's person, and a request only the account owner
+  may answer (grants, secrets, connections, workflow approvals) goes to the owner. Viewers
+  never answer. `list_pending_inputs` includes `assigned_to` and
+  `can_act` for the caller. Credential restrictions still apply.
 - A member's monthly spend cap can refuse a new run with 402. Schedules, previews,
   Workspace settings and deletion are owner-only in M1. Only the account owner can
   approve a program's activation.

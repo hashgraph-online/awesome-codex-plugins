@@ -181,6 +181,10 @@ def _wrote_script(path: Path, target: str, how: str, written: set[str], out: Sig
         out.add("helper_script", f"{path.name}: {how}", f"the agent wrote {Path(target).name}", file=private(target))
 
 
+# runs.py's refusal as it prints it, at a line's start; the words inside source code or a search's output are not one.
+BUSY = re.compile(r"^(?:Error: )?Run is busy: .*$", re.M)
+
+
 def _codex_event(entry: dict, path: Path, state: dict, out: Signals) -> None:
     """One line of Codex's `exec --json` events, read for the signals a Claude transcript gives."""
     kind, item = entry.get("type"), entry.get("item") or {}
@@ -208,8 +212,8 @@ def _codex_event(entry: dict, path: Path, state: dict, out: Signals) -> None:
         _wrote_script(path, m.group(1), "shell", state["written"], out)
     text = str(item.get("aggregated_output") or "")
     shown = _last_step(command)
-    if "Run is busy" in text:
-        busy = next(l for l in text.splitlines() if "Run is busy" in l)
+    if BUSY.search(text):
+        busy = BUSY.search(text).group(0)
         out.add("busy", f"{path.name}: command", f"{shown} → {first_lines(busy, 1)}")
     elif item.get("status") == "failed" or str(item.get("exit_code") or 0) not in ("0", "None"):
         # A script's error comes last in the joined output, after whatever its earlier steps printed.
@@ -256,7 +260,7 @@ def from_transcript(path: Path, out: Signals) -> None:
                 text = str(text or "")
                 call = calls.get(b.get("tool_use_id", ""), {})
                 command = str((call.get("input") or {}).get("command") or (call.get("input") or {}).get("file_path") or "")
-                if "Run is busy" in text:
+                if BUSY.search(text):
                     out.add("busy", f"{path.name}: {call.get('name', 'tool')}", f"{command[:160]} → {first_lines(text, 1)}")
                 elif str(b.get("is_error")).lower() == "true":
                     out.add("tool_error", f"{path.name}: {call.get('name', 'tool')}",

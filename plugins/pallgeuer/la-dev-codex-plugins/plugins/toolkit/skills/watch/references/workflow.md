@@ -13,7 +13,7 @@ Read this for setup, deadlines, lifecycle commands and continuation. For code, u
 
 ## Setup and first use
 
-Watch requires stable Codex CLI 0.166.0+, Python 3.6+ with the standard library, trusted Toolkit hooks, and an existing systemd user manager on Ubuntu 18.04+ or launchd on macOS 14+. Automatic chat continuation requires an existing Codex daemon. For installation, use the [product guide](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/codex_watch.md#setup); [doctor](operations.md#doctor) checks local prerequisites without starting a watch.
+Watch requires stable Codex CLI 0.166.0+, Python 3.6+ with the standard library, trusted Toolkit hooks, and an existing systemd user manager on Ubuntu 18.04+ or launchd on macOS 14+. Automatic chat continuation requires an existing Codex daemon. For installation, use the [product guide](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/skills/codex_watch.md#setup); [doctor](operations.md#doctor) checks local prerequisites without starting a watch.
 
 Call `start` directly. Both `start` and `rearm` establish enrollment automatically when needed, then check readiness before launching. They reuse existing enrollment without repeating activation. No enrollment history or routine diagnostic preflight is required. Explicit [activation](#activate-a-chat) remains optional.
 

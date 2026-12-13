@@ -90,8 +90,10 @@ Success: `{"success": true, "data": {...}}`. Failure: `{"success": false, "code"
 | 502 | `AI_FAILED` | The AI transcript could not be made; credits were refunded. Retry once later. |
 | 404 | `TRANSCRIPT_NOT_FOUND`, `TRANSCRIPT_DISABLED`, `VIDEO_UNAVAILABLE`, `LANGUAGE_NOT_AVAILABLE` | That video has no usable transcript. Record it and move on to the next video. |
 | 429 | `RATE_LIMITED` | Too many requests this minute. Back off (wait, then retry with exponential delay). |
+| 429 | `UPSTREAM_RATE_LIMITED` | Temporary capacity limit on our side, not the key's plan limit. Retry with backoff (no `Retry-After` header). Not charged. |
 | 429 | `TOO_MANY_BATCHES` | 5 batches still running. Wait for one to complete before submitting another. |
-| 5xx | `UPSTREAM_*` | Temporary. Retry a few times with backoff. |
+| 503 | `UPSTREAM_UNAVAILABLE` | Temporary problem reaching YouTube. Retry a few times with backoff (no `Retry-After` header). Not charged. From `/transcript/jobs` it means the AI job failed and credits were refunded; start a new job later. |
+| 504 | `UPSTREAM_TIMEOUT` | YouTube did not answer within 25 seconds. Retry a few times with backoff. Not charged. |
 
 ## Pagination
 

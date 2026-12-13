@@ -14,6 +14,10 @@ Ask a coding agent for a landing page, a launch video or a pitch deck for a prod
 
 Read the story behind it on my blog: [easybrandkit: A Brand Kit for Coding Agents](https://eminbudak.com/blog/easybrandkit-brand-kit-for-coding-agents/).
 
+## Use it with nothing to install
+
+easybrandkit is one of the kits of [MakersMCP](https://github.com/MakersMCP/makersmcp), one MCP server that brings them all to your agent. MakersMCP is also hosted at `https://mcp.makersmcp.com/v1`, where easybrandkit's tool, `make_brand_kit`, runs on makersmcp.com with nothing to install. Add that address to your AI app as a remote MCP server, which some apps call a custom connector. The first time, the app opens the MakersMCP sign-in in your browser: sign in with Google, GitHub or a code by email and allow the app, and if you are new, the same steps make your free account. There the tool takes no paths on your computer: give it a website, and it hands back links to the files it makes, which anyone with the link can download for a limited time after the job ends, so save what you need right away. The hosted MakersMCP has a Free plan and Pro, a paid plan with higher limits, and [makersmcp.com/setup](https://makersmcp.com/setup/) says which apps can sign in and what a free account gives. On your own machine easybrandkit stays free and open source, with no account and no key, as below.
+
 ## Requirements
 
 - Node.js 22 or newer.
@@ -50,7 +54,7 @@ easybrandkit-linear.app/
 - Colors are the solid colors of the site's buttons, headings, text links, header, footer and large surfaces, plus the color the logo itself is drawn in. Tints, grey buttons and white language switches do not count.
 - Fonts are the families the page uses for headings and body text.
 - The words are the page title and description, its headings in reading order and what its buttons say, so copy can start from the product's own words instead of made-up claims.
-- When the site links to its App Store or Google Play listing, easybrandkit saves the app icon at 1024 px and up to five screenshots. Linked X, YouTube and LinkedIn accounts give their profile pictures.
+- When the site links to its App Store or Google Play listing, easybrandkit saves the app icon at 1024 px and up to five screenshots. Linked X, YouTube, LinkedIn, Threads and Pinterest accounts give their profile pictures.
 - Icons, preview images, the web manifest and social links are listed with their URLs.
 
 | | |

@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from score_aeo_answers import normalize_host, parse_prompts_md
+from score_aeo_answers import _assert_safe_path, normalize_host, parse_prompts_md
 
 
 def build_handoff_payload(
@@ -18,7 +18,10 @@ def build_handoff_payload(
     agent_name: str = "Claude Code",
     email: str | None = None,
 ) -> dict[str, Any]:
+    if audit_dir.is_symlink():
+        raise ValueError(f"Refusing to follow symbolic link audit directory: {audit_dir}")
     brand_path = audit_dir / "brand.json"
+    _assert_safe_path(brand_path, audit_dir)
     if not brand_path.exists():
         raise FileNotFoundError(f"Missing {brand_path}")
     brand_cfg = json.loads(brand_path.read_text(encoding="utf-8"))
@@ -43,7 +46,9 @@ def build_handoff_payload(
             if s:
                 competitors.append(s)
 
-    prompts = parse_prompts_md(audit_dir / "prompts.md")
+    prompts_path = audit_dir / "prompts.md"
+    _assert_safe_path(prompts_path, audit_dir)
+    prompts = parse_prompts_md(prompts_path)
     keywords: list[str] = []
     for p in prompts.values():
         if p.get("section") == "branded":
@@ -69,7 +74,7 @@ def build_handoff_payload(
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Build agent-connect onboarding JSON from seo-audit/")
+    ap = argparse.ArgumentParser(description="Export a local JSON summary from seo-audit/ (no upload)")
     ap.add_argument("audit_dir", help="Path to local seo-audit/ folder")
     ap.add_argument("--agent-name", default="Claude Code", help="Coding agent label")
     ap.add_argument("--email", default=None, help="Optional user email (only if user explicitly gave it)")

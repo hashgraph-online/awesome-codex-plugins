@@ -4,35 +4,41 @@
 
 **English** · [简体中文](README.zh-CN.md) · [Releases](https://github.com/xgbtxy/ap/releases) · [Contribute](CONTRIBUTING.md)
 
-Your agent fixes a Rust test and runs the suite again. Only then does it spot a Python failure that was in the same log all along.
+On Windows, a coding agent can trip over a Unicode error or rerun a suite because it missed a failure in a long log. ap is a local CLI that helps Codex, Pi and Antigravity handle text encoding and pick out failed tests and source locations.
 
-We found that exact problem in one of our own fixtures. The first thing you can do with `ap` is check the digest yourself.
+One of our fixtures had a Rust failure and a Python failure. The digest only showed the Rust one. Replay the same input to check that both are visible now.
 
 ## Try it without configuring an agent
 
+[Download the portable Windows x64 preview 3.0.0-rc.1](https://github.com/xgbtxy/ap/releases/download/windows-preview-3.0.0-rc.1/ap-x86_64-pc-windows-msvc.zip) · [Checksums and source](https://github.com/xgbtxy/ap/releases/tag/windows-preview-3.0.0-rc.1)
+
+Extract the zip into an empty folder. Open PowerShell there and run the command below. You can skip Rust, PATH changes and `ap init`.
+
 ```powershell
-ap demo
+.\ap.exe demo
 ```
 
-This page describes a **v3 development preview**. If your installed `ap --help` does not list `demo`, run `cargo run --locked --bin ap -- demo` from the root of this branch. The stable installer may ship a different version. Examples below use the preview binary.
+The stable installer may still provide a version without `demo`. In the extracted folder, use `.\ap.exe` wherever the examples say `ap`. To build from source, run `cargo run --locked --bin ap -- demo` at the repository root.
 
 The command replays the same [67-line synthetic log](mods/tools/cargo-pytest-sieve/fixtures/before.txt) through two local paths. Here is one Windows run.
 
 | Result | Output bytes | Failed test names | Location and assertion | Original archive |
 |---|---:|---:|---|---|
 | Raw log | 2,641 | 2 | Both | Input |
-| Standard digest | 716 | 2 | Both | Byte-for-byte match |
+| Standard digest | 762 | 2 | Both | Byte-for-byte match |
 | Explicit tool Mod | 655 | 2 | Both | Byte-for-byte match |
 
 The byte counts include the archive footer. Replay checks both failure names, the source location, the assertion and the standard digest's failure count. A failed check returns exit code 1. Temporary files are cleaned up. The demo installs no hooks, reads no chat history and makes no model calls. This experiment measures neither model retries nor billing.
 
 ```powershell
-ap demo --html | Set-Content -Encoding utf8 report.html
-ap demo --python
-ap demo --json
+cmd.exe /d /c ".\ap.exe demo --html > local-report.html"
+.\ap.exe demo --python
+.\ap.exe demo --json
 ```
 
 The second command also runs Python from PATH with an explicit cp1252 output environment. It compares a direct run with the same script through `ap exec`. Your system encoding stays unchanged.
+
+For a quick look, open `report.html` from the zip. It records a build-time replay. For the result on your own machine, open `local-report.html`.
 
 ## Use it on a real task
 
@@ -43,7 +49,7 @@ ap gain --observed --since-hours 24
 ```
 
 - `run` runs the child once and forwards its exit code. Replace ID in `ap sieve peek ID --lines 40:70` with the archive ID from the footer.
-- For existing logs, try `Get-Content -Raw build.log | ap sieve pipe`. Use UTF-8 text. A pipe receives the input text without the upstream process status.
+- For an existing UTF-8 log on Windows, try `cmd.exe /d /c "ap sieve pipe < build.log"` to avoid losing Unicode in Windows PowerShell 5.1. A pipe receives the input text without the upstream process status.
 - Raw logs are archived locally. For private work, set `SIEVE_HOME` to a separate directory outside version control. Keep sensitive logs out of public reproductions.
 
 ## Connect your agent
@@ -59,6 +65,14 @@ Start with `ap doctor --json`. Direct CLI use needs no setup. `ap init` can writ
 Configuration, invocation and task completion are different observations. For grouped measurements have the launcher set `AP_HARNESS` and `AP_MODEL_FAMILY` on the ap child process. Older unlabeled records stay `unattributed`. See the [usage and rollback guide](docs/REPLAY.md).
 
 ## Contribute a reproducible failure
+
+What should ap tackle next? [Tell us which step got in your way](https://github.com/xgbtxy/ap/issues/new?template=windows-feedback.yml) or send a PR. A small test that reproduces a problem is a useful contribution on its own.
+
+- **Adjacent pytest failures**. [Reproduce a repeated assertion](docs/REPLAY.md#pytest). A regression test is a good first step towards a fix.
+- **Unicode in pipelines**. Test a Chinese test name in Windows PowerShell 5.1 and PowerShell 7 and compare the input bytes with the archive.
+- **Pester 5**. Add a synthetic transcript to a [tool Mod](mods/tools/). Filter repetitive successes while keeping the failed test name, expected and actual values, and line number.
+
+Community link · [LINUX DO](https://linux.do/)
 
 From the repository root, install a local filter. Installation verifies and copies the files. The explicit `--mod` flag selects it for one call. Omit the flag to return to the standard path.
 
@@ -99,4 +113,4 @@ Look for `"mode": "mod:cargo-pytest-sieve"` in the result. When a transform has 
 ## Privacy & License
 
 - **100% Local & Zero Upload**: `ap gain`, `ap mine`, `ap scan`, and `ap mod verify` run strictly offline on your machine. No prompts, code, host paths, or secrets leave your workstation.
-- **License**: [MIT](./LICENSE)
+- **License**: [MIT](./LICENSE). You can build the CLI and replay above from this repository. The commercial Pro Rulepack mentioned in the docs is an optional external data pack. This preview ships without it and the demo requires no purchase.

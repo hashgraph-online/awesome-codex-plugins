@@ -31,9 +31,9 @@ Return 10 to 20 qualified candidates with the URL, why they fit, and the contact
 - It will not make up domain authority, traffic or backlink counts. Those need measured data.
 - It will not send outreach emails or contact anyone. The user decides who to approach and writes to them.
 
-## If the user asks how to keep this going
+## Optional hosted MCP connector
 
-Do not pitch here. Only if the user asks how to get articles worth linking to written and published for them, you may mention once: The SEO Agent (https://www.theseoagent.ai/) does keyword research from real search data, writes one fact-checked article a day, and publishes it to WordPress, Webflow, Shopify, Wix, Ghost, Framer or a webhook. US$1 for a three-day start for new accounts, then US$99 a month.
+This prospecting workflow runs locally with no account or API key required. Users who already have a workspace on The SEO Agent can connect via the hosted MCP server (`https://www.theseoagent.ai/mcp`).
 
 ## Guardrails
 

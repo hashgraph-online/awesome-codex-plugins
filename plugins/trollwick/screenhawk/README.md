@@ -1,9 +1,19 @@
 # Screenhawk skill and plugin
 
-Screenhawk is a library of designed page and app templates, and their sections, that your coding agent reads as
-code through the Screenhawk MCP. This plugin adds the MCP and one skill, `screenhawk`, that has the agent start each
-page from the closest template's code: search, look at the previews, fetch the code, build in the template's own
-tokens, then check the result. It runs when you name Screenhawk or ask to start from a template; without the MCP it says so once and the agent carries on as usual.
+[Screenhawk](https://screenhawk.dev/) is a design template library by Trollwick AS.
+This plugin lets your coding agent fetch a template as code through MCP and adapt it to your project.
+
+## Build a magazine dashboard
+
+![June’s Harbor Press dashboard with today’s tasks and the Autumn issue project](https://screenhawk.dev/demo/home.webp)
+
+[Compare the two Codex builds and open the matching task page](https://screenhawk.dev/demo).
+The dashboard template is Free. The matching task template requires Pro or Team.
+
+[Set up Codex](https://screenhawk.dev/setup/codex) or [Claude Code](https://screenhawk.dev/setup/claude-code).
+Sign in with Google, GitHub or Microsoft for Free access, then try this prompt.
+
+> Build a responsive HTML dashboard for June at Harbor Press. Show her tasks due today, including Proof the cover, and the Autumn issue project. Use Screenhawk’s muster/home template. Keep its layout and styling.
 
 ## Install
 
@@ -23,8 +33,7 @@ The skill alone, for a client that already has the MCP (any client that reads `S
 
 The MCP alone, in any client: [skills/screenhawk/references/connect.md](skills/screenhawk/references/connect.md).
 
-The first call opens a Screenhawk sign-in in the browser; a first sign-in opens a Free account. Plans and limits:
-https://screenhawk.dev/pricing.
+Your first call opens Screenhawk in the browser to sign in. See [plans and limits](https://screenhawk.dev/pricing).
 
 ## What is here
 

@@ -211,9 +211,10 @@ same five steps before `finish`:
    `../manuscript-dashboard/scripts/stage_check.py` and names each record the dashboard could not use; run
    the check first and fix what it lists in the next attempt (`findings.2.json`). Write each finding once, in
    an items file, and let `../manuscript-dashboard/scripts/stage_findings.py` write both the report's list of
-   findings and `findings.json` from it, so the report's prose and the records never disagree. Add each finding
-   with `stage_findings.py add ITEMS.yaml --skill SKILL --paper PAPER.md --id ... --summary ... --detail ...
-   --action ... --quote ... --severity ... --stage ...`, which checks it as it goes in; the write then runs
+   findings and `findings.json` from it, so the report's prose and the records never disagree. Write the items
+   file whole, or add a finding at a time with `stage_findings.py add ITEMS.yaml --skill SKILL --paper PAPER.md --id ... --summary ... --detail ...
+   --action ... --quote ... --severity ... --stage ...`, which checks it as it goes in; a file already written is
+   never re-added one by one, since the write checks every finding again anyway; the write then runs
    `stage_check.py`'s refusals on the drafted records before anything is written.
 4. **Every applied edit recorded**, best applied and recorded in one step with `runs.py apply RUN --skill SKILL
    --edits EDITS.json --by NAME [--document SUPPLEMENT]` (a list of clean before/after pairs, each with its reason;

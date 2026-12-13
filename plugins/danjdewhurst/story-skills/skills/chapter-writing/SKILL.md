@@ -149,6 +149,8 @@ story progress .
 
 `story progress .` reports words against `target-words`, the `deadline`, and chapter `target-words`. Only when the project already has a `progress.md` (the user keeps a session log) or the user asks to log the session, run `story progress . --log` instead: it records today's total there, so the report also gives today's words against `daily-target-words`, the writing streak (which skips days not in `writing-days`), and the last four weeks; report the streak from it rather than counting by hand.
 
+Before the summary, check the new prose against earlier facts and any later drafts with [the manuscript review](../revision-continuity/references/prose-continuity.md). If that reference is unavailable, read the chapter against the bible and related passages. Quote both sides of conflicts and suggest a repair. Get approval before changing established facts or recording a review.
+
 Present a summary of all updates made.
 
 ## Scene Breaks

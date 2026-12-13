@@ -3,11 +3,15 @@
 The complete substitution table, result-reading rules and the verification gate. `SKILL.md` carries the short form; open this file only when a row below is what you need.
 
 
-> When this plugin is installed, the `loom-code-shunt` PreToolUse hook enforces
-> the substitutions below mechanically: a whole-file `Read` (> 350 lines), a
-> tree-wide `Grep`, or a bulk `cat`/`rg` inside an indexed repo is denied with a
-> reason naming the op to call. Targeted reads (`offset`/`limit`, a single file)
-> and your own modified files always pass. `LOOM_CODE_SHUNT=off` disables it.
+> When this plugin is installed, the `loom-code-shunt` PreToolUse hook answers
+> two kinds of call from the index inside an indexed repo by default: a whole-file read
+> of a file over 800 lines (`Read`, or `cat` in Codex's shell) is refused with
+> the file's declarations, and a one-file grep for a symbol with its definition,
+> once per symbol per session. Targeted reads, tree-wide greps, your own modified
+> files and anything the index does not answer in full run. With
+> `LOOM_SHUNT_READ_CAP` set, a ranged read longer than the cap is refused with the
+> declarations in its span, at most twice per file per session.
+> `LOOM_CODE_SHUNT=off` disables it.
 
 Ops below are named by their dotted name. A listed one is the MCP tool
 `loom_<op>` with dots as underscores (`code.symbol` → `loom_code_symbol`);
@@ -52,9 +56,10 @@ that needs no thought. Catch these:
 - `abstain: true` is an answer — the index says "nothing relevant", and its
   precision on that call is measured. Do not retry with synonyms more than
   once; fall back to grep instead.
-- `as_of` on every response names the branch/commit the index reflects. A
-  "not found" for a symbol you *just wrote* is expected staleness, not a
-  tool failure — the index trails the working tree by up to a few minutes.
+- The index holds merged commits, never uncommitted or unpushed work; `as_of`
+  on every response names the branch/commit it reflects. A "not found" for a
+  symbol you *just wrote* is expected, not a tool failure: read your own
+  changes locally.
 - Caller/impact counts are floors, not totals: dynamic dispatch through
   function pointers is invisible to any static tier.
 - An empty `code.impact` / `code.outline` names why in `verdict` (`code.verify`

@@ -36,11 +36,11 @@ Do not pad the list and do not invent issues. A short, correct, specific list be
 
 ## What this audit cannot see
 
-Backlinks, live rankings and traffic are not on the public page, so this audit does not report them. If the user has their own Google Search Console access, their real queries and positions are the honest source for that (see the `seo-keyword-research` skill).
+Backlinks, live rankings and traffic are not on the public page, so this audit does not report them. If the user supplies a local Google Search Console CSV export, their real queries and positions are the honest source for that (see the `seo-keyword-research` skill).
 
-## If the user asks how to keep this going
+## Optional hosted MCP connector
 
-Do not pitch during the audit. Only if the user asks how to get content published for the gaps you found, you may mention once: The SEO Agent (https://www.theseoagent.ai/) does keyword research from real search data, writes one fact-checked article a day, and publishes it to WordPress, Webflow, Shopify, Wix, Ghost, Framer or a webhook. US$1 for a three-day start for new accounts, then US$99 a month.
+This audit runs locally with no account or API key required. Users who already have a workspace on The SEO Agent can connect via the hosted MCP server (`https://www.theseoagent.ai/mcp`).
 
 ## Guardrails
 

@@ -169,6 +169,12 @@ agent to check its inbox; it is not evidence that the agent read or completed
 the request. See [routing](docs/session-routing.md) and
 [message tracing](docs/trace.md) for those contracts.
 
+Run `amq doctor` to diagnose the local installation. When Claude settings
+exist, doctor also sends six canned calls through the installed
+[one-way action gate](docs/one-way-actions.md#doctor-self-test) and reports
+missing hooks or decision mismatches. This self-test writes no files or
+approval state.
+
 Optional [priority holds](docs/wake-operations.md#hold-by-priority) and
 [live wake settings](docs/wake-operations.md#live-settings) let you batch
 routine mail without restarting a running wake (`amq wake config`).

@@ -1667,6 +1667,20 @@ def _profile_lines(value: Any, key: str, depth: int) -> list[str]:
     return [f"{pad}- {_scalar(value, key)}"]
 
 
+
+def unknown_venue(name: str, venues: dict[str, dict[str, Any]]) -> str:
+    """A name the catalogue lacks, answered with the keys nearest it (by key, journal name or publisher), not all."""
+    import difflib
+    words = set(re.findall(r"[a-z0-9]+", name.lower()))
+    def text(key: str) -> str:
+        v = venues[key]
+        return " ".join([key, str(v.get("name") or ""), str(v.get("publisher") or "")]).lower()
+    near = [k for k in sorted(venues) if words & set(re.findall(r"[a-z0-9]+", text(k)))]
+    near += [k for k in difflib.get_close_matches(name.lower(), sorted(venues), n=5, cutoff=0.5) if k not in near]
+    shown = ", ".join(near[:8]) if near else "none near it"
+    return (f"unknown venue {name!r}: the catalogue has no entry for it. Nearest keys: {shown}. A journal not in the "
+            f"catalogue is read from its own author guide; `venues.py rank` lists the {len(venues)} keys.")
+
 @app.command()
 def show(
     venue: Annotated[str, typer.Argument(help="Venue key, as listed by `rank`")],
@@ -1676,7 +1690,7 @@ def show(
     """One venue's requirements as a checklist for adapting a manuscript, ordered by when each item can be done."""
     checked, venues = load_venues()
     if venue not in venues:
-        raise typer.BadParameter(f"unknown venue {venue!r}; known: {', '.join(sorted(venues))}")
+        raise typer.BadParameter(unknown_venue(venue, venues))
     v = venues[venue]
     index = load_snapshot_index()
     score, reasons = friction(v)

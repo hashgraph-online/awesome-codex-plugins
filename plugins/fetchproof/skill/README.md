@@ -178,9 +178,9 @@ python3 scripts/sponsor_discovery.py @mkbhd --last 15 --plan          # calls + 
 python3 scripts/sponsor_discovery.py @mkbhd --last 15 --max-credits 16 --json
 ```
 
-It reads each video's paid-promotion flag, description and transcript, then groups the brands it finds by how many videos they appear in. The report has a ranked sponsor table, the evidence behind each brand, and a `Gaps:` line for videos it couldn't check.
+It checks each video's paid-promotion flag and description, then groups the brands it finds by how many videos they appear in. The report has a ranked sponsor table, the evidence behind each brand, and a `Gaps:` line for videos it couldn't check.
 
-Sponsors are inferred from public evidence (paid-promotion flag, description, transcript), not official YouTube data. Treat the list as "most likely", and open the linked videos to confirm anything that matters. The paid-promotion flag is set by creators and is often missing.
+Sponsors are inferred from YouTube's paid-promotion flag and the video description, not official YouTube data. Treat the list as "most likely", and open the linked videos to confirm anything that matters. The paid-promotion flag is set by creators and is often missing.
 
 A channel scan costs 1 credit for the video list plus 1 per video. A single video costs 1, even when no sponsor evidence turns up. The default cap is 8 credits (`--max-credits`), which scans the newest 7 videos; raise it to scan more. Want to try one video first without a key? [fetchproof.com/tools/sponsor-discovery](https://fetchproof.com/tools/sponsor-discovery) is a free web version.
 
@@ -264,7 +264,7 @@ Use `meta-ad-spy` with the brand name, for example "what ads is Gymshark running
 Use `reddit-pain-points` with a topic and the subreddits where your customers post, for example "what do freelancers hate about invoicing? use r/freelance and r/smallbusiness". You get linked quotes grouped into complaints, requests, price, and switching.
 
 **How do I find out who sponsors a YouTube creator?**
-Use `sponsor-discovery` with the channel handle, for example "who sponsors @mkbhd's last 15 videos?". It checks each video's paid-promotion flag, description and transcript and ranks the brands that most likely paid to appear. The results are inferred, not official. To check a single video without a key, use the free tool at [fetchproof.com/tools/sponsor-discovery](https://fetchproof.com/tools/sponsor-discovery).
+Use `sponsor-discovery` with the channel handle, for example "who sponsors @mkbhd's last 15 videos?". It checks each video's paid-promotion flag and description and ranks the brands that most likely paid to appear. The results are inferred, not official. To check a single video without a key, use the free tool at [fetchproof.com/tools/sponsor-discovery](https://fetchproof.com/tools/sponsor-discovery).
 
 **How do I pull the links or business email from a creator's Linktree?**
 Use `link-in-bio` with the username or URL, or a file of them. It returns every link grouped into contact, shop, newsletter, socials and possible brand deals, and the email if the page lists one. `--csv` writes one row per link.

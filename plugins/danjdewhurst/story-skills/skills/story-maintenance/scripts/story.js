@@ -13618,6 +13618,7 @@ var OPTIONS = [
   { name: "scenes", value: "<n>", help: ["Earlier scenes to summarise for context", "(default 5)"] },
   { name: "init", help: ["Add the default revision passes for passes"] },
   { name: "start", value: "<pass>", help: ["Mark a revision pass in progress for passes"] },
+  { name: "expect-hash", value: "<hash>", help: ["Check the chapter hash for a prose review"] },
   { name: "done", value: "<pass>", help: ["Mark a revision pass done for passes"] },
   { name: "record", help: ["Record each source chapter's current source-hash", "in the translated chapter for translation"] },
   { name: "max-filter-words", value: "<n>", help: ["Warn above n filter words per 1,000 narration", "words for prose (default 10)"] },
@@ -18697,7 +18698,7 @@ function fileFootnotes(markdown) {
   const withLine = ({ label, line }) => ({ label, line: fileLines(markdown, [line])[0] });
   return { definitions: definitions.map(withLine), markers: markers.map(withLine) };
 }
-function scanProject(root) {
+function scanProject(root, { chapterHash } = {}) {
   const projectRoot = path14.resolve(root);
   const scanErrors = [];
   const storyPath = requireStoryFile(projectRoot);
@@ -18804,6 +18805,7 @@ function scanProject(root) {
       id,
       file,
       title: data.title ?? titleCaseSlug(id),
+      ...chapterHash ? { reviewHash: chapterHash(markdown) } : {},
       number: chapterNumber(data.number, file),
       numberValid: data.number === undefined || isPositiveIntegerValue(data.number),
       numbered: data.numbered !== false,
@@ -23669,7 +23671,7 @@ function formatRow(row) {
 // src/config.js
 var SEVERITY_LEVELS = ["error", "warning", "off"];
 var TARGETED_COMMANDS = new Set(["knowledge", "add", "rename", "move", "remove", "split", "merge", "impact"]);
-var TARGETED_FLAGS = { passes: ["start", "done", "chapter"], progress: ["date"], next: ["date"], submissions: ["date"], translation: ["chapter"], build: ["chapter", "from", "to"] };
+var TARGETED_FLAGS = { passes: ["start", "done", "chapter", "expect-hash"], progress: ["date"], next: ["date"], submissions: ["date"], translation: ["chapter"], build: ["chapter", "from", "to"] };
 var ONE_RUN_FLAGS = { snapshot: ["force", "list", "id", "restore", "only"], export: ["include-pending"], build: ["include-pending", "anonymous", "max-words"], list: ["query"], translation: ["record"], check: ["format"] };
 var LINKED_FLAGS = {
   build: [["format", "shunn", "trim", "stamp", "note-url", "pdf"]],
@@ -25648,6 +25650,7 @@ import fs13 from "node:fs";
 import path26 from "node:path";
 
 // src/passes.js
+var PROSE_CONTINUITY = "prose-continuity";
 var PASS_STATUSES = new Set(["pending", "in-progress", "done"]);
 var DEFAULT_PASSES = [
   { pass: "structure", focus: "Order of events, act turns, scenes that do not change anything", checks: ["story timeline", "story pacing", "story diagram arcs"] },
@@ -25737,10 +25740,13 @@ function updatePasses(passes, change) {
   }
   return next;
 }
-function addedPassNotes(before, after) {
+function addedPassNotes(before, after, chapter = false) {
   const known = new Set(before.map((entry) => entry.pass));
+  if (chapter)
+    known.add(PROSE_CONTINUITY);
+  const candidates = chapter ? [...DEFAULT_PASSES, { pass: PROSE_CONTINUITY }] : DEFAULT_PASSES;
   return after.filter((entry) => !known.has(entry.pass) && !DEFAULTS.has(entry.pass)).map((entry) => {
-    const closest = DEFAULT_PASSES.find((candidate) => editDistance(candidate.pass, entry.pass) <= 2);
+    const closest = candidates.find((candidate) => editDistance(candidate.pass, entry.pass) <= 2);
     return `Added custom pass ${entry.pass}, which is not in the default ladder${closest ? `; did you mean ${closest.pass}?` : ""}`;
   });
 }
@@ -35054,9 +35060,35 @@ function sampleChapters(project, all, selection) {
   return sample;
 }
 // src/story.js
-function checkProjectContinuity(root) {
-  const project = scanProject(root);
-  return { ...checkContinuity(project), coverage: continuityCoverage(project) };
+function checkProjectContinuity(root, { proseReview = false } = {}) {
+  const project = scanProject(root, { chapterHash: proseReview ? proseReviewHash : undefined });
+  const coverage = continuityCoverage(project);
+  const result = { ...checkContinuity(project), coverage };
+  if (proseReview)
+    result.proseReview = proseReviewQueue(project, coverage);
+  return result;
+}
+function proseReviewQueue(project, coverage) {
+  const chapters = new Map(project.chapters.map((chapter) => [chapter.id, chapter]));
+  const changed = [];
+  const unreviewed = [];
+  const current = [];
+  const affected = new Set;
+  for (const { id, cast } of coverage.chapters) {
+    const chapter = chapters.get(id);
+    const reviews = asArray(chapter.frontmatter["revision-passes"]).filter((row) => row?.pass === PROSE_CONTINUITY);
+    const review = reviews.length === 1 ? reviews[0] : null;
+    const saved = review?.status === "done" && review["reviewed-hash"];
+    if (saved === chapter.reviewHash) {
+      current.push({ id, cast });
+      continue;
+    }
+    (saved ? changed : unreviewed).push({ id, hash: chapter.reviewHash, reason: saved ? "changed" : "unreviewed" });
+    for (const character of cast)
+      affected.add(character);
+  }
+  const related = current.map(({ id, cast }) => ({ id, shared: cast.filter((character) => affected.has(character)) })).filter((row) => row.shared.length > 0).sort((a, b) => b.shared.length - a.shared.length);
+  return { targets: [...changed, ...unreviewed], related };
 }
 function knowledgeAtChapter(root, characterId, atChapterId, project = scanProject(root)) {
   const characters = new Map(project.characters.map((character) => [character.id, character]));
@@ -35613,6 +35645,14 @@ function projectPasses(root, change = {}) {
     });
     return { ...summary, passes: readPasses(data), ...chapters.length ? { chapters } : {} };
   };
+  if (change.expectHash !== undefined) {
+    if (!chapter || change.done !== PROSE_CONTINUITY || !/^[a-f0-9]{12}$/.test(change.expectHash)) {
+      throw usageError("--expect-hash needs a 12-digit lowercase hexadecimal hash and --chapter with --done prose-continuity");
+    }
+    if (change.expectHash !== proseReviewHash(document)) {
+      throw projectError(`${file} changed since review. Review it again before recording the pass.`);
+    }
+  }
   const wantsChange = Boolean(change.init) || change.start !== undefined || change.done !== undefined;
   if (!wantsChange) {
     return report(document.data, { changed: false });
@@ -35632,10 +35672,10 @@ function projectPasses(root, change = {}) {
       if (entry.pass === change.start)
         delete entry["reviewed-hash"];
       if (entry.pass === change.done)
-        entry["reviewed-hash"] = revisionHash(document);
+        entry["reviewed-hash"] = entry.pass === PROSE_CONTINUITY ? proseReviewHash(document) : revisionHash(document);
     }
   }
-  const notes = addedPassNotes(readPasses({ "revision-passes": current }), readPasses({ "revision-passes": next }));
+  const notes = addedPassNotes(readPasses({ "revision-passes": current }), readPasses({ "revision-passes": next }), Boolean(chapter));
   const raw = document.rawMarkdown;
   const changed = JSON.stringify(next) !== JSON.stringify(current);
   if (changed) {
@@ -35644,12 +35684,19 @@ function projectPasses(root, change = {}) {
   return report({ "revision-passes": next }, { changed, notes });
 }
 function chapterPasses(document, data) {
-  const hash = revisionHash(document);
+  let hash;
   const reviewed = new Map(asArray(data["revision-passes"]).map((row) => [row?.pass, row?.["reviewed-hash"]]));
   return readPasses(data).map((entry) => {
     const saved = reviewed.get(entry.pass);
-    return entry.status === "done" && saved && saved !== hash ? { ...entry, status: "stale" } : entry;
+    if (entry.status !== "done" || !saved)
+      return entry;
+    const actual = entry.pass === PROSE_CONTINUITY ? proseReviewHash(document) : hash ??= revisionHash(document);
+    return saved !== actual ? { ...entry, status: "stale" } : entry;
   });
+}
+function proseReviewHash(document) {
+  return sourceHash(document.data.title, [trimBlankLines(chapterProse(document.body).replace(/\r\n?/g, `
+`))]);
 }
 function revisionHash(document) {
   return sourceHash(String(document.data.title ?? ""), proseParagraphs2(chapterProse(document.body)));
@@ -41260,11 +41307,12 @@ var COMMANDS = [
       "(complete-with-open-promise), plus the story.md",
       "checks (custom-<id>).",
       "Findings matching continuity/exemptions.md are",
-      "reported as dismissed"
+      "reported as dismissed. --json includes the prose",
+      "review queue"
     ],
     project: "positional",
     options: ["json"],
-    run: ({ parsed, io, root, overrides }) => reportCheck(parsed, io, "continuity", applySeverity(checkProjectContinuity(root()), overrides), "No continuity errors in recorded data", "Continuity check failed")
+    run: ({ parsed, io, root, overrides }) => reportCheck(parsed, io, "continuity", applySeverity(checkProjectContinuity(root(), { proseReview: wantsJson(parsed) }), overrides), "No continuity errors in recorded data", "Continuity check failed")
   },
   {
     name: "check",
@@ -41823,10 +41871,10 @@ var COMMANDS = [
       "mark a pass. Use --chapter for a chapter review"
     ],
     project: "positional",
-    options: ["init", "start", "done", "chapter", ...WRITE_OPTIONS],
+    options: ["init", "start", "done", "chapter", "expect-hash", ...WRITE_OPTIONS],
     writes: (options) => isTruthy(options.init) || options.start !== undefined || options.done !== undefined,
     run({ parsed, io, root }) {
-      const change = { chapter: parsed.options.chapter, init: isTruthy(parsed.options.init), start: parsed.options.start, done: parsed.options.done };
+      const change = { chapter: parsed.options.chapter, expectHash: parsed.options["expect-hash"], init: isTruthy(parsed.options.init), start: parsed.options.start, done: parsed.options.done };
       const dryRun = isTruthy(parsed.options["dry-run"]);
       if (dryRun && !change.init && change.start === undefined && change.done === undefined) {
         throw usageError("--dry-run previews passes --init, --start, or --done: add one", "init");
@@ -42737,6 +42785,8 @@ function passesData(result, where) {
 }
 function checkCounts(result) {
   const counts = { errors: result.errors.length, warnings: result.warnings.length, dismissed: (result.dismissed ?? []).length };
+  if (result.proseReview)
+    counts.proseReview = result.proseReview;
   return result.coverage ? { ...counts, coverage: result.coverage } : counts;
 }
 function reportProjectJson(io, command, report, { ok = true, writes = [], diagnostics: own = [] } = {}) {

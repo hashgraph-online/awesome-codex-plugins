@@ -24,6 +24,13 @@ payment settles were already counted. A mortgage is a `loan_payment`. Fix a
 wrong kind with `candor_write({"operation":"recurring.update","reason":"This is the card payment, not a bill","args":{"recurring_item_id":"RECURRING_ITEM_ID","kind":"card_payment"}})`;
 detection keeps your kind.
 
+When the person confirms which card a recurring bank payment covers,
+keep the bank as the source. Use the card’s account identity from
+`accounts.list` as `pays_card_account_identity_id` on that bank
+`card_payment`. Change the ID to correct it or send null to clear it.
+A link identifies the destination. It cannot establish that the payment
+settled or covered a whole statement.
+
 ## Read a series
 
 ```text

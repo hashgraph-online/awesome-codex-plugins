@@ -35,7 +35,7 @@ Multiple plugin manifests live side by side in this single repository so each cl
 
 | Client | How to install & connect |
 |---|---|
-| **Claude** (`claude.ai`, Desktop, Claude Code) | Dedicated Claude repo: **Customize → Plugins → Add marketplace → `asimokat/iprwise-claude-eklenti`**, or in Claude Code: `claude plugin marketplace add asimokat/iprwise-claude-eklenti && claude plugin install iprwise@iprwise` (connector only: `claude mcp add --transport http --scope user iprwise https://www.iprwise.com/mcp`). |
+| **Claude** (`claude.ai`, Desktop, Claude Code) | Official Anthropic Connector Directory: **[claude.ai/directory/connectors/iprwise](https://claude.ai/directory/connectors/iprwise)**, or with bundled skills via **Customize → Plugins → Add marketplace → `asimokat/iprwise-claude-eklenti`**, or in Claude Code: `claude plugin marketplace add asimokat/iprwise-claude-eklenti && claude plugin install iprwise@iprwise` (connector only: `claude mcp add --transport http --scope user iprwise https://www.iprwise.com/mcp`). |
 | **ChatGPT** | Install [IPRwise on ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6add4fdcfe108191b262e938b47ad7a1) and sign in with your IPRwise account. |
 | **Google Antigravity** | Run `agy plugin install https://github.com/asimokat/iprwise-eklenti` (or clone into `~/.gemini/config/plugins/iprwise` and restart Antigravity). Remove any duplicate manual `iprwise` entry from user `mcp_config.json`. |
 | **Cursor** | In `.cursor/mcp.json` or **Cursor Settings → MCP → Add new global MCP server**, add `{"mcpServers": {"iprwise": {"url": "https://www.iprwise.com/mcp"}}}` and complete browser sign-in. |
@@ -146,6 +146,20 @@ Ask your assistant: `"Is Türkiye a member of the Madrid Protocol, and since whe
 - **Retention & rate limits:** Daily call counters (300 calls/day per account; within that, up to 20 calls/day for directory tools (`find_attorneys`, `attorney_profile`; `find_attorneys` pagination `offset <= 200`), up to 60/day per live search tool, and up to 30/day for `madrid_goods_services` (at most 30 terms per call), resetting at 00:00 UTC) expire after 12 months; OAuth codes/tokens are stored only as SHA-256 hashes and purged within 30 days of expiry.
 - **Policies & support:** [AI Overview](https://www.iprwise.com/ai) · [FAQ & Support](https://www.iprwise.com/legal?doc=faq) (`info@iprwise.com`) · [Privacy Policy (Section 4)](https://www.iprwise.com/privacy) · [Terms of Service](https://www.iprwise.com/terms)
 
+## Attorney Directory Data Sources, Legal Basis & Opt-Out
+
+The attorney directory tools (`find_attorneys` and `attorney_profile`) return public professional directory links and never expose unverified personal email addresses or phone numbers in tool output (up to 20 directory calls/day and pagination capped at `offset <= 200`).
+
+- **Data sources:**
+  1. **Registered IPRwise Members:** Trademark attorneys, patent attorneys, and IP lawyers who register on IPRwise, pass KYC identity/credential verification, and opt in to public directory visibility (`https://www.iprwise.com/professionals`).
+  2. **Official Statutory & Public IP Registers:** Public professional representative records compiled from official/public sources — the **European Patent Office (EPO) list of professional representatives**, the **Eurasian Patent Organization (EAPO) representative register**, and other **public IP practitioner business listings** (`https://www.iprwise.com/directory`).
+- **Legal basis (GDPR & KVKK):**
+  - For registered IPRwise members: **consent** and **performance of requested platform services** (GDPR Art. 6(1)(a) & 6(1)(b); Turkish KVKK No. 6698 Art. 5(1) & 5(2)(c)).
+  - For public statutory/professional register entries: **legitimate interest** in cross-border professional transparency and facilitating IP representation using information manifestly made public by official registers and firms (GDPR Art. 6(1)(f); KVKK Art. 5(2)(d) & 5(2)(f)).
+- **Opt-out & immediate removal:**
+  - **Self-service removal form:** Open any directory profile page (`https://www.iprwise.com/directory/<slug>`) and click **`Request removal`** to hide the listing immediately. Once hidden, the record is excluded immediately from both the website and all plugin/MCP tools (`find_attorneys`, `attorney_profile`).
+  - **Direct email request:** Send an opt-out or GDPR/KVKK erasure request at any time to **`info@iprwise.com`** (GDPR Art. 17 & 21 / KVKK Art. 11). Registered members can also withdraw directory display consent in account settings (`https://www.iprwise.com/profile`) or consult `https://www.iprwise.com/privacy`.
+
 ## Türkçe
 
 Bu depo, [IPRwise](https://www.iprwise.com) ([iprwise.com/ai](https://www.iprwise.com/ai)) küresel marka koruma, fikri mülkiyet avukatları ve marka/patent vekilleri ağını, WIPO ve Avrupa Patent Ofisi (EPO OPS v3.2) veri araçlarını tüm modern yapay zekâ istemcilerine bağlayan çok biçimli eklentidir (`https://www.iprwise.com/mcp` üzerinde **28 salt okunur alet**, **5 skill** ve her zaman açık doğrulama kuralları). Claude'un kendi eklenti pazarı biçimi için: [asimokat/iprwise-claude-eklenti](https://github.com/asimokat/iprwise-claude-eklenti).
@@ -154,7 +168,7 @@ Bu depo, [IPRwise](https://www.iprwise.com) ([iprwise.com/ai](https://www.iprwis
 
 | Araç | Kurulum |
 |---|---|
-| **Claude** (`claude.ai`, Masaüstü, Claude Code) | `asimokat/iprwise-claude-eklenti` pazarını ekleyin veya `claude mcp add --transport http --scope user iprwise https://www.iprwise.com/mcp` çalıştırın. |
+| **Claude** (`claude.ai`, Masaüstü, Claude Code) | Resmî Anthropic Claude Dizini: **[claude.ai/directory/connectors/iprwise](https://claude.ai/directory/connectors/iprwise)** veya skill paketiyle `asimokat/iprwise-claude-eklenti` pazarını ekleyin ya da `claude mcp add --transport http --scope user iprwise https://www.iprwise.com/mcp` çalıştırın. |
 | **ChatGPT** | [ChatGPT'de IPRwise](https://chatgpt.com/plugins/plugin_asdk_app_6add4fdcfe108191b262e938b47ad7a1) sayfasından kurup IPRwise hesabınızla giriş yapın. |
 | **Google Antigravity** | `agy plugin install https://github.com/asimokat/iprwise-eklenti` |
 | **Gemini CLI / Qwen Code** | `gemini extensions install https://github.com/asimokat/iprwise-eklenti` · `qwen extensions install asimokat/iprwise-eklenti` |
@@ -167,6 +181,8 @@ Bu depo, [IPRwise](https://www.iprwise.com) ([iprwise.com/ai](https://www.iprwis
 | **Poe, Coze, Dify, n8n, Make, Custom GPT Actions** | OpenAPI 3.1 şemasını içe aktarın: `https://www.iprwise.com/openapi.json` |
 
 İlk kullanımda tarayıcıda `iprwise.com` onay sayfası açılır; ücretsiz bir IPRwise hesabıyla (Google, LinkedIn, Microsoft veya e-posta) giriş yapıp **İzin ver** (`Allow`) demeniz yeterlidir. 28 aletin tamamı salt okunurdur; soru metinleri ve alet parametreleri kaydedilmez ([KVKK ve Gizlilik, Bölüm 4](https://www.iprwise.com/kvkk)). `madrid_goods_services` mal ve hizmet ifadelerini WIPO'nun Madrid Mal ve Hizmet Yöneticisi'nde (MGS) canlı arar; WIPO'ya yalnız sorulan terimler gider.
+
+**Vekil dizini kaynakları, hukuki sebep ve çıkış (opt-out):** `find_attorneys` ve `attorney_profile`, doğrulanmış IPRwise üyeleri (açık rıza ve sözleşme ifası — GDPR m. 6(1)(a)/(b), KVKK m. 5(1), 5(2)(c)) ile EPO, EAPO ve kamuya açık mesleki listelerden derlenen kamusal vekil kayıtlarını (meşru menfaat / alenileştirilmiş veri — GDPR m. 6(1)(f), KVKK m. 5(2)(d)/(f)) gösterir; ham e-posta veya telefon döndürmez. Listelenen her kişi kendi profil sayfasındaki (`https://www.iprwise.com/directory/<slug>`) **Request removal** formuyla veya **`info@iprwise.com`** adresine yazarak kaydını anında gizleyebilir/sildirebilir.
 
 ## License
 

@@ -193,8 +193,13 @@ def _where(f: dict[str, Any]) -> str:
     """The finding's passage as the manuscript has it, or for an absence where the stage looked, so the report
     quotes it and nobody types it twice."""
     quote = " ".join(str(f.get("quote") or "").split())
+    section = " ".join(str(f.get("section") or "").split())
+    at = f" ({section})" if section else ""
     if quote:
-        return f"The manuscript reads “{quote}”. "
+        stop = "" if quote[-1] in ".?!" and not at else "."
+        return f"The manuscript reads “{quote}”{at}{stop} "
+    if section and not f.get("looked_in"):
+        return f"In {section}. "
     looked = [str(x).strip() for x in f.get("looked_in") or [] if str(x).strip()]
     return f"Looked for in: {'; '.join(looked)}. " if looked else ""
 

@@ -191,26 +191,57 @@ def _find_first_mention_offset(
     return best
 
 
+def _assert_safe_path(path: Path, root: Path) -> None:
+    """Reject symlinks and paths escaping root."""
+    if root.is_symlink():
+        raise ValueError(f"Refusing to operate on symbolic link root: {root}")
+    root_resolved = root.resolve()
+    # Check each component between root and path (and path itself) for symlinks
+    cur = path
+    while True:
+        if cur.is_symlink():
+            raise ValueError(f"Refusing to follow symbolic link: {cur}")
+        if cur == root or cur.parent == cur:
+            break
+        cur = cur.parent
+    resolved = path.resolve()
+    try:
+        resolved.relative_to(root_resolved)
+    except ValueError as exc:
+        raise ValueError(f"Path escapes audit directory: {path}") from exc
+
+
 def score_directory(
     audit_dir: Path,
     *,
     answers_dir: Path | None = None,
 ) -> tuple[dict[str, Any], Path]:
+    if audit_dir.is_symlink():
+        raise ValueError(f"Refusing to follow symbolic link audit directory: {audit_dir}")
     brand_path = audit_dir / "brand.json"
+    _assert_safe_path(brand_path, audit_dir)
     if not brand_path.exists():
         raise FileNotFoundError(f"Missing {brand_path}")
     brand_cfg = json.loads(brand_path.read_text(encoding="utf-8"))
     primary_name, entities, not_confused = load_brand_entities(brand_cfg)
 
-    prompts = parse_prompts_md(audit_dir / "prompts.md")
+    prompts_path = audit_dir / "prompts.md"
+    _assert_safe_path(prompts_path, audit_dir)
+    prompts = parse_prompts_md(prompts_path)
     ans_root = answers_dir if answers_dir is not None else (audit_dir / "answers")
+    if ans_root.is_symlink():
+        raise ValueError(f"Refusing to follow symbolic link answers directory: {ans_root}")
+    if answers_dir is None:
+        _assert_safe_path(ans_root, audit_dir)
     if not ans_root.exists():
         raise FileNotFoundError(f"Missing answers directory: {ans_root}")
 
     if answers_dir is None or ans_root.resolve() == (audit_dir / "answers").resolve():
         out_path = audit_dir / "results.json"
     else:
-        out_path = audit_dir / f"results-{ans_root.name}.json"
+        safe_name = re.sub(r"[^A-Za-z0-9._-]+", "-", ans_root.name).strip(".-") or "answers"
+        out_path = audit_dir / f"results-{safe_name}.json"
+    _assert_safe_path(out_path, audit_dir)
 
     # Load existing curated recommendations and loss reasons if re-running
     prev_records: dict[str, dict[str, Any]] = {}
@@ -228,8 +259,10 @@ def score_directory(
 
     answer_rows: list[dict[str, Any]] = []
     for engine_dir in sorted(p for p in ans_root.iterdir() if p.is_dir()):
+        _assert_safe_path(engine_dir, ans_root)
         engine = engine_dir.name
         for ans_file in sorted(engine_dir.glob("*.md")):
+            _assert_safe_path(ans_file, ans_root)
             pid = ans_file.stem
             text = ans_file.read_text(encoding="utf-8")
             urls, domains = extract_urls_and_domains(text)
@@ -375,6 +408,7 @@ def score_directory(
         "answers": answer_rows,
     }
 
+    _assert_safe_path(out_path, audit_dir)
     out_path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     return result, out_path
 

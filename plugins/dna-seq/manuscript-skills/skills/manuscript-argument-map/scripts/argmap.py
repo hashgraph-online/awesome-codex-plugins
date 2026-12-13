@@ -845,9 +845,10 @@ def reading_sheet(doc: dict, paper: str) -> str:
              "#   claim: the precise claim at stake, copied from the paper",
              "#   undermined_by: the passage (evidence, caveat, method) that undermines it, copied from the paper",
              "#   answered: a passage elsewhere in the paper that answers the point, copied; leave empty when none",
-             "#   change: what the authors should change, one sentence",
-             "# An item becomes a finding only with claim, undermined_by and change filled and answered empty; any other",
-             "# stays on the graph alone. Leave claim empty when the flag names no real problem.",
+             "#   change: what the authors should change, one sentence; empty when the answer settles the point",
+             "# An item becomes a finding with claim, undermined_by and change filled; an answer beside a change is a",
+             "# partial one, named in the finding. Any other stays on the graph alone. Leave claim empty when the flag",
+             "# names no real problem.",
              "readings:"]
     for item in items:
         lines.append(f"  {item['id']}:")
@@ -874,16 +875,24 @@ def gate(items: list[dict], readings: dict, paper: str) -> tuple[list[dict], dic
                 found[key] = verbatim(str(r[key]), paper)
                 if found[key] is None:
                     problems.append(f"{item['id']}: its {key} is not in the paper: \"{clip(str(r[key]), 120)}\"")
+        change = str(r.get("change") or "").strip()
         if not r.get("claim") or not r.get("undermined_by"):
             held[item["id"]] = "the second reading found no claim undermined by the paper's own text"
-        elif r.get("answered"):
+        elif r.get("answered") and not change:
             held[item["id"]] = f"answered in the paper: \"{clip(str(found.get('answered') or r['answered']), 120)}\""
-        elif not str(r.get("change") or "").strip():
+        elif not change:
             held[item["id"]] = "the second reading named no change"
         else:
-            kept.append({**item, "action": " ".join(str(r["change"]).split()),
+            # A change written beside an answer says the answer is partial: the point stands, with the answer named.
+            partly = (f" The paper answers it in part: \"{clip(found.get('answered') or '', 160)}\"."
+                      if r.get("answered") else "")
+            # A grouped flag's item quotes its headline node; the finding quotes the claim the reading is about.
+            quote = item.get("quote")
+            if found.get("claim") and " ".join(str(found["claim"]).split()) not in " ".join(str(quote or "").split()):
+                quote = found["claim"]
+            kept.append({**item, "quote": quote, "action": " ".join(change.split()),
                          "detail": f"{item['detail']} Second reading: the claim \"{clip(found['claim'] or '', 160)}\" "
-                                   f"is undermined by \"{clip(found['undermined_by'] or '', 160)}\"."})
+                                   f"is undermined by \"{clip(found['undermined_by'] or '', 160)}\".{partly}"})
     return kept, held, problems
 
 

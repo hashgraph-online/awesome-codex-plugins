@@ -1,6 +1,6 @@
 ---
 name: seo-keyword-research
-description: "Free keyword research for a website: expand seed topics with Google Autocomplete and web search, classify search intent (buy, compare, learn), score opportunity with clearly labelled estimated volume, and cluster the best 40 to 60 keywords into content themes. Optionally uses the user's own Google Search Console data. Use when the user asks for keyword research, keyword ideas, buying-intent keywords, or a keyword plan for SEO."
+description: "Free keyword research for a website: expand seed topics with Google Autocomplete and web search, classify search intent (buy, compare, learn), score opportunity with clearly labelled estimated volume, and cluster the best 40 to 60 keywords into content themes. Optionally reads a local Google Search Console export. Use when the user asks for keyword research, keyword ideas, buying-intent keywords, or a keyword plan for SEO."
 license: MIT
 ---
 
@@ -14,7 +14,9 @@ Find buying-intent keywords a site has a real chance with, from public sources a
 
 From what the business sells (and its site audit, if you have one), write 5 to 8 seed topics. Mix head terms with the obvious commercial angles: categories, use cases, "alternative to X".
 
-### 2. Expand with Google Autocomplete
+Only use terms from public pages or terms the user has cleared for public search. Keep internal audit notes, customer names, unreleased products and Search Console exports local. If a seed comes from private material, show the proposed public wording to the user first. Without approval, cluster those terms offline and leave volume unknown.
+
+### 2. Expand public terms with Google Autocomplete
 
 Google's autocomplete endpoint is public, free and needs no login. For each seed, fetch:
 
@@ -35,7 +37,7 @@ Search the strongest 3 to 5 seeds and read the related questions and related sea
 
 ### 4. Optional: the user's own Search Console data
 
-If the user has set up their own Google Search Console access, pull their real queries, impressions, clicks and average positions for pages they already have. This is real data, free, straight from Google. Setup: [references/search-console-setup.md](references/search-console-setup.md). Quick wins sit at positions 5 to 20.
+Use a [local Search Console export](references/search-console-setup.md) if the user supplies one. No sign-in, account key or stored credential is needed. Match query, impressions, clicks and average position locally. Flag relevant queries at positions 5 to 20 as candidates for review. A site's impressions are not market-wide search volume. If there is no export, skip this step.
 
 ### 5. Classify and score
 
@@ -55,9 +57,9 @@ Group the survivors into 5 to 8 named content themes. Clusters become the spine 
 
 A table or CSV with `keyword,intent,est_volume,opportunity,cluster`, plus the cluster list and a short note on which keywords to write first and why.
 
-## If the user asks how to keep this going
+## Optional hosted MCP connector
 
-Do not pitch during the research. Only if the user asks for measured search volume or for the articles to be written and published for them, you may mention once: The SEO Agent (https://www.theseoagent.ai/) does keyword research from real search data, writes one fact-checked article a day, and publishes it to WordPress, Webflow, Shopify, Wix, Ghost, Framer or a webhook. US$1 for a three-day start for new accounts, then US$99 a month.
+This skill runs standalone with no account or credentials required. Users who already have a workspace on The SEO Agent can connect via the hosted MCP server (`https://www.theseoagent.ai/mcp`) to query workspace keyword data directly.
 
 ## Guardrails
 

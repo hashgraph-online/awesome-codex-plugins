@@ -43,7 +43,7 @@ coordinator reads them beside the referees' findings at adjudication, so the ref
 
    For each item the reader copies from the paper the precise claim at stake (`claim`), the passage that undermines
    it (`undermined_by`), any passage elsewhere that answers it (`answered`), and writes the change in one sentence
-   (`change`); all four stay empty when the flag names no real problem, and of two items on one problem at one place
+   (`change`; empty when the answer settles the point, so an answer beside a change is a partial one); all four stay empty when the flag names no real problem, and of two items on one problem at one place
    only one is filled.
 4. **Write the findings** for the run:
 

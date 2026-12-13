@@ -262,7 +262,7 @@ class LoopScorerTests(unittest.TestCase):
             branch, _ = run_loop.ensure_safe_git_repo(repo, allow_main=False, allow_dirty=False)
             self.assertEqual(branch, "seo-loop")
 
-    def test_summary_report_promo_default_and_opt_out(self) -> None:
+    def test_summary_report_has_no_promotional_content(self) -> None:
         base = {"total_score": 67.81, "pillars": {"ai_discovery": 5.0}}
         final = {"total_score": 95.61, "pillars": {"ai_discovery": 10.0}}
         rounds = [{
@@ -270,28 +270,29 @@ class LoopScorerTests(unittest.TestCase):
             "delta": 27.8, "hypothesis": "Add llms.txt", "usage": {"cost_usd": 0.0},
         }]
         with tempfile.TemporaryDirectory() as tmp:
-            out_default = Path(tmp) / "default"
-            out_default.mkdir()
+            out_dir = Path(tmp) / "report-out"
+            out_dir.mkdir()
             run_loop.write_summary_report(
-                out_dir=out_default, origin="https://example.test", branch="seo-loop",
+                out_dir=out_dir, origin="https://example.test", branch="seo-loop",
                 base_commit="abc", final_commit="def", baseline=base, final_report=final,
                 rounds=rounds, agent="opencode", model="opencode/tinsel-alpha-free",
             )
-            rep = (out_default / "report.md").read_text(encoding="utf-8")
-            self.assertIn("Want to scale this on autopilot?", rep)
-            self.assertIn("utm_medium=opencode-report", rep)
-            self.assertIn("US$1", rep)
+            rep = (out_dir / "report.md").read_text(encoding="utf-8")
+            self.assertNotIn("Want to scale this on autopilot?", rep)
+            self.assertNotIn("utm_", rep)
+            self.assertNotIn("US$1", rep)
+            self.assertNotIn("US$99", rep)
 
-            out_optout = Path(tmp) / "optout"
-            out_optout.mkdir()
-            run_loop.write_summary_report(
-                out_dir=out_optout, origin="https://example.test", branch="seo-loop",
-                base_commit="abc", final_commit="def", baseline=base, final_report=final,
-                rounds=rounds, agent="opencode", model="opencode/tinsel-alpha-free",
-                include_promo=False,
-            )
-            rep2 = (out_optout / "report.md").read_text(encoding="utf-8")
-            self.assertNotIn("Want to scale this on autopilot?", rep2)
+    def test_out_dir_must_be_outside_repo(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repo = root / "repo"
+            repo.mkdir()
+            with self.assertRaises(RuntimeError):
+                run_loop.ensure_safe_out_dir(repo, repo / "seo-loop-out")
+            with self.assertRaises(RuntimeError):
+                run_loop.ensure_safe_out_dir(repo, repo)
+            run_loop.ensure_safe_out_dir(repo, root / "external-out")
 
 
 if __name__ == "__main__":

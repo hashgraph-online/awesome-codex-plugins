@@ -149,6 +149,15 @@ Clusters (3+ different patterns in one paragraph):
 Add `--context BRIEF` to `compare` if the edit draws on a second source. All three commands accept `--json`.
 
 <details>
+<summary>How to read negation warnings</summary>
+
+If “We do not store logs” becomes “We do store logs”, `compare` shows both clauses. JSON puts them in `before` and `after` fields in `negation_warnings`. Check that the clauses refer to the same subject. The check can pair unrelated passages. It splits clauses at commas, semicolons, vertical bars, “and”, “but” and “while”, so a warning can omit a condition such as “On weekdays,”. These warnings do not change the exit code.
+
+The check looks for an added or lost “not” after an auxiliary verb in otherwise matching, unique clauses. It includes block quotes and recognises “cannot” and emphasis such as “**not**”. It ignores case and normalises whitespace. It skips “not only”, “not just”, “not merely” and “not even”. It can miss headings, contractions, repeated clauses, inline code, links and paraphrases. If the edit also drops the auxiliary, as in “Do not share” to “Share” or “We do not store logs” to “We store logs”, the check misses it.
+
+</details>
+
+<details>
 <summary>How to read quantity warnings</summary>
 
 `compare` also flags possible swaps such as "Team costs $20. Pro costs $50." becoming "Team costs $50. Pro costs $20." It looks for two otherwise unchanged clauses with one numeric value each. It also checks for different explicit limits on the same value, such as "up to 20" becoming "at least 20". When the surrounding clause matches, it can also flag a limit that disappeared. These warnings appear in `quantity_warnings` in JSON. They are advisory. It can miss paraphrases, subjects in separate clauses, number words, exchanges across three or more subjects, and table rows with multiple values. Repeated values can refer to different things. Check the meaning against the source.
@@ -164,6 +173,15 @@ Add `--context BRIEF` to `compare` if the edit draws on a second source. All thr
 
 ## Evals
 
+**On 12 December 2026, Claude Sonnet 5.5 passed 8 of 9 edits with Blue Pencil and 5 of 9 without it.** We ran three selected edits three times each with the same checks, before we shortened the skill instructions.
+
+Two more cases favour the skill. The churn report requires a source marker that the brief never mentions. It passed three times with the skill and never without it. The review requires Blue Pencil pattern IDs. It passed once with the skill and never without it.
+
+The [trial results and commands](./evals/README.md#paired-trials) show which cases failed. This small sample measures compliance with the briefs and checks. It cannot tell us which edit a reader prefers. The [blind ballot](./evals/README.md#blind-comparisons) lets readers compare two edits without labels that identify the skill edit.
+
+<details>
+<summary>Earlier results on the original 14 cases</summary>
+
 **Claude Sonnet 5.5 passed 8 of 14 cases in the single run shown for 10 December 2026.** Two failures recurred in every run that day. The churn report kept an unsourced “industry experts” claim and the review exceeded 500 words. Other failures varied by run.
 
 The [runner](./evals/README.md) starts Claude Code without your settings and loads this repo as a plugin. The model has to find the skill from its description. Each case specifies what must stay and what must go. A second model checks for unsupported claims.
@@ -176,8 +194,7 @@ The checks changed before the 10 December run. **Compare results within a date o
 | 8 December 2026 | Claude Opus 5.5 | 14 of 14 | not run |
 | 8 December 2026 | Claude Sonnet 5.5 | 12 of 14 | 7 of 14 |
 
-<details>
-<summary>Baseline failures and how to repeat the checks</summary>
+**Baseline failures and how to repeat the checks**
 
 On 8 December, runs without the skill invented lines (“and that was the part that scared me”), dropped a source link, lost hedges and expanded a post by half.
 

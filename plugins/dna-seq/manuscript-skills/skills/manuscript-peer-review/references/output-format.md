@@ -285,7 +285,7 @@ sentence for the item.
 | `confirmed` or `downgraded`, narrowed or not | a finding, `confidence: confirmed` |
 | `refuted` with triage `misread-risk` | a finding at stage `writing`, `confidence: confirmed`: bring the answer next to the claim |
 | any other `refuted`, and route `dropped` | `dismissed`, with what answered it or the drop reason |
-| route `author-required` (new work, or the narrower claim instead) | `decision: true`; `action` names both, the narrower claim first |
+| route `author-required` (new work, or the narrower claim instead) | `decision: true`; with `options`, `action` is one short sentence naming the choice and the options carry each way whole (the narrower claim first); without, `action` names both |
 | route `fixable-in-text`, a claim narrowed to its evidence included | `decision: false`: it follows the `edits` setting |
 | route `venue` | stage `journal`, category "Journal fit" |
 | a detail in a section whose job is another's (a result only in the methods, procedure or a measured comparison in the introduction, a contribution framed by how its inputs were prepared) | category "Misplaced detail", stage `writing` (`journal` when a venue's layout asks for the move); `action` names the section it moves to and what stays behind ([section roles](../../manuscript-integrity-check/references/section-roles.md#the-finding-misplaced-detail)) |

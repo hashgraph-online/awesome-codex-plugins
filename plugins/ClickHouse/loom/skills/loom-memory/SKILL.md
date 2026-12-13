@@ -39,6 +39,12 @@ A declarative statement — "the target is X", "we deploy Tuesdays" — IS the
 trigger; the user does not have to say "remember". Do not pre-search before
 saving a stated fact: the server handles duplicates and conflicts.
 
+If the user asks you not to remember something or not to use memory, give
+them the switches to type: `loom: off-record` keeps the rest of the session
+out of Loom (`loom: on-record` resumes); `loom: no-recall` skips memory for
+one prompt. You cannot switch it yourself; it is off only when a line
+starting "Loom: off the record" says so.
+
 ## Shape, in six lines
 
 - Claim first, plain text: send the text or the object, never `json.dumps`

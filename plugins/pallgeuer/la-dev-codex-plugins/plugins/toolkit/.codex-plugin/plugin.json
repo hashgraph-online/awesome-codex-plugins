@@ -6,7 +6,7 @@
     "name": "Philipp Allgeuer",
     "url": "https://github.com/pallgeuer"
   },
-  "homepage": "https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/codex_perform.md",
+  "homepage": "https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/skills/codex_perform.md",
   "repository": "https://github.com/pallgeuer/la-dev-codex-plugins",
   "license": "MIT",
   "keywords": [
@@ -34,7 +34,7 @@
       "Return to the same chat with generation-validated trigger events",
       "Reuse and cancel saved watches with automatic local cleanup"
     ],
-    "websiteURL": "https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/codex_perform.md",
+    "websiteURL": "https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/skills/codex_perform.md",
     "privacyPolicyURL": "https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/PRIVACY.md",
     "termsOfServiceURL": "https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/TERMS.md",
     "supportURL": "https://github.com/pallgeuer/la-dev-codex-plugins/issues",
