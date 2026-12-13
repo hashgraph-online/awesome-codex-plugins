@@ -289,7 +289,7 @@ class NoticeEvidenceTests(unittest.TestCase):
         self.assertIn("verified badge", body)
         self.assertIn("One-click Verified README badge PR", body)
         self.assertIn("pipx install hol-guard", body)
-        self.assertIn("30-day free HOL Guard Pro contributor perk", body)
+        self.assertIn("7-day free HOL Guard Pro contributor perk", body)
         for forbidden in ("HOL Blue", "HOL Gold", "Priority Review"):
             self.assertNotIn(forbidden, body)
         links = re.findall(r"https://hol\.org/guard/plugins\?[^)]+", body)
@@ -312,7 +312,7 @@ class NoticeEvidenceTests(unittest.TestCase):
         self.assertIn("30-second GitHub ownership verification", body)
         self.assertIn("One-click Verified README badge PR", body)
         self.assertIn("pipx install hol-guard", body)
-        self.assertIn("30-day free HOL Guard Pro contributor perk", body)
+        self.assertIn("7-day free HOL Guard Pro contributor perk", body)
 
     def test_already_verified_notice_retains_dashboard_link(self):
         body = MODULE.build_comment_body("author")
@@ -320,7 +320,7 @@ class NoticeEvidenceTests(unittest.TestCase):
         self.assertIn("already verified", body)
         self.assertIn("Verified README badge PR", body)
         self.assertIn("pipx install hol-guard", body)
-        self.assertIn("30-day free HOL Guard Pro contributor perk", body)
+        self.assertIn("7-day free HOL Guard Pro contributor perk", body)
         self.assertNotIn("?claim=", body)
         for forbidden in ("HOL Blue", "HOL Gold", "Priority Review"):
             self.assertNotIn(forbidden, body)
