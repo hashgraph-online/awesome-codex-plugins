@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-12-13",
-  "total": 584,
+  "total": 586,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -4027,6 +4027,16 @@
       "install_url": "https://raw.githubusercontent.com/asimokat/imzala-eklenti/HEAD/plugin.json"
     },
     {
+      "name": "imzala: Mali Müşavir & Vergi",
+      "url": "https://github.com/asimokat/imzala-musavir-eklenti",
+      "owner": "asimokat",
+      "repo": "imzala-musavir-eklenti",
+      "description": "Search 18,000+ daily-updated GİB tax rulings and Danıştay tax case law, retrieve verbatim Turkish tax statutes, check invoice VAT withholding, run 191-391 / 120-320 reconciliation and ledger (mizan) anomaly checks, forecast tax-calendar cash flow, and export offline UYAP `.udf` reports for Turkish CPAs (SMMM/YMM) through the hosted imzala.net tax MCP server (OAuth 2.1 or API key) and 3 skills.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/asimokat/imzala-musavir-eklenti/HEAD/plugin.json"
+    },
+    {
       "name": "InstallTally",
       "url": "https://github.com/InstallTally/installtally-ai-plugins",
       "owner": "InstallTally",
@@ -4476,6 +4486,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/movekit-dev/agent-skills/HEAD/plugin.json"
+    },
+    {
+      "name": "MyLastWill",
+      "url": "https://github.com/FlicLabs/mylastwill-mcp",
+      "owner": "FlicLabs",
+      "repo": "mylastwill-mcp",
+      "description": "Free 501(c)(3) nonprofit Codex plugin and zero-auth Streamable HTTP MCP server (15 tools) for U.S. will and codicil drafting, 50-state signing/probate/intestacy rules, IRS charity EIN lookup, shadow-estate audits, and pre-tax IRA charitable tax-alpha modeling.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/FlicLabs/mylastwill-mcp/HEAD/plugin.json"
     },
     {
       "name": "Nia Teams Agent Bridge",

@@ -313,7 +313,7 @@ inventory, so the end of a run goes in this order:
    version still uses before it is spelled out (the note before the Abstract, the Abstract and the body each counted
    on their own). Spell each out at its first use as a recorded routine edit, from the paper's own definition, and
    rebuild, until it exits 0; an abbreviation every reader of the paper's field knows may be passed with `--known`,
-   named in the stage's note. Spelling out only the Abstract's first use is not enough: readers of the body ask for
+   named in the stage's note, or written once into a file the project keeps, passed with `--known-file`. Spelling out only the Abstract's first use is not enough: readers of the body ask for
    the rest.
 8. Render the dashboard and the Word file from the same attempts.
 9. Write the summary, run the smell check on it and register it; `finish` every stage, run

@@ -10,7 +10,7 @@
 
 **You gave your AI a shell. Check what it can reach.**
 
-Current release: **v0.14.2** - 26 detection rules (CG001-CG026), zero dependencies.
+Current release: **v0.15.1** - 26 detection rules (CG001-CG026), zero dependencies.
 
 ClawGuard is a zero-dependency security scanner for AI agent infrastructure. It reads the configs your agents already have — Claude Code, Codex, Cursor, OpenCode, Cline, Gemini, Copilot, Aider, OpenClaw, generic skill directories — and flags the places where 2026's incidents actually bit:
 
@@ -186,6 +186,22 @@ To upload findings to GitHub code scanning:
 | Zed | `~/.zed/settings.json` (`context_servers`) | — |
 | Castor | `~/.castor/config.json` (base_url, launch/stop commands) | — |
 | Generic | — | `~/.agents/skills`, project `skills/` |
+
+## Permissions: what it reads and what it runs
+
+Plain statement of the boundary, because "a scanner that reads your agent configs" deserves one.
+
+**Reads (default, both CLI and the MCP `scan` tool):**
+- Agent config files under your home directory (the table above) and under the path you pass — `~/.claude`, `~/.codex`, `~/.cursor`, `~/.config/opencode`, `~/.openclaw`, and the project-level equivalents.
+- Skill directories and instruction docs it finds in those trees.
+- Git history of committed configs, if you ask for `--history`.
+- It reads files only. No writes, no network calls, no telemetry. Under the MCP server, findings are returned to the client that asked for them.
+
+**Runs (opt-in only):**
+- `--probe` starts the stdio MCP servers **declared in your configs** to hash their tool definitions, so a later change is detectable. This executes third-party code — it is off by default, and the MCP `scan` tool never does it.
+- Nothing else is executed. The scanner does not run skills, hooks, or install scripts it finds; it reads them.
+
+Use `--no-home` to restrict a run to the project directory only.
 
 ## The rules
 

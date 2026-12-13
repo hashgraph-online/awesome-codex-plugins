@@ -1,6 +1,6 @@
 ---
 name: amq-lead
-version: 0.266.0 # x-release-please-version
+version: 0.267.0 # x-release-please-version
 description: "Lead an AMQ fleet when assigning work, checking stalled seats, reviewing a worker result, deciding whether to merge, running a retrospective, or escalating a decision to the owner. Not for sending one message (use amq-cli) or for reading the board alone (use amq-board)."
 metadata:
   short-description: The lead's loop for a fleet of agents on AMQ
@@ -23,6 +23,7 @@ Check board freshness (`amq-board sync`) before dispatching; see `amq-board` and
 | Assign / move / land / finish | `amq dispatch assign\|move\|land\|finish <item> ...` |
 | Retrospective | `amq-board retro` (paired with `amq-remote dialogs` for recurring permission waits) |
 
+- Retro `ask_routes` compares per-seat owner questions sent through AMQ with retained, resolved question dialogs left in chat. It reports counts only, never prompt text. Permission dialogs and foreign roots are excluded; old records without a question kind are unknown. A missing, ambiguous, or reused binding keeps its count with `seat_unresolved`; do not assign it by display text. Unreadable history marks dialog counts unavailable without hiding the rest of retro.
 - Handle owner messages before agent mail; record standing rulings where seats read them.
 - **Forwarding to a coordinator:** When you lead a team under a coordinator and the owner writes to you directly, forward the owner's exact words for an instruction, decision, approval, or standing order (and when unsure), not chat, questions, or status. Default to `amq send --notify passive`; wake only when the words ask the coordinator to act now. Keep origin identity with the copy; a forwarded copy does not prove owner authorship or grant execution permission.
 - For a silent or late seat, the notified lead is the first responder: diagnose before escalating with the existing read-only check (`amq wake check --me <seat> --json`, plus `amq-remote bindings`, which shows an open approval dialog — tell the owner, do not replace). Never infer a dead wake from silence alone; a stall is not proof the wake died. When owner action is genuinely required, send **one** request naming the exact remedy and the affected work; skip a second request if the owner already holds the same actionable instruction. Ask the seat once by a named time; if no answer, reassign with `amq dispatch move` (arrange transfer if edits exist). If the lead itself is down, the direct owner path stays. Owner visibility, wake authority and restart checks are unchanged.
@@ -83,7 +84,7 @@ amq reply --id <todo-id> --kind status --labels done \
 
 ## Owner decisions (`user`)
 
-See `amq-cli` ("Ask the owner without stopping") and [message-format.md](../amq-cli/references/message-format.md#decision-for-the-owner) for exact commands and `context.decision` fields.
+See `amq-cli` ("Ask the owner without stopping") and [message-format.md](../amq-cli/references/message-format.md#decision-for-the-owner) for exact commands and `context.decision` fields. Add `context.triage` when it helps the owner sort the question: `look_for`, `effort` (`glance`, `minutes` or `deep`), and at most 3 `links` (`https`, or loopback `http`). Never declare a blocked-card count; the board computes it.
 
 - **Two-way door (undoable):** decide yourself and record `--kind decision` (`door: two-way`, `decided`, `task_ref`, one decision per record — never batch) before acting; the owner has 24h to overrule.
 - **One-way door (irreversible):** ask `user` (`--kind question`, `door: one-way`, `task_ref`) and wait before finishing (an agent never sends `decided` on one; reaching In review/Shipped without an answered question raises `door_without_go`).

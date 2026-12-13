@@ -1,6 +1,6 @@
 {
   "name": "agent-primitives",
-  "version": "3.0.0-rc.1",
+  "version": "3.0.0",
   "description": "Single-binary zero-dependency Rust engine & 39-tool MCP 2025-06-18 server for AI coding and desktop agents (Tree-sitter AST, SQLite FTS5, headless CDP, shell auto-heal)",
   "author": {
     "name": "xgbtxy",

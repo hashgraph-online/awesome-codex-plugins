@@ -408,7 +408,9 @@ def fold_argument_map(inventory: dict) -> list[dict]:
     one sharing the most words; the first by ID on a tie): its skill and source join, its evidence too, and its
     point is added to the detail as corroboration; the kept finding's severity, decision and wording stay its own.
     Links to it (the adjudication's decisions, an edit's findings) follow it. Returns what was folded where."""
-    others = [f for f in inventory["findings"] if MAP_SKILL not in f["skills"]]
+    # Every finding but the map's own records: one that already absorbed a map finding (by an explicit merge or an
+    # earlier fold) stays a destination for the others on its passage.
+    others = [f for f in inventory["findings"] if f["skills"] != [MAP_SKILL]]
     folded, alias = [], {}
     for record in [f for f in inventory["findings"] if f["skills"] == [MAP_SKILL]]:
         scored = [(same_passage(record.get("quote"), o.get("quote")), o) for o in others]
@@ -435,6 +437,38 @@ def fold_argument_map(inventory: dict) -> list[dict]:
         for change in inventory.get("changes") or []:
             change["finding_ids"] = follow(change.get("finding_ids", []))
     return folded
+
+
+def merge_candidates(findings: list[dict]) -> list[dict]:
+    """Findings of different stages that quote one passage, grouped (in the merge file's shape): a proposal for the
+    adjudication, never applied by itself. The one kept is the most severe, then the first by ID; an argument-map
+    finding never is (the fold handles those)."""
+    pool = [f for f in findings if f.get("quote") and f["skills"] != [MAP_SKILL]]
+    parent = list(range(len(pool)))
+
+    def root(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for i, a in enumerate(pool):
+        for j in range(i + 1, len(pool)):
+            b = pool[j]
+            if not set(a["skills"]) & set(b["skills"]) and same_passage(a.get("quote"), b.get("quote")):
+                parent[root(j)] = root(i)
+    groups: dict[int, list[dict]] = {}
+    for i, f in enumerate(pool):
+        groups.setdefault(root(i), []).append(f)
+    out = []
+    for members in groups.values():
+        if len(members) < 2:
+            continue
+        members.sort(key=lambda f: (viz.SEVERITIES.index(f["severity"]), f["id"]))
+        out.append({"keep": members[0]["id"], "ids": [f["id"] for f in members[1:]],
+                    "why": f"{' and '.join(sorted({s for f in members for s in f['skills']}))} quote one passage: "
+                           f"“{members[0]['quote'][:120]}”"})
+    return sorted(out, key=lambda m: m["keep"])
 
 
 def link_argument_map(inventory: dict) -> None:
@@ -1195,6 +1229,11 @@ def main(run: Annotated[Path, typer.Argument(exists=True, file_okay=False)],
     for warning in warnings:
         typer.echo(f"Warning: {warning}", err=True)
     carried = {"todo": {"file": checked.todo.file, "marks": len(checked.todo.marks), "restated": restated(checked)}} if checked.todo else {}
+    proposed = merge_candidates(inventory["findings"])
+    if proposed:  # beside the inventory, in the merge file's shape: the adjudication copies what it agrees with
+        candidates_file = out_dir / "merge-candidates.json"
+        candidates_file.write_text(json.dumps({"merge": proposed}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        carried["merge_candidates"] = {"file": str(candidates_file), "groups": len(proposed)}
     typer.echo(json.dumps({"output": str(output.resolve()), "counts": summary["counts"], "signals": summary["signals"],
                            "benchmark": summary["benchmark"], **carried, **({"folded": folded} if folded else {}),
                            **({"warnings": warnings} if warnings else {})}, indent=2))

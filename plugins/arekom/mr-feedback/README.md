@@ -137,6 +137,7 @@ Rules are plain Markdown files on your machine, kept outside your repos:
 
 - A rule is saved for the repo unless you say it's for the whole team. When two rules conflict, the one closest to the repo wins.
 - Both files are private to you. A team rule covers all of that team's repos, but your teammates can't see it.
+- **Coming soon: shared rules.** Keep the rules your team agrees on in the repo, so everyone gets them with a `git pull`.
 - Each rule says what to look for, why, who asked and on which PR. You can check that in the file at any time.
 - He suggests approving a rule once it has come from two reviewers or two PRs.
 - If you keep ignoring a rule, he suggests dropping it. Add `locked: true` to a rule to keep it for good.

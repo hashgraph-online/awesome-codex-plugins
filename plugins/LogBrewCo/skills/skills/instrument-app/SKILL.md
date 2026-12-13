@@ -28,13 +28,12 @@ LogBrew.
 
 ## Ask first
 
-Some steps create, install, record, or change something. Those steps say
-**Ask first**. Before you do such a step, show the person the exact command
-or change, with every value filled in. Then ask a direct question, such as
-"Shall I apply these changes?", and wait for their yes. The request that
-started the task is not a yes. Without a yes, skip the step and say so in the
-report. In a written plan, mark each step that creates, installs, or changes
-something with **Ask first**, including each edit to a config or source file.
+Steps that create, install, record, or edit anything say **Ask first**. Show
+the exact command or change with all values filled in, ask a direct question
+(such as "Shall I apply these changes?"), and wait for a yes. The initial
+request is not a yes; without approval, skip the step and note it in the
+report. In written plans, mark each create, install, or file-edit step with
+**Ask first**, and end by asking for approval before applying any change.
 
 ## Steps
 
@@ -148,8 +147,7 @@ fixed route log message.
 Keep the message at `info`; do not make a fake error to find it more
 easily. To test error capture too, trigger 1 handled test error.
 
-The SDK or the app reports a `2xx` status. This shows only that LogBrew
-accepted the request. Continue.
+After a `2xx` status, continue to step 6.
 
 ### 6. Read the event back
 

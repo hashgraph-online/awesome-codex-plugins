@@ -112,7 +112,11 @@ Follow [claim-support.md](references/claim-support.md). In short:
    the verbatim passage, the source's text file or identifier). To read the texts before the passages are
    written, list the claims with their sources and no `quote`, and run `support.py claims.yaml --online
    --cache-dir RUN/manuscript-reference-check/sources --fetch-only`: it reads each source into the run and says
-   which file holds its text (exit 3 when one has none); then copy each passage from that file.
+   which file holds its text (exit 3 when one has none). Then `uv run --script scripts/passages.py list
+   claims.yaml --cache-dir RUN/manuscript-reference-check/sources` gives, per claim, the source's sentences that
+   best match it with their index; read them, and `scripts/passages.py pick claims.yaml --cache-dir ... C1=12
+   C2=40,41` writes the chosen sentences into each claim's `quote` word for word (sentences far apart are refused:
+   quote them as separate claims).
 3. **Run the mechanical gate on every quoted passage:** `uv run --script scripts/support.py claims.yaml
    [--online] --cache-dir RUN/manuscript-reference-check/sources --json RUN/manuscript-reference-check/support.json
    --md RUN/manuscript-reference-check/support.md`, so the source texts the report rests on stay in the run. It

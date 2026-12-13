@@ -325,7 +325,10 @@ dismissed with that reason.
    check in the run, add `--reference RUN/manuscript-reference-check/findings.json --paper PAPER.md` to both
    commands: each concern whose quoted sentence also carries a reference-check finding gets it as
    `reference_evidence`, and the output lists them as `reread_with_reference`; read each of their verdicts again
-   with what the source says. Then `uv run
+   with what the source says. With the argument map in the run, add `--map
+   RUN/manuscript-argument-map/argument-map.json` (and `--paper`): each concern whose sentence a map flag's node
+   quotes gets the flag as `map_flags` (its finding, or why the second reading kept it on the graph), listed as
+   `read_with_map`. Then `uv run
    --script scripts/workspaces.py adjudicate "$WORK" --decisions $WORK/decisions.yaml` puts each defence answer on its
    original finding through the id map (`defence_outcome`, `defence_quote`, a drafted `verdict_evidence` to keep,
    shorten or replace) and applies your decisions: `groups` (name: findings, severity, triage, stage, route,

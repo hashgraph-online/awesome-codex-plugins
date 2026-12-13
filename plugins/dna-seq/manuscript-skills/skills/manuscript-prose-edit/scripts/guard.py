@@ -722,11 +722,22 @@ def _not_a_device(text: str, start: int, end: int) -> bool:
     return not re.match(r"\s+(?:space|bays?|letters?|arrays?|failures?|capacity)\b", text[end:end + 20], re.IGNORECASE)
 
 
+# A proof word governed by a need, an aim or a future states what is not yet shown: "remains necessary to establish",
+# "is needed to confirm", "has yet to be established", "future work should prove".
+UNREALISED = re.compile(
+    r"\b(?:necessary|needed|required|essential|important|needs?|need(?:ed)?|aims?|aimed|seeks?|sought|hopes?|plans?|"
+    r"intends?|would|will|should|must|could|might|may|yet|remains?|remained|left)\s+(?:to\s+)?(?:be\s+)?"
+    r"(?:[\w-]+\s+){0,2}?$|\bwhether\s+(?:[\w-]+\s+){0,4}?$", re.IGNORECASE)
+
+
 def _asserted(text: str, start: int, end: int) -> bool:
-    """'they do not establish', 'it does not provide diagnoses or establish': a negated proof word states a limit."""
+    """'they do not establish', 'it does not provide diagnoses or establish': a negated proof word states a limit;
+    'remains necessary to establish', 'has yet to be confirmed': an unrealised one states what is still open."""
     clause = re.split(r"[.;:!?]", text[max(0, start - 80):start])[-1]
-    return not re.search(r"\b(?:not|never|cannot|nor|without)\s+(?:[\w-]+\s+){0,3}?(?:or\s+)?$|n['’]t\s+$", clause,
-                         re.IGNORECASE)
+    if re.search(r"\b(?:not|never|cannot|nor|without)\s+(?:[\w-]+\s+){0,3}?(?:or\s+)?$|n['’]t\s+$", clause,
+                 re.IGNORECASE):
+        return False
+    return not UNREALISED.search(clause)
 
 
 def _not_clearly_modifier(text: str, start: int, end: int) -> bool:
@@ -2349,6 +2360,10 @@ def summary_check(text: str) -> dict[str, object]:
             if kind in ("scope", "evidence_status"):
                 keys = _scope_keys if kind == "scope" else _status_keys
                 lost = {k for k, _ in keys(matches[0].text)} - {k for k, _ in keys(x.text)}
+                if kind == "scope":
+                    lost -= {"this-study"}  # the summary is of the same study: "in this paper" limits nothing there
+                    if not lost:
+                        continue
                 if kind == "evidence_status" and lost <= {"observed"}:
                     continue  # "measured" or "observed" describes the method; leaving it out widens nothing
                 if lost and lost <= {k for k, _ in keys(stated[(part, x.section)])}:

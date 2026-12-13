@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "safetocall",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Read-only check of an EVM contract before you send a transaction: recent upgrade, queued timelock change, who can change it. Not an audit; lists not_checked[].",
   "author": {
     "name": "The Seam Sage",

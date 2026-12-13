@@ -1,10 +1,9 @@
 {
   "name": "slatebox",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "description": "Open-source team canvas for people and agents. Draw mind maps, flowcharts, Gantt project plans, boards and presentations as real notes and lines on a slate your team edits live, then read slates back, comment on them and ask the Slatebox agent to help.",
   "author": {
-    "name": "Slatebox LLC",
-    "url": "https://slatebox.com"
+    "name": "Slatebox LLC"
   },
   "homepage": "https://slatebox.com",
   "license": "MIT",
@@ -38,10 +37,6 @@
       "Read",
       "Write"
     ],
-    "websiteURL": "https://slatebox.com",
-    "supportURL": "https://slatebox.com/support/",
-    "privacyPolicyURL": "https://slatebox.com/privacy/",
-    "termsOfServiceURL": "https://slatebox.com/terms/",
     "defaultPrompt": [
       "Make a mind map of our product launch plan",
       "Draw our signup flow as a flowchart",

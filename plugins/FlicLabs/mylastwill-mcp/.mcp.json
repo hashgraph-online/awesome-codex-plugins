@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "mylastwill": {
+      "type": "http",
+      "url": "https://mylastwill.org/mcp"
+    }
+  }
+}

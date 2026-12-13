@@ -1,6 +1,6 @@
 {
   "name": "tagteam",
-  "version": "0.9.2",
+  "version": "0.9.5",
   "description": "Hand work from ChatGPT (Codex) to Claude Code and back, with a git-verified handoff.",
   "author": {
     "name": "Mahmoud Rabea",

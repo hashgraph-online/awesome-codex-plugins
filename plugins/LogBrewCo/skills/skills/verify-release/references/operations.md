@@ -48,7 +48,7 @@ named after the operation without its version, such as `issues_list` for
 | `comparison.reason` | Next step |
 | --- | --- |
 | `deployment_comparison_available` | Read `comparison.details`. |
-| `subject_deployment_not_found` | Ask first, then record the deployment of the new release. |
+| `subject_deployment_not_found` | Ask first: ask the person directly for any missing deployment values and a yes before recording the new release, then re-read the comparison with `logbrew explain release "$RELEASE" --project "$PROJECT_ID" --environment production --service "$SERVICE" --json`, and offer (asking for a yes) to add the deploy command to the release pipeline. |
 | `previous_successful_deployment_not_found` | Ask first, then record the deployment of the previous release. |
 | `previous_release_telemetry_not_found` | The previous release has no retained telemetry. Decide from issues and logs. |
 | `deployment_read_unavailable` or `previous_release_read_unavailable` | Read again later. Decide **Wait**. |

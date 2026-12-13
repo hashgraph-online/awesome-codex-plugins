@@ -58,4 +58,6 @@ For OpenPeppol, submit one identifier or a name with an optional country. Preser
 
 ## Check the quota
 
+Read `capacity_action` on a batch or bank file refusal. With `reduce_input`, check the file and applicable limits. With `compare_offers`, the suggested plans fit the measured size only. Preserve all fields when verifying the response. A capacity refusal uses no paid credit. An admitted paid check uses one credit even if validation fails. Keep bank files intact. After a timeout, check `GET /v1/auth/whoami` before retrying.
+
 The free quota is 12 requests per minute and 25 premium calls per 24 hours per IP. For a paid license, let the client inject the key from a secret store. Keep keys out of messages, logs and URLs. `GET /v1/auth/whoami` checks the remaining quota for free. Each admitted paid `tools/call` uses one credit. See the [prepaid and monthly plans](https://compliance.bltech.tech/pricing) for limits.

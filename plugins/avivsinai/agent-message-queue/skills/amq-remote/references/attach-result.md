@@ -5,6 +5,7 @@
    `machine_name` when there is a machine agent, `machine_refusal` while
    `amq-remote serve` refuses it, `machine_line` while it does not serve,
    `unproven` when the session is not proven live and has no channel,
+   `mirror` (`off` or `on`) for the session's current mirror mode,
    `channel` and `channel_name`, `channel_error` and `channel_retry` when the
    channel is uncertain, failed or suspended, and `approval_reviewer` when a
    Codex thread runs Codex's automatic approvals reviewer. Attach already
@@ -86,9 +87,13 @@
      number, answers it. A question with one single-select question shows
      its choices; reply with the number or your own text. The first answer,
      in Buzz or in the terminal, wins."
-   - Claude in a machine agent channel: "The channel also shows each turn this
-     session finishes; type `mirror off` there, or run `/amq-remote mirror
-     off`, to stop it."
+   - Claude in a machine agent channel when `mirror` is `off` or absent:
+     "The channel shows this session's questions, results and blockers
+     without every turn; type `mirror on` there, or run `/amq-remote mirror
+     on`, for full remote control."
+   - Claude in a machine agent channel when `mirror` is `on`: "The channel
+     shows this session's turns; type `mirror off` there, or run `/amq-remote
+     mirror off`, to show only questions, results and blockers."
    - Codex on the app-server: the same line, unless the JSON has
      `approval_reviewer` (then the reviewer line above replaces it). A plain
      `codex` TUI session: "Approvals stay in the terminal."

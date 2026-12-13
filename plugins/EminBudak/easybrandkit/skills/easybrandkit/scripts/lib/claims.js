@@ -8,10 +8,10 @@
 // the page it came from. Nothing is reworded or added: a claim the rules
 // cannot pin to a name, a label or a price is left out.
 
-const { noControls, noEndSlashes } = require("./text");
+const { withoutHidden, siteText, cutText, noEndSlashes } = require("./text");
 
 const isNode = (n) => n !== null && typeof n === "object";
-const clip = (text, max) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
+const clip = (text, max) => (text.length > max ? `${cutText(text, max - 1).trimEnd()}…` : text);
 
 // ---- Reading a page's tree ----
 
@@ -33,14 +33,16 @@ function pageOf({ role, url, readAt, model }) {
 
 // An element's text as a reader gets it: blocks on lines of their own, an
 // element marked aria-hidden left out, and one drawn as a picture of its
-// words (a price that rolls its digits) read by its label.
+// words (a price that rolls its digits) read by its label. Each text is read
+// without the characters that do not show (text.js withoutHidden), as the
+// page model of facts.js gives it, so a model built another way reads alike.
 function textOf(page, node) {
-  if (typeof node === "string") return node;
+  if (typeof node === "string") return withoutHidden(node);
   if (page.texts.has(node)) return page.texts.get(node);
   let out = "";
   if (node.hidden || node.tag === "img" || node.tag === "svg") out = "";
   else if (node.tag === "br") out = "\n";
-  else if (node.role === "img" && node.label) out = node.label;
+  else if (node.role === "img" && node.label) out = withoutHidden(node.label);
   else {
     for (const kid of node.kids || []) out += textOf(page, kid);
   }
@@ -54,13 +56,15 @@ function textOf(page, node) {
 function linesOf(page, node) {
   const lines = [];
   for (const raw of textOf(page, node).split("\n")) {
-    // A ticker draws its figure twice (one copy rolling out, one in), and
-    // two blocks set side by side can run together ("Stripe.From").
-    const line = tidy(raw.replace(/(\p{Ll}[.!?])(\p{Lu}\p{Ll})/gu, "$1 $2").replace(/^(item|slide) \d+ of \d+[:.]\s*/i, ""));
+    const line = asLine(raw);
     if (line && line !== lines[lines.length - 1]) lines.push(line);
   }
   return lines;
 }
+// A text as linesOf writes a line of it. A ticker draws its figure twice (one
+// copy rolling out, one in), and two blocks set side by side can run together
+// ("Stripe.From").
+const asLine = (raw) => tidy(raw.replace(/(\p{Ll}[.!?])(\p{Lu}\p{Ll})/gu, "$1 $2").replace(/^(item|slide) \d+ of \d+[:.]\s*/i, ""));
 // With single spaces, and a word with a digit in it that a ticker draws twice
 // said once. Word by word, since a pattern for it takes minutes on a very
 // long word of digits, and this also runs on the thread that answers Ctrl-C.
@@ -111,8 +115,8 @@ function decorative(page, node) {
 }
 
 const inMain = (page, node) => regionOf(page, node) === "main" && !decorative(page, node);
-const contains = (page, outer, inner) => {
-  for (let n = inner; n; n = page.parent.get(n)) if (n === outer) return true;
+const contains = (page, outer, within) => {
+  for (let n = within; n; n = page.parent.get(n)) if (n === outer) return true;
   return false;
 };
 
@@ -239,12 +243,283 @@ function sentenceStats(page, taken) {
 
 // ---- Testimonials ----
 
+// Every virama of Unicode (Indic_Syllabic_Category=Virama), after which a
+// zero width joiner asks for a half form or a chillu, as Malayalam's, Bengali's
+// khanda ta and the half forms of Newa, Kaithi, Modi and Saurashtra do.
+const VIRAMAS = new Set([0x094d, 0x09cd, 0x0a4d, 0x0acd, 0x0b4d, 0x0bcd, 0x0c4d, 0x0ccd, 0x0d4d, 0x0dca, 0x1b44, 0xa806, 0xa8c4, 0xa9c0, 0x11046, 0x110b9, 0x111c0, 0x11235, 0x1134d, 0x11442, 0x114c2, 0x115bf, 0x1163f, 0x116b6, 0x11839, 0x119e0, 0x11c3f]);
+
+// A text a rule took, without the characters at its start that `first`
+// matches and at its end that `last` does (one character at a time), and a
+// zero width joiner or non joiner beside them, but for a joiner at its end
+// right after a virama: a split or a mark a rule takes off can leave one
+// there, where it joins nothing, and a space it held. It walks in from each
+// end, so a long run costs no more than its length.
+function trimEnds(text, first, last = first) {
+  const joiner = (char) => char === "\u200c" || char === "\u200d";
+  const unit = (at) => text.charCodeAt(at);
+  let start = 0;
+  let end = text.length;
+  while (start < end && (first.test(text[start]) || joiner(text[start]))) start++;
+  while (end > start) {
+    const char = text[end - 1];
+    if (last.test(char)) end--;
+    else if (joiner(char)) {
+      // The character before the joiner: a pair of halves read as one.
+      const at = end - 2;
+      const pair = unit(at) >= 0xdc00 && unit(at) <= 0xdfff && unit(at - 1) >= 0xd800 && unit(at - 1) <= 0xdbff;
+      if (at >= 0 && VIRAMAS.has(text.codePointAt(pair ? at - 1 : at))) break;
+      end--;
+    } else break;
+  }
+  return text.slice(start, end);
+}
+// The quote marks of a kind: a double mark pairs only with a double one and a
+// single mark with a single one, so an apostrophe, or the end of an inner
+// quote in single marks, never closes a quote in double ones.
+const DOUBLE = "\"“”„«»";
+const SINGLE = "'‘’";
+const paired = (open, close) => Boolean(open && close) && ((DOUBLE.includes(open) && DOUBLE.includes(close)) || (SINGLE.includes(open) && SINGLE.includes(close)));
+// The marks that close the quote they open, as " does and as “…“, Swedish
+// ”…” and Finnish »…» do, are told by their count (count). Every other quote
+// in double marks is followed mark by mark with the quotes inside it (inner):
+// “…” and „…“ or „…” in English, German and Polish, «…» in French and »…«
+// in German. A single mark, which can be an apostrophe, is not told at all.
+const SELF = "\"“”»";
+const counted = (open, close) => open === '"' || open === "”" || (close === open && SELF.includes(open));
+// How many times `char`, a mark of SELF, stands on its own in text[from] to
+// text[end - 1], and how many marks of another style are left open there that
+// it would close: a “ that closes a „, a ” that closes a “ and a » that closes
+// a « are that pair's, and for a “…“ quote a ” that closes nothing closes it.
+function count(text, from, end, char) {
+  let low = 0;
+  let high = 0;
+  let french = 0;
+  let found = 0;
+  for (let at = from; at < end; at++) {
+    const mark = text[at];
+    if (mark === "„") low++;
+    else if (mark === "«") french++;
+    else if (mark === "“") {
+      if (low) low--;
+      else high++;
+    } else if (mark === "”") {
+      if (high) high--;
+      else if (char === "”" || char === "“") found++;
+    } else if (mark === "»") {
+      if (french) french--;
+      else if (char === "»") found++;
+    } else if (mark === char) found++;
+  }
+  if (char === "“") return [high + found, low];
+  return [found, char === "”" ? high : char === "»" ? french : 0];
+}
+// In a quote the double mark `open` opened ("“", "„", "«" or "»"), whether
+// text[from] to text[end - 1] closes it (-1), or else how many quotes inside
+// it are left open there. A “ closes a „ inside, and in a German quote the
+// quote itself, but for one that a ” after it closes, which opens an English
+// quote; a ” closes a “ or a „ inside, or the English or Polish quote itself.
+function inner(text, from, end, open) {
+  const stack = [];
+  // Whether the next “ or ” after text[at] is a ”, which a “ there opens.
+  let next = -1;
+  const english = (at) => {
+    if (next <= at) for (next = at + 1; next < end && text[next] !== "“" && text[next] !== "”"; next++);
+    return next < end && text[next] === "”";
+  };
+  for (let at = from; at < end; at++) {
+    const mark = text[at];
+    const top = stack[stack.length - 1];
+    if (mark === "„") stack.push(mark);
+    else if (mark === "“") {
+      if (top === "„") stack.pop();
+      else if (!top && open === "„" && !english(at)) return -1;
+      else stack.push(mark);
+    } else if (mark === "”") {
+      if (top === "“" || top === "„") stack.pop();
+      else if (!top && (open === "“" || open === "„")) return -1;
+    } else if (mark === "«") {
+      if (top === "»") stack.pop();
+      else if (!top && open === "»") return -1;
+      else stack.push(mark);
+    } else if (mark === "»") {
+      if (top === "«") stack.pop();
+      else if (!top && open === "«") return -1;
+      else stack.push(mark);
+    }
+  }
+  return stack.length;
+}
+// Whether the mark `open` that opened a quote before text[from] is still open
+// at the text's end. `close`, when known, is the mark that is to close it.
+function stillOpen(text, from, open, close) {
+  if (!DOUBLE.includes(open)) return true;
+  if (counted(open, close)) return count(text, from, text.length, open)[0] % 2 === 0;
+  return inner(text, from, text.length, open) >= 0;
+}
+// Whether the mark at text[end] closes the quote that the mark `open` opened
+// before text[from]: the quotes between them are all closed.
+function closesBefore(text, from, end, open) {
+  if (!DOUBLE.includes(text[end]) || !DOUBLE.includes(open)) return true;
+  if (counted(open, text[end])) {
+    const [found, left] = count(text, from, end, text[end]);
+    return left === 0 && found % 2 === 0;
+  }
+  return inner(text, from, end, open) === 0;
+}
+// Where a copy of a line's first double mark stands right after it, past
+// spaces, or a copy of its last right before it, as a page can draw a mark of
+// its own beside the quote's; -1 where none does.
+function copyAfter(line) {
+  let at = 1;
+  while (at < line.length - 1 && /\s/u.test(line[at])) at++;
+  return DOUBLE.includes(line[0]) && at < line.length && line[at] === line[0] ? at : -1;
+}
+function copyBefore(line) {
+  let at = line.length - 2;
+  while (at > 0 && /\s/u.test(line[at])) at--;
+  return DOUBLE.includes(line[line.length - 1]) && at > 0 && line[at] === line[line.length - 1] ? at : -1;
+}
+// Where a line's own pair of marks is, when it opens with a mark and closes
+// with one of its kind: the outer marks or, past a copy of either, the inner
+// ones, the first of them whose marks between them leave the pair matched.
+// None when no pair is.
+function frameOf(line) {
+  const first = line[0];
+  const last = line[line.length - 1];
+  if (line.length < 2 || !OPENING.test(first) || !CLOSING.test(last) || !paired(first, last)) return null;
+  const starts = [0];
+  const ends = [line.length - 1];
+  const second = copyAfter(line);
+  if (second > 0 && second < line.length - 1) starts.push(second);
+  const before = copyBefore(line);
+  if (before > 0) ends.push(before);
+  for (const end of ends) {
+    for (const start of starts) {
+      if (start < end && closesBefore(line, start + 1, end, first)) return [start, end];
+    }
+  }
+  return null;
+}
+// A line without its opening mark (open) or its closing one (close), or both,
+// and without the copies of a double mark beside them that a page can draw
+// beside the quote's own: a copy of both marks that pair as a pair, and a copy
+// of one that pairs with nothing in the line. `opening` and `closing` are the
+// marks of the quote's pair, which a line of a quote of more lines holds one
+// of.
+function unmarked(line, open, close, opening = line[0], closing = line[line.length - 1]) {
+  const first = line[0];
+  const last = line[line.length - 1];
+  let start = open ? 1 : 0;
+  let end = close ? line.length - 1 : line.length;
+  const spaces = () => {
+    while (start < end && /\s/u.test(line[start])) start++;
+    while (end > start && /\s/u.test(line[end - 1])) end--;
+  };
+  spaces();
+  if (open && close && DOUBLE.includes(first) && end - start >= 2 && line[start] === first && line[end - 1] === last && stillOpen(line.slice(0, end - 1), start + 1, first, last) && closesBefore(line, start + 1, end - 1, first)) {
+    start++;
+    end--;
+    spaces();
+  }
+  if (close && DOUBLE.includes(last) && end > start && line[end - 1] === last && closesBefore(line, start, end - 1, opening)) end--;
+  if (open && DOUBLE.includes(first) && start < end && line[start] === first && stillOpen(line.slice(0, end), start + 1, first, closing)) start++;
+  return line.slice(start, end);
+}
+// The marks a quote of more paragraphs opens each one after the first with:
+// its own opening mark, or » after «, as French and Spanish set them. The
+// straight ' opens none, as it starts words ("'s Morgens", "'Tis").
+const CONTINUES = { "“": "“", "„": "„", "«": "«»", "»": "»", "”": "”", '"': '"', "‘": "‘" };
+// A quote's lines without its own marks, only as pairs of a kind that match by
+// the marks of their style between them: a line in a pair of its own loses
+// both (frameOf); a line that opens a quote of more lines, its mark left open
+// in it, loses it with the closing mark of the next line that closes it, so a
+// cite or a name in the quote's box is no part of the quote, and so do the
+// lines between them that open with the mark each paragraph of a quote of
+// more paragraphs opens with. A double mark goes with the copies of it beside
+// it that frameOf and unmarked take. Then the spaces and joiners at each
+// line's ends go. So a mark inside the quote stays, as an apostrophe that
+// starts it ("’s Ochtends"), a quote it quotes at its start or its end
+// ("“Simple” is"), an inner quote beside the outer one ("‘secret weapon’”") or
+// the end of a quote whose marks the page's style draws.
+function unquotedLines(lines) {
+  const trimmed = lines.map((line) => trimEnds(line, /\s/u));
+  const out = [...trimmed];
+  // Whether a line opens with the mark a paragraph of a quote opened by `mark`
+  // opens with, left open in the line.
+  const continues = (line, mark) => line.length > 0 && (CONTINUES[mark] || "").includes(line[0]) && (line[0] !== mark || stillOpen(line, 1, mark));
+  let open = -1;
+  let inside = [];
+  for (let at = 0; at < trimmed.length; at++) {
+    const line = trimmed[at];
+    const first = line[0] || "";
+    const last = line[line.length - 1] || "";
+    if (open < 0) {
+      const frame = frameOf(line);
+      if (frame) out[at] = unmarked(line.slice(frame[0], frame[1] + 1), true, true);
+      else if (OPENING.test(first) && (stillOpen(line, 1, first) || (copyAfter(line) > 0 && stillOpen(line, copyAfter(line) + 1, first)))) [open, inside] = [at, []];
+      continue;
+    }
+    const mark = trimmed[open][0];
+    // Its last mark closes the quote, or, with a copy of it right before it,
+    // the copy does, and it may open with the mark each paragraph opens with.
+    const copy = copyBefore(line);
+    const lead = continues(line.slice(0, -1), mark) || (copy > 0 && continues(line.slice(0, copy), mark));
+    const from = lead ? 1 : 0;
+    if (CLOSING.test(last) && paired(mark, last) && (closesBefore(line, from, line.length - 1, mark) || (copy > from && closesBefore(line, from, copy, mark)))) {
+      out[open] = unmarked(trimmed[open], true, false, mark, last);
+      for (const one of inside) out[one] = trimmed[one].slice(1);
+      out[at] = unmarked(line, lead, true, mark, last);
+      open = -1;
+    } else if (continues(line, mark)) inside.push(at);
+  }
+  return out.map((line) => trimEnds(line, /\s/u));
+}
+// The spaces at a role's, a company's or a byline's ends.
+const endJoiners = (text) => trimEnds(text, /\s/u);
+
 const QUOTE_PART = new Set(["text", "body", "content", "copy", "message"]);
 const BYLINE_PART = new Set(["author", "name", "role", "title", "company", "byline", "meta", "cite", "attribution", "avatar", "logo", "image", "headshot", "person"]);
 const QUOTED = /^["“„«‘'].{30,}["”“»’']$/s;
+// The marks that open a quote, Swedish ” and German » too, and that close one,
+// German « too, which a quote found loses (unquoted).
+const OPENING = /["“„«‘'”»]/u;
+const CLOSING = /["”“»’'«]/u;
 const PARTICLE = "(?:de|da|das|do|dos|van|von|der|den|del|della|di|du|la|le|bin|ibn|al|el)";
-const PERSON = new RegExp(`^(?:[-–—~]\\s*)?(\\p{Lu}[\\p{L}'’.-]*(?:\\s+(?:${PARTICLE}\\s+)?\\p{Lu}[\\p{L}'’.-]*){1,3})(?=$|\\s*[,|·•–—-]|\\s+(?:at|@)\\s)`, "u");
-const NOT_A_PERSON = /^(read|watch|see|learn|view|customer|case|success|the|our|more|full|story|stories)\b/i;
+const PERSON = new RegExp(`^(?:[-–—~]\\s*)?(\\p{Lu}[\\p{L}\\p{M}'’.-]*(?:\\s+(?:${PARTICLE}\\s+)?\\p{Lu}[\\p{L}\\p{M}'’.-]*){1,3})(?=$|\\s*[,|·•–—-]|\\s+(?:at|@)\\s)`, "u");
+// German capitalizes its nouns, so a byline or a sentence that starts with an
+// article or the like ("Die Geschäftsführung", "Das Team, das…", "Viele Teams,
+// die…") reads as a name, and so does a greeting over a name ("Liebe Grüße",
+// "Best Regards"), which GREETING takes as two words, so a name such as "Best
+// Ogedegbe" stays a name. An English word ends at a hyphen or an apostrophe
+// ("Full-Stack Developer", "Customer’s Choice"); an article does not, so
+// "Der-Tsai" and "Der’Andre" stay names. Each ends only where no letter or mark
+// follows, so "Theódór" and "Moreño" stay names too. GROUP_WORDS name a group
+// in a byline.
+const GROUP_WORDS = "das|der|die|ein|eine|unser|unsere";
+const ARTICLES = `${GROUP_WORDS}|viele`;
+const GREETING = /^(?:(?:best|kind|warm|warmest)\s+(?:regards|wishes)|many\s+thanks|(?:liebe|beste|herzliche|freundliche)\s+gr(?:ü|ue)(?:ß|ss)e)\.?$/iu;
+const NOT_A_PERSON = new RegExp(`^(?:(?:read|watch|see|learn|view|customer|case|success|the|our|more|full|story|stories)(?![\\p{L}\\p{M}])|(?:${ARTICLES})(?![\\p{L}\\p{M}'’-]))`, "iu");
+// A name in mixed case that ends in a company's legal form is a company's
+// ("Müller GmbH", "Acme Inc."), never a person's. A name in capitals, its
+// particles aside ("JOÃO da SA"), tells no form from a surname that looks like
+// one, so it is read as before.
+const COMPANY = /\s(?:GmbH|AG|KG|OHG|GbR|UG|SE|Inc|Ltd|Ltda|LLC|L\.L\.C|LLP|LP|Corp|Co\.|PLC|Plc|Pty|BV|B\.V|NV|N\.V|SA|S\.A|SAS|S\.A\.S|SARL|SRL|Srl|S\.r\.l|S\.R\.L|SL|S\.L|SpA|S\.p\.A|Oy|Oyj|AB|AS|ASA|ApS|Limited|Corporation|Incorporated|A\.Ş|Şti)\.?$/u;
+const PARTICLES = new RegExp(`(?<!\\p{L})${PARTICLE}(?!\\p{L})`, "gu");
+const companyName = (name) => /\p{Ll}/u.test(name.replace(PARTICLES, "")) && COMPANY.test(name.normalize("NFC"));
+// A legal form alone, in any case, as the last piece of "Acme, Inc.".
+const FORM_ALONE = new RegExp(`^${COMPANY.source.slice(2)}`, "iu");
+// A byline after the quote that names a group of people and nothing more
+// ("Die Geschäftsführung", "Unser Team") names no person in its parts after
+// it, nor anywhere else in the card: they give the group's company. A part
+// that goes on past the group's name ("Das Team, Management und Vertrieb sind
+// begeistert."), or ends with a dot as a sentence does, with a closing mark
+// after it or not ("Ein Traum.", "Ein Traum.’"), names no group, but for the
+// dot of a legal form, written as COMPANY writes it or in capitals ("Das Team
+// der Globex Inc.", "… MÜLLER GMBH."), while "Ein Spa." stays a sentence.
+const GROUP = new RegExp(`^(?:${GROUP_WORDS})(?![\\p{L}\\p{M}'’-])`, "iu");
+const ANY_FORM = new RegExp(COMPANY.source, "iu");
+const formAtEnd = (name) => COMPANY.test(name) || (!/\p{Ll}/u.test(name.slice(name.lastIndexOf(" "))) && ANY_FORM.test(name.replace(/İ/gu, "I")));
+const GROUPED = {};
 const PORTRAIT = /avatar|headshot|portrait|photo|picture|profile|image of/i;
 
 function quoteNodes(page) {
@@ -267,7 +542,7 @@ function quoteNodes(page) {
 function partsOf(page, node, out = []) {
   if (!isNode(node) || node.hidden || node.tag === "img" || node.tag === "svg") return out;
   if (node.role === "img" && node.label) {
-    out.push(node.label);
+    out.push(withoutHidden(node.label));
     return out;
   }
   let own = "";
@@ -277,7 +552,7 @@ function partsOf(page, node, out = []) {
     own = "";
   };
   for (const kid of node.kids || []) {
-    if (typeof kid === "string") own += kid;
+    if (typeof kid === "string") own += withoutHidden(kid);
     else {
       flush();
       partsOf(page, kid, out);
@@ -289,13 +564,22 @@ function partsOf(page, node, out = []) {
 
 // "Kurtis Moyer, Lead Product Manager of Payments, Mindbody", "Jane Doe,
 // CTO at Acme", or the name, the role and the company as parts of their
-// own: the person, their role and their company.
-function readByline(parts) {
+// own: the person, their role and their company. A joiner at the ends of
+// either, or of the byline, goes (endJoiners), as the " at " and "," splits
+// can leave one.
+function readByline(given, groups = false) {
+  // A greeting before a name in its part ("Best Wishes, Jane Doe") goes.
+  const parts = given.map((part) => {
+    const match = part.match(PERSON);
+    return match && GREETING.test(match[1].normalize("NFC")) ? part.slice(match[0].length).replace(/^[\s,|·•–—-]+/, "") : part;
+  });
   for (let i = 0; i < parts.length; i++) {
     const match = parts[i].match(PERSON);
-    if (!match || NOT_A_PERSON.test(match[1]) || parts[i].length > 140) continue;
+    const after = match ? parts[i].slice(match[0].length) : "";
+    if (match && groups && GROUP.test(match[1]) && !/[\p{L}\p{N}]/u.test(after) && !(/\.['’]*$/u.test(match[1]) && !formAtEnd(match[1].normalize("NFC")))) return GROUPED;
+    if (!match || NOT_A_PERSON.test(match[1]) || companyName(match[1]) || parts[i].length > 140) continue;
     const person = match[1].trim();
-    let rest = parts[i].slice(match[0].length).replace(/^[\s,|·•–—-]+/, "").trim();
+    let rest = after.replace(/^[\s,|·•–—-]+/, "").trim();
     const used = [parts[i]];
     let next = i + 1;
     if (!rest && parts[next] && parts[next].length <= 120 && !CTA.test(parts[next])) {
@@ -307,16 +591,22 @@ function readByline(parts) {
     let company = "";
     const at = rest.match(/^(.*?)\s+(?:at|@)\s+(.+)$/i);
     if (at) [role, company] = [at[1], at[2]];
-    else if (rest.includes(",")) {
-      const pieces = rest.split(",");
-      company = pieces.pop().trim();
-      role = pieces.join(",").trim();
-    } else if (rest && parts[next] && parts[next].length <= 60 && !CTA.test(parts[next]) && !PERSON.test(parts[next])) {
+    else if (/[,|·•]/u.test(rest)) {
+      // "VP, Product, Acme, Inc.": the last piece is the company, with the
+      // piece before it when it is a legal form alone.
+      const pieces = rest.split(/\s*[,|·•]\s*/u);
+      let last = pieces.pop();
+      if (pieces.length && FORM_ALONE.test(last.normalize("NFC"))) last = `${pieces.pop()}, ${last}`;
+      company = last.trim();
+      role = pieces.join(", ").trim();
+    } else if (rest && parts[next] && parts[next].length <= 60 && !CTA.test(parts[next]) && (!PERSON.test(parts[next]) || companyName(parts[next]))) {
       company = parts[next];
       used.push(company);
     }
-    const byline = used.map((part) => part.replace(/[\s,]+$/, "")).join(", ");
-    return { person, role: role.trim(), company: company.trim(), byline };
+    // Each part without a joiner a space or a split left at its ends, and the
+    // space it held.
+    const byline = endJoiners(used.map((part) => endJoiners(part.replace(/\s+/g, " ").replace(/[\s,]+$/, ""))).join(", "));
+    return { person, role: endJoiners(role), company: endJoiners(company), byline };
   }
   return null;
 }
@@ -344,13 +634,20 @@ function testimonials(page) {
     const end = all.lastIndexOf(quoted[quoted.length - 1]);
     const usable = (part) => !actions.has(part) && !CTA.test(part) && !quote.includes(part);
     const after = all.filter((part, i) => i > end && usable(part));
-    const byline = readByline(after) || readByline(all.filter(usable));
+    // A group's byline after the quote names no one, in the card either; so
+    // does one after the quote's own text inside the quote's box.
+    let first = readByline(after, true);
+    // The quote's own text in its box: the longest part of the box it holds.
+    const its = quoted.reduce((best, part, i) => (quote.includes(asLine(part)) && (best < 0 || part.length > quoted[best].length) ? i : best), -1);
+    if (readByline(quoted.slice(its + 1).filter(usable), true) === GROUPED) first = GROUPED;
+    const byline = first === GROUPED ? null : first || readByline(all.filter(usable));
     if (!byline) continue;
     if (!byline.company) {
       const logo = imagesIn(page, card).map(imageName).find((name) => name && !PORTRAIT.test(name) && !name.toLowerCase().includes(byline.person.toLowerCase()));
       if (logo) byline.company = logo;
     }
-    const text = quote.replace(/^["“„«‘']+|["”“»’']+$/g, "").trim();
+    // The quote as the page has it, without its own marks.
+    const text = unquotedLines(own)[own.indexOf(quote)];
     found.push({ quote: text, ...byline, node: card });
   }
   return found;
@@ -370,16 +667,16 @@ function imagesIn(page, node) {
 }
 
 // The name an image gives for itself, without "logo" and the like:
-// "GitHub icon" is GitHub, "Logo of Amazon" is Amazon.
+// "GitHub icon" is GitHub, "Logo of Amazon" is Amazon. It is read without the
+// characters that do not show, so none sets two names of one brand apart where
+// a row of logos is told by its names, and a joiner beside the dashes and
+// spaces at its ends goes with them (trimEnds).
 function imageName(node) {
-  const raw = String(node.alt || node.label || node.title || "").trim();
+  const raw = withoutHidden(String(node.alt || node.label || node.title || "")).trim();
   if (!raw || PORTRAIT.test(raw)) return "";
-  const name = raw
-    .replace(/\b(company|customer|client|brand|partner)?\s*(logo(type|mark)?s?|wordmark|icon|emblem|image|img|svg|png)\b(\s+(of|for))?/gi, " ")
-    .replace(/^\s*(the)\s+/i, "")
-    .replace(/[\s|:–—-]+$|^[\s|:–—-]+/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  const words = raw.replace(/\b(company|customer|client|brand|partner)?\s*(logo(type|mark)?s?|wordmark|icon|emblem|image|img|svg|png)\b(\s+(of|for))?/gi, " ").replace(/^\s*(the)\s+/i, "");
+  // Its dashes, bars, colons and spaces at its ends, with a joiner beside them.
+  const name = trimEnds(words, /[\s|:–—-]/u).replace(/\s+/g, " ").trim();
   return name.length >= 2 && name.length <= 40 && /\p{L}/u.test(name) ? name : "";
 }
 
@@ -606,7 +903,7 @@ function standards(page) {
     if (regionOf(page, node) === "nav" || decorative(page, node)) continue;
     const texts = [];
     if (node.tag === "img" || node.tag === "svg" || node.role === "img") {
-      const name = String(node.alt || node.label || node.title || "").trim();
+      const name = withoutHidden(String(node.alt || node.label || node.title || "")).trim();
       if (name) texts.push(name);
     } else if (node.block && node.kids && !node.kids.some((kid) => isNode(kid) && kid.block)) {
       // A short link ("GDPR" in a footer) names a page, not a claim.
@@ -646,7 +943,7 @@ function jsonLdObjects(model) {
 
 const typeOf = (value) => [].concat(value["@type"] || []).map(String);
 const plain = (value) =>
-  noControls(value)
+  siteText(value)
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;/g, " ")
     .replace(/&quot;/g, '"')
@@ -657,7 +954,7 @@ const plain = (value) =>
     .replace(/\s+/g, " ")
     .trim();
 const nameOf = (value) => (isNode(value) ? plain(value.name) : plain(value));
-const excerpt = (object) => clip(noControls(JSON.stringify(object)), 300);
+const excerpt = (object) => clip(siteText(JSON.stringify(object)), 300);
 
 function ldRatings(page) {
   return jsonLdObjects(page.model)

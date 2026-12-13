@@ -11,6 +11,7 @@ Please include reproduction steps, affected endpoint or file path, and potential
 
 ## Security Architecture
 
+- [Creditable Discovery](https://creditable.vc/agents#discovery) is read-only. It processes inputs and results for the duration of the request. Keyed in-memory rate counters expire after one minute. Hosting runtime logs are retained for one day. These periods apply only to the [Discovery endpoint](https://creditable.vc/agents#discovery-privacy). Separate applications go to a private review queue.
 - **Declarative remote MCP manifests:** This repository publishes declarative manifests (`server.json`, `.mcp.json`, `mcp.json`, plugin manifests, and Markdown Agent Skills) pointing to `https://creditable.vc/mcp`.
 - **Zero-auth public MCP endpoint:** Read and tool calls on this endpoint do not require an API key or account credentials.
 - **Data use** — Public route searches and program lookups require no applicant data. Remote validation transmits the provided details to Creditable without saving an application. An explicitly confirmed submission is stored privately for application review and follow-up. Authorized reviewers can see the details and any materials. There is no public applicant directory.

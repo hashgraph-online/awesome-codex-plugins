@@ -11,7 +11,7 @@ stage reads only what it edits and the re-check asks whether an edit is accurate
 gives that reading its material and holds it to its contract:
 
     uv run --script comprehension.py scan PAPER.md [--json scan.json] [--md scan.md] [--known GWAS] \\
-        [--before ORIGINAL.md] [--check]
+        [--known-file known.txt] [--before ORIGINAL.md] [--check]
     uv run --script comprehension.py passages ORIGINAL.md CORRECTED.md [--json passages.json]
     uv run --script comprehension.py prepare PAPER.md --into RUN/manuscript-story/comprehension \\
         [--section 2 --section 3 --section 4] [--original ORIGINAL.md] [--passages-only]
@@ -26,7 +26,9 @@ a statement of how two papers divide the work) is read as the body is, its abbre
 co-author reads it first and may take it as the paper's only statement of that division. Title,
 author lines and affiliations are not read. `--before ORIGINAL` marks each item the original also had
 (`in_original`); `--check` exits 1 while any abbreviation is listed, which manuscript-improve uses to finish the
-spelling-out a fix began (spelling a term out in the Abstract alone is not enough).
+spelling-out a fix began (spelling a term out in the Abstract alone is not enough). Names are not listed: a tool
+or resource the paper cites or versions, a format named with "file" or "format", a symbol mixing capitals and
+digits (a gene, a build); `--known-file` reads the project's own list of terms its readers know.
 
 `passages` lists what a revision wrote that is longer than a sentence: each paragraph of the corrected version with
 two or more sentences the original lacks. Those are the passages a run writes for its own referees, which nobody
@@ -206,10 +208,43 @@ def abbreviations(sections, latex: bool) -> list[dict]:
     return out
 
 
+# A name, not an abbreviation of words: a reader looks it up and never expects it spelled out. A tool or resource
+# followed by its citation or version ("PLINK2 [12]", "BWA v0.7.17"), a format followed by "file" or "format",
+# and a symbol mixing capitals and digits, as genes, variants and builds are written (BRCA1, CYP2D6, GRCh38).
+_NAMED_AFTER = re.compile(
+    r"\s*(?:\[@|\[\d|\\cite|\(\s*[A-Z][A-Za-z-]+(?:\s+et al\.?)?,?\s+\d{4}|<sup>|\^\d|"
+    r"v(?:ersion)?\s*\d+(?:\.\d+)+|(?:v|version\s+)\d+\b|\d+\.\d+(?:\.\d+)+|"
+    r"(?:files?|formats?)\b)", re.IGNORECASE)
+
+
+def named_terms(text: str) -> frozenset[str]:
+    """Terms the paper writes as names somewhere: each is left out of the abbreviation list."""
+    out = set()
+    for m in rm.ACRONYM.finditer(text):
+        word = m.group(0)
+        base = word[:-1] if word.endswith("s") and len(word) > 2 and word[:-1].isupper() else word
+        if re.search(r"\d", base) and re.search(r"[A-Z]", base) and not base.isdigit():
+            out.add(base)
+        elif _NAMED_AFTER.match(text[m.end():m.end() + 40]):
+            out.add(base)
+    return frozenset(out)
+
+
+def read_known(path: Path) -> list[str]:
+    """A project's list of terms its readers know: one per line or comma separated, `#` starting a comment."""
+    terms = []
+    for line in _read(path).splitlines():
+        line = line.split("#", 1)[0]
+        terms += [t.strip() for t in line.split(",") if t.strip()]
+    return terms
+
+
 def scan_text(text: str, known: frozenset[str] = frozenset()) -> list[dict]:
     latex = _latex(text)
     sections = rm.parse(text)
-    items = [i for i in abbreviations(sections, latex) if i["term"] not in known]
+    names = named_terms(text)  # a name the paper spells out somewhere is still asked for at its first use
+    items = [i for i in abbreviations(sections, latex) if i["term"] not in known
+             and not (i["term"] in names and i["note"].startswith("never spelled out"))]
     for s in sections:
         if s.kind == "back":
             continue
@@ -278,9 +313,12 @@ def _markdown_scan(items: list[dict]) -> str:
 @app.command()
 def scan(paper: Path, json_out: Path | None = typer.Option(None, "--json"), md: Path | None = typer.Option(None),
          known: list[str] = typer.Option([], help="An abbreviation this paper's readers know without a definition."),
+         known_file: Path | None = typer.Option(None, "--known-file",
+                                                help="A file of such terms, one per line or comma separated."),
          before: Path | None = typer.Option(None, "--before", help="The original, to mark what it also had."),
          check: bool = typer.Option(False, "--check", help="Exit 1 while any abbreviation is listed.")) -> None:
     """List-only parse pass over the whole body and the note before the Abstract."""
+    known = [*known, *(read_known(known_file) if known_file else [])]
     items = scan_text(_read(paper), frozenset(known))
     if before:
         items = mark_original(items, scan_text(_read(before), frozenset(known)))

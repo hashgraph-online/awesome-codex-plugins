@@ -17,7 +17,7 @@ const https = require("https");
 const path = require("path");
 const zlib = require("zlib");
 const { timeLeft } = require("./time");
-const { noControls, plainText, noEndSlashes } = require("./text");
+const { siteText, cutText, plainText, noEndSlashes } = require("./text");
 const { isPublicAddress, atRefused, awayWhy, mixedAnswers, guardFor } = require("./address");
 const { judgedRequest } = require("./dial");
 
@@ -235,6 +235,18 @@ function imageInfo(buf) {
   return null;
 }
 
+// A web address a listing names, as the browser writes it, or none: no
+// line break, character that does not show or other text of the listing's
+// comes with it (see kit.js siteOfListing, which opens it).
+function webAddress(raw) {
+  try {
+    const url = new URL(String(raw || "").trim());
+    return /^https?:$/.test(url.protocol) ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
 function decodeEntities(text) {
   return String(text || "")
     .replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
@@ -269,13 +281,13 @@ function appStorePlan(lookup) {
   return {
     name: app.trackName || "",
     by: app.sellerName || app.artistName || "",
-    site: app.sellerUrl || "",
+    site: webAddress(app.sellerUrl),
     category: app.primaryGenreName || "",
     rating: app.averageUserRating || null,
     ratings: app.userRatingCount || null,
     // The whole text (the stores allow 4000 characters): the feature list a
     // video or a page wants comes after the first few hundred.
-    description: String(app.description || "").slice(0, 4000),
+    description: cutText(app.description, 4000),
     images: [
       ...(app.artworkUrl512 ? [{ kind: "icon", url: resize(app.artworkUrl512, "1024x1024bb") }] : []),
       ...shots.map((shot) => {
@@ -305,7 +317,7 @@ function playPlan(html) {
   if (!icon && !shots.length && !title) return null;
   // The developer's website: the link with the "public" (globe) icon, whose
   // label is in the page's language ("Website", "Web sitesi").
-  const site = decodeEntities((html.match(/<a\b[^>]*href="(https?:\/\/[^"]+)"[^>]*>\s*<i\b[^>]*>public<\/i>/i) || [])[1] || "");
+  const site = webAddress(decodeEntities((html.match(/<a\b[^>]*href="(https?:\/\/[^"]+)"[^>]*>\s*<i\b[^>]*>public<\/i>/i) || [])[1] || ""));
   // The listing's whole text, line breaks kept. The meta description stops
   // short, before the feature list.
   const body = (html.match(/<div\b[^>]*data-g-id="description"[^>]*>([\s\S]*?)<\/div>/i) || [])[1] || "";
@@ -317,7 +329,7 @@ function playPlan(html) {
     category: "",
     rating: null,
     ratings: null,
-    description: (text || metaContent(html, "description")).slice(0, 4000),
+    description: cutText(text || metaContent(html, "description"), 4000),
     images: [
       ...(icon ? [{ kind: "icon", url: sized(icon, "=s1024") }] : []),
       ...shots.slice(0, MAX_SCREENSHOTS).map((raw) => ({ kind: "screenshot", url: sized(raw, "=w1440") })),
@@ -341,7 +353,7 @@ function profilePlan(html) {
     category: "",
     rating: null,
     ratings: null,
-    description: (metaContent(html, "og:description") || metaContent(html, "description")).slice(0, 600),
+    description: cutText(metaContent(html, "og:description") || metaContent(html, "description"), 600),
     images: image ? [{ kind: "profile", url: decodeEntities(image) }] : [],
   };
 }
@@ -371,7 +383,7 @@ async function readSource(link, dir, guard = guardFor(null)) {
     }
     if (!plan) throw new Error("the page has no listing or profile data (removed, private or behind a login)");
     const { images, ...facts } = plan;
-    Object.assign(source, facts, { name: plainText(facts.name, 200), by: plainText(facts.by, 200), category: plainText(facts.category, 100), description: noControls(facts.description) });
+    Object.assign(source, facts, { name: plainText(facts.name, 200), by: plainText(facts.by, 200), category: plainText(facts.category, 100), description: siteText(facts.description) });
     let shot = 0;
     for (const image of images) {
       let body;
@@ -398,7 +410,9 @@ async function readSource(link, dir, guard = guardFor(null)) {
     if (!source.ok) source.error = "no images could be downloaded";
   } catch (err) {
     if (err === notWritten) throw err;
-    source.error = err.message;
+    // A store's answer can be quoted in it, as a JSON parse error quotes its
+    // first bytes.
+    source.error = plainText(err.message, 300);
   }
   return source;
 }

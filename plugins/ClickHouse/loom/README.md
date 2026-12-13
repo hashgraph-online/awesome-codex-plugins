@@ -61,10 +61,11 @@ The plugin runs Node.js, Git and grep locally, keeps credentials and state under
 `~/.loom/`, and writes temporary state that can contain prompt and reply text. The test
 gate chooses a Python interpreter without starting it. At session start the plugin tries
 to remove most temporary state untouched for a day; it can remain longer, especially
-when no new session starts. Queued writes and the shunt log have different retention
-rules. The `loom-status` skill can install Node.js after you agree, and
-`improve-loom-for-my-repo` searches public issues and asks before filing a report. The
-full [data-handling
+when no new session starts. A queued write whose process stopped before sending it stays
+until you replay or delete it, and the code hook's record of the reads and searches it
+checked stays until the server has stored it, at most seven days. The `loom-status`
+skill can install Node.js after you agree, and `improve-loom-for-my-repo` searches
+public issues and asks before filing a report. The full [data-handling
 disclosure](https://loom.clickhouse.com/docs/features/integrations/claude-code/#data-handling)
 lists what each hook sends, local commands, retention, outside services and off
 switches. Codex's capture differences are listed below; it does not run the

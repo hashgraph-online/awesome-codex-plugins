@@ -2,6 +2,8 @@
 
 **LinkedIn MCP and outbound skills for your AI agent: the open-source AI SDR kit for Claude Code, Codex, OpenClaw and Hermes.**
 
+https://github.com/user-attachments/assets/df862bb8-be1b-4563-85c9-d2b41ec7bcb1
+
 Your AI can do outbound. Zevari teaches it how.
 
 Your AI (Claude, ChatGPT, Codex, OpenClaw, Hermes Agent or a Grok bot) is the brain. It can find people and write messages, but it has never run outbound. [Zevari](https://zevari.ai/?utm_source=github-kit) is the harness around it: an **AI Sales Director** that works out your outbound strategy from your account's own numbers and keeps revising it, the **playbooks**, **automations** that keep every play running, and the **sending engine** for LinkedIn and email.

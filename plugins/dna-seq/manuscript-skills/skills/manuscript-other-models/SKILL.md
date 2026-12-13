@@ -130,7 +130,7 @@ sign-in. When the session ends, the files it created are copied back into the wo
 as it was. Its last message is saved as `seat-answer.md`, which is the seat's answer when its brief asks for
 an answer rather than a file. `seat-run.json` records the CLI and its version, the model, the exact
 command, the exit status, the duration, the files returned, where the prompt as sent, the CLI's output
-and its errors were saved, how far the seat was kept to its copy (`read_isolation`), and the sign-in
+and its errors were saved, the shell commands a Codex seat ran and those that failed (`commands`), how far the seat was kept to its copy (`read_isolation`), and the sign-in
 route: the names of the key variables left out and of any setting that sends the CLI's requests another
 way (a gateway, a cloud account), never their values. Its printed output ends with one line, `Seat finished: STATUS (WORKSPACE)`, to wait on when it runs
 in the background. STATUS is `answered` (exit 0), `failed` (1), `timeout` (3) or `limited` (4): the CLI

@@ -1896,6 +1896,36 @@ CONSTANT_REASON = re.compile(
     r"selected (?:on|by|to)|cross-validat", re.IGNORECASE)
 
 
+# A value reported as what an earlier version or a past setting held sets no rule of this paper.
+CONSTANT_HISTORY = re.compile(
+    r"\b(?:stored|previous(?:ly)?|earlier|former(?:ly)?|originally|used to|had (?:been )?(?:set|used|stored)|"
+    r"older|legacy|prior version)\b", re.IGNORECASE)
+# Elsewhere in the paper or its supplement: a sentence, a caption or a table row that varies the same value.
+SENSITIVITY = re.compile(r"sensitiv|robust|alternative (?:thresholds?|cut-?offs?|values?)|"
+                         r"\b(?:varied|varying|vary)\b|\bacross (?:thresholds?|cut-?offs?)", re.IGNORECASE)
+
+
+def _value_of(m: re.Match[str]) -> Optional[str]:
+    found = re.findall(r"\d+(?:\.\d+)?", m.group(0))
+    return found[-1] if found else None
+
+
+def _varied_elsewhere(doc: Document, value: str) -> bool:
+    """Whether a sentence or a table anywhere in the document varies this value: "Table S5 gives the audit at 5, 10
+    and 20 %" with "threshold sensitivity" in its caption, or a sensitivity analysis naming the value."""
+    token = re.compile(rf"(?<![\d.]){re.escape(value)}(?![\d]|\.\d)")
+    for unit in doc.units:
+        if not token.search(unit.text):
+            continue
+        if unit.kind != "prose" and SENSITIVITY.search(unit.text):
+            return True
+        if any(token.search(x) and SENSITIVITY.search(x) for _, x in sentences(unit)):
+            return True
+    varied = [u.table for u in doc.units if u.kind == "caption" and u.table is not None and SENSITIVITY.search(u.text)]
+    return any(u.kind == "row" and u.table is not None and any(u.table is t for t in varied) and token.search(u.text)
+               for u in doc.units)
+
+
 def check_constants(doc: Document, summary: CheckSummary) -> list[Finding]:
     """Sentences that set a design constant (outside the Abstract, Introduction, Results and Discussion; a comparison
     such as "FSR > 20%" also where a Results, Discussion or legend sentence applies it as a rule) with no reason in
@@ -1921,6 +1951,13 @@ def check_constants(doc: Document, summary: CheckSummary) -> list[Finding]:
             following = said[n + 1][1] if n + 1 < len(said) else ""
             if CONSTANT_REASON.search(sentence) or CONSTANT_REASON.search(following):
                 summary.consistent += 1
+                continue
+            if CONSTANT_HISTORY.search(sentence):
+                summary.consistent += 1  # a value an earlier version held, reported as history
+                continue
+            values = [v for v in (_value_of(m) for m in found) if v]
+            if values and all(_varied_elsewhere(doc, v) for v in values):
+                summary.consistent += 1  # a sensitivity analysis elsewhere varies it
                 continue
             summary.candidates += 1
             named = ", ".join(f"“{m.group().strip()}”" for m in found)

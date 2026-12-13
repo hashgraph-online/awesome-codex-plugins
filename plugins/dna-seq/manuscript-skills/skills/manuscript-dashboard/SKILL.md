@@ -87,7 +87,9 @@ findings by hand, or record why it has none. A missing file never means the skil
 ## 2. Adjudicate: one record per problem
 
 Read the draft against the reports. Collect never decides what is the same problem or what holds;
-write those decisions in `RUN/manuscript-dashboard/merges.json`:
+write those decisions in `RUN/manuscript-dashboard/merges.json`. Collect proposes merges for findings of different
+stages that quote one passage, in this file's shape, in `merge-candidates.json` beside the draft: copy the groups
+you agree with into `merge` and change only the exceptions.
 
 ```json
 {

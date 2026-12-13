@@ -5,13 +5,15 @@
 [![MCP Protocol](https://img.shields.io/badge/MCP-2026--07--28%20Streamable%20HTTP-38bdf8)](https://compliance.bltech.tech/docs/mcp)
 [![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1.0-1f2328)](https://compliance.bltech.tech/openapi.json)
 
-Check an invoice, convert a CSV export to XML, or validate supplier identifiers. The hosted service offers 27 tools over [MCP](https://compliance.bltech.tech/docs/mcp) and [REST](https://compliance.bltech.tech/docs/api). This repository contains the manifests, documentation and examples for version `2.28.9`.
+Check an invoice, convert a CSV export to XML, or validate supplier identifiers. The hosted service offers 27 tools over [MCP](https://compliance.bltech.tech/docs/mcp) and [REST](https://compliance.bltech.tech/docs/api). This repository contains the manifests, documentation and examples for version `2.28.11`.
 
 | Start with | English | Français | Deutsch |
 |---|---|---|---|
 | CSV → invoice XML | [Convert a CSV](https://compliance.bltech.tech/tools/csv-to-facturx) | [Créer un fichier Factur-X](https://compliance.bltech.tech/fr/convertir-csv-en-factur-x) | [XRechnung oder ZUGFeRD erstellen](https://compliance.bltech.tech/de/csv-zu-xrechnung-zugferd) |
 | Factur-X | [Check a PDF or XML](https://compliance.bltech.tech/tools/factur-x-validator) | [Vérifier une facture](https://compliance.bltech.tech/fr/validateur-factur-x) | [PDF oder XML prüfen (EN)](https://compliance.bltech.tech/tools/factur-x-validator) |
 | VIES | [Check a VAT list](https://compliance.bltech.tech/tools/bulk-vies-art138) | [Vérifier une liste de TVA](https://compliance.bltech.tech/fr/verification-tva-vies-en-lot-des) | [USt-IdNr. prüfen](https://compliance.bltech.tech/de/ust-idnr-massenpruefung-vies-zm) |
+| IBAN list | [Check a list](https://compliance.bltech.tech/tools/bulk-iban-validator) | [Vérifier des IBAN](https://compliance.bltech.tech/fr/verification-iban-en-lot) | [IBANs prüfen](https://compliance.bltech.tech/de/iban-massenpruefung) |
+| SEPA XML | [Check a transfer file](https://compliance.bltech.tech/tools/sepa-validator) | [Vérifier un fichier](https://compliance.bltech.tech/fr/validateur-sepa-xml-pain001) | [SEPA-Datei prüfen](https://compliance.bltech.tech/de/sepa-xml-pruefer-pain001) |
 | Usage and plans | [Compare plans](https://compliance.bltech.tech/pricing) | [Voir les tarifs](https://compliance.bltech.tech/fr/tarifs) | [Preise vergleichen](https://compliance.bltech.tech/de/preise) |
 
 ### Test discovery before sending an invoice
@@ -19,6 +21,8 @@ Check an invoice, convert a CSV export to XML, or validate supplier identifiers.
 [Run a connection test](https://compliance.bltech.tech/docs/mcp) or [use curl](examples/curl-examples.md#8-discover-the-mcp-server) to check the server identity and list all 27 tools. Both requests work without a key and consume zero paid credits. The [Python and JavaScript examples](integrations/ai-agents-mcp-recipes.md) print the catalog without invoking a model.
 
 For MCP `2026-07-28`, use `server/discover` to check capabilities or request `tools/list` directly. Older clients can still use `initialize` with `2025-06-18` or `2025-03-26`.
+
+[Check a SIREN and read the plan limits](examples/curl-examples.md#9-check-a-siren-with-mcp) with two requests. You can run either one without a key or an invoice.
 
 ### Decide which data to send
 
@@ -121,7 +125,9 @@ The example returns `"valid":true` and `"normalized":"732829320"`. It checks the
 
 ## Connect to the free sandbox
 
-- **[Install in Cursor (1 Click)](cursor://anysphere.cursor-deeplink/mcp/install?name=eu-b2b-compliance&config=eyJ0eXBlIjogImh0dHAiLCAidXJsIjogImh0dHBzOi8vY29tcGxpYW5jZS5ibHRlY2gudGVjaC9tY3AifQ%3D%3D)** · **[Install in VS Code (1 Click)](vscode:mcp/install?%7B%22name%22%3A%20%22eu-b2b-compliance%22%2C%20%22type%22%3A%20%22http%22%2C%20%22url%22%3A%20%22https%3A//compliance.bltech.tech/mcp%22%7D)** · **[Test the connection](https://compliance.bltech.tech/docs/mcp)** · **[LobeChat Plugin Manifest](https://compliance.bltech.tech/.well-known/lobe-plugin.json)**
+[Set up Cursor or VS Code](https://compliance.bltech.tech/docs/mcp#mcp-start). Choose your editor on the connection page and review the server address before you approve. You can also test the connection there without a key.
+
+For LobeChat, use the [LobeChat Plugin Manifest](https://compliance.bltech.tech/.well-known/lobe-plugin.json).
 
 For clients using an `mcpServers` configuration, add this entry. Other clients can use the same URL with Streamable HTTP.
 
@@ -136,13 +142,37 @@ For clients using an `mcpServers` configuration, add this entry. Other clients c
 }
 ```
 
-### One-Command Claude Code Plugin + Agent Skill Install (Zero Local Binary)
+### Choose one terminal command
 
-```bash
+To connect the free server from a terminal, run the command for your client. If you already have a license, see [how to reference your key](llms-install.md#3-add-a-key-if-you-need-higher-quotas) first.
+
+**Claude Code** in your project directory
+
+```sh
+claude mcp add --transport http eu-b2b-compliance https://compliance.bltech.tech/mcp
+```
+
+**Codex CLI**
+
+```sh
+codex mcp add eu-b2b-compliance --url https://compliance.bltech.tech/mcp
+```
+
+For **Claude Desktop**, add a custom connector in your account. Paste `https://compliance.bltech.tech/mcp` and choose **No sign-in** for free access. [See the setup steps by client](https://compliance.bltech.tech/docs/mcp#mcp-clients).
+
+### Optional Claude Code plugin
+
+If you want the invoice skill alongside the server, choose this method instead of the terminal command. Review the [marketplace](.claude-plugin/marketplace.json), [server configuration](.mcp.json) and [skill](skills/eu-einvoicing-en16931-compliance/SKILL.md) before adding them.
+
+Enter each line separately **inside Claude Code**. Wait for the first step to finish before adding the plugin.
+
+```text
 /plugin marketplace add usernamap/eu-b2b-compliance-mcp
+```
+
+```text
 /plugin install eu-b2b-compliance@eu-b2b-compliance
 ```
-(Or via CLI: `claude mcp add --transport http eu-b2b-compliance-api https://compliance.bltech.tech/mcp`)
 
 ### Plans and API keys
 
@@ -158,7 +188,20 @@ The free sandbox accepts up to 12 requests per minute per IP, with a separate li
 
 For 100 SIREN checks, a full batch of 100 takes one request on the prepaid pack, Starter or Scale. Indie takes two batches of 50. The free sandbox takes 20 batches of five, spread across more than a minute. [Try a batch](https://compliance.bltech.tech/tools/batch-validator).
 
+### Check the file size before buying more calls
+
+The [batch](https://compliance.bltech.tech/tools/batch-validator), [IBAN list](https://compliance.bltech.tech/tools/bulk-iban-validator) and [SEPA XML](https://compliance.bltech.tech/tools/sepa-validator) examples use the free quota even if you have activated a license. Choose the paid button explicitly to use your own input with that key.
+
+When a batch or bank file exceeds the service limits, a capacity refusal costs no paid credit. An accepted paid check uses one credit even when the data fails validation. Read `capacity_action` before retrying.
+
+- `reduce_input` — Check the limits of your key and the file. Split independent validation rows if appropriate. Keep bank files intact for review.
+- `compare_offers` — The listed plans fit the measured size. You still need to validate the contents. Verify the whole response, including any links, before using it.
+
+After a successful Polar license check, `X-Polar-Usage-Increment` reports the requested usage increment of 0 or 1. An absent header leaves usage uncertain on a paid request. Check `GET /v1/auth/whoami` before retrying.
+
 If a paid call times out or returns HTTP 503, check the balance with `GET /v1/auth/whoami` before retrying. This balance check costs zero credits. A 503 alone does not establish that the key was rejected or whether a request was counted.
+
+### Track an active subscription
 
 The first month is included with your subscription license. Each subsequent full paid month adds the plan allowance once after payment verification. Unused calls carry forward while the same subscription is active. The prepaid pack is a separate, one-time balance.
 

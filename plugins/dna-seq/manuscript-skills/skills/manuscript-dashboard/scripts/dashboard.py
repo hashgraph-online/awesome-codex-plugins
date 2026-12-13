@@ -39,7 +39,7 @@ from urllib.parse import unquote
 from typing import Any, Annotated, Literal
 
 import typer
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 Identity = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")]
@@ -601,6 +601,12 @@ class FigureLimit(Record):
 class Figures(Record):
     """The figures stage: each figure's verdict and recommendations, and the figures to add."""
     limit: FigureLimit | None = None
+
+    @field_validator("limit", mode="before")
+    @classmethod
+    def _no_count_no_limit(cls, value: Any) -> Any:
+        """A limit without a count is a venue that states none: no limit, never a record to refuse."""
+        return None if isinstance(value, dict) and value.get("count") is None else value
     items: list[FigureItem] = Field(default_factory=list)
     new: list[NewFigure] = Field(default_factory=list)
 

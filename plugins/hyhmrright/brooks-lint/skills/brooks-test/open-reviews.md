@@ -354,3 +354,97 @@ SHA-256 of UTF-8 JSON.stringify of the bundle. An obligation requires both
 changes to be caught. Withhold the rate for unresolved changes, no caught
 pair or no new hidden input signature. Keep the ordinary score separate.
 Rotate disclosed challenges before reuse.
+
+### Rotating Python variants and comparing full diagnoses
+
+For a separate three-variant experiment append `--rotate` to the Python
+planner invocation above. Inspect the additional changes and decision spans.
+A direct surrogate escape encode followed by a matching decode shares a
+candidate path. Confirm the receiver and codec contract. Preserve the inner
+operations as separate evidence. Review each change before execution.
+
+From this skill directory generate a fresh seed with
+`node scripts/rotate-outcomes.mjs --seed`. Hold it privately and record its
+digest before selection. Freeze the test assertions, input domain and oracle.
+Use the three-family bundle format in the maintenance checkout's
+`scripts/rotation-panel.mjs` export `samples()`. Pass the seed on stdin to
+`node scripts/rotate-outcomes.mjs BUNDLE.json PIN` with the independent bundle
+fingerprint. Keep the result private until all folds are complete. This runs a
+simulation with a separate public-only selector per fold. The selected prefix
+of the case list represents existing exact assertions. An unresolved variant
+or missing positive control withholds protection and returns exit 1.
+New seeds reshuffle known variants. Replace disclosed variants and check
+fresh signatures separately before claiming resistance to memorization.
+
+For independent reports on the same frozen inventory, add a mechanism after
+the primary ID, for example `[O1] {boundary}`. Use omit, boundary, policy,
+interaction, type or other inside braces. Pass the parsed reports with
+recomputed scores and the number of candidates to `fullDrift` in
+`scripts/diagnosis-drift.mjs`. References are one-based round and finding
+numbers. Inspect new and absent obligations, changed multiplicity on shared
+rows, repeated code spans and pending references. A shared tag can describe
+different changes. A changed tag can describe the same witness. Keep all
+claims for verification, including ties with different remedies.
+
+### Go compound conditions and observed outputs
+
+From a trusted directory use a local Go toolchain to read one implementation
+file as data. The parser below accepts a named top-level function.
+
+```sh
+GOWORK=off GOENV=off GOPROXY=off GOTOOLCHAIN=local go run "$TEST_SKILL/scripts/go-conditions.go" FUNCTION < source.go
+```
+
+For each `if`, inspect each alternative of a disjunction and each combination
+within a conjunction. The output also lists inclusive endpoints and explicit
+Boolean parameters. Check reachability, short-circuit order, wrapper inputs
+and mode interactions before drawing a conclusion. Nested functions are
+excluded. Negations and calls remain opaque. The parser stops above 64
+alternatives per condition. Use direct inspection for unsupported cases.
+
+For string transformations, compare an interior transition with one at the
+end. Repeat it after a first match. Verify uppercase and lowercase endpoints
+at each relevant position. Check surrounding versus internal whitespace.
+Seek an existing assertion that would reject each proposed change. Combine
+examples only when the public guarantee, faulty operation and repair agree.
+If the review is incomplete, state the remaining work and withhold its score.
+
+For an optional comparison against a frozen execution matrix, import
+`assessMatrix` from `scripts/behavior-grid.mjs`. Supply a trusted matrix,
+its independently held SHA-256 of UTF-8 JSON.stringify and lists of
+zero-based assertion indices. Each row records a reviewed source line,
+original expression, test failures, prediction agreement and sparse changed
+outputs relative to the same baseline. Compare one function and revision at
+a time. Require a successful baseline and identical tests across variants.
+An assertion may detect several changes. Inspect the unique distinguishing
+inputs before attributing a cause. No unique input means the current domain
+cannot isolate it with one assertion. Never infer a contractual defect from
+output differences alone. Keep observed detection separate from the Health
+Score. See the maintenance checkout's `docs/grid-panel.md` for the format.
+
+## Reconciling executable claims across independent rounds
+
+For a reviewed adapter, use `literalClaim` and `compareRounds` in
+`scripts/replay-rounds.mjs` with a trusted, complete observation matrix.
+Only pass supported literal inputs as data. Never run report-provided edits.
+Use `mergeRounds` on one scope and revision at a time. Keep the round and
+finding coordinates, review the union including singletons, and revisit
+missed policies. A unique matching output identifies a candidate within
+the panel. Check its actual mechanism and remedy before merging diagnoses.
+Keep ambiguous, unsupported and unmatched findings available for review.
+
+Use `pairedProtection` only for the same policies and assertions across
+both variant sets. Keep experimental protection separate from Health Score.
+A partial report cannot establish convergence. See the repository's
+`docs/replay-panel.md` for the pinned maintenance experiment.
+
+## Comparing scores after executable grouping
+
+For repeated reports on one pinned revision, use the repository's
+obligation panel described in `docs/obligation-panel.md` to compare original
+deductions with proposed groups. The optional helper in
+`scripts/obligation-evidence.mjs` supports the reviewed adapters only.
+Keep original references, outputs and all unmatched findings. Confirm
+that the decision and corrective assertion really coincide before
+accepting a group. Never substitute a sensitivity estimate for the
+reported score. Check the recall of each round alongside the score range.

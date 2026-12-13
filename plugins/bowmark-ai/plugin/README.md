@@ -16,8 +16,6 @@ lmstudio://add_mcp?name=bowmark&config=eyJ1cmwiOiJodHRwczovL2FwaS5ib3dtYXJrLmFpL
 
 The [Bowmark](https://bowmark.ai) plugin for **Claude Code**, **Codex**, **Antigravity**, and every client that reads **[Agent Plugins](https://agent-plugins.org/) 1.0.0** — installs the `bowmark` skill *and* auto-wires the hosted MCP server (`https://api.bowmark.ai/mcp`) in one step, so there's no separate `claude mcp add` / `config.toml` edit.
 
-Jigs: small pages built on Bowmark and published for anyone to use. Each one runs with your own logins on the sites it lists, and your agent can search, open and publish them. Browse the store at https://bowmark.ai/jigs.
-
 Your agent gets one tool for many live websites: it looks up the functions it needs (search, prices, availability, reading a page, and more), writes a short script, and Bowmark runs it and returns typed results. Reading the function library needs no key. Running a script needs a Bowmark account, which starts with a free $10: [create one at bowmark.ai](https://bowmark.ai/sign-up).
 
 **Try it.** Once Bowmark is connected, paste this into your agent:

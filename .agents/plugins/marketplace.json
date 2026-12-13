@@ -5950,6 +5950,21 @@
       "icon": "./plugins/asimokat/imzala-eklenti/assets/icon.png"
     },
     {
+      "name": "imzala-musavir",
+      "displayName": "imzala: Mali Müşavir & Vergi",
+      "source": {
+        "source": "local",
+        "path": "./plugins/asimokat/imzala-musavir-eklenti"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Search 18,000+ daily-updated GİB tax rulings and Danıştay tax case law, retrieve verbatim Turkish tax statutes, check invoice VAT withholding, run 191-391 / 120-320 reconciliation and ledger (mizan) anomaly checks, forecast tax-calendar cash flow, and export offline UYAP `.udf` reports for Turkish CPAs (SMMM/YMM) through the hosted imzala.net tax MCP server (OAuth 2.1 or API key) and 3 skills.",
+      "icon": "./plugins/asimokat/imzala-musavir-eklenti/assets/icon.png"
+    },
+    {
       "name": "installtally",
       "displayName": "InstallTally",
       "source": {
@@ -6618,6 +6633,21 @@
       "category": "Tools & Integrations",
       "description": "Search hundreds of looping 3D exercise animations, display workout cards with audited form cues, and import self-hosted clips via a keyless hosted MCP server and cross-platform app skill.",
       "icon": "./plugins/movekit-dev/agent-skills/assets/icon.png"
+    },
+    {
+      "name": "mylastwill",
+      "displayName": "MyLastWill",
+      "source": {
+        "source": "local",
+        "path": "./plugins/FlicLabs/mylastwill-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Free 501(c)(3) nonprofit Codex plugin and zero-auth Streamable HTTP MCP server (15 tools) for U.S. will and codicil drafting, 50-state signing/probate/intestacy rules, IRS charity EIN lookup, shadow-estate audits, and pre-tax IRA charitable tax-alpha modeling.",
+      "icon": "./plugins/FlicLabs/mylastwill-mcp/assets/icon.svg"
     },
     {
       "name": "nia-teams-agent-bridge",

@@ -33,6 +33,12 @@ updates:
       default-days: 7
       semver-major-days: 14
 
+  # E2E controller image
+  - package-ecosystem: "docker"
+    directory: "/hack/e2e"
+    schedule:
+      interval: "weekly"
+
   # GitHub Actions
   - package-ecosystem: "github-actions"
     directory: "/"

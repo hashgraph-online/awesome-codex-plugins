@@ -106,7 +106,7 @@ class Figure:
 
     @property
     def noun(self) -> str:
-        return "Figure" if self.kind == "figure" else "Table"
+        return {"figure": "Figure", "box": "Box"}.get(self.kind, "Table")
 
     @property
     def id(self) -> str:
@@ -181,7 +181,7 @@ MD_IMAGE = re.compile(r"!\[(?P<alt>(?:[^\[\]]|\[[^\]]*\])*)\]\(\s*<?(?P<src>[^)\
                       r"|<img\b[^>]*?\bsrc=[\"'](?P<html>[^\"']+)[\"']", re.I)
 
 
-LABEL = {"figure": r"(?:Figure|Fig\.?)", "table": r"Table"}
+LABEL = {"figure": r"(?:Figure|Fig\.?)", "table": r"Table", "box": r"Box"}
 TABLE_RULE = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?\s*$")
 
 
@@ -248,10 +248,17 @@ def parse_markdown(source: Source, part: str = "main") -> list[Figure]:
             lead = block[:at].strip()
             if lead and caption_number(lead, "table") is not None:
                 item.caption, item.number = lead, caption_number(lead, "table") or ""
+            elif lead and caption_number(lead, "box") is not None:  # a box set as a table is a box
+                item.kind, item.caption, item.number = "box", lead, caption_number(lead, "box") or ""
             elif (c := caption_near(index, "table", (-1, 1))) is not None:
                 used.add(c)
                 cap_start, cap_end, caption = paragraphs[c]
                 item.caption, item.number = caption.strip(), caption_number(caption, "table") or ""
+                item.start, item.end = min(start, cap_start), max(end, cap_end)
+            elif (c := caption_near(index, "box", (-1, 1))) is not None:
+                used.add(c)
+                cap_start, cap_end, caption = paragraphs[c]
+                item.kind, item.caption, item.number = "box", caption.strip(), caption_number(caption, "box") or ""
                 item.start, item.end = min(start, cap_start), max(end, cap_end)
             used.add(index)
             items.append(item)
@@ -347,7 +354,8 @@ def resolve(name: str, source: Source) -> Path | None:
 
 NUMBER_LIST = r"(?P<list>S?\d+[a-zA-Z]?(?:\s*(?:[-–—]|,|and|&)\s*S?\d+[a-zA-Z]?)*)"
 TEXT_CITE = {"figure": re.compile(r"(?P<supp>Supplementary\s+)?(?:Figures?|Figs?\.?)\s*" + NUMBER_LIST, re.I),
-             "table": re.compile(r"(?P<supp>Supplementary\s+)?Tables?\s*" + NUMBER_LIST, re.I)}
+             "table": re.compile(r"(?P<supp>Supplementary\s+)?Tables?\s*" + NUMBER_LIST, re.I),
+             "box": re.compile(r"(?P<supp>Supplementary\s+)?\bBox(?:es)?\s+" + NUMBER_LIST)}
 # "Figure 3—figure supplement 1B", "Figure 3—figure supplements 1 and 2": the supplement, not Figure 3.
 SUPPLEMENT_CITE = re.compile(r"(?P<supp>Supplementary\s+)?(?:Figures?|Figs?\.?)\s*(?P<num>S?\d+)\s*" + ATTACHED + NUMBER_LIST, re.I)
 REF_CITE = re.compile(r"\\(?:c|C|auto|sub|name)?ref\*?\{([^}]+)\}|@((?:fig|tab|tbl)[:\-][\w:.\-]+)")
@@ -383,7 +391,7 @@ def citations(source: Source, items: list[Figure], part: str = "main") -> list[d
         if item is not None and item.source == source.path.name and item.start <= at < item.end:
             return  # the caption's own "Figure 2."
         caption = next((f.id for f in here if f.start <= at < f.end), "")
-        noun = "Figure" if kind == "figure" else "Table"
+        noun = {"figure": "Figure", "box": "Box"}.get(kind, "Table")
         found.append({"id": item.id if item else (number if label else f"{noun} {number}"), "kind": kind, "exists": item is not None,
                       "offset": at, "part": part, "label": label, "in_caption_of": caption, "where": source.where(at),
                       "section": next((t for s, t in reversed(heads) if s <= at), "Before the first heading")})
@@ -399,12 +407,18 @@ def citations(source: Source, items: list[Figure], part: str = "main") -> list[d
                 add("figure", number, by_number.get(("figure", number)), m.start())
     for m in re.finditer(r"Tables?\s*S?\d+\s*" + ATTACHED + r"\d+", source.text, re.I):
         attached.append((m.start(), m.end()))
+    def plain_own(kind: str) -> bool:
+        """Whether this file captions its own items of a kind with plain numbers ("Figure 1." in a supplement)."""
+        return any(f.kind == kind and re.match(rf"^\s*[*_]{{0,2}}\s*{LABEL[kind]}\s*\d", f.caption, re.I) for f in here)
+
     for kind, pattern in TEXT_CITE.items():
+        own = part == "supplement" and plain_own(kind)
         for m in pattern.finditer(source.text):
             if any(start <= m.start() < end for start, end in attached):
                 continue
-            # Within the supplement, "Figure 1" is its own Figure S1.
-            for number in cited_numbers(bool(m.group("supp")) or part == "supplement", m.group("list")):
+            # Within a supplement that numbers its own items "Figure 1", "Figure 1" is its Figure S1; one that writes
+            # "Figure S1" means the main text's Figure 4 by "Figure 4".
+            for number in cited_numbers(bool(m.group("supp")) or own, m.group("list")):
                 add(kind, number, by_number.get((kind, number)), m.start())
     for m in REF_CITE.finditer(source.text):
         for label in (x.strip() for x in (m.group(1) or m.group(2)).split(",")):
@@ -455,6 +469,8 @@ UNIT = re.compile(r"%|×|\bx\b|\(\s*(?:[µu]?s|ms|min|h|days?|MB|GB|kB|KB|bp|kb|
 NUMBER = re.compile(r"^[~≈<>±+−-]?\s*\d[\d,]*(?:\.(\d+))?\s*(?:[%×x]|[a-zA-Zµ]{1,3})?(?:\s*(?:±|\(|\[).*)?$")
 
 
+# A unit after a comma or a slash at the header's end: "Time, s", "Memory, GB", "Speed / reads s-1".
+HEADER_UNIT = re.compile(r"[,/]\s*[A-Za-zµ°%][\w°µ/·^⁻¹²³-]{0,8}\s*$")
 CELL_UNIT = re.compile(r"%|×|\d\s*(?:[µu]?s|ms|min|h|MB|GB|kB|KB|bp|kb|mm|cm|kg|mg|ml|x|°C)\b")
 
 
@@ -493,6 +509,9 @@ def table_notes(item: Figure, settings: dict) -> tuple[dict, list[str]]:
         notes.append(f"needs about {wrapped:.0f} mm at {settings['table_pt']:g} pt even with every column wrapped, wider than the page "
                      f"({settings['page_mm']:g} mm): split it, turn it, or move part of it to the supplement")
     header, body = cells[0], cells[1:]
+    # A group-heading row (one filled cell, the rest empty: "Generation I") heads the rows under it; its blanks are
+    # no missing values.
+    body = [r for r in body if not (len(r) > 1 and sum(bool(c) for c in r) == 1 and r[0] and not NUMBER.match(r[0]))]
     for i, name in enumerate(header):
         values = [r[i] for r in body if i < len(r) and r[i]]
         numbers = [NUMBER.match(v) for v in values]
@@ -500,7 +519,7 @@ def table_notes(item: Figure, settings: dict) -> tuple[dict, list[str]]:
             places = sorted({len(n.group(1) or "") for n in numbers if n and "." in n.group(0)})
             if len(places) > 1:
                 notes.append(f"column “{name}” gives numbers to {', '.join(map(str, places))} decimal places")
-            if not UNIT.search(name) and measured(values):
+            if not UNIT.search(name) and not HEADER_UNIT.search(name) and measured(values):
                 notes.append(f"column “{name}” holds measured values, and neither its header nor its cells name a unit")
     empty = sum(1 for r in body for i in range(width) if i >= len(r) or not r[i] or r[i] in {"-", "–", "—"})
     if empty:

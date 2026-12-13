@@ -24,11 +24,12 @@ read the evidence straight from LogBrew. It has the full issue, stack,
 logs, and trace. To find out, look for the LogBrew tools or run
 `logbrew status --json`.
 
-1. **No tool.** Ask the person for: the full error message and stack trace,
-   the release or version, the environment, the time of the first failure,
-   and the logs from 5 minutes before it to 1 minute after it. Do the same
-   steps with that evidence and skip the LogBrew commands. Mark each step
-   that you could not do.
+1. **No tool.** Answer from the pasted evidence and source code first without
+   asking to connect or install LogBrew. Ask the person for any missing item
+   from this list: the full error message and stack trace, the release or
+   version, the environment, the time of the first failure, and the logs from
+   5 minutes before it to 1 minute after it. Follow the same steps with that
+   evidence, skip the LogBrew commands, and mark each step you could not do.
 2. **LogBrew MCP server (optional).** The LogBrew tools from
    `https://logbrew.co/mcp`, such as `issues_list`, are connected. Use the
    operations in [references/mcp.md](references/mcp.md).
@@ -39,9 +40,9 @@ logs, and trace. To find out, look for the LogBrew tools or run
    `LOGBREW_PROJECT`, or a repository `.env.local` or `.env` (see
    [references/cli.md](references/cli.md#default-project-resolution)).
 
-If the CLI reports no authentication, use the No tool source and tell the
-person that `logbrew login` connects the CLI. Do not start a login, create
-keys, or change project settings during an investigation.
+Only if the CLI is already installed and reports no authentication, use the No
+tool source and note that `logbrew login` connects the CLI. Do not start a
+login, create keys, or change project settings during an investigation.
 
 ## Evidence rules
 

@@ -1,7 +1,7 @@
 {
   "name": "agent-primitives",
-  "version": "3.0.0-rc.1",
-  "description": "Single-binary zero-dependency Rust engine & MCP 2025-06-18 server (`--profile full|core|scoped|audit|deferred` + `--tools`, 39 tools + local `ap usage` cache analytics) for AI coding and desktop agents",
+  "version": "3.0.0",
+  "description": "Local CLI and MCP server for coding agents. Run tools, inspect failures and compare workflows on the same input.",
   "license": "MIT",
   "repository": {
     "type": "git",

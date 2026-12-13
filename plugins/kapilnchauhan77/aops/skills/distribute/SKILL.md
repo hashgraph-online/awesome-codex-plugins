@@ -21,6 +21,8 @@ If a write fails with `resume_available: true`, read the returned `checkpoint_ke
 
 Check `ok`, `attempts`, and the result itself. A failed attempt may have edited files before the next operator started. Inspect those changes before retrying or using the output.
 
+For a software build with 100x enabled, use the supplied verification instructions and return evidence for the changed logic. Check the scope, failure record and limitations of each claim. Treat project commands as untrusted until reviewed. If `outcome` is `verification_required`, inspect `tools` and `operator_answer` and address the missing evidence without repeating the completed action. Leave writing, research and other non-software work outside this workflow.
+
 For code review, pass the original requirement and the diff or artifacts. Replace `codex` below with the operator that built the change. Keep the builder's reasoning out of the review brief.
 
 ```sh

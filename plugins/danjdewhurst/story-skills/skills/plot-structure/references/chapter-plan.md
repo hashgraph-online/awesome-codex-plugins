@@ -11,6 +11,8 @@ Maintain chronological `plot/timeline.md` rows (When | Event | Arc | Chapter). U
 
 ## Reordering
 
+Both `story impact` and `story move --dry-run` copy the project to a temporary folder and can copy linked books and translation sources. If the author forbids copies of any affected book, inspect the files in place and stop before previews or moves.
+
 Show proposed order and findings added or cleared in scratch previews such as `story impact move scene chapter-{NN}-scene-{MM} --chapter chapter-{NN} --path .` or `story impact die {character-id} chapter-{NN} --path .`.
 
 Before any move, obtain approval and create a fresh Git tag or Story snapshot per `../../revision-continuity/references/draft-versions.md`. Stop without the guide or a successful backup. Preview each move with `--dry-run` against the current files, show affected files and get separate move approval before applying it.

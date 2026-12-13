@@ -170,7 +170,7 @@ See [all 39 tools](https://adityasasidhar.github.io/browsercontrol/reference/), 
 
 **Use your own Chrome.** With the default Chromium engine (not Firefox), start Chrome with `--remote-debugging-port=9222`, then ask the agent to connect to it. It opens its own tab and leaves yours alone. [How to set it up](https://adityasasidhar.github.io/browsercontrol/recipes/your-chrome).
 
-**Use your own Firefox.** Load the BrowserControl extension into Firefox from this repository (it's coming to addons.mozilla.org), ask the agent to connect to Firefox, type the pairing code it shows into the extension, then choose **Share this tab** on the tab it should use. The agent sees and acts only in the tabs you share, with the core tools: navigating, finding, clicking, typing, forms, and reading the page. [How to set it up](https://adityasasidhar.github.io/browsercontrol/recipes/your-firefox).
+**Use your own Firefox.** Load the BrowserControl extension into Firefox from this repository (it's coming to addons.mozilla.org), ask the agent to connect to Firefox, type the pairing code it shows into the extension, then choose **Share this tab** on the tab it should use. The agent sees and acts only in the tabs you share, with the core tools: navigating, finding, clicking, typing, forms, waiting, batched steps with `act`, and reading the page. [How to set it up](https://adityasasidhar.github.io/browsercontrol/recipes/your-firefox).
 
 **Share one browser between clients.** Run it as an HTTP server, and point your clients at `http://127.0.0.1:8000/mcp`:
 

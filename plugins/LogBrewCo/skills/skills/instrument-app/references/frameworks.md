@@ -159,13 +159,12 @@ export default defineNuxtConfig({
 - The browser side sends page views, Vue component errors as issues, and a
   span for each `fetch` and XHR request. Nuxt keeps its own error pages.
 - To capture the Nitro server, set `NUXT_LOGBREW_SERVER_API_KEY` to a server
-  ingest key. The server then sends a span for each page and API request and
-  an issue for each error that a server route or server render throws. A 4xx
-  response stays a span. The server side needs a Node.js compatible Nitro
-  preset.
-- The module keeps the server key in the private runtime config, never in a
-  client bundle. `NUXT_PUBLIC_LOGBREW_CLIENT_KEY` sets the browser key at
-  runtime.
+  ingest key outside source control. State that the module keeps the server key
+  in the private runtime config and out of every client bundle. The server then
+  sends a span for each page and API request and an issue for each error that a
+  server route or server render throws. A 4xx response stays a span. The server
+  side needs a Node.js compatible Nitro preset.
+- `NUXT_PUBLIC_LOGBREW_CLIENT_KEY` sets the browser key at runtime.
 - In a server route, call `event.context.logbrew?.setUser("user_123")` with
   an ID from your app. Set `captureRequestMetrics: true` to send the
   `http.server.duration` histogram.
@@ -208,6 +207,9 @@ export const onRequest = sequence(logbrewMiddleware({ flushOnRequest: true }), y
 
 - Set `fetchSpans: true` so the browser span and the server span of a
   same-site `fetch` share 1 trace.
+- To verify, open a page (including an on-demand server-rendered page) and read
+  the events back with `logbrew read logs` and `logbrew read issues` before you
+  report success.
 
 ## React
 
@@ -334,14 +336,18 @@ client = LogBrewClient.create(transport=HttpTransport())
 agent = create_agent(
     "anthropic:claude-sonnet-4-5",
     tools=[lookup_order],
-    middleware=[LogBrewMiddleware(client, agent_name="support", capture_metrics=True)],
+    middleware=[
+        LogBrewMiddleware(client, agent_name="support", capture_metrics=True),
+        *existing_middleware,  # retry and fallback middleware follow LogBrewMiddleware
+    ],
 )
 ```
 
-Place `LogBrewMiddleware` first in `middleware` so it wraps retry and fallback
-middleware. Options: `agent_name` (default `None`), `capture_errors` (default
-`True`), and `capture_metrics` (default `False`). It emits `invoke_agent`,
-`chat`, and `execute_tool` spans, plus issues for model or tool exceptions.
+Place `LogBrewMiddleware` first in `middleware`, ahead of any retry and fallback
+middleware, so it wraps them as the outermost layer. Options: `agent_name`
+(default `None`), `capture_errors` (default `True`), and `capture_metrics`
+(default `False`). It emits `invoke_agent`, `chat`, and `execute_tool` spans,
+plus issues for model or tool exceptions.
 
 ### LlamaIndex (`llama-index-observability-logbrew` 0.1.1+)
 
@@ -501,6 +507,9 @@ app.Run();
 
 ## Rust
 
+**Ask first** before adding crates, creating keys, or editing files. Show the
+exact commands and code changes, ask a direct question, and wait for a yes.
+
 Add the `logbrew` crate with `http`. Enable the opt-in `persistence` feature
 when buffered events must survive client drops, crashes, network outages, or
 process restarts:
@@ -528,21 +537,24 @@ client.log(
 )?;
 ```
 
-`DiskQueueConfig` backs the bounded delivery queue with disk storage and zero
-new dependencies:
+When configuring `DiskQueueConfig` (which backs the bounded delivery queue with
+disk storage and zero new dependencies), note these 3 operational behaviors:
 
-- Owner-only permissions (`0700` queue directory and `0600` event files on
-  Unix): the client redacts, serializes, and checksums each event atomically
-  before capture returns, and never writes API keys to disk.
+- Keys and disk permissions: load the API key from `LOGBREW_SERVER_API_KEY`,
+  never from source code. The queue uses owner-only permissions (`0700`
+  directory and `0600` event files on Unix) and never writes API keys to disk.
+  Before capture returns, the client redacts, serializes, and checksums each
+  event atomically.
 - Single-owner directory lock: one client owns each queue directory at a time
   (a second live owner fails with `persistence_in_use`), while a restarted
   process reclaims a crashed owner's lock and replays valid events in FIFO
   order.
-- Startup recovery and background flush: recovery deletes truncated, tampered,
-  and leftover temporary files and counts discarded records in
-  `delivery_health().dropped_events`; pair `disk_queue` with
-  `build_with_owned_transport` so the background worker starts on open when
-  recovered events wait on disk.
+- Corruption recovery and background flush: on startup, recovery deletes
+  corrupt, truncated, tampered, and leftover temporary files and counts every
+  dropped corrupt file in `delivery_health().dropped_events` (document this
+  counter so operators can monitor corruption drops). Pair `disk_queue` with
+  `build_with_owned_transport` so the background worker flushes recovered
+  events on open.
 
 ## OpenTelemetry (OTLP)
 
@@ -683,8 +695,9 @@ Confirm that `claude_code.api_request` logs and `claude_code.session.count` or
 
 Add `co.logbrew:logbrew-kotlin:0.2.4` or later. Call
 `LogBrewAndroid.installCrashReporting(...)` 1 time from
-`Application.onCreate`. Use a key of kind `browser` in `apiKey`. Android apps
-never read `LOGBREW_SERVER_API_KEY`.
+`Application.onCreate`. Use only a key of kind `browser` (`--kind browser`) in
+`apiKey`, never a `server`, `read`, or other key kind. Android apps never read
+`LOGBREW_SERVER_API_KEY`.
 
 ```kotlin
 class ShopApplication : Application() {
@@ -703,14 +716,15 @@ class ShopApplication : Application() {
 - On Android 11 or later, the next launch reads `ApplicationExitInfo` and
   sends 1 issue for each ANR (`android.anr`, with the main thread frames) and
   each native crash (`android.native_crash`, with no frames).
-- The next launch sends the stored reports on a background thread. The
-  default transport is `HttpTransport()`. Pass `transport = ...` to set your
-  own endpoint, headers, or timeouts.
+- Delivery, first launch, and privacy: state all 3 behaviors when setting up
+  Android crash reporting. Stored reports go out on a background thread on the
+  next launch (default transport `HttpTransport()`; pass `transport = ...` for
+  custom endpoint, headers, or timeouts). The first launch with crash
+  reporting installed reports no earlier ANRs or native crashes. The SDK sends
+  no exception message and no ANR description.
 - The store keeps the 16 newest reports and deletes a report only after the
   API accepts it or rejects it as invalid. A `429` with `Retry-After` or
   `code: "rate_limited"` waits and sends again.
-- The first launch with crash reporting reports no earlier ANRs or native
-  crashes. The SDK sends no exception message and no ANR description.
 - If the app has its own crash handler, report from it with
   `LogBrewAndroid.captureThrowable(..., handled = false)`.
 
@@ -718,6 +732,10 @@ To verify, trigger a test crash in a debug build, open the app again, and read
 issues back with `logbrew read issues`.
 
 ## Campaign visit source attribution
+
+**Ask first** before installing packages or editing client files. Show the
+exact install commands and attribution code changes, ask a direct question, and
+wait for a yes.
 
 Browser SDKs read `utm_source`, `utm_medium`, `utm_campaign`, and
 `referrer_domain` automatically. Mobile and game SDKs record nothing until the
@@ -772,7 +790,15 @@ Shared attribution bounds across all 3 SDKs:
   events keep only client tags when client plus source tags exceed 32, and the
   client rejects an event whose event, client, and source tags together exceed 32.
 
+Verify delivery by reading a unique marker event back with
+`logbrew read logs --project "$PROJECT_ID" --search "$MARKER" --since 1h --json`
+as the primary read-back check before reporting success.
+
 ## Apple Swift iOS diagnostics
+
+**Ask first** before adding the SwiftPM package or editing project files. Show
+the package addition and code changes, ask a direct question, and wait for a
+yes.
 
 On iOS, keep the single-owner `NativeCrashCapture` installed and alive for the
 lifetime of the app. It tracks active, background, and normal exit transitions.
@@ -800,17 +826,21 @@ let replay = try crashCapture.replayPendingReports(in: client, transport: transp
   delayed MetricKit reports).
 - Fatal MetricKit issues use `watchdog` and `memory_termination` (apps built
   with the iOS 27 SDK can also receive dedicated memory exception reports on
-  iOS 27 and later). Nonfatal CPU, disk write, and hang reports can include
-  durations in milliseconds or bytes written.
-- Storage and privacy: retains up to `maxStoredReports` diagnostics in the
-  owner-only private crash directory, matches reports locally by process ID,
-  and sends no raw MetricKit payload, termination text, binary name, or process
-  ID.
-- The same Apple diagnostics ship in `@logbrew/react-native`. The optional
-  in-app hang watchdog (`NativeHangWatchdogConfiguration`) runs independently
-  of MetricKit on the same `NativeCrashCapture` owner. Configure
-  `NativeArtifactIdentity` with exact project, release, environment, and
-  service values for hosted dSYM symbolication.
+  iOS 27 and later).
+- Nonfatal MetricKit diagnostics: also tell the person that MetricKit reports
+  nonfatal CPU, disk write, and hang diagnostics, which can include durations
+  in milliseconds or bytes written.
+- Storage and privacy: note all of these bounds when documenting setup: the
+  SDK retains up to `maxStoredReports` diagnostics in the owner-only private
+  crash directory, matches reports locally by process ID, and uploads none of
+  the 4 restricted fields (no raw MetricKit payload, no termination text, no
+  binary name, and no process ID).
+- Symbolication and optional integrations: configure `NativeArtifactIdentity`
+  with exact project, release, environment, and service values for hosted dSYM
+  symbolication. The same Apple diagnostics ship in `@logbrew/react-native`,
+  and the optional in-app hang watchdog (`NativeHangWatchdogConfiguration`)
+  runs independently of MetricKit on the same `NativeCrashCapture` owner.
+- Verify delivery with `logbrew read issues` before reporting success.
 
 ## Signed-out CLI setup
 

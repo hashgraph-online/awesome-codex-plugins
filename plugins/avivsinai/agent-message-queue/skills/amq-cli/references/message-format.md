@@ -242,7 +242,7 @@ label that is empty, longer than 40 characters, starts or ends with white
 space, starts with `-` or `@`, repeats another label by its simple lower-case key
 (no normalization: this is not case folding, σ and ς keys differ), or holds
 a control character (C0, DEL, C1, or the Unicode line and paragraph
-separators U+2028 and U+2029); a summary longer than 200 characters; more than 5 pros or 5 cons,
+separators U+2028 and U+2029); a summary longer than 200 characters or, on a new write, holding a control character; more than 5 pros or 5 cons,
 or one longer than 120 characters; a `recommended` that is not one of the
 labels; a `why` that is empty, blank, longer than 300 characters, holds a
 control character, or is given without a `recommended`; a `blocking` that is present and not `true` or `false`; an `if_later` longer than 200
@@ -256,21 +256,49 @@ Bidi_Control character (the marks, overrides, embeddings and isolates:
 U+061C, U+200E, U+200F, U+202A–U+202E, U+2066–U+2069); a key spelled twice, a case variant of a
 contract key (`door` and `Door`), or an unknown field. Every length limit
 counts Unicode code points, not bytes. A message with no `decision` key is
-not checked. The board reads the decision by the same rule and shows a
-message whose decision breaks it as a plain question.
+not checked. The board reads the decision by the read rule and shows a
+message whose decision breaks it as a plain question. An older summary with a
+control character stays readable; its phone post uses the plain-question form.
 
 A record (a message with `decided`) may carry `undo`: one line saying how
 the decision is reversed, which the board prints as `To undo: <undo>`. A
 question may not carry `undo`, and a record may not carry `if_later`.
 
-Preview: the members of `context.decision` and `context.task_ref` can
-change in a minor release.
+Preview: the members of `context.decision`, `context.task_ref` and
+`context.triage` can change in a minor release.
 
 A reader released before these fields shipped behaves differently, and
 this is what it does: 0.173.0 and 0.174.0 refuse the whole decision
 object when it holds a field they do not know, so they show a plain
 question with no options and it is not marked blocking; they keep working
 for a message that only has a top-level `task_ref`.
+
+### Triage facts
+
+A question may carry `context.triage` beside `context.decision` to help the
+owner sort it:
+
+```json
+{"triage": {
+  "look_for": "Is the price the first thing you read?",
+  "effort": "minutes",
+  "links": [{"label": "Preview", "url": "http://localhost:5173/product"}]
+}}
+```
+
+Every field is optional. `look_for` is one non-empty line of at most 120
+Unicode code points. `effort` is `glance` (about 1 min), `minutes` (about 5
+min) or `deep` (15 min or more). `links` has at most 3 entries; each needs a
+non-empty `label` of at most 40 code points and a `url` of at most 2048
+bytes. A URL uses HTTPS, or HTTP to loopback with the exact host
+`localhost`, `127.0.0.1` or `[::1]`.
+`look_for`, link labels and URLs reject control and bidi characters. URLs
+also reject user names and passwords. Unknown fields, case variants,
+incorrect JSON types and nulls are refused.
+`send` and `reply` report these failures as usage errors naming the field.
+The board computes a blocked-card count from tracker relations; an agent
+never declares that count in `triage`. Readers released before this block
+ignore it and keep showing the question and its options.
 
 ### Door, record, and the task the message is about
 

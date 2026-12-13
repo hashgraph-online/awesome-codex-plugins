@@ -54,7 +54,7 @@ from collections import Counter
 from difflib import SequenceMatcher
 from enum import Enum
 from pathlib import Path
-from typing import Annotated, Optional
+from typing import Annotated, Callable, Optional
 
 import httpx
 import typer
@@ -135,6 +135,9 @@ class Reference(BaseModel):
     url_status: Optional[str] = None  # the url field's answer: "ok HTTP 200", "dead HTTP 404", "blocked ...", "unknown ..."
     resolved_title: Optional[str] = None
     resolved_year: Optional[str] = None
+    # The record's dates as precise as it gives them ("2023-11-02", "2024-01"): print, online and issued, so a paper's
+    # eligibility window or search date ("published before February 2024") is checked from the scan.
+    resolved_dates: dict[str, str] = {}
     # The record's journal names, volume and pages (or article number), compared with the entry's
     resolved_venues: list[str] = []
     resolved_volume: Optional[str] = None
@@ -421,11 +424,32 @@ OVERCLAIM = [
     r"\bdiagnos(?:e|is|tic)\b",
 ]
 
+OVERCLAIM_DENIED = re.compile(
+    r"\b(?:not|never|no|nor|neither|cannot|without)\s+(?:(?:a|an|the|any|to|be|is|are|meant|intended|offer|provide|"
+    r"make|give|replace|serve as|constitute|claim)\s+){0,4}$|n['’]t\s+(?:(?:a|an|the|any|be|offer|provide|make|give)\s+)"
+    r"{0,3}$", re.IGNORECASE)
+
+
+def _overclaim_asserted(line: str, m: re.Match[str]) -> bool:
+    """'not a guarantee', 'does not provide a diagnosis': a denied word claims nothing. A capitalised word inside a
+    sentence ('the Superhuman module') is a name."""
+    clause = re.split(r"[.;:!?]\s", line[:m.start()])[-1]
+    if OVERCLAIM_DENIED.search(clause[-60:]):
+        return False
+    word = m.group(0).strip()
+    starts_sentence = not clause.strip() or re.search(r"(?:^|[*#>\-]\s*)$", clause.strip()) is not None
+    return not (word[:1].isupper() and not word.isupper() and not starts_sentence)
+
+
 # Declarations publishers require. Each entry: label, heading/phrase patterns, severity if absent.
 # A disclosure is a statement about the authors' own use, not any sentence that says "LLM".
 AI_DISCLOSURE = [
     r"(?m)^#{1,6}.*\b(?:ai|artificial intelligence|llms?|language models?)\b.*\b(?:use|usage|disclosure|statement|declaration)\b",
     r"(?m)^#{1,6}.*\b(?:use|usage|disclosure|declaration) of (?:generative )?(?:ai|artificial intelligence|llms?)\b",
+    # The same label run in, in bold, at a paragraph's start: "**Use of AI tools.** Claude Code was ..."
+    r"(?m)^\s*\*\*[^*\n]*\b(?:(?:ai|artificial intelligence|llms?|language models?)\b[^*\n]*\b(?:use|usage|disclosure|"
+    r"statement|declaration)|(?:use|usage|disclosure|declaration) of (?:generative )?(?:ai|artificial intelligence|"
+    r"llms?|language models?))\b[^*\n]*\*\*",
     r"declaration of generative ai",
     r"ai[- ]assisted technolog",
     r"ai[- ]use statement",
@@ -653,7 +677,7 @@ def _ref_finding(ref: "Reference", finding: Finding) -> Finding:
 
 def _scan_patterns(lines: list[str], patterns: list[str], check: str, severity: Severity, message: str,
                    suggestion: str, flags: int = re.IGNORECASE, stop_line: Optional[int] = None, why: str = "",
-                   stage: str = "") -> list[Finding]:
+                   stage: str = "", keep: Optional[Callable[[str, re.Match[str]], bool]] = None) -> list[Finding]:
     compiled = [re.compile(p, flags) for p in patterns]
     out: list[Finding] = []
     for i, line in enumerate(lines, start=1):
@@ -661,6 +685,8 @@ def _scan_patterns(lines: list[str], patterns: list[str], check: str, severity: 
             break
         for rx in compiled:
             for m in rx.finditer(line):
+                if keep is not None and not keep(line, m):
+                    continue
                 out.append(_with_quote(Finding(check=check, severity=severity, line=i,
                                                excerpt=_excerpt(line, m.start(), m.end()),
                                                message=message.format(match=m.group(0).strip()),
@@ -1159,7 +1185,15 @@ def _under_ai_heading(lines: list[str]) -> set[int]:
     heads = AI_DISCLOSURE[:2]
     out: set[int] = set()
     level = None
+    run_in = False  # inside a paragraph that opens with a bold AI-use label
     for i, line in enumerate(lines, 1):
+        if re.search(AI_DISCLOSURE[2], line.lower()):
+            run_in = True
+        elif not line.strip():
+            run_in = False
+        if run_in:
+            out.add(i)
+            continue
         m = re.match(r"^(#{1,6})\s", line)
         if m:
             if level is not None and len(m.group(1)) <= level:
@@ -1303,6 +1337,11 @@ def _author_year_citations(group: str, whole: bool = False) -> list[tuple[str, s
     for segment in group.split(";"):
         text = CITE_LEAD.sub("", segment.strip())
         pos = 0
+        if not whole and AUTHOR_YEAR_RE.match(text) is None:
+            # "(GenoPred, Pain et al., 2024)": the tool the citation is for, named first, then its citation.
+            named = re.match(r"[^,\d]{1,40},\s+(?=\S)", text)
+            if named and AUTHOR_YEAR_RE.match(text, named.end()) is not None:
+                pos = named.end()
         while (m := AUTHOR_YEAR_RE.match(text, pos)) is not None:
             name = re.sub(r"\s+(?:et\s+al\.?|and|&).*$", "", m.group(1))
             if name.lower() not in NOT_AUTHORS:
@@ -1648,7 +1687,7 @@ def _venue_findings(lines: list[str], body_words: int, abstract_words: Optional[
                            why="An archive and its DOI come once the code is final.",
                            suggestion="Whether the journal or the paper's reproducibility needs an archive is checked "
                                       "with the availability statement (manuscript-reporting-check)."))
-    if re.search(r"leave[- ]one[- ]out", text_lower):
+    if re.search(r"leave[- ]one[- ]out", text_lower) and not _loo_limit_stated(lines):
         first = next((i for i, l in enumerate(lines, start=1) if re.search(r"leave[- ]one[- ]out", l, re.IGNORECASE)),
                      None)
         out.append(Finding(check="validation", severity=Severity.info, line=first,
@@ -1709,11 +1748,32 @@ def _venue_findings(lines: list[str], body_words: int, abstract_words: Optional[
     return out
 
 
+LOO_LIMIT = re.compile(
+    r"\bno (?:separate|independent|held[- ]out|external|external validation|distinct) (?:test|validation)\b|"
+    r"\b(?:optimistic|overestimat|upper bound)|\bnot (?:been )?(?:tested|validated|evaluated) on (?:an? )?"
+    r"(?:independent|external|separate|held[- ]out)", re.IGNORECASE)
+
+
+def _loo_limit_stated(lines: list[str]) -> bool:
+    """Whether every section that mentions leave-one-out validation also says it lacks an independent test set or
+    that its estimate is optimistic: then the paper already states the limit the flag would raise."""
+    sections: list[list[str]] = [[]]
+    for line in lines:
+        if re.match(r"^#{1,6}\s", line):
+            sections.append([])
+        sections[-1].append(line)
+    named = [" ".join(s) for s in sections if re.search(r"leave[- ]one[- ]out", " ".join(s), re.IGNORECASE)]
+    return bool(named) and all(LOO_LIMIT.search(t) for t in named)
+
+
 def _dashes(lines: list[str], stop_line: Optional[int]) -> list[Finding]:
-    count = sum(l.count("—") for l in lines[: (stop_line or len(lines) + 1) - 1])
+    """Em dashes of the prose; a table row's dashes mark empty cells and are left out."""
+    prose = [(i, l) for i, l in enumerate(lines[: (stop_line or len(lines) + 1) - 1], start=1)
+             if not l.lstrip().startswith("|")]
+    count = sum(l.count("—") for _, l in prose)
     if count == 0:
         return []
-    first = next(i for i, l in enumerate(lines, start=1) if "—" in l)
+    first = next(i for i, l in prose if "—" in l)
     at = lines[first - 1].index("—")
     return [_with_quote(Finding(
         check="style", severity=Severity.minor, line=first,
@@ -2021,6 +2081,14 @@ def _compare_authors(ref: Reference, source: str) -> None:
         if place is not None:
             taken.add(place)
             cursor = place + 1
+    # A family name's particles written before it ("De Oliveira, T. L.") are part of it, never a given initial.
+    for (family, _), place in zip(people, places):
+        words = set(_fold(family).split())
+        k = place - 1 if place is not None else -1
+        while k >= 0 and k not in taken and tokens[k][1] in words and tokens[k][1] in NAME_PARTICLES \
+                and not re.search(r"[,;&]|\band\b", segment[spans[k][3]:spans[k + 1][2]], re.IGNORECASE):
+            taken.add(k)
+            k -= 1
     matched = [i for i, p in enumerate(places) if p is not None]
     notes: list[str] = []
     level = "consistent"
@@ -2311,10 +2379,13 @@ def _crossref_bibliographic(ref: Reference, msg: dict) -> None:
     ref.resolved_pages = str(pages) if pages else None
     ref._article_number = str(msg["article-number"]) if msg.get("article-number") else None
     ref._record_years = []
-    for key in ("published-print", "published-online"):
+    ref.resolved_dates = {}
+    for key in ("published-print", "published-online", "issued"):
         parts = (msg.get(key) or {}).get("date-parts") or [[None]]
         if parts and parts[0] and parts[0][0]:
-            ref._record_years.append(str(parts[0][0]))
+            if key != "issued":
+                ref._record_years.append(str(parts[0][0]))
+            ref.resolved_dates[key.removeprefix("published-")] = "-".join(f"{int(x):02d}" for x in parts[0] if x)
 
 
 def _resolve_doi(client: httpx.Client, ref: Reference) -> Optional[tuple[str, str, Optional[str]]]:
@@ -2660,7 +2731,7 @@ def _resolve_one(client: httpx.Client, ref: Reference, search_unidentified: bool
         first, route = _resolve_pmid(client, ref), "pmid"
     elif ref.arxiv:
         _resolve_arxiv(client, ref)
-    elif search_unidentified:
+    elif search_unidentified and not _web_source(ref):
         _search_crossref(client, ref)
     if ref.doi and retraction_not_covered(ref):
         ref.retraction, ref.retraction_source = "not_covered", "DataCite software or data record"
@@ -2873,6 +2944,10 @@ def _venue_named(entry: str, venue: str) -> bool:
 
 
 def _first_page(pages: Optional[str]) -> Optional[str]:
+    """The first page, or an article number ("e1234"); none for an article identifier a registry puts in its pages
+    field ("s13742-015-0047-8", BioMed Central's), which is no page and would differ from every entry."""
+    if pages and len(re.findall(r"[-–]+", pages)) >= 2:  # "1--10" is one range; "s1-015-0047-8" no page
+        return None
     found = re.match(r"\s*([A-Za-z]?\d+)", pages or "")
     return found.group(1).lower() if found else None
 
@@ -3030,6 +3105,16 @@ def shortened_style(refs: list[Reference]) -> Optional[Finding]:
                        "; most styles that shorten a list write 'et al.' after the names kept." if not et_al else "."))
 
 
+def _web_source(ref: Reference) -> bool:
+    """An entry that gives a link and no DOI, PubMed ID or arXiv id, and no volume or page range: a web page, a press
+    release, software or a dataset. Such a work usually has no DOI, so lacking one is no defect and Crossref's
+    nearest record (a different text) is no candidate; the link is what readers follow, and what is checked."""
+    if not ref.url or ref.doi or ref.pmid or ref.arxiv or ref._cited:
+        return False
+    text = ENTRY_IDS_RE.sub(" ", INLINE_URL_RE.sub(" ", ref.text))
+    return not (ENTRY_VOLUME_RE.search(text) or ENTRY_RANGE_RE.search(text))
+
+
 def _reference_findings(refs: list[Reference], online: bool = False, unidentified: str = "strict") -> list[Finding]:
     """Findings per reference. `unidentified="strict"` (the default) never lets an entry with no identifier pass:
     a Crossref match is a candidate to confirm, at least minor; "lax" lets a close match fall to info."""
@@ -3050,7 +3135,9 @@ def _reference_findings(refs: list[Reference], online: bool = False, unidentifie
 
     for ref in refs:
         ident = _identifier_phrase(ref)
-        if ref.status == "unresolved":
+        if _web_source(ref):
+            pass  # a web page, software or a dataset with only its link: checked by its link (below), never by a DOI
+        elif ref.status == "unresolved":
             match = ref._title_match
             if match and match["strong"]:
                 add(ref, Severity.major,
@@ -3460,6 +3547,11 @@ def _prose_lines(path: Path, text: str) -> list[tuple[int, str]]:
     return out
 
 
+# Numbered citations as Markdown and LaTeX exports write them: "[28]", "[[28]]", "[3, 5-7]", "<sup>4</sup>", "^4^".
+CITATION_MARKS_RE = re.compile(r"\[\[?\s*\d+(?:\s*[-–,]\s*\d+)*\s*\]\]?(?:\([^)]*\))?|<sup>[\d,\s–-]+</sup>|"
+                               r"\^[\d,–-]+\^")
+
+
 def _undated(lines: list[tuple[int, str]]) -> list[tuple[int, str]]:
     """(line, sentence head) for each sentence with a number and a live cue ("currently", "as of", "to date",
     "so far", "now", "at present", "at the time of writing") but no year: a live figure must say when."""
@@ -3485,7 +3577,7 @@ def _undated(lines: list[tuple[int, str]]) -> list[tuple[int, str]]:
             end = m.end() if m else len(text)
             s = text[pos:end].strip()
             if s:
-                body = INLINE_URL_RE.sub(" ", s)
+                body = CITATION_MARKS_RE.sub(" ", INLINE_URL_RE.sub(" ", s))  # "[[28]]" is a citation, no figure
                 if LIVE_NUMBER_RE.search(body) and LIVE_CUE_RE.search(body) and not YEAR_RE.search(body):
                     lead = len(text[pos:end]) - len(text[pos:end].lstrip())
                     at = max(ln for off, ln in starts if off <= pos + lead)
@@ -3708,7 +3800,7 @@ def scan(path: Path, online: bool, search_unidentified: bool, venue: Optional[st
                                "'rediscovery' for known answers, and drop 'first' or 'novel' unless a literature "
                                "search shows it.",
                                why="Editors and referees read such words as hype unless the paper's own evidence "
-                                   "supports them.")
+                                   "supports them.", keep=_overclaim_asserted)
     findings += _dashes(lines, ref_start)
     findings += _abstract_numbers(lines, ref_start)
     findings += _abstract_metric_dump(lines)

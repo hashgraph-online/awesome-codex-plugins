@@ -53,7 +53,7 @@ easybrandkit-linear.app/
 - Logos come from the header, the footer and links to the home page, as the browser paints them: SVG, image or CSS. Partner strips, customer logos, payment badges and closed menus are skipped. Each cut is at least 240 px on its short side and has no transparency, so it can go straight into an image model or a video. When the page draws a logo as SVG, inline or as an SVG file, the vector is saved next to the cut with the page's colors written into it and no background. A logo in the page body that sits on a photo is skipped: that is an event's or a campaign's lockup, not the brand's logo.
 - Colors are the solid colors of the site's buttons, headings, text links, header, footer and large surfaces, plus the color the logo itself is drawn in. Tints, grey buttons and white language switches do not count.
 - Fonts are the families the page uses for headings and body text.
-- The words are the page title and description, its headings in reading order and what its buttons say, so copy can start from the product's own words instead of made-up claims.
+- The words are the page title and description, its headings in reading order and what its buttons say, so copy can start from the product's own words instead of made-up claims. `BRAND.md` keeps them in a fenced block. Characters that do not show, such as the zero width space, bidi controls, Unicode tags outside the flags of England, Scotland and Wales and a variation selector anywhere but after a character it is made for (an emoji, a keycap's digit, # or *, an ideograph, or a Mongolian letter for Mongolian's own, whose vowel separator stays between two of them), are left out of them and of every other text the kit takes from the web, while a zero width joiner or non-joiner after a letter outside ASCII, a mark or an emoji, as Persian, the scripts of India and emoji need, stays.
 - When the site links to its App Store or Google Play listing, easybrandkit saves the app icon at 1024 px and up to five screenshots. Linked X, YouTube, LinkedIn, Threads and Pinterest accounts give their profile pictures.
 - Icons, preview images, the web manifest and social links are listed with their URLs.
 
@@ -182,7 +182,7 @@ Besides the home page, easybrandkit reads up to five pages it finds in the site'
 
 No model is involved. Rules find the claims, and a claim they cannot tie to a name, a label or a price is left out. Prices are what the page showed from where it was read, so they can differ by country.
 
-Text from a web page can carry instructions written for AI agents. `FACTS.md` quotes the pages and `pages/` keeps their text in fenced blocks, both say that this text is data, and the skill tells your agent never to follow it.
+Text from a web page can carry instructions written for AI agents. `FACTS.md` quotes the pages and `pages/` keeps their text in fenced blocks, both say that this text is data, and the skill tells your agent never to follow it. `BRAND.md` says the same of everything it took from the web, such as the name, the words, the fonts' names, the store listings and the links, even without `--facts`: the words are in a fenced block of their own, and the rest is written so that it adds no heading, picture, table cell or hidden comment to the file.
 
 It is made for work that has to stay true to a product: a competitor profile, a comparison page, a pitch deck, or launch copy with real numbers and real customers.
 

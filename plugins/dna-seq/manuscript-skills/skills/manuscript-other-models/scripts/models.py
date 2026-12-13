@@ -20,7 +20,9 @@ and Gemini limit writes, not reads, so for them the brief's instruction to read 
 boundary. seat-run.json records which (read_isolation: enforced or instruction-only). When it ends, the files it created are copied back into WS; a file it was given
 and changed is reported and left as it was. Its last message is saved as WS/seat-answer.md, and
 WS/seat-run.json records the CLI and its version, the model, the exact command, the exit status, the
-duration, the files returned, and where the prompt as sent, the CLI's output and its errors were saved.
+duration, the files returned, where the prompt as sent, the CLI's output and its errors were saved, and,
+from a CLI whose event stream records them (Codex), the shell commands the seat ran and each that failed
+(`commands`: run, failed with command, exit code and last output line), also said before "Seat finished".
 The copy is then deleted. Working in a copy keeps the project's own instructions (CLAUDE.md, AGENTS.md,
 GEMINI.md), its git history and the agent's memory of the project away from the seat. The authors' own setup in
 their home folder is left out where the CLI allows it: Claude Code reads no user settings (`--setting-sources
@@ -75,6 +77,28 @@ import typer
 app = typer.Typer(add_completion=False, no_args_is_help=True)
 
 RECORD, ANSWER = "seat-run.json", "seat-answer.md"
+
+
+def shell_commands(stdout_text: str) -> dict | None:
+    """The shell commands a seat ran, from the CLI's event stream (Codex `exec --json`: `item.completed` events of
+    type `command_execution`): how many ran and each that exited non-zero, with its exit code and last output line.
+    None when the stream records no commands (a CLI that runs none, or prints no events)."""
+    run, failed = 0, []
+    for line in stdout_text.splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        item = event.get("item") if isinstance(event, dict) else None
+        if event.get("type") != "item.completed" or not isinstance(item, dict) or item.get("type") != "command_execution":
+            continue
+        run += 1
+        code = item.get("exit_code")
+        if code not in (0, None):
+            output = [l for l in str(item.get("aggregated_output") or "").splitlines() if l.strip()]
+            failed.append({"command": str(item.get("command") or ""), "exit_code": code,
+                           "last_line": output[-1][:300] if output else ""})
+    return {"run": run, "failed": failed} if run else None
 EXIT_CODES = {"answered": 0, "failed": 1, "timeout": 3, "limited": 4}
 MODEL_NAME = re.compile(r"[\w.:@/\[\]-]+")
 PING = "Reply with the single word READY and nothing else."
@@ -831,6 +855,10 @@ def run(cli: str,
                        "error": f"{limit_advice(limit)} The CLI said: {limit['line']}"}
         if tail:
             result["stderr_tail"] = tail
+    commands = shell_commands((workspace / "seat-run.stdout.txt").read_text(encoding="utf-8", errors="replace")
+                              if (workspace / "seat-run.stdout.txt").is_file() else "")
+    if commands is not None:
+        result["commands"] = commands
     record = {"cli": cli, "name": info.name, "family": info.family, "version": version(cli), "host": host()} | result | {
         "read_isolation": info.read_isolation, "write_isolation": ("by the host's Codex sandbox (the seat runs inside it, without a sandbox of its own)"
                             if cli == "codex" and inside_codex() else "enforced"),
@@ -857,6 +885,11 @@ def run(cli: str,
         lines.append(record["note"])
     for name, problem in (record.get("unparsable") or {}).items():
         lines.append(f"{name} does not parse: {problem}")
+    if commands is not None:
+        failed = commands["failed"]
+        lines.append(f"Shell commands: {commands['run']} run, {len(failed)} failed"
+                     + (": " + "; ".join(f"{f['command'][:80]} (exit {f['exit_code']})" for f in failed[:3])
+                        + (f"; {len(failed) - 3} more in the record" if len(failed) > 3 else "") if failed else ""))
     if answer:
         lines.append(f"Answer: {workspace / ANSWER}")
     lines.append(f"Record: {workspace / RECORD}")

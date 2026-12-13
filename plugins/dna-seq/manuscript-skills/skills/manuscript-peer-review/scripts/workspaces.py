@@ -69,6 +69,9 @@ in the same run, attaches to each referee concern every reference-check finding 
 found in the paper) lies in the same sentence of the manuscript as the concern's quote, as `reference_evidence`
 [{id, summary, quote}], and lists those concerns as `reread_with_reference`, so their verdicts are read again with
 what the cited source says. Sentences are the claim guard's (manuscript-prose-edit's guard.py), whitespace normalised.
+`--map RUN/manuscript-argument-map/argument-map.json --paper PAPER.md` does the same for the argument map: each
+concern gets `map_flags` [{kind, why, node, quote, finding_ids or graph_only}] for the flags whose nodes quote its
+sentence, and those concerns are listed as `read_with_map`.
 
 `adjudicate` puts the defence on the merged findings and applies the coordinator's decisions (groups, and per finding
 verdict, verdict_evidence, triage, a narrowed concern ...), writing WORK/findings.adjudicated.json. Before it writes, it
@@ -1025,6 +1028,34 @@ def reference_links(findings: list[dict[str, Any]], reference: list[dict[str, An
     return out
 
 
+def map_links(findings: list[dict[str, Any]], argument_map: dict[str, Any], sentences: Sentences
+              ) -> dict[str, list[dict[str, Any]]]:
+    """For each referee concern, the argument map's flags whose nodes quote a sentence of the paper the concern
+    quotes: its findings (finding_ids) and the flags a second reading kept on the graph alone (graph_only)."""
+    quotes = {str(n.get("id")): n.get("quote") for n in argument_map.get("nodes") or [] if isinstance(n, dict)}
+    placed = []
+    for flag in argument_map.get("flags") or []:
+        if not isinstance(flag, dict):
+            continue
+        node_quotes = [quotes.get(str(x)) for x in [flag.get("node"), *(flag.get("nodes") or [])] if quotes.get(str(x))]
+        where = set().union(*(sentences.of(q) for q in node_quotes)) if node_quotes else set()
+        if where:
+            item = {"kind": flag.get("kind"), "why": flag.get("why"), "node": flag.get("node"),
+                    "quote": quotes.get(str(flag.get("node"))) or node_quotes[0]}
+            item |= {"finding_ids": flag["finding_ids"]} if flag.get("finding_ids") else {}
+            item |= {"graph_only": flag["graph_only"]} if flag.get("graph_only") else {}
+            placed.append((where, item))
+    out: dict[str, list[dict[str, Any]]] = {}
+    for f in findings:
+        if not isinstance(f, dict) or f.get("route") == "dropped":
+            continue
+        mine = sentences.of(f.get("quote"))
+        linked = [item for where, item in placed if where & mine]
+        if linked:
+            out[str(f.get("id"))] = linked
+    return out
+
+
 @functools.cache
 def check_findings() -> ModuleType:
     """check_findings.py beside this script: its tables of allowed values are the ones adjudicate checks against."""
@@ -1342,7 +1373,10 @@ def adjudicate(
     replace: Annotated[bool, typer.Option("--replace", help="Write over an existing findings.adjudicated.json")] = False,
     reference: Annotated[Optional[Path], typer.Option(help="The reference check's findings.json from the same run: "
                                                       "attach its findings on a concern's sentence (needs --paper)")] = None,
-    paper: Annotated[Optional[Path], typer.Option(help="The manuscript the quotes come from (with --reference)")] = None,
+    paper: Annotated[Optional[Path], typer.Option(help="The manuscript the quotes come from (with --reference or "
+                                                       "--map)")] = None,
+    argument_map: Annotated[Optional[Path], typer.Option("--map", help="The argument map's argument-map.json from the "
+                                                         "same run: its flags on each concern's sentence")] = None,
     items_file: Annotated[Optional[Path], typer.Option("--items", help="The report's items file (the one "
                                                        "stage_findings.py takes): each item's `merges` become a group "
                                                        "with the item's fields; members keep their own asks")] = None,
@@ -1409,6 +1443,21 @@ def adjudicate(
             if str(f.get("id")) in links:
                 f["reference_evidence"] = links[str(f.get("id"))]
         left["reread_with_reference"] = sorted(links)
+    if argument_map is not None:
+        if paper is None:
+            refuse("--map needs --paper, the manuscript both the map and the referees quote.")
+            return
+        try:
+            map_doc = json.loads(argument_map.read_text(encoding="utf-8"))
+            paper_text = paper.read_text(encoding="utf-8")
+        except (OSError, ValueError) as exc:
+            refuse(str(exc))
+            return
+        flags = map_links(result.get("findings", []), map_doc if isinstance(map_doc, dict) else {}, Sentences(paper_text))
+        for f in result.get("findings", []):
+            if str(f.get("id")) in flags:
+                f["map_flags"] = flags[str(f.get("id"))]
+        left["read_with_map"] = sorted(flags)
     if left["problems"]:
         refuse("\n".join(left["problems"]))
         return

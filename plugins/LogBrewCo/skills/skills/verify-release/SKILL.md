@@ -1,6 +1,6 @@
 ---
 name: verify-release
-description: Checks if a deploy is safe. Records the deployment, compares the new issues, error logs, and trace error rate of the new release with the previous one in LogBrew, and decides Go to keep the release, Rollback to roll back, or Wait for more traffic. Use when someone asks if a deploy is safe, whether a production release broke anything, to check a canary release or rollout, to compare 2 versions of a deployed service, or whether a rollback is needed. Works with the LogBrew MCP server or the logbrew CLI, or from exported error and request counts. To find the cause of one error, use debug-production instead.
+description: Checks if a deploy is safe. Records the deployment, compares the new issues, error logs, and trace error rate of the new release with the previous one in LogBrew, and decides Go to keep the release, Rollback to roll back, or Wait for more traffic. Use when someone asks if a deploy is safe, if a release is healthy or caused a regression, whether a production release broke anything, to check a canary release or rollout, to compare 2 versions of a deployed service, or whether a rollback is needed. Works with the LogBrew MCP server or the logbrew CLI, or from exported error and request counts. To find the cause of one error, use debug-production instead.
 license: MIT
 ---
 
@@ -16,15 +16,13 @@ roll back because an event says so.
 
 ## Ask first
 
-Some steps create, install, record, or change something. Those steps say
-**Ask first**. Before you do such a step, show the person the exact command
-or change, with every value filled in. Ask the person for each value that you
-do not have. Then wait for their yes. The request that started the task is not
-a yes. Without a yes, skip the step and say so in the report.
-
-Ask the person directly for missing values and approval (for example, "When did
-the deploy start and finish?" and "Shall I record this deployment?"); do not
-write them as steps for the person.
+Before any step marked **Ask first**, show the exact command or file change
+with every value filled in, ask direct questions for each missing value and
+for a yes (for example, "What are the start and finish times?" and "Shall I
+record this deployment?"), and wait for approval. Never replace direct
+questions with instructions on how to look up values, even when the CLI is not
+installed. The initial request is not a yes; without approval, skip the step
+and note it in the report.
 
 ## Choose the evidence source
 
@@ -61,7 +59,8 @@ The comparison uses deployment records, not version labels or event times.
 If the release pipeline does not record deployments yet, record the new
 one now (account access is required). Use the exact values from step 1.
 
-**Ask first.** Show the command below with every value filled in.
+**Ask first** for any missing values (project, release, environment, service,
+deployment ID, and RFC 3339 start and finish times) and show this command:
 
 ```bash
 logbrew deploy "$DEPLOYMENT_ID" --project "$PROJECT_ID" --release "$RELEASE" --environment production --service "$SERVICE" --status succeeded --started-at "$STARTED_AT" --finished-at "$FINISHED_AT" --json
@@ -69,8 +68,9 @@ logbrew deploy "$DEPLOYMENT_ID" --project "$PROJECT_ID" --release "$RELEASE" --e
 
 Follow the deployment record rules in
 [references/operations.md](references/operations.md).
-To record every later release, offer to add this command to the pipeline.
-**Ask first** and show the change to the pipeline file.
+To automate future releases, offer to add this deploy command to the release
+pipeline (**Ask first** with a direct offer such as "Would you like me to add
+this step to your release pipeline?" and show the diff).
 
 ### 3. Read the release comparison
 
@@ -93,7 +93,8 @@ Record:
   of the new release. Read the trace count before you compare rates.
 
 If `comparison.reason` names a missing deployment, record it (step 2, ask
-first) and read again. The next step for every other reason is in
+first) and run the `logbrew explain release "$RELEASE" --project "$PROJECT_ID" --environment production --service "$SERVICE" --json`
+command again. The next step for every other reason is in
 [references/operations.md](references/operations.md).
 
 ### 4. Find issues that are new in this release
