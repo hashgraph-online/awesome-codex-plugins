@@ -1,5 +1,7 @@
 # Research Practice
 
+`story add research 'Tidal bore timing' --used-in chapter-03 --accuracy must-be-accurate --method fact --confidence low`. Choose method fact, reading, site-visit, interview or expert-review. Repeat `--risk` per concern. Route responses to feedback-triage. Keep invented setting rules in worldbuilding.
+
 ## What needs checking
 
 Check anything a reader with first-hand knowledge could catch:
@@ -84,7 +86,7 @@ Set `confidence` from the evidence, and revise it as findings change:
 
 | Confidence | Evidence |
 |------------|----------|
-| `high` | A primary source, or two independent sources that agree |
+| `high` | An authoritative primary source or two independent secondary sources that agree |
 | `medium` | One reputable secondary source, not yet cross-checked |
 | `low` | Recalled, inferred, or from a single weak or undated source |
 

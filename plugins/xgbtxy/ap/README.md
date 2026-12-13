@@ -54,7 +54,7 @@ ap gain --observed --since-hours 24
 
 ## Connect your agent
 
-Start with `ap doctor --json`. Direct CLI use needs no setup. `ap init` can write rules and skills. Hooks and MCP have separate switches. Inspect `ap init --help` before choosing them.
+Start with `ap doctor --json`. If you have several copies, [check which build runs](docs/REPLAY.md#check-the-active-build) before changing settings. Direct CLI use needs no setup. `ap init` can write rules and skills. Hooks and MCP have separate switches. Inspect `ap init --help` before choosing them.
 
 | Harness | First check |
 |---|---|
@@ -68,7 +68,7 @@ Configuration, invocation and task completion are different observations. For gr
 
 What should ap tackle next? [Tell us which step got in your way](https://github.com/xgbtxy/ap/issues/new?template=windows-feedback.yml) or send a PR. A small test that reproduces a problem is a useful contribution on its own.
 
-- **Adjacent pytest failures**. [Reproduce a repeated assertion](docs/REPLAY.md#pytest). A regression test is a good first step towards a fix.
+- **Adjacent pytest failures**. [Compare the preview and the fix on main](docs/REPLAY.md#pytest) using the same two assertions.
 - **Unicode in pipelines**. Test a Chinese test name in Windows PowerShell 5.1 and PowerShell 7 and compare the input bytes with the archive.
 - **Pester 5**. Add a synthetic transcript to a [tool Mod](mods/tools/). Filter repetitive successes while keeping the failed test name, expected and actual values, and line number.
 

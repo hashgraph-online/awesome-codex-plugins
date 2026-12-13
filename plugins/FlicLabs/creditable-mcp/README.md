@@ -1,0 +1,295 @@
+# Creditable — First Check Investor Atlas & Startup Builder MCP
+
+[![FlicLabs/creditable-mcp MCP server](https://glama.ai/mcp/servers/FlicLabs/creditable-mcp/badges/score.svg)](https://glama.ai/mcp/servers/FlicLabs/creditable-mcp) [![skills.sh](https://img.shields.io/badge/skills.sh-creditable--mcp-111827)](https://skills.sh/fliclabs/creditable-mcp) [![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.FlicLabs%2Fcreditable-2563eb)](https://registry.modelcontextprotocol.io/v0/servers?search=creditable) [![Validate Manifests & Skills](https://github.com/FlicLabs/creditable-mcp/actions/workflows/validate.yml/badge.svg)](https://github.com/FlicLabs/creditable-mcp/actions/workflows/validate.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
+
+Find [pre-seed and seed pitch routes](https://creditable.vc/first-check), check [startup credits](https://creditable.vc/startup-credit-checker), or [apply to Creditable](https://creditable.vc/apply) with an app, agent skill, demo, repo, idea or deck. No API key or account is required. Only the `submit_project` tool saves an application, with the founder’s explicit permission.
+
+- **Remote MCP Endpoint:** `https://creditable.vc/mcp`
+- **Live Server Info:** `creditable` `v1.2.0` (5 verified live tools)
+- **Official MCP Registry:** `io.github.FlicLabs/creditable`
+- **Website & Documentation:** [https://creditable.vc/agents](https://creditable.vc/agents)
+- **Privacy & Security:** [https://github.com/FlicLabs/creditable-mcp/blob/main/SECURITY.md](https://github.com/FlicLabs/creditable-mcp/blob/main/SECURITY.md) · [SECURITY.md](./SECURITY.md)
+
+---
+
+## What can a founder ask?
+
+- “Find pre-seed firms that publish a direct application route and show me the source for each.”
+- “Help me compare startup credits. Can I apply without a referral?”
+- “Show us how to [apply together](https://creditable.vc/refer) for a cohort. Keep each person’s application private.”
+- “Check my application for Creditable. Show me the draft before sending anything.”
+
+Applying to Creditable is free and open to any stage, sector or geography. Selected builders can discuss a funded $200/month AI plan, the private network and help with eligible credits. The proposed 7% equity partnership requires a separate agreement. [Current perks and terms](https://creditable.vc/perks) · [Hackathon interest](https://creditable.vc/hackathons)
+
+## For founders, organizers and maintainers
+
+- [Where to send a pitch deck](https://creditable.vc/where-to-send-a-pitch-deck) shows whether a firm asks for a deck, accepts a link, or has another route. The [source-linked data](https://creditable.vc/downloads/pitch-deck-routes.json) is public. Check the recipient's current requirements before sharing documents.
+- [Apply with a group](https://creditable.vc/refer) to ask for the same cohort. Each person submits a separate private application. A specific example of collaboration can help a reviewer understand how the team works. A referral is optional.
+- [See the program terms](https://creditable.vc/perks) or [check individual credit programs](https://creditable.vc/startup-credit-checker). Each provider makes its own eligibility decision.
+- [Browse build prompts](https://creditable.vc/hackathons) or [copy a listing, badge or QR code](https://creditable.vc/share) for your community. The [JSON kit](https://creditable.vc/downloads/share/listings.json) contains public links.
+
+## Install as a Plugin or Agent Skill
+
+### Claude Code Plugin Marketplace (MCP Server + Skill)
+```text
+/plugin install creditable --marketplace FlicLabs/creditable-mcp
+```
+Or add the marketplace first:
+```text
+/plugin marketplace add FlicLabs/creditable-mcp
+/plugin install creditable@creditable
+```
+
+### Universal Agent Skills CLI (`npx skills`)
+Works across Claude Code, Codex, Cursor, Windsurf, OpenClaw, OpenCode, Antigravity, and other Agent Skills clients:
+```bash
+npx skills add FlicLabs/creditable-mcp
+```
+
+### Validated Multi-Client Manifests Included
+- **Official MCP Registry & Glama:** `server.json` (`io.github.FlicLabs/creditable`) + `glama.json`
+- **Claude Code:** `.claude-plugin/marketplace.json` + `.claude-plugin/plugin.json` + `.mcp.json`
+- **OpenAI Codex:** `.codex-plugin/plugin.json` + `.mcp.json`
+- **Cursor:** `.cursor-plugin/marketplace.json` + `.cursor-plugin/plugin.json` + `mcp.json`
+- **Open Agent Plugins 1.0.0:** `plugin.json` + `mcp.json` + `skills/creditable/SKILL.md`
+
+---
+
+## Connect the Remote MCP Server (All Clients)
+
+> **Zero-Auth:** No API key or account signup is required to connect and call tools.
+
+### Claude Code
+```bash
+claude mcp add --transport http creditable https://creditable.vc/mcp
+```
+
+### Claude Desktop
+1. Open **Settings → Connectors → Add custom connector** and enter `https://creditable.vc/mcp`.
+2. Or add via `mcp-remote` in `claude_desktop_config.json`:
+```json
+{
+  "mcpServers": {
+    "creditable": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://creditable.vc/mcp"]
+    }
+  }
+}
+```
+
+### OpenAI Codex
+```bash
+codex mcp add creditable --url https://creditable.vc/mcp
+```
+Or add to `~/.codex/config.toml`:
+```toml
+[mcp_servers.creditable]
+url = "https://creditable.vc/mcp"
+```
+
+### Cursor
+[![Install in Cursor](https://img.shields.io/badge/Cursor-Install%20Creditable%20MCP-111827)](https://cursor.com/en/install-mcp?name=creditable&config=eyJ1cmwiOiAiaHR0cHM6Ly9jcmVkaXRhYmxlLnZjL21jcCJ9)
+
+Or add to `.cursor/mcp.json` (project) or `~/.cursor/mcp.json` (global):
+```json
+{
+  "mcpServers": {
+    "creditable": {
+      "url": "https://creditable.vc/mcp"
+    }
+  }
+}
+```
+
+### Windsurf
+Add to `~/.codeium/windsurf/mcp_config.json`:
+```json
+{
+  "mcpServers": {
+    "creditable": {
+      "serverUrl": "https://creditable.vc/mcp"
+    }
+  }
+}
+```
+
+### Cline
+Add to `cline_mcp_settings.json`:
+```json
+{
+  "mcpServers": {
+    "creditable": {
+      "type": "streamableHttp",
+      "url": "https://creditable.vc/mcp",
+      "disabled": false
+    }
+  }
+}
+```
+
+### Roo Code
+Add to `.roo/mcp.json` or `mcp_settings.json`:
+```json
+{
+  "mcpServers": {
+    "creditable": {
+      "type": "streamable-http",
+      "url": "https://creditable.vc/mcp"
+    }
+  }
+}
+```
+
+### OpenCode
+Add to `opencode.json`:
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "creditable": {
+      "type": "remote",
+      "url": "https://creditable.vc/mcp",
+      "enabled": true
+    }
+  }
+}
+```
+
+### OpenClaw
+Add to `~/.openclaw/openclaw.json`:
+```json
+{
+  "mcp": {
+    "servers": {
+      "creditable": {
+        "url": "https://creditable.vc/mcp",
+        "transport": "streamable-http"
+      }
+    }
+  }
+}
+```
+
+### VS Code (GitHub Copilot)
+[![Install in VS Code](https://img.shields.io/badge/VS%20Code-Install%20Creditable%20MCP-007ACC)](https://vscode.dev/redirect/mcp/install?name=creditable&config=%7B%22name%22%3A%20%22creditable%22%2C%20%22type%22%3A%20%22http%22%2C%20%22url%22%3A%20%22https%3A//creditable.vc/mcp%22%7D)
+
+Or add to `.vscode/mcp.json`:
+```json
+{
+  "servers": {
+    "creditable": {
+      "type": "http",
+      "url": "https://creditable.vc/mcp"
+    }
+  }
+}
+```
+
+### Zed
+Add to Zed `settings.json`:
+```json
+{
+  "context_servers": {
+    "creditable": {
+      "url": "https://creditable.vc/mcp"
+    }
+  }
+}
+```
+
+### Antigravity
+Add to `~/.gemini/config/mcp_config.json`:
+```json
+{
+  "mcpServers": {
+    "creditable": {
+      "url": "https://creditable.vc/mcp"
+    }
+  }
+}
+```
+
+
+---
+
+## Verified Live MCP Tools (5 Tools)
+
+The live server identifies itself as `creditable` v1.2.0. Inspect `tools/list` for current input schemas.
+
+| Tool | What it does |
+| --- | --- |
+| `search_investor_routes` | Finds sourced firm-level pitch routes by query, stage or channel. Historical activity does not establish current interest. |
+| `find_builder_resources` | Returns a public link for `startup_credits`, `builder_perks`, `apply_together`, `hackathons`, `submit_project`, `meet_investors`, `find_cofounder` or `join_startup`. |
+| `read_program` | Reads the published benefits, eligibility and application requirements. |
+| `validate_submission` | Checks founder-approved details without saving them as an application. |
+| `submit_project` | Saves one approved submission for private review at Creditable. Requires a UUID idempotency key and explicit confirmation. |
+
+### Try a read-only request
+
+```bash
+curl -sS https://creditable.vc/mcp \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"find_builder_resources","arguments":{"goal":"startup_credits"}}}'
+```
+
+### Validate without submitting
+
+Only send real data with permission. This synthetic request checks the shape of an application with an optional demo and cohort interest. It never calls the submission tool.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/call",
+  "params": {
+    "name": "validate_submission",
+    "arguments": {
+      "submission": {
+        "applicant": { "name": "Example Founder", "email": "founder@example.invalid" },
+        "project": { "name": "Demo", "summary": "An agent skill that turns a build log into a release checklist." },
+        "materials": [{ "type": "demo", "url": "https://example.invalid/demo" }],
+        "submitted_by": { "type": "agent", "founder_authorized": true },
+        "consent": { "review_and_contact": true },
+        "community": { "interests": ["cohort"] }
+      }
+    }
+  }
+}
+```
+
+For a real application, get the founder’s approval of the exact submission, including any links, interests and shared group code. Call `submit_project` with `submission`, a fresh UUID `idempotencyKey` and `confirmSubmission: true`. Report success only on `saved: true` with a reference. For a lost response, retry with the same payload and key. An application goes only to Creditable. Each person in a group submits separately. Use the [web form](https://creditable.vc/apply) for a file upload.
+
+Only if the applicant asks, include these optional values inside the submission's `community` object.
+
+| Applicant request | What to include |
+| --- | --- |
+| “Include my invitation in my receipt.” | Set `email_invitation` to `true`. The link goes to the applicant. Creditable does not email their contacts. |
+| “Email me about AWS Activate.” | Add `credits` to `interests` and set `credit_program` to `aws`. Consult the current tool schema for other programs. Never include access keys, account IDs or redemption codes. |
+| “Let me know when an event opens.” | Add `hackathon` to `interests` only after they opt in. |
+
+Leave off unrequested options. Never infer consent from a campaign link, referral code or a previous tool call. Keep the reference and personal group links out of public directories.
+
+Event interest is optional. It does not register anyone for a competition or imply a prize. See [the Skill](./skills/creditable/SKILL.md) for handling group and referral links.
+
+---
+
+## Machine Discovery Endpoints
+
+| Standard | Live URL |
+| --- | --- |
+| Streamable HTTP MCP Endpoint | [`https://creditable.vc/mcp`](https://creditable.vc/mcp) |
+| Plain-text instructions | [agents.md](https://creditable.vc/agents.md) |
+| Server card | [mcp.json](https://creditable.vc/mcp.json) |
+| Program facts | [creditable.json](https://creditable.vc/creditable.json) |
+| OpenAPI Spec | [`https://creditable.vc/openapi.json`](https://creditable.vc/openapi.json) |
+| LLM Documentation | [`https://creditable.vc/llms.txt`](https://creditable.vc/llms.txt) |
+
+---
+
+## Security, Privacy & License
+
+- **Security:** See [SECURITY.md](./SECURITY.md) for responsible disclosure and architecture details.
+- **Privacy:** [https://github.com/FlicLabs/creditable-mcp/blob/main/SECURITY.md](https://github.com/FlicLabs/creditable-mcp/blob/main/SECURITY.md)
+- **Changelog:** See [CHANGELOG.md](./CHANGELOG.md)
+- **License:** [MIT](./LICENSE)

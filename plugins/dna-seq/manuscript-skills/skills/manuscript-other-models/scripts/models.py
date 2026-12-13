@@ -39,6 +39,11 @@ read-only state directory is named as the cause.
 The path of WS written in BRIEF (as the system writes it, or with forward slashes) is replaced by the copy's
 path, so a brief that names its workspace works; otherwise the brief is sent as it is.
 
+With --expect, a session that stopped (on a usage limit, a timeout or an error) after it had returned every
+expected file, each .json among them parsing, is recorded as answered, with what stopped it under `stopped` and a
+`note`; an expected .json that does not parse fails the seat (`unparsable` names each, a stray character after a
+complete document said as such, so the reader can keep the document before it instead of running the seat again).
+
 Exit codes: 0 the session finished and answered; 1 it ran but failed or gave no answer (seat-run.json says
 why); 2 bad arguments, an unknown or missing CLI, or a workspace a seat already ran in; 3 it timed out; 4 the CLI
 stopped on the account's usage or rate limit (status `limited`, with the reset time the CLI gave in seat-run.json's
@@ -500,7 +505,9 @@ def limit_advice(limit: dict[str, Any]) -> str:
     return ("The CLI stopped on the account's usage or rate limit"
             + (f"; it resets {limit['reset']}" if limit.get("reset") else "; it gave no reset time")
             + ". This is no fault of the seat: wait until the limit resets, then run the seat again in a fresh "
-            "workspace (the same command makes SEAT.2). Rerunning before then fails the same way.")
+            "workspace (build it with the command that built this one, which names the next free folder, e.g. "
+            "skeptic.2); this workspace keeps the attempt's record and is refused. Rerunning before then fails the "
+            "same way.")
 
 
 def sign_in(key: str) -> dict[str, Any]:
@@ -746,8 +753,16 @@ def run(cli: str,
     if not workspace.is_dir():
         raise typer.BadParameter(f"{workspace} is not a folder.")
     if (workspace / RECORD).exists():
-        raise typer.BadParameter(f"A seat already ran in {workspace} ({RECORD}); prepare a fresh workspace for each "
-                                 "seat and model.")
+        try:
+            earlier = json.loads((workspace / RECORD).read_text(encoding="utf-8")).get("status")
+        except (OSError, ValueError, AttributeError):
+            earlier = None
+        raise typer.BadParameter(
+            f"A seat already ran in {workspace} ({RECORD}, status {earlier or 'unknown'}); prepare a fresh workspace "
+            "for each seat, model and attempt (the command that built this one names the next free folder, e.g. "
+            "skeptic.2), and run there. "
+            + ("Its record says it wrote every file it had to: use them as they are." if earlier == "answered" else
+               "Files it returned stay here for reading; the new attempt starts from the fresh workspace only."))
     if not brief.is_file() or not brief.read_text(encoding="utf-8").strip():
         raise typer.BadParameter(f"{brief} is not a non-empty brief.")
     given = snapshot(workspace)
@@ -784,6 +799,23 @@ def run(cli: str,
     if answer:
         (workspace / ANSWER).write_text(answer + "\n", encoding="utf-8")
     missing = [name for name in expect or [] if not (workspace / name).is_file()]
+    unparsable = {name: problem for name in expect or [] if name not in missing
+                  and (problem := json_problem(workspace / name)) is not None}
+    if unparsable:
+        result["unparsable"] = unparsable
+    if result["status"] in ("limited", "timeout", "failed") and expect and not missing and not unparsable \
+            and all(name in returned for name in expect):
+        # The session stopped (a usage limit at its very end, most often) after it had written every file it must:
+        # the work is there, and a rerun would only redo it.
+        result["stopped"] = {"status": result["status"], "error": result["error"]}
+        result |= {"status": "answered",
+                   "error": "",
+                   "note": f"The session ended with status {result['status']} after it had written every file it "
+                           f"must ({', '.join(expect)}); they are used as written."}
+    if result["status"] == "answered" and unparsable and not missing:
+        result |= {"status": "failed",
+                   "error": "The session answered, but a file it must write does not parse: "
+                            + "; ".join(f"{name}: {problem}" for name, problem in unparsable.items())}
     if result["status"] == "answered" and missing:
         stderr_text = (workspace / "seat-run.stderr.txt").read_text(encoding="utf-8", errors="replace")
         cause = read_only_cause(stderr_text, (workspace / "seat-run.stdout.txt").read_text(encoding="utf-8",
@@ -821,6 +853,10 @@ def run(cli: str,
         lines.append("Returned: " + ", ".join(returned))
     if changed:
         lines.append("Changed in the copy and not returned (the workspace keeps its own): " + ", ".join(changed))
+    if record.get("note"):
+        lines.append(record["note"])
+    for name, problem in (record.get("unparsable") or {}).items():
+        lines.append(f"{name} does not parse: {problem}")
     if answer:
         lines.append(f"Answer: {workspace / ANSWER}")
     lines.append(f"Record: {workspace / RECORD}")
@@ -828,10 +864,36 @@ def run(cli: str,
     if record["status"] == "limited":
         lines.append("Wait until the limit resets"
                      + (f" ({record['limit']['reset']})" if record["limit"].get("reset") else "")
-                     + ", then run this seat again: the same workspace command makes a fresh SEAT.2.")
+                     + ", then build a fresh workspace (the command that built this one names the next free "
+                       "folder, e.g. skeptic.2) and run the seat there.")
     lines.append(f"Seat finished: {record['status']} ({workspace.name})")
     emit(record, as_json, lines)
     raise typer.Exit(EXIT_CODES.get(record["status"], 1))
+
+
+def json_problem(path: Path) -> str | None:
+    """Why a .json file a seat wrote does not parse, said so that the fix is plain; None when it parses (or is no
+    .json file). A complete document followed by stray text (a closing brace too many) is named as such, with the
+    stray text: the reader decides whether to keep the document before it, and the seat's own file stays as written."""
+    if path.suffix.lower() != ".json":
+        return None
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeDecodeError) as exc:
+        return f"cannot be read ({exc})"
+    try:
+        json.loads(text)
+        return None
+    except json.JSONDecodeError as exc:
+        try:
+            _, end = json.JSONDecoder().raw_decode(text.lstrip())
+        except json.JSONDecodeError:
+            return f"not JSON ({exc.msg}, line {exc.lineno} column {exc.colno})"
+        after = text.lstrip()[end:]
+        rest = after.strip()
+        line = text.count("\n", 0, len(text) - len(text.lstrip()) + end + len(after) - len(after.lstrip())) + 1
+        return (f"one complete JSON document, then stray text after it from line {line}: {rest[:40]!r}. The "
+                f"document before it is whole; a reader may keep it (a copy without the stray text) and say so.")
 
 
 def sign_in_lines(route: dict[str, Any]) -> list[str]:

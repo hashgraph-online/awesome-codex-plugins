@@ -1,59 +1,61 @@
 # Genres
 
-Genre exemptions override general patterns. Mode limits and the cluster rule still apply.
-
 ## Email
 
-Lead with the decision, request or date. Use first person, contractions, short paragraphs and one clear ask. Keep warmth, appropriate formality, greetings and sign-offs. Watch for stock openers (“I hope this email finds you well”), excessive deference and premature thanks. End on the real ask or last fact. Never invent new pleasantries or claims to replace cuts. Check for visible Markdown.
+Decision, request or date first. “I”, contractions, short paragraphs. Keep tone, greetings and sign-offs. Cut stock openers, premature thanks and Markdown. Invent no pleasantries or claims. End on one ask or fact.
 
-## Chat and thread replies
+## Chat, PR and issue replies
 
-In chat, PR replies and issue comments, lead with the verdict or action before any diagnosis. Stick to one answer, decision, question or link. Add only new information such as changes, owners and dates. Preserve filenames, versions and identifiers. Fragments, contractions and “you” fit. Skip recaps, “Great question!”, headings and tables in short replies.
+Answer first. New details only. Keep identifiers. Fragments fit. Skip praise, recaps and elaborate formatting.
 
 ## Commit messages
 
-Name the change in a compressed imperative subject (about 50 characters, maximum 72). Explain why in the optional body. Skip vague preambles, diff narration and unchanged details. Follow project conventions for prefixes, scopes, emoji and trailers.
+Imperative subject (~50 characters, max 72). Body explains why. Keep paths and conventions. Skip diff narration.
 
-## Docs, READMEs and code comments
+## Docs, READMEs and comments
 
-Describe current behaviour in present tense. Use “you” for instructions. Preserve identifiers, flags, paths and error messages exactly. Keep guarantees explicit about what happens or never happens, especially on failure. Keep reference structure, code blocks, precise technical terms and systems as actors. Recast “now supports” as “supports”. Keep history where readers need it. Watch for hype, mood claims and echoes of headings or code.
+Present tense, instructional “you”. Preserve identifiers, flags, paths, errors, code, terms, structure and explicit failure guarantees. Systems can act. Cut hype, needless history, duplicate overviews and redundant bullet labels.
 
-## Pull request descriptions
+Check each product mode separately. Preserve “may” and the conditions for failure. If the source mentions a risk for one mode, leave the other mode's safety open. Omit inferred guarantees, exceptions and recovery steps, even if you flag them in a change note.
 
-Explain what changed, why, risks and specific verification. Keep template headings and short Markdown sections where supported. Skip file inventories, promotional benefits, recaps and “tested thoroughly”.
+## PR descriptions
+
+Change, reason, risks, checks. Keep template. Skip file lists, hype and recaps.
+
+A risk heading already separates expectations from test results. Keep the hedged sentence alone there. “Retries may fail” says nothing about whether anyone tried them. Use test labels only in the checks section, and only for runs or omissions the author reports.
 
 ## Release notes and changelogs
 
-Give one line per change, user impact first. Keep exact versions and dates. Lists, fragments and repeated structure fit. Cut enthusiasm, vague improvements and comparisons without baselines.
+One line per change, impact first. Exact dates and versions. Parallel bullets fit.
 
-## UI text
+## UI
 
-Use exact product terms and the shortest clear label. Use button verbs. Errors explain what happened and how to recover. Fix patterns only where they obscure meaning, e.g. “Oops!”, hype or chatbot politeness. Skip rhythm notes. For spelling only, change only misspellings.
+Short exact labels, button verbs. Explain errors and recovery. Clarity only. Skip rhythm.
 
-## Marketing and product pages
+## Marketing
 
-Support one clear promise with a supplied feature, metric, customer or example. Never invent social proof, customers, metrics, awards or quotes. Mark gaps (`[customer quote needed]`). Keep persuasion, “you” and occasional punchy lines. Cut booster verbs, unsupported comparisons, negative lists, audience templates, SEO frames and FAQ padding.
+Support one punchy promise. Mark missing proof. Keep “you”. Cut hype, audience templates and SEO/FAQ padding.
 
-## Social posts
+## Social posts and newsletters
 
-For posts and newsletters, tell one story or make one claim in the writer's voice. End on the point. Keep first person, short paragraphs, one genuine question and habitual emoji or hashtags. Watch for staged fragments, job-title hooks, bait, stacks of one-liners, hashtags or exclamations, thread markers, arrows and unsupported Markdown.
+One story or claim. Short paragraphs. Invent no chronology or judgements about how easy a change was. Keep hashtags and genuine requests for information. Cut requests for agreement without replacement. Preserve the writer’s emoji in light edits. When removing a template, cut decorative reactions unless they reflect a known habit. Avoid staged fragments and stacks.
 
-## Essays, blogs and opinion
+## Essay, blog or opinion
 
-Prefer cuts to rewrites. Keep the writer's position, “I”, hedges, asides, odd details, digressions, uneven rhythm and intentional distance. Watch for uniform confidence, evasive balance, repeated morals, decorative contrasts, threes and slogans.
+Keep “I”, stance, digressions, uneven rhythm and distance. Question decorative symmetry and morals. Infer no benefits.
 
-## Reports and memos
+## Report or memo
 
-Lead with the finding or decision, then reasons and evidence. In rewrites mark unnamed authorities inline (E1). Avoid inflation, baseless comparisons, stock outlooks, announced counts, generic headings and repeated summaries. More nouns and fewer contractions than in email are normal. Keep headings, tables, one summary in long reports and passives where the organisation acted.
+Finding or decision first, then reasons and evidence. Keep forecasts verbatim. Allow institutional passives, headings, tables and one long-report summary.
 
 ## Academic and scientific
 
-Preserve each claim’s strength and its citation, figure or dataset. Flag mismatches. Protect formal vocabulary, authorial “we”, methods passives, conditions and both hedges in “suggest that X may”. Flag missing hedges without adding them. Watch for stacked W1 terms, uncited studies, “garnered significant attention” and stock calls for research.
+Keep citations attached, both hedges in “suggest X may”, formality, “we” and methods passives. Flag mismatches, missing hedges and vocabulary clusters. Drop stock research appeals. Invent no priorities.
 
 ## Legal, medical, financial and policy
 
-Use plain, neutral and exact language. Preserve defined terms, figures, doses, dates, conditions, quoted clauses and all caveats. Flag suspected errors. Add no opinion, personality or certainty. Allow repeated terms, formal vocabulary, passives and long sentences where precision requires them.
+Stay neutral. Protect definitions, figures, doses, dates, conditions, clauses and caveats. Allow formal, repetitive, long or passive prose.
 
 ## Fiction
 
-Flag ornate style, familiar names (Elara, Kael, Lyra, Thorne) and tidy resolutions without changing them. Respect deliberate fragments, dashes, repetition and rhythm. Simplify clichés like “the air was thick with”. Where only hammering hearts or held breaths convey emotion, use existing actions or losses. End on the last event, without a moral. Mark gaps instead of inventing plot, backstory or thoughts.
+Flag ornate prose, stock names and tidy resolutions unchanged. Respect fragments, dashes and repetition. Replace clichés with existing actions or losses. End on event. Invent no plot.

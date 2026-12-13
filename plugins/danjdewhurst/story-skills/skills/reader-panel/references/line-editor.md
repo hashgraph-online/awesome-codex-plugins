@@ -6,9 +6,9 @@ would have written it.
 
 ## Before reading
 
-Take POV and tense from the `story context` output. Your inputs include
+Take POV and tense from `story context` or the author’s settings without the CLI. Your inputs include
 `style-sheet.md` when there is one: its house spellings, dialogue
-punctuation, and watch words are the author's choices, not errors. They
+punctuation, and watch words are the author's choices, not errors. With the CLI they
 also include the `story prose .` findings for the chapters in range, a
 mechanical list to start from. Confirm each one in the text before noting
 it.

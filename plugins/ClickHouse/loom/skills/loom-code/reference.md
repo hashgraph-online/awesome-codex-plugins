@@ -5,12 +5,13 @@ The complete substitution table, result-reading rules and the verification gate.
 
 > When this plugin is installed, the `loom-code-shunt` PreToolUse hook answers
 > two kinds of call from the index inside an indexed repo by default: a whole-file read
-> of a file over 800 lines (`Read`, or `cat` in Codex's shell) is refused with
-> the file's declarations, and a one-file grep for a symbol with its definition,
-> once per symbol per session. It answers only for files unchanged since the
-> indexed commit: files your checkout changed, targeted reads, tree-wide greps and
-> anything the index does not answer in full run. The refusal is the result, not an
-> error; the identical call again runs. With
+> of a file over 800 lines (`Read`, or `cat`, `bat`, `less`, `more`, `nl` or `tac` in
+> the shell) is refused with the file's declarations, and a one-file grep for a symbol
+> (`Grep`, or `grep` in the shell) with its definition, once per symbol per session.
+> It answers only for files unchanged since the indexed commit: files your checkout
+> changed, targeted reads (`head`, `tail`, `sed -n` slices), tree-wide greps, shell
+> commands of several parts and anything the index does not answer in full run. The
+> refusal is the result, not an error; the identical call again runs. With
 > `LOOM_SHUNT_READ_CAP` set, a ranged read longer than the cap is refused with the
 > declarations in its span, at most twice per file per session.
 > `LOOM_CODE_SHUNT=off` or `git config loom.codeShunt off` turns it off.

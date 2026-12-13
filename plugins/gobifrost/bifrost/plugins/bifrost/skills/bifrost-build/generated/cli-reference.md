@@ -2256,6 +2256,218 @@ Options:
   --help        Show this message and exit.
 ```
 
+## `reports`
+
+```
+Usage: reports [OPTIONS] COMMAND [ARGS]...
+
+  Explore on-demand usage, storage, and workflow reporting.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+
+Commands:
+  activity
+  ai
+  overview
+  reconciliation
+  storage
+  workflows
+```
+
+### `reports activity`
+
+```
+Usage: reports activity [OPTIONS]
+
+Options:
+  --start-date TEXT
+  --end-date TEXT
+  --org-id TEXT
+  --source [all|executions|chat|agents]
+  --group-by TEXT                 Comma-separated grouping dimensions.
+  --resource-id TEXT
+  --resource-type TEXT
+  --kind [tables|knowledge|files|archives|database]
+  --coverage [observed|unknown]
+  --solution-id TEXT
+  --model TEXT
+  --provider TEXT
+  --agent-id TEXT
+  --workflow-id TEXT
+  --workflow TEXT
+  --initiator-id TEXT
+  --status TEXT
+  --sort TEXT
+  --inactive-days INTEGER RANGE   [1<=x<=366]
+  --include-unknown
+  --page INTEGER RANGE            [x>=1]
+  --page-size INTEGER RANGE       [1<=x<=100]
+  --json                          Emit JSON instead of human-readable output.
+  --help                          Show this message and exit.
+```
+
+### `reports ai`
+
+```
+Usage: reports ai [OPTIONS]
+
+Options:
+  --start-date TEXT
+  --end-date TEXT
+  --org-id TEXT
+  --source [all|executions|chat|agents]
+  --group-by TEXT                 Comma-separated grouping dimensions.
+  --resource-id TEXT
+  --resource-type TEXT
+  --kind [tables|knowledge|files|archives|database]
+  --coverage [observed|unknown]
+  --solution-id TEXT
+  --model TEXT
+  --provider TEXT
+  --agent-id TEXT
+  --workflow-id TEXT
+  --workflow TEXT
+  --initiator-id TEXT
+  --status TEXT
+  --sort TEXT
+  --inactive-days INTEGER RANGE   [1<=x<=366]
+  --include-unknown
+  --page INTEGER RANGE            [x>=1]
+  --page-size INTEGER RANGE       [1<=x<=100]
+  --json                          Emit JSON instead of human-readable output.
+  --help                          Show this message and exit.
+```
+
+### `reports overview`
+
+```
+Usage: reports overview [OPTIONS]
+
+Options:
+  --start-date TEXT
+  --end-date TEXT
+  --org-id TEXT
+  --source [all|executions|chat|agents]
+  --group-by TEXT                 Comma-separated grouping dimensions.
+  --resource-id TEXT
+  --resource-type TEXT
+  --kind [tables|knowledge|files|archives|database]
+  --coverage [observed|unknown]
+  --solution-id TEXT
+  --model TEXT
+  --provider TEXT
+  --agent-id TEXT
+  --workflow-id TEXT
+  --workflow TEXT
+  --initiator-id TEXT
+  --status TEXT
+  --sort TEXT
+  --inactive-days INTEGER RANGE   [1<=x<=366]
+  --include-unknown
+  --page INTEGER RANGE            [x>=1]
+  --page-size INTEGER RANGE       [1<=x<=100]
+  --json                          Emit JSON instead of human-readable output.
+  --help                          Show this message and exit.
+```
+
+### `reports reconciliation`
+
+```
+Usage: reports reconciliation [OPTIONS]
+
+Options:
+  --start-date TEXT
+  --end-date TEXT
+  --org-id TEXT
+  --source [all|executions|chat|agents]
+  --group-by TEXT                 Comma-separated grouping dimensions.
+  --resource-id TEXT
+  --resource-type TEXT
+  --kind [tables|knowledge|files|archives|database]
+  --coverage [observed|unknown]
+  --solution-id TEXT
+  --model TEXT
+  --provider TEXT
+  --agent-id TEXT
+  --workflow-id TEXT
+  --workflow TEXT
+  --initiator-id TEXT
+  --status TEXT
+  --sort TEXT
+  --inactive-days INTEGER RANGE   [1<=x<=366]
+  --include-unknown
+  --page INTEGER RANGE            [x>=1]
+  --page-size INTEGER RANGE       [1<=x<=100]
+  --json                          Emit JSON instead of human-readable output.
+  --help                          Show this message and exit.
+```
+
+### `reports storage`
+
+```
+Usage: reports storage [OPTIONS]
+
+Options:
+  --start-date TEXT
+  --end-date TEXT
+  --org-id TEXT
+  --source [all|executions|chat|agents]
+  --group-by TEXT                 Comma-separated grouping dimensions.
+  --resource-id TEXT
+  --resource-type TEXT
+  --kind [tables|knowledge|files|archives|database]
+  --coverage [observed|unknown]
+  --solution-id TEXT
+  --model TEXT
+  --provider TEXT
+  --agent-id TEXT
+  --workflow-id TEXT
+  --workflow TEXT
+  --initiator-id TEXT
+  --status TEXT
+  --sort TEXT
+  --inactive-days INTEGER RANGE   [1<=x<=366]
+  --include-unknown
+  --page INTEGER RANGE            [x>=1]
+  --page-size INTEGER RANGE       [1<=x<=100]
+  --json                          Emit JSON instead of human-readable output.
+  --help                          Show this message and exit.
+```
+
+### `reports workflows`
+
+```
+Usage: reports workflows [OPTIONS]
+
+Options:
+  --start-date TEXT
+  --end-date TEXT
+  --org-id TEXT
+  --source [all|executions|chat|agents]
+  --group-by TEXT                 Comma-separated grouping dimensions.
+  --resource-id TEXT
+  --resource-type TEXT
+  --kind [tables|knowledge|files|archives|database]
+  --coverage [observed|unknown]
+  --solution-id TEXT
+  --model TEXT
+  --provider TEXT
+  --agent-id TEXT
+  --workflow-id TEXT
+  --workflow TEXT
+  --initiator-id TEXT
+  --status TEXT
+  --sort TEXT
+  --inactive-days INTEGER RANGE   [1<=x<=366]
+  --include-unknown
+  --page INTEGER RANGE            [x>=1]
+  --page-size INTEGER RANGE       [1<=x<=100]
+  --json                          Emit JSON instead of human-readable output.
+  --help                          Show this message and exit.
+```
+
 ## `requirements`
 
 ```

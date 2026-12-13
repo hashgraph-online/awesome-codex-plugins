@@ -1,6 +1,6 @@
 ---
 name: loom-switch
-description: Type `loom: off-record`, `loom: on-record`, `loom: no-recall <prompt>` or `loom: help`; the plugin's prompt hook applies it.
+description: "Type `loom: off-record`, `loom: on-record`, `loom: no-recall <prompt>` or `loom: help`; the plugin's prompt hook applies it."
 disable-model-invocation: true
 argument-hint: off-record | on-record | no-recall <prompt> | help
 ---

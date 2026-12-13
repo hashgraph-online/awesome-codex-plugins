@@ -2,6 +2,7 @@
 // A path is an opaque key from a tool call. Never open it, resolve it or include it in diagnostics.
 import type { Lang } from "../../../core/lang.ts";
 import { isGeminiPrompt } from "./rewrite.ts";
+import type { InlinePayloads } from "./request-reader.ts";
 
 type Json = Record<string, any>;
 type Read = { part: Json; source: string; data: string; mime: string };
@@ -49,7 +50,7 @@ function matchResults(calls: Json[], result: Json | undefined): Json[] | null {
   return ordered;
 }
 
-function mediaOf(part: Json, source: string): Read | null {
+function mediaOf(part: Json, source: string, payloads?: InlinePayloads): Read | null {
   const fn = part.functionResponse;
   const output = fn.response?.output;
   if (Object.keys(part).length !== 1 || typeof output !== "string" || Object.keys(fn.response).length !== 1
@@ -60,16 +61,21 @@ function mediaOf(part: Json, source: string): Read | null {
   const { data, mimeType: mime } = inline;
   if (mime === "video/mp4" ? !/\.mp4$/i.test(source)
     : !["audio/mpeg", "audio/mp3"].includes(mime) || !/\.mp3$/i.test(source)) return null;
-  // App 2.39 also describes the full MP4 as static frames plus audio. Do not drop ranges,
-  // named references, signatures, or unfamiliar metadata with the media.
+  // App 2.40 requests both layers even for a silent MP4. The requested layers don't
+  // describe the actual tracks. Keep ranges, references and unfamiliar metadata.
   if (Object.keys(only).length !== 1) {
     const meta = only.videoMetadata;
     const layers = meta?.contentLayers;
+    const knownLayers = Array.isArray(layers) && layers[0] === "FRAMES"
+      && (layers.length === 1 || (layers.length === 2 && layers[1] === "AUDIO"));
     if (mime !== "video/mp4" || Object.keys(only).length !== 3 || only.mediaProcessing !== "STATIC"
-      || !Array.isArray(layers) || layers.length !== 2 || layers[0] !== "FRAMES" || layers[1] !== "AUDIO"
-      || Object.keys(meta).length !== 1) return null;
+      || !knownLayers || Object.keys(meta).length !== 1) return null;
   }
-  if (typeof data !== "string" || !data || data.length % 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return null;
+  // Streamed markers are keyed by the same base64 digest for the whole request.
+  // Only accept one if the reader holds its verified original.
+  const stored = payloads?.get(data);
+  if (typeof data !== "string" || !data || (stored?.length ?? data.length) % 4) return null;
+  if (!stored && !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return null;
   return { part, source, data, mime };
 }
 
@@ -82,7 +88,7 @@ function omit(part: Json, lang: Lang) {
   return { functionResponse: { ...fn, response: { output }, parts: [] } };
 }
 
-export function foldReadMedia(contents: Json[], lang: Lang) {
+export function foldReadMedia(contents: Json[], lang: Lang, payloads?: InlinePayloads) {
   const versions = new Map<string, Read>();
   const uncertain = new Set<string>();
   const eligible: Read[] = [];
@@ -104,23 +110,18 @@ export function foldReadMedia(contents: Json[], lang: Lang) {
       if (!parts.some(p => p?.functionResponse) && parts.some(p => !p?.thought && typeof p?.text === "string" && p.text.trim())) answered = true;
       continue;
     }
-    const matches = matchResults(calls, contents[index + 1]);
-    if (!calls.some(c => c.name === "read_file")) {
-      // A subsequent non-read action is evidence that the model has received the entire batch.
-      if (matches && calls.every(c => typeof c.name === "string" && c.name)) {
-        eligible.push(...pending);
-        pending = [];
-      }
-      continue;
-    }
+    // Text before another action was progress. Only a reply after the last tool
+    // followed by a new user prompt can retire the current turn's media.
     answered = false;
+    if (!calls.some(c => c.name === "read_file")) continue;
+    const matches = matchResults(calls, contents[index + 1]);
     for (const [i, call] of calls.entries()) {
       if (call.name !== "read_file") continue;
       const source = sourceOf(call);
       if (!source) continue;
       // Extra arguments may select only a range. Preserve the previous complete result too.
       const keys = Object.keys(call.args).filter(key => key !== "toolSummary" || typeof call.args[key] !== "string");
-      const read = matches && keys.length === 1 && mediaOf(matches[i], source);
+      const read = matches && keys.length === 1 && mediaOf(matches[i], source, payloads);
       const previous = versions.get(source);
       // A failed or changed re-read restores all originals still present for this source.
       if (!read || (previous && (previous.mime !== read.mime || previous.data !== read.data))) {

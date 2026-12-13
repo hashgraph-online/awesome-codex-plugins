@@ -1,43 +1,61 @@
 ---
 name: eu-einvoicing-en16931-compliance
-description: "Deterministic and live-registry Pan-EU 2026 B2B compliance workflows via hosted Streamable HTTP MCP (https://compliance.bltech.tech/mcp): 6-format EU e-invoice parsing & conversion (Factur-X/ZUGFeRD PDF/A-3, Peppol BIS 3.0 UBL, German XRechnung 3.0, Italian FatturaPA v1.2, Polish KSeF FA(2)/FA(3), Spanish Facturae 3.2.2), ISO 20022 SEPA pain.001/pain.008/CAMT.053 reconciliation, live INSEE SIRENE, EU VIES Art. 138 consultation proofs, and OpenPeppol reachability."
+description: "Check European B2B invoice data, validate supplier identifiers, prepare SEPA files and read bank statements using the hosted EU B2B Compliance service."
 ---
 
-# EU & France 2026 B2B E-Invoicing, Peppol & SEPA Compliance
+# EU invoice, supplier and payment checks
 
-Use the hosted, stateless, zero-LLM Remote MCP server (`https://compliance.bltech.tech/mcp`) or REST API (`https://compliance.bltech.tech/openapi.json`) whenever an application, ERP, SaaS billing pipeline, or AI agent needs deterministic validation, conversion, or official registry verification for European B2B invoicing and payments.
+Use `https://compliance.bltech.tech/mcp` for Streamable HTTP or the [OpenAPI document](https://compliance.bltech.tech/openapi.json) for REST. Only send data the user has authorized for this hosted service. Use sample data when testing the integration. Ask for missing account, amount, invoice or mandate details before generating a file.
 
-## Quick Tool Routing (`23` Read-Only Tools)
+## Discover the available tools
 
-| Task | MCP Tool | REST Endpoint |
-| :--- | :--- | :--- |
-| Audit any EU company's 2026 e-invoicing readiness (INSEE + VIES + OpenPeppol score 0–100) | `audit_einvoice_readiness_2026` | `POST /v1/readiness/einvoice-2026` |
-| Parse incoming Factur-X / Peppol UBL / XRechnung 3.0 XML or PDF/A-3 -> ERP JSON | `parse_einvoice_to_json` | `POST /v1/parse/einvoice` |
-| Convert Peppol UBL / XRechnung 3.0 ↔ Factur-X CII ↔ Hybrid PDF/A-3 (+ EPC QR) | `convert_einvoice_format` | `POST /v1/convert/einvoice` |
-| Embed `factur-x.xml` + ISO 19005-3 XMP into any PDF (or render from JSON) | `embed_facturx_pdf` | `POST /v1/embed/facturx-pdf` |
-| Extract & validate Factur-X / ZUGFeRD PDF/A-3 or EN 16931 XML (`BR-16`, `BR-CO-10..16`) | `validate_facturx_pdf` / `validate_facturx_xml` | `POST /v1/validate/facturx-pdf` / `/v1/validate/facturx-xml` |
-| Generate EN 16931 Factur-X CII, Peppol BIS 3.0 UBL, or German XRechnung 3.0 XML | `generate_facturx_xml` | `POST /v1/generate/facturx-xml` |
-| Live OpenPeppol Directory lookup (BE `0208`, FR `0225`, DE `9930`, EU-27) | `verify_peppol_participant` | `POST /v1/verify/peppol` |
-| 1-call EU/FR Supplier KYB (Live INSEE + Live VIES Art. 138 + SEPA IBAN risk score) | `audit_eu_supplier_kyb` | `POST /v1/kyb/eu-supplier` |
-| Generate or pre-flight validate ISO 20022 SEPA `pain.001` XML (`.03`/`.09`) | `generate_sepa_pain001` / `validate_sepa_pain001` | `POST /v1/generate/sepa-pain001` / `/v1/validate/sepa-pain001` |
-| Generate EPC069-12 / GiroCode SEPA Payment QR SVG | `generate_epc_qr` | `POST /v1/generate/epc-qr` |
-| Validate/generate BE OGM/VCS, DE Leitweg-ID (`BT-10`), ISO 11649 `RF`, CH `QRR` | `validate_payment_reference` | `POST /v1/validate/payment-ref` |
-| Validate 31/31 European VAT check digits + live EU VIES Art. 138 proof | `validate_eu_vat` / `verify_eu_vies_live` | `POST /v1/validate/vat` / `/v1/verify/eu-vies` |
-| Validate FR SIREN / SIRET + live INSEE SIRENE enrichment | `validate_siren` / `validate_siret` / `enrich_fr_company_live` | `POST /v1/validate/siren` / `/v1/enrich/fr-company` |
-| Atomic CSV / batch validation (`5` free, up to `100` items/call with Polar Key) | `validate_batch` | `POST /v1/validate/batch` |
-| Verify cryptographic SHA-256 / HMAC compliance receipt | `verify_compliance_receipt` | `POST /v1/receipts/verify` |
+For MCP `2026-07-28`, use `server/discover` and `tools/list`. For `2025-06-18` and `2025-03-26`, start with `initialize`. Read the selected tool's `inputSchema`. The [connection test](https://compliance.bltech.tech/docs/mcp) and tool discovery use no paid credits.
 
-## Key 2026 European Regulatory Rules
+## Route a task to one of 27 read-only tools
 
-1. **Belgium (Live since Jan 1, 2026)**: Mandatory structured B2B e-invoicing over Peppol (`0208:<10-digit KBO>` or `9925:be<10-digit VAT>`). Verify recipients live with `verify_peppol_participant` or `audit_einvoice_readiness_2026` before dispatch.
-2. **France (Sept 1, 2026 reception for all; Sept 2026 GE/ETI & Sept 2027 PME/TPE emission)**: Validate EN 16931 `BR-CO-10/13/15/16` math, check INSEE `company_category` (`GE`/`ETI` vs `PME`/`TPE`), and embed `factur-x.xml` into existing PDFs via `embed_facturx_pdf`.
-3. **Germany (Mandatory B2B e-invoicing reception live since Jan 1, 2025; emission phasing 2027/2028)**: Validate XRechnung 3.0 `BR-DE-1..21` and `BT-10` Leitweg-ID or convert incoming XRechnung XML to readable hybrid ZUGFeRD PDF/A-3 with embedded GiroCode EPC QR via `convert_einvoice_format`.
-4. **Zero-Credit Quota Check**: Call `GET https://compliance.bltech.tech/v1/auth/whoami` to check remaining quota (consumes zero credits).
+| Task | MCP tool | REST endpoint |
+|---|---|---|
+| Check registry and Peppol readiness | `audit_einvoice_readiness_2026` | `POST /v1/readiness/einvoice-2026` |
+| Validate a transfer file | `validate_sepa_pain001` | `POST /v1/validate/sepa-pain001` |
+| Convert supported invoice formats | `convert_einvoice_format` | `POST /v1/convert/einvoice` |
+| Look up a Peppol participant | `verify_peppol_participant` | `POST /v1/verify/peppol` |
+| Create a hybrid PDF or embed invoice XML | `embed_facturx_pdf` | `POST /v1/embed/facturx-pdf` |
+| Create an EPC payment QR code | `generate_epc_qr` | `POST /v1/generate/epc-qr` |
+| Check a payment or routing reference | `validate_payment_reference` | `POST /v1/validate/payment-ref` |
+| Generate a transfer batch | `generate_sepa_pain001` | `POST /v1/generate/sepa-pain001` |
+| Verify a service response | `verify_compliance_receipt` | `POST /v1/receipts/verify` |
+| Generate invoice XML | `generate_facturx_xml` | `POST /v1/generate/facturx-xml` |
+| Check supplier identifiers | `audit_eu_supplier_kyb` | `POST /v1/kyb/eu-supplier` |
+| Audit a supported invoice | `audit_facturx_2026` | `POST /v1/audit/facturx-2026` |
+| Check a French SIREN | `validate_siren` | `POST /v1/validate/siren` |
+| Check a French SIRET | `validate_siret` | `POST /v1/validate/siret` |
+| Check a VAT number format | `validate_eu_vat` | `POST /v1/validate/vat` |
+| Request a VIES status | `verify_eu_vies_live` | `POST /v1/verify/eu-vies` |
+| Look up a French business | `enrich_fr_company_live` | `POST /v1/enrich/fr-company` |
+| Check an IBAN and BIC format | `validate_iban` | `POST /v1/validate/iban` |
+| Validate supported invoice XML | `validate_facturx_xml` | `POST /v1/validate/facturx-xml` |
+| Inspect a Factur-X PDF | `validate_facturx_pdf` | `POST /v1/validate/facturx-pdf` |
+| Run the French fiscal scenario calculator | `calculate_fr_2026_fiscal` | `POST /v1/fiscal/fr-2026` |
+| Extract invoice data | `parse_einvoice_to_json` | `POST /v1/parse/einvoice` |
+| Convert a Stripe, Polar or Paddle invoice | `convert_stripe_invoice_to_facturx` | `POST /v1/convert/stripe-to-facturx` |
+| Generate a direct debit file | `generate_sepa_pain008` | `POST /v1/generate/sepa-pain008` |
+| Check a direct debit file | `validate_sepa_pain008` | `POST /v1/validate/sepa-pain008` |
+| Read a CAMT.053 or CAMT.054 file | `parse_sepa_camt_to_json` | `POST /v1/parse/sepa-camt` |
+| Validate a group of inputs | `validate_batch` | `POST /v1/validate/batch` |
 
-## Authentication & Limits
+## Interpret the result
 
-- **Free Tier-0 Sandbox**: Zero signup (`12 req/min`, `25` live/KYB/PDF calls per 24h, `5` items/batch, `5` SEPA transfers/file).
-- **Production Keys**: Pass `Authorization: Bearer <POLAR_LICENSE_KEY>` (Indie `9 EUR/mo`, Prepaid 5k Pack `19 EUR` one-time, Starter `29 EUR/mo`, Scale `99 EUR/mo`) from https://compliance.bltech.tech/.
+- **Company records**. A valid checksum establishes the format of an identifier. For registry evidence, check the exact identifier, date and source status. Use an authorized `requester_vat` only when a VIES consultation reference is needed. Treat `PARTIAL_UPSTREAM_UNAVAILABLE` as inconclusive.
+- **Invoices**. Compare currency, totals, prepayments, outstanding balance and beneficiary to the source before sharing a file. A successful conversion alone cannot establish regulatory compliance.
+- **Payments**. Generating XML or an EPC QR code does not execute a payment. Confirm the beneficiary and mandate separately. For a statement, require `all_balances_reconciled` to be `true` before automatic reconciliation. A value of `null` means insufficient evidence. Use the actual provider or bank record to confirm settlement.
+- **Signed responses**. Pass the original `result.structuredContent` as the `response` argument to `verify_compliance_receipt`. Require `verification_status` equal to `authenticated` and `server_authenticated` equal to `true` before attributing the result to this service. A result of `integrity_only` leaves the origin unconfirmed. Stop on `invalid`.
 
-- **SEPA Direct Debit `pain.008` + Creditor ID (`ICS` / `Gläubiger-ID`)**: `POST /v1/generate/sepa-pain008` (`generate_sepa_pain008`) & `POST /v1/validate/sepa-pain008` (`validate_sepa_pain008`) — EPC016-08 Mod-97-10 validation, CORE/B2B, FRST/RCUR/OOFF/FNAL, cent-exact CtrlSum.
-- **ISO 20022 Bank Statement Reconciliation (`camt.053` & `camt.054`)**: `POST /v1/parse/sepa-camt` (`parse_sepa_camt_to_json`) — stateless XML -> ERP JSON, OPBD/CLBD balance parity, auto-validated Belgian OGM / Swiss QRR / ISO 11649 RF refs.
+## Select the right check
+
+Use `validate_siren` or `validate_eu_vat` for checksum checks without a registry request. Live checks send VAT numbers to VIES, a SIREN to the French company search or a participant ID or name and optional country to OpenPeppol. Combined audits may trigger those checks. Use only authorized data. The application does not cache lookup results across requests. URLs can appear in technical traces.
+
+For OpenPeppol, submit one identifier or a name with an optional country. Preserve the full Finnish address (e.g. `0216:003701120389`). Check `valid` and `upstream_available` before `registered_on_peppol`, or `lookup_ok` in a batch. Treat name matches as candidates. An empty Directory search cannot rule out participation. Verify routing with the recipient.
+
+## Check the quota
+
+The free quota is 12 requests per minute and 25 premium calls per 24 hours per IP. For a paid license, let the client inject the key from a secret store. Keep keys out of messages, logs and URLs. `GET /v1/auth/whoami` checks the remaining quota for free. Each admitted paid `tools/call` uses one credit. See the [prepaid and monthly plans](https://compliance.bltech.tech/pricing) for limits.

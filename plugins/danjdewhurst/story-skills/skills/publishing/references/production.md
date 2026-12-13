@@ -1,0 +1,8 @@
+# EPUB, print and release builds
+
+Agree `build-style` for EPUB/HTML/print (classic default, modern or elegant). In `story.md` use a list, usually one item, under `build-style:`, e.g. `- preset: elegant`. Only use chosen fonts, which readers may override. Validate before builds. DOCX and Shunn ignore style. Rebuild disposable `dist/` artifacts after edits.
+
+- `story build . --format epub`. Check metadata, landmarks, cover and accessibility. Use the actual build path with installed EPUBCheck and Ace, e.g. `java -jar epubcheck.jar dist/book.epub` and `ace dist/book.epub`. Fix errors and request app and retailer previews.
+- Use `print-interior.md` for trim and engine limits. Run `story build . --format print --trim 6x9`, then add `--pdf` with installed engine (optional `--pdf-engine`, exit 4 if absent). If output reports `(chrome)`, warn about missing recto blanks and contents page numbers. Use another engine for upload. Check printer specs, recalculate spine and wrap via printer template from actual page count after every revision. Request physical proof.
+
+For recurring calendar events on unfinished books set a positive `daily-target-words` or `daily-target-characters` according to the count unit. Confirm a logged session, `release-start` or chapter `release-date` first. Without a start day the build omits the target. With no events it fails. Optionally set `deadline`, serial `release-every`/`release-start` or chapter `release-date`. `story build . --format ics` includes daily targets, deadline and releases only. Check `story next .` on release days. Request post-only `author-note` and run `story build . --format post --chapter <id-or-number>` for HTML/text in `dist/posts/`.

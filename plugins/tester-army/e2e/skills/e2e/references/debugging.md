@@ -66,6 +66,7 @@ Full reference: docs/debugging.mdx.
 | `ASSERTION_FAILED` | Wrong expectation, or the state settles later than 5 s; for `agent.assert`, a false judgment | Compare with `Observed:`; `{ timeout }` on the matcher; rewrite the question |
 | `ASSERTION_INCONCLUSIVE` | `agent.assert` or `agent.extract` asked about what the screen does not show; a failure, never a pass | Wait for the right screen first; ask about what is shown |
 | `ACTION_FAILED` | Element covered, disabled, or detached, or an operation timed out | `waitFor` the condition right before the action; close overlays |
+| `ACTION_FAILED` | `selectOption found no option` on web | Check the requested label, value, or zero-based index against the loaded options. A string matches the label. |
 | `STEP_NOT_AWAITED` | A step, `expect.poll`, or `toPass` without `await` | `await` the call the code frame names |
 | `COLLECTION_ERROR` | `async` describe body, `test.setup` inside `describe`, a fixture that does not destructure its first parameter, an option forbidden in a serial group | Restructure per `writing-tests` |
 | `NO_TESTS` | The glob, a file argument, or a tag matched nothing | Check the config `tests`, the `.e2e.ts` suffix, the tag names |

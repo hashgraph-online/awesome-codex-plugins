@@ -1,8 +1,10 @@
 # Revision Pass Checklists
 
+For report-only audits use manual checks and read-only commands only. Skip all writes and updates.
+
 One section per revision pass. Each section says what the pass is for, which
 checks to run, what to read, what to look for, and which files to update. Pick
-the pass in step 1 of the Revision Workflow in `SKILL.md` and take the
+the pass in step 3 of the Revision Workflow in `../SKILL.md` and take the
 snapshot in step 2 before running anything here: some checks write files,
 such as `story wordcount . --write`. Then follow the pass's section through
 the reading, planning, editing, and maintenance steps.
@@ -44,6 +46,15 @@ here unless it brings a procedure of its own.
 
 ## Continuity audit
 
+Use manuscript review for the requested scope and after prose changes for revised and affected passages. Check:
+
+- Knowledge, injuries, emotion, status, alliances, ownership, location and changes against scenes and `continuity/state.md`. Use `story knowledge <id> --at <chapter>`. Characters may act on unseen character-knowledge but never state facts marked do not reveal.
+- Deaths, revivals and progressions in story time. Date both chapters and assign dual timelines separate `strand` values. Keep planned deaths alive until drafted. Use mentions for memories, recordings and flashbacks. Retain posthumous POV plus mentions. Set `revived-in` on revival. Check post-death learning and cast.
+- Scene dates/times, sequence, cause, routes and elapsed travel with `story timeline .` and `story diagram timeline`. Confirm flashbacks. Verify world rules, scene POV, participants, location, arcs and state changes. Flag missing chapter references to actual cast, locations and advanced arcs, never emptiness alone.
+- Arc advancement or intentional pause, promises, clues and questions against actual plants, payoffs and withheld information. Reserve arc Foreshadowing rows for minor hints without records.
+- For intentional warnings or errors (backward flashback, sequel deferral), log `code`, file or chapter, and reason in `continuity/exemptions.md`. Never use code alone. Narrow with pattern for multiple threads on story.md. Rerun checks and verify dismissed.
+- If any chapter has choices use interactive-fiction. Recheck reachability, endings, path-dependent state and rejoins. Deaths, knowledge and progressions follow choices. Ledgers and clock still use chapter order.
+
 Find contradictions, stale references, timeline problems, missing
 backlinks, or word-count drift.
 
@@ -51,8 +62,7 @@ backlinks, or word-count drift.
   `story check .`: the first two correct registry and word-count drift,
   and `check` reports the deterministic continuity findings, missing
   backlinks, and validation errors.
-- **Check:** what the CLI cannot judge, using the Continuity Audit
-  Checklist in `SKILL.md`.
+- **Check:** the manual checks above.
 - **Update:** the chapter, and every dependent record listed in step 6 of
   the Revision Workflow.
 
@@ -81,7 +91,7 @@ files say it should do. Reorder, merge, split, or cut where they disagree.
   files.
 - **Update:** `plot/timeline.md` and arc plot-point tables when chapters
   move, merge, or split. Make the moves with `story move`, `story split`,
-  and `story merge` (see Structural Edits in `SKILL.md`), which rebuild
+  and `story merge` (see `structural-edits.md`), which rebuild
   `chapters/_index.md`; never edit its rows.
 
 ## Theme audit
@@ -180,7 +190,7 @@ polished and then cut. Track it as a custom pass with
      for one late payoff is the first cut; a main arc squeezed into a few
      chapters is where an expansion goes.
   5. Put the chapter budgets and the cuts they imply in the revision plan
-     (step 4 of the Revision Workflow in `SKILL.md`). Once the user
+     (step 5 of the Revision Workflow in `../SKILL.md`). Once the user
      approves it, write each budget to the chapter's `target-words`
      (`target-characters`): `story progress .` then lists every chapter
      against its budget (`chapter-01: 101 of 70 words (144%)`), and
@@ -204,7 +214,7 @@ polished and then cut. Track it as a custom pass with
   carries to a scene that stays. Expand by adding scenes or sequels that
   change something, not by padding existing ones.
 - **Update:** chapters, scenes (merge and remove with `story merge`,
-  `story move`, and `story remove`, see Structural Edits in `SKILL.md`), chapter
+  `story move`, and `story remove`, see `structural-edits.md`), chapter
   `target-words`, promise, question, and clue chapters, arc plot points,
   `plot/timeline.md`, and `continuity/state.md`. When the pass is done,
   ask whether to keep the chapter budgets as targets or remove them.

@@ -36,7 +36,10 @@ What you get once it is installed:
   run.
   With `LOOM_SHUNT_READ_CAP` set, a `sed -n`, `head`, `tail` or `awk` slice
   longer than the cap is refused with the declarations in its span, at most
-  twice per file per session.
+  twice per file per session. Each read or search it checks is recorded as
+  an event of the session and sent to `code.hook_events`, and so is a call of
+  the `loom_code_symbol` or `loom_code_callers` tool a refusal named
+  (`LOOM_SHUNT_REPORT=off` records none).
 - **Blast radius, file context, test gate, working memory, run ledger** — as
   in the Claude Code plugin; the README there documents every knob. The run
   the ledger keeps is not graded and names no memory as relied on; a pipeline

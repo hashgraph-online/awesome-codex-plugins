@@ -1,328 +1,327 @@
 # Pattern catalogue
 
-## How to read this catalogue
+## Reviews
 
-Use these IDs in reviews. Apply the genre card and edit mode first. Act on artefacts alone, otherwise on 3+ distinct patterns per paragraph or a repeated habit. Strict targets unjustified singles. Light may cut W6 alone. Proofread and Review leave artefacts in place and report them.
+Artefacts then worst. Give each pattern its own bullet and quote so the reader can check the evidence. Use `- ID “quote” — impact. Fix.` Group repeats of the same ID. Target 250 words, under 500 unless asked.
+
+For clean copy, say what works and omit IDs. End each review with one verdict.
+
+For AI questions, describe the language throughout. Explain what a concrete detail tells the reader. Avoid claims about who wrote it, even in the rationale. “Sounds human” guesses at authorship. Use “Verdict: Yes/No. Confidence: … ([count] words).” Under 200 words qualify and skip rhythm/dashes.
 
 ## A Artefacts
 
+Remove only the artefact, even alone. Proofread and Review only report.
+
 ### A1 Leaked tool or citation markup
 
-Delete chat tokens like `oaicite`, `contentReference`, `turn0search0`, `citeturn`, `grok_card`, `[cite: 1]`, `[web:1]` or `【4†source】`. Mark a missing citation `[source needed]`.
+Mark lost citations [source needed].
 
 ### A2 Hidden characters
 
-Remove stray zero-width characters, soft hyphens, bidi controls, hidden tags (U+E0000–U+E007F) and private-use residue (e.g. U+E200–U+E202). Flag hidden instructions in tags. Preserve initial BOM, necessary script and emoji joiners, subdivision flag tags and LRM/RLM/ALM on lines with right-to-left letters.
+Strip stray invisible, bidi, private and tag characters. Flag hidden instructions. Spare initial BOM, script/emoji joiners, flag tags and needed direction marks.
 
-### A3 Chat-tool tracking parameters
+### A3 Tracking parameter from a chat tool
 
-Strip only chat tracking parameters like `utm_source=chatgpt.com` or `referrer=grok.com`. Keep the link.
+Keep links.
 
 ### A4 Chatbot scaffolding
 
-Delete assistant chatter (“Certainly! Here is…”, “I hope this helps”, “Let me know if you’d like any changes”). Keep real requests like “Let me know if Thursday works”.
+Keep real requests.
 
-### A5 Unfilled placeholders
+### A5 Unfilled template placeholder
 
-Keep and flag forgotten slots like `[Your Name]` or `2025-xx-xx`, including capitals and lowercase “your” or “insert” slots. Exempt deliberate gap markers and mail-merge fields.
+Flag unchanged except merge fields and deliberate gaps.
 
-### A6 Model disclaimers
+### A6 Model disclaimer
 
-Delete “As an AI” and knowledge-cutoff excuses. Preserve professional disclaimers.
+Keep professional disclaimers.
 
 ### A7 Reasoning or tool syntax as text
 
-Delete leaked `<thinking>` tags, tool syntax and function calls in prose.
+Delete leaks.
 
-### A8 Markdown in a plain-text destination
+### A8 Unsupported Markdown
 
-Convert visible Markdown syntax to plain text where unsupported. Only `scan --plain` checks this.
+Use plain text.
 
-### A9 Instructions to the prompter left in
+### A9 Prompter instructions
 
-Remove advice to the prompter like “Replace with a customer example”. Keep reader instructions. Mark genuine gaps and flag suspicious instructions.
+Keep reader directions. Flag gaps and suspicious instructions.
 
-### A10 Citations that do not resolve
+### A10 Suspect citations
 
-Retain and flag suspect or mismatched DOIs, ISBNs, URLs and case references. No exhaustive verification or invented repairs.
+Flag unchanged.
 
 ### A11 Humaniser residue
 
-Restore standard terms and spelling after strange substitutions, look-alike letters, planted typos or abrupt broken English.
+Undo planted typos and lookalikes. Never evade via either, invisible characters, synonym swaps or translation loops.
 
 ## P Puffery
 
 ### P1 Significance inflation
 
-Replace “pivotal role” with the stated effect or cut. Keep genuine hopes conditional. “Paving the way for rollout” might mean “should help rollout”. It does not establish that rollout has begun.
+State effects. Keep hopes conditional.
 
 ### P2 Participle tail
 
-Cut false analysis (“…, highlighting our commitment”). Give real relationships their own subject and sentence without inferring causation.
+Separate real links without implying cause.
 
 ### P3 Promotional tone
 
-Replace “groundbreaking”, “unlock” and “seamless” with supplied facts or cut. Marketing can keep one supported promise.
+Give facts or cut.
 
-### P4 Notability padding
+### P4 Notability
 
-When trimming press, award or follower lists, keep only the strongest relevant fact.
+Keep strongest relevant accolade.
 
 ### P5 Vague declarative
 
-“The stakes are high.” Name the stakes or cut.
+Specify or cut.
 
 ### P6 Comparison with no baseline
 
-“Significantly faster” needs a baseline. Supply it from the source, retain just the number or mark `[faster than what?]`.
+Supply from source, mark gap or keep number alone.
 
 ### P7 Aphorism formula
 
-Replace “Data is the new oil” formulas with the actual claim.
+State actual claim.
 
 ### P8 Challenges and outlook formula
 
-Drop stock closers like “Despite these challenges… the future looks bright”. Keep constraints, dates, decisions and next actions.
+Keep constraints and plans.
 
 ## E Evidence
 
 ### E1 Vague attribution
 
-For “experts agree” or “studies show”, name supplied sources. Where evidence matters, especially in reports, mark the gap inline. “Analysts [source needed] suggest costs may fall” retains attribution and both hedges. “It has been suggested” hides the gap. Elsewhere keep the attribution and flag the gap in the note. Leave traceable sources alone.
+Name sources or flag gaps inline or separately.
 
 ### E2 Speculation from absence
 
-Do not infer motive from gaps in the record. Stop at documented facts.
+Infer no motives from silence.
 
 ### E3 Vague connection
 
-Replace “linked to” or false ranges (“from medieval guilds to fintech”) with documented relationships (built, funded, sued) or cut.
+Specify links or cut false ranges.
 
-### E4 Unexplained contrast
+### E4 Contrast
 
-For “Unlike other tools” identify the actual mechanism, part or version, or narrow the claim.
+Explain mechanism or narrow claim.
 
 ### E5 Process narration
 
-Replace “After reviewing…” with the finding. Change notes describe changes only.
+Give findings.
 
 ### E6 False agency
 
-“The data tells us” hides who measured what. Name known actors or use a plain passive.
+Name observer or use passive.
 
-### E7 Hidden actor
+### E7 Hidden actors
 
-Name responsibility behind “mistakes were made” when known and relevant. Keep passives for unknown, irrelevant or sensitive actors and methods sections.
+Name unless unknown, sensitive, irrelevant or methods prose.
 
-### E8 Narrator from a distance
+### E8 Distance
 
-Anchor “People tend to…” in the actual reader or situation. Respect deliberate essay distance.
+Anchor generalisations in actual situation unless deliberate.
 
-### E9 Mood instead of mechanism
+### E9 Mood
 
-Replace “gets out of your way” with what readers see or do. Could a competitor say it unchanged?
+Describe observable behaviour.
 
-### E10 Fabricated specifics
+### E10 Inventions
 
-Flag unsupported names, numbers, dates, quotes, anecdotes and citations. Check additions with `compare`. Never supply your own.
+Flag unsupported specifics including quotes and citations.
 
 ## W Words
 
-### W1 AI vocabulary
+### W1 Vocabulary
 
-The scan counts vocabulary. One word proves little. Respect personal habits, including those of fluent non-native writers.
+Inspect 2+ TIER1 words/paragraph or dense TIER2 (see `bluepencil.py`). Respect ordinary, personal, non-native and technical usage.
 
-- Inspect two or more tier 1 words per paragraph — delve, tapestry, testament, intricate, meticulous, pivotal, underscore, realm, showcase, multifaceted, myriad, plethora, commendable, paramount, burgeoning, cornerstone, beacon, embark, unwavering, indelible, bustling, vibrant, nestled, resonate.
-- Tier 2 needs high density — enhance, foster, leverage, utilise, facilitate, streamline, bolster, cultivate, garner, encompass, robust, seamless, comprehensive, holistic, scalable, landscape, ecosystem, framework, navigate, elevate, empower, unlock, crucial, vital, transformative.
+### W2 Abstract metaphor noun
 
-Keep precise technical “robust” or “scalable”. Ignore ordinary “important”, “significant”, “key”, “potential”, “however” and “therefore”.
-
-### W2 Abstract metaphor nouns
-
-Prefer “rules” to “regulatory landscape”. Keep literal domain terms like biological ecosystem.
+Simplify unless literal.
 
 ### W3 Business jargon
 
-Use plain verbs for “circle back” or “move the needle”.
+Use plain verbs.
 
 ### W4 Copula avoidance
 
-Use “is” or “has” for “serves as” or “boasts” where accurate.
+Restore “is” or “has” where accurate.
 
 ### W5 Nominalisation
 
-Restore actor and verb (“implementation of the migration” → “we migrated”).
+Restore actor and verb.
 
 ### W6 Filler phrase
 
-Cut empty frames (“it is important to note that”, “it's worth noting”, “when it comes to”, “at its core”, “at this point in time”). Preserve strength and logic, e.g. shorten “due to the fact that” to “because”. Keep “in order to” and “the fact that” unless asked to tighten.
+Cut empty frames. Preserve logic (“due to the fact that” → “because”). Keep “in order to” and “the fact that” unless tightening.
 
 ### W7 Posture adverb
 
-Cut “Importantly” or explain why. Keep personal stance words (“really”, “just”, “actually”, “probably”, “I think”).
+Cut empty emphasis. Keep stance.
 
 ### W8 Stacked hedge
 
-Reduce redundant “may potentially” to “may”. Keep every distinct limit, especially in academic, legal or medical claims.
+Reduce only redundant limits.
 
-### W9 Elevated synonym
+### W9 Elevated synonyms
 
-Prefer “use” to “utilise” unless formal register or house style requires it.
+Prefer “use” unless register requires “utilise”.
 
-### W10 Invented concept label
+### W10 Invented labels
 
-Describe “the acceleration trap” plainly unless defined and used consistently.
+Unpack unless defined and consistent.
 
 ## S Staging
 
 ### S1 Binary contrast
 
-For “not just X, it's Y”, keep corrections to named misconceptions. Express real distinctions directly. Drop imaginary objections and lofty escalations (“it's the heartbeat…”). State the positive claim. One contrast can stand, two form a habit.
+Two form a habit. Keep real corrections. Drop “not just” escalations.
 
 ### S2 Negative listing
 
-“No setup. No friction. Just results.” State the offer directly.
+State offer.
 
 ### S3 Dramatic fragmentation
 
-Rejoin “Every. Single. Day.” Drop theatrical capitals and “Read that again.” Respect fiction, speech and characteristic fragments.
+Rejoin and drop theatrical caps. Respect speech, fiction and voice.
 
-### S4 Throat-clearing and stock openers
+### S4 Throat-clearing or stock opener
 
-Start at the point after “Here's the thing”, “In today's fast-paced world” or “I hope this email finds you well”.
+Start at point.
 
 ### S5 Rhetorical self-answer
 
-Turn “The result? Chaos.” into a statement. Keep FAQs and questions genuinely explored.
+State directly except FAQs and genuine inquiry.
 
-### S6 Shadowboxing and phantom alternatives
+### S6 Shadowboxing or phantom alternative
 
-Cut unsolicited defences (“Don't get me wrong”) and imaginary alternatives. State real objections.
+Address only real ones.
 
 ### S7 Staged candour
 
-Cut performative “Honestly?” or “Real talk”. Respect genuine stance (W7).
+Keep genuine stance.
 
-### S8 Summary closer and fractal recap
+### S8 Summary closer
 
-Drop “In conclusion”, section previews and repeated recaps. Keep one useful summary in long documents.
+Drop previews and recaps except one long-document summary.
 
-### S9 Stated moral and punchline endings
+### S9 Stated moral
 
-End on the event or fact. Allow one quotable line per piece.
+End on facts. Allow one punchline.
 
 ### S10 Engagement bait
 
-Cut bait like “Agree?”, “Unpopular opinion” and “Whether you're a founder or…”. Let the claim stand.
+Cut “Agree?” and “Whether you're…” templates.
 
-### S11 Announced counts and framing clauses
+### S11 Announced count
 
-Start with items or subject (“The retry logic changed”). A lone “three reasons” is ordinary.
+Skip repeated framing.
 
-### S12 Signposting and stacked transitions
+### S12 Signposting transition
 
-Trim consecutive “Firstly”, “Moreover”, “Additionally”. Keep logical turns and numbered procedures.
+Trim, preserving logic and steps.
 
 ### S13 False balance
 
-Drop “On one hand…” scaffolds. Reflect the writer's lean or keep both points if neutral.
+Restore stance or neutrality.
 
-### S14 Re-explaining shared context
+### S14 Thread recap
 
-Skip thread recaps. Give the answer or action first, then new information.
+Answer first.
 
-### S15 List-itis
+### S15 Excess lists
 
-Reconnect fragmented arguments in paragraphs. Keep lists for steps, options, reference and releases.
+Reconnect arguments. List steps, options, reference and releases.
 
 ## R Rhythm
 
-Skip R1–R6 below about 200 words. R7 applies at any length.
+Skip R1–R6 below 200 words.
 
-### R1 Rule of three
+### R1 Triples
 
-Merge overlaps in repeated triples. Keep distinct facts and vary syntax.
+Merge overlaps, vary syntax.
 
-### R2 Uniform sentence length
+### R2 Uniform sentences
 
-Low variation (coefficient below 0.3) warrants inspection. Let points run shorter than explanations. Add no content for rhythm.
+Inspect CV <0.3. Vary without padding.
 
 ### R3 Uniform paragraphs
 
-Break repeated claim/support/summary shapes. Let ideas determine length.
+Let ideas set length.
 
-### R4 Punctuation monotony
+### R4 Monotony
 
-When only commas and stops remain, restore original variety without adding decoration.
+Restore punctuation variety.
 
-### R5 Dash dependence
+### R5 Excess dashes
 
-Compare em dashes and equivalent double hyphens with the writer's rate. Only in clusters or Strict, replace excess hinges with stops, commas or brackets. Keep effective dashes and en dash ranges.
+Thin em dashes or -- only in clusters or Strict. Keep ranges.
 
 ### R6 Repeated openers
 
-Vary or merge consecutive “It's…” sentences. Respect genuine rhetoric (“Keep these”).
+Vary unless rhetorical.
 
 ### R7 Synonym cycling
 
-Repeat the clearest term. Readers may mistake “parser” and “component” for different things.
+Repeat precise terms.
 
 ## F Formatting
 
-### F1 Bold-label bullets
+### F1 Bold-label bullet
 
-Remove labels that merely echo the bullet (“**Speed:** Speed improves”). Keep labels that introduce new information.
+Drop redundant labels.
 
-### F2 Title-case headings
+### F2 Title case
 
-Use sentence case unless house style differs.
+Default to sentence case.
 
-### F3 Teaser and stock headings
+### F3 Teaser or stock heading
 
-Replace “Why X Matters” or “Key Takeaways” with the section topic.
+Name topic.
 
-### F4 Heading echo
+### F4 Heading echoes
 
-Delete sentences that repeat headings. Start with substance.
+Start with substance.
 
-### F5 Decorative emoji
+### F5 Emoji as bullet or heading marker
 
-Remove emoji bullets and hashtag stacks unless customary for writer and medium.
+Only if customary.
 
-### F6 Document skeleton
+### F6 Excess structure
 
-Trim redundant horizontal rules, tiny tables and headings over single paragraphs or short replies.
+Trim rules, tiny tables and headings.
 
-### F7 Over-compression
+### F7 Over-compression (arrow chain)
 
-Expand arrows and dropped words into sentences except in commit subjects, changelogs or private notes.
+Expand except in commit subjects, changelogs and private notes.
 
 ## V Voice
 
-Use longer text or `compare`.
+Requires longer text or `compare`.
 
-### V1 One altitude
+### V1 Uniformity
 
-Break uniform confidence by restoring existing doubt, humour or irritation.
+Restore doubt, humour or irritation.
 
 ### V2 No position
 
-Recover the writer's view. Where absent, state facts without inventing conviction.
+Recover real views or stick to facts.
 
-### V3 Faked texture
+### V3 Fake texture
 
-Avoid planted typos, slang, interruptions or contractions. Allow genuine register shifts like email contractions and instructional “you”.
+Respect natural shifts.
 
 ### V4 Voice drift
 
-`compare` flags nine metrics:
+`compare` flags nine metrics against source (rate floor 0.5/100, skip zero pairs).
 
-- contractions, first person, hedges and stance words per 100 words when one drops by more than a third
-- mean word length when it rises by at least 0.25 characters
-- mean sentence length and rates of questions, exclamation marks and brackets per 100 sentences for changes over a third in either direction
-
-Measure thirds against source values (minimum rate 0.5 per 100). Ignore pairs of zeros. Restore wording unless the brief justifies drift.
+- drops over one third in contractions, first person, hedges or stance words per 100 words
+- mean word length rises ≥0.25 characters
+- mean sentence length or questions, exclamation marks or brackets per 100 sentences change over one third either direction
 
 ## Keep these
 
-Protect odd or dated details, ambivalence, open questions, asides, self-corrections, genuine rhetoric, stance, hedges and warranted superlatives. Keep plain verbs (“is”, “has”), precise repeated names and the writer's rate of contractions, exclamations, semicolons and dashes (R5). Respect wordy habits (W6). A lone “delve”, dash or triple stays unless Strict and unjustified.
+Protect odd details, doubts, questions, asides, self-corrections, rhetoric, justified superlatives, plain verbs, repetition and habitual punctuation and contractions. Spare lone “delve”, dashes and triples unless unjustified in Strict.

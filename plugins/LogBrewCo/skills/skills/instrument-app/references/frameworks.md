@@ -551,6 +551,10 @@ OTLP/HTTP with no LogBrew SDK. LogBrew stores OTLP data in the same way as SDK
 data, so you read it in the dashboard, the CLI, and the MCP server in the same
 way. See the [OpenTelemetry guide](https://docs.logbrew.co/guides/opentelemetry).
 
+**Ask first** before creating an ingest key or editing deployment environment
+variables or OpenTelemetry Collector configuration. Show the exact command
+and configuration changes, ask a direct question, and wait for a yes.
+
 | Signal | Endpoint |
 | --- | --- |
 | Logs | `POST https://api.logbrew.co/v1/logs` |

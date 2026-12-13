@@ -152,7 +152,8 @@ Follow [claim-support.md](references/claim-support.md). In short:
    --work RUN/manuscript-reference-check --cache-dir RUN/manuscript-reference-check/sources` (the confirmed and
    rejected claims, each source's text, the instructions from claim-support.md, the workspace's absolute path),
    start it with the command it prints, and read its answers back with `skeptic.py apply claims.yaml
-   WORKSPACE/skeptic.json`. Then run support.py again and quote its outcome counts in the report (`outcomes`:
+   WORKSPACE/skeptic.json` (into the file it names: the next attempt, claims.2.yaml, when claims.yaml is already
+   registered). Then run support.py again on that file and quote its outcome counts in the report (`outcomes`:
    supported, partly supported, not supported, could not be checked, the skeptic's stricter outcome counted);
    never count them by hand. A delegated stage that cannot start agents hands the skeptic's brief back to the
    coordinator, which starts it. Only where the host cannot start agents at all, do both readings in-context, record them as one

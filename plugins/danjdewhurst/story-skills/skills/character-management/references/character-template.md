@@ -1,6 +1,6 @@
 # Character Template
 
-Use this template when creating a new character file at `characters/{character-name-kebab}.md`.
+Use this template when creating a new character file at `characters/{id}.md`. Use the id from `story add`, including any explicit `--id`. After edits run `story reindex .`, `story wordcount . --write` and `story check .`.
 
 ```yaml
 ---

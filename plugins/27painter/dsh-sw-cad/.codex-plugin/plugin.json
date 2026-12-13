@@ -1,6 +1,6 @@
 {
   "name": "dsh-sw-cad",
-  "version": "3.3.2",
+  "version": "3.3.3",
   "description": "Drive installed AutoCAD and SolidWorks desktop apps from Codex, with on-demand tool discovery, two skills, and a file-level delivery check.",
   "author": {
     "name": "27painter",

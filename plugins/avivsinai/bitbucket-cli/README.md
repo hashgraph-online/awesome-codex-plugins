@@ -12,7 +12,7 @@
 
 `bkt` is one command-line interface for Bitbucket Cloud **and** Bitbucket Data Center. It follows the ergonomics of `gh`, gives every command a stable JSON/YAML output contract, and ships an agent skill and an MCP server so coding agents can work with Bitbucket too.
 
-This project (`github.com/avivsinai/bitbucket-cli`, binary `bkt`) is unrelated to the Rust [`bkt`](https://github.com/dimo414/bkt) subprocess-caching tool, the [Bitbucket Enterprise CLI](https://github.com/swisscom/bitbucket-cli), and other packages named `bitbucket-cli`.
+[Install this Bitbucket CLI](#install) for the `bkt` command. The Rust [`bkt` subprocess cache](https://github.com/dimo414/bkt) and Swisscom’s [`bitbucket-cli`](https://github.com/swisscom/bitbucket-cli) are separate projects.
 
 <p align="center">
   <img src="docs/demo.gif" alt="Recorded terminal: brew install avivsinai/tap/bitbucket-cli, then bkt --help" width="860">

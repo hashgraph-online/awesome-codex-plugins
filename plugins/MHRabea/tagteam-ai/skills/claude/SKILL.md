@@ -14,8 +14,10 @@ Call `get_context`. Its "Where the last session stopped" part says what the user
 ## Move this session to Claude Code
 
 1. Call `save_handoff` with what really happened: completed work, where it stopped, one concrete next action and the real test result.
-2. Call `continue_in` with `to: "claude"`. It opens Claude Code in a new window on that handoff. Use another profile name, such as `claude2` or `codex2`, when the user names another account.
+2. Call `continue_in` with `to: "claude"`. For the Claude desktop app include `destination: "desktop"` and relay the folder and model check and fallback prompt. Desktop uses the app's own account. For a terminal, use the requested profile such as `claude2`.
 3. Stop editing, so the two agents don't change the same files.
+
+For an explicit terminal request, pass `destination: "terminal"`. Omit destination when unspecified to use the checkout preference. An explicit app handoff takes priority over delegation even when the user describes the next task.
 
 ## Give Claude Code one task and keep working
 

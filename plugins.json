@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-12-13",
-  "total": 581,
+  "total": 584,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -1090,6 +1090,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/Breadstick-Crumbs/fanout/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Feega",
+      "url": "https://github.com/andreabuttarelli/feega",
+      "owner": "andreabuttarelli",
+      "repo": "feega",
+      "description": "Set up a web project for visual editing, start the Feega editor and write markup it can edit back into source.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/andreabuttarelli/feega/HEAD/plugins/feega/.codex-plugin/plugin.json"
     },
     {
       "name": "Figma Maxxing",
@@ -3246,6 +3256,16 @@
       "install_url": "https://raw.githubusercontent.com/vladimirrott/claude-math/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "ClawGuard",
+      "url": "https://github.com/ApatheticMioz/clawguard",
+      "owner": "ApatheticMioz",
+      "repo": "clawguard",
+      "description": "Zero-dependency security scanner that audits AI agent infrastructure on disk (harness configs, MCP server definitions, and skills) against 26 rules, with SARIF output and a GitHub Action.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/ApatheticMioz/clawguard/HEAD/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Clera",
       "url": "https://github.com/getclera/mcp",
       "owner": "getclera",
@@ -3465,6 +3485,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/foklepoint/court-rules-codex-plugin/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Creditable",
+      "url": "https://github.com/FlicLabs/creditable-mcp",
+      "owner": "FlicLabs",
+      "repo": "creditable-mcp",
+      "description": "Check published investor deck formats, compare startup credit routes, and validate a founder-approved application before sending.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/FlicLabs/creditable-mcp/HEAD/plugin.json"
     },
     {
       "name": "DamnPDFs",

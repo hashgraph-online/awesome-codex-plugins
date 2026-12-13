@@ -1184,6 +1184,7 @@ class Applied:
     sections: tuple[str, ...]
     bumped: tuple[str, ...]
     opened: tuple[str, ...]
+    removed: tuple[str, ...] = ()  # segments whose whole text the pass deleted, their marks with it
 
 
 def _clean_positions(found: Marks) -> list[tuple[int, int]]:
@@ -1237,7 +1238,10 @@ def apply_edits(text: str, edits: list[Edit], by: Entry, syntax: Syntax = Syntax
     once) wherever the marks sit around it; an edit inside a segment gives that segment one round for the pass,
     however many edits it holds (`by`); one that no segment holds opens one around its paragraph, with the edit's
     `segment` id, or, for a routine edit, the section's copy-edit segment (the next free N id), which grows to the
-    later paragraphs of the same section the pass edits. A text without marks gets none.
+    later paragraphs of the same section the pass edits. A text without marks gets none. An edit that takes all of
+    a segment's text (its words alone, or with its marks inside the before-text) removes that segment and its marks
+    (`removed`), and is marked as an edit no segment holds; a deletion that leaves only blank lines is marked on the
+    paragraph beside it.
 
     Refused (EditRefused, nothing changed): marks with errors, a before-text that is not in the clean text exactly
     once, and an edit whose changed words would swallow a mark (split it at the mark). Each edit is then replayed on
@@ -1251,6 +1255,7 @@ def apply_edits(text: str, edits: list[Edit], by: Entry, syntax: Syntax = Syntax
     sections: list[str] = []
     touched: list[str] = []
     opened: dict[str, str] = {}  # id -> section, for the segments this pass opened
+    removed: list[str] = []  # segments an edit emptied, dropped with their marks
     for index, edit in enumerate(edits):
         found = parse(text, syntax)
         clean = found.clean_text()
@@ -1270,8 +1275,25 @@ def apply_edits(text: str, edits: list[Edit], by: Entry, syntax: Syntax = Syntax
         lo = _marked(positions, clean_lo, after_marks=clean_lo < clean_hi)
         hi = _marked(positions, clean_hi, after_marks=False)
         if any(s < hi and e > lo for s, e in found.removals):
-            raise EditRefused(index, "a revision mark sits inside the words it changes; split it into one edit on "
-                                     f"each side of the mark: {edit.before[:80]!r}")
+            # Marks inside the changed words are allowed only when they are whole segments the edit deletes or
+            # replaces with all their text (a sentence that was a segment of its own): their marks go with it. The
+            # changed words are tried as the smallest difference, then as the whole before-text, since the smallest
+            # difference can start or end inside the segment ("The" kept from " The counter... Then" -> " Then").
+            for c_lo, c_hi, words in ((clean_lo, clean_hi, new), (start, start + len(edit.before), edit.after)):
+                wide_lo = _marked(positions, c_lo, after_marks=False)
+                wide_hi = _marked(positions, c_hi, after_marks=True)
+                inside = {s.id for s in found.segments if wide_lo <= s.open.start and s.close.end <= wide_hi}
+                stray = [m for m in found.marks if m.start < wide_hi and m.end > wide_lo and m.id not in inside]
+                if inside and not stray:
+                    break
+            else:
+                raise EditRefused(index, "a revision mark sits inside the words it changes; split it into one edit "
+                                         f"on each side of the mark: {edit.before[:80]!r}")
+            lo, hi, new = wide_lo, wide_hi, words
+            removed.extend(i for i in inside if i not in removed)
+            touched[:] = [i for i in touched if i not in inside]
+            for i in inside:
+                opened.pop(i, None)
         holder = max((s for s in found.segments if s.open.end <= lo and hi <= s.close.start),
                      key=lambda s: s.depth, default=None)
         sections.append(_section_at(clean, start, syntax))
@@ -1279,6 +1301,16 @@ def apply_edits(text: str, edits: list[Edit], by: Entry, syntax: Syntax = Syntax
         if not marked:
             places.append(None)
             continue
+        if holder is not None and _emptied(text, holder.id, syntax):
+            # The edit took the segment's last words: the segment goes with its marks, and the edit is marked
+            # where it now sits, as one that segment never held.
+            text, lo = _drop_segment(text, holder.id, syntax, lo)
+            removed.append(holder.id)
+            touched[:] = [i for i in touched if i != holder.id]
+            opened.pop(holder.id, None)
+            found = parse(text, syntax)
+            holder = max((s for s in found.segments if s.open.end <= lo and lo + len(new) <= s.close.start),
+                         key=lambda s: s.depth, default=None)
         if holder is not None:
             places.append(holder.id)
             if holder.id not in opened and holder.id not in touched:
@@ -1296,7 +1328,32 @@ def apply_edits(text: str, edits: list[Edit], by: Entry, syntax: Syntax = Syntax
         replayed = replayed.replace(edit.before, edit.after, 1)
     if replayed != final.clean_text():
         raise EditRefused(-1, "replaying the edits on the clean text does not give the clean text of the result")
-    return Applied(text, tuple(places), tuple(sections), tuple(touched), tuple(opened))
+    return Applied(text, tuple(places), tuple(sections), tuple(touched), tuple(opened), tuple(removed))
+
+
+def _emptied(text: str, segment_id: str, syntax: Syntax) -> bool:
+    """Whether the segment SEGMENT_ID now wraps no text (an edit deleted its last words)."""
+    return any(i.code == Code.EMPTY_SEGMENT and re.match(rf"{re.escape(segment_id)} wraps no text", i.message)
+               for i in parse(text, syntax).issues)
+
+
+def _drop_segment(text: str, segment_id: str, syntax: Syntax, at: int) -> tuple[str, int]:
+    """TEXT without the open and close marks of SEGMENT_ID (a mark alone on its line goes with its line), and the
+    offset AT moved by what was cut before it."""
+    ours = [m for m in parse(text, syntax).marks if m.id == segment_id]
+    cuts: set[tuple[int, int]] = set()
+    for m in ours:
+        line = _line_of(text, m.start, m.end)
+        rest = cut(text[line[0]:line[1]], sorted((o.start - line[0], o.end - line[0]) for o in ours
+                                                 if line[0] <= o.start and o.end <= line[1]))
+        cuts.add(line if not rest.strip() else (m.start, m.end))
+    for start, end in sorted(cuts, reverse=True):
+        text = text[:start] + text[end:]
+        if end <= at:
+            at -= end - start
+        elif start < at:
+            at = start
+    return text, at
 
 
 def _block_for(text: str, lo: int, hi: int, found: Marks) -> tuple[int, int] | None:
@@ -1324,6 +1381,11 @@ def _open_for(text: str, lo: int, hi: int, edit: Edit, by: Entry, syntax: Syntax
     edit left (where a deletion was, for a deletion)."""
     found = parse(text, syntax)
     block = _block_for(text, lo, hi, found)
+    if block is None:  # a deletion that leaves only blank lines (a whole paragraph): its neighbour carries the mark
+        previous, following = len(text[:lo].rstrip()), len(text) - len(text[hi:].lstrip())
+        for at in [*([previous - 1] if previous else []), *([following] if following < len(text) else [])]:
+            if (block := _block_for(text, at, at + 1, found)) is not None:
+                break
     if block is None:
         raise EditRefused(index, "it leaves no line to mark")
     start, end = block

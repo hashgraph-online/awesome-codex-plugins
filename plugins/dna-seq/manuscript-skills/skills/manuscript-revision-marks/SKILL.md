@@ -205,7 +205,9 @@ not run", not a fault in the paper.
    run, `runs.py apply`, which also records each): it finds each before-text in the clean text wherever the
    marks sit, changes only the words that differ, bumps each segment it touches once, opens or grows the
    copy-edit segment for routine edits no segment holds (an edit's own `segment` id when something asked for
-   it), and refuses the whole list when an edit's changed words would swallow a mark.
+   it), and refuses the whole list when an edit's changed words would swallow a mark of a segment they only
+   partly cover. An edit that takes all of a segment's text removes that segment with its marks and is marked
+   as a routine edit (`segments_removed` in `runs.py apply`'s output).
 3. **Name who did it.** The `by=` entry names who made this round's text: the author's handle, or the
    agent's name when an agent wrote it (your model's name, such as `claude`). Never sign an agent's
    round with a person's name; when the authors say the person approved the passage, add the person's

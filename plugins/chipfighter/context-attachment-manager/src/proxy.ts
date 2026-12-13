@@ -52,7 +52,8 @@ import { buildOf, dataDirId, DEFAULT_PORT, ENGINE_SERVICE, probeEngine, startFai
 import { currentLang } from "./adapters/codex/language.ts";
 import { say } from "./core/messages.ts";
 import { headerOf } from "./core/platform.ts";
-import { formatOf, rewritePlatformRequest } from "./adapters/protocols/any.ts";
+import { formatOf, rewriteAntigravityStream, rewritePlatformRequest } from "./adapters/protocols/any.ts";
+import { antigravityRequestReader } from "./adapters/protocols/gemini/request-reader.ts";
 import { corePlatformOf, isPlatform } from "./platforms.ts";
 import { ensureAutoDefault, ensureStableIds, selectionDir, stableIdTimes } from "./core/selection.ts";
 
@@ -645,13 +646,15 @@ async function main(): Promise<void> {
         return false;
       }
     };
-    const limit = requestLimit(rewrite);
+    const antigravity = coreRewrite && core?.name === "antigravity" && formatOf(path) === "gemini";
+    const limit = requestLimit(rewrite || antigravity);
     const block = (error: unknown) => {
       if (res.destroyed || res.headersSent) return;
       const large = error instanceof BodyTooLarge;
+      const limitBytes = large ? error.limit ?? limit : limit;
       status = large ? 413 : 400;
-      extra = { rewrite: { blocked: true, skipped: large ? "body too large" : "body processing failed", limitBytes: limit } };
-      const message = large ? say(currentLang(), "proxy.bodyTooLarge", { limit: limit / 1024 ** 2 }) : say(currentLang(), "proxy.bodyProcessingFailed");
+      extra = { rewrite: { blocked: true, skipped: large ? "body too large" : "body processing failed", limitBytes } };
+      const message = large ? say(currentLang(), "proxy.bodyTooLarge", { limit: limitBytes / 1024 ** 2 }) : say(currentLang(), "proxy.bodyProcessingFailed");
       const body = JSON.stringify({ error: { message, type: "invalid_request_error", code: large ? "cam_body_too_large" : "cam_body_processing_failed" } });
       res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
       responseBytes = Buffer.byteLength(body);
@@ -667,14 +670,24 @@ async function main(): Promise<void> {
       const managed = rewrite || claudeRewrite || coreRewrite;
       let original: Buffer, decoded: Buffer | null, parsed: ParsedBody | null;
       if (managed) {
+        let gemini: ReturnType<typeof antigravityRequestReader> | undefined;
         const incoming = await readManagedBody(req, encoding, limit, bytes => { requestBytes = bytes; },
-          rewrite ? () => codexRequestReader(sessionsDir, identity.threadId!, identity.forkedFrom) : undefined);
+          rewrite ? () => codexRequestReader(sessionsDir, identity.threadId!, identity.forkedFrom)
+            : antigravity ? () => (gemini = antigravityRequestReader()) : undefined);
         if (res.destroyed) return;
         if (incoming.streamed) {
           measure(incoming.decodedBytes, incoming.parsed.json);
-          const { report } = rewriteCodexInput(incoming.parsed, identity.threadId!, sessionsDir, selectionDir, identity.turnId, identity.forkedFrom);
-          if (report.skipped) { block(new Error("unsafe rewrite")); return; }
-          const raw = Buffer.from(JSON.stringify(incoming.parsed.json));
+          let raw: Buffer, report: Json;
+          if (gemini) {
+            if (retiredAt !== null || previousWriterAlive()) throw new Error("core index writer unavailable");
+            coreWriteGen++;
+            ({ raw, report } = rewriteAntigravityStream(gemini, incoming.parsed, coreSession, root, currentLang(), limit));
+            gemini.payloads.clear();
+          } else {
+            ({ report } = rewriteCodexInput(incoming.parsed, identity.threadId!, sessionsDir, selectionDir, identity.turnId, identity.forkedFrom));
+            if (report.skipped) throw new Error("unsafe rewrite");
+            raw = Buffer.from(JSON.stringify(incoming.parsed.json));
+          }
           const body = await encodeBodyAsync(raw, encoding);
           const sizes = { decodedBefore: incoming.decodedBytes, decodedAfter: raw.length, encodedBefore: requestBytes, encodedAfter: body.length };
           void send([{ kind: "plain", body, report: { ...report, ...sizes }, edited: true }], null);

@@ -114,7 +114,16 @@ export function rewriteCodexInput({ json, text }: Pick<ParsedBody, "json" | "tex
   const copies = earlierCopies(index, current);
   // v0.3: automatic selection (core/session.ts); v0.10: images sent once more for their feature line, marked in their
   // labels.
-  const chosen = selection.auto ? autoChoice(index, current, selection.pinned ?? {}, features) : null;
+  // Parallel calls can return several consecutive output items in one request.
+  const action = (item: Json) => item?.role === "assistant" || item?.type === "function_call" || item?.type === "custom_tool_call";
+  const batches = () => ({
+    request: { actions: json.input.map(action), images: findImages(json.input) },
+    compacted: index.compaction && index.items ? {
+      actions: index.items.slice(0, index.compaction.before).map(action),
+      images: index.images.filter(image => image.compacted),
+    } : undefined,
+  });
+  const chosen = selection.auto ? autoChoice(index, current, selection.pinned ?? {}, features, undefined, batches) : null;
   const leaveOut = chosen?.leaveOut ?? new Set(Object.keys(selection.unchecked));
   const awaiting = chosen?.awaiting ?? new Set<string>();
   const describe = (ref: ImageRef): Described | undefined => {

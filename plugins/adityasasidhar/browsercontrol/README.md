@@ -18,6 +18,7 @@
   <a href="https://glama.ai/mcp/servers/adityasasidhar/browsercontrol"><img src="https://glama.ai/mcp/servers/adityasasidhar/browsercontrol/badges/score.svg" alt="adityasasidhar/browsercontrol MCP server"></a>
   <a href="https://serverdex.io/server/io-github-adityasasidhar-browsercontrol?utm_source=badge"><img src="https://serverdex.io/brand/badge.svg" height="20" alt="BrowserControl — listed on Serverdex"></a>
   <a href="https://lobehub.com/mcp/adityasasidhar-browsercontrol"><img src="https://lobehub.com/badge/mcp/adityasasidhar-browsercontrol" alt="BrowserControl on LobeHub"></a>
+  <a href="https://mcpservers.org/servers/adityasasidhar/browsercontrol"><img src="https://mcpservers.org/badge.svg" height="20" alt="Listed on mcpservers.org"></a>
   <br>
   <a href="https://adityasasidhar.github.io/browsercontrol/"><img src="https://img.shields.io/badge/docs-read_the_guide-7c5cff?logo=readthedocs&logoColor=white" alt="Documentation"></a>
   <a href="https://adityasasidhar.github.io/browsercontrol/reference/"><img src="https://img.shields.io/badge/MCP-39_tools-7c5cff?logo=modelcontextprotocol&logoColor=white" alt="39 MCP tools"></a>

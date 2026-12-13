@@ -190,6 +190,24 @@ def input_texts(run: Path, data: dict) -> list[dict]:
     return out
 
 
+def quoted_in_problems(record: dict, folder: Path) -> list[str]:
+    """A finding about a text the run itself wrote (the corrected version an outside reader read) names that file in
+    `quoted_in` (absolute, or from the stage's folder or the run's); its quote is checked there, revision marks
+    stripped, instead of in the run's inputs."""
+    rid, named = record.get("id"), str(record["quoted_in"])
+    path = next((p for p in (Path(named), folder / named, folder.parent / named) if p.is_file()), None)
+    if path is None:
+        return [f"finding {rid}: quoted_in names {named}, which is not there"]
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return [f"finding {rid}: quoted_in names {named}, which has no text to quote"]
+    if record["quote"] in raw or record["quote"] in clean(raw, path) or \
+            " ".join(record["quote"].split()) in " ".join(clean(raw, path).split()):
+        return []
+    return [f"finding {rid}: its quote is not word for word in {named}: {record['quote'][:80]!r}"]
+
+
 def placement(doc: dict, skill: str, folder: Path, inputs: list[dict]) -> list[str]:
     """IDs, evidence quotes in their files, finding quotes in the manuscript, proposals' before-texts in theirs."""
     out, seen = [], set()
@@ -220,6 +238,9 @@ def placement(doc: dict, skill: str, folder: Path, inputs: list[dict]) -> list[s
         rid = record.get("id")
         if len(quote.split()) < 3:
             out.append(f"finding {rid}: its quote has fewer than three words; quote enough to find the passage once")
+        if text(record.get("quoted_in")):  # a reading of a text the run wrote (the corrected version): quoted from it
+            out += quoted_in_problems(record, folder)
+            continue
         if any(quote in t for i in inputs for t in i["marked"]):
             continue
         if any(quote in t for i in inputs for t in i["clean"]):

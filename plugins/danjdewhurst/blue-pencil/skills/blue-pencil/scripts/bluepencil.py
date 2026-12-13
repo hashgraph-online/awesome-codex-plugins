@@ -13,7 +13,9 @@ Three commands:
                    links) that the rewrite dropped or added.
 
 FILE can be "-" for standard input. Add --json for machine-readable output.
-In it, "em_dashes" and "em_dashes_per_1000" count every dash: an em dash, or
+For scan, --guide MODE GENRE appends the relevant skill rules ("none"
+skips the genre card). JSON scans return those rules in a guide field.
+In JSON, "em_dashes" and "em_dashes_per_1000" count every dash: an em dash, or
 a double hyphen used as one ("word--word").
 compare --context FILE names other source material, such as the brief or
 the notes for a draft, so that facts from it do not count as new.
@@ -44,6 +46,7 @@ import statistics
 import sys
 import unicodedata
 from dataclasses import asdict, dataclass, field
+from pathlib import Path
 
 # Texts shorter than this get no rhythm notes: they have too few sentences for
 # whole-text signals to mean anything, and lists of three (R1) do not count
@@ -2346,6 +2349,58 @@ def _name_ok(sent: str, start: int, name: str) -> bool:
     return not (re.fullmatch(_MEASURE, name, re.IGNORECASE) and re.search(r"\d\s?$", sent[max(0, start - 2) : start]))
 
 
+def _mask_step_numbers(prose: str) -> str:
+    """Ignore 1, 2, ... in Markdown lists, retaining offsets for date spans.
+
+    Loose lists can have blank lines, subitems or wrapped text. Keep isolated
+    numbers and runs such as error codes 401 and 403 or clauses 14 and 15.
+    """
+    lines = prose.splitlines(keepends=True)
+    # Each active indent has its own sequence. A nested list or a wrapped
+    # line leaves its parent's sequence intact.
+    levels = []
+    for i, line in enumerate(lines):
+        if not line.strip():
+            continue
+        indent = len(line) - len(line.lstrip(" \t"))
+        while levels and levels[-1][0] > indent:
+            levels.pop()
+        previous = levels.pop() if levels and levels[-1][0] == indent else None
+        # A command after the marker may already be blanked as inline code.
+        mark = re.match(r"[ \t]*([1-9]\d{0,2})([.)])[ \t]+", line)
+        if not mark:
+            continue
+        number = int(mark[1])
+        if number == 1:
+            levels.append((indent, mark[2], number, i))
+            continue
+        if not previous or previous[1:3] != (mark[2], number - 1):
+            continue
+        if number == 2:
+            first = previous[3]
+            lines[first] = " " * (indent + 1) + lines[first][indent + 1:]
+        lines[i] = " " * mark.end(1) + line[mark.end(1):]
+        levels.append((indent, mark[2], number, i))
+    return "".join(lines)
+
+
+def _cell_label(sent: str, start: int, name: str) -> bool:
+    """Discount likely sentence-case labels, but keep names before verbs."""
+    if not sent.startswith("|") or not re.search(r"\|[ \t]*$", sent[max(0, start - 32):start]):
+        return False
+    if name.isupper() or " " in name:
+        return False
+    if name.lower() in _COMMON_OPENERS or name in {"Owner", "Status", "Neither"}:
+        return True
+    # Descriptions like "Writes the file", "Effect on disk" or "Sent by Jo".
+    tail = sent[start + len(name):start + len(name) + 80]
+    if re.match(r"[ \t]+(?:a|an|the|both|each|by|on|to|with)\b", tail):
+        return True
+    # A two-word label like "Fresh export" differs from "Sarah approved".
+    label = re.match(r"[ \t]+([a-z]+)[ \t]*(?:\||$)", tail)
+    return bool(label and not label[1].endswith(("ed", "s")))
+
+
 def anchors(text: str) -> dict:
     """Facts that a rewrite should keep: numbers, dates, names, quotes, code, links."""
     prep = prepare(unicodedata.normalize("NFC", _norm_quotes(text)), keep_quotes=True)
@@ -2356,8 +2411,8 @@ def anchors(text: str) -> dict:
         for start, name in _name_runs(sent):
             if not _name_ok(sent, start, name):
                 continue
-            # The first word of a sentence is capitalised anyway, so it counts
-            # as a name only when it is not a common word.
+            if _cell_label(sent, start, name):
+                continue
             if start <= lead:
                 first = name.split()[0]
                 if first.lower() in _COMMON_OPENERS:
@@ -2397,7 +2452,7 @@ def anchors(text: str) -> dict:
     for m, key in _date_matches(prose):
         dates.setdefault(key, m.group(0))
         spans.append(m.span())
-    info = _number_info(prose, tuple(spans))
+    info = _number_info(_mask_step_numbers(prose), tuple(spans))
     return {
         "numbers": {key: i[0] for key, i in info.items()},
         "number_info": info,
@@ -2750,6 +2805,59 @@ def _read(path: str) -> str:
         raise InputError("%s: %s" % (path, e.strerror or e)) from e
 
 
+_REFERENCES = Path(__file__).resolve().parent.parent / "references"
+_GUIDE_MODES = ("light", "rewrite", "strict", "draft", "review")
+_GENRE_ALIASES = {
+    "pr-reply": "chat", "issue-reply": "chat", "readme": "docs", "changelog": "release",
+    "newsletter": "social", "blog": "essay", "memo": "report",
+    "medical": "legal", "financial": "legal", "policy": "legal",
+}
+
+
+def _section(text: str, heading: str) -> str:
+    """Include subheadings, stopping at the next heading of equal or higher rank."""
+    level = len(heading.split()[0])
+    start = re.search(r"^" + re.escape(heading) + r"(?: |$)", text, re.M)
+    if not start:
+        raise InputError("missing reference section: " + heading)
+    rest = text[start.start():]
+    return re.split(r"\n#{1,%d} " % level, rest, maxsplit=1)[0].strip()
+
+
+def _guide(mode: str, genre: str) -> str:
+    """Return the optional genre card and the reference sections for this mode."""
+    if mode == "proofread":
+        return ""
+    if mode not in _GUIDE_MODES:
+        raise InputError("choose a guide mode: " + ", ".join((*_GUIDE_MODES, "proofread")))
+    sections = []
+    if genre != "none":
+        genres = _read(_REFERENCES / "genres.md")
+        # The first word of each genre heading is its command-line key.
+        cards = {first.lower(): title for title, first in re.findall(r"^## ((\w+).*)$", genres, re.M)}
+        genre = _GENRE_ALIASES.get(genre, genre)
+        if genre not in cards:
+            raise InputError("choose a genre: " + ", ".join([*cards, "none", *_GENRE_ALIASES]))
+        sections.append(_section(genres, "## " + cards[genre]))
+    if mode == "draft":
+        voice = _read(_REFERENCES / "voice.md")
+        sections.extend(_section(voice, title) for title in
+                        ("## Drafting from notes", "## Making it specific without inventing", "## Sentence craft"))
+    else:
+        patterns = _read(_REFERENCES / "patterns.md")
+        if mode == "light":
+            sections.extend(_section(patterns, title) for title in ("## A Artefacts", "### W6", "## Keep these"))
+        elif mode == "review":
+            sections.append(patterns.strip())
+        else:
+            # Start after the review instructions and include every pattern family.
+            start = re.search(r"^## A Artefacts$", patterns, re.M)
+            if not start:
+                raise InputError("missing reference section: ## A Artefacts")
+            sections.append(patterns[start.start():].strip())
+    return "\n\n".join(sections)
+
+
 def _fmt_metrics(m: dict, keys: list) -> list:
     out = []
     for k in keys:
@@ -2852,6 +2960,8 @@ def main(argv=None) -> int:
     s.add_argument("--json", action="store_true")
     s.add_argument("--quotes", action="store_true", help="also scan block quotes")
     s.add_argument("--plain", action="store_true", help="the destination does not render markdown")
+    s.add_argument("--guide", nargs=2, metavar=("MODE", "GENRE"), type=str.lower,
+                   help="include the mode rules and genre card, e.g. --guide light email (none skips the card)")
     s.add_argument("--fail-on", choices=["artefacts", "patterns", "none"], default="none")
     p = sub.add_parser("profile", help="voice profile of one text")
     p.add_argument("file")
@@ -2897,8 +3007,14 @@ def _emit(text: str) -> None:
 
 def _run(args) -> int:
     if args.cmd == "scan":
+        guide = _guide(*args.guide) if args.guide else None
         res = scan(_read(args.file), keep_quotes=args.quotes, plain=args.plain)
-        _emit(json.dumps(res, indent=2, ensure_ascii=False) if args.json else render_scan(res, args.file))
+        if guide:
+            res["guide"] = guide
+        if args.json:
+            _emit(json.dumps(res, indent=2, ensure_ascii=False))
+        else:
+            _emit(render_scan(res, args.file) + ("\n\n" + guide if guide else ""))
         if args.fail_on == "artefacts" and res["artefacts"]:
             return 1
         if args.fail_on == "patterns" and (res["artefacts"] or res["patterns"]):

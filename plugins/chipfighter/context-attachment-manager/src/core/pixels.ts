@@ -35,12 +35,12 @@ function storePixelHash(contentId: string, hash: string | null): void {
   } catch { /* best effort; another process may have written it first */ }
 }
 
-export function pixelHashOfData(ref: Pick<ImageDigest, "contentId" | "mime">, value: string): string | null {
+export function pixelHashOfData(ref: Pick<ImageDigest, "contentId" | "mime">, value: string | (() => Buffer)): string | null {
   if (ref.mime !== "image/png") return null;
   if (!pixelHashes.has(ref.contentId)) {
     let hash = storedPixelHash(ref.contentId);
     if (hash === undefined) {
-      try { hash = decodePng(Buffer.from(value, "base64")).pixelSha256; } catch { hash = null; }
+      try { hash = decodePng(typeof value === "string" ? Buffer.from(value, "base64") : value()).pixelSha256; } catch { hash = null; }
       storePixelHash(ref.contentId, hash);
     }
     pixelHashes.set(ref.contentId, hash);

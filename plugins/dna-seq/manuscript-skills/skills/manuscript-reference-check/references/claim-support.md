@@ -163,7 +163,9 @@ two outcomes, so the extra reading is proportionate to them:
 and each source's text under `sources/` (whole when short or when the whole source is searched, else the passage
 with a paragraph either side), never the reading's quote or outcome; and its brief in `briefs/skeptic.md`, filled
 from the instructions below, naming the workspace by its absolute path and the answer file `skeptic.json`.
-`skeptic.py apply claims.yaml WORKSPACE/skeptic.json` writes each answer into the claims file as `skeptic_outcome`.
+`skeptic.py apply claims.yaml WORKSPACE/skeptic.json` writes each answer into the claims file as `skeptic_outcome`;
+once the claims file is registered in the run it writes the next attempt instead (`claims.2.yaml`) and names it:
+run support.py on that file and register it.
 
 ```bash
 uv run --script scripts/skeptic.py build RUN/manuscript-reference-check/claims.yaml \

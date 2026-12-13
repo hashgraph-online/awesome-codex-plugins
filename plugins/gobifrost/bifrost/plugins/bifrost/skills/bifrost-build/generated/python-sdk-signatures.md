@@ -185,6 +185,28 @@ Event publishing operations (async).
 
 **`organizations.update(org_id: str, updates: Any) -> Organization`**
 
+### reports
+
+On-demand organization-scoped reporting operations.
+
+**`reports.activity(query: Any) -> dict[str, Any]`**
+  Return resource activity and observation coverage.
+
+**`reports.ai(query: Any) -> dict[str, Any]`**
+  Return AI calls, token and cost reporting groups.
+
+**`reports.overview(query: Any) -> dict[str, Any]`**
+  Return period totals, daily trends, and organization hotspots.
+
+**`reports.reconciliation(query: Any) -> dict[str, Any]`**
+  Return operator-only storage reconciliation findings.
+
+**`reports.storage(query: Any) -> dict[str, Any]`**
+  Return storage snapshots and observed storage activity.
+
+**`reports.workflows(query: Any) -> dict[str, Any]`**
+  Return aggregated workflow resource and execution-range metrics.
+
 ### roles
 
 

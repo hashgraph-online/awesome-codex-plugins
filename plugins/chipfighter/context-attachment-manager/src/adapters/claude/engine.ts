@@ -15,7 +15,7 @@ import { stableIdTimes } from "../../core/selection.ts";
 import { autoChoice, earlierCopies } from "../../core/session.ts";
 import { pixelHashOfData } from "../../core/pixels.ts";
 import { keepCacheRead, marksOutside, sentPrefixOf, type SentPrefix } from "../protocols/anthropic-messages/cache.ts";
-import { addCompacted, summaryAt, type RequestImage, type Resend } from "../protocols/anthropic-messages/rewrite.ts";
+import { addCompacted, imageBlocks, summaryAt, type RequestImage, type Resend } from "../protocols/anthropic-messages/rewrite.ts";
 import { fetchCalls, pdfBlocks, rewritePdfs, type PdfReport } from "../protocols/anthropic-messages/documents.ts";
 import { chainOf, fitThinking, type ThinkingRecord } from "../protocols/anthropic-messages/thinking.ts";
 import { claudeHome, claudeImageData, claudeStartedAt, loadClaudeIndex, type ClaudeIndex } from "./claude-index.ts";
@@ -138,7 +138,18 @@ export function rewriteClaudeBody(original: Buffer, encoding: string | undefined
   const copies = earlierCopies(index, current);
   // v0.3: automatic selection (core/session.ts); v0.10: images of an interrupted turn without a feature line yet are
   // sent once more.
-  const chosen = selection.auto ? autoChoice(index, current, selection.pinned ?? {}, true, missed) : null;
+  // Claude can send parallel results in separate user messages or join them into one.
+  const batches = () => ({
+    request: {
+      actions: json.messages.map((message: Json) => message?.role === "assistant"),
+      images: imageBlocks(json.messages).map(ref => ({ key: ref.key, item: ref.msg })),
+    },
+    compacted: index.summary && index.lastBoundary >= 0 ? {
+      actions: index.chain.slice(0, index.lastBoundary).map(record => record.type === "assistant"),
+      images: index.images.filter(image => image.compacted),
+    } : undefined,
+  });
+  const chosen = selection.auto ? autoChoice(index, current, selection.pinned ?? {}, true, missed, batches) : null;
   const leaveOut = chosen?.leaveOut ?? new Set(Object.keys(selection.unchecked));
   const awaiting = chosen?.awaiting ?? new Set<string>();
   const pixels = (ref: RequestImage) => (ref.key ? index.byKey.get(ref.key)?.pixelSha256 : undefined) ?? pixelHashOfData(ref, ref.block.source.data);

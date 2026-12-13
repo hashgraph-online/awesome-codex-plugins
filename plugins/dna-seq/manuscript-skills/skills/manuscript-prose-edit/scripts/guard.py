@@ -175,7 +175,7 @@ LATEX_SIGNS = re.compile(r"\\(?:documentclass|usepackage|begin\{|(?:sub)*section
 # Protected patterns: a count change warrants review; it does not by itself prove semantic drift.
 PROTECTED: dict[str, re.Pattern[str]] = {
     "numbers": re.compile(
-        r"(?<![\w.])[-+−]?\d[\d,]*(?:\.\d+)?(?:\s?(?:%|×|-fold|fold|bp|kb|Mb|Gb|GB|MB|TB|ms|s|min|h|°C))?(?![\w])"),
+        r"(?<![\w.])[-+−]?\d(?:[\d,]*\d)?(?:\.\d+)?(?:\s?(?:%|×|-fold|fold|bp|kb|Mb|Gb|GB|MB|TB|ms|s|min|h|°C))?(?![\w])"),
     "citations": re.compile(
         r"\((?:[^()]*?\b(?:19|20)\d{2}[a-z]?\b[^()]*?)\)|\[\d+(?:\s*[-–,]\s*\d+)*\]|\\cite[pt]?\*?\{[^}]+\}|@[A-Za-z][\w:-]+"),
     "identifiers": re.compile(
@@ -216,6 +216,8 @@ def _prose(text: str, latex: bool | None = None) -> str:
 
 
 def _items(text: str, rx: re.Pattern[str]) -> Counter[str]:
+    if rx is PROTECTED["numbers"]:  # a ratio's mark is the ratio itself: "181-fold" and "a factor of 181"
+        return Counter(re.sub(r"(?:-?fold|×)$", "", " ".join(m.group(0).split())) for m in rx.finditer(text))
     return Counter(" ".join(m.group(0).split()) for m in rx.finditer(text))
 
 
@@ -1069,7 +1071,10 @@ def _blank_spans(text: str, spans: list[tuple[int, int]]) -> str:
 
 
 def _norm_number(s: str) -> str:
+    """One value however it is set: thin and no-break spaces and thousands commas out, and a ratio's mark ("181-fold",
+    "181×") read as the ratio itself, which "a factor of 181" also states. Units that change the value stay."""
     s = s.replace("−", "-").replace("\u2009", "").replace("\u00a0", "").replace(" ", "")
+    s = re.sub(r"(?:-?fold|×)$", "", s)
     return re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", s).lower()
 
 

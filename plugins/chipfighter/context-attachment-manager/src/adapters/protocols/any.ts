@@ -16,6 +16,7 @@ import { pixelHashOfData } from "../../core/pixels.ts";
 import { CORE_FETCH_REF_MARKER, ensureImageReference, hasStoredImage, namedRequestSession, openRequestIndex, remember, saveRequestIndex, seenImage, type RequestIndex } from "../../core/request-index.ts";
 import type { Described } from "../../core/words.ts";
 import { canReadMedia, foldReadMedia } from "./gemini/antigravity-media.ts";
+import type { antigravityRequestReader, InlinePayloads } from "./gemini/request-reader.ts";
 import { imageBlocks, rewriteBlocks, type RequestImage } from "./anthropic-messages/rewrite.ts";
 import { geminiContents, geminiImages, isGeminiPrompt, rewriteGemini, withContents, withoutToolWrapper, type GeminiImage } from "./gemini/rewrite.ts";
 import { chatImages, rewriteChat, type ChatImage } from "./openai-chat/rewrite.ts";
@@ -258,21 +259,39 @@ export function rewritePlatformRequest(platform: string, path: string, original:
   const text = pre?.text ?? decoded.toString("utf8");
   let json: Json;
   try { json = pre?.json ?? JSON.parse(text); } catch { return asIs({ skipped: "unparsable body" }); }
+  const result = planPlatformRequest(platform, format, json, text, named, root, lang);
+  if (!result.changed) return asIs(result.report, result.session);
+  const next = Buffer.from(JSON.stringify(result.changed), "utf8");
+  const report = { ...result.report, decodedBefore: decoded.length, decodedAfter: next.length, encodedBefore: original.length };
+  if (deferEncode) return { body: next, raw: next, report, session: result.session };
+  const body = encodeBody(next, encoding);
+  return { body, report: { ...report, encodedAfter: body.length }, session: result.session };
+}
+
+// A streamed request has no fallback buffer. Never serialize its reduced JSON
+// through the ordinary buffered path or pass internal markers to the provider.
+export function rewriteAntigravityStream(reader: ReturnType<typeof antigravityRequestReader>, parsed: Pick<ParsedBody, "json" | "text">,
+  named: string | null, root: string, lang: Lang, limit: number) {
+  const result = planPlatformRequest("antigravity", "gemini", parsed.json, parsed.text, named, root, lang, reader.payloads);
+  const raw = reader.materialize(result.changed ? JSON.stringify(result.changed) : parsed.text, limit);
+  return { raw, report: result.report };
+}
+
+type PlatformPlan = { changed?: Json; report: Json; session: string | null };
+function planPlatformRequest(platform: string, format: FormatName, json: Json, text: string, named: string | null,
+  root: string, lang: Lang, payloads?: InlinePayloads): PlatformPlan {
+  const asIs = (report: Json, session: string | null = null): PlatformPlan => ({ report, session });
   const imagesEnabled = canFetch(format, json);
   const contents = platform === "antigravity" && format === "gemini" ? geminiContents(json) : null;
   const mediaEnabled = contents && canReadMedia(Array.isArray(json.contents) ? json : json.request);
   if (!imagesEnabled && !mediaEnabled) return asIs({ skipped: "no compatible image fetch tool" });
-  if (hasUnsafeInteger(text)) return asIs({ skipped: "integer beyond 2^53 would change when re-serialized" });
-  const media = contents && mediaEnabled ? foldReadMedia(contents, lang) : null;
+  // The streaming reader checks numbers even when no tools are available.
+  if (!payloads && hasUnsafeInteger(text)) return asIs({ skipped: "integer beyond 2^53 would change when re-serialized" });
+  const media = contents && mediaEnabled ? foldReadMedia(contents, lang, payloads) : null;
   if (media?.count) json = withContents(json, media.contents);
-  const changed = (finalBody: Json, summary: Json, session: string | null): PlatformRewrite => {
-    const next = Buffer.from(JSON.stringify(finalBody), "utf8");
-    const report = { ...summary, ...(media?.count ? { omittedMedia: media.count } : {}),
-      decodedBefore: decoded.length, decodedAfter: next.length, encodedBefore: original.length };
-    if (deferEncode) return { body: next, raw: next, report, session };
-    const body = encodeBody(next, encoding);
-    return { body, report: { ...report, encodedAfter: body.length }, session };
-  };
+  const changed = (finalBody: Json, summary: Json, session: string | null): PlatformPlan => ({
+    changed: finalBody, report: { ...summary, ...(media?.count ? { omittedMedia: media.count } : {}) }, session,
+  });
   // Native read_file is independent of the MCP image tool. Never omit images or open an
   // image index on the strength of a read_file declaration alone.
   if (!imagesEnabled) {
@@ -284,7 +303,10 @@ export function rewritePlatformRequest(platform: string, path: string, original:
   const session = sessionOfRequest(platform, named, read.first);
   if (!session) return asIs({ skipped: "no session" });
   let index: RequestIndex;
-  try { index = openRequestIndex(platform, session, root); } catch (error) { return asIs({ skipped: `request index: ${String(error)}` }, session); }
+  try { index = openRequestIndex(platform, session, root); } catch (error) {
+    if (payloads) throw error;
+    return asIs({ skipped: `request index: ${String(error)}` }, session);
+  }
   if (index.firstPrompt !== !named) { index.firstPrompt = !named; index.changed = true; }
   const current = read.turns;
   let restored = 0;
@@ -300,16 +322,24 @@ export function rewritePlatformRequest(platform: string, path: string, original:
   const ids = new Map<string, Described>();
   for (const image of read.images) {
     if (image.fetchedOf || image.data === null) continue;
-    const seen = remember(index, image, image.data, image.turn, root);
+    const stored = payloads?.get(image.data);
+    const seen = remember(index, image, stored ? stored.base64() : image.data, image.turn, root);
     const id = hasStoredImage(root, platform, image.contentId) ? ensureImageReference(index, image.contentId, seen, root) : null;
     if (id) ids.set(image.key, { id, name: null, label: null, kind: image.kind, turn: image.turn, width: image.width, height: image.height });
   }
   try { saveRequestIndex(index, root); }
-  catch { return asIs({ skipped: "request index could not be saved" }, session); }
+  catch (error) {
+    if (payloads) throw error;
+    return asIs({ skipped: "request index could not be saved" }, session);
+  }
   const fetchable = (image: AnyImage) => hasStoredImage(root, platform, image.contentId);
   const copies = new Map(read.images.filter((image) => image.fetchedOf && image.turn < current && fetchable(image)).map((image) => [image.key, image.fetchedOf!]));
   const leaveOut = new Set(read.images.filter((image) => image.replaceable && !image.fetchedOf && image.turn < current && ids.has(image.key)).map((image) => image.key));
-  const out = read.rewrite((image) => ids.get(image.key), leaveOut, (image) => (image.data === null ? null : pixelHashOfData(image, image.data)), { lang, copies, auto: { currentTurn: current }, fetched: (image) => !!image.fetchedOf });
+  const out = read.rewrite((image) => ids.get(image.key), leaveOut, (image) => {
+    if (image.data === null) return null;
+    const stored = payloads?.get(image.data);
+    return pixelHashOfData(image, stored ? () => stored.bytes() : image.data);
+  }, { lang, copies, auto: { currentTurn: current }, fetched: (image) => !!image.fetchedOf });
   const { report } = out;
   let finalBody = out.body;
   if (format === "openai-chat" && report.replaced.length > 0 && Array.isArray(finalBody?.messages)) {

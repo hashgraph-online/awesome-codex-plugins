@@ -893,6 +893,22 @@ def defender(
                            "warnings": prepared.warnings + warnings}, indent=2, ensure_ascii=False))
 
 
+def json_trouble(text: str, exc: ValueError) -> str:
+    """Why a seat's JSON does not parse, said so the fix is plain: a complete document followed by stray text (a
+    closing brace too many) is named with the stray text and where it starts."""
+    stripped = text.lstrip()
+    try:
+        _, end = json.JSONDecoder().raw_decode(stripped)
+    except ValueError:
+        return str(exc)
+    after = stripped[end:]
+    rest = after.strip()
+    line = text.count("\n", 0, len(text) - len(stripped) + end + len(after) - len(after.lstrip())) + 1
+    return (f"one complete JSON document, then stray text from line {line}: {rest[:40]!r}. Keep the seat's file as "
+            f"it is; save the document before the stray text as a copy in a seat folder of its own (with a note "
+            f"that says what was cut), and merge that.")
+
+
 @app.command()
 def merge(
     work: Annotated[Path, typer.Argument(file_okay=False, exists=True, help="This skill's folder in the run")],
@@ -916,7 +932,7 @@ def merge(
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except ValueError as exc:
-            refuse(f"{path} is not JSON: {exc}")
+            refuse(f"{path} is not JSON: {json_trouble(path.read_text(encoding='utf-8', errors='replace'), exc)}")
             return
         data = {"findings": data} if isinstance(data, list) else data
         seat = seat_of(name)

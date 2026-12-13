@@ -62,6 +62,31 @@ naming the critical codes — both point at `/loom-optimize`.
   never remember a class of thing, `blacklist.add` the pattern — that is the
   in-band "refuse" verb and it also filters recall.
 
+## Changing a document someone else may change
+
+A person, another agent or a sync may write the document while you edit it.
+Change it in one loop:
+
+1. Read it: `knowledge.get` answers its `revision` and its text.
+2. Make your edit on that text.
+3. Write it with `knowledge.upsert`: your text with the `title`, `tags` and
+   `metadata` `knowledge.get` answered (an upsert replaces them whole, and
+   clears a description it is not sent), `expected_revision` set to that
+   `revision` (`0` creates only: it stores only when no document is live). A
+   document read at `revision` 0 was stored before Loom numbered revisions, and
+   no `expected_revision` names it: write it once without the field, which
+   numbers it.
+4. Read `outcome`. `published` stored your revision. `unchanged` means the
+   document already held your text. `conflict` stored nothing: `current` names
+   the revision live now and who wrote it. Go back to 1 and redo your edit on
+   what the document holds now.
+
+Never resend unchanged text to force a write. `knowledge.delete` takes
+`expected_revision` too and deletes only that revision. An answer without
+`outcome` came from an older replica that skipped the check and stored the
+write anyway: read the document back and compare its `revision` and text with
+what you meant to write.
+
 ## Reading what Loom hands back
 
 - **Persisted means the response says so.** A `memory.set` reply wrote a

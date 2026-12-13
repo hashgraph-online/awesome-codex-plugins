@@ -58,7 +58,9 @@ ITEMS.yaml --skill SKILL --paper PAPER.md --id ... --summary ... --detail ... --
 --stage ...` (`--looked-in` for an absence, `--decision --option ...`, `--merge`, `--owner`, `--category`,
 `--section`): each finding is checked as it is added and refused on the spot, so a long list is many short commands.
 Several items files written whole (`items-1.yaml items-2.yaml ...`, read in order) work too. The report's other prose goes in the head
-and the tail.
+and the tail. A finding about a supplement quotes the supplement: the run's text inputs are all quotable (`add` reads
+them with `--run RUN`, or name the file with `--supplement SUPP.md`), so `quote: null` is only for an absence. A
+proposal's evidence that cites `stage-report.md` cites the report this call writes, whichever attempt it is.
 
 ## Rules
 
@@ -72,7 +74,9 @@ and the tail.
   referee concern IDs they merge ("(EV-1, SK-3)"), which the dashboard links to the referees' reports.
 - `quote` is copied from the authoritative manuscript exactly, never paraphrased. An absence has
   `quote: null` and says in `looked_in` where the skill searched; collect adds the places to the finding's
-  detail.
+  detail. A finding about a text the run itself wrote (the outside reader's stops on the corrected version)
+  quotes that text and names the file in `quoted_in` (`comprehension.py check` writes it for a `--passages-only`
+  reading); `stage_check.py` checks the quote there, revision marks stripped, instead of in the run's inputs.
 - A dismissal that clears a passage against the project's code names its one entry in the integrity check's
   code-claims ledger (`claims`), where the file and line are; several passages are several dismissals.
 - `confidence: confirmed` means the skill verified the problem against the manuscript, the project's

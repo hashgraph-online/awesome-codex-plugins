@@ -88,8 +88,8 @@ call). Some of them:
 > (before 2026-08-25 for `result` and `ended_by`).
 
 Deprecated and still served: the `result` value `refused` and the
-`result_reason` values `booked` and `booking_cancelled`. No removal date is
-set. Before any of them is removed, the date will be announced on
+`result_reason` values `booked` and `booking_cancelled`. We remove them on
+2026-12-22, as announced on
 <https://api.voygr.tech/docs/placecall/deprecations/> and in the `Sunset`
 response header. Build nothing new on them; `items` carries what they say.
 

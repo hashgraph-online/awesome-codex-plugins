@@ -61,8 +61,7 @@ reject an unknown key.
       "product_match": {"claim": "fresh peonies", "status": "unknown"},
       "verify_on_call": ["whether fresh peonies are in stock today"],
       "verify_items": [
-        {"question": "whether fresh peonies are in stock today", "state": "unknown"},
-        {"question": "Do you deliver?", "state": "answered"} ],
+        {"question": "whether fresh peonies are in stock today", "state": "unknown"} ],
       "call_needed": true,
       "online_route": "delivers",
       "fit_note": "in Logan Square, a few blocks northwest of Wicker Park",
@@ -104,12 +103,17 @@ Plus context to choose with:
 
 Does this card need a call? These fields answer that (open vocabularies, so
 branch with a default):
-- `verify_items`: up to six `{question, state}`, with state `unknown` (nothing
-  published answers it), `verify_published` (the listing states it; the call
-  checks it) or `answered` (settled by the listing; nobody is asked).
-- `verify_on_call`: the spoken half, 0-3 questions (every item not
-  `answered`) in the order the call asks them. `[]` is a real answer.
-- `call_needed`: `true` when at least one item still needs a person. `false`
+- `verify_items`: up to four `{question, state}`, one per thing the request
+  asked, with state `unknown` (nothing published answers it) or
+  `verify_published` (the listing states it; the call checks it). `answered`
+  is not produced: the call asks every question on the card, but not how
+  far away the place is (the search and `address` answer that). A card
+  holds at most four questions and drops the rest, so check `verify_on_call`
+  against what the user asked and add anything missing to `call_brief`
+  before you place the call.
+- `verify_on_call`: the same questions, 0-4, in the order the call asks them.
+  `[]` is a real answer.
+- `call_needed`: `true` whenever the card has an item. `false`
   means "no question for you", not "do not call": the number and the brief
   are still there. Also `false` on a `rank_fallback` answer.
 - `online_route`: the non-phone route (`takes reservations`, `delivers`,

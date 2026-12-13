@@ -419,6 +419,8 @@ def findings(items: list[dict], manifest: dict, prefix: str, start: int, evidenc
                     "action": ACTIONS[item["problem"]], "severity": "minor", "stage": "now",
                     "confidence": "confirmed", "decision": False, "owner": "manuscript-prose-edit",
                     "evidence": [{"path": evidence, "quote": item["why"]}]})
+        if manifest.get("passages"):  # a reading of the run's own new passages: the quote is in that text, not the inputs
+            out[-1]["quoted_in"] = manifest["paper"]
         by_section.setdefault(section, []).append(fid)
         by_quote[fid] = item["why"]
     for section, ids in by_section.items():

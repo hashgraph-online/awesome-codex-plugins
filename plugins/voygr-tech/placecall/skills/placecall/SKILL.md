@@ -475,8 +475,8 @@ answer different questions, and a call can be any combination of them.
 `result` says whether we got what we called for:
 - `goal_met`: everything the brief asked for.
 - `goal_partial`: some of it, not all.
-- `refused`: they understood and declined. Deprecated (see
-  [references/results.md](references/results.md)): read
+- `refused`: they understood and declined. Deprecated, and we remove it on
+  2026-12-22 (see [references/results.md](references/results.md)). Read
   `items` for which item they declined.
 - `goal_not_met`: we reached them and got nothing.
 - `wrong_party`: someone answered, but not the business you asked for.

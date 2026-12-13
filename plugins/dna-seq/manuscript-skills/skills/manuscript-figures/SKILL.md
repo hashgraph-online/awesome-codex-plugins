@@ -191,6 +191,10 @@ reason ([patterns and examples](references/figure-review.md#recommendations)):
   code in `RUN/manuscript-figures/proposed/`, run on the same inputs, its image saved there as
   `figure-2.proposed.png`, shown beside the original in the report and the dashboard. It never replaces or
   overwrites the authors' figure, code or data, and it is never drawn from data the authors did not supply.
+  Each redrawn figure keeps its own folder, `proposed/figure-2/`, holding the modified code, the command that
+  ran it, and every export the authors would take (the vector file, PDF or SVG, beside the PNG at the
+  venue's resolution), so the authors can take one figure without the others; `proposed/figure-2.proposed.png`
+  stays the preview the report and the dashboard show.
 - **Caption and citation fixes** follow the `edits` setting like any other text edit. Under the default,
   a routine fix and a correction that a confirmed finding requires and the evidence settles are applied
   (a missing n or unit that the data or the code give, a citing sentence that names the wrong panel); each

@@ -102,8 +102,7 @@ the same command again; the CLI reuses its pending request.
 
 ### 4. Install the SDK and add the setup code
 
-**Ask first.** Show the install command from step 2 and the change to each
-file. Run or change nothing before the person says yes.
+**Ask first.** Show the install command from step 2 and each file change.
 
 1. Run the install command from step 2.
 2. Add the setup code from [references/frameworks.md](references/frameworks.md)

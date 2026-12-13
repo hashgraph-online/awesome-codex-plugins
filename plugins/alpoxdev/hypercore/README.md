@@ -1,7 +1,7 @@
 # Hypercore Agent Skills
 
 <p align="center">
-  <img src="assets/readme/hypercore-agent-skills.webp" alt="Hypercore Agent Skills — Build once. Run anywhere." width="100%">
+  <img src="assets/readme/hypercore-agent-skills.webp" alt="코드베이스 분석부터 릴리스까지, 에이전트가 읽는 Hypercore 스킬 파일 묶음과 앞표지의 SKILL.md" width="100%">
 </p>
 
 > 파일을 읽는 AI 에이전트에서 사용할 수 있는 한국어 우선 스킬 모음입니다.

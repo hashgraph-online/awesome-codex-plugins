@@ -40,6 +40,9 @@ The MCP operation of each step is in
 ## Steps
 
 Without a tool, use the person's numbers and skip the `logbrew` commands.
+Report only the counts, rates, and period differences from those numbers. Do
+not invent session IDs, user IDs, tool status, or statistical tests such as
+z-scores or p-values. Name each report part that the numbers do not support.
 
 If a command fails, run `logbrew status --json` and check the project ID.
 If a result has a `sample_size` of 0, compare each event name with the
@@ -128,7 +131,8 @@ The fields of each result and the funnel group keys are in
 [references/operations.md](references/operations.md).
 Confidence is low under 30 units in a group: say that 1 more conversion
 would move the rate a lot. Call a change from the previous period real only
-when `rate_change_significant` is true. A shared time range does not prove that one step
+when `rate_change_significant` is true. Without LogBrew, report the period
+rate change as unverified instead of running a statistical test by hand. A shared time range does not prove that one step
 caused a drop. For a step that fails with errors, the debug-production
 skill finds the cause.
 

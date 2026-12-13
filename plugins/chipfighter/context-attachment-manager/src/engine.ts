@@ -10,9 +10,11 @@
 import { execFile, spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, realpathSync, statSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
+import http from "node:http";
 import net from "node:net";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, posix, resolve } from "node:path";
+import { json } from "node:stream/consumers";
 import { fileURLToPath } from "node:url";
 import { dataDir, proxyLogDirOf } from "./core/paths.ts";
 
@@ -57,15 +59,32 @@ function sameDirectory(health: Health, directory: EngineDirectory): boolean {
   return health.dataDirId === undefined ? directory.allowLegacy : health.dataDirId === directory.id;
 }
 
+// Engine control is local even when Node's default HTTP agent and fetch use
+// HTTP_PROXY. Open a direct connection and never follow redirects.
+async function engineRequest(port: number, action: "health" | "retire", headers: Record<string, string>, timeoutMs: number) {
+  const response = await new Promise<http.IncomingMessage>((resolve, reject) => {
+    const req = http.request({
+      host: "127.0.0.1", port, path: "/__cam/" + action, method: action === "health" ? "GET" : "POST",
+      agent: false, headers, signal: AbortSignal.timeout(timeoutMs),
+    }, resolve);
+    req.once("error", reject);
+    req.end();
+  });
+  const status = response.statusCode ?? 0;
+  if (status < 200 || status >= 300) {
+    response.destroy();
+    return { status, body: null };
+  }
+  return { status, body: await json(response).catch(() => null) };
+}
+
 async function requestHealth(port: number, timeoutMs: number, client?: string, directory?: EngineDirectory): Promise<{ busy: boolean; health: Health | null }> {
   const headers: Record<string, string> = {};
   if (client) headers["x-cam-client"] = client;
   if (directory) headers["x-cam-data-dir-id"] = directory.id;
-  const response = await fetch(`http://127.0.0.1:${port}/__cam/health`, { signal: AbortSignal.timeout(timeoutMs), headers });
+  const { status, body } = await engineRequest(port, "health", headers, timeoutMs);
   // An engine answers 503 until both its ports are bound.
-  if (response.status === 503) return { busy: true, health: null };
-  const body = await response.json().catch(() => null);
-  return { busy: false, health: isEngineHealth(body) ? body : null };
+  return { busy: status === 503, health: isEngineHealth(body) ? body : null };
 }
 
 // A bare check can inspect a port. A caller checking its own engine passes its data directory or client name.
@@ -318,9 +337,8 @@ export async function retireEngine(port: number, running: Health, by: string | n
   try {
     const headers: Record<string, string> = { "x-cam-build": by ?? "", "x-cam-expected-pid": String(running.pid) };
     if (running.dataDirId) headers["x-cam-data-dir-id"] = running.dataDirId;
-    const response = await fetch(`http://127.0.0.1:${port}/__cam/retire`, { method: "POST", headers, signal: AbortSignal.timeout(2000) });
-    if (!response.ok) return false;
-    const answer = await response.json();
+    const { body } = await engineRequest(port, "retire", headers, 2000);
+    const answer = body as { retiring?: boolean; pid?: number } | null;
     return answer?.retiring === true && answer.pid === running.pid;
   } catch { return false; }
 }

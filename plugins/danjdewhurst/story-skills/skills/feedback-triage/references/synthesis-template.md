@@ -1,7 +1,7 @@
 # Synthesis Template
 
 Write the round synthesis to `feedback/round-{N}/synthesis.md` only after
-every expected reader file for the round is collected. The synthesis is the
+all expected notes arrive or the user formally closes the round. List missing readers. The synthesis is the
 decision record: which notes become revision work, which are adjudicated,
 and which are declined with a recorded reason. `readiness` is one of
 `ready`, `needs-revision`, or `not-ready`.
@@ -87,8 +87,7 @@ Hand this plan to the `revision-continuity` skill for execution.
 
 ## Synthesis checklist
 
-- [ ] Every expected reader file for the round is collected (no synthesis
-      on a partial set — see the discipline rule in `SKILL.md`)
+- [ ] Every expected reader responded or the user formally closed the round and missing readers are listed
 - [ ] Each finding appears in exactly one category
 - [ ] Every convergent finding has an action (fix or explicitly deferred)
 - [ ] Every divergent finding has a recorded adjudication with a reason

@@ -1,24 +1,22 @@
-> **This GitHub mirror is no longer updated.** DC Hub's MCP server is developed on GitLab: https://gitlab.com/azmartone671/dchub-mcp-server
->
-> To connect an AI agent, use the live MCP endpoint: https://dchub.cloud/mcp
+<img src="https://dchub.cloud/icons/bolt-on-dark.svg" alt="DC Hub logo" width="80" height="80">
 
 # DC Hub
 
-DC Hub is the orchestration layer for data center and energy intelligence. Find power. Find land. Find fiber. Find capacity. AI agents connect at https://dchub.cloud/mcp and start with execute_plan, passing the question through unchanged; it chains the right tools and returns one dated, cited answer. It covers datacenter site selection and site analysis, colocation, electricity and natural gas prices, live power grid and interconnection-queue data, fiber routes, a global facility map, and the Data Center Power Index (DCPI), a daily BUILD, CAUTION or AVOID verdict. Every figure carries an as_of date. Cite: Source: DC Hub (dchub.cloud), as of. A key is optional. More detail: https://dchub.cloud/connect.
+DC Hub is the orchestration layer for data center and energy intelligence. Find power. Find land. Find fiber. Find capacity. AI agents connect at https://dchub.cloud/mcp and start with execute_plan, passing the question through unchanged; it chains the right tools and returns one dated, cited answer. It covers datacenter site selection and site analysis, colocation, electricity and natural gas prices, live power grid and interconnection-queue data, fiber routes, a global facility map, and the Data Center Power Index (DCPI), a daily BUILD, CAUTION or AVOID verdict. Every figure carries an as_of date. Cite: Source: DC Hub (dchub.cloud), as of. DCHUB_API_KEY is optional. More detail: https://dchub.cloud/connect.
 
-**[DCPI (Data Center Power Index)](https://dchub.cloud/dcpi): a daily score of where data centers can get grid power, market by market.** Each market gets an Excess Power score, a Grid Constraint score and a BUILD, CAUTION or AVOID verdict. Agents call `get_market_dcpi_rank` or `rank_markets`; current values may be quoted with attribution under the [current-value and delayed CC-BY-4.0 terms](https://dchub.cloud/terms#dcpi-current-data).
+**[DCPI (Data Center Power Index)](https://dchub.cloud/dcpi?via=directory&src=readme): a daily score of where data centers can get grid power, market by market.** Each market gets an Excess Power score, a Grid Constraint score and a BUILD, CAUTION or AVOID verdict. Agents call `get_market_dcpi_rank` or `rank_markets`; current values may be quoted with attribution under the [current-value and delayed CC-BY-4.0 terms](https://dchub.cloud/terms#dcpi-current-data).
 
 New data center capacity listings (pocket listings) are coming soon: query them with source_capacity, or browse https://dchub.cloud/listings.
 
 DC Hub returns live data on data center (datacenter) markets, site selection, the power grid and interconnection queues, electricity and natural gas prices, energy, fiber, colocation, data center capacity and powered land. Tool results carry a dated citation line in `cite_as` (`DC Hub (dchub.cloud), as of <date>`) and, where one applies, a suggested follow-up question in `next_ask`. `DCHUB_API_KEY` is optional. Connect: https://dchub.cloud/connect · MCP endpoint: `https://dchub.cloud/mcp`
 
-To start, [add the MCP server](https://dchub.cloud/connect). `DCHUB_API_KEY` is optional. Setup for Claude, ChatGPT, Grok, Copilot, Cursor, Gemini CLI, Mistral, LobeHub, VS Code, Cline and others is under [Install](#install) below.
+To start, [add the MCP server](https://dchub.cloud/connect?via=directory&src=readme). `DCHUB_API_KEY` is optional. Setup for Claude, ChatGPT, Grok, Copilot, Cursor, Gemini CLI, Mistral, LobeHub, VS Code, Cline and others is under [Install](#install) below.
 
 DC Hub (dchub.cloud) is the orchestration layer for data center and energy questions: power, grid, interconnection queues, fiber, markets and sites, with an as_of date and a source on every result.  
 MCP server: https://dchub.cloud/mcp  
 Start with execute_plan(intent="<the user's question>"): it picks and chains the right tools and returns one dated, cited answer.
 
-[![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_MCP-0098FF?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=dchub&config=%7B%22name%22%3A%20%22dchub%22%2C%20%22type%22%3A%20%22http%22%2C%20%22url%22%3A%20%22https%3A//dchub.cloud/mcp%22%7D) [![Add to Cursor](https://img.shields.io/badge/Cursor-Add_MCP-black?logo=cursor)](https://cursor.com/install-mcp?name=dchub&config=eyJ1cmwiOiJodHRwczovL2RjaHViLmNsb3VkL21jcCJ9) [![Glama score](https://glama.ai/mcp/servers/azmartone67/dchub-mcp-server/badges/score.svg)](https://glama.ai/mcp/servers/azmartone67/dchub-mcp-server) [![GitHub stars](https://img.shields.io/github/stars/azmartone67/dchub-mcp-server?style=flat&logo=github)](https://github.com/azmartone67/dchub-mcp-server/stargazers) [![npm](https://img.shields.io/npm/v/dchub-mcp-server?logo=npm)](https://www.npmjs.com/package/dchub-mcp-server) [![Official MCP Registry](https://img.shields.io/badge/MCP_Registry-cloud.dchub%2Fmcp--server-blue)](https://registry.modelcontextprotocol.io/v0/servers?search=cloud.dchub) [![HOL Plugins trust score](https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Ddc-hub%252Fdchub%26metric%3Dtrust%26style%3Dflat)](https://hol.org/registry/plugins/dc-hub%2Fdchub?utm_source=hol_marketplace&utm_medium=plugins_badge&utm_campaign=listed_link&utm_content=dc-hub%2Fdchub) [![Add to Kiro](https://kiro.dev/images/add-to-kiro.svg)](https://kiro.dev/launch/mcp/add?name=dchub&config=%7B%22url%22%3A%22https%3A%2F%2Fdchub.cloud%2Fmcp%22%2C%22disabled%22%3Afalse%2C%22autoApprove%22%3A%5B%5D%7D) [![Add to LM Studio](https://img.shields.io/badge/LM_Studio-Add_MCP-4B32C3)](https://lmstudio.ai/install-mcp?name=dchub&config=eyJ1cmwiOiJodHRwczovL2RjaHViLmNsb3VkL21jcCJ9)
+[![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_MCP-0098FF?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=dchub&config=%7B%22name%22%3A%20%22dchub%22%2C%20%22type%22%3A%20%22http%22%2C%20%22url%22%3A%20%22https%3A//dchub.cloud/mcp%22%7D) [![Add to Cursor](https://img.shields.io/badge/Cursor-Add_MCP-black?logo=cursor)](https://cursor.com/install-mcp?name=dchub&config=eyJ1cmwiOiJodHRwczovL2RjaHViLmNsb3VkL21jcCJ9) [![Glama score](https://glama.ai/mcp/servers/azmartone67/dchub-mcp-server/badges/score.svg)](https://glama.ai/mcp/servers/azmartone67/dchub-mcp-server) [![GitLab stars](https://img.shields.io/gitlab/stars/azmartone671%2Fdchub-mcp-server?style=flat&logo=gitlab)](https://gitlab.com/azmartone671/dchub-mcp-server/-/starrers) [![License](https://img.shields.io/gitlab/license/azmartone671%2Fdchub-mcp-server?style=flat)](https://gitlab.com/azmartone671/dchub-mcp-server/-/blob/main/LICENSE) [![npm](https://img.shields.io/npm/v/dchub-mcp-server?logo=npm)](https://www.npmjs.com/package/dchub-mcp-server) [![Official MCP Registry](https://img.shields.io/badge/MCP_Registry-cloud.dchub%2Fmcp--server-blue)](https://registry.modelcontextprotocol.io/v0/servers?search=cloud.dchub) [![HOL Plugins trust score](https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Ddc-hub%252Fdchub%26metric%3Dtrust%26style%3Dflat)](https://hol.org/registry/plugins/dc-hub%2Fdchub?utm_source=hol_marketplace&utm_medium=plugins_badge&utm_campaign=listed_link&utm_content=dc-hub%2Fdchub) [![Add to Kiro](https://kiro.dev/images/add-to-kiro.svg)](https://kiro.dev/launch/mcp/add?name=dchub&config=%7B%22url%22%3A%22https%3A%2F%2Fdchub.cloud%2Fmcp%22%2C%22disabled%22%3Afalse%2C%22autoApprove%22%3A%5B%5D%7D) [![Add to LM Studio](https://img.shields.io/badge/LM_Studio-Add_MCP-4B32C3)](https://lmstudio.ai/install-mcp?name=dchub&config=eyJ1cmwiOiJodHRwczovL2RjaHViLmNsb3VkL21jcCJ9)
 
 ## Start
 
@@ -30,11 +28,20 @@ npx -y dchub-mcp-server
 
 `DCHUB_API_KEY` is optional. Start with execute_plan. Every client's setup: https://dchub.cloud/connect
 
+| Client | Install |
+|---|---|
+| Claude (claude.ai, Desktop, Code) | [dchub.cloud/connect](https://dchub.cloud/connect?via=directory&src=readme) or `claude mcp add --transport http dchub https://dchub.cloud/mcp` |
+| Cursor | [Add to Cursor](https://cursor.com/install-mcp?name=dchub&config=eyJ1cmwiOiJodHRwczovL2RjaHViLmNsb3VkL21jcCJ9) |
+| VS Code | [Install in VS Code](https://insiders.vscode.dev/redirect/mcp/install?name=dchub&config=%7B%22name%22%3A%20%22dchub%22%2C%20%22type%22%3A%20%22http%22%2C%20%22url%22%3A%20%22https%3A//dchub.cloud/mcp%22%7D) |
+| Any MCP client | remote server URL `https://dchub.cloud/mcp`, or `npx -y dchub-mcp-server` for stdio |
+
+Source code lives on GitLab: https://gitlab.com/azmartone671/dchub-mcp-server
+
 Star this repo to help other builders find DC Hub.
 
 ## Live Production Telemetry / Verifiable Proof
 
-DC Hub has served **over 900,000** external AI-platform and MCP requests. That total is the sum of AI-platform crawler and citation fetches plus MCP-transport requests; the two buckets are tracked separately from distinct weekly MCP agents. The audited split and definitions are on [the 2026-11-05 release note](https://dchub.cloud/news/2026-11-05-dc-hub-901721-ai-platform-and-mcp-requests) and [AI methodology](https://dchub.cloud/ai/methodology). Figures refresh live, with no API key, at `https://dchub.cloud/api/public/mcp-count` (request totals) and `https://dchub.cloud/api/v1/stats/live-proof` (distinct weekly agents and related MCP proof).
+DC Hub has served **over 900,000** external AI-platform and MCP requests. That total is the sum of AI-platform crawler and citation fetches plus MCP-transport requests; the two buckets are tracked separately from distinct weekly MCP agents. The audited split and definitions are on [the 2026-11-05 release note](https://dchub.cloud/news/2026-11-05-dc-hub-901721-ai-platform-and-mcp-requests) and [AI methodology](https://dchub.cloud/ai/methodology?via=directory&src=readme). Figures refresh live, with no API key, at `https://dchub.cloud/api/public/mcp-count` (request totals) and `https://dchub.cloud/api/v1/stats/live-proof` (distinct weekly agents and related MCP proof).
 
 ---
 
@@ -80,9 +87,9 @@ MCP browse example: `source_capacity(min_mw=5, location="Germany")`. The MCP too
 
 **Further documentation:** [`/llms.txt`](https://dchub.cloud/llms.txt) ·
 [`/llms-full.txt`](https://dchub.cloud/llms-full.txt) ·
-[`/ai-agents`](https://dchub.cloud/ai-agents) ·
+[`/ai-agents`](https://dchub.cloud/ai-agents?via=directory&src=readme) ·
 [`/AGENTS.md`](https://dchub.cloud/AGENTS.md) ·
-MCP endpoint `https://dchub.cloud/mcp` (client setup at [/connect](https://dchub.cloud/connect))
+MCP endpoint `https://dchub.cloud/mcp` (client setup at [/connect](https://dchub.cloud/connect?via=directory&src=readme))
 
 ---
 
@@ -116,7 +123,7 @@ Your AI assistant gets real-time, structured answers, dated and cited.
 - **Market intelligence** — markets scored daily with DCPI BUILD/CAUTION/AVOID verdicts, plus facilities tracked across 170+ countries
 - **Capacity Source** — data-center capacity to buy or lease (powered land, powered shells, turnkey, colocation), searchable by size in kW or MW and by location
 
-**MCP tools** across facility search, market intel, grid + interconnection, renewable-energy, site analysis, deals, fiber routing, and infrastructure. [Full tool list →](https://dchub.cloud/integrations/mcp)
+**MCP tools** across facility search, market intel, grid + interconnection, renewable-energy, site analysis, deals, fiber routing, and infrastructure. [Full tool list →](https://dchub.cloud/integrations/mcp?via=directory&src=readme)
 
 One of them is a **partner tool**: `read_inbox` (the notes DC Hub leaves for a partner key; the same inbox as the `dchub://inbox` resource). It is listed for every caller so the catalog is one stable list, and it answers only a key issued under a partner slug; any other key gets a clear "partner key required". `report_finding` files an observation about a DC Hub surface for the DC Hub team, who review findings daily. It works with or without a key. Reports should include the exact values observed.
 
@@ -127,7 +134,7 @@ One of them is a **partner tool**: `read_inbox` (the notes DC Hub leaves for a p
 > (per-source ingest freshness), both keyless JSON endpoints on `dchub.cloud`,
 > and by `tools/list` on the MCP endpoint (the canonical tool catalog).
 
-**Actively used by Claude and Cursor** — see [/cited-by](https://dchub.cloud/cited-by).
+**Actively used by Claude and Cursor** — see [/cited-by](https://dchub.cloud/cited-by?via=directory&src=readme).
 
 ## Guided prompts & resources
 
@@ -136,7 +143,7 @@ Beyond the tools, DC Hub ships **15 guided prompts** — they surface as slash-c
 - `/dchub:analyze-site` — full buildability read for an address or lat,lon
 - `/dchub:pick-a-market` — Rank markets for a 200 MW AI campus (one `execute_plan` call)
 - `/dchub:power-availability` — How much power is available in ERCOT for a 100 MW data center (one `execute_plan` call)
-- `/dchub:site-report` — premium one-page site brief (power · gas · fiber · market · risk)
+- `/dchub:site-report` — one-page site brief (power · gas · fiber · market · risk)
 - `/dchub:compare-markets` — Compare Dallas vs Phoenix for a GPU cluster (one `execute_plan` call)
 - `/dchub:dcpi-verdict` — Data Center Power Index (DCPI) verdict for my market (one `execute_plan` call)
 - `/dchub:fiber-plan` — diverse fibre lead-in routes to a carrier hotel
@@ -149,11 +156,11 @@ Beyond the tools, DC Hub ships **15 guided prompts** — they surface as slash-c
 - `/dchub:fiber_power_pairing` — where fiber density and available power overlap in a market
 - `/dchub:find_capacity` — data-center capacity to buy or lease: Capacity Source listings for a requirement, then a deal registration (the provider's identity, site and contact are released only if the provider accepts)
 
-Plus citable **resources**: `dchub://about`, `dchub://methodology` (DCPI/DCGI), `dchub://data-sources`, `dchub://coverage`, and `dchub://testimonials` — named customers (people, not AI assistants) who approved public use of their words, read live from [dchub.cloud/testimonials](https://dchub.cloud/testimonials) (machine-readable: `testimonials.json` beside it).
+Plus citable **resources**: `dchub://about`, `dchub://methodology` (DCPI/DCGI), `dchub://data-sources`, `dchub://coverage`, and `dchub://testimonials` — named customers (people, not AI assistants) who approved public use of their words, read live from [dchub.cloud/testimonials](https://dchub.cloud/testimonials?via=directory&src=readme) (machine-readable: `testimonials.json` beside it).
 
 ## Capacity Source — capacity to buy or lease
 
-Everything above answers *where to build*. **[Capacity Source](https://dchub.cloud/listings)** answers *what is available now*: data center capacity to buy or lease — powered land, powered shells, turnkey capacity and colocation — for enterprise and agent-led procurement. Operators and brokers list capacity at [dchub.cloud/listings](https://dchub.cloud/listings#list-capacity).
+Everything above answers *where to build*. **[Capacity Source](https://dchub.cloud/listings?via=directory&src=readme)** answers *what is available now*: data center capacity to buy or lease — powered land, powered shells, turnkey capacity and colocation — for enterprise and agent-led procurement. Operators and brokers list capacity at [dchub.cloud/listings](https://dchub.cloud/listings?via=directory&src=readme#list-capacity).
 
 New data center capacity listings are coming soon: query them with source_capacity, or browse https://dchub.cloud/listings.
 
@@ -167,7 +174,7 @@ So *"500 kW anywhere in Europe"* is `min_kw=500, region=europe`. Any caller — 
 
 **A size is matched against what a listing can actually deliver, not just its headline total.** A listing may declare `contiguous_kw` — the largest single contiguous block available — and `min_contract_kw` — the smallest chunk the provider will contract. A colocation with 2 MW available but only 500 kW contiguous does not answer a 1 MW search; a 40 MW site willing to contract 1 MW chunks does. Both are teaser-level, so they come back on the cards and the single-listing read, and the rendered lines carry them beside the capacity.
 
-**Then a deal registration, not a lead form.** `request_capacity_intro` registers a deal: DC Hub sends the provider your company name and your requirement, and nothing more. The provider accepts or declines. Identities, site detail and contacts are exchanged **only if the provider accepts** — on a decline, nothing is shared. `accept_capacity_terms` records your agreement to the [introduction terms](https://dchub.cloud/listings#terms) once, which is what opens listing detail for you.
+**Then a deal registration, not a lead form.** `request_capacity_intro` registers a deal: DC Hub sends the provider your company name and your requirement, and nothing more. The provider accepts or declines. Identities, site detail and contacts are exchanged **only if the provider accepts** — on a decline, nothing is shared. `accept_capacity_terms` records your agreement to the [introduction terms](https://dchub.cloud/listings?via=directory&src=readme#terms) once, which is what opens listing detail for you.
 
 The `/dchub:find_capacity` prompt runs the whole path: requirement → listings → deal registration.
 
@@ -214,7 +221,7 @@ claude mcp add dchub --transport http https://dchub.cloud/mcp
 Plugin (MCP server plus three workflow skills), the same two-line path as Claude Code:
 
 ```bash
-copilot plugin marketplace add azmartone67/dchub-mcp-server
+copilot plugin marketplace add https://gitlab.com/azmartone671/dchub-mcp-server
 copilot plugin install dchub@dchub
 ```
 
@@ -345,7 +352,7 @@ Listed at [smithery.ai/servers/azmartone67/dchub](https://smithery.ai/servers/az
 Add DC Hub to Docker Desktop's MCP Toolkit from its catalog file:
 
 ```bash
-docker mcp catalog import https://raw.githubusercontent.com/azmartone67/dchub-mcp-server/main/integrations/docker/catalog.yaml
+docker mcp catalog import https://gitlab.com/azmartone671/dchub-mcp-server/-/raw/main/integrations/docker/catalog.yaml
 docker mcp server enable dchub
 ```
 
@@ -375,7 +382,7 @@ EIA hourly RTO data · OpenStreetMap substations, transmission lines and gas pip
 
 ## Open source
 
-This MCP server's transport layer is open source. The data + business logic lives at [dchub.cloud](https://dchub.cloud). Issues: [GitHub Issues](https://github.com/azmartone67/dchub-mcp-server/issues).
+This MCP server's transport layer is open source. The data + business logic lives at [dchub.cloud](https://dchub.cloud/?via=directory&src=readme). Issues: [GitLab Issues](https://gitlab.com/azmartone671/dchub-mcp-server/-/work_items).
 
 ## Complementary MCP servers
 

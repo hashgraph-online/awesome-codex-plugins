@@ -2,10 +2,10 @@
 
 [![Official MCP Registry](https://img.shields.io/badge/MCP%20Registry-tech.bltech%2Feu--b2b--compliance--api-0969da)](https://registry.modelcontextprotocol.io/v0.1/servers/tech.bltech%2Feu-b2b-compliance-api/versions/latest)
 [![Glama Connector](https://img.shields.io/badge/Glama-Connector-1a7f37)](https://glama.ai/mcp/connectors/tech.bltech/eu-b2b-compliance-api)
-[![MCP Protocol](https://img.shields.io/badge/MCP-2025--03--26%20Streamable%20HTTP-38bdf8)](https://compliance.bltech.tech/docs/mcp)
+[![MCP Protocol](https://img.shields.io/badge/MCP-2026--07--28%20Streamable%20HTTP-38bdf8)](https://compliance.bltech.tech/docs/mcp)
 [![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1.0-1f2328)](https://compliance.bltech.tech/openapi.json)
 
-Check an invoice, convert a CSV export to XML, or validate supplier identifiers. The hosted service offers 27 tools over [MCP](https://compliance.bltech.tech/docs/mcp) and [REST](https://compliance.bltech.tech/docs/api). This repository contains the manifests, documentation and examples for version `2.28.6`.
+Check an invoice, convert a CSV export to XML, or validate supplier identifiers. The hosted service offers 27 tools over [MCP](https://compliance.bltech.tech/docs/mcp) and [REST](https://compliance.bltech.tech/docs/api). This repository contains the manifests, documentation and examples for version `2.28.9`.
 
 | Start with | English | Français | Deutsch |
 |---|---|---|---|
@@ -13,6 +13,38 @@ Check an invoice, convert a CSV export to XML, or validate supplier identifiers.
 | Factur-X | [Check a PDF or XML](https://compliance.bltech.tech/tools/factur-x-validator) | [Vérifier une facture](https://compliance.bltech.tech/fr/validateur-factur-x) | [PDF oder XML prüfen (EN)](https://compliance.bltech.tech/tools/factur-x-validator) |
 | VIES | [Check a VAT list](https://compliance.bltech.tech/tools/bulk-vies-art138) | [Vérifier une liste de TVA](https://compliance.bltech.tech/fr/verification-tva-vies-en-lot-des) | [USt-IdNr. prüfen](https://compliance.bltech.tech/de/ust-idnr-massenpruefung-vies-zm) |
 | Usage and plans | [Compare plans](https://compliance.bltech.tech/pricing) | [Voir les tarifs](https://compliance.bltech.tech/fr/tarifs) | [Preise vergleichen](https://compliance.bltech.tech/de/preise) |
+
+### Test discovery before sending an invoice
+
+[Run a connection test](https://compliance.bltech.tech/docs/mcp) or [use curl](examples/curl-examples.md#8-discover-the-mcp-server) to check the server identity and list all 27 tools. Both requests work without a key and consume zero paid credits. The [Python and JavaScript examples](integrations/ai-agents-mcp-recipes.md) print the catalog without invoking a model.
+
+For MCP `2026-07-28`, use `server/discover` to check capabilities or request `tools/list` directly. Older clients can still use `initialize` with `2025-06-18` or `2025-03-26`.
+
+### Decide which data to send
+
+For a checksum, use `validate_siren` or `validate_eu_vat`. These tools run on the API server without querying a registry. To check a company's current status, use a live lookup. A combined supplier, readiness or invoice audit can also call registries.
+
+| Live check | Data sent to the registry |
+|---|---|
+| VIES | The target VAT number and your requester VAT number if you supply one |
+| French company search (INSEE/SIRENE) | The nine-digit SIREN, including when derived from a SIRET |
+| OpenPeppol Directory | A participant identifier, or a name and optional country |
+
+The service queries the registry for each live check. It does not store those results in a shared application cache. Technical traces can contain lookup URLs, and the registries have their own retention policies. Use sample data to evaluate the service and send only authorized business data. [See how the checks work](https://compliance.bltech.tech/status).
+
+### Check a Peppol address
+
+Start with the [Directory search](https://compliance.bltech.tech/tools/peppol-lookup) or [use the French form](https://compliance.bltech.tech/fr/verification-peppol). Enter one identifier or a company name. A country filters a name search only. The free button works even with an active key. The paid button uses one credit for a lookup. Clear the identifier field before you search by name.
+
+| What you have | JSON body for `POST /v1/verify/peppol` | What to check |
+|---|---|---|
+| A Belgian VAT number | `{"vat":"BE0403199702"}` | The Directory is queried for both the enterprise and VAT identifiers |
+| A Finnish OVT address | `{"participant_id":"0216:003701120389"}` | Keep the `0037` prefix and the exact routing suffix, if supplied |
+| A name and country | `{"name":"Sample company","country":"FI"}` | Review possible matches with the recipient |
+
+Require `valid` and `upstream_available` before using `registered_on_peppol`. In a batch, check `lookup_ok` on each row. A failed request leaves the answer unknown. A successful empty search only means the public Directory returned no listing. Publication is [voluntary](https://peppol.org/tools-support/peppol-directory/). Confirm the address, profile and routing with the recipient or access point.
+
+The [document identifiers](https://docs.peppol.eu/edelivery/codelists/) distinguish French CII XML (`supports_facturx_france_cii`) from a hybrid PDF (`supports_facturx_france_pdf`). A listed format cannot certify a particular file. The [Finnish generator](https://compliance.bltech.tech/fi/finvoice-peppol-ovt-api) creates a UBL draft. Verify VAT, routing and totals before sending.
 
 ### Verify a response in two calls
 
@@ -73,7 +105,7 @@ The example returns `"valid":true` and `"normalized":"732829320"`. It checks the
 ### Service endpoints
 
 - **Production Portal & Live Sandbox**: https://compliance.bltech.tech/
-- **Remote MCP Endpoint (`2025-03-26` / `2025-06-18`, Streamable HTTP)**: `https://compliance.bltech.tech/mcp`
+- **Remote MCP Endpoint (`2026-07-28`, `2025-06-18` and `2025-03-26`, Streamable HTTP)**: `https://compliance.bltech.tech/mcp`
 - **A2A v0.3 Endpoint & Agent Card**: `https://compliance.bltech.tech/a2a` · https://compliance.bltech.tech/.well-known/agent.json
 - **MCP Server Card**: https://compliance.bltech.tech/.well-known/mcp.json
 - **Glama Ownership Manifest**: https://compliance.bltech.tech/.well-known/glama.json
@@ -89,7 +121,7 @@ The example returns `"valid":true` and `"normalized":"732829320"`. It checks the
 
 ## Connect to the free sandbox
 
-- **[Install in Cursor (1 Click)](cursor://anysphere.cursor-deeplink/mcp/install?name=eu-b2b-compliance&config=eyJ0eXBlIjogImh0dHAiLCAidXJsIjogImh0dHBzOi8vY29tcGxpYW5jZS5ibHRlY2gudGVjaC9tY3AifQ%3D%3D)** · **[Install in VS Code (1 Click)](vscode:mcp/install?%7B%22name%22%3A%20%22eu-b2b-compliance%22%2C%20%22type%22%3A%20%22http%22%2C%20%22url%22%3A%20%22https%3A//compliance.bltech.tech/mcp%22%7D)** · **[Live Browser MCP Handshake Tester](https://compliance.bltech.tech/docs/mcp)** · **[LobeChat Plugin Manifest](https://compliance.bltech.tech/.well-known/lobe-plugin.json)**
+- **[Install in Cursor (1 Click)](cursor://anysphere.cursor-deeplink/mcp/install?name=eu-b2b-compliance&config=eyJ0eXBlIjogImh0dHAiLCAidXJsIjogImh0dHBzOi8vY29tcGxpYW5jZS5ibHRlY2gudGVjaC9tY3AifQ%3D%3D)** · **[Install in VS Code (1 Click)](vscode:mcp/install?%7B%22name%22%3A%20%22eu-b2b-compliance%22%2C%20%22type%22%3A%20%22http%22%2C%20%22url%22%3A%20%22https%3A//compliance.bltech.tech/mcp%22%7D)** · **[Test the connection](https://compliance.bltech.tech/docs/mcp)** · **[LobeChat Plugin Manifest](https://compliance.bltech.tech/.well-known/lobe-plugin.json)**
 
 For clients using an `mcpServers` configuration, add this entry. Other clients can use the same URL with Streamable HTTP.
 
@@ -123,6 +155,10 @@ The free sandbox accepts up to 12 requests per minute per IP, with a separate li
 | [Prepaid pack](https://buy.polar.sh/polar_cl_3P19e7hGRDNtCfRdCD0gyBUos6TlhoNimgWyz0g0B7z) | €19 once | 5,000 | 100 |
 | [Starter](https://buy.polar.sh/polar_cl_VUulhznEgTHoizRs8hsVz7QxNB8Mj6J1MOesE0C6XFK) | €29 per month | 100,000 | 100 |
 | [Scale](https://buy.polar.sh/polar_cl_ka0kM1WKUXIdRJxsQmnPtJ6Hgy3m9gO8kSs0e137kmS) | €99 per month | 1,000,000 | 100 |
+
+For 100 SIREN checks, a full batch of 100 takes one request on the prepaid pack, Starter or Scale. Indie takes two batches of 50. The free sandbox takes 20 batches of five, spread across more than a minute. [Try a batch](https://compliance.bltech.tech/tools/batch-validator).
+
+If a paid call times out or returns HTTP 503, check the balance with `GET /v1/auth/whoami` before retrying. This balance check costs zero credits. A 503 alone does not establish that the key was rejected or whether a request was counted.
 
 The first month is included with your subscription license. Each subsequent full paid month adds the plan allowance once after payment verification. Unused calls carry forward while the same subscription is active. The prepaid pack is a separate, one-time balance.
 
@@ -168,7 +204,7 @@ In the browser, choose **Verify and activate in this tab** only when you want to
 
 ---
 
-## Exposed MCP Capabilities (`2025-03-26`)
+## MCP tools, resources and prompts
 
 ### 27 read-only tools (`readOnlyHint: true`, `destructiveHint: false`) + `GET /v1/auth/whoami`
 
@@ -177,7 +213,7 @@ In the browser, choose **Verify and activate in this tab** only when you want to
 | `audit_einvoice_readiness_2026` | `POST /v1/readiness/einvoice-2026` | Combine INSEE, VIES and Peppol results. Pause automation on `PARTIAL_UPSTREAM_UNAVAILABLE` and retry later. |
 | `validate_sepa_pain001` | `POST /v1/validate/sepa-pain001` | **ISO 20022 SEPA `pain.001.001.03`/`.09` Bank Pre-Flight Validator**: Catches `NbOfTxs`, cent-exact `CtrlSum`, Mod-97-10 IBAN/BIC, non-EPC Latin characters (with sanitized fix suggestions), duplicate `EndToEndId` & structured `RF`/OGM references before bank upload (`5` Free / `50` Indie / `250` Paid) |
 | `convert_einvoice_format` | `POST /v1/convert/einvoice` | Convert supported invoice fields between UBL, XRechnung, CII and Factur-X PDF. Check currency, document type, VAT, total, prepayments, rounding and balance. Review references and unmapped fields before sending. |
-| `verify_peppol_participant` | `POST /v1/verify/peppol` | Look up a participant or search names. Match the exact participant ID. With `upstream_available: false` the lookup is inconclusive. |
+| `verify_peppol_participant` | `POST /v1/verify/peppol` | Find advertised document types. [Interpret exact and partial results](#check-a-peppol-address). |
 | `embed_facturx_pdf` | `POST /v1/embed/facturx-pdf` | Embed invoice XML in an existing PDF or generate a new page. Check visible text, currency, totals, beneficiary and QR separately on any supplied page. |
 | `generate_epc_qr` | `POST /v1/generate/epc-qr` | Generate a payment QR in SVG. Use `amount_eur` for a fixed amount. Omit that field for a payer-chosen amount. Check the decoded account and amount. |
 | `validate_payment_reference` | `POST /v1/validate/payment-ref` | **EU Payment & E-Invoice Routing Reference Engine**: Validate & generate Belgian OGM/VCS (`+++XXX/XXXX/XXXXX+++` Mod-97), German XRechnung 3.0 Leitweg-ID (`BT-10` ISO 7064 Mod-97-10), ISO 11649 `RF`, and Swiss 27-digit `QRR` |
@@ -185,7 +221,7 @@ In the browser, choose **Verify and activate in this tab** only when you want to
 | `verify_compliance_receipt` | `POST /v1/receipts/verify` | Check `verification_status` and require `server_authenticated` for verified origin. A matching digest alone cannot authenticate a response. |
 | `generate_facturx_xml` | `POST /v1/generate/facturx-xml` | **JSON -> EN 16931 XML Generator**: Generates self-validated **Factur-X CII (`factur-x.xml`)**, **Peppol BIS 3.0 UBL 2.1**, or **German KoSIT XRechnung 3.0 (`BR-DE-1..21`)** XML with cent-accurate `BR-CO-10/13/15/16` totals, auto FR VAT from SIREN & SHA-256 receipt |
 | `audit_eu_supplier_kyb` | `POST /v1/kyb/eu-supplier` | Check supplier identifiers and, optionally, the IBAN format and country. Confirm account ownership separately. |
-| `audit_facturx_2026` | `POST /v1/audit/facturx-2026` | **1-Call Factur-X 2026 Audit**: PDF/A-3 or XML + EN 16931 math + France Sept 2026 rules + live seller/buyer INSEE & VIES cross-verification |
+| `audit_facturx_2026` | `POST /v1/audit/facturx-2026` | Inspect invoice amounts, document fields and available supplier and customer registry results. Confirm legal requirements independently. |
 | `validate_siren` | `POST /v1/validate/siren` | French 9-digit SIREN (Luhn) + exact FR Intra-EU VAT derivation |
 | `validate_siret` | `POST /v1/validate/siret` | French 14-digit SIRET (Luhn + official INSEE La Poste HQ & post-2012 mod-5 rule) |
 | `validate_eu_vat` | `POST /v1/validate/vat` | Offline check-digit validation across **31/31** European jurisdictions (EU-27 + XI + GB + CH + NO) |
@@ -194,13 +230,13 @@ In the browser, choose **Verify and activate in this tab** only when you want to
 | `validate_iban` | `POST /v1/validate/iban` | ISO 13616 IBAN (75+ countries, Mod-97-10, rejects impossible 00/01/99) & ISO 9362 BIC |
 | `validate_facturx_xml` | `POST /v1/validate/facturx-xml` | Linear-time `O(N)` zero-ReDoS validator for **Factur-X CII & Peppol UBL 2.1** (EN 16931 `BR-16`, `BR-CO-10/13/15/16`, XXE fail-closed) |
 | `validate_facturx_pdf` | `POST /v1/validate/facturx-pdf` | Native zero-dependency **Factur-X / ZUGFeRD PDF/A-3** extractor (`application/pdf` or `pdf_base64`, `FlateDecode` zlib, `512 KiB` zip-bomb hard cap) + EN 16931 audit |
-| `calculate_fr_2026_fiscal` | `POST /v1/fiscal/fr-2026` | France 2026 Micro-BNC (25.8% SSI+CFP, Art. 293 E) vs SASU (PFU 31.4% / PUMa) |
+| `calculate_fr_2026_fiscal` | `POST /v1/fiscal/fr-2026` | Compare the calculator’s French fiscal scenarios. Check assumptions and rates independently before using an estimate. |
 | `parse_einvoice_to_json` | `POST /v1/parse/einvoice` | Extract invoice data as JSON from a supported XML or hybrid PDF. |
 | `convert_stripe_invoice_to_facturx` | `POST /v1/convert/stripe-to-facturx` | Convert supported Stripe, Polar or Paddle JSON to XML or a hybrid PDF. Contradictions return HTTP 422 without a file. See the [balance checks](integrations/stripe-node-python-make-facturx-pdf.md). |
 | `generate_sepa_pain008` | `POST /v1/generate/sepa-pain008` | Prepare direct debit XML in EUR with the creditor ID, each mandate reference and its signature date. Check each mandate separately before submitting the file. |
 | `validate_sepa_pain008` | `POST /v1/validate/sepa-pain008` | Check direct debit XML before sending it to a bank. |
 | `parse_sepa_camt_to_json` | `POST /v1/parse/sepa-camt` | Read CAMT.053 statements and CAMT.054 notifications. Check `all_balances_reconciled` separately from `valid`. |
-| `validate_batch` | `POST /v1/validate/batch` | Atomic multi-item compliance & live OpenPeppol readiness (`type: "peppol"`) batch (`5` items Free Tier-0 / `50` Indie / `100` Paid, up to `20` live Peppol/batch) with single SHA-256 receipt |
+| `validate_batch` | `POST /v1/validate/batch` | Validate up to 5 items free, 50 with Indie or 100 with Pack, Starter or Scale. Peppol, VIES and readiness share a cap of 5 live rows free or 20 paid per batch. |
 
 ### 3 MCP Resources & 2 MCP Prompts
 - **Resources (`resources/list`, `resources/read`)**: `compliance://eu/factur-x-2026-rules`, `compliance://eu/vat-vies-art138-guide`, `compliance://eu/pricing-and-auth`.
@@ -211,10 +247,28 @@ In the browser, choose **Verify and activate in this tab** only when you want to
 ## Ready-to-Import Integrations (Stripe/Node/Python/Make, n8n, Postman, GitHub Actions)
 - **AI Agents & IDE Recipes (Claude Code, Cursor, OpenAI Agents SDK, Vercel AI SDK, A2A v0.3)**: [`integrations/ai-agents-mcp-recipes.md`](integrations/ai-agents-mcp-recipes.md)
 - **Stripe / Node.js / Python / Make.com / Zapier -> Hybrid Factur-X PDF/A-3 Recipe**: [`integrations/stripe-node-python-make-facturx-pdf.md`](integrations/stripe-node-python-make-facturx-pdf.md)
-- **n8n Workflow (Factur-X 2026 PDF/A-3 + Supplier KYB)**: [`integrations/n8n-facturx-2026-and-kyb.json`](integrations/n8n-facturx-2026-and-kyb.json)
+- [Review an incoming invoice in n8n](#review-a-supplier-invoice-in-n8n) with separate invoice and supplier receipts.
 - [Run the EHF and SEPA example](examples/nordics_ehf_and_sepa_batch.mjs) with `node examples/nordics_ehf_and_sepa_batch.mjs`. Three anonymous requests generate an invoice, convert it to PDF and verify that an empty transfer batch is rejected.
 - **Postman Collection v2.1** with anonymous examples and payment templates to complete: [`integrations/postman-collection-v2.1.json`](integrations/postman-collection-v2.1.json)
-- **GitHub Actions CI Gate (Validate Factur-X PDFs on PR)**: [`integrations/github-actions-facturx-ci.yml`](integrations/github-actions-facturx-ci.yml)
+- [Check synthetic PDF and XML fixtures in GitHub Actions](#check-synthetic-pdf-and-xml-fixtures-in-github-actions) with explicit opt-in.
+
+### Review a supplier invoice in n8n
+
+1. Import [the inactive workflow](integrations/n8n-facturx-2026-and-kyb.json). Use a version of n8n that supports Form Trigger 2.8 and separate binary data. Attach a Basic Auth credential to the form, keep the URL private and use HTTPS. Check your instance’s execution history and storage settings before testing.
+2. Start a test execution and upload **one synthetic hybrid PDF**, up to 2 MiB. The first call sends the PDF to this service. It can check the seller and buyer against VIES and the French company register. The second call runs only after a clear invoice check. It sends supplier identifiers and, if entered, the IBAN and requester VAT. Use only data you have permission to share.
+3. Inspect the final node. `READY_FOR_ERP_REVIEW` means the technical checks passed. Confirm the document, counterparty and bank details independently before posting. `MANUAL_FINANCE_REVIEW`, a stopped execution or an empty result needs investigation. The template never authorizes payment. Without a VIES consultation number, a VAT lookup can require manual review.
+
+**Updating an existing import?** Reimport into a separate inactive workflow. The previous template could miss the PDF field or route invoice warnings to the posting branch. It could also put the supplier hash in the invoice field. Review earlier decisions against the original documents. The new outputs separate `audit_receipt_sha256` for the invoice and `kyb_receipt_sha256` for the supplier. Update any rule that expects `READY_FOR_ERP_POSTING`. A digest alone cannot authenticate a response.
+
+A complete run makes two live calls. For paid volumes, use n8n Header Auth on **both** HTTP nodes with the `Authorization` header and a Bearer value stored in credentials. Keep keys out of exported JSON. [Compare usage limits](https://compliance.bltech.tech/pricing) before connecting a license.
+
+### Check synthetic PDF and XML fixtures in GitHub Actions
+
+Copy [the sample](integrations/github-actions-facturx-ci.yml) into `.github/workflows/` in a dedicated test repository. Changes under `invoices/` trigger a check of **all** PDF and UTF-8 XML files under that directory, including nested files. The job sends their contents to `compliance.bltech.tech`. Use a repository containing only synthetic examples and restrict who can submit changes.
+
+Set the repository variable `FACTURX_SEND_TEST_FIXTURES` to `true` only after reviewing the directory and approving these requests. The job fails before checkout without this opt-in. The template runs anonymously. Keep paid keys and customer invoices out of pull requests.
+
+An empty set, a symlink, invalid input, warnings, an unexpected response, a digest mismatch or an HTTP error fails the job. A rate limit can also stop a run. Check the first failing fixture locally. A passing run covers these API checks only. It cannot certify PDF/A conformance or legal compliance. Earlier versions could finish without checking XML or PDFs outside a single subdirectory level.
 
 ## Examples, Ecosystem, Security & Legal
 - Curated Belgium Peppol 2026 Hub (`0208`/`9925`, OGM/VCS, UBL 2.1, SEPA): https://github.com/usernamap/awesome-belgium-peppol-2026
@@ -246,7 +300,7 @@ Try the [sample statement](examples/sample-camt053-v08.xml) in a viewer below. I
 A batch credit of EUR 12 split into EUR 8 and EUR 4 contributes EUR 12 once. An inconsistent split returns HTTP 422 with no exportable totals. Matching balances alone cannot establish that a specific invoice was paid.
 
 - **Interactive CAMT.053/054 Viewers & CSV Exporters (EN / FR / DE / NL)**: [EN Viewer](https://compliance.bltech.tech/tools/camt053-viewer) · [FR Lecteur](https://compliance.bltech.tech/fr/lecteur-camt053-xml) · [DE Viewer](https://compliance.bltech.tech/de/camt053-viewer-online) · [NL Lezer](https://compliance.bltech.tech/nl/camt053-lezer-belgie-nederland).
-- **Enterprise Status & Trust Center**: [https://compliance.bltech.tech/status](https://compliance.bltech.tech/status) — live 5-probe browser diagnostic, GDPR zero-retention & EU CRA pure-web posture.
+- **Enterprise Status & Trust Center**: [https://compliance.bltech.tech/status](https://compliance.bltech.tech/status) — five checks on demand for the API version, three sample calculations and the MCP catalog. Payment and registry availability are outside this test.
 
 ### E-invoice parsing and conversion (Italy FatturaPA v1.2 + Poland KSeF FA(2)/FA(3))
 

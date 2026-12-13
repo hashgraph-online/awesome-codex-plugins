@@ -500,6 +500,7 @@
 | GET | `/api/profile/avatar` |
 | POST | `/api/profile/avatar` |
 | POST | `/api/profile/password` |
+| GET | `/api/reports/explore/{report}` |
 | GET | `/api/reports/roi/by-organization` |
 | GET | `/api/reports/roi/by-workflow` |
 | GET | `/api/reports/roi/summary` |

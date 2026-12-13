@@ -4,6 +4,8 @@
 optional; `story validate` checks it when present and `story prose` reads
 it.
 
+Restore a missing sheet from this template or `story init '<title>' --dir . --force` (missing files only). For `samples` use relative paths to an earlier book or author-approved chapters only. Listed chapters are excluded from comparison. Never include unapproved agent prose.
+
 ## Frontmatter
 
 ```yaml

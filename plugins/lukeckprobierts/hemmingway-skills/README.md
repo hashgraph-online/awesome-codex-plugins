@@ -85,3 +85,11 @@ The skill is MIT. Hemmingway-1's weights are separate: open weights under CC BY-
 ## Feedback
 
 Report a problem or suggest an improvement at [Hemmingway feedback](https://hemmingway.io/contact/?feedback=1&surface=cli), or run `python3 skills/use-hemmingway/scripts/hemmingway.py feedback`. This command works without an API key and does not submit your text.
+
+## Cloud Inference Guides & Tools
+
+- [RAG vs Fine-Tuning vs 1M Prefix Caching](https://cloud.hemmingway.io/blog/rag-vs-fine-tuning/) — Build cost & `$0.06/1M` cache read math
+- [Claude Code Pricing vs 1,500 tok/s BYOK](https://cloud.hemmingway.io/blog/claude-code-pricing/) — Starter (`$7.50/mo`) & Pro (`$24/mo`) token math
+- [GLM-5 vs Qwen4 35B for Coding Agents](https://cloud.hemmingway.io/compare/glm-5-2-vs-qwen4-35b/) — 1,500 tok/s always-warm FP8 & 1M context comparison
+- [OpenClaw & Coding Agent Alternatives](https://cloud.hemmingway.io/compare/openclaw-alternatives/) — Hermes, NanoClaw, OpenCode & Cline benchmarks
+- [BYOK Config Generator](https://cloud.hemmingway.io/tools/byok-config-generator/) · [MCP Config Generator](https://cloud.hemmingway.io/tools/mcp-config-generator/)

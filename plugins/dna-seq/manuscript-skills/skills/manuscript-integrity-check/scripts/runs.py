@@ -437,8 +437,14 @@ def artifact(run: Path, data: dict[str, Any], name: str, source: Path, role: str
                          "was its brief) or --isolation one-agent (the fallback when the host cannot start agents).")
     if not source.is_file() or (not allow_empty and not source.stat().st_size):
         raise ValueError("Evidence must be a non-empty file.")
+    if destination is not None and (problem := destination_problem(destination, source)):
+        raise ValueError(problem)
     entry = ensure_skill(data, name)
     target = within(run, f"{name}/{destination or source.name}")
+    if (role in PANEL or seat) and STAGE_OWN.fullmatch(target.relative_to((run / name).resolve()).as_posix()) \
+            and target != source.resolve():
+        raise ValueError(f"{target.name} in the stage's folder is the stage's own file, not a seat's: give the "
+                         f"{seat or role}'s copy its own path with --name (seats/{seat or role}/{source.name}).")
     if not target.is_relative_to((run / name).resolve()) or target == (run / name / "README.md").resolve():
         raise ValueError("Use an evidence filename inside its skill folder; its root README.md is the generated status index.")
     if any(item['path'] == (relative := target.relative_to(run.resolve()).as_posix()) for item in entry['artifacts']):
@@ -459,6 +465,22 @@ def artifact(run: Path, data: dict[str, Any], name: str, source: Path, role: str
                 f"{seat or role}: read by one agent in turn, not independent; its agreement with other seats is not corroboration."})
     entry['artifacts'].append(item)
     return item
+
+
+# The stage's own report and findings at the top of its folder: what stage_findings.py writes and finish reads.
+STAGE_OWN = re.compile(r"(?:findings|stage-report)(?:\.\d+)?\.(?:json|md)")
+
+
+def destination_problem(destination: str, source: Path) -> str | None:
+    """Why --name is no file name: it is the registered file's path inside the stage's folder, never a label."""
+    last = destination.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
+    hint = (f"--name is the file's path inside the stage's folder ({source.name}, seats/skeptic/{source.name}), "
+            "not a label; say who wrote it with --seat and what it is with --role")
+    if any(ch in destination for ch in ':*?"<>|') or "\n" in destination:
+        return f"--name {destination!r} holds a character no file name may: {hint}."
+    if source.suffix and not Path(last).suffix:
+        return f"--name {destination!r} has no extension ({source.suffix}): {hint}."
+    return None
 
 
 def archived(run: Path, data: dict[str, Any]) -> dict[str, str]:
@@ -881,7 +903,9 @@ def begin(run: Path, skill: Annotated[str, typer.Option('--skill')],
 @serialized
 def add(run: Path, skill: Annotated[str, typer.Option('--skill')],
         file: Annotated[Path, typer.Option('--file')], role: Role = Role.other,
-        name: str | None = None, seat: str | None = None, isolation: Isolation | None = None,
+        name: Annotated[str | None, typer.Option(help="The file's path inside the stage's folder (readers/skimmer.md), "
+                                                      "with its extension; never a label")] = None,
+        seat: str | None = None, isolation: Isolation | None = None,
         model: Annotated[str | None, typer.Option(help="The model that produced it, e.g. codex/gpt-6.1-sol")] = None) -> None:
     """Retain an actual output with its role. --seat identifies a reader or referee, --isolation says whether it
     ran as a fresh agent and --model which model read it; files cannot be overwritten."""
@@ -890,8 +914,12 @@ def add(run: Path, skill: Annotated[str, typer.Option('--skill')],
     if role.value in PANEL and isolation is None:
         raise typer.BadParameter(f"A {role.value} output records how it ran: --isolation fresh-agent (a new agent whose only "
                                  "context was its brief) or --isolation one-agent (the fallback when the host cannot start agents).")
-    item = artifact(run, data, skill, file, role.value, name, seat, isolation=isolation.value if isolation else None,
-                    model=model.strip() if model and model.strip() else None)
+    try:
+        item = artifact(run, data, skill, file, role.value, name, seat, isolation=isolation.value if isolation else None,
+                        model=model.strip() if model and model.strip() else None)
+    except ValueError as exc:  # refused: nothing registered or copied
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
     save(run, data)
     typer.echo(str(run / item['path']))
 
@@ -1065,9 +1093,12 @@ REPORT_ONLY_EDIT = ("This run is report only (edits: none): it changes no file, 
 
 
 def record_change(run: Path, data: dict[str, Any], skill: str, section: str, reason: str, before: str | None,
-                  after: str | None, comment: str = '', document: str | None = None, shown_in_chat: bool = False) -> Path:
+                  after: str | None, comment: str = '', document: str | None = None, shown_in_chat: bool = False,
+                  exact: bool = False) -> Path:
     """Write one change record (before and after as clean text; None for an addition's before or a deletion's after)
-    and list it in DATA; the caller saves."""
+    and list it in DATA; the caller saves. EXACT: before and after are the edit's own strings (runs.py apply), so a
+    reader keeps their leading and trailing line breaks (a paragraph break the edit put in) instead of trimming the
+    line breaks a text file ends with."""
     names = [Path(source['original']).name for source in data['inputs']]
     entry = ensure_skill(data, skill)
     relative = f"{skill}/changes/{len(entry['changes']) + 1:04d}.md"
@@ -1081,7 +1112,8 @@ def record_change(run: Path, data: dict[str, Any], skill: str, section: str, rea
         output.write(text)
     entry['changes'].append({'section': section, 'path': relative, 'sha256': digest(path), 'shown_in_chat': shown_in_chat,
                              'recorded_at': now(),
-                             **({'document': document} if document and document != (names or [''])[0] else {})})
+                             **({'document': document} if document and document != (names or [''])[0] else {}),
+                             **({'exact': True} if exact else {})})
     return path
 
 
@@ -1208,17 +1240,18 @@ def apply_edits(run: Path, skill: Annotated[str, typer.Option('--skill')],
         done = marks.apply_edits(target.read_text(encoding='utf-8'),
                                  [marks.Edit(i['before'], i['after'], i.get('segment')) for i in items], entry,
                                  marks.syntax_for(target))
-    except marks.EditRefused as exc:
-        typer.echo(f"Nothing was applied or recorded. {exc}", err=True)
+    except (marks.EditRefused, marks.MarkErrors) as exc:
+        said = '; '.join(f"line {i.line}: {i.message}" for i in getattr(exc, 'issues', ()))
+        typer.echo(f"Nothing was applied or recorded. {exc}{f' ({said})' if said else ''}", err=True)
         raise typer.Exit(1) from exc
     target.write_bytes(done.text.encode('utf-8'))  # in place: the authors' file keeps its permissions
     records = [record_change(run, data, skill, item.get('section') or done.sections[n] or 'Whole manuscript',
                              item['reason'], item['before'], item['after'] or None, item.get('comment') or '',
-                             document)
+                             document, exact=True)
                for n, item in enumerate(items)]
     save(run, data)
     typer.echo(json.dumps({'file': target.as_posix(), 'applied': len(items), 'segments_bumped': list(done.bumped),
-                           'segments_opened': list(done.opened), 'records': [r.as_posix() for r in records]}, indent=2))
+                           'segments_opened': list(done.opened), 'segments_removed': list(done.removed), 'records': [r.as_posix() for r in records]}, indent=2))
 
 
 @app.command()

@@ -911,8 +911,11 @@ def recorded_changes(run: Path, data: dict, out_dir: Path, current: str, start: 
             section, reason, comment, before, after = parts.groups()
             # Only the record's own line breaks go: a deletion recorded with the space before it (" Sentence.")
             # keeps that space, or the replay leaves a double space and never reaches the revised text.
-            before = None if before.strip() == "(No previous block.)" else before.strip("\n")
-            after = None if after.strip() == "(Block removed.)" else after.strip("\n")
+            # A record runs.py apply wrote holds the edit's own strings (`exact`): their line breaks are the edit's
+            # (a paragraph break put in), so nothing is trimmed.
+            trim = (lambda text: text) if change.get("exact") else (lambda text: text.strip("\n"))
+            before = None if before.strip() == "(No previous block.)" else trim(before)
+            after = None if after.strip() == "(Block removed.)" else trim(after)
             # The recorded reason is the edit's reasoning; its first sentence is the summary.
             first = re.match(r"(.+?[.!?])(?:\s|$)", reason.strip())
             summary = first.group(1) if first else reason.strip()

@@ -1611,6 +1611,21 @@
       "icon": "./plugins/Breadstick-Crumbs/fanout/assets/icon.svg"
     },
     {
+      "name": "feega",
+      "displayName": "Feega",
+      "source": {
+        "source": "local",
+        "path": "./plugins/andreabuttarelli/feega"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Set up a web project for visual editing, start the Feega editor and write markup it can edit back into source.",
+      "icon": "./plugins/andreabuttarelli/feega/.claude-plugin/icon.png"
+    },
+    {
       "name": "figma-maxxing",
       "displayName": "Figma Maxxing",
       "source": {
@@ -4791,6 +4806,21 @@
       "description": "Emit mathematics as copy- and search-safe inline Unicode (∑, ≤, ℝ, x², matrices, set-builder) instead of LaTeX so equations stay legible in the Codex TUI, terminals, and Claude Code."
     },
     {
+      "name": "clawguard",
+      "displayName": "ClawGuard",
+      "source": {
+        "source": "local",
+        "path": "./plugins/ApatheticMioz/clawguard"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Zero-dependency security scanner that audits AI agent infrastructure on disk (harness configs, MCP server definitions, and skills) against 26 rules, with SARIF output and a GitHub Action.",
+      "icon": "./plugins/ApatheticMioz/clawguard/assets/icon-512.png"
+    },
+    {
       "name": "clera",
       "displayName": "Clera",
       "source": {
@@ -5115,6 +5145,21 @@
       "category": "Tools & Integrations",
       "description": "Search U.S. federal and state court filing rules, judge standing orders, local rules and court holidays through the hosted Court Rules MCP server, with a skill that cites the court's own document.",
       "icon": "./plugins/foklepoint/court-rules-codex-plugin/assets/icon.svg"
+    },
+    {
+      "name": "creditable",
+      "displayName": "Creditable",
+      "source": {
+        "source": "local",
+        "path": "./plugins/FlicLabs/creditable-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Check published investor deck formats, compare startup credit routes, and validate a founder-approved application before sending.",
+      "icon": "./plugins/FlicLabs/creditable-mcp/assets/icon.png"
     },
     {
       "name": "damnpdfs",
