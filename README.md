@@ -489,6 +489,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [ChordSI](https://github.com/tuantqse90/chordsi) - Web3 skills from Chord for token safety checks, wallet PnL, smart money, market maps and swaps that the user's own wallet signs, with a hosted MCP server to search and install them.
 - [Chrome DevTools](https://github.com/win4r/chrome-devtools-codex-plugin) - One-click Codex plugin wrapper for chrome-devtools-mcp.
 - [claude-math](https://github.com/vladimirrott/claude-math) - Emit mathematics as copy- and search-safe inline Unicode (∑, ≤, ℝ, x², matrices, set-builder) instead of LaTeX so equations stay legible in the Codex TUI, terminals, and Claude Code.
+- [ClawGuard](https://github.com/ApatheticMioz/clawguard) - Zero-dependency security scanner that audits AI agent infrastructure on disk (harness configs, MCP server definitions, and skills) against 26 rules, with SARIF output and a GitHub Action.
 - [Clera](https://github.com/getclera/mcp) - Search 210,000+ vetted startup candidates, review Clera's picks for your open roles, and request intros through Clera's hosted MCP.
 - [Clickwise](https://github.com/softdevfz/clickwise-api) - Affiliate programs, deals, tracked links and product search, plus merchant program setup tools.
 - [CloudGPU](https://github.com/mrhy7176/cloudgpu-mcp) - Rent a per-minute GPU from your agent, run a job, download results, shut it down.
