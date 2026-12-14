@@ -358,6 +358,12 @@ dashboard handed over at the end shows every recorded edit as a diff with its re
 accepts such an edit when the newest rendered dashboard shows it unchanged, listing it under
 `shown_in_dashboard`. Say in the summary that these edits are in the dashboard, not in the chat.
 
+A length in a report or the summary (the paper's words, its body against a limit, how much an edit cut) comes
+from one counter: `uv run --script scripts/runs.py words PAPER` gives each count with its rule, the file as
+`wc -w` counts it, the running text as the run's length line counts it, and the body, abstract, captions and
+tables as a journal's limit counts them. Quote the count the sentence needs and name its rule ("the body, 4,812
+words as the journal counts it"), so two stages never give one file two lengths without saying why.
+
 Finish each skill with `runs.py finish RUN --skill SKILL --status completed`. Use `partial`, `blocked`,
 `not_run` or `reused` with `--reason` giving actual coverage, the obstacle or the reused source. Completed
 story and peer-review runs require their respective reader/referee evidence. A report is not complete

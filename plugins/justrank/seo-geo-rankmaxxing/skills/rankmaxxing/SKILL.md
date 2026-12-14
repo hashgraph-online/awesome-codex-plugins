@@ -1,6 +1,6 @@
 ---
 name: rankmaxxing
-description: Entry point of the Rankmaxxing SEO + GEO pack. Picks the right skill for the request and the business type - audit, fix, business directories, content and blog, monitoring or a single page check. Use when the user asks to rank higher, get found or cited by Google and AI assistants, or says "rankmaxxing" without naming a task.
+description: Entry point of the Rankmaxxing SEO + GEO pack. Picks the right skill for the request and the business type - audit, fix, questions and answers, business directories, content and blog, monitoring or a single page check. Use when the user asks to rank higher, get found or cited by Google and AI assistants, or says "rankmaxxing" without naming a task.
 ---
 
 # Rankmaxxing: where to start
@@ -19,7 +19,8 @@ Match the meaning in any language, not only these words.
 | an audit, "why am I not in Google or in AI answers", a health report | `seo-geo-audit` | whole site |
 | one page checked | `seo-geo-audit` | single page mode, only that URL |
 | something fixed: indexing, robots.txt, sitemap, meta tags, JSON-LD, llms.txt, images | `seo-geo-fix` | works from the audit report, if there is none offer an audit first |
-| directories, listings, citations, NAP, Google Business Profile, Bing Places, maps | `business-citations` | |
+| an FAQ, questions and answers, "what does AI say about us", answers on the offer or pricing page | `seo-geo-answers` | also when the audit finds few answers on the site |
+| directories, listings, citations, NAP, Google Business Profile, Bing Places, a business profile in ChatGPT, maps | `business-citations` | |
 | a blog, articles, a content review, a page brief, a comparison page, connecting a CMS | `seo-content-blog` | |
 | monitoring, traffic, "did it work", Search Console, Core Web Vitals over time | `seo-geo-monitor` | |
 
@@ -33,11 +34,11 @@ the user wants "everything".
 
 | Type | Signs | Order | `--type` for directories |
 |---|---|---|---|
-| local service | address, opening hours, "book" or "call" | audit, directories, fix, content, monitoring | `local-service` or `hospitality` |
-| shop | products, cart, prices | audit, fix, content, directories, monitoring | `ecommerce` |
-| SaaS | pricing plans, sign up, docs | audit, fix, content, directories, monitoring | `saas` or `b2b` |
+| local service | address, opening hours, "book" or "call" | audit, directories, fix, answers, content, monitoring | `local-service` or `hospitality` |
+| shop | products, cart, prices | audit, fix, answers, content, directories, monitoring | `ecommerce` |
+| SaaS | pricing plans, sign up, docs | audit, fix, answers, content, directories, monitoring | `saas` or `b2b` |
 | publisher | mostly dated articles | audit, fix, content, monitoring | - |
-| multi-location | several addresses or location pages | audit, directories for every location, fix, content, monitoring | `local-service` |
+| multi-location | several addresses or location pages | audit, directories for every location, fix, answers, content, monitoring | `local-service` |
 
 Run one skill at a time and ask before moving to the next. Take a monitoring baseline before the
 first fix, so that the effect can be compared later.
@@ -49,6 +50,7 @@ Read these files in the user's project first and continue from them:
 - `rankmaxxing/report.md` - audit findings and what was done about them
 - `rankmaxxing/business-profile.md` - the facts about the business
 - `rankmaxxing/citations-tracker.md` - where each directory stands
+- `rankmaxxing/answers.md` - the questions and answers on the site
 
 ## Missing directory data
 
@@ -56,6 +58,33 @@ Some installers copy only the skill folders, without the pack's `data/`. If the 
 reports that the data was not found, get the pack repository
 (`git clone https://github.com/justrank/seo-geo-rankmaxxing`) after telling the user, and pass
 `--data <clone>/data`.
+
+## Mentions outside the site
+
+When the user asks how to be named by AI assistants, or wants "everything", add this
+recommendation after the skill's work. It is advice only: no skill in this pack contacts anyone.
+
+AI assistants build answers from sources they find and cite: discussions (Reddit, forums), videos
+(YouTube), "best of" roundups and comparison articles, trade media and review sites. A brand named
+there is more likely to be named in the answer. An Ahrefs study of 75,000 brands found that
+mentions of a brand on the web correlated with its visibility in Google's AI Overviews at about
+0.66 to 0.74, against about 0.22 for backlinks. That is a correlation, not proof of cause, and no
+mention guarantees a citation.
+
+How to find the sources for a category:
+
+1. Ask two or three AI assistants the questions customers ask ("best X in city", "X vs Y",
+   "how to choose X") and note the pages and sites they cite.
+2. Search the same questions and look at the roundups, forums and videos at the top.
+3. Note which of them name competitors but not this business, and why (no listing, no review, no
+   expert answer, never asked).
+
+What the owner can do: answer real questions in those discussions as a named representative, offer
+facts or a product test to authors of roundups, appear in trade media with real expertise, ask real
+customers to leave a review where they already are.
+
+Never: buy placements disguised as independent opinion, post fake reviews or sock puppet comments,
+spam forums or authors. Paid placements must be labelled as paid.
 
 ## Rules
 

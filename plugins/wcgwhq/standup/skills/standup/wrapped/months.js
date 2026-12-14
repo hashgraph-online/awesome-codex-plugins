@@ -21,7 +21,9 @@ const whole = (m) => (m.split ? counted(m) : '');
 const monthOf = (m) => {
   const y = +m.month.slice(0, 4), i = +m.month.slice(5) - 1, len = new Date(y, i + 1, 0).getDate(), end = isoDate(DATA.end);
   const full = MONTH_FULL[i], name = full[0] + full.slice(1).toLowerCase();
-  return { ...m, y, i, len, name, full, last: end.getFullYear() === y && end.getMonth() === i ? end.getDate() : len, first: (new Date(y, i, 1).getDay() + 6) % 7 };
+  // Each month starts independently. Shuffle advances the shared seed one step per click.
+  const paletteOffset = Math.floor(rng(m.prompts * 31 + m.commits * 17 + m.days + i)() * 65536);
+  return { ...m, y, i, len, name, full, paletteOffset, last: end.getFullYear() === y && end.getMonth() === i ? end.getDate() : len, first: (new Date(y, i, 1).getDay() + 6) % 7 };
 };
 // A paragraph held to a number of lines; the last one is cut short when there is more.
 function para(x, y, str, cls, size, lh, maxW, most, o = {}) {
@@ -83,8 +85,15 @@ const photo = (name, dark, light, x, y, w, h, d = 0) => {
 
 // January, after "bauhaus principles" (a81117): the month in lower case, its projects stepping down the sheet.
 function mJanuary(m) {
-  const ink = C.ink, gw = W - 2 * M, ps = m.rows.slice(0, 5), n = ps.length, colW = n > 1 ? 430 : gw, top = 560, foot = 1520, step = (foot - top) / Math.max(1, n);
-  let s = rect(0, 0, W, H, '#f4f1ea') + furniture(0, ink);
+  const [bg, ink] = way([
+    ['#f4f1ea', '#1a1a18'],
+    ['#ff6136', '#26101d'],
+    ['#1723ad', '#f4f2dc'],
+    ['#dbff28', '#11362b'],
+    ['#491833', '#ffbade'],
+  ], m.paletteOffset);
+  const gw = W - 2 * M, ps = m.rows.slice(0, 5), n = ps.length, colW = n > 1 ? 430 : gw, top = 560, foot = 1520, step = (foot - top) / Math.max(1, n);
+  let s = rect(0, 0, W, H, bg) + furniture(0, ink);
   const word = m.name.toLowerCase(), ws = fit(word, 'its', gw - 90), base = 170 + 0.74 * ws;
   s += t(M - ws * 0.04, base, word, 'its', ws, { fill: ink, c: 'rise' }) + rect(W - M - 30, 180, 30, 30, ink, 'class="pop" style="--d:300ms"');
   ps.forEach((p, i) => {
@@ -103,14 +112,21 @@ function mJanuary(m) {
 
 // February, after the theatre's "Октябрь" (c6ef92): the month up the side, a dated box for each thing done.
 function mFebruary(m) {
-  const red = '#ff4a3f', ink = C.ink, x0 = 356, x1 = W - M, gut = 30, cw = (x1 - x0 - gut) / 2, top = 170, foot = 1800;
+  const [bg, ink, accent] = way([
+    ['#ffffff', '#1a1a18', '#ff4a3f'],
+    ['#18112e', '#fdeae7', '#ffaccc'],
+    ['#ffe64c', '#1a1725', '#3822b7'],
+    ['#c3e9fd', '#08283a', '#ab1554'],
+    ['#163e34', '#f6f2da', '#caff65'],
+  ], m.paletteOffset);
+  const x0 = 356, x1 = W - M, gut = 30, cw = (x1 - x0 - gut) / 2, top = 170, foot = 1800;
   const es = entries(m, 12), rowsN = Math.max(3, Math.ceil(es.length / 2)), rh = (foot - top) / rowsN;
-  let s = rect(0, 0, W, H, '#ffffff') + furniture(0, ink);
+  let s = rect(0, 0, W, H, bg) + furniture(0, ink);
   const vs = Math.min(fit(m.name, 'gb', foot - top + 30), 250 / (CAP + (/[pgyj]/.test(m.name) ? 0.2 : 0)));
-  s += t(0, 0, m.name, 'gb', vs, { fill: red, tf: `translate(${M - 12 + CAP * vs} ${foot}) rotate(-90)`, c: 'fade' });
+  s += t(0, 0, m.name, 'gb', vs, { fill: accent, tf: `translate(${M - 12 + CAP * vs} ${foot}) rotate(-90)`, c: 'fade' });
   es.forEach((e, i) => {
     const x = x0 + Math.floor(i / rowsN) * (cw + gut), y = top + (i % rowsN) * rh, d = 150 + i * 60, room = Math.floor((rh - 176) / 31) + 1;
-    s += `<g class="fade" style="--d:${d}ms">` + rect(x, y, cw, 5, ink) + t(x - 4, y + 92, String(e.day).padStart(2, '0'), 'gb', 96, { fill: red }) + t(x + cw, y + 38, weekday(m, e.day), 'itm', 26, { fill: ink, anchor: 'end' });
+    s += `<g class="fade" style="--d:${d}ms">` + rect(x, y, cw, 5, ink) + t(x - 4, y + 92, String(e.day).padStart(2, '0'), 'gb', 96, { fill: accent }) + t(x + cw, y + 38, weekday(m, e.day), 'itm', 26, { fill: ink, anchor: 'end' });
     s += t(x, y + 132, clip(e.project, 'its', 28, cw), 'its', 28, { fill: ink }) + para(x, y + 166, e.text, 'itm', 27, 31, cw, Math.max(1, room), { fill: ink, op: 0.75 }).svg + '</g>';
   });
   return s;
@@ -118,7 +134,14 @@ function mFebruary(m) {
 
 // March, after "FCMA 20 ans" (4b9f42): a ruled sheet, a project in each band, a circle for each day on it; days in a row run together.
 function mMarch(m) {
-  const bg = '#8fd0bd', ink = '#14201c', x1 = W - M, gw = W - 2 * M, ps = m.rows.slice(0, 6);
+  const [bg, ink] = way([
+    ['#8fd0bd', '#14201c'],
+    ['#fec6d9', '#601530'],
+    ['#ffb62f', '#321e06'],
+    ['#272257', '#ccc6ff'],
+    ['#182a22', '#f9efae'],
+  ], m.paletteOffset);
+  const x1 = W - M, gw = W - 2 * M, ps = m.rows.slice(0, 6);
   let s = rect(0, 0, W, H, bg) + furniture(0, ink), rules = '';
   const head = `${m.name} ${m.y}`, hs = fit(head, 'h', gw + 10), hb = 150 + CAPH * hs;
   s += t(M - hs * 0.04, hb, head, 'h', hs, { fill: ink, c: 'rise' });
@@ -142,7 +165,14 @@ function mMarch(m) {
 
 // April, after "Stadttheater Zürich 1963" (46fcb7): red construction lines on blue, the projects larger line by line down to the month.
 function mApril(m) {
-  const bg = '#1a72b8', red = '#ff4b3a', fg = '#ffffff', x1 = W - M, gw = W - 2 * M, cols = [M, M + gw / 3, M + 2 * gw / 3, x1], foot = 1800;
+  const [bg, guide, fg] = way([
+    ['#1a72b8', '#ff4b3a', '#ffffff'],
+    ['#4a197b', '#dba0ff', '#fff3cd'],
+    ['#ae1535', '#ffb190', '#fff7e7'],
+    ['#eff25b', '#708825', '#192514'],
+    ['#092d36', '#32b494', '#a8f9e3'],
+  ], m.paletteOffset);
+  const x1 = W - M, gw = W - 2 * M, cols = [M, M + gw / 3, M + 2 * gw / 3, x1], foot = 1800;
   let s = rect(0, 0, W, H, bg), guides = cols.map((x) => `M ${x} 0 V ${H}`).join(' ') + ' ';
   const hr = (y) => { guides += `M 0 ${y} H ${W} `; };
   // From the foot up: the year, the month, then the projects, each smaller than the one under it.
@@ -163,39 +193,53 @@ function mApril(m) {
     body += `<g class="fade" style="--d:${420 + i * 40}ms">` + t(x, ey + 22, `${e.day} ${m.name}`, 'itm', 27, { fill: fg }) + t(x, ey + 55, clip(e.project, 'its', 27, cw), 'its', 27, { fill: fg }) + para(x, ey + 88, e.text, 'itm', 27, 32, cw, Math.min(5, ls), { fill: fg }).svg + '</g>';
   });
   hr(top - 24);
-  return s + path(guides, red, 2) + furniture(0, fg) + body;
+  return s + path(guides, guide, 2) + furniture(0, fg) + body;
 }
 
 // May, after "Native Sun, SXSW '19" (260ae6): the top project across the head, photographs and the dates under it, the month at the foot.
 function mMay(m) {
-  const red = '#e8131e', bg = '#f6f5f1', x1 = W - M, gw = W - 2 * M, top = m.projects[0], split = M + 400;
-  let s = rect(0, 0, W, H, bg) + furniture(0, red);
+  const [bg, ink, shadow, light] = way([
+    ['#f6f5f1', '#e8131e', '#6d0209', '#ffd8d2'],
+    ['#f6b6cf', '#401766', '#270e51', '#febdde'],
+    ['#0c3535', '#c0ffd2', '#031a22', '#82e8da'],
+    ['#ffdb74', '#40220b', '#531810', '#ffb959'],
+    ['#192063', '#fce9bc', '#101145', '#cbc2ff'],
+  ], m.paletteOffset);
+  const x1 = W - M, gw = W - 2 * M, top = m.projects[0], split = M + 400;
+  let s = rect(0, 0, W, H, bg) + furniture(0, ink);
   const N = fitName(top ? named(top.name) : plural(m.days, 'day'), 'itm', gw, 330, 2, 0.88);
-  s += setName(N, M - N.size * 0.04, 150, 'itm', { fill: red });
+  s += setName(N, M - N.size * 0.04, 150, 'itm', { fill: ink });
   const y0 = 150 + N.h + 50 + N.tail, month = m.full, fs = Math.min(fit(`${month} ’${String(m.y).slice(2)}`, 'itm', gw - (month.length < 6 ? 260 : 0)), 270 / capOf('itm')), footTop = 1800 - capOf('itm') * fs - 44;
   const ph = (footTop - y0 - 20) / 2;
-  s += photo('megaphone-stage', '#6d0209', '#ffd8d2', M, Math.round(y0), 360, Math.round(ph), 200) + photo('phone-room', '#6d0209', '#ffd8d2', M, Math.round(y0 + ph + 20), 360, Math.round(ph), 280);
+  s += photo('megaphone-stage', shadow, light, M, Math.round(y0), 360, Math.round(ph), 200) + photo('phone-room', shadow, light, M, Math.round(y0 + ph + 20), 360, Math.round(ph), 280);
   const es = entries(m, 7), eh = (footTop - y0) / Math.max(3, es.length); let rules = '';
   es.forEach((e, i) => {
     const y = y0 + i * eh, ls = Math.max(1, Math.floor((eh - 64) / 33) + 1);
     rules += `M ${split} ${y.toFixed(1)} H ${x1} `;
-    s += `<g class="fade" style="--d:${240 + i * 60}ms">` + t(split, y + 38, `${String(m.i + 1).padStart(2, '0')}.${String(e.day).padStart(2, '0')}`, 'its', 29, { fill: red }) + t(x1, y + 38, clip(e.project, 'its', 29, x1 - split - 120), 'its', 29, { fill: red, anchor: 'end' });
-    s += para(x1, y + 74, e.text, 'itm', 29, 33, x1 - split - 60, Math.min(4, ls), { fill: red, anchor: 'end' }).svg + '</g>';
+    s += `<g class="fade" style="--d:${240 + i * 60}ms">` + t(split, y + 38, `${String(m.i + 1).padStart(2, '0')}.${String(e.day).padStart(2, '0')}`, 'its', 29, { fill: ink }) + t(x1, y + 38, clip(e.project, 'its', 29, x1 - split - 120), 'its', 29, { fill: ink, anchor: 'end' });
+    s += para(x1, y + 74, e.text, 'itm', 29, 33, x1 - split - 60, Math.min(4, ls), { fill: ink, anchor: 'end' }).svg + '</g>';
   });
   rules += `M ${split} ${footTop.toFixed(1)} H ${x1} `;
-  s += path(rules, red, 2.5);
-  s += t(M - fs * 0.04, 1800, month, 'itm', fs, { fill: red, c: 'rise', d: 300 }) + t(x1, 1800, `’${String(m.y).slice(2)}`, 'itm', fs, { fill: red, anchor: 'end', c: 'rise', d: 380 });
-  if (month.length < 6) { const a = M + tw(month, 'itm', fs) + 20, b = x1 - tw(`’${String(m.y).slice(2)}`, 'itm', fs) - 20; if (b - a > 90) s += photo('dog-sun', '#6d0209', '#ffd8d2', Math.round(a), Math.round(1800 - capOf('itm') * fs), Math.round(b - a), Math.round(capOf('itm') * fs), 420); }
+  s += path(rules, ink, 2.5);
+  s += t(M - fs * 0.04, 1800, month, 'itm', fs, { fill: ink, c: 'rise', d: 300 }) + t(x1, 1800, `’${String(m.y).slice(2)}`, 'itm', fs, { fill: ink, anchor: 'end', c: 'rise', d: 380 });
+  if (month.length < 6) { const a = M + tw(month, 'itm', fs) + 20, b = x1 - tw(`’${String(m.y).slice(2)}`, 'itm', fs) - 20; if (b - a > 90) s += photo('dog-sun', shadow, light, Math.round(a), Math.round(1800 - capOf('itm') * fs), Math.round(b - a), Math.round(capOf('itm') * fs), 420); }
   return s;
 }
 
 // June, after "La noche de los museos" (8115c5): three columns, a third of the month in each, its dates on their side in yellow.
 function mJune(m) {
-  const ink = C.ink, yel = '#ffe600', gw = W - 2 * M, gap = 30, cw = (gw - 2 * gap) / 3, foot = 1800;
-  let s = rect(0, 0, W, H, '#ffffff') + furniture(0, ink);
-  // The month set large in yellow behind everything, up the sheet.
+  const [bg, ink, accent] = way([
+    ['#ffffff', '#1a1a18', '#ffe600'],
+    ['#0f1239', '#f9f3dd', '#4f42bd'],
+    ['#ffeac9', '#3e130b', '#ff8555'],
+    ['#c6f4fd', '#072c46', '#4dbcb4'],
+    ['#421236', '#ffe9f6', '#ad294e'],
+  ], m.paletteOffset);
+  const gw = W - 2 * M, gap = 30, cw = (gw - 2 * gap) / 3, foot = 1800;
+  let s = rect(0, 0, W, H, bg) + furniture(0, ink);
+  // The month set large in the accent colour behind everything, up the sheet.
   const bs = Math.min(fit(m.full, 'gb', 1330), 330 / CAP);
-  s += t(0, 0, m.full, 'gb', bs, { fill: yel, tf: `translate(${W / 2 + CAP * bs / 2} ${foot}) rotate(-90)`, c: 'fade' });
+  s += t(0, 0, m.full, 'gb', bs, { fill: accent, tf: `translate(${W / 2 + CAP * bs / 2} ${foot}) rotate(-90)`, c: 'fade' });
   const hs = fit(m.name, 'its', 520);
   s += t(M - hs * 0.04, 160 + capOf('its') * Math.min(hs, 170), m.name, 'its', Math.min(hs, 170), { fill: ink, c: 'rise' }) + lines(W - M, 186, [`${plural(m.days, 'day')} at work`, counted(m), m.commits && plural(m.commits, 'commit'), m.prompts && plural(m.prompts, 'prompt')].filter(Boolean), 'its', 30, 37, { fill: ink, anchor: 'end' });
   const cuts = [[1, 10], [11, 20], [21, m.len]];
@@ -203,7 +247,7 @@ function mJune(m) {
     const x = M + k * (cw + gap), top = [400, 520, 400][k], d = 150 + k * 120, label = `${a}–${Math.min(b, Math.max(a, m.last))}`, hit = (v) => v >= a && v <= b;
     const ns = Math.min(fit(label, 'gb', 250), (cw - 60) / CAP);
     s += rect(x + 54, top, cw - 54, 250, ink, `class="grow" style="--d:${d}ms"`) + t(0, 0, 'DAYS', 'its', 44, { fill: ink, tf: `translate(${x + 38} ${top + 250}) rotate(-90)`, c: 'fade', d });
-    s += t(x + 54 + (cw - 54) / 2, top + 125 + CAP * Math.min(ns, fit(label, 'gb', cw - 84)) / 2, label, 'gb', Math.min(ns, fit(label, 'gb', cw - 84)), { fill: yel, anchor: 'middle', c: 'fade', d: d + 80 });
+    s += t(x + 54 + (cw - 54) / 2, top + 125 + CAP * Math.min(ns, fit(label, 'gb', cw - 84)) / 2, label, 'gb', Math.min(ns, fit(label, 'gb', cw - 84)), { fill: accent, anchor: 'middle', c: 'fade', d: d + 80 });
     // The projects of these days, then what was committed in them.
     const ps = m.rows.map((p) => ({ ...p, here: p.active.filter(hit).length })).filter((p) => p.here).sort((p, q) => q.here - p.here).slice(0, 3);
     let y = top + 300;
@@ -226,11 +270,18 @@ function mJune(m) {
 
 // July, after the Maria Canals competition (63600d): the month in large white figures on the left, its projects' days on the right.
 function mJuly(m) {
-  const fg = '#ffffff', red = '#f0382b', bg = '#0d0d0d', gw = W - 2 * M, cw = (gw - 40) / 2, x2 = M + cw + 40, top = 380, foot = 1800, rh = (foot - top) / 4;
+  const [bg, fg, accent] = way([
+    ['#0d0d0d', '#ffffff', '#f0382b'],
+    ['#e6ff47', '#162a1c', '#743881'],
+    ['#2245af', '#fef1db', '#fffc5b'],
+    ['#ffd2bc', '#421326', '#9a1536'],
+    ['#162d23', '#b8fcb6', '#ffb06d'],
+  ], m.paletteOffset);
+  const gw = W - 2 * M, cw = (gw - 40) / 2, x2 = M + cw + 40, top = 380, foot = 1800, rh = (foot - top) / 4;
   let s = rect(0, 0, W, H, bg) + furniture(0, fg), rules = '';
-  [[m.name, fg, String(m.y), red], ['What you', fg, 'What you', fg], ['did', fg, 'worked on', fg]].forEach(([a, ca, b, cb], i) => {
+  [[m.name, fg, String(m.y), accent], ['What you', fg, 'What you', fg], ['did', fg, 'worked on', fg]].forEach(([a, ca, b, cb], i) => {
     const y = 176 + i * 58;
-    s += t(M, y, a, 'its', 42, { fill: i ? ca : red, c: 'fade', d: i * 60 }) + t(x2, y, b, 'its', 42, { fill: cb, c: 'fade', d: i * 60 }); rules += `M ${M} ${y + 16} H ${W - M} `;
+    s += t(M, y, a, 'its', 42, { fill: i ? ca : accent, c: 'fade', d: i * 60 }) + t(x2, y, b, 'its', 42, { fill: cb, c: 'fade', d: i * 60 }); rules += `M ${M} ${y + 16} H ${W - M} `;
   });
   const left = [[m.days, m.days === 1 ? 'day with a commit or a prompt' : 'days with a commit or a prompt'], m.split ? [m.rows.length, `things in ${whole(m)}`] : [m.project_count, m.project_count === 1 ? 'project' : 'projects'], [m.commits, `${m.commits === 1 ? 'commit' : 'commits'}${[m.kinds.feature && plural(m.kinds.feature, 'feature'), m.kinds.fix && (m.kinds.fix === 1 ? '1 fix' : `${int(m.kinds.fix)} fixes`)].filter(Boolean).map((x, i) => (i ? ' and ' : ', ') + x).join('')}${m.kinds.feature || m.kinds.fix ? ' among them' : ''}`], [m.prompts, `prompts in ${plural(m.conversations, 'conversation')}`]].filter(([n]) => n);
   const ns = Math.min(200, ...left.map(([n]) => fit(int(n), 'its', cw)));
@@ -243,7 +294,14 @@ function mJuly(m) {
 
 // August, after "Sep tem ber 03" (c6682c): the month broken down the sheet, its days a calendar where the days worked run into one black shape.
 function mAugust(m) {
-  const bg = '#c9ccca', ink = '#111110', x1 = W - M, gw = W - 2 * M, cw = gw / 7, top = 640, rows = Math.ceil((m.first + m.len) / 7), full = m.written && !PRIVATE, ch = Math.min(full ? 112 : 130, 690 / rows), lead = m.rows[0], on = new Set(m.active), hot = new Set(lead ? lead.active : []);
+  const [bg, ink, other, reverse] = way([
+    ['#c9ccca', '#111110', '#f4f5f3', '#ffffff'],
+    ['#ffc36b', '#461444', '#fff6dc', '#fff0db'],
+    ['#c6b6fa', '#23194f', '#faff7f', '#ffffff'],
+    ['#142b47', '#fcc2cf', '#485794', '#182444'],
+    ['#95dbc5', '#083836', '#fbf5b5', '#fffced'],
+  ], m.paletteOffset);
+  const x1 = W - M, gw = W - 2 * M, cw = gw / 7, top = 640, rows = Math.ceil((m.first + m.len) / 7), full = m.written && !PRIVATE, ch = Math.min(full ? 112 : 130, 690 / rows), lead = m.rows[0], on = new Set(m.active), hot = new Set(lead ? lead.active : []);
   let s = rect(0, 0, W, H, bg) + furniture(0, ink);
   // The name in three steps, as the reference breaks September.
   const cut = { January: ['Jan', 'u', 'ary'], February: ['Feb', 'ru', 'ary'], August: ['Au', 'gu', 'st'], September: ['Sep', 'tem', 'ber'], October: ['Oc', 'to', 'ber'], November: ['No', 'vem', 'ber'], December: ['De', 'cem', 'ber'] }[m.name] || [m.name], ns = 210;
@@ -254,10 +312,10 @@ function mAugust(m) {
   // Days next to each other, across or down, join.
   const at = (d) => { const k = m.first + d - 1; return [k % 7, Math.floor(k / 7)]; }, mid = (d) => { const [c, r] = at(d); return [M + (c + 0.5) * cw, top + (r + 0.5) * ch]; }, rad = ch / 2 - 5;
   const shape = (set, col, d0) => { let a = '', b = ''; set.forEach((d) => { const [x, y] = mid(d); b += rect((x - cw / 2 + 5).toFixed(1), (y - rad).toFixed(1), (cw - 10).toFixed(1), (2 * rad).toFixed(1), col, `rx="${rad}"`); if (set.has(d + 1) && at(d)[0] < 6) a += rect(x.toFixed(1), (y - rad).toFixed(1), cw.toFixed(1), (2 * rad).toFixed(1), col); }); return `<g class="fade" style="--d:${d0}ms">${a}${b}</g>`; };
-  s += shape(on, '#f4f5f3', 260) + shape(hot, ink, 420);
-  for (let d = 1; d <= m.len; d++) { const [x, y] = mid(d); s += t(x, y + 11, String(d), 'h', 31, { fill: hot.has(d) ? '#ffffff' : ink, anchor: 'middle', op: d > m.last ? 0.35 : undefined }); }
+  s += shape(on, other, 260) + shape(hot, ink, 420);
+  for (let d = 1; d <= m.len; d++) { const [x, y] = mid(d); s += t(x, y + 11, String(d), 'h', 31, { fill: hot.has(d) ? reverse : ink, anchor: 'middle', op: d > m.last ? 0.35 : undefined }); }
   let y = top + rows * ch + 56;
-  if (lead) { s += rect(M, y - 25, 52, 30, ink, 'rx="15"') + t(M + 66, y, clip(named(lead.name), 'hb', 31, 400), 'hb', 31, { fill: ink }) + rect(M + gw * 0.6, y - 25, 52, 30, '#f4f5f3', 'rx="15"') + t(M + gw * 0.6 + 66, y, 'everything else', 'h', 31, { fill: ink }); }
+  if (lead) { s += rect(M, y - 25, 52, 30, ink, 'rx="15"') + t(M + 66, y, clip(named(lead.name), 'hb', 31, 400), 'hb', 31, { fill: ink }) + rect(M + gw * 0.6, y - 25, 52, 30, other, 'rx="15"') + t(M + gw * 0.6 + 66, y, 'everything else', 'h', 31, { fill: ink }); }
   // The projects under it, one to a rule.
   const ps = m.rows.slice(0, 5), py = y + 38, rh = (1806 - py) / Math.max(1, ps.length); let rules = '';
   ps.forEach((p, i) => {
@@ -269,13 +327,20 @@ function mAugust(m) {
 
 // September, after "Swiss Design" (f3a95f): a red block, the month, and a mountain that is the prompts of each day.
 function mSeptember(m) {
-  const bg = '#ecebe7', ink = C.ink, red = '#f0150f', gw = W - 2 * M, key = (d) => `${m.month}-${String(d).padStart(2, '0')}`;
+  const [bg, ink, accent, grid, shadow, light, face, counter] = way([
+    ['#ecebe7', '#1a1a18', '#f0150f', '#c4c3bd', '#2c2c2a', '#e9e8e3', '#141413', '#ffffff'],
+    ['#ffd3b8', '#40102c', '#9a164d', '#e39d98', '#610e30', '#ff9956', '#390b2a', '#ffe8d2'],
+    ['#d1edf9', '#0b254a', '#2146cb', '#a4c1dc', '#123577', '#e4fbff', '#051f52', '#ffffff'],
+    ['#201839', '#f1e5ff', '#d9ff60', '#463957', '#522291', '#f4a8fe', '#180832', '#24193a'],
+    ['#eee682', '#173d31', '#065743', '#c3be5b', '#173f36', '#b6e298', '#062d22', '#ffffff'],
+  ], m.paletteOffset);
+  const gw = W - 2 * M, key = (d) => `${m.month}-${String(d).padStart(2, '0')}`;
   let s = rect(0, 0, W, H, bg);
-  s += path(`M ${W / 3} 0 V ${H} M ${2 * W / 3} 0 V ${H} M 0 480 H ${W} M 0 960 H ${W}`, '#c4c3bd', 1.5) + rect(2 * W / 3, 0, W / 3, 430, red, 'class="grow"') + furniture(0, ink).replace(/(<text x="1016" y="95"[^>]*)fill="[^"]*"/, '$1fill="#ffffff"');
+  s += path(`M ${W / 3} 0 V ${H} M ${2 * W / 3} 0 V ${H} M 0 480 H ${W} M 0 960 H ${W}`, grid, 1.5) + rect(2 * W / 3, 0, W / 3, 430, accent, 'class="grow"') + furniture(0, ink).replace(/(<text x="1016" y="95"[^>]*)fill="[^"]*"/, `$1fill="${counter}"`);
   const N = m.name.length > 6 ? { ls: [m.name.slice(0, -6) ? m.name.slice(0, m.name.length - 5) : m.name, m.name.slice(m.name.length - 5)] } : { ls: [m.name] }, size = Math.min(200, ...N.ls.map((l) => fit(l, 'its', 580)));
   N.ls.forEach((l, i) => { s += t(M - size * 0.05, 170 + capOf('its') * size + i * size * 0.9, l, 'its', size, { fill: ink, c: 'rise', d: i * 90 }); });
   let y = 170 + capOf('its') * size + (N.ls.length - 1) * size * 0.9 + (/[pgyj]/.test(N.ls[N.ls.length - 1]) ? 70 : 50);
-  s += rect(M, y, 170, 10, red, 'class="growx" style="--d:240ms"'); y += 74;
+  s += rect(M, y, 170, 10, accent, 'class="growx" style="--d:240ms"'); y += 74;
   s += lines(M, y, [clip(`${plural(m.days, 'day')}, ${counted(m)}.`, 'itm', 54, gw)], 'itm', 54, 60, { fill: ink, c: 'fade', d: 280 }); y += 76;
   m.rows.slice(0, 5).forEach((p, i) => {
     const PN = oneLine(named(p.name), 'its', 38, 430);
@@ -283,7 +348,7 @@ function mSeptember(m) {
   });
   // The mountain: a point for each day, as high as its prompts (or, in a month of commits only, its projects).
   const day = Array.from({ length: m.len }, (_, i) => i + 1), raw = day.map((d) => A.days[key(d)] || 0), vals = sum(raw) ? raw : day.map((d) => m.rows.filter((p) => p.active.includes(d)).length), mx = Math.max(1, ...vals), base = 1920, peakY = y + 60, floor = 1730;
-  const px = day.map((_, i) => W * i / (m.len - 1)), py = vals.map((v) => floor - (floor - peakY) * Math.pow(v / mx, 0.7)), tex = TEXTURES.marble ? toned('tex:marble', '#2c2c2a', '#e9e8e3') : '', u = `mt${++UID}`;
+  const px = day.map((_, i) => W * i / (m.len - 1)), py = vals.map((v) => floor - (floor - peakY) * Math.pow(v / mx, 0.7)), tex = TEXTURES.marble ? toned('tex:marble', shadow, light) : '', u = `mt${++UID}`;
   const outline = `M 0 ${base} L ${px.map((x, i) => `${x.toFixed(1)} ${py[i].toFixed(1)}`).join(' L ')} L ${W} ${base} Z`;
   s += `<clipPath id="${u}"><path d="${outline}"/></clipPath><g class="grow" style="--d:200ms"><g clip-path="url(#${u})">` + rect(0, 0, W, H, '#8d8c86') + (tex ? `<image href="${tex}" x="0" y="${H - 1080 * 1.2}" width="${W}" height="${1080 * 1.2}" preserveAspectRatio="xMidYMid slice"/>` : '');
   // Each peak has a dark face on its right, with a ragged ridge running down from the top.
@@ -292,56 +357,70 @@ function mSeptember(m) {
     let e = i + 1; while (e < px.length - 1 && py[e + 1] >= py[e]) e++;
     if (e === i || e >= px.length) return;
     const h = base - py[i], rr = rng(i + 7), ridge = Array.from({ length: 7 }, (_, k) => `${(x + (rr() - 0.35) * h * 0.11 * (k + 1) / 2).toFixed(1)} ${(py[i] + h * (k + 1) / 7).toFixed(1)}`);
-    s += `<path d="M ${x.toFixed(1)} ${py[i].toFixed(1)} L ${px.slice(i + 1, e + 1).map((a, k) => `${a.toFixed(1)} ${py[i + 1 + k].toFixed(1)}`).join(' L ')} L ${(px[e] || W).toFixed(1)} ${base} L ${ridge.slice().reverse().join(' L ')} Z" fill="#141413" opacity="0.82"/>`;
+    s += `<path d="M ${x.toFixed(1)} ${py[i].toFixed(1)} L ${px.slice(i + 1, e + 1).map((a, k) => `${a.toFixed(1)} ${py[i + 1 + k].toFixed(1)}`).join(' L ')} L ${(px[e] || W).toFixed(1)} ${base} L ${ridge.slice().reverse().join(' L ')} Z" fill="${face}" opacity="0.82"/>`;
   });
-  const top = vals.indexOf(mx); s += '</g></g>' + rect(0, 1806, W, H - 1806, '#141413');
+  const top = vals.indexOf(mx); s += '</g></g>' + rect(0, 1806, W, H - 1806, face);
   const lx = Math.max(M, Math.min(W - M, px[top])), end = lx > W * 0.6;
-  s += t(end ? lx - 24 : lx + 24, py[top] + (vals[top + (end ? -1 : 1)] > mx * 0.8 ? -20 : 4), `${niceDate(new Date(m.y, m.i, top + 1))}, ${sum(raw) ? plural(mx, 'prompt') : plural(mx, 'project')}`, 'its', 31, { fill: ink, anchor: end ? 'end' : 'start', c: 'fade', d: 600 }) + circle(px[top].toFixed(1), py[top].toFixed(1), 9, red, 'class="pop" style="--d:600ms"');
+  s += t(end ? lx - 24 : lx + 24, py[top] + (vals[top + (end ? -1 : 1)] > mx * 0.8 ? -20 : 4), `${niceDate(new Date(m.y, m.i, top + 1))}, ${sum(raw) ? plural(mx, 'prompt') : plural(mx, 'project')}`, 'its', 31, { fill: ink, anchor: end ? 'end' : 'start', c: 'fade', d: 600 }) + circle(px[top].toFixed(1), py[top].toFixed(1), 9, accent, 'class="pop" style="--d:600ms"');
   return s + furniture(0, ink, true, '#ffffff').slice(furniture(0, ink, false).length);
 }
 
 // October, after "Make or Break" (c29676): the projects in blue on torn highlighter, marked up by hand in red.
 function mOctober(m) {
-  const bg = '#f4ece0', blue = '#2316d8', lime = '#dcff45', red = '#e2231a', gw = W - 2 * M, ps = m.rows.slice(0, 4), one = ps[0];
-  let s = rect(0, 0, W, H, bg) + furniture(0, blue), marks = '', y = 250;
+  const [bg, ink, marker, pen, tagInk] = way([
+    ['#f4ece0', '#2316d8', '#dcff45', '#e2231a', '#ffffff'],
+    ['#ffd5db', '#382241', '#ffa296', '#981137', '#fff5ea'],
+    ['#d5e6fb', '#132d47', '#7bf0c9', '#b11b35', '#ffffff'],
+    ['#1e1636', '#fff4de', '#7332a9', '#ff9c72', '#221531'],
+    ['#fff1a6', '#123c35', '#f9b557', '#8c1955', '#fffae0'],
+  ], m.paletteOffset);
+  const gw = W - 2 * M, ps = m.rows.slice(0, 4), one = ps[0];
+  let s = rect(0, 0, W, H, bg) + furniture(0, ink), marks = '', y = 250;
   const tag = whole(m) ? clip(`${whole(m)}, ${m.name} ${m.y}`, 'its', 44, gw - 44) : `${m.name} ${m.y}`, tagW = tw(tag, 'its', 44) + 44;
   // Each name on its own strip of highlighter, the edges torn.
-  const strip = (x, top, w, h, seed) => { const r = rng(seed), j = () => (r() - 0.5) * 18; const up = Array.from({ length: 9 }, (_, i) => `${(x + w * i / 8).toFixed(0)} ${(top + j()).toFixed(0)}`), down = Array.from({ length: 9 }, (_, i) => `${(x + w * (8 - i) / 8).toFixed(0)} ${(top + h + j()).toFixed(0)}`); return `<path d="M ${up.join(' L ')} L ${down.join(' L ')} Z" fill="${lime}" class="growx" style="--d:${seed * 80}ms"/>`; };
+  const strip = (x, top, w, h, seed) => { const r = rng(seed), j = () => (r() - 0.5) * 18; const up = Array.from({ length: 9 }, (_, i) => `${(x + w * i / 8).toFixed(0)} ${(top + j()).toFixed(0)}`), down = Array.from({ length: 9 }, (_, i) => `${(x + w * (8 - i) / 8).toFixed(0)} ${(top + h + j()).toFixed(0)}`); return `<path d="M ${up.join(' L ')} L ${down.join(' L ')} Z" fill="${marker}" class="growx" style="--d:${seed * 80}ms"/>`; };
   const caps = [190, 130, 104, 86], items = ps.map((p, i) => ({ p, N: fitName(named(p.name).toUpperCase(), 'gb', gw - 120, caps[i] * 2, i ? 1 : 2, 0.9, caps[i]) }));
   let body = '';
   items.forEach(({ p, N }, i) => {
     const w = Math.max(...N.ls.map((l) => tw(l, 'gb', N.size))), x = M + 30 + (i % 2) * 18;
     s += strip(x - 34, y - 28, w + 68, N.h + 56, i + 1);
-    body += setName(N, x, y, 'gb', { fill: blue, d: 120 + i * 90 });
+    body += setName(N, x, y, 'gb', { fill: ink, d: 120 + i * 90 });
     const note = i ? plural(p.days, 'day') : `${plural(p.days, 'day')}!`;
     if (!i) { // the top one ringed by hand
       const cx = x + w / 2, cy = y + N.h / 2, rx = w / 2 + 50, ry = N.h / 2 + 46;
-      marks += path(`M ${cx - rx * 0.7} ${cy - ry * 0.86} C ${cx + rx * 0.5} ${cy - ry * 1.3} ${cx + rx * 1.12} ${cy - ry * 0.6} ${cx + rx} ${cy + ry * 0.1} C ${cx + rx * 0.9} ${cy + ry * 1.1} ${cx - rx * 0.6} ${cy + ry * 1.25} ${cx - rx * 0.98} ${cy + ry * 0.2} C ${cx - rx * 1.1} ${cy - ry * 0.7} ${cx - rx * 0.2} ${cy - ry * 1.15} ${cx + rx * 0.42} ${cy - ry * 0.98}`, red, 6, 'stroke-linecap="round" class="draw" pathLength="1" style="--d:700ms"');
+      marks += path(`M ${cx - rx * 0.7} ${cy - ry * 0.86} C ${cx + rx * 0.5} ${cy - ry * 1.3} ${cx + rx * 1.12} ${cy - ry * 0.6} ${cx + rx} ${cy + ry * 0.1} C ${cx + rx * 0.9} ${cy + ry * 1.1} ${cx - rx * 0.6} ${cy + ry * 1.25} ${cx - rx * 0.98} ${cy + ry * 0.2} C ${cx - rx * 1.1} ${cy - ry * 0.7} ${cx - rx * 0.2} ${cy - ry * 1.15} ${cx + rx * 0.42} ${cy - ry * 0.98}`, pen, 6, 'stroke-linecap="round" class="draw" pathLength="1" style="--d:700ms"');
       y += N.h + 70;
-      body += t(x + 10, y + 46, note, 'hand', 78, { fill: red, c: 'fade', d: 900 }) + para(x + 30 + tw(note, 'hand', 78), y + 40, about(p).join(', '), 'hand', 52, 50, gw - 80 - tw(note, 'hand', 78), 2, { fill: red, c: 'fade', d: 950 }).svg;
+      body += t(x + 10, y + 46, note, 'hand', 78, { fill: pen, c: 'fade', d: 900 }) + para(x + 30 + tw(note, 'hand', 78), y + 40, about(p).join(', '), 'hand', 52, 50, gw - 80 - tw(note, 'hand', 78), 2, { fill: pen, c: 'fade', d: 950 }).svg;
       y += 116;
     } else {
-      const room = gw - (x - M) - w - 50, txt = room > 150 ? t(x + w + 48, y + N.h * 0.86, note, 'hand', 60, { fill: red, c: 'fade', d: 900 + i * 60 }) : '';
-      body += txt; marks += squiggle(x, x + w, y + N.h + 14, red, 4); y += N.h + 76;
+      const room = gw - (x - M) - w - 50, txt = room > 150 ? t(x + w + 48, y + N.h * 0.86, note, 'hand', 60, { fill: pen, c: 'fade', d: 900 + i * 60 }) : '';
+      body += txt; marks += squiggle(x, x + w, y + N.h + 14, pen, 4); y += N.h + 76;
     }
   });
-  s = s + rect(M, 150, tagW, 62, blue, 'class="pop"') + t(M + 22, 196, tag, 'its', 44, { fill: '#ffffff' }) + body + marks;
+  s = s + rect(M, 150, tagW, 62, ink, 'class="pop"') + t(M + 22, 196, tag, 'its', 44, { fill: tagInk }) + body + marks;
   // The running order: what was done, by date.
   const box = `${plural(m.days, 'day')} of work`, bw = tw(box, 'its', 42) + 44; y += 14;
-  s += `<rect x="${M}" y="${y}" width="${bw}" height="66" fill="none" stroke="${blue}" stroke-width="3" stroke-dasharray="8 7"/>` + t(M + 22, y + 48, box, 'its', 42, { fill: blue }); y += 124;
+  s += `<rect x="${M}" y="${y}" width="${bw}" height="66" fill="none" stroke="${ink}" stroke-width="3" stroke-dasharray="8 7"/>` + t(M + 22, y + 48, box, 'its', 42, { fill: ink }); y += 124;
   const es = entries(m, 9), lh = 40, dx = 170; let shown = 0, first = y;
   for (const e of es) {
-    const P = para(M + dx, y, e.text.includes(e.project) ? e.text : `${e.project}: ${e.text[0].toLowerCase() === e.text[0] || /^(?:[A-Z]{2}|I\b)/.test(e.text) ? e.text : e.text[0].toLowerCase() + e.text.slice(1)}`, 'itm', 33, lh, gw - dx - 40, 2, { fill: blue });
+    const P = para(M + dx, y, e.text.includes(e.project) ? e.text : `${e.project}: ${e.text[0].toLowerCase() === e.text[0] || /^(?:[A-Z]{2}|I\b)/.test(e.text) ? e.text : e.text[0].toLowerCase() + e.text.slice(1)}`, 'itm', 33, lh, gw - dx - 40, 2, { fill: ink });
     if (P.bottom > 1796) break;
-    s += `<g class="fade" style="--d:${420 + shown * 60}ms">` + t(M + 30, y, niceDate(new Date(m.y, m.i, e.day)), 'its', 33, { fill: blue }) + P.svg + '</g>'; y = P.bottom + 54; shown++;
+    s += `<g class="fade" style="--d:${420 + shown * 60}ms">` + t(M + 30, y, niceDate(new Date(m.y, m.i, e.day)), 'its', 33, { fill: ink }) + P.svg + '</g>'; y = P.bottom + 54; shown++;
   }
-  if (shown > 1) s += path(`M ${M + 14} ${first - 30} H ${M} V ${y - 50} H ${M + 14}`, red, 4, 'class="draw" pathLength="1" style="--d:1000ms"');
+  if (shown > 1) s += path(`M ${M + 14} ${first - 30} H ${M} V ${y - 50} H ${M + 14}`, pen, 4, 'class="draw" pathLength="1" style="--d:1000ms"');
   return s;
 }
 
 // November, after the "QMStd" stack (c4b9c1): a sheet for each project, the one worked on most in front.
 function mNovember(m) {
-  const bg = '#0c0c0c', ink = '#141413', cols = ['#ff4a43', '#ffb9c4', '#e79bf2', '#8fc4a4', '#f7ee5c', '#9a78f0'], ps = m.rows.slice(0, 6), n = ps.length, dx = 26, dy = 122, gw = W - 2 * M, sw = gw - dx * (n - 1), top = 260 + dy * (n - 1), foot = 1806;
+  const [bg, ink, ...cols] = way([
+    ['#0c0c0c', '#141413', '#ff4a43', '#ffb9c4', '#e79bf2', '#8fc4a4', '#f7ee5c', '#9a78f0'],
+    ['#132e2d', '#0b2523', '#e3fa5c', '#8cddaa', '#5dbbbc', '#9dd5fa', '#c4b4fa', '#fbb7c8'],
+    ['#451126', '#2e0c21', '#ffcbe3', '#f68cb1', '#ffab76', '#ffda61', '#eaf4a5', '#a9c8a9'],
+    ['#211856', '#181337', '#93d3ff', '#85aaff', '#cb96fa', '#f6b5fb', '#ffe3b5', '#fff888'],
+    ['#37251a', '#281c12', '#fff4db', '#f4cb83', '#f3aa69', '#fa916b', '#ed867d', '#c2aa98'],
+  ], m.paletteOffset);
+  const ps = m.rows.slice(0, 6), n = ps.length, dx = 26, dy = 122, gw = W - 2 * M, sw = gw - dx * (n - 1), top = 260 + dy * (n - 1), foot = 1806;
   let s = rect(0, 0, W, H, bg) + furniture(0, '#ffffff');
   s += t(M, 220, `${m.name} ${m.y}`, 'its', 76, { fill: '#ffffff', c: 'rise' }) + (whole(m) ? t(W - M, 220, clip(whole(m), 'its', 46, gw - tw(`${m.name} ${m.y}`, 'its', 76) - 40), 'its', 46, { fill: '#ffffff', anchor: 'end', c: 'fade' }) : '');
   ps.slice().reverse().forEach((p, k) => {
@@ -367,7 +446,14 @@ function mNovember(m) {
 
 // December, after "Concentration" (ee44e8): the month up the side in orange, a disc for each day, a photograph at the foot.
 function mDecember(m) {
-  const bg = '#cdbb9e', ink = '#1b1712', hot = '#ee3a0c', x1 = W - M, colX = 330, gw = x1 - colX, top = 160, foot = 1806;
+  const [bg, ink, hot, shadow, light, number = hot] = way([
+    ['#cdbb9e', '#1b1712', '#ee3a0c', '#1b1510', '#dccbad'],
+    ['#b6dafe', '#121e49', '#3236b6', '#08163a', '#95cde4', '#b6dafe'],
+    ['#401126', '#ffdccc', '#ff9a65', '#300819', '#ffbdad'],
+    ['#dae697', '#152e25', '#006455', '#0a332b', '#edeec5', '#dae697'],
+    ['#201e43', '#f4efff', '#f5d54b', '#110d2a', '#bfa8ef'],
+  ], m.paletteOffset);
+  const x1 = W - M, colX = 330, gw = x1 - colX, top = 160, foot = 1806;
   let s = rect(0, 0, W, H, bg) + path(`M ${colX - 34} 0 V ${H} M ${colX - 20} 0 V ${H} M ${colX + gw / 2 + 8} 0 V 1130 M 0 ${top - 24} H ${W}`, ink, 1.5) + furniture(0, ink);
   const vs = Math.min(fit(m.full, 'its', foot - top), 210 / capOf('its'));
   s += t(0, 0, m.full, 'its', vs, { fill: hot, tf: `translate(${M} ${top}) rotate(90)`, c: 'fade' }).replace(`translate(${M} ${top})`, `translate(${M + 6} ${top})`);
@@ -386,8 +472,8 @@ function mDecember(m) {
     s += '</g>'; y = P.bottom + 62; low = Math.max(low, y);
   }); });
   const fy = Math.min(1240, low - 10);
-  s += photo('cat-window', '#1b1510', '#dccbad', colX, Math.round(fy), gw, Math.round(foot - fy), 300);
-  s += t(colX + 18, foot - 22, String(m.i + 1), 'its', 300, { fill: hot, c: 'rise', d: 420 });
+  s += photo('cat-window', shadow, light, colX, Math.round(fy), gw, Math.round(foot - fy), 300);
+  s += t(colX + 18, foot - 22, String(m.i + 1), 'its', 300, { fill: number, c: 'rise', d: 420 });
   return s;
 }
 

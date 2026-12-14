@@ -102,6 +102,15 @@ Loom marks it when one changes:
    Rebuild: synthesize again and upsert over the page's `revision`, naming
    each source's new revision; that clears the mark.
 
+## Superseding or renaming a document
+
+To supersede a document, write the new page with `knowledge.upsert` and
+`replaces: ["<old source_uri>"]` (`knowledge:<namespace>/<source_uri>` for
+another namespace's): the old page stays, its open marks close, and search and
+`knowledge.get` of it name the new one in `replaced_by`. To rename, also
+`knowledge.delete` the old address. A hit with `replaced_by` is out of date:
+read that document instead.
+
 ## Reading what Loom hands back
 
 - **Persisted means the response says so.** A `memory.set` reply wrote a

@@ -58,7 +58,18 @@ is installed; `edd map install` installs it or tries again
    `.dockerignore` line `.genesis` goes in before it.
 2. Read the evidence: accepted Specs, the project's documents, relevant Map
    flows and code. In an existing project write `impact.md`.
-3. Write `specs/<capability>/spec.md` with its provenance
+3. For one end-to-end business goal, use the [Workflow Spec](references/spec-format.md#workflow-spec-v2)
+   in a single `specs/<capability>/spec.md`. Write the objective, initial
+   state, ordered stages with triggers and expected outcomes, and constraints
+   for the whole run. Give stages stable IDs. Name objects that later stages
+   need with PRODUCES and USES. Keep project startup and test fixtures out of
+   this file. Use `spec validate` to review the generated requirement IDs
+   and the complete order. A proposed stage holds the entire path back.
+   Every stage is already on the success path. Mark evidence after outcomes
+   only when the business contract fixes where they must be observed.
+   Otherwise the evaluator chooses the source. Continue at step 4.
+
+   For existing v1 deltas, write `specs/<capability>/spec.md` with its provenance
    ([references/spec-format.md](references/spec-format.md)). Ask the
    questions whose answer changes acceptance (Judgment, below). `edd spec
    validate <change>` checks the draft; `edd spec instructions <change>`
@@ -69,7 +80,10 @@ is installed; `edd map install` installs it or tries again
    case; and after every THEN and AND line `- **EVIDENCE** <value>`: the
    service where the result shows, as the user names it (`slack`, `notion`),
    `reply` when only the program's own answer shows it, `human` when only a
-   person can judge it (tone, quality, the meaning of free text). When only
+   person can judge it (tone, quality, the meaning of free text). When the
+   requirement calls for visible browser interaction, mark the line a person
+   will inspect with `human browser <service-id> [<service-id> ...]`. Name
+   every service the agent must operate in the browser. When only
    the reply shows it and the launch contract makes the reply JSON, name the
    narrowest fields that show it: `reply leads.0.author leads.1.author`
    (positions where the line fixes an order, `signals.*.url` where it does not).

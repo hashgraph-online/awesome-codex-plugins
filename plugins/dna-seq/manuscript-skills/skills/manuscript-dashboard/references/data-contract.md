@@ -276,3 +276,19 @@ same summary, a problem about the same passage with the same category or summary
 same summary; spacing, case and a final full stop aside. An item restating an earlier run's redundant mark, with no
 mark of its own run, is set aside; `summary.json`'s `todo` counts the items, the open, approved and redundant ones,
 the set-aside ones and the items by kind.
+
+## The manuscript card
+
+`runs.py handover RUN` also writes `<manuscript stem>.card.json` beside the manuscript, replaced at every
+handover: what a page listing every project's manuscripts needs, without the run folder being committed. A
+reader refuses a `schema_version` it does not know.
+
+- `schema_version` (1), `kind` ("manuscript-skills card"), `manuscript` (the file name, beside the card), `title`;
+- `google_doc`: `{round, url}` of the latest co-author round's Doc of this manuscript, or null; `rounds.py
+  record` and `push` refresh it when they record a new link;
+- `run` (the run folder, relative to the card), `plugin` (its version), `updated_at`;
+- `dashboard`, `corrected`: the handed-over file names, or null;
+- `counts`: `open`, `by_severity`, `by_category`, `decisions_open` (the run's decisions and decision findings
+  not yet marked in the To-do tab);
+- `findings`: each open problem of the adjudicated inventory (not dismissed, not addressed) as `{id, category,
+  section, severity, summary, decision}`.

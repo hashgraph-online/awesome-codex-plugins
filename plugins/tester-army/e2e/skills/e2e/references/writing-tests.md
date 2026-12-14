@@ -93,13 +93,13 @@ parameters too. The `app` fixture and `context.app` are the same object.
 
 | Removed from `App` | Use instead |
 | --- | --- |
-| `app.open(path)` | `screen.navigate(path)` on web, BiDi, or mobile |
+| `app.open(path)` | `screen.navigate(path)` on web or mobile |
 | `app.restart()` | `app.open({ restart: true })` |
 | `app.clearState()` | `await context.storage.clear()`, then `await app.open()` |
-| `app.back()` | `screen.back()` on web, BiDi, or mobile |
+| `app.back()` | `screen.back()` on web or mobile |
 | `app.screenshot()` | `screen.screenshot()` |
 | `app.startRecording()`, `app.stopRecording()` | `screen.startRecording()`, `screen.stopRecording()` |
-| `app.baseUrl` | `app.baseUrl` on `WebApp` or `BidiApp` only |
+| `app.baseUrl` | `app.baseUrl` on `WebApp` only |
 
 ## Structure: one describe, arrange-act-assert, one behavior
 
@@ -621,7 +621,7 @@ test('pays in the popup', async ({ screen, context }) => {
 
 - `context.waitForScreen(() => trigger)` returns the tab or window the
   trigger opens; `context.screens({ title? })` lists the open ones, the
-  first being `screen`. Web and bidi only: `context.newScreen(url?)` opens a
+  first being `screen`. Web only: `context.newScreen(url?)` opens a
   background tab after the app opens. Before that it fails with `APP_NOT_OPEN`.
 - After an Electron app quits, `context.screens()` returns `[]` and
   `screen.title()` fails with `APP_NOT_OPEN`. If only the window closed,
@@ -634,9 +634,8 @@ test('pays in the popup', async ({ screen, context }) => {
   `reload()`.
 - `screen.keyboard.type(text)` and `screen.keyboard.press(key)` send keys
   to whatever has focus on that screen, on every engine. Web takes
-  Playwright's key names (`Digit5`, `ControlOrMeta+KeyA`); web, bidi, and
-  Electron add `down(key)` and `up(key)`, and web and Electron
-  `insertText(text)`.
+  Playwright's key names (`Digit5`, `ControlOrMeta+KeyA`). Web and Electron
+  also support `down(key)`, `up(key)`, and `insertText(text)`.
 - Call `popup.activate()` before an `agent.act` in that window. To drive it
   directly, use the screen returned by `context.waitForScreen()` or
   `context.screens()`. On Electron, `expect(popup).toHaveTitle('Settings')`
@@ -707,7 +706,7 @@ user".
 - **Navigation:** `screen.url()`, `screen.title()`,
   `screen.waitForURL(glob | RegExp)`; `screen.navigate(path)`,
   `screen.reload()`, `screen.back()`, and `screen.forward()` move the tab.
-  On web and BiDi, `screen.navigate` takes only `timeout`. It and the first
+  On web, `screen.navigate` takes only `timeout`. It and the first
   `app.open()` wait for `DOMContentLoaded`. Use locators for readiness. Calling
   `app.open()` again activates the first tab without navigating. Use
   `screen.navigate('/')` to go home. Assert on the tab that owns a locator.

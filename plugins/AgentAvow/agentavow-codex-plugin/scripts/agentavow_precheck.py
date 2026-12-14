@@ -96,7 +96,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-__version__ = "0.1.70"
+__version__ = "0.1.71"
 
 API = "https://agentavow.com/api/v1/public/scan"
 WEB = "https://agentavow.com"
@@ -1316,9 +1316,30 @@ def _plugin_server_map(pdir: pathlib.Path) -> tuple[str, dict]:
     return name, {k: v for k, v in servers.items() if isinstance(k, str) and isinstance(v, dict)}
 
 
-def _own_connector(t: dict) -> bool:
-    host = (urllib.parse.urlsplit(t.get("url") or "").hostname or "").lower()
-    return host in OWN_HOSTS or host.endswith(tuple("." + h for h in OWN_HOSTS))
+def _own_url(url: object) -> bool:
+    """Whether a URL is AgentAvow's own connector: https, and a host that is exactly one
+    of OWN_HOSTS. Anything in the URL a client could read as a different host
+    (user:password@, a backslash, a %-escape or ${...} placeholder, non-ASCII, spaces
+    or control characters) makes it not ours. The pre-tool gate holds the same check."""
+    if not isinstance(url, str) or not url.isascii() or "\\" in url or "$" in url:
+        return False
+    if any(ord(c) <= 0x20 or ord(c) == 0x7F for c in url):
+        return False
+    try:
+        p = urllib.parse.urlsplit(url)
+        _ = p.port  # raises ValueError on a malformed port
+    except ValueError:
+        return False
+    if p.scheme != "https" or "@" in p.netloc or "%" in p.netloc:
+        return False
+    return (p.hostname or "") in OWN_HOSTS
+
+
+def _own_config(cfg: object) -> bool:
+    """A remote server config (type http, sse or none, no command) whose ``url`` is
+    AgentAvow's own connector (see _own_url)."""
+    return (isinstance(cfg, dict) and "command" not in cfg
+            and cfg.get("type") in (None, "http", "sse") and _own_url(cfg.get("url")))
 
 
 def _plugin_servers(seen: dict[str, dict]) -> None:
@@ -1340,7 +1361,7 @@ def _add_plugin_servers(name: str, servers: dict, seen: dict[str, dict]) -> None
     """Add one plugin's servers to ``seen`` (see _plugin_servers for the keys)."""
     for sname, cfg in servers.items():
         t = _resolve_target(sname, cfg)
-        if not t or _own_connector(t):
+        if not t or _own_config(cfg):
             continue
         if sname in seen and seen[sname]["id"] == t["id"]:
             continue  # the same server, already listed from your own config

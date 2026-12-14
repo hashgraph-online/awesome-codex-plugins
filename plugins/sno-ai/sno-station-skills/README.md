@@ -613,6 +613,20 @@ has to happen at a time you will not be there for.
 
 *Use it when:* you run several workstreams and want one point of contact. You start it by name.
 
+#### [think-deeper](skills/T-delegation-and-work-orders/think-deeper/) — raise the standard of a request before work starts
+
+- **Deeper, not bigger:** the goal and the deliverable stay as asked. Anything that would add one
+  goes on a `Left out` list and is not done.
+- **Fills five gaps the way leading practitioners would:** the purpose, the work they would do
+  unasked, the rawest material, the methods and tools, and an outside check that can come out
+  either way. Each line points to something it opened or ran; nothing comes from memory.
+- **Names what the request takes for granted** and puts the check for it first.
+- **Shows the rewritten request and waits.** You strike lines or approve; nothing starts before
+  that. A request that already asks for the right thing is simply done as asked.
+
+*Use it when:* you want a more rigorous, expert-level version of a task or question before anyone
+works on it. Name it, or ask for a deeper version of the task.
+
 ### R · Retrospective & Improvement
 
 *The team looks back at its own work and turns lessons into rules and better practice.*

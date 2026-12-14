@@ -1,6 +1,6 @@
 {
   "name": "agent-primitives",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "Local CLI and MCP server for coding agents. Run tools, inspect failures and compare workflows on the same input.",
   "license": "MIT",
   "repository": {

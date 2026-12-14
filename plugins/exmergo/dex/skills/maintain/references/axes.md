@@ -553,6 +553,38 @@ Needs no baseline. The classes of finding:
   format declares none (in scope), declares nothing readable, or the warehouse
   is unreachable.
 
+- **Orchestration contract** (#1737): where `orchestration.vendor` is set,
+  whether the project runs when it says, read from the repository alone (the
+  schedule file, the project's graph and its declarations; no warehouse, no
+  run history):
+  - `deadline_unreachable` (high): a declared `freshness.deadline` whose model
+    no trigger in `dex_schedule.yml` reaches in the window before it
+    (`lower_bound_delta`, as the plan derives it) on some day of the coming
+    year, in the declaration's zone. The triggers are the model's own
+    `on_cron` entry, or the `on_cron` entries below a `downstream` one. Every
+    declared deadline is judged, one listed under `not_carried` (one policy
+    per asset) included, against the trigger that carries the other
+    (`data.not_carried: true`), and the finding names the declaration. An
+    `on_cron` entry whose ticks miss its own `freshness` window (a hand edit)
+    is the same finding, with `data.policy` and `data.day`. One per model.
+  - `root_untriggered` (high): a model with no model above it that no trigger
+    reaches (no entry, `trigger: none`, or `downstream` with no `on_cron`
+    model below), where it or a model below it declares freshness. An
+    `on_cron` consumer waits for every dependency to update after its tick, so
+    it waits on a root nothing runs. `data.consumers` names them.
+  - `schedule_entry_dangling` (medium): an entry naming a model or source the
+    project no longer defines (a disabled or ephemeral model still exists; a
+    bare name matches a versioned model).
+  - `orchestration_unloadable` (high): the code location does not load (`dg
+    check defs` on a copy of the tree, as before a plan is stored).
+
+  `data.suppressed` names `orchestration` where no orchestration project is
+  configured, the schedule file is missing or does not load, or there is no
+  dbt project, so an unconfigured project is never read as clean; and
+  `orchestration_load` where the load was not run (no `[dagster]` extra, or a
+  sweep of chosen models). A caller that selects classes (the Dagster asset
+  checks) gets both as `not_selected`.
+
 A project that does not compile is reported first and suppresses everything
 else. `data.suppressed` names every class that did not run and why.
 

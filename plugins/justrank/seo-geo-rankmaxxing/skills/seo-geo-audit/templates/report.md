@@ -37,7 +37,20 @@ Remove the conditional rows that do not apply.
 | 1 | P1 | | | seo-geo-fix |
 
 P1: blocks indexing, crawling or reading of the content. P2: clearly limits results. P3: polish.
-`fixed_by`: `seo-geo-fix`, `business-citations`, `seo-content-blog`, `seo-geo-monitor` or `owner`.
+`fixed_by`: `seo-geo-fix`, `seo-geo-answers`, `business-citations`, `seo-content-blog`,
+`seo-geo-monitor` or `owner`.
+
+## Recommendation: mentions outside the site
+
+{Keep this section in a full site audit, adapted to the category; it is advice, not a task with a
+score. AI assistants build answers from sources they cite: discussions such as Reddit and forums,
+YouTube videos, "best of" roundups, comparison articles, trade media and review sites. In an Ahrefs
+study of 75,000 brands, web mentions of a brand correlated with its visibility in Google's AI
+Overviews at about 0.66 to 0.74, against about 0.22 for backlinks; that is a correlation, not
+proof of cause. Name two or three places to check for this category (ask AI assistants and search
+the questions customers ask, note the sources they cite and which name competitors but not this
+business). Ethics: real answers as a named representative, facts for roundup authors, real
+reviews; never bought placements disguised as opinion, fake reviews or spam.}
 
 ## Not checked
 

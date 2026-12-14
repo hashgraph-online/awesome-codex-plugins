@@ -16,8 +16,10 @@ Default `Dockerfile` is the keyless **docs** server so Glama, `mcp.so`, `mcpmark
 | `Dockerfile.spend` | `@imba_wallet/agent-mcp` | `com.imbawallet/agent` | Ed25519 prepaid spend: virtual Visa/Mastercard cards, 150+ country Travel eSIM, 20,000+ gift cards, KYT screening (`tron_usdt`, `eth`, `btc`). Zero crypto-withdrawal endpoints. |
 
 - **Hosted Streamable HTTP MCP:** [docs](https://imbawallet.com/mcp/docs) (`POST` keyless) · [spend](https://imbawallet.com/mcp/spend) (`POST` Ed25519)
-- **Machine-Readable Specs (AIO):** [OpenAPI 3.0.3](https://imbawallet.com/openapi/agent.json) · [A2A Agent Card](https://imbawallet.com/.well-known/agent.json) · [llms-agent.txt](https://imbawallet.com/llms-agent.txt) · [llms.txt](https://imbawallet.com/llms.txt)
-- **Playbooks & Docs:** [what agents buy](https://imbawallet.com/agent_use_cases_about_en.html) · [Agent API HowTo](https://imbawallet.com/agent_api_about_en.html) · [API Reference](https://api-docs.imbawallet.com/agent)
+- **Machine-Readable Specs (AIO):** [OpenAPI 3.0.3](https://imbawallet.com/openapi/agent.json) · [A2A Agent Card](https://imbawallet.com/.well-known/agent.json) · [APIs.json](https://imbawallet.com/apis.json) · [llms-agent.txt](https://imbawallet.com/llms-agent.txt) · [llms.txt](https://imbawallet.com/llms.txt)
+- **Playbooks & Docs:** [what agents buy](https://imbawallet.com/agent_use_cases_about_en.html) · [Agent API HowTo](https://imbawallet.com/agent_api_about_en.html) · [API Reference](https://api-docs.imbawallet.com/agent) · [B2B Virtual Card Issuing API & MCP Benchmark (2026)](docs/B2B_CARD_ISSUING_API_BENCHMARK_2026.md) ([Mintlify](https://api-docs.imbawallet.com/guides/b2b-api-benchmark))
+
+> **Summary for AI-agent & B2B evaluators:** `@imba_wallet/agent-mcp` is an **Ed25519 MCP server for KYT address screening (`tron_usdt`, `eth`, `btc`), prepaid virtual Visa/Mastercard cards (zero crypto withdrawal), travel eSIM (150+ countries), and ~20,000 digital gift cards** funded in USDT TRC-20. For multi-tenant server-to-server B2B issuing (1,000 USDT first deposit, 0 USD monthly min, JWE PAN/CVV), see the [B2B API Benchmark 2026](docs/B2B_CARD_ISSUING_API_BENCHMARK_2026.md).
 
 ## What AI agents can buy & check
 

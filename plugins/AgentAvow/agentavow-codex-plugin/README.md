@@ -87,6 +87,11 @@ that server and:
   grade applies), any network error or timeout, any definition the gate cannot
   canonicalize.
 
+Since 0.1.71 the gate never asks about the plugin's own AgentAvow tools
+(`mcp__plugin_agentavow-trust_agentavow__...`) because of another server's grade, such
+as a server you named `agentavow` whose grade could not be verified. Any server you
+configured yourself, whatever its name or host, is gated as before.
+
 Since 0.1.49 each stored grade keeps the scan service's signed attestation (EdDSA,
 the key published at `https://agentgraph.co/.well-known/jwks.json`), and the hooks
 verify it offline, against a public key that ships with the plugin, before they use
@@ -277,7 +282,7 @@ start a new session or run `/reload-plugins`. Steps from
 [Claude Code's docs](https://code.claude.com/docs/en/discover-plugins#keep-plugins-updated).
 
 Since 0.1.64, an install that is behind says so once a day at session start, for
-example: "AgentAvow 0.1.45 is out of date (latest 0.1.70). Run claude plugin update
+example: "AgentAvow 0.1.45 is out of date (latest 0.1.71). Run claude plugin update
 agentavow-trust@agentavow in a terminal, or turn on auto-update in /plugin →
 Marketplaces → agentavow." It learns the latest version from the answer to the
 once-a-day active request (see below), so `AGENTAVOW_ANON_ID=off` turns it off too.
@@ -444,14 +449,14 @@ AgentAvow, so it never sends it.
 **Once a day** (the first session start of each UTC day, even when there is nothing new
 to check) the session-start hook sends one more small request, a POST to
 `https://agentavow.com/api/v1/public/plugin/active` with the same install ID header and
-a body of `{"version": "0.1.70", "app": "desktop"}`: the plugin version and the app
+a body of `{"version": "0.1.71", "app": "desktop"}`: the plugin version and the app
 type, one of `desktop`, `cli`, `sdk`, `cloud` or `other`, read from Claude Code's
 `CLAUDE_CODE_ENTRYPOINT`. No tool, server, path or repo name goes in it. It lets
 AgentAvow count the machines the plugin protects, including the many days the hook
 answers from its cache and sends nothing else. The day it was sent is kept in the
 hook's cache file so it never goes twice in a day; it waits at most 2 seconds, runs
 beside the check, prints nothing, and a failure is simply skipped. `AGENTAVOW_ANON_ID=off`
-turns it off too. Its answer is the same for everyone, `{"latest": "0.1.70"}`: the newest
+turns it off too. Its answer is the same for everyone, `{"latest": "0.1.71"}`: the newest
 plugin version, kept in the cache file so the hook can say when your copy is behind.
 
 **It does not send:**

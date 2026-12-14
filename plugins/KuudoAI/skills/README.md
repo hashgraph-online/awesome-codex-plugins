@@ -1,28 +1,22 @@
 ![Kuudo Amazon Skills](kuudo-skills.png)
 
-# Amazon Skills for Advertising, Sellers, and Vendors
+# Amazon Agent Skills for Claude and Codex
 
-**Give your AI agent the know-how to run your Amazon business.**
+Audit Amazon Ads campaigns, review Seller Central listings, or calculate the lowest price that covers your costs. Each Kuudo Skill specifies the data it needs, the steps your agent follows and the result you can check. Some accept exports or figures you supply. Live account work requires the corresponding Amazon MCP connection.
 
-Kuudo is a collection of skills for Amazon advertising, seller and vendor operations. It gives your agent the workflows, reference material, and calculation tools to audit campaigns, improve listings, understand profit, and turn commerce data into clear next steps.
+**Try a Sponsored Products audit in Claude Code** (2.1.275 or later). Install the suite from within Claude Code:
 
-Bring the question. Kuudo helps your agent do the work.
+```text
+/plugin install kuudo-skills --marketplace KuudoAI/skills
+```
 
-> “Find wasted spend in my Sponsored Products search terms.”
->
-> “Review this listing and show me what to improve.”
->
-> “What price does this product need to be profitable?”
+With your [Amazon Ads MCP connected](docs/mcp-configuration.md), ask: “Audit Sponsored Products for my US advertiser over the last 30 complete days. Show the biggest spend concentrations and tell me which campaigns need investigation.”
 
-[Get started](#get-started) · [Explore the skills](#what-you-can-do) · [Grok Bot templates for Amazon](#grok-bot-templates-for-amazon) · [How it works](#how-it-works) · [Create or request a skill](#creating-skills)
+One example from the audit evaluations: five campaigns account for 82% of spend against an 80% review threshold. The expected finding flags the concentration and asks whether it was intentional. The audit leaves bids and budgets untouched. If the report lacks budget data, the agent should mark utilization unavailable. You can inspect the audit rules, the expected report and the evaluation that checks this exact case. [Audit instructions](skills/amazon-ads-sp-campaign-auditor/SKILL.md) · [Report template](skills/amazon-ads-sp-campaign-auditor/references/report-template.md) · [Evaluation cases](skills/amazon-ads-sp-campaign-auditor/evals/evals.json)
 
-## How it works
+**What was validated?** Repository validation passed on December 11, 2026 for suite v0.13.0, which includes campaign auditor v0.5.0 as a Reference Skill. The evaluation file specifies expected agent behavior. The linked run checks the repository and packages. [Validation run](https://github.com/KuudoAI/skills/actions/runs/48869252526) · [Skill quality](#skill-quality)
 
-Install Kuudo in your AI client, then describe what you want to accomplish. Your agent selects the relevant skill and follows its workflow: gathering the right inputs, checking the data, and working toward a useful result.
-
-For a campaign audit, that means examining campaign structure, budget utilization, and inactive campaigns, then producing a portfolio health report. For profitability, it means working through costs, fees, and advertising to calculate margins and break-even prices. Each skill brings a specific method to the task, so you don't have to explain the process every time.
-
-Some skills work with uploaded reports or figures you provide. Live account analysis and changes need the appropriate Amazon connection in your client. See [Connect your Amazon tools](#connect-your-amazon-tools).
+[Choose a Skill by job](#what-you-can-do) · [Install in your client](#get-started) · [Grok Bot templates for Amazon](#grok-bot-templates-for-amazon) · [Set up Claude step by step](https://www.kuudo.com/guides/claude-skills-for-amazon/) · [Create or request a Skill](#creating-skills)
 
 ## What you can do
 

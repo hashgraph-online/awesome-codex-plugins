@@ -15,6 +15,14 @@ hook context is available. A standalone run does not need a task binding.
 
 ## Start a configured run
 
+If the author handed over only `design.json`, run `edd eval environment
+<change>` with the user's selected backend when known. Resolve reported
+prerequisites, then resume write-eval from this design for packaging,
+review and proof. A design cannot be confirmed or run by itself.
+For a result involving a dynamic choice, trace the observed subject through
+the approvals and effects. Use [receipt inspection](references/observed-subject.md)
+to diagnose a mismatch. Retain the original trial evidence and verdict.
+
 At the handoff from write-eval, offer **Run locally (Docker)** and **Run in the cloud (InstaBox)** in the user's language. Use the host's choice control when available, or ask in chat, and wait for the answer. Reuse an explicit selection already made for this run or comparison. Credentials, a running Docker daemon, a previous unrelated run or a generic “go ahead” do not select a backend. A missing cloud ticket does not authorize a switch to local.
 
 Once the user has selected the environment and requested the run, pass `--env docker` or `--env instabox` to `run start`. Start the requested run unless an existing host task for it is pending. After an interruption,
@@ -36,6 +44,22 @@ InstaBox and Railway credentials on the controller. Never fall back to a
 local run when a cloud run fails. Explicit `--env daytona` still selects
 [Harbor's Daytona adapter](references/runs.md#daytona). Without a selection, `run start` returns the two choices and starts nothing.
 
+For a [private browser](references/runs.md#private-browser-authorization),
+confirm the exact test site and recording permission for this run before
+adding `--browser-origin`. A saved session alone grants no run permission.
+The private browser supplies the single `desktop_recording` for each attempt.
+Keep a required live visit live. On `browser_login_required`, ask the owner
+before opening the private sign-in desktop with `browser connect`. Only the
+owner signs in, with recording off. They check the account, approve work
+screen recording if they agree, and click **Finish sign-in** in the opened
+tab. On `browser_awaiting_owner`, wait for the existing request. Check
+`browser status` for `saved` before starting the authorized run. Never
+request a password, code, desktop link or browser profile. Verify access
+from the actual worker context. A missing provider, an unsupported adapter or
+a network denial requires a separate diagnosis. Never silently switch
+to replay or a test page. Keep a blocked visit unverified. Label any
+separately authorized simulation in the recording and results.
+
 For a configured head run, omit `--trial`. For a requested baseline, use
 the baseline flags and expectations described below. Preserve the selected
 cases, attempts and any approved run plan. Apply project instructions from a
@@ -46,14 +70,22 @@ the plan and permissions itself. Leave its environment intact. Additional
 status calls, version checks and inspection of the package are unnecessary
 when the job is already identified. Wait for the single command to finish.
 
-Report the backend, elapsed time and any execution error. When a trial
-includes `desktop_recording`, link its single continuous video. Use the
-verifier's observations for browser actions and service effects.
+Report the backend, elapsed time and any execution error. For every recorded
+attempt, link the local `desktop_recording` even when a check failed. Label
+`diagnostic` footage as interrupted or unverified. Report a missing recording,
+a black display or a short capture explicitly. Never substitute reconstructed
+screens or claim visible navigation from HTTP requests alone. Use the video
+for visible actions and verifier observations for service effects. See
+[recordings](references/runs.md#desktop-recordings) for the returned fields.
 Report directly from its JSON in the format the caller requested. Each
 case's `business_verdict`, `checks` and `trials` give this run's actual
 observations, reward and original trial result path. The top-level `verdict`
 describes EDD's workflow. A failed business check is a completed result.
 Consult other files only for evidence the output does not contain.
+When acceptance depends on identity, compare observed keys across the source,
+the selected action and the affected record. Check that other records stayed
+separate. State which links the verifier enforces and which required manual
+inspection. Keep missing links unresolved.
 
 If the caller has not selected a change or run kind, use the current context
 and the workflow status below to identify the next action. If start reports

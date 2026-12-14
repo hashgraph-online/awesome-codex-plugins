@@ -4,7 +4,7 @@
 
 **Run your tests once.** ap is a local CLI and MCP server. It gives your agent the errors first and saves the full log. The agent can fetch nearby lines without rerunning the suite.
 
-**[Download v3.0.0](#try-it-with-my-agent)** and unpack it. Try the demo offline without an API key or agent setup.<br>
+**[Download v3.0.1](#try-it-with-my-agent)** and unpack it. Try the demo offline without an API key or agent setup.<br>
 PowerShell · `.\ap.exe demo`<br>
 macOS / Linux · `./ap demo`
 
@@ -16,9 +16,9 @@ The [sample log](mods/tools/cargo-pytest-sieve/fixtures/before.txt) has two fail
 
 ## Try it with my agent
 
-Unpack the [v3.0.0 release](https://github.com/xgbtxy/ap/releases/tag/v3.0.0) for your platform. The single executable runs without Rust.
+Unpack the [v3.0.1 release](https://github.com/xgbtxy/ap/releases/tag/v3.0.1) for your platform. The single executable runs without Rust.
 
-[Windows x64](https://github.com/xgbtxy/ap/releases/download/v3.0.0/ap-x86_64-pc-windows-msvc.zip) · Linux [x64](https://github.com/xgbtxy/ap/releases/download/v3.0.0/ap-x86_64-unknown-linux-musl.tar.gz) / [ARM64](https://github.com/xgbtxy/ap/releases/download/v3.0.0/ap-aarch64-unknown-linux-gnu.tar.gz) · macOS [Apple Silicon](https://github.com/xgbtxy/ap/releases/download/v3.0.0/ap-aarch64-apple-darwin.tar.gz) / [Intel](https://github.com/xgbtxy/ap/releases/download/v3.0.0/ap-x86_64-apple-darwin.tar.gz) · [SHA256SUMS](https://github.com/xgbtxy/ap/releases/download/v3.0.0/SHA256SUMS)
+[Windows x64](https://github.com/xgbtxy/ap/releases/download/v3.0.1/ap-x86_64-pc-windows-msvc.zip) · Linux [x64](https://github.com/xgbtxy/ap/releases/download/v3.0.1/ap-x86_64-unknown-linux-musl.tar.gz) / [ARM64](https://github.com/xgbtxy/ap/releases/download/v3.0.1/ap-aarch64-unknown-linux-gnu.tar.gz) · macOS [Apple Silicon](https://github.com/xgbtxy/ap/releases/download/v3.0.1/ap-aarch64-apple-darwin.tar.gz) / [Intel](https://github.com/xgbtxy/ap/releases/download/v3.0.1/ap-x86_64-apple-darwin.tar.gz) · [SHA256SUMS](https://github.com/xgbtxy/ap/releases/download/v3.0.1/SHA256SUMS)
 
 The demo uses a built-in log and removes its temporary archives. To try a real project, put `ap` on your shell's PATH or use its full path. Give your agent the command for your project.
 
@@ -48,12 +48,12 @@ Replace `ID` and the range with your own. Real test commands can write files or 
 
 Start with the same task, model and acceptance checks in two clean copies. Compare correctness first, then elapsed time, tool calls and reruns. Repeat in alternating order. Fewer output bytes alone tell you little about completion time or cost.
 
-[Inspect recorded calls](docs/REPLAY.md#inspect-actual-use) with `ap gain --observed --since-hours 24`. A build from main also [separates time waiting for a command from processing its output](docs/REPLAY.md#where-did-the-time-go).
+[Inspect recorded calls](docs/REPLAY.md#inspect-actual-use) with `ap gain --observed --since-hours 24`. v3.0.1 also [separates time waiting for a command from processing its output](docs/REPLAY.md#where-did-the-time-go).
 
 <details>
 <summary>Historical agent comparisons · 15 Windows tasks with paired times</summary>
 
-The median reduction in task time was **15.8%** across the [15 timed comparisons](docs/BENCHMARKS.md). They span several earlier versions and different tasks. They cannot predict a v3.0.0 speedup.
+The median reduction in task time was **15.8%** across the [15 timed comparisons](docs/BENCHMARKS.md). They span several earlier versions and different tasks. They cannot predict a v3.0.1 speedup.
 
 On one app build, Codex used **23 → 9 calls** and finished 100.7 seconds sooner. Both runs passed 6/6 checks. On a separate full-stack upgrade, Pi + DeepSeek went from 483 to 271.5 seconds. Both runs passed 8/8 checks.
 
@@ -66,7 +66,7 @@ On one app build, Codex used **23 → 9 calls** and finished 100.7 seconds soone
 
 Inspect `standard.text` and `filtered.text` in `ap demo --json`. Use `ap demo --sample` to see the original log.
 
-The default report is the starting point. To compare it with the rule on one run, use `ap sieve run --compare builtin:cargo-pytest-sieve -- cargo test`. On v3.0.0, the rule can drop a Rust panic reason starting with `Checking`. [See the example and the fix on main](docs/REPLAY.md#check-the-fix-before-comparing-speed).
+The default report is the starting point. To compare it with the rule on one run, use `ap sieve run --compare builtin:cargo-pytest-sieve -- cargo test`. In v3.0.1 the comparison falls back to the default report if the rule drops a recognized panic reason such as `Checking cart limit`. [Replay the fix](docs/REPLAY.md#check-the-fix-before-comparing-speed).
 
 Use `--keep` to require specific text in the shorter candidate. Windows PowerShell 5.1 can change piped bytes. [Replay both decisions](docs/REPLAY.md#compare-two-digests-on-a-single-run) and check the original with `ap sieve peek`.
 
@@ -77,7 +77,7 @@ Use `--keep` to require specific text in the shorter candidate. Windows PowerShe
 
 - `ap atlas impact calculate_total` lists candidate callers and tests before you change a function.
 - `ap read brief.docx sales.xlsx orders.csv` reads Word, Excel and CSV in one call.
-- [Preview an edit, verify the file and hand it off](docs/REPLAY.md#preview-an-edit-and-hand-it-off) on a build from main.
+- [Preview an edit, verify the file and hand it off](docs/REPLAY.md#preview-an-edit-and-hand-it-off) with v3.0.1.
 
 </details>
 
@@ -116,7 +116,7 @@ The CLI needs no initialization. See [DeepSeek Harness setup](docs/PLAYBOOK.md#d
 
 - [Replay, measurement and rollback](docs/REPLAY.md) · [Historical benchmarks](docs/BENCHMARKS.md)
 - [Process RSI and Mod specification](docs/PROCESS_RSI_SPEC.md) · [Architecture](docs/ARCHITECTURE.md) · [Maintainer contract](AGENTS.md) · [Changelog](CHANGELOG.md)
-- MCP Registry `io.github.xgbtxy/ap` · [Container](https://github.com/xgbtxy/ap/pkgs/container/ap) `docker run -i --rm ghcr.io/xgbtxy/ap:3.0.0` · [Other installation options](docs/REPLAY.md#other-installation-options)
+- MCP Registry `io.github.xgbtxy/ap` · [Container](https://github.com/xgbtxy/ap/pkgs/container/ap) `docker run -i --rm ghcr.io/xgbtxy/ap:3.0.1` · [Other installation options](docs/REPLAY.md#other-installation-options)
 
 [MIT licensed](LICENSE). All features above are free to use. The optional commercial Pro Rulepack documented separately is distributed independently.
 

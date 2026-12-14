@@ -441,7 +441,7 @@ readers who work in Word or Google Docs (`export_docx.py`; under `apply` and `co
 the decisions and the open major problems; under `propose`, `--detail everything`), and the changes workbook
 (`export_changes.py`: every applied edit with its before, after and reason, what needs the authors, the open
 problems and the held proposals), all handed over beside the manuscript as `<manuscript stem>.dashboard.html`,
-`<manuscript stem>.review.docx` and `<manuscript stem>.changes.xlsx` (`runs.py handover RUN`; a different Word file, workbook or corrected version already there is kept, and this
+`<manuscript stem>.review.docx` and `<manuscript stem>.changes.xlsx`, with `<manuscript stem>.card.json`, the short record a page listing every project's manuscripts reads ([the manuscript card](../manuscript-dashboard/references/data-contract.md#the-manuscript-card)) (`runs.py handover RUN`; a different Word file, workbook or corrected version already there is kept, and this
 run's goes beside it under a dated name; replacing it is an optional end-of-run decision). When the authors ask for the review in their own Google Doc, manuscript-dashboard's `export_gdoc.py` also puts the edits there as suggestions and the same questions as comments ([the review in the Doc](../manuscript-dashboard/SKILL.md#the-review-in-the-authors-own-google-doc)). Link the dashboard first in the
 summary and the corrected version second: they are how the authors and their colleagues see what the
 workflow caught, changed and left open, with the actual coverage. Reuse the evidence rather than rerunning the review. A stage that could not run still appears,

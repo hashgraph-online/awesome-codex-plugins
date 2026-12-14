@@ -1,9 +1,9 @@
 ---
 name: loom-code
 description: >
-  Use before you grep or open files to answer how Loom-indexed
-  code works, where it is defined, who calls it,
-  what a change touches. NOT for LOCAL-FIRST sessions.
+  Use before you grep or open Loom-indexed code: how it works,
+  where it is, who calls it, what a change touches, a Mermaid
+  diagram. NOT for LOCAL-FIRST sessions.
 ---
 
 # loom-code — the indexed answer before the grep reflex
@@ -12,9 +12,8 @@ If the startup primer says LOCAL-FIRST, use local grep/Read; the code guard
 stands down. Use Loom only when asked about upstream, naming the indexed commit.
 
 The thought "let me grep for that" or "let me read a few files" is the cue:
-pick a row below; `loom_code_grep` covers exact literals too. A
-`loom_code_search` that abstains on everything means the repository is not
-indexed: work locally.
+pick a row below; `loom_code_grep` covers exact literals too. A `loom_code_search`
+that abstains on everything means the repository is not indexed: work locally.
 
 Loom indexes this codebase (symbols, call graph,
 tests, PR history), served as MCP tools. Choose the operation that answers the question; do not call tools just to
@@ -43,6 +42,8 @@ make it a literal-search request.
 | the function around a `path:line` | `loom_code_symbol` with `name="src/F.cpp:123"`, or `loom_code_enclosing` |
 | how does X work, in prose, with citations | `loom_code_ask` |
 | a bundle for a task (symbols, callers, tests, history) | `loom_code_context_pack` |
+| callers, a change or modules as a Mermaid diagram | `code.diagram` through `loom_op` (`kind`); paste `mermaid` unchanged |
+| rename a symbol | `loom_code_rename_plan` (`name`, `new_name`); apply it by running its `patch_command` |
 
 Pass `namespace` when the session primer names it. The MCP code tools infer
 `org` from the token. Grep UNCOMMITTED or unindexed files; abstention permits local fallback.
@@ -63,6 +64,6 @@ Pass `namespace` when the session primer names it. The MCP code tools infer
   chain callers + impact + history as a ritual.
 - If two loom calls in a row did not move you forward, grep.
 
-The full substitution table (impact, test_gate, pr_check, trace, verify,
-outline, grep neighbours) and the verification gate are in `reference.md`
-beside this file; open it only when one of those rows is what you need.
+The full substitution table (impact, test_gate, pr_check, trace, verify, outline, grep
+neighbours, repository groups, directory reads), applying a rename plan and the verification
+gate are in `reference.md` beside this file; open it only when one of those is what you need.

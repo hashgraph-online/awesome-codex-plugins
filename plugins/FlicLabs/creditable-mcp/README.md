@@ -8,7 +8,13 @@ Find [pre-seed and seed pitch routes](https://creditable.vc/first-check), check 
 
 ## Search offline
 
-Run the [local research server](research/README.md) with Node.js, or use its command-line search. It includes 196 public pitch routes, [46 firm-specific guides](https://creditable.vc/first-check/investors) and [provider mentions by investor](https://creditable.vc/startup-credits-by-investor). Its four read-only tools use an included snapshot. No API key is required and the local server has no submission tools. [中文安装说明](research/README.zh-CN.md)
+Run the [local research server](research/README.md) with Node.js, or use its command-line search. It includes 196 public pitch routes, [46 firm-specific guides](https://creditable.vc/first-check/investors) and [provider mentions by investor](https://creditable.vc/startup-credits-by-investor). Its five read-only tools use an included snapshot. No API key is required and the local server has no submission tools. [中文安装说明](research/README.zh-CN.md)
+
+To start with a backer you know, use the [co-investor finder](https://creditable.vc/first-check/co-investors) or run this query in the installed `research` folder. It returns named leads and co-leads with pitch instructions on two or more rounds involving Kima Ventures.
+
+```sh
+node search.mjs find_co_investors '{"backer":"Kima Ventures","repeatOnly":true}'
+```
 
 ## Check a software project for possible credits
 

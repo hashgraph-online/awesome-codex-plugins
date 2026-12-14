@@ -99,6 +99,56 @@ id; X requests signed with OAuth 1.0a; the text of a LinkedIn ugcPosts post;
 a Slack token passed in the body. A program that fetches several sites by
 absolute URL needs one web stand-in per site.
 
+## Read-only Web Replay
+
+Use this when the requirement permits a frozen source and the application can use the supplied `WEB_REPLAY_URL`. A live site, login, final purchase, changing search results or server-side mutation needs its own supported binding. Never switch a live requirement to replay after a failed visit. If the required site is hardcoded or the action depends on JavaScript, report the missing capability. Do not author replacement pages, rewrite the candidate, or claim authenticated access.
+
+### Find an existing snapshot first
+
+The local cache defaults to `~/.cache/genesis-edd/web-replay`. Each entry is immutable and named by its SHA-256. Pass `--cache DIR` to use a separate directory. Use the exact approved origin and digest and inspect all required paths. Use a configured Genesis run ticket for an operator-approved shared snapshot. The private registry does not receive the case, arbitrary URLs or personal snapshots. A local hit makes no network call.
+
+```sh
+edd replay find --origin https://docs.example --path /help --path '/guide?topic=storage'
+edd replay fetch --origin https://docs.example --digest "$DIGEST"
+edd replay inspect --origin https://docs.example --digest "$DIGEST" --path /help --path '/guide?topic=storage'
+```
+
+Repeat `--path` for every required page. Each result must contain all exact targets in a single snapshot. Never combine partial captures or silently pick a newer digest for a frozen case. Omit the paths to list snapshots for that origin.
+
+Check the first navigation before authoring the case. If the snapshot has no `/`, opening the base URL alone returns 404. Verify that the adapter knows the public starting path, or supply the starting path in the caller's normal input when the task allows it. If neither is possible, report the missing entry point. Never insert a redirect, the destination the agent must discover or the expected result.
+
+### Capture once when authorized
+
+For approved public HTML only, give each exact path. The local client performs anonymous HTTPS GETs without redirects or subresource fetching. Keep account pages, nonpublic data, access URLs and signed parameters out. The operator must have permission to store and use the content. The checks for sensitive data are incomplete. Review the source and generated copy before sharing or committing it. Capture never publishes anything.
+
+```sh
+edd replay capture --approved --origin https://docs.example --path /help --path '/guide?topic=storage'
+```
+
+For an already authorized local export, use `edd replay capture --approved --input pages.json`. Its input is a JSON object with `origin` and a `pages` array of `{"path":"/help","html":"…"}` objects. Choose one lowercase HTTPS DNS origin without a port. The result includes `digest`, `origin` and `paths`. A capture holds up to 64 pages and 384 KiB of sanitized content. Only supported semantic elements, text and links among captured pages survive. Scripts, style sheets, images, forms and uncaptured destinations do not run. Rendering and visibility may change. Inspect the recorded page before relying on it. Every page carries a visible Web Replay label. Never use a replay as proof of production layout or interaction fidelity.
+
+### Bind the reviewed version
+
+In the raw shared case, list `web-replay` in `services`, set `desktop` to true, and set `web_replay` to `{"origin":"https://docs.example","digest":"<64 lowercase hex characters>"}`. Use a stage need like `{"service":"web-replay","interface":"browser","route":"GET /guide"}` without a live origin. Include each query-specific request in `lookups`, for example `{"service":"web-replay","method":"GET","target":"/guide?topic=storage","record":1}`. Bind unqueried paths too. Missing pages fail closed. Query order, encoding and trailing slashes matter.
+
+Save the design and check it with `edd eval environment NAME` using the same cache. This still asks for a backend. The optional `--origin` and `--replay` arguments can only confirm the saved pin. After `eval new` and `eval plan`, create the initial world using the same approved digest.
+
+```sh
+edd replay prepare --origin https://docs.example --digest "$DIGEST" --world .genesis/edd/NAME/evals/journey/parts/world.json
+edd eval lint-part NAME --part world
+```
+
+Use `--base FILE` for a separate starting world containing other services. The output must be a new file. Keep the pin and pages together. Sync and validate as usual. The package contains the data for offline checks and isolated serving in Docker or the VM. No registry access is required at run time. Validation rechecks the package against the journey pin and shipped service definition. Replacing a page requires reviewing a new digest.
+
+For each required page, include a successful `effect` in a gating check on every passing branch. Use the stage's `record`, the exact path and the complete query in `where.target`. The request and response must both fall within that invocation.
+
+```json
+{"type":"effect","service":"web-replay","record":1,"method":"GET","path":"/guide","where":{"target":"/guide?topic=storage"}}
+```
+
+HTML cannot satisfy a structured `read` rule. Check the selected item and business outcome independently. HTTP 200 establishes that the request succeeded. A lookup only tests availability. Keep the continuous recording for any human browser check.
+
+
 ## Each dependency: live, frozen or simulated
 
 Record each in `dependencies` in `checks.json`; `eval plan` writes the
@@ -172,6 +222,10 @@ MIT-licensed `langchain-eval-engineering` skill,
 https://github.com/langchain-ai/langchain-skills.
 
 ## Recording the candidate display
+
+For an authorized [private browser on InstaBox](harbor-live.md#private-browser-on-instabox),
+the runner records that browser directly. The following X11 setup applies
+to programs that use their own display.
 
 A shared case with `"desktop": true` captures the actual Linux X11 display in one continuous MP4 around the evaluated agent's run. The generated Compose supplies `DISPLAY=:99`. A project-owned Compose file must supply a local DISPLAY. Prepare the kit image once with Xvfb, ffmpeg (X11 input and libx264), ffprobe and the browser the public launch contract uses. Use a headed browser on that display. The recorder attaches to an existing display or starts Xvfb before the adapter's setup. It never navigates, clicks, calls a service or draws a view for the candidate.
 

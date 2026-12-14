@@ -10,7 +10,7 @@
 
 **You gave your AI a shell. Check what it can reach.**
 
-Current release: **v0.15.2** - 26 detection rules (CG001-CG026), zero dependencies.
+Current release: **v0.15.3** - 26 detection rules (CG001-CG026), zero dependencies.
 
 ClawGuard is a zero-dependency security scanner for AI agent infrastructure. It reads the configs your agents already have — Claude Code, Codex, Cursor, OpenCode, Cline, Gemini, Copilot, Aider, OpenClaw, generic skill directories — and flags the places where 2026's incidents actually bit:
 
@@ -191,17 +191,19 @@ To upload findings to GitHub code scanning:
 
 Plain statement of the boundary, because "a scanner that reads your agent configs" deserves one.
 
-**Reads (default, both CLI and the MCP `scan` tool):**
-- Agent config files under your home directory (the table above) and under the path you pass — `~/.claude`, `~/.codex`, `~/.cursor`, `~/.config/opencode`, `~/.openclaw`, and the project-level equivalents.
-- Skill directories and instruction docs it finds in those trees.
+**Reads (default):**
+- Agent config files under your home directory (the table above) and under the path you pass — `~/.claude`, `~/.codex`, `~/.cursor`, `~/.config/opencode`, `~/.openclaw`, `~/.clawdbot`, and the project-level equivalents.
+- Skill directories, instruction docs, and the home-level env files (`~/.openclaw/.env`, `~/.clawdbot/.env`) it finds in those trees.
 - Git history of committed configs, if you ask for `--history`.
 - It reads files only. No writes, no network calls, no telemetry. Under the MCP server, findings are returned to the client that asked for them.
+
+**Project-only scope:**
+- CLI: `--no-home` skips **every** home-level read — harness configs, skills, instruction docs, the OpenClaw credentials dir, and the two home env files — so only the project path (or cwd) is scanned.
+- MCP `scan` tool: takes `path` (project directory, default cwd) and is combined with home defaults unless you pass `noHome: true`, which gives the same project-only scope as the CLI flag. The tool has no `--probe` equivalent.
 
 **Runs (opt-in only):**
 - `--probe` starts the stdio MCP servers **declared in your configs** to hash their tool definitions, so a later change is detectable. This executes third-party code — it is off by default, and the MCP `scan` tool never does it.
 - Nothing else is executed. The scanner does not run skills, hooks, or install scripts it finds; it reads them.
-
-Use `--no-home` to restrict a run to the project directory only.
 
 ## The rules
 

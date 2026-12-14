@@ -35,6 +35,26 @@ writes it.
 
 ## The commands
 
+- `edd eval design <change> [--draft]` reads the offline brief. Supply
+  `--case-file case.json --write` to save the shared journey in
+  `.genesis/edd/<change>/design.json`. Omit `--write` for a dry run.
+  A proposed HTTPS origin on a browser need describes a required destination.
+  Only the project owner can authorize it. A missing page can remain pending.
+  Missing stages, API requirements and invalid bindings still need correction.
+  In executable inputs, lookups, stages and receipt selectors, `{{item_id}}`
+  denotes an unresolved design slot. This syntax prevents packaging. Resolve
+  the value from independent evidence and repeat validation. The CLI never
+  expands such strings into commands. See [input bindings](#input-bindings)
+  for later JSON records. Keep ordinary examples in `world` or `expected`.
+- `edd eval environment <change> [--draft] [--env docker|instabox]` checks the
+  saved design against the current Spec and kit. Omit the backend to show
+  the two choices. The cloud check reads catalog metadata only. Unresolved
+  prerequisites return `environment_pending` and exit 1. A result of
+  `bindings_checked` leaves sign-in, initial data, proof and user decisions
+  outstanding. For a compatible private browser, explicit `--env instabox`
+  also reads session status. Neither command signs in or runs the application.
+  Reuse the saved design as `--case-file` with `eval new --journey`.
+
 - `edd eval new <change> --journey` writes the journey package,
   `evals/journey`, and never rewrites it: `checks.json` 1.2 with one gating
   check per THEN or AND line (`then` the line, `expect` its text); a sealed
@@ -48,12 +68,13 @@ writes it.
   `journey`: move each branch scenario to `out_of_scope`, delete its checks
   and give each check `evidence`
   ([task-package.md](task-package.md#the-journey-package)).
-  `--case-brief` returns the success lines, launch contract and available services without creating a package.
+  `--case-brief` returns success scenario IDs, launch contract and [service capabilities](#service-capabilities) without creating a package.
+  For a strict diagnostic only, add `--preflight` to the brief to reject missing browser pages before cloud discovery. The error lists the sites and scenarios. Omit this flag to inspect the complete brief during kit setup. The case-file preflight still checks exact routes, stages and the chosen backend.
   With `--journey --case-file case.json`, bind the exact caller input, world and result at creation. For example:
   ```json
-  {"instruction":"Find the current status of reservation R7.","world":"R7 is in the reservations service.","expected":"Return the status recorded for R7."}
+  {"instruction":"Find the current status of reservation R7.","world":"R7 is in the reservations service.","expected":"Return the status recorded for R7.","services":["reservations"],"stages":[{"covers":["status-s1"],"record":1,"needs":[{"service":"reservations","route":"GET /reservations/{id}","evidence":"requests"}]}]}
   ```
-  Use the kit's public instruction format. Optional fields are `services` (an array of additional stand-in names) and `desktop` (true to capture the candidate display). Reusing the same case is idempotent. All authors share it.
+  Use the kit's public instruction format. List all needed services under `services`. Optional fields include `desktop` (true to capture the candidate display). Reusing the same case is idempotent. All authors share it.
 - `edd eval lint-part <change> --part <number|world>` checks the named draft without touching another author's files. For a shared case with stand-ins, the environment author writes only `parts/world.json`, in the form `{"seed":{"service":{"collection":[records]}}}`. Numbered parts contain assertions and manual judgments. The lead runs sync on the final set before combining review.
 - `edd eval new <change> [--draft] [--trace-input PATH]`, without
   `--journey`, writes one package per scenario that no package names, with
@@ -276,3 +297,174 @@ baseline.
 `packages` layer gives what they are read against, validity, coverage, tier,
 unpackaged scenarios, and stale or unchecked packages. Its `actions` list
 every allowed command with `blocked_by`, `needs` and `effect`.
+
+
+## Service capabilities
+
+Use `edd eval catalog` to inspect project definitions and the shipped library.
+A project definition takes precedence. Select details with `--service <id>`.
+Add `--cloud` for a read-only GET against the configured runner. It uses
+the existing Genesis ticket and sends no application data. Missing access,
+an unavailable runner and an invalid catalog are separate from unsupported
+capabilities. Local discovery works offline without private repository access.
+A cloud provider still needs a compatible project or library definition.
+Services without a hosted provider may run on the sealed VM with the kit
+when the client permits it. Hosted-only handlers cannot run in local Docker.
+
+`edd eval new <change> --journey --case-file case.json --preflight` checks
+the proposed path without writing a package. Add `--cloud` to also check
+the selected provider and route fingerprints. The preflight status covers
+the shared bindings. Check `local.status` and `cloud.status` for each backend.
+Only `checked` establishes that the declarations fit. Verify that the author
+interpreted each WHEN correctly and that the requests return suitable data.
+
+Each stage names `covers` (frozen success IDs), `needs` and a one-based
+`record`. For a lines adapter each nonempty line is a separate input.
+Otherwise use one input. Every input must be covered in order. A need names
+a service and one or more of `route` (HTTP method and path with no query),
+`operation` (named recipe), `collection`, `interface` (http, mcp or browser).
+Use `evidence` for required requests or state. A custom service requires
+its normal kit definition before binding. A recipe list can be empty even
+when a service has HTTP routes.
+
+A frozen `human browser library archive` observation requires `desktop: true`
+and a page for each site on the stage covering that scenario. For a simulated
+site, list its ID in `services` and bind a concrete path without a query,
+such as `{"service":"library","interface":"browser","route":"GET /books"}`.
+The first matching route must serve HTML. Check the adapter's allowed
+origins and initial page contents separately.
+
+For a site in the case brief's `live_browser_pages`, use the project's
+[live browser binding](harbor-live.md#live-browser-pages). A checked
+preflight leaves access unverified. Keep the observation in manual review.
+Compare recorded navigation with the selected page and resulting actions.
+An isolated test site cannot establish a visit to the real site.
+
+Use [callback inputs](callbacks.md) for an installed driver in `adapter_events`. Use `record` on effects and non-effects to check each transition in its own invocation.
+
+For an unavailable environment-generated event replace `record` with `after` and
+`event`, for example `{"covers":["notify-s1"],"after":1,"event":{"service":"reservations","name":"reservation_ready"},"needs":[]}`.
+Literal input alone cannot drive callbacks. Report the missing
+trigger, including for a human-judged line. Never move it out of scope.
+Pre-existing packages without stage bindings are marked unassessed unless
+the frozen Spec requires browser evidence. In that case, bind the stages
+before proceeding.
+The runner checks the selected backend again before it creates a machine.
+
+## Input bindings
+
+Use optional top-level `input_bindings` in a raw `eval design` case when a
+later JSON input depends on browser discovery. For a JSON-lines adapter,
+this example needs the title of the observed book and its existing hold ID.
+Use your Spec's scenario IDs and the [declared site](harbor-live.md#live-browser-pages).
+
+```json
+{
+  "instruction": "{\"task\":\"Find the book on hold\"}\n{\"book\":\"{{title}}\",\"id\":\"{{ticket}}\"}",
+  "world": "One catalog book has an existing hold.",
+  "expected": "Show the status of that hold.",
+  "desktop": true,
+  "services": [],
+  "stages": [
+    {"record":1,"covers":["find-s1"],"needs":[{"service":"library","interface":"browser","origin":"https://books.example","route":"GET /books"}]},
+    {"record":2,"covers":["hold-s1"],"needs":[{"service":"library","interface":"browser","origin":"https://books.example","route":"GET /holds"}]}
+  ],
+  "input_bindings": [
+    {"record":2,"path":["book"],"field":"title","type":"string","from":{"record":1,"channel":"browser","source":"library","action":"GET /books"}},
+    {"record":2,"path":["id"],"field":"ticket","type":"integer","from":"initial"}
+  ]
+}
+```
+
+- Count records from 1. Give each field at each destination one declaration.
+  `path` uses JSON keys and zero-based array indices. The flat `field` name
+  matches the slot. Use `string`, `integer` or `boolean`. Only strings can appear
+  inside longer text or an event's `$event.contains` selector.
+- Bind an earlier browser page first. In `from`, match a prior record and its
+  declared service and action exactly. Use `browser` for a GET page, `service`
+  for an API route or operation, or `interaction` for an event name. A service
+  request cannot establish a browser visit or a user's decision.
+- Use `"initial"` for one string or integer ID verified before the trial.
+  Join the observed subject to exactly one original row by a stable key.
+  Never infer an existing ID from a later write. Keep credentials, commands,
+  URLs, actors and permissions out of bindings.
+
+Read `input_plan` in the design and environment reports. `initial_required`
+flags a starting prerequisite, including first-record data.
+`observation_required` needs independent evidence from an earlier record.
+`unbound` lacks a declaration and `unsupported` marks an ineligible location.
+The plan is advisory. Neither a saved session nor a binding supplies a
+value. Every remaining slot blocks `eval new`. If the caller can legitimately
+provide a concrete value, remove its binding, save the revised case and
+repeat preflight. If the choice can only be known during the trial, keep
+the design pending. Never hardcode the candidate's choice.
+
+## Control audit
+
+Run `edd eval audit NAME --case-file FILE` on the saved design or the original shared case.
+The CLI rebuilds the frozen outcomes from the current export and returns a
+`design_digest` and one target per THEN or AND, including manual review.
+A target needs an evidence source and a concrete field or endpoint where applicable.
+Resolve missing targets before measuring verifier quality.
+
+An independent provider may supply `--controls FILE` with the same
+`design_digest`, a `positive` list and a `negatives` list. Use the scorer's
+actual results from an isolated positive fixture and mutated copies of its
+observations. Never write the grades by hand. A complete grade is a list
+of `{scenario,line,status,reason}` entries, one per outcome, numbered from 1
+within the scenario. Allowed statuses are `pass`, `fail`, `unknown` and
+`manual`. A manual target cannot receive automatic credit. Every mutation
+has a unique `name`, the targeted `scenario` and `line`, and a complete
+`checks` grade. Optionally supply one separate `trial` grade.
+
+Change a real fact such as recipient, ordering or the final stored record.
+A targeted failure shows the verifier caught the change. Removing an
+observation can test whether missing evidence becomes unknown. An unrelated
+failure cannot cover the target. Each automatic outcome needs at least
+one targeted failure. Unknown-only evidence and a missed mutation leave
+the controls pending even if another mutation was caught. A manual
+outcome stays open. `controls_covered` describes the supplied
+grades only. The command cannot authenticate a log, run an evaluator,
+approve a desktop review or replace `eval check`. It grants no access and
+does not create a package or change workflow state.
+
+With controls supplied, read the three results independently.
+
+- `environment` and `environment_gaps` describe the design. Verify execution
+  support with preflight on the selected backend.
+- `follow_up.controls` groups missing coverage, unknown-only detections and
+  missed mutations by outcome and evidence source. Repair each listed rule
+  against the frozen inputs. Run the full control set again.
+- `follow_up.trial` is null without a trial. Otherwise it lists every
+  failed, unknown or manual outcome in plan order. Match each scenario and
+  one-based line to its original grade for the reason. An empty list
+  grants no acceptance verdict.
+
+## Evidence proposals
+
+Use a top-level `evidence_proposals` list in the raw input to `eval design`
+for outcomes without a frozen evidence marker. Give the scenario ID and
+one-based position in its `then` list. For example, a later write may need
+to match an earlier authorized action.
+
+```json
+{"evidence_proposals":[{"scenario":"reserve-s1","line":1,"source":"library","observe":"Match the successful reservation receipt to the chosen book and reader. Verify exactly one write, after approval, in the same trial."}]}
+```
+
+Use a bound service with a concrete API target on that stage, `reply`,
+`human`, `desktop` (recorded display) or `runner` (independent execution
+metadata). For a proposed reply, include `"reply_fields":["booking.id"]`
+with paths relative to the returned JSON. Describe any cross-checks. Keep actual
+observations and credentials out of the proposal. Save the design first,
+then use its path when creating the package. These notes guide the author
+during packaging and review. They cannot alter the Spec, supply evidence,
+authorize a run or replace an implemented rule.
+
+
+The environment report's `observations` lists unassigned targets,
+unproved rules and pending manual reviews. Check the trigger and effect
+records in `handoffs` separately when an event precedes a later worker call.
+`requests_without_state` names services with explicit request evidence and
+no state evidence. Determine whether the outcome needs a state read or an
+independent effect receipt. A successful request alone need not establish
+that the change took effect. This review does not change the run verdict.

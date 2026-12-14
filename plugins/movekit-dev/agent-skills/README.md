@@ -57,7 +57,7 @@ Without an API key, the importer pulls the 12 sample exercises (MP4 videos, firs
 
 ## Connect the remote MCP server (keyless)
 
-Two hosted Streamable HTTP MCP endpoints work out of the box with no local install:
+Two remote Streamable HTTP MCP endpoints work out of the box with no local install:
 
 - `https://movekit.com/mcp` searches all <!-- movekit:count -->697<!-- /movekit:count --> exercises and checks ownership when you pass a Bearer key.
 - `https://movekit.com/mcp/catalog` is read-only public catalogue search, audited form cues, and interactive workout cards with no account.
@@ -113,7 +113,6 @@ The skill ships ready-to-use 16:9 muted looping player patterns (poster-first lo
 - [Flutter (`video_player`)](skills/movekit/references/flutter.md)
 - [SwiftUI (`AVKit`)](skills/movekit/references/swiftui.md)
 - [Jetpack Compose (`Media3 ExoPlayer`)](skills/movekit/references/jetpack-compose.md)
-- [MoveKit Hosted streaming URLs](skills/movekit/references/hosted.md)
 
 ## Bring in everything you own
 
@@ -123,7 +122,7 @@ When you own a pack or individual clips, create a key on your [purchases page](h
 export MOVEKIT_API_KEY=mk_live_...
 ```
 
-Your shipped app never carries the API key. It plays imported local files offline or streams from MoveKit Hosted URLs (`media.movekit.com`).
+Your shipped app never carries the API key. It plays imported local files offline or from your own storage or CDN.
 
 <details>
 <summary>All 11 MCP tools and sample exercise JSON</summary>

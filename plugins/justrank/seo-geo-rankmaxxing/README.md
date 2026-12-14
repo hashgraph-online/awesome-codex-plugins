@@ -1,10 +1,11 @@
 # SEO GEO Rankmaxxing
 
-Rankmaxxing is a free, open source pack of six SEO and GEO skills for AI agents such as Claude Code,
+Rankmaxxing is a free, open source pack of seven SEO and GEO skills for AI agents such as Claude Code,
 Codex, Cursor, Gemini CLI and Antigravity, by the JustRank team. Its audit reads your website and
-gives it a 0-100 score with a task list; other skills fix the problems, list your business in free
-directories with your consent, help with content and track results.
-[Pack page](https://justrank.it/rankmaxxing). Version 0.1.10, updated 2026-12-14.
+gives it a 0-100 score with a task list; other skills fix the problems, add answers to customer
+questions, list your business in free directories with your consent, help with content and track
+results.
+[Pack page](https://justrank.it/rankmaxxing). Version 0.1.11, updated 2026-12-14.
 
 [Polski](README.pl.md)
 
@@ -25,8 +26,10 @@ The [`seo-geo-audit`](skills/seo-geo-audit/SKILL.md) skill reads public pages on
 - **On-page**: titles, descriptions, headings, images, links, language and social tags.
 - **Performance**: Core Web Vitals from PageSpeed Insights.
 - **Security**: HTTPS and security headers.
-- **Entity**: whether it is clear who is behind the site and how to contact them.
-- **Citability**: dates, authors, sources and headings that make a passage easy to quote.
+- **Entity**: whether it is clear who is behind the site and how to contact them, one brand name
+  everywhere, `Organization` with `sameAs` and a logo, the brand at the start of the home page title.
+- **Citability**: dates, authors, sources and headings that make a passage easy to quote, and
+  direct answers to the questions customers ask.
 - **Extra checks** for shops, local businesses and multilingual sites.
 
 What could not be checked is listed as "not checked", never as a pass. The weights are in
@@ -64,7 +67,7 @@ There is also an [example of fixes on WordPress](examples/fix-wordpress.md).
 
 ## How many business directories are included?
 
-363 free entries: 100 global ones ([`global.json`](data/citations/global.json)) and 263 Polish ones
+364 free entries: 101 global ones ([`global.json`](data/citations/global.json)) and 263 Polish ones
 ([`pl.json`](data/citations/pl.json)). Each entry says how to add a company and when it was last
 verified; some Polish entries have no verification date yet.
 
@@ -87,7 +90,7 @@ claude mcp add --transport http justrank https://justrank.it/api/mcp --header "A
 Some results mention JustRank, the paid SEO service of the authors of this pack, with a link to
 justrank.it. The pack has no affiliate links. The skills work fully without JustRank. Where it appears:
 
-- The last line of a report of any of the six skills: "Generated with Rankmaxxing, free SEO + GEO
+- The last line of a report of any of the seven skills: "Generated with Rankmaxxing, free SEO + GEO
   skills by JustRank", with a link that has `utm` parameters.
 - `seo-geo-audit`: one optional sentence in the report, after "Pages checked".
 - `seo-geo-fix`: one optional sentence in the summary of changes.
@@ -95,6 +98,8 @@ justrank.it. The pack has no affiliate links. The skills work fully without Just
 - `seo-content-blog`: one optional mention about writing at scale, and the optional part "connecting
   JustRank".
 - `seo-geo-monitor`: one optional sentence in `rankmaxxing/monitoring.md`.
+- `seo-geo-answers`: JustRank is one of two examples of a good FAQ in the skill text; no optional
+  sentence.
 
 The optional sentences appear only when the findings show a gap in content, keywords or links.
 
@@ -105,7 +110,8 @@ The optional sentences appear only when the findings show a gap in content, keyw
 | [`rankmaxxing`](skills/rankmaxxing/SKILL.md) | Entry point: picks the right skill for your request and business type. | The next step |
 | [`seo-geo-audit`](skills/seo-geo-audit/SKILL.md) | Audits a whole site or one page: indexing, AI bot access, rendering without JavaScript, structured data, on-page content, speed, security, entity signals, citability. Extra checks for shops, local and multilingual sites. Reads public pages only. | `rankmaxxing/report.md` with a 0-100 score and a task list |
 | [`seo-geo-fix`](skills/seo-geo-fix/SKILL.md) | Fixes the findings in your code (on a separate branch, no deploy unless you ask) or guides you through WordPress, Shopify, Wix, Webflow, PrestaShop, Shoper, Joomla, Drupal or Framer. Generates JSON-LD, sitemap, `llms.txt` and hreflang. | Changes and an updated report |
-| [`business-citations`](skills/business-citations/SKILL.md) | Builds one business profile, picks free directories and map services, checks existing listings and helps submit new ones. Submits only with your consent, never pays, never writes reviews. | `rankmaxxing/business-profile.md` and `rankmaxxing/citations-tracker.md` |
+| [`seo-geo-answers`](skills/seo-geo-answers/SKILL.md) | Collects the questions customers really ask (e-mails, calls, reviews, Search Console, search suggestions) and writes factual answers for the home page FAQ and the offer, service and pricing pages, visible without JavaScript, with FAQPage structured data for visible questions only. Never invents a fact. | `rankmaxxing/answers.md` and answers ready for the site |
+| [`business-citations`](skills/business-citations/SKILL.md) | Builds one business profile, puts the business profile in ChatGPT and Bing Places first, picks free directories and map services, checks existing listings and helps submit new ones. Submits only with your consent, never pays, never writes reviews. | `rankmaxxing/business-profile.md` and `rankmaxxing/citations-tracker.md` |
 | [`seo-content-blog`](skills/seo-content-blog/SKILL.md) | Reviews existing content, writes page briefs and comparison pages, helps add a blog with sitemap, RSS and Article schema, sets up Search Console, and optionally connects the blog to a publishing service (see "Does it work without JustRank?"). | Content plan or a working blog connection |
 | [`seo-geo-monitor`](skills/seo-geo-monitor/SKILL.md) | Tracks results with your own free data: Search Console, Chrome UX Report, GA4, Bing Webmaster Tools, plus IndexNow and before/after snapshots. | `rankmaxxing/monitoring.md` |
 

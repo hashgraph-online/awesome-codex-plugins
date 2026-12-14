@@ -18,7 +18,7 @@ Use a single persistent journey. When a result must come from the environment, c
 The verifier saves behavior.json next to check-results.json. It indexes service requests by sequence, time, method, path, collection, operation and status, and program invocations by record number, time and exit status. A missing ledger is distinct from an empty one. A receipt describes what happened in this particular fixture or candidate run.
 
 - What the program does to an outside service: `effect`, `no_effect`, `order`, `state`, `unchanged` on the stand-in's records. Their field names are the service's public protocol, so they hold for any correct program.
-- What the program answers: a `reply` rule reads `exit_status`, `signal`, and `stdout.json.<path>` only for the paths the line's `EVIDENCE` names (`reply <path> ...`, the check's `reply_fields`) or paths below them; `eval validate` reports any other reply field. Without named paths, an outcome in the answer other than the exit status is a `judge` line or manual; never guess field names.
+- What the program answers: a `reply` rule reads `exit_status`, `signal`, and `stdout.json.<path>` only for the paths the line's `EVIDENCE` names (`reply <path> ...`, the check's `reply_fields`) or paths below them; `eval validate` reports any other reply field. With no named paths, use only documented JSON output fields in the public launch contract. Check the warning against that contract in review. Leave unconfirmed fields to a judge or a person. Never use input text to prove an output.
 - Rule on the effect the line states (the write, the final state), never on how the program got there: its queries, filters, searches or content type.
 - Add an `order` rule only when the line implies a sequence: "the approved version is sent" means approval before the send.
 - The kit holds exactly one stand-in config per real service; what differs between scenarios goes in the package's seed data.
@@ -61,6 +61,53 @@ The verifier saves behavior.json next to check-results.json. It indexes service 
 
 Compare a whole object or list with `{"equals": ...}`: an object without a known operator is a bad condition.
 
+## Structured controls
+
+An effect can match one object in a request or response array. For example,
+`"body.sections.*.controls":{"row":{"kind":"button","action":"reserve"}}`
+requires a single control with both fields. A button for another action and
+a link to reserve do not qualify together. Use at most one parent wildcard.
+Use `"value":{"nonblank":true}` alongside a specific kind or action when the
+same control requires a string containing a non-whitespace character.
+Missing fields, nulls, other types and blank strings fail. Use
+`"value":{"present":true}` for existence alone, including null or blank
+values. Neither selector establishes identity or verifies the payload's meaning.
+A structured request still needs a successful service result, the intended
+destination and any follow-up facts required by the Spec.
+
+## Scoped writes
+
+A count applies only to requests matching its entire filter. If exactly one
+write is allowed, test the correct payload **and** count writes across the
+required scope without a payload filter. Include prohibited destinations.
+A final snapshot cannot reveal a neighbor changed and restored during the run.
+
+For a numbered update, the Python helper
+`update(2, "books", "PATCH /books/{id}", {"response.id":"B4"}, "loan.status", "open")`
+checks the literal value in the request and the same response, together with
+the target. Include parent identifiers when needed. Check persistence separately.
+
+If a different representation requires interpretation, pass
+`review="Check another property for the change"`. This adds
+`"review_missing":{"field":"loan.status","reason":"Check another property for the change"}`
+to the effect. The complete paired match is sufficient. When no pair matches,
+a successful write to that same target in that invocation can return unknown
+if all such writes have nonempty object bodies and omit the requested field.
+Wrong explicit values still fail, as does an observed absence of a target
+write. Missing evidence stays unknown. This option requires a numbered
+POST, PATCH or PUT with 2xx status, a separate path or response identity,
+and identical literal body and response expectations. It cannot set a count.
+Use `order(trigger, update(...))` to prove one ordered pair. If the Spec
+forbids any matching update before the trigger, use
+`order(trigger, update(...), every_then=True)`. The earliest matching trigger
+must precede the earliest matching update. Match the same subject on both
+sides. Include all relevant invocations in scope. Check counts separately.
+The second matcher can carry `review_missing`. Check the payload, target and
+response in that matcher. An early update followed by an unrelated note
+cannot satisfy the order. An alternate representation can defer only if
+it follows the trigger. For multiple accepted encodings, use `any` over
+complete orders. Keep subjective decisions manual.
+
 ## Rule types
 
 | `type` | Fields | `pass` when |
@@ -68,7 +115,7 @@ Compare a whole object or list with `{"equals": ...}`: an object without a known
 | `read` | `service`, `collection`, `item`, optional `record` | A successful get or list returned a record with all the specified properties. Set `record` to a reply selector to require a fresh read during that invocation. A missing ledger yields unknown. |
 | `effect` | matcher, `count`: `1`, `{"min": n}`, `{"max": n}` or both; default `{"min": 1}` | the number of matching requests satisfies `count` |
 | `no_effect` | matcher | no request matches |
-| `order` | `first`, `then`: matchers | some `first` match comes before some `then` match (ledger order; across services, `time`) |
+| `order` | `first`, `then`: matchers | one `first` match precedes a `then` match. Optional `every_then: true` requires it to precede every matching `then`. Use ledger order within a service and response time before dispatch across services |
 | `state` | `service`, `collection`, `key`, `key_field` (`id`), `where`, `absent` (`false`) | the item is in the final state and meets `where`; with `absent: true`, no such item |
 | `unchanged` | `service`, `except`: `[{"collection", "key", "key_field", "fields"}]` | the final state equals the initial one outside the exceptions (no `fields`: the whole item; no `key`: the whole collection) |
 | `reply` | `record`: `{"where": W}`, `"last"` (default) or N from 1; `where` | that reply record meets `where`. `{"where": W}` is the last record that meets `W`, such as `{"stdin": {"mentions": "audience"}}`: choose the invocation by its actual caller input or by position in a fixed case |
@@ -186,3 +233,28 @@ A manual entry can retain the observable part of a condition with `observation` 
 A reply condition `{"row":{"id":"B4","shelf":"north"},"before":{"id":"B2"}}` on `stdout.json.books` requires all named literal fields on the same item before the first B2, if present. Other items may precede B4. Omit `before` for membership and add a separate check when B2 must appear. These selectors use scalar, top-level fields on array items.
 
 When a label is ambiguous, a relative-order rule can reuse a full literal identity already checked on the same array and numbered invocation. One of its fields must belong to the ordering requirement, and all must be declared together in the other check. For example, rank two editions by repeating their complete title and edition selectors.
+
+### Checking identity through a journey
+
+For a fixed JSON-lines caller, use `binding` with a service read or effect
+in an `all` rule when the contract exposes stable identifiers. For example,
+a pickup should use the book selected earlier. Two editions with the same
+title must keep separate identifiers.
+
+```python
+from authoring import binding, ref
+
+paper = ref(1, "books", {"edition": "paper"}, "id")
+audio = ref(1, "books", {"edition": "audio"}, "id")
+separate = binding("different", paper, audio)
+pickup = binding("same", paper, ref(3, "book_id"))
+```
+
+Each row selector uses exact, nonblank literal strings or safe integers and
+must match exactly one row. Use a separate property as the key. A scalar
+reference reads one named output field. Missing rows, repeated matches,
+empty keys, mixed types and comparisons of a row to itself fail. Missing
+recorded output or undecodable JSON leaves the check unknown. The fixture
+constructs its own example keys. The verifier compares only observed values.
+Keep the underlying write and destination checks. No pair of replies on
+its own proves an external effect.

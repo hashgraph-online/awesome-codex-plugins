@@ -1,6 +1,6 @@
 ---
 name: business-citations
-description: Get a business listed in free directories and map services that search engines and AI assistants read, with one consistent name, address and phone everywhere. Use when the user asks for citations, business listings, directory submissions, local SEO, NAP consistency, a Google Business Profile or Bing Places entry, or why AI assistants and maps do not know the business.
+description: Get a business listed in free directories and map services that search engines and AI assistants read, with one consistent name, address and phone everywhere. Use when the user asks for citations, business listings, directory submissions, local SEO, NAP consistency, a Google Business Profile, Bing Places or ChatGPT business profile, or why AI assistants and maps do not know the business.
 ---
 
 # Business citations
@@ -52,14 +52,28 @@ rankings or citations in AI answers.
 
 For a country without its own list you get the global entries only. Say so.
 
-## 3. Check existing listings
+## 3. Profiles AI assistants read
+
+Whatever the business type, SaaS and online-only services included, put these first:
+
+1. **Businesses in ChatGPT**: the business's own profile in ChatGPT, claimed at
+   `chatgpt.com/business-hub` and verified by phone, e-mail or the website domain.
+2. **Bing Places for Business** (`bing.com/forbusiness`): import from Google Business Profile when
+   there is one, otherwise claim or add and verify.
+
+Then Google Business Profile and Apple Business for businesses that meet customers in person. The
+steps, who may claim, verification and what cannot be undone are in `references/ai-profiles.md`:
+read it before either one, and check the service's current help page, because both change often.
+A published ChatGPT profile cannot be deleted; review every field with the user before publishing.
+
+## 4. Check existing listings
 
 Before adding anything, search for the business name, the phone number and the address: in a web
 search and inside each chosen directory. Record each listing and each difference from the profile
 in the tracker. Fix or claim an existing listing instead of creating a duplicate. How to compare:
 `references/nap-consistency.md`.
 
-## 4. Submit
+## 5. Submit
 
 Ask once, naming the directories: "These are public and some cannot be removed. Do you represent
 this business, and may I submit these entries?" New directories need a new yes.
@@ -72,7 +86,7 @@ confirmation, owner verification.
 **Manual mode** (on request, or without a browser): write a paste-ready set per directory in the
 tracker: the add link, the values of every field, the right description length, and a checklist.
 
-## 5. Keep state
+## 6. Keep state
 
 Update `rankmaxxing/citations-tracker.md` (from `templates/citations-tracker.md`) after every
 directory, not at the end. On a later run, start with entries that are waiting for confirmation.

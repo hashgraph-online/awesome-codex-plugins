@@ -1,6 +1,6 @@
 {
   "name": "clawguard",
-  "version": "0.15.2",
+  "version": "0.15.3",
   "description": "Zero-dependency security scanner for AI agent infrastructure: audits harness configs, MCP server definitions, and SKILL.md skills against 26 rules mapped to 2026 incidents.",
   "author": {
     "name": "ApatheticMioz",

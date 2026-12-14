@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -30,24 +31,87 @@ function command(output, args, accepted) {
   return data;
 }
 
+function prove() {
+  command('sync', ['sync', change], (r) => !r.problems?.length);
+  command('validate', ['validate', change], (r) => r.valid === true);
+  return command('check', ['check', change], (r) => r.passed === true);
+}
+
+function decisions() {
+  if (!existsSync(review)) return null;
+  const answer = JSON.parse(readFileSync(review, 'utf8'));
+  return answer.review?.origin === 'review' && answer.lines?.length
+    && answer.lines.every((line) => line.verdict) ? answer : null;
+}
+
 async function finish() {
-  // The independent reviewer publishes all decisions in one atomic replace.
-  // The CLI checks the digests again when combining the actual reviewed parts.
+  // Prove the first publication while the reviewer reads it. submit_review
+  // can atomically replace the assertions before publishing its decisions.
+  const names = ['1.json', 'world.json'];
+  const parts = names.map((name) => path.join(root, 'evals/journey/parts', name));
   const deadline = Date.now() + 180_000;
-  for (;;) {
-    const answer = existsSync(review) ? JSON.parse(readFileSync(review, 'utf8')) : null;
-    if (answer?.review?.origin === 'review' && answer.review.inputs && answer.lines?.length
-        && answer.lines.every((line) => line.verdict)) break;
+  while (!parts.every((file) => existsSync(file))) {
+    if (decisions() || Date.now() >= deadline) throw new Error('The shared journey needs both assertions and an initial world.');
+    await delay(200);
+  }
+  const snapshot = () => parts.map((file) => 'sha256:' + createHash('sha256').update(readFileSync(file)).digest('hex'));
+  const [initial, world] = snapshot();
+  let revision;
+  function currentPart() {
+    const [part, currentWorld] = snapshot();
+    if (currentWorld !== world || (revision && part !== revision)) {
+      throw new Error('The assertions changed twice or the world changed during proof. Review the current parts again.');
+    }
+    if (part !== initial) revision = part;
+    return part;
+  }
+  let proof;
+  try {
+    proof = prove();
+  } catch (error) {
+    // Retry only failures on superseded assertions, after the reviewer
+    // publishes decisions bound to that exact revision.
+    if (currentPart() === initial) throw error;
+  }
+  currentPart();
+  let answer;
+  while (!(answer = decisions())) {
     if (Date.now() >= deadline) throw new Error('The independent reviewer has not submitted complete decisions for the shared journey.');
     await delay(200);
   }
-  command('sync', ['sync', change], (r) => !r.problems?.length);
-  command('validate', ['validate', change], (r) => r.valid === true);
-  const proof = command('check', ['check', change], (r) => r.passed === true);
+  const inputs = answer.review.inputs;
+  const reviewed = () => {
+    const part = currentPart();
+    if (!inputs || Object.keys(inputs).length !== names.length
+        || inputs['1.json'] !== part || inputs['world.json'] !== world) {
+      throw new Error('The assertions or world changed during proof or do not match review. Review the current parts again.');
+    }
+    return part;
+  };
+  const reproved = reviewed() !== initial;
+  if (reproved) {
+    proof = prove();
+    reviewed();
+  }
   const combined = command('combine', ['review', change, '--combine'], (r) => r.origin === 'review' && r.lines > 0 && r.lines === r.answered);
+  reviewed();
   const verdicts = path.relative(repo, path.join(root, 'review.json'));
+  const handoff = { proved: proof.proved, already_proved: proof.already_proved, reviewed: combined.answered,
+    ...(reproved ? { reproved: true } : {}), confirmed: null };
+  if (combined.repair?.length) {
+    console.error(JSON.stringify({ ...handoff, status: 'needs_repair', repair: combined.repair,
+      report: combined.file ?? verdicts, proof_report: 'check.out' }));
+    process.exitCode = 1;
+    return;
+  }
+  // A standalone author can hand over a proved package but cannot confirm
+  // for the user. The evaluator role is only available after parallel start.
+  if (!combined.parallel) {
+    console.log(JSON.stringify({ ...handoff, must_decide: combined.must_decide, next_run: combined.next_run }));
+    return;
+  }
   const confirmed = command('confirm', ['confirm', change, '--evaluator', '--verdicts', verdicts, '--by', 'B', '--ref', verdicts], () => true);
-  console.log(JSON.stringify({ proved: proof.proved, reviewed: combined.answered, must_decide: combined.must_decide, next_run: confirmed.next_run, confirmed }));
+  console.log(JSON.stringify({ ...handoff, must_decide: combined.must_decide, next_run: confirmed.next_run, confirmed }));
 }
 
 try { await finish(); } catch (error) {

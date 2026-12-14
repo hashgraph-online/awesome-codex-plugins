@@ -65,7 +65,19 @@ site, not this page.
 ## Entity
 
 - One consistent company name, address and phone across the home page, footer, contact page,
-  structured data and public profiles.
+  structured data and public profiles. The brand is written the same way everywhere (no mix of
+  "Studio Nova", "Nova Studio" and "studionova").
+- The home page has an `Organization` (or `LocalBusiness`) block with `name`, `url` and `logo`
+  (an image that loads), and `sameAs` listing the business's own real profiles: LinkedIn,
+  YouTube, social accounts, review profiles and directory listings. A missing or empty `sameAs` is
+  partial; links to profiles of another business are a fail.
+- When other companies share the name (search the name and look at the first results), the block
+  has a `disambiguatingDescription`: one sentence on what this business does and where, which a
+  namesake could not claim.
+- The home page title starts with the brand name, or puts it first after a short main phrase
+  ("Studio Nova - barber in Kraków"), not only at the very end of a long title.
+- The `description` in the structured data agrees with what the home and about pages say: the same
+  offer, place and type of business, no claims the page does not make.
 - A contact page with a real way to reach a person; an about page saying who runs the business.
 - Articles name an author (a person, or the organisation where that is honest) and, for advice that
   can affect money or health, say why the author can be trusted.

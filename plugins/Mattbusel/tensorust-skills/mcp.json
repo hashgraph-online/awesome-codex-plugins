@@ -4,6 +4,30 @@
     "tensorust-ontology": {
       "type": "streamable-http",
       "url": "https://shop.tensorust.com/api/mcp"
+    },
+    "tensorust-restricted-parties": {
+      "type": "streamable-http",
+      "url": "https://feed.tensorust.com/mcp"
+    },
+    "tensorust-ai-spend": {
+      "type": "streamable-http",
+      "url": "https://spend.tensorust.com/mcp"
+    },
+    "tensorust-llm-prices": {
+      "type": "streamable-http",
+      "url": "https://prices.tensorust.com/mcp"
+    },
+    "tensorust-spend-router": {
+      "type": "streamable-http",
+      "url": "https://router.tensorust.com/api/mcp"
+    },
+    "tensorust-llm-budget": {
+      "type": "streamable-http",
+      "url": "https://budget.tensorust.com/api/budget/mcp"
+    },
+    "tensorust-uas": {
+      "type": "streamable-http",
+      "url": "https://uas.tensorust.com/api/mcp"
     }
   }
 }

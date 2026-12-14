@@ -137,7 +137,7 @@ dependencies = [
     # =========================================================================
     # Object Storage (S3-compatible)
     # =========================================================================
-    "awscrt==0.38.2",  # Official SigV4 signer/checksums for the narrow HTTPX S3 transport
+    "awscrt==0.38.3",  # Official SigV4 signer/checksums for the narrow HTTPX S3 transport
     "azure-storage-blob>=12.27,<13",  # Opt-in native Azure Blob transport
     "azure-identity>=1.25,<2",  # Explicit managed identity (no developer credential fallback)
 
@@ -146,8 +146,8 @@ dependencies = [
     # =========================================================================
     # Exact pins are intentional: the Harness API is still pre-1.0 and is the
     # execution boundary for every Bifrost agent surface.
-    "pydantic-ai-slim[openai,anthropic,google,retries]==2.79.0",
-    "pydantic-ai-harness==0.79.0",
+    "pydantic-ai-slim[openai,anthropic,google,retries]==2.80.0",
+    "pydantic-ai-harness==0.80.0",
     "pydantic-monty==1.7.0",  # Local language sandbox for Automatic CodeMode
 
     # =========================================================================

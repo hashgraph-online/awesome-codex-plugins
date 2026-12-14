@@ -123,6 +123,11 @@ item's object, by key or by its `by` field (default `id`), or when its
 value is not an object holding the entry's `type` (a select property is set
 as `{"select": ...}`, never as a bare value). Nothing is stored then.
 
+A service with a single GET /* route marked `frozen_html` serves literal HTML
+from `pages`, keyed by the whole request target (leading slash and exact query
+included). It has no fallback routes. Only its empty state healthcheck is
+available over HTTP under /__standin/. The verifier still reads the files.
+
 A request no route matches gets 404 and is recorded like any other. Each
 request is appended to the ledger, with its sequence number, time, method,
 path, query, headers, body (parsed JSON; a form-encoded body as an object of
@@ -143,7 +148,7 @@ created at start, so an empty file means no request came. `--state FILE`
 update or delete, each through a temporary file and a rename. Missing
 folders are created.
 
-Two read-only routes, not recorded: GET /__standin/ledger answers the
+For ordinary services, two read-only routes, not recorded: GET /__standin/ledger answers the
 ledger as a JSON list, and GET /__standin/state the collections as they are
 (the healthcheck). The verifier reads what the program did from the ledger
 and the state, never from the program's own account of it.
@@ -574,6 +579,26 @@ PROTOCOLS = _protocols()
 # END protocol loader
 
 
+def frozen_state(config):
+    """A page seed contains only literal data, without clocks or other routes."""
+    if len(config["routes"]) != 1 or config.get("mcp") or config.get("seed_protocol") or config.get("headers"):
+        raise ValueError("A frozen page service only accepts page data")
+    collections = config.get("collections", {})
+    pages = collections.get("pages", [])
+    # The verifier checks the optional origin/digest pin from disk. It is
+    # never part of a page lookup or the HTTP healthcheck.
+    if set(collections) - {"pages", "snapshot"} or not isinstance(pages, list):
+        raise ValueError("Expected a list of frozen pages")
+    seen = set()
+    for row in pages:
+        target = row.get("path") if isinstance(row, dict) else None
+        if (not isinstance(target, str) or not target.startswith("/") or target.startswith(("//", "/__standin"))
+                or target in seen or set(row) != {"path", "html"} or not isinstance(row["html"], str)):
+            raise ValueError("Invalid or duplicate frozen page")
+        seen.add(target)
+    return copy.deepcopy(collections)
+
+
 def initial_state(config, start):
     # Normalize a data-only seed before capturing the initial snapshot. A
     # protocol's initialization requests never count as agent behavior.
@@ -590,7 +615,8 @@ class Service:
     def __init__(self, config, ledger_path=None, state_path=None):
         self.config = config
         self.routes = [(route, pattern(route["path"])) for route in config.get("routes", [])]
-        self.state = initial_state(config, int(datetime.now(timezone.utc).timestamp()))
+        self.frozen_html = next((route for route, _ in self.routes if route.get("frozen_html")), None)
+        self.state = frozen_state(config) if self.frozen_html else initial_state(config, int(datetime.now(timezone.utc).timestamp()))
         self.ledger = []
         self.ledger_path = ledger_path
         self.state_path = state_path
@@ -635,6 +661,12 @@ class Service:
         for name, want in required.items():
             if request["headers"].get(name.lower()) not in (want if isinstance(want, list) else [want]):
                 return 401, {"error": f"missing or wrong header {name}"}, {}
+        if route.get("frozen_html"):
+            # Never expand templates from a snapshot or normalize its URL.
+            page = next((row for row in self.state.get("pages", []) if row["path"] == request["target"]), None)
+            if request["method"] != "GET" or page is None:
+                return 404, {"error": "unrecorded page"}, {}
+            return 200, page["html"], dict(route["headers_out"])
         if "protocol" in route:
             handler = PROTOCOLS.get(route["protocol"])
             if handler is None:
@@ -739,19 +771,26 @@ class Service:
             write_json(self.state_path, self.state)
 
     def handle(self, method, target, headers, raw):
-        parts = urlsplit(target)
-        if parts.path.startswith(ADMIN):
+        if self.frozen_html:
+            if method == "GET" and target == ADMIN + "state":
+                return 200, {}, {}
+            # urlsplit would strip an authority, fragment or control characters.
+            path, _, query = target.partition("?")
+        else:
+            parts = urlsplit(target)
+            path, query = parts.path, parts.query
+        if not self.frozen_html and path.startswith(ADMIN):
             if method != "GET":
                 return 405, {"error": "read-only"}, {}
             with self.lock:
-                if parts.path == ADMIN + "ledger":
+                if path == ADMIN + "ledger":
                     return 200, self.ledger, {}
-                if parts.path == ADMIN + "state":
+                if path == ADMIN + "state":
                     return 200, self.state, {}
             return 404, {"error": "no such admin route"}, {}
         # Binary routes are selected from the trusted descriptor before JSON
         # decoding. The evidence remains JSON-safe even for non-UTF8 content.
-        binary = any(r.get("binary_in") and method == r["method"] and regex.match(parts.path)
+        binary = any(r.get("binary_in") and method == r["method"] and regex.match(path)
                      for r,regex in self.routes)
         text = "" if binary else raw.decode("utf-8", "replace")
         form = "application/x-www-form-urlencoded" in {k.lower(): v for k, v in headers.items()}.get("content-type", "")
@@ -764,10 +803,12 @@ class Service:
                 body = {key: values[0] if len(values) == 1 else values for key, values in fields.items()}
         if binary:
             body = {"content_base64":base64.b64encode(raw).decode("ascii")}
-        request = {"method": method, "path": parts.path, "query": parse_qs(parts.query, keep_blank_values=True),
+        request = {"method": method, "path": path, "query": parse_qs(query, keep_blank_values=True),
                    "headers": {k.lower(): v for k, v in headers.items()}, "body": body}
+        if self.frozen_html:
+            request["target"] = target
         with self.lock:
-            if parts.path == "/mcp" and self.config.get("mcp"):
+            if path == "/mcp" and self.config.get("mcp"):
                 # Individual tools select their evidence collection at runtime.
                 # Each call gets an independent route descriptor.
                 index, route = None, {"protocol": self.config["mcp"]}
@@ -779,11 +820,16 @@ class Service:
                     # Keep their evidence metadata private to this call.
                     route = dict(route)
             status, answer, extra = (404, {"error": "no stand-in route"}, {}) if route is None else self.answer(index, route, request)
-            entry = {"seq": len(self.ledger) + 1, "time": now(), "method": method, "path": parts.path,
+            entry = {"seq": len(self.ledger) + 1, "time": now(), "method": method, "path": path,
                      "query": {k: v if len(v) > 1 else v[0] for k, v in request["query"].items()}, "headers": request["headers"],
                      "body": body, "route": index, "status": status, "response": answer,
                      "operation": route.get("action") if route and "sequence" not in route else None,
                      "collection": (route or {}).get("collection")}
+            if self.frozen_html:
+                # The parsed query alone loses encoding and field order.
+                entry["target"] = target
+                if status != 200:
+                    extra = {k: v for k, v in self.frozen_html["headers_out"].items() if k.lower() != "content-type"}
             if "provider_args" in request:
                 entry["provider_args"] = request["provider_args"]
             if "mcp_related" in request:
@@ -808,7 +854,9 @@ def server(service, port):
         def respond(self):
             length = int(self.headers.get("Content-Length") or 0)
             raw = self.rfile.read(length) if length else b""
-            status, answer, extra = service.handle(self.command, self.path, dict(self.headers.items()), raw)
+            # BaseHTTPRequestHandler collapses leading slashes in self.path.
+            target = self.requestline.split()[1] if service.frozen_html else self.path
+            status, answer, extra = service.handle(self.command, target, dict(self.headers.items()), raw)
             kind = next((value for name, value in extra.items() if name.lower() == "content-type"), "application/json")
             raw_text = isinstance(answer, str) and "json" not in kind
             data = (answer if raw_text else json.dumps(answer, ensure_ascii=False)).encode("utf-8")

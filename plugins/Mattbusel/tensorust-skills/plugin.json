@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "tensorust",
-  "version": "1.0.0",
-  "description": "Public-records data the model does not have, through the hosted Tensorust Ontology MCP server: who owns and controls a US company or home, vendor and purchase-line screening against DoD 1260H, Section 889, FCC Covered List, UFLPA and BIOSECURE, BDC private credit loan marks and lender disagreement from SEC filings, No Surprises Act IDR offer bands and arbitrator loss rates from the CMS public use file, and dated LLM API prices.",
+  "version": "1.1.0",
+  "description": "Agent skills and hosted MCP servers from Tensorust: sanctions and restricted-party screening (OFAC, UN, EU, UK, DoD 1260H, Section 889, FCC Covered List, UFLPA, BIOSECURE) with 50% ownership paths, LLM bill audits, model routing and budget caps, live FAA TFR and airspace checks with Remote ID lookup, SBOM audits against the real build, US company and home ownership, BDC private credit marks, No Surprises Act IDR offers and dated LLM API prices.",
   "author": {
     "name": "Matthew Busel",
     "url": "https://github.com/Mattbusel"
@@ -21,7 +21,15 @@
     "bdc",
     "no-surprises-act",
     "idr",
-    "llm-pricing"
+    "llm-pricing",
+    "sanctions",
+    "ofac",
+    "llm-costs",
+    "finops",
+    "drones",
+    "faa",
+    "remote-id",
+    "sbom"
   ],
   "extensions": {
     "com.github.awesome-copilot": {
@@ -29,7 +37,11 @@
         "./skills/counterparty-screen/",
         "./skills/bdc-mark-crosscheck/",
         "./skills/idr-offer/",
-        "./skills/llm-api-cost/"
+        "./skills/llm-api-cost/",
+        "./skills/sanctions-screening/",
+        "./skills/llm-cost-optimization/",
+        "./skills/drone-airspace-check/",
+        "./skills/sbom-audit/"
       ]
     }
   }

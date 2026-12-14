@@ -97,6 +97,9 @@ server URL is fixed in `.mcp.json` and `plugin-defaults.json`
 (`http://localhost:7777`); for another server, see
 [Codex setup](https://loom.clickhouse.com/docs/features/integrations/codex/) (a `[mcp_servers.loom]` override in
 `~/.codex/config.toml`, or `loom install --client codex`).
+`plugin-defaults.json` also holds `code_primer_bundle`, the token budget of the
+session primer's bundle of the repository's indexed files (`0`, off; at most
+2,500), which `LOOM_CODE_PRIMER_BUNDLE` overrides.
 
 Where the Loom the session talks to holds the checkout's own
 repository (the one at its `origin` remote) in its code index, each prompt is
@@ -170,8 +173,9 @@ Trust the plugin's hooks in `/hooks`. Until the prompt hook runs, no switch
 gets an answer: `loom: off-record` takes effect only when the capture at the
 end of the reply finds the line, and `loom: on-record` does nothing, so the
 session stays off until the hook is trusted and the switch typed again. Until
-the tool hold runs, the agent is only told; the `hooks` row of `loom-status`
-names a hook Codex has not run
+the tool hold runs, the agent is only told. Until the start hook runs, a fork
+or a `/clear` of an off session starts on the record. The `hooks` row of
+`loom-status` names a hook Codex has not run
 ([off the record](../../docs/features/integrations/claude-code.md#off-the-record)).
 
 ## Files

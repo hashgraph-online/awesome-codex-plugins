@@ -151,7 +151,7 @@ This plugin contains:
 | --- | --- |
 | `kling-ai` | Official workflow discovery and routing, Elements, voice-library management, motion-library browsing, uploads, credits, task status, audio stem downloads, and account switching |
 | `kling-ai-generate-image` | Text-to-image, image-to-image, reference handling, prompt construction, and image scene guidance |
-| `kling-ai-generate-video` | Text-to-video, image-to-video, omni reference, keyframes, supported audio URL and `VOICE_ID` inputs, motion control, and single-shot or multi-shot planning |
+| `kling-ai-generate-video` | Text-to-video, image-to-video, Kling 4.5 Preview (`kling-video-v4_5_preview`) and 480p-to-1080p draft upgrades (`draft_to_final_video`), omni reference (including video modification), keyframes, supported audio URL and `VOICE_ID` inputs, motion control, and single-shot or multi-shot planning |
 | `kling-ai-generate-audio` | Text-to-audio (`fast` and `pro`), professional audio editing (`audio_edit`), voice slot binding (`<<<audio_N>>>` / `<<<voice_N>>>`), and single-file or four-track stem ZIP downloads |
 
 It does not bundle a local MCP server, MCP App, command, hook, agent, or API
@@ -249,8 +249,9 @@ limit and asks before changing resolution rather than silently downgrading.
 
 | Video model | Generation modes | Output |
 | --- | --- | --- |
-| Kling 4.0 | Text-to-video, image-to-video with first, last, and intermediate keyframes, and Omni Reference with images, videos, audio, and Elements | 3–30 seconds at live-declared resolutions (such as 720p and 1080p, plus higher resolutions and optional HDR where declared by `who_am_i`) |
-| Kling 4.0 Flash | Text-to-video, image-to-video from a single first-frame image, and Omni Reference with images, videos, and Elements | 3–20 seconds at 720p |
+| Kling 4.5 Preview (`kling-video-v4_5_preview`, active members) | Text-to-video, image-to-video with a required first frame (`first_image`, plus optional `tail_image`), and 480p-to-1080p draft upgrades (`draft_to_final_video`) | 3–45 seconds (1s steps; member default `30s` at `1080p`, optional `480p` draft with `sampleInfo` TTL and `canUpscaleFinal`) |
+| Kling 4.0 (`kling-video-v4_0`) | Text-to-video, image-to-video with first, last, and intermediate keyframes, and Omni Reference (including video modification from `works[].url`) with images, videos, audio, and Elements | 3–30 seconds at live-declared resolutions (such as 720p and 1080p, plus higher resolutions and optional HDR where declared by `who_am_i`) |
+| Kling 4.0 Flash (`kling-video-v4_0_flash`) | Text-to-video, image-to-video from a single first-frame image, and Omni Reference with images, videos, and Elements | 3–20 seconds at 720p |
 
 For HDR output, the plugin checks whether the connected account's live `who_am_i`
 declaration supports HDR at `1080p` or another live-declared HDR resolution on
@@ -278,14 +279,34 @@ Skill does not invent motion creation or deletion tools. Motion control needs
 a subject image and exactly one motion source. Available models, arguments,
 and resource limits always come from the live MCP tools.
 
-Video discovery includes `omni_ref_video` when available, even for text-only
-requests. The plugin prefers a compatible Kling 4.0 Omni Reference model when
-the user leaves model selection open. Kling 4.0 Flash is preferred when it fits
-the request and the user prioritizes speed or credit savings. Model access,
-identifiers, output settings, and reference limits come from the current
-account's `who_am_i` response. If no model in the Kling 4.0 family fits, the
-plugin can use a compatible live default when the user allows it. An explicitly
-requested unavailable model is reported without silently substituting another model.
+Video discovery includes `omni_ref_video` and `draft_to_final_video` when
+available. Visibility and availability of `kling-video-v4_5_preview` and
+`draft_to_final_video` are strictly governed by live `who_am_i` and account
+membership (`query_membership_and_credits`): depending on the account, they may
+be omitted from `who_am_i` altogether or appear in discovery while requiring an
+active Kling membership (`AUTH.MembershipNeed`) to run. When no remote
+`skill_catalog` workflow is active and the user leaves model selection open,
+active Kling members whose live `who_am_i` includes `kling-video-v4_5_preview`
+default to Kling 4.5 Preview at `1080p` and `30s` on pure text-to-video and
+single-first-frame or first-and-tail-frame image-to-video (`first_image`
+required), and default to Kling 4.0 (`kling-video-v4_0`) on `omni_ref_video`
+(or keyframe `image_to_video`) for multi-image, video, audio/voice, or Element
+references, intermediate keyframes, HDR, or video modification (`<= 30s`, short
+edge `>= 700px`; `480p` drafts upgrade via `draft_to_final_video` first). If an
+account does not support `kling-video-v4_5_preview` (absent from `who_am_i` or
+non-member) and the model was left unspecified, the plugin automatically falls
+back to a compatible model in that account's live `who_am_i` (such as Kling 4.0
+or Kling 4.0 Flash) and states the chosen model in the proposed settings. If an
+unsupported or non-member account explicitly requests Kling 4.5 Preview,
+`31`–`45`s duration, or `draft_to_final_video`, the plugin does not silently
+switch models—it explains the membership requirement and offers two options:
+(1) upgrade to Kling Membership via the official membership page (preferring any
+dynamic official URL from MCP metadata, or
+`https://kling.ai/app/membership/membership-plan?r=26`) and continue in the same
+session, or (2) confirm a downgrade to an available model in live `who_am_i`
+(such as `kling-video-v4_0` up to `30s`/`1080p` or `kling-video-v4_0_flash` up
+to `20s`/`720p`). Kling 4.0 Flash is preferred when it fits the request and the
+user prioritizes speed or credit savings.
 
 The Skills require explicit approval of the final settings before a
 credit-consuming generation and submit each approved intent at most once.

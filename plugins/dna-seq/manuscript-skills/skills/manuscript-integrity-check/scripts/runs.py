@@ -79,6 +79,7 @@ import tempfile
 import time
 import zipfile
 from datetime import datetime, timezone
+from collections import Counter
 from fnmatch import fnmatch
 from enum import Enum
 from functools import wraps
@@ -1435,6 +1436,46 @@ def _what_ran(argv: list[str]) -> str:
         else (script or Path(argv[0]).name if argv else '?')
 
 
+EFFORT = Path(__file__).resolve().parents[2] / 'manuscript-journal-select' / 'scripts' / 'effort.py'
+
+
+def counted(path: Path) -> list[dict[str, Any]]:
+    """Every length of a manuscript a stage may quote, each with its rule: the file as `wc -w` counts it, the running
+    text as this run's length line counts it, and the body, abstract, captions and tables as a journal's limits count
+    them (manuscript-journal-select's effort.py)."""
+    text = path.read_text(encoding='utf-8')
+    rows = [{'count': 'file', 'words': len(text.split()), 'rule': 'every whitespace-separated token of the file, markup '
+             'and references included, as wc -w counts it'},
+            {'count': 'running_text', 'words': manuscript_words(path), 'rule': WORDS_RULE + ' (the run\'s length line)'}]
+    if 'runs_effort' not in sys.modules:
+        spec = importlib.util.spec_from_file_location('runs_effort', EFFORT)
+        assert spec and spec.loader
+        module = importlib.util.module_from_spec(spec)
+        sys.modules['runs_effort'] = module
+        spec.loader.exec_module(module)
+    m = sys.modules['runs_effort'].measure(path)
+    editor = 'as a journal\'s word limit counts it, printed words only (link targets and markup left out)'
+    rows += [{'count': 'body', 'words': m['body_words'], 'rule': 'the sections from the Introduction to the Conclusion, '
+              'without the title, abstract, captions, tables or back matter, ' + editor},
+             {'count': 'abstract', 'words': m['abstract_words'], 'rule': 'the Abstract, ' + editor},
+             {'count': 'captions', 'words': m['caption_words'], 'rule': 'figure and table captions in the body, ' + editor},
+             {'count': 'tables', 'words': m['table_words'], 'rule': 'the cells of the body\'s tables, ' + editor}]
+    return rows
+
+
+@app.command()
+def words(paper: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+          as_json: Annotated[bool, typer.Option('--json')] = False) -> None:
+    """A manuscript's lengths, one per counting rule, side by side: the one counter every stage quotes from, so that
+    two reports of one file's length name the same rule or say which each used."""
+    rows = counted(paper)
+    if as_json:
+        typer.echo(json.dumps({'file': paper.name, 'counts': rows}, indent=2, ensure_ascii=False))
+        return
+    typer.echo('\n'.join([f'Lengths of {paper.name}, by rule:'] + [
+        f"- {r['count']}: {'unknown' if r['words'] is None else format(r['words'], ',')} words ({r['rule']})" for r in rows]))
+
+
 @app.command()
 def times(run: Path, as_json: Annotated[bool, typer.Option('--json')] = False) -> None:
     """Where a run's time went: each stage's span, and the commands run through `exec`, totalled by step (script and
@@ -1688,6 +1729,51 @@ def same(path: Path, sha: str) -> bool:
         return False
 
 
+CARD_SCHEMA = 1
+
+
+def latest_doc(folder: Path, manuscript: str) -> dict[str, str] | None:
+    """The Google Doc of the latest co-author round recorded in the nearest project file above the manuscript:
+    the Doc recorded under the manuscript's name, else the round's only Doc."""
+    for place in (folder, *folder.parents):
+        settings = place / projects.CONFIG
+        if settings.is_file():
+            try:
+                block = projects.read(settings).get('coauthors') or {}
+            except projects.ProjectError:
+                return None
+            return projects.doc_in_rounds(block, manuscript)
+    return None
+
+
+def card(run: Path, data: dict[str, Any], folder: Path, name: str, handed: list[Path]) -> dict[str, Any]:
+    """The manuscript's card: one small file beside it that a page listing every project's manuscript reads (the
+    draft, its Google Doc, the latest run and its open findings), so no run folder needs to be committed."""
+    manuscript = next((Path(s['original']).name for s in data.get('inputs', [])), f'{name}.md')
+    inventory = latest(run, INVENTORY)
+    found = json.loads(inventory.read_text(encoding='utf-8')) if inventory else {}
+    open_ = [f for f in found.get('findings', []) if f.get('assessment') != 'dismissed' and f.get('resolution', 'open') == 'open']
+    by = lambda key: dict(sorted(Counter(str(f.get(key) or 'unknown') for f in open_).items()))  # noqa: E731
+    named = {p.name for p in handed}
+    pick = lambda label: next((n for n in sorted(named) if n.startswith(f'{name}{label}')), None)  # noqa: E731
+    marks = {m.get('id') for m in ((found.get('todo') or {}).get('marks') or []) if m.get('run_id') == found.get('run_id')}
+    try:
+        where = Path(os.path.relpath(run, folder)).as_posix()
+    except ValueError:  # another drive on Windows
+        where = run.as_posix()
+    return {'schema_version': CARD_SCHEMA, 'kind': 'manuscript-skills card', 'manuscript': manuscript,
+            'title': found.get('title') or data.get('title') or manuscript,
+            'google_doc': latest_doc(folder, manuscript), 'run': where,
+            'plugin': (data.get('plugin') or {}).get('version'), 'updated_at': now(),
+            'dashboard': pick('.dashboard'), 'corrected': pick('.proposed'),
+            'counts': {'open': len(open_), 'by_severity': by('severity'), 'by_category': by('category'),
+                       'decisions_open': sum(1 for d in found.get('decisions', []) if d.get('id') not in marks)
+                       + sum(1 for f in open_ if f.get('decision') and f.get('id') not in marks)},
+            'findings': [{'id': f.get('id'), 'category': f.get('category'), 'section': f.get('section'),
+                          'severity': f.get('severity'), 'summary': f.get('summary'), 'decision': bool(f.get('decision'))}
+                         for f in open_]}
+
+
 def deliver(made: Path, folder: Path, name: str, label: str, replace: bool, stamp: str) -> tuple[Path, Path | None, bool]:
     """Copy a deliverable beside the manuscript as NAME + label + its own suffix, never over a different file the
     authors may have worked in unless replace: that file is kept, and this copy goes beside it under a dated name
@@ -1806,6 +1892,10 @@ def handover(run: Path,
         typer.echo('No dashboard, Word file or corrected version in this run to hand over; render them first, or '
                    'name a focused run\'s report with --report SKILL.', err=True)
         raise typer.Exit(1)
+    target = folder / f'{name}.card.json'  # replaced every run: a page reads it, nobody writes in it
+    write_beside(target, (json.dumps(card(run, data, folder, name, handed), indent=2, ensure_ascii=False) + '\n').encode('utf-8'),
+                 f'.{name}-')
+    handed.append(target)
     save(run, data)
     typer.echo(json.dumps({'handed_over': [p.as_posix() for p in handed], 'kept': kept}, indent=2, ensure_ascii=False))
     flags = {'docx': '--replace-docx', 'corrected': '--replace-proposed', 'corrected-supplement': '--replace-proposed'}

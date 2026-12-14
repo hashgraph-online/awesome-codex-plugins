@@ -225,7 +225,7 @@ app: {
   itself, not a wrapper script.
 - `url: 'http://127.0.0.1:0'` (never `localhost:0`) takes a free port; the
   command receives it as `{port}` in `args`, `env`, and `readyUrl`. Tests
-  read the URL from `app.baseUrl` on web and BiDi.
+  read the URL from `app.baseUrl` on web.
 
 For an app started elsewhere, point `app.url` at it, literally or via
 `process.env.APP_URL ?? 'http://localhost:3000'`; the runner reads no
@@ -324,7 +324,7 @@ export default {
   target per device, each naming its `device`.
 - `device` can also be a hosted `DeviceProvider` (`@e2e-dev/eas`,
   `@e2e-dev/browserstack`, `@e2e-dev/testmu`, `@e2e-dev/revyl`,
-  `@e2e-dev/limrun`, `@e2e-dev/e2b`). Leased devices warm up in parallel before tests start.
+  `@e2e-dev/limrun`, `@e2e-dev/e2b`, `@e2e-dev/argent`). Leased devices warm up in parallel before tests start.
   Some providers install the app from their own
   `app` or `buildId` option (omit `app.appPath`), others install
   `app.appPath`: see each provider's page.

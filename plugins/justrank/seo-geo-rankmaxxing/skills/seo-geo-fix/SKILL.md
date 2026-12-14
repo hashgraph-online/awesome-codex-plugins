@@ -1,6 +1,6 @@
 ---
 name: seo-geo-fix
-description: Fix SEO and AI search (GEO) problems in a site's code or CMS - robots.txt, sitemap, canonical, noindex, meta tags, hreflang, JSON-LD, llms.txt, Markdown pages, image formats and accessibility for AI agents. Use when the user asks to fix an SEO audit report, add structured data, a sitemap or llms.txt, or repair indexing on WordPress, Next.js, Astro, Nuxt, Laravel, static HTML, Shopify or a no-code builder.
+description: Fix SEO and AI search (GEO) problems in a site's code or CMS - robots.txt, sitemap, canonical, noindex, meta tags, hreflang, JSON-LD and brand entity (Organization, sameAs), llms.txt, Markdown pages, image formats and accessibility for AI agents. Use when the user asks to fix an SEO audit report, add structured data, a sitemap or llms.txt, or repair indexing on WordPress, Next.js, Astro, Nuxt, Laravel, static HTML, Shopify or a no-code builder.
 ---
 
 # SEO + GEO fix
@@ -82,7 +82,7 @@ In `scripts/`, Python 3 only (`images.py` also needs `cwebp` or `avifenc`). Run 
 
 | Command | Output |
 |---|---|
-| `gen_jsonld.py --type TYPE --input data.json [--script]` | JSON-LD for Organization, LocalBusiness, WebSite, BreadcrumbList, Article, FAQPage, Product; a missing required fact is an error |
+| `gen_jsonld.py --type TYPE --input data.json [--script]` | JSON-LD for Organization, LocalBusiness, WebSite, BreadcrumbList, Article, FAQPage, Product; other fields such as `logo`, `sameAs` and `disambiguatingDescription` pass through as given; a missing required fact is an error |
 | `gen_sitemap.py urls.txt --base URL [--out DIR]` | sitemap XML, split into an index above 50,000 URLs |
 | `gen_llms_txt.py --site URL --pages pages.json` | llms.txt text |
 | `gen_hreflang.py versions.json` | hreflang link tags with x-default |
@@ -93,9 +93,24 @@ stay correct when content changes.
 
 ## What to write
 
-- **Structured data**: only what the page visibly shows. FAQPage only for a visible question list.
+- **Structured data**: only what the page visibly shows. FAQPage only for a visible question list;
+  the questions and answers themselves come from the `seo-geo-answers` skill.
   Do not add a block the CMS or a plugin already outputs.
 - **Title and description**: one per page, from its own content; description about 155 characters.
+- **Brand entity** (audit tasks under Entity): one `Organization` or `LocalBusiness` block on the
+  home page with:
+  - `name` written exactly as on the site, in the business profile and on the directory listings;
+  - `url`, and `logo` as an absolute URL of an image that loads;
+  - `sameAs` with the business's own public profiles only: LinkedIn, YouTube, social accounts,
+    review profiles, directory listings (take them from `rankmaxxing/citations-tracker.md` and the
+    business profile; ask about any you are not sure belong to this business);
+  - `disambiguatingDescription` when other companies share the name: one true sentence on what the
+    business does and where;
+  - `description` that says what the home and about pages say, nothing more.
+
+  Put the brand at the start of the home page title ("Studio Nova - barber in Kraków"). If the
+  name differs between the site, the schema and the profiles, ask which form is right and use it
+  everywhere on the site; listings elsewhere are the `business-citations` skill's job.
 - **llms.txt**: a short true description and the main pages. Optional: P3.
 - **Markdown version**: the public page content at its own URL or by `Accept: text/markdown`
   (then send `Vary: Accept`), with `X-Robots-Tag: noindex`. Never for private or paid pages.

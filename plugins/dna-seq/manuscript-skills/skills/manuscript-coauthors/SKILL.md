@@ -383,7 +383,8 @@ uv run --script scripts/rounds.py open 0.7                 # copy v0.6/ to v0.7/
 uv run --script scripts/rounds.py sync 0.6 --into 0.7      # what was changed in the v0.6 Docs: carry it first (step 3)
 uv run --script scripts/rounds.py push 0.7                 # what would be built and uploaded
 uv run --script scripts/rounds.py push 0.7 --go            # build the Docs and upload the release
-uv run --script scripts/rounds.py record 0.7               # the new Docs' links, read back (rclone), or --doc NAME=LINK
+uv run --script scripts/rounds.py record 0.7               # the new Docs' links, read back (rclone), or --doc NAME=LINK;
+                                                           # a manuscript card beside a master takes the new link
 uv run --script scripts/rounds.py circulated 0.7           # the round went to the co-authors again, as of HEAD
 ```
 

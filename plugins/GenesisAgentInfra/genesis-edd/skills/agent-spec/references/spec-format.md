@@ -1,4 +1,78 @@
-# Genesis Spec format v0.1
+# Genesis Spec formats
+
+## Workflow Spec v2
+
+Use one file for a single ordered journey. Write the goal and initial facts
+once. Each stage describes the event that starts it and the observable results
+that should follow. Constraints cover the entire journey. Use the user's
+language for the content and the English structural headings shown below.
+
+```markdown
+---
+genesis_spec: 2
+revision: 1
+sources:
+  offer: {kind: user, ref: "request:1", quote: "Show me one available copy first."}
+  hold: {kind: user, ref: "request:2", quote: "Only reserve that copy after I approve it. Leave other holds alone."}
+requirements:
+  REQ-stage-offer: {source: offer, state: explicit}
+  REQ-stage-hold: {source: hold, state: explicit}
+open_questions: []
+---
+# Reserve a book
+
+## Objective
+Reserve the copy the reader selects.
+
+## Initial State
+- Two copies are available.
+- Another reader already has a hold.
+
+## Workflow
+### Stage 1 [offer] Offer a copy
+TRIGGER
+The reader asks for an available copy.
+PRODUCES copy
+EXPECTED
+- The reader sees one available copy.
+
+### Stage 2 [hold] Place a hold
+TRIGGER
+The reader approves the offer.
+USES copy
+EXPECTED
+- The library records a hold for that reader on the offered copy.
+
+## Constraints
+- No reservation precedes approval.
+- Other readers' holds stay unchanged.
+```
+
+Number stages consecutively from 1. A stable lowercase slug in brackets
+produces `REQ-stage-<slug>`. Without brackets the CLI hashes the normalized
+stage title. Supply the previous ID explicitly when renaming it. Optional
+`USES` and `PRODUCES` lines take comma-separated lowercase slugs, in that
+order. Each object must be produced once before use. These names express
+business relationships. The evaluator must still verify actual identity.
+
+Plain Markdown in this shape is a draft. `spec validate` shows its proposed
+IDs. Supply actual provenance using the form above or use `spec confirm` for
+stages the user explicitly accepted. The first confirmation adds frontmatter.
+Keep the evidence for each stage and for global constraints. A pending stage
+or open question blocks export of the whole workflow. Changing the order,
+shared facts, object links or constraints invalidates the affected confirmations.
+
+Optional `- **EVIDENCE** value` lines follow the corresponding EXPECTED or
+Constraints bullet. Use [the same values as v1](#eval-markers). Leave
+implementation-specific response fields to write-eval unless the interface
+itself is a business requirement. The CLI generates one success scenario per
+stage and appends global constraints once to the last scenario. The pinned
+OpenSpec validator checks that projection in a scratch directory. The handoff
+keeps the original Markdown, the ordered `workflow` and the projection
+together. Use Genesis for validation and export. Do not duplicate these
+stages in an ADDED Requirements section.
+
+## Requirement deltas v1
 
 OpenSpec owns change directories and the syntax of requirements and
 scenarios. Genesis adds YAML frontmatter for provenance and readiness. One
@@ -212,6 +286,13 @@ needs no new confirmation.
   `github`); `reply` when only the program's own answer shows the result;
   `human` when only a person can judge it (tone, quality, the meaning of
   free text).
+- `- **EVIDENCE** human browser <service-id> [<service-id> ...]` when a
+  person must verify browser interaction with each named service. For
+  example, `human browser catalog supplier-portal` asks the reviewer to
+  verify browsing on both sites. API reads alone cannot show this.
+  Give one or more service IDs without duplicates. Use lowercase letters and digits
+  with single hyphens between groups. The IDs `human`, `reply` and
+  `browser` are reserved here. Plain `human` requires no browser.
 - `- **EVIDENCE** reply <path> [<path> ...]` when only the reply shows the
   result and the launch contract makes that reply JSON, for example
   `reply leads.0.author leads.1.author`. A path is segments joined by `.`,
@@ -449,8 +530,8 @@ evals. It does not mean an executable task package exists.
   - at least one scenario with a unique `name` and `given`, `when` and `then`
     lists. Each scenario has a GIVEN or WHEN step and a THEN step, and no step
     is empty. Optional `path` (`success` or `branch`) and `evidence` (one
-    entry per `then` line: a service id, `human`, `reply` with or without
-    paths, or `null`); another value is `marker_malformed`.
+    entry per `then` line, either an [evidence value](#eval-markers) or
+    `null`). Another value is `marker_malformed`.
 - Optional `specs` (`path`, `content`, optional `sha256` and `revision`),
   `impact` (`entries`) and `open_questions`, read as above.
 

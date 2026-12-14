@@ -11,6 +11,22 @@ Read the pages; scripts cannot judge this.
 - An author or responsible organisation and the publish and update dates are visible.
 - Comparisons and steps use tables and lists.
 
+## Answers on the site
+
+Check the home page and the main offer, service and pricing pages for direct answers to the
+questions customers ask before they buy: where, when or how soon, price from, who it is for, how it
+differs, how to start, guarantee or returns.
+
+- pass: a visible FAQ or answer sections cover most of these, each answer states the fact in its
+  first sentence, readable in the HTML without JavaScript, and any FAQPage block matches the
+  visible questions.
+- partial: some answers exist, but price, place or how to start is missing, or answers are vague
+  ("contact us for details") or loaded only by JavaScript.
+- fail: no questions and answers anywhere among the checked pages, or FAQPage structured data for
+  questions that are not visible.
+
+A partial or fail is a task with `fixed_by: seo-geo-answers`: "Few answers on the site".
+
 ## Search intent
 
 For each audited page, name the query it should answer and check the page type fits it: a buying

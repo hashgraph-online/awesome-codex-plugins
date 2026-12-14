@@ -68,6 +68,12 @@ Choose the execution environment after authoring. A bare `run start` returns two
 
 ### InstaBox
 
+The sealed InstaBox task has no public network access. A separately
+configured [private browser](#private-browser-authorization) can provide
+read-only screen access to one approved site. If unavailable, report the
+affected pages. Never switch to local Docker without the user's explicit
+choice or substitute a simulated visit for a required live one.
+
 Use `--env instabox` for hosted runs. The CLI submits one sealed package per
 attempt. The machine running the skill needs Python 3.10+ and a Genesis
 ticket. Set `GENESIS_EDD_RUNNER_URL` to the operator's trusted HTTPS origin
@@ -88,14 +94,120 @@ their collection seeds only. Missing services or changed routes stop the run. Se
 customer fields go to Stripe, so use synthetic data only. An unavailable
 sandbox stops the run. Local Docker keeps these calls offline. Other generated services use the kit's
 engine in the VM. The main container reads sealed evidence through a
-read-only mount. For a case with `desktop: true`, the runner records the
-candidate's display throughout the attempt and returns one MP4 with the result.
-Open `trials[].desktop_recording` to inspect it. The CLI checks the archive
-and video digests when supplied by the runner. A missing or empty requested
-recording blocks publication. Keep the recording and logs under 127 MiB. Check `logs/attempt-1/receipt.json` for deletion status and
+read-only mount. The bundled runner accepts up to 127 MiB of logs and video.
+Older deployments can limit the transfer to 32 MiB. Check
+`logs/attempt-1/receipt.json` for deletion status and
 `logs/attempt-1/remote/twins.json` for server events and initial and final
 states. A runner error or missing evidence is an infrastructure failure.
 Use local Docker for build-identity selection with `--affected`.
+
+### Private browser authorization
+
+The runner operator must enable the private browser for the owner and site.
+Select one sealed case with [a compatible kit](../../write-eval/references/harbor-live.md#private-browser-on-instabox),
+`desktop: true`, one exact HTTPS origin and a read-only test account. The
+candidate sees approved page images and the runner records the worker
+browser. Confirm that the account's visible data may be shared this way.
+Keep passwords, cookies and sign-in codes off the command line and out of chat.
+
+1. Check `edd browser status --origin https://books.example`. A current
+   `saved` profile can be checked again at run time. If the service is
+   `unavailable`, verify the runner, ticket and operator policy before retrying.
+2. For `login_required`, with the owner's consent run
+   `edd browser connect --origin https://books.example --consent`.
+   Run it on the owner's computer. When `opened` is true, the default
+   browser opens a private sign-in desktop. Keep the returned `request`
+   for cancellation. The owner verifies the site, signs in personally
+   with recording off and checks the account. Never ask them to share
+   the link or copy a local browser profile.
+3. The owner closes sensitive pages, approves recording the work screen
+   if they agree and clicks **Finish sign-in** in that tab. No CLI save is
+   needed. Check `edd browser status --origin https://books.example`
+   again. On `awaiting_owner`, wait for the existing request. Do not
+   reconnect or launch a job. `expires_at` is in Unix seconds. Proceed
+   only after `saved`. If opening failed, check whether cancellation
+   succeeded. To cancel a pending sign-in, use the matching request with
+   `edd browser abort --origin https://books.example --request ID`.
+   To revoke saved access with the owner's consent, use
+   `edd browser revoke --origin https://books.example --consent`.
+
+   On legacy runners that explicitly direct you to `browser save`, the
+   owner uses the operator's private display and separately approves
+   `edd browser save --origin https://books.example --request ID --consent`.
+   Recheck status after saving.
+4. Once the user chooses InstaBox and authorizes this site for the requested
+   run, add `--browser-origin` to that run only. Preserve cost approvals,
+   the run plan and scope. The following command runs a requested trial of
+   a single-package change.
+
+   ```sh
+   edd run start <change> --trial --result --env instabox --browser-origin https://books.example --repo <app>
+   ```
+
+Before a live run, check the selected account in the approved worker
+context. A different or newly created context can still be anonymous.
+An HTTP 403 alone is insufficient evidence that a person needs to log in.
+When access is lost mid-run, preserve the partial evidence and stop the
+affected attempt. Any sign-in belongs on the private unrecorded desktop.
+Check for earlier side effects before starting another attempt. Never
+splice recordings or silently switch the source to a simulation.
+
+The CLI checks for a saved session before upload. The provider rechecks
+access when the job starts. After a connected execution error, the CLI
+checks session status once more. It includes `browser_recovery` only
+when the provider now requires sign-in or reports a pending request. This status cannot establish
+the cause of the earlier error. Check for prior side effects and ask
+the owner before retrying. Keep the original failure and its evidence.
+
+A login wall, expired session or missing screen
+evidence leaves the business outcome unverified. Each attempt has one
+`desktop_recording`, the private browser video at `logs/attempt-N/browser.mp4`
+(N starts at 1). The CLI checks the video against the adjacent `browser.json`
+and matches its trial name to the Harbor result. The VM desktop is never a
+fallback. Keep the video private. Review the `audit.screen` steps in
+`logs/attempt-N/receipt.json` and check the visible selection
+against the service receipts. A click alone cannot prove a write or consent.
+An [input binding plan](../../write-eval/references/commands.md#input-bindings)
+remains advisory even with a saved session.
+
+### Desktop recordings
+
+A journey with `desktop: true` starts recording automatically. For the
+[private browser](#private-browser-authorization), the runner records the
+browser display directly. In other runs, the selected adapter and its own
+browser must use the same local X11 display. See
+[image prerequisites](../../write-eval/references/environment.md#recording-the-candidate-display).
+For those local displays, one encoder runs inside the main container from before adapter setup through
+the last call. On InstaBox this happens inside the VM. No screen polling from
+the user's computer is needed. The recording captures only what is visible.
+A headless browser, an API call or a background tab can produce real service
+activity with no visible navigation.
+
+`run start --result` returns the local MP4 in
+`cases[].trials[].desktop_recording`. `run show` keeps the case-relative path
+under `attempts`. `desktop_metadata` reports duration and capture time in
+seconds, frame count, dimensions, bytes and SHA-256. `black_display` warns
+when the display stayed black. A non-black frame alone proves no particular
+activity. The CLI checks any supplied archive, VM and capture digests.
+For measured recordings it also checks the downloaded MP4 frame table,
+dimensions and duration against the receipt. This check needs no local
+media tools. It does not decode every frame or judge the visible actions.
+
+If a status read or result download is interrupted, the client can retry
+the same job twice. It never resubmits the job automatically. Deleting a
+finished job's result only clears the remote archive. Verify VM removal in
+the separate `machine_deleted` field of the runner receipt.
+
+- `complete` means the measured capture covered the run. A failed business
+  check can still have a complete recording.
+- `diagnostic` means the attempt, its evidence or the capture was interrupted
+  or rejected. The CLI preserves a readable movie when the runner returned
+  one. Machine loss or a forced shutdown can prevent finalization or retrieval.
+- `legacy` means a recording predates capture measurements.
+
+A missing, corrupt or short requested recording is reported as
+`desktop_recording_error`. Review failed attempts in `logs/`. Keep recordings
+private because the display can include user data.
 
 ### Daytona
 
@@ -481,3 +593,14 @@ When `.genesis/` or the kit is reached through a symbolic link, it reports
 `records_unreadable` (owner user, layer machine) and leaves the layers it
 cannot read empty. Each command still enforces its own gates. `workflow check`
 is the same command.
+
+## Required transfers between services
+
+A journey with an explicitly required handoff includes the runtime check
+`handoff.<callback record>` in its results, comparison and combined reward.
+It verifies the actual callback input and one matching accepted write using
+both logs of that same attempt. Inspect the interaction in `behavior.json`
+for a mismatch. The original Harbor reward covers only the in-sandbox
+checks. The EDD result includes the host check. Keep the private callback
+log inside the run. A matched simulated action proves neither a human
+decision nor a live delivery.
