@@ -111,6 +111,12 @@ another namespace's): the old page stays, its open marks close, and search and
 `knowledge.delete` the old address. A hit with `replaced_by` is out of date:
 read that document instead.
 
+## Finding documents by date, folder, format, block type or every tag
+
+These filters are `knowledge.search` via `loom_op` (`since`, `until`,
+`uri_prefix`, `formats`, `block_types`, `tags` with `tags_every: true`); of
+these `loom_search` takes only `tags`.
+
 ## Reading what Loom hands back
 
 - **Persisted means the response says so.** A `memory.set` reply wrote a

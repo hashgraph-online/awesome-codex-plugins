@@ -1,13 +1,13 @@
 ---
 name: screenhawk
-description: Build websites, landing pages, web-app screens, iOS app screens and page sections from the code of Screenhawk's designed templates. Use when the user names Screenhawk or asks to start from a designed template, and the Screenhawk MCP tools are available.
+description: Build websites, landing pages, web-app screens, iOS app screens, page sections and components from the code and styles of Screenhawk's designed templates. Use when the user names Screenhawk or asks to start from a designed template, component or style, and the Screenhawk MCP tools are available.
 ---
 
 # Screenhawk
 
 Screenhawk is a library of designed templates (whole pages, multi-page families, app screens) and their sections,
-served as code with their design tokens through the Screenhawk MCP. This skill turns a brief into a finished page by
-starting from the closest template's real code, not from the model's own taste.
+served as code with their design tokens through the Screenhawk MCP. This skill turns a brief into a finished page, a
+component or a restyle by starting from our real code and styles, not from the model's own taste.
 
 ## 0. The Screenhawk tools
 
@@ -23,7 +23,8 @@ the way you would without this skill.
 
 Decide four things before the first call:
 
-- **Job**: one page, a multi-page site, app screens, or new sections on a page that already exists.
+- **Job**: one page, a multi-page site, app screens, new sections or components in a project that already exists,
+  only a style (a family's tokens and `design.md`), or only design reference. The last three go to step 5.
 - **kind**: `website` (marketing pages), `web-app` (logged-in SaaS screens), or `ios-app`.
 - **pageType** for each page, from the tool's list: `landing`, `pricing`, `about`, `contact`, `blog`, `docs`,
   `changelog`, `dashboard`, `settings`, `billing`, `profile`, `list`, `detail`, `search-results`, `inbox`, `chat`,
@@ -40,8 +41,9 @@ Decide four things before the first call:
 Keep `previews` on (the default): the reply carries up to 4 small images, and choosing by eye is the point of the
 search. Ask for 5 to 8 hits.
 
-Pick **one family** whose look suits the product and its audience, and say in a line why. A site, a set of app
-screens or a group of new sections all come from that one family.
+Pick **one style family** whose look suits the product and its audience, and say in a line why. Its tokens and
+`design.md` set the look of everything you build, on every page. The parts need not come from it: take each section
+from whichever family has the best one for the job and restyle it in the chosen family's tokens (step 4).
 
 - A search that comes back empty or thin: drop `pageType`, use fewer words, or search the closest neighbouring page
   type. Then go to step 4.
@@ -66,39 +68,59 @@ Fetch before you write: the code carries the layout, tokens and type that a sear
 Then build:
 
 1. Start from the fetched HTML and CSS. Keep the section order, layout, spacing, radius, type pairing and scale,
-   colour roles and motion. Change the theme tokens (the `:root` variables) only to fit the brand, and change every
-   block you use so they stay equal.
+   colour roles and motion. Where the brief needs a part the template lacks or does less well, swap in another
+   family's component (step 4). Change the theme tokens (the `:root` variables) only to fit the brand, and change
+   every block you use so they stay equal.
 2. Replace all template copy, names and numbers with the user's product. Template copy is written for an invented
    product.
 3. Make the hero show the product doing its job: its real interface drawn in HTML and CSS (the inbox, the schedule,
    the chart, the cart) with believable data, not a stock photo or an abstract shape. Anything laid over the mock-up
    (a floating card, a badge, a drawing) sits beside its text, never on it.
-4. An app screen shows every part the brief names in its first screen: size the chart and cards so the list or
+4. The template's films, photographs and illustrations (`assets`) show its invented product: they are placeholders.
+   Keep each slot's size, framing and motion, and fill it with the user's own media. If the user has none and you
+   can generate images or video, ask first: list each asset and what it would show, and generate only after the
+   user says yes (their tools, their spend). If they say no, or you cannot generate, keep the template's media (the
+   user may use it) and say once that it shows the template's invented product, not theirs; or draw the slot in
+   HTML and CSS if they prefer. Never leave an empty slot.
+5. An app screen shows every part the brief names in its first screen: size the chart and cards so the list or
    table below them still starts above the fold.
-5. Keep one accent colour and the family's display face. The strongest pages in our tests were a characterful
+6. Keep one accent colour and the family's display face. The strongest pages in our tests were a characterful
    serif heading with one accent and a product mock-up in the hero.
-6. Every other page of a site reuses the same tokens, header, footer and button styles.
+7. Every other page of a site reuses the same tokens, header, footer and button styles.
 
-## 4. When no template is the page you need
+## 4. Recombine: parts from several families, one style
 
-Compose; never fall back to a generic page.
+Components and styles exist for this. Recombine when no template is the page you need, or when another family has a
+better part than the template you started from (a pricing table, a gallery, a form). Never fall back to a generic
+page.
 
-1. Choose the family by look (step 2), from the nearest page types of the right `kind`.
-2. `get_template` with `family:<id>` (or `get_style`) for its tokens and `design.md`.
-3. `search_components` for each part the page needs (a product page: media or card for the gallery, form for size
-   and colour pickers and the buy button, tabs for details, testimonials or card for reviews), fetch the best of each
-   with `get_component`, and rewrite them in the chosen family's tokens so they read as one design.
+1. Choose the style family by look (step 2), from the nearest page types of the right `kind`.
+2. `get_style` with its name or `family:<id>` (or `get_template` with `family:<id>`) for its tokens and `design.md`.
+3. `search_components` for each part the page needs, across all families (a product page: media or card for the
+   gallery, form for size and colour pickers and the buy button, tabs for details, testimonials or card for
+   reviews); `find_similar` with a good hit's id finds more like it. Fetch the best of each with `get_component`,
+   and rewrite each in the style family's tokens, type, radius, spacing and motion so they read as one design.
 4. A part no search returns: build it from the family's own type, spacing, borders and radius, as plain HTML
    (for example `details`/`summary` for a question list).
 
-## 5. Adding sections to a page that exists
+## 5. Components, style or reference only
 
-1. Read the page first: its fonts, colour variables, radius, spacing, button and card styles.
-2. `search_components` per section with `role` and the page's own look as `traits` (its background, text and
-   accent hex, serif or sans headings, density). Fetch each section you add with `get_component`.
-3. Rewrite the fetched code into the page's own variables and class style. The page wins: never bring a second
-   palette, font, radius or background band into it, and style every link, divider and button you add as the page
-   does (no browser-default blue links).
+These need no template page: fetch only the parts or the style you will use.
+
+- **Components in a project that exists** (a section on a page, or a pricing table, form or card in an app):
+  1. Read the project first: its fonts, colour variables, radius, spacing, button and card styles.
+  2. `search_components` per part with `role` and the project's own look as `traits` (its background, text and
+     accent hex, serif or sans headings, density). Fetch each part with `get_component`, with
+     `stack: "react-tailwind"` when the project uses React and Tailwind.
+  3. Rewrite the fetched code into the project's own variables and class style. The project wins: never bring a
+     second palette, font, radius or background band into it, and style every link, divider and button you add as
+     the project does (no browser-default blue links).
+- **Only a style** (restyle an app, or give the user's own components one look): pick the family by look
+  (`search_templates` or `search_components` previews, or `like`), then `get_style`. Map its tokens into the
+  project's theme (its CSS variables or Tailwind `@theme`) and follow `design.md` for colour roles, type, shape and
+  motion. Change the look, not the project's structure.
+- **Only design reference** (the user wants direction, not code): search with previews on, show the user the best
+  few hits, and say what each offers (layout, type, colour, motion). Fetch code or a style only for what they choose.
 
 ## 6. Check before you finish
 
@@ -113,7 +135,8 @@ template's preview. If you cannot, read your HTML and CSS once more for these fa
 - a phone screen wider than 390 px, or a tab bar that does not fit it;
 - pages of a site that drift from the first page's tokens.
 
-Close with one line naming the family and pages or components you started from, and what you changed.
+Close with one line naming the style family, the pages or components you took from each family, what you changed,
+and any media slot that still shows the template's media instead of the user's.
 
 ## Plans, limits and refusals
 
@@ -121,9 +144,11 @@ Every refusal states the limit and what the user can do now (wait, or link an ac
 
 - **Free** gets the whole product (code, tokens, design.md) on the Free templates, a small set across websites, web
   apps and iOS apps. Hits outside the user's plan come back `locked: true`. Choose among the other hits and never
-  fetch a locked one (it is refused). Don't offer an upgrade or pass on an upgrade link. If the user asks why a
+  fetch a locked one (it is refused). Recombining works within that set: components come only from the Free
+  templates, and styles only from their families. Don't offer an upgrade or pass on an upgrade link. If the user asks why a
   template is missing, say it isn't included in their current plan; the plans are listed at screenhawk.dev/pricing.
-- **Pro and Team** open every template, with monthly and daily caps on distinct templates and components.
+- **Pro and Team** open every template, so parts and styles can come from the whole library, with monthly and daily
+  caps on distinct templates and components.
 - A refusal that says how many seconds to wait (the per-minute burst, or the library being busy): wait that long and
   make the call once more.
 - Any other refusal (a monthly or daily cap, a locked template, an account that must link Google, GitHub or

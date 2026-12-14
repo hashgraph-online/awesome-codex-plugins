@@ -1,6 +1,6 @@
 {
   "name": "screenhawk",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Templates as code, so your agent's pages don't look the same. Stop typing “make it look better.”",
   "author": {
     "name": "Trollwick AS",

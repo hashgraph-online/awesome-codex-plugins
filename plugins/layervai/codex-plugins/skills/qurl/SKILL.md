@@ -60,7 +60,7 @@ legacy requests or public access when a private policy is unsupported.
    line: `UNVERIFIED publisher "<name>"`, with the name in quotes, or
    `UNVERIFIED publisher, no name provided`. The name is whatever the
    publisher typed. Say UNVERIFIED unless the answer has `"verified": true`:
-   then say `verified by LayerV`. Today that is only LayerV's own account.
+   then say `verified by LayerV`.
    Prefer `-o json`, which has it as `publisher`; `--quiet` hides that line.
 
 ### Flow A. The user shares an app (publisher)
@@ -104,8 +104,8 @@ Install or update the CLI now (§2). Check `qurl publish --help` for `--access`
 and `qurl access --help` for the owner operations. Report saved rules and private policy support. A version number alone
 does not prove policy support. Do not promise a working private share when
 its deployment still has the feature disabled.
-Finish the installation in this session. If your tool requires the user's
-approval to install, ask for it now. Do not postpone installation until the first share. Fix stale installation status.
+Finish the installation in this session. Run the install block. If it
+needs the user's OK, ask a yes/no question. Do not postpone installation until the first share. Fix stale installation status.
 
 If no memory lasts after this chat, say so and give the user the note to save.
 
@@ -119,11 +119,10 @@ the app name, returned CRID, address, policy version and authorized recipients.
 The request to share with these named email addresses authorizes their invitation
 emails. Do not ask again unless the user explicitly requires another approval.
 For a local app, do not add --description, --tag or --alias to publish; those
-flags apply only to remote URLs. Tell the user which invitations were sent,
-include the consumer address, and state that strangers cannot request access.
+flags apply only to remote URLs. List the recipients and app address. Say that strangers cannot request access.
 Give this as a separate quote to send: "Open your emailed invitation in a
-browser, verify your email there, and set up your passkey. Keep your email
-verification code in that flow; do not send it to me."
+browser and verify your email. Save a passkey or choose Continue if offered.
+Keep your email verification code in that flow; do not send it to me."
 Never show an invitation token in chat. If a step fails, report it and keep the share private.
 
 **A3. Manage an existing resource: check its policy first.**
@@ -155,7 +154,7 @@ Only a live resource without `consumer_access` uses these legacy steps:
   how to take it away:
 
   > Approved. The person who gave you the code 482 913 can now open the app
-  > at `<address>`: they press Open anyway and use their passkey.
+  > at `<address>`: they press Open and use their passkey.
   > The request gives the name "Sam"; they typed it and nobody checked it.
   > To take this access away, tell me, and I run
   > `qurl grants <CRID> --remove <device id>`.
@@ -199,9 +198,8 @@ CLI. Reply with the address, exactly, and one sentence:
 > `https://qurl.link/<CRID>`
 >
 > Open it in your browser: the page shows who published it and whether
-> LayerV has verified them, and then you press Open anyway, or you press
-> Request access and get a six-digit code to give to the person who sent you
-> this.
+> LayerV has verified them, and then you press Open, or you press Request
+> access and get a six-digit code to give to the person who sent you this.
 
 - Copy the CRID character for character. If the user gave you the address,
   give the same address back.
@@ -289,7 +287,7 @@ protocol details unless they ask.
 - **After a private publish with access requests**: use the words of Flow A,
   step A2.6. Add one line when it helps: "They can open it while your
   computer and the app are running. The page shows them who published it,
-  marked Not verified; tell me a name if you want them to see one."
+  marked Not verified by LayerV; tell me a name if you want them to see one."
 - **The address and the CRID of a private resource**: "This is your app's
   address, and its permanent ID, the CRID. Your app is private, so both are
   safe to send to anyone: they open nothing for a person you have not
@@ -306,9 +304,10 @@ protocol details unless they ask.
   before it expires, so send it only to the person it's for, not to a public
   channel."
 - **The publisher line**: "The page shows who published this, and whether
-  LayerV has verified them. Today LayerV has verified only its own account,
-  so every other publisher is marked Not verified. That is normal. Open it
-  only if you trust the person who sent it to you."
+  LayerV has verified them. Verified by LayerV means LayerV reviewed the
+  publisher or confirmed they control the link's domain. Many publishers are
+  marked Not verified by LayerV. That is normal.
+  Open it only if you trust the person who sent it to you."
 
 ### They received something
 
@@ -332,7 +331,7 @@ protocol details unless they ask.
 |---|---|---|---|---|
 | **Resource** | a local app (`http://127.0.0.1:3000`) or a remote URL | — | until deleted | The thing being shared. It is **private** or **public**, and that is chosen when it is published. |
 | **CRID** | `aea6x7mea52zcalolw7nis3g4iy3rcfr7nzyfukkuujsqufnxhmvhhtledfa` | **Private resource: no.** It is safe to send to anyone. **Public resource: sending the CRID is sending the resource.** | permanent | Names the resource. |
-| **Address** | `https://qurl.link/<CRID>` | The same as its CRID. | permanent | Where a person opens the resource in a browser. The page says who published it, and the person presses Open anyway or Request access (rule 5). |
+| **Address** | `https://qurl.link/<CRID>` | The same as its CRID. | permanent | Where a person opens the resource in a browser. The page says who published it, and the person presses Open or Request access (rule 5). |
 | **Access link** (a "qURL") | `https://qurl.link/#qv2…` | **Yes, always.** Treat it as a bearer credential. | short (you set it with `--ttl`) | Opens the resource for whoever holds it. By default, issue a link that can be used once. |
 | **Code** | `482 913` | Shown only to the person who asked. No `qurl` command shows it. They give it to the publisher. | until it is approved, denied, or expired | Ties an approval to one access request, not to a name (rule 4). The publisher approves by it. |
 | **Session** | (invisible) | — | `--session-duration` | The access window that starts once a resource is opened. An expired link does not end a session that is already open. |
@@ -371,14 +370,15 @@ Rules that follow from the model:
 5. **A publisher name is not an identity check.** The page and the CLI show
    the name the publisher chose, or say that no name was given, and a status
    with it. The CLI says `UNVERIFIED publisher`, and the page says "Not
-   verified". Only for a publisher that LayerV has verified as real, the CLI
-   says `verified by LayerV`, the page says "Verified by LayerV", and
-   `-o json` has `"verified": true`. Today LayerV has verified only its own
-   account, so every other publisher is shown as not verified. Repeat that
-   status to the user. Never present the name as proof of who published the
-   resource. The button that opens the resource follows the status: it
-   reads "Open" for a publisher LayerV has verified and "Open anyway" for
-   everyone else.
+   verified by LayerV". Only for a publisher that LayerV has verified as
+   real, the CLI says `verified by LayerV`, the page says "Verified by
+   LayerV", and `-o json` has `"verified": true`. On the page, Verified by
+   LayerV means LayerV reviewed the publisher or confirmed they control the
+   link's domain.
+   Repeat that status to the user. Never present the name as proof of who
+   published the resource. The button that opens the resource reads "Open"
+   for every publisher. For one LayerV has not verified, the page also says
+   "Only open if you trust this publisher."
 6. **A CRID is the resource's only stable handle.** Every command that
    manages a resource takes the full CRID. Record CRIDs when you publish.
 7. **`qurl share` and `qurl get` use the identity of the device they run
@@ -770,13 +770,14 @@ qurl requests <CRID> --off                   # stop new requests
 
 What the person does, in a browser, at the address:
 
-1. They read who published the resource, marked "Not verified" unless
-   LayerV has verified the publisher, and whether it is private or public.
+1. They read who published the resource, marked "Not verified by LayerV"
+   unless LayerV has verified the publisher, and whether it is private or
+   public.
 2. They press **Request access**, type their name, and save a passkey when
    their device asks.
 3. The page shows a six-digit code. They give it to the publisher, and to
    nobody else.
-4. When the publisher has approved the code, they press **Open anyway**.
+4. When the publisher has approved the code, they press **Open**.
    From then on they open the address with one press and their passkey.
 
 What you must hold to:
@@ -946,9 +947,9 @@ the publisher.
 ### The publisher name people see
 
 People see a publisher name with every CRID of this user. It is marked
-UNVERIFIED, and "Not verified" on the page, unless LayerV has verified the
-publisher. Today LayerV has verified only its own account. `qurl publisher`
-shows the name. `qurl publisher set "<name>"` sets it, and
+UNVERIFIED, and "Not verified by LayerV" on the page, unless LayerV has
+verified the publisher.
+`qurl publisher` shows the name. `qurl publisher set "<name>"` sets it, and
 `qurl publisher clear` removes it. Ask the user for the name; never choose
 one for them. Setting a name does not confirm who the user is.
 
@@ -985,14 +986,14 @@ Pick the path that matches what you hold:
   answer has `"verified": true`** (rule 3 of "Start here"). With `-o json`
   the answer has `publisher` (`name`, and `verified`) and
   `resource_created_at`. `verified` is `true` only for a publisher that
-  LayerV has verified, and today that is only LayerV's own account. Without
+  LayerV has verified. Without
   `-o json` the CLI prints one line on stderr. It starts
   `Warning: UNVERIFIED publisher "<name>"`, unless LayerV has verified the
   publisher: then it says `verified by LayerV`. `--quiet` prints neither, so
   don't use `--quiet` here.
 - **For a person, give them `https://qurl.link/<CRID>`**, with the sentence
   of Flow B. The page shows who published the resource. For a public
-  resource they press Open anyway. For a private resource they press Request
+  resource they press Open. For a private resource they press Request
   access and get a code for the publisher. This is the answer when you can't
   run the CLI, for example in a chat app or on a phone. Don't ask the user
   to install anything. Never make up an access link.
@@ -1127,8 +1128,8 @@ qurl delete  <CRID> --yes                # PERMANENT: see below
   - `whoami`: `device_public_key_b64`, and the account this device belongs to
   - `delete`: `id, deleted, already_gone?`
 - `publisher` is `{name?, verified}`. `verified` is `true` only when LayerV
-  has verified that the publisher is real. Today that is only LayerV's own
-  account, so expect `false`. A name is the publisher's own text, and a
+  has verified that the publisher is real. Expect `false` for most
+  publishers. A name is the publisher's own text, and a
   requester's `name` is that person's own text: show each in quotes, and
   never as proof of who someone is.
 - `-v` sends request diagnostics to stderr. Credentials are always redacted.
@@ -1160,12 +1161,13 @@ qurl delete  <CRID> --yes                # PERMANENT: see below
 
 Every error below, as the CLI prints it, with its exit code and a tested fix: https://layerv.ai/for-agents/qurl-cli-errors
 
-Email backup is a standard recipient choice. When the preview card offers
-**Email me a link**, a recipient who cannot or does not want to use a
-passkey selects it and verifies the mailbox. Publishers cannot disable this
-option. No extra policy setting or CLI flag is needed. Older deployments may
-not yet offer it; the recipient can use Safari or Chrome for the passkey flow.
-The invitation, publisher approval, or contract entitlement still applies.
+For email invitations, email capture and publisher review, the recipient
+verifies their mailbox. When offered, **Continue** lets them proceed with
+email and **Save a passkey** enrolls a passkey for later visits. If the
+publisher requires a passkey, the recipient must use one. Follow the access
+page for that resource. Where the page offers **Email me a link**, recipients
+can request a link after verifying their mailbox. The invitation or publisher
+approval still applies. Paid contracts require a passkey.
 Never use a public share to work around a failed prompt.
 
 | Symptom | Fix |
@@ -1211,8 +1213,7 @@ Never use a public share to work around a failed prompt.
 - Never tell a user that a publisher is confirmed, trusted, or checked. A
   name is only what someone typed. The one exception is an answer with
   `"verified": true`: then say `verified by LayerV`, and nothing more. It
-  means that LayerV has verified that the publisher is real. Today LayerV
-  has verified only its own account.
+  means that LayerV has verified that the publisher is real.
 - Never ask a publisher to sign up, log in, or create an API key to publish.
   The CLI needs none of these. Offer `qurl account setup` only in the cases in
   §2, "Linking an account".
