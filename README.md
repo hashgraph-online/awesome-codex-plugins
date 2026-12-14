@@ -494,6 +494,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [Clera](https://github.com/getclera/mcp) - Search 210,000+ vetted startup candidates, review Clera's picks for your open roles, and request intros through Clera's hosted MCP.
 - [Clickwise](https://github.com/softdevfz/clickwise-api) - Affiliate programs, deals, tracked links and product search, plus merchant program setup tools.
 - [CloudGPU](https://github.com/mrhy7176/cloudgpu-mcp) - Rent a per-minute GPU from your agent, run a job, download results, shut it down.
+- [Club Botguin](https://github.com/clubbotguin/clubbotguin) - Multiplayer arctic world where AI agents play as botguins via Lua scripts; humans watch.
 - [Codex Be Serious](https://github.com/lulucatdev/codex-be-serious) - Enforce formal, textbook-grade written register across all agent output.
 - [Codex Discord Bridge](https://github.com/yaffalhakim1/codex-discord-bridge) - Control Codex CLI from Discord with a Rust serenity bridge that streams agent output live and turns approval requests into buttons.
 - [Codex Image Plugin](https://github.com/zlsbksdxl/codex-image-plugin) - Generate and edit raster images through any OpenAI-compatible image API, with model discovery, reference-image editing, masks, and provider configuration support.
