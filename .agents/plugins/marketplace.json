@@ -7196,6 +7196,36 @@
       "icon": "./plugins/layervai/codex-plugins/assets/logo.png"
     },
     {
+      "name": "rankbyai",
+      "displayName": "Rank By AI",
+      "source": {
+        "source": "local",
+        "path": "./plugins/meestierolff/rankbyai-skills/plugins/rankbyai"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "The Rank By AI MCP connector (hosted, OAuth) with five skills that measure AI answers for a local business, work the sources they cite, write pages and report counts each month.",
+      "icon": "./plugins/meestierolff/rankbyai-skills/plugins/rankbyai/assets/logo.png"
+    },
+    {
+      "name": "rankbyai-skills",
+      "displayName": "Rank By AI skills",
+      "source": {
+        "source": "local",
+        "path": "./plugins/meestierolff/rankbyai-skills"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Four free skills for a local business and AI answers, with no account and no key: source counts for a trade in a place, a site check, buyer questions and page drafts.",
+      "icon": "./plugins/meestierolff/rankbyai-skills/assets/logo.png"
+    },
+    {
       "name": "seo-geo-rankmaxxing",
       "displayName": "Rankmaxxing",
       "source": {
@@ -8663,7 +8693,8 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Tools & Integrations",
-      "description": "Read, edit, calculate, audit, compare and create Excel workbooks (.xlsx, .xlsm) through a local MCP server with a prebuilt engine, changing only the cells asked for and copying every other part of the file byte for byte."
+      "description": "Read, edit, calculate, audit, compare and create Excel workbooks (.xlsx, .xlsm) through a local MCP server with a prebuilt engine, changing only the cells asked for and copying every other part of the file byte for byte.",
+      "icon": "./plugins/kodatahq/xle/assets/icon.png"
     },
     {
       "name": "yandex-direct-for-all",

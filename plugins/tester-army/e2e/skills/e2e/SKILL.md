@@ -7,7 +7,7 @@ description: Writes, runs, and debugs web, mobile, and desktop end-to-end tests 
 
 e2e runs UI and API tests that mix agent instructions (`agent.act`,
 `agent.assert`, `agent.waitFor`, `agent.extract`) with exact actions and
-checks (`screen`, `app`, `context`, `request`, `expect`). Engines:
+checks (`screen`, `context`, `request`, `expect`). Engines:
 `@e2e-dev/web` (browsers), `@e2e-dev/mobile` (iOS/Android),
 `@e2e-dev/desktop` (macOS and Windows, experimental), and `@e2e-dev/electron` (Electron
 apps, experimental).
@@ -101,11 +101,15 @@ examples live at https://github.com/e2e-inc/e2e/tree/main/examples.
 - **Imports:** import `expect`, `credentials`, and `secrets` from `e2e`. When
   the project has a typed `tests/e2e-fixtures.ts` (`createTest(config)`), import
   `test`, `describe`, and hooks from it; otherwise import them from `e2e`, or
-  from `@e2e-dev/web`, `@e2e-dev/mobile`, `@e2e-dev/electron`, or
-  `@e2e-dev/desktop` when using what their engine adds to `context`, flat
-  (`context.cookies()`, `context.setLocale()`, `context.closeApp()`). The
-  `browser`, `device`, `desktop`, and `electron` fixtures are deprecated:
-  write `context`.
+  from `@e2e-dev/web`, `@e2e-dev/bidi`, `@e2e-dev/mobile`, `@e2e-dev/electron`, or
+  `@e2e-dev/desktop` when using what their engine adds to `context`,
+  `screen`, or `app` (`context.cookies()`, `context.setLocale()`,
+  `screen.navigate()`, `app.install()`). Only web and mobile keep the
+  deprecated `browser` and `device` fixtures.
+- **Open the app first:** nothing launches on its own. Start every test with
+  `await app.open()` (or `await screen.navigate('/path')` on web, BiDi, or mobile).
+  A screen call before it fails with `APP_NOT_OPEN`. For calls removed in
+  0.27.0, see the migration table in `references/writing-tests.md`.
 - **Secrets:** never put secrets in test code. Declare them under
   `credentials` or `secrets` and pass `credentials.user(name).password` or
   `secrets.get(name)` only to `fill()` or `agent.act` `params`.

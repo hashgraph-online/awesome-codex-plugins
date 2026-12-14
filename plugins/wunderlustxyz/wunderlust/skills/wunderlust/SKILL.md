@@ -5,7 +5,7 @@ description: Use when a task needs web design inspiration, a library or tool rec
 
 # Wunderlust
 
-Wunderlust (https://wunderlust.xyz) is a hand-picked, always-growing stash of creative sites, skills, UI components and AI tools. Every entry has a short description, a `steal` field (the one idea worth exploring in it), what it is for, benefits, caveats, tags, the official link, a preview image and similar entries. Design cards (sites, UI components, motion and 3D) also have `why` (why the idea works) and `avoid` (what to watch out for when you use the idea). Public reads are free and need no key. Personal links can read your stash and add cards when saving is on.
+Wunderlust (https://wunderlust.xyz) is a hand-picked, always-growing stash of creative sites, skills, UI components and AI tools. Every entry has a short description, a `steal` field (the one idea worth exploring in it), what it is for, benefits, caveats, tags, the official link, a preview image and similar entries. Design cards (sites, UI components, motion, 3D and mobile apps) also have `why` (why the idea works) and `avoid` (what to watch out for when you use the idea). Public reads are free and need no key. Personal links can read your stash and add cards when saving is on.
 
 ## When to use
 
@@ -31,7 +31,7 @@ Wunderlust (https://wunderlust.xyz) is a hand-picked, always-growing stash of cr
 
 - Search by goal: put the task itself in `query`, like "loading screen", "3d hero", "make claude design better" or "improve onboarding". When it matches one of Wunderlust's goals, the cards for that goal are ranked in (inside your filters) and the answer starts with `Goal: <label> (<n> cards).` (the JSON has `goal`). Tell the user which goal you searched. Every goal and its phrases are in `catalog.json` under `goals`.
 - Queries work in English and Portuguese and understand intent words: "scroll", "3D", "free", "open source", "typography", "cursor", "no code", "Claude Code", "inspiration".
-- Narrow with facets instead of long queries: `category` (sites, motion, three, components, skills, galleries, data, media-ai, agents, guides, prompts) and `tag` (free, open-source, paid, award-winning, webgl, scroll, typography, generative, cursor-fx, react, figma, no-code, mcp, claude-code, cli, learning). Call `list_facets` if unsure.
+- Narrow with facets instead of long queries: `category` (sites, motion, three, components, skills, galleries, data, media-ai, agents, guides, prompts, mobile-apps) and `tag` (free, open-source, paid, award-winning, webgl, scroll, typography, generative, cursor-fx, react, figma, no-code, mcp, claude-code, cli, learning). Call `list_facets` if unsure.
 - Patterns (`pattern`) are recurring ideas worth exploring, grouped as motion, interaction, layout, look and system (e.g. `kinetic-type`, `hover-fx`, `classical-art`, `design-system`). Use one when the user knows what to take ("a hover effect", "something classical") rather than a topic. The search text also matches the `steal` fields.
 - Editorial picks (`pick`) are curated sets, e.g. `scroll-storytelling`, `webgl-wonders`, `design-to-code`.
 - Search returns a summary; call `get_references` for the full text before recommending something.
@@ -44,7 +44,7 @@ Wunderlust (https://wunderlust.xyz) is a hand-picked, always-growing stash of cr
 - Read `caveats` and mention the ones that matter (pricing, license, maturity). If `links.official` is null, say there is no confirmed official link.
 - Many skill and agent cards have `trust` ("Checked by Wunderlust"): what we read in the code or docs on a given date, such as what the tool can touch (terminal, files, internet, accounts), what it needs (API keys, a paid plan) and where its code lives. Before the user installs one, say what it can touch and what it needs. It is not a security audit, so do not call a tool safe.
 - Tags `free`, `open-source` and `paid` are only set when confirmed; do not assume a price when the tag is missing.
-- Some sites have `design_md`, a link to a DESIGN.md with the site's approximate design tokens (colors, fonts, scale, spacing, motion). Offer it, or fetch it, when the user wants to reproduce the look; values are approximate.
+- Some sites have `design_md`, a link to a DESIGN.md with the site's approximate design tokens (colors, fonts, scale, spacing, motion). Offer it, or fetch it, when the user wants to reproduce the look; values are approximate. Colors listed as "In CSS, not seen on screen" exist in the site's code but not on its first screen (hover, states, other pages): use them as secondary, never as the main palette.
 - When an answer ends with a `Board:` link (or has `board` in the result), give that link to the user. It opens those cards side by side in the browser, with video. For two or more ids without a link, build `https://wunderlust.xyz/#/board/<id>,<id>` yourself (up to 12 ids).
 - To show the cards to the person, call `show_references` with the ids you chose. In plain text, give the board link instead. Do not write images as Markdown: in Codex they show up blocked.
 - Do not invent entries: if Wunderlust has nothing relevant, say so and then answer from general knowledge, clearly separated.

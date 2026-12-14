@@ -1,6 +1,6 @@
 {
   "name": "aops",
-  "version": "0.14.3",
+  "version": "0.15.0",
   "description": "Route tasks across coding CLIs and carry saved progress between Codex and Claude Code profiles with an explicit task key.",
   "author": {
     "name": "Kapil Chauhan"

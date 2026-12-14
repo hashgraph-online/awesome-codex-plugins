@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://youtu.be/tgdFcA4AG_g">▶ 30-second demo</a> ·
+  <a href="https://arekom.github.io/mr-feedback/#demo">▶ Demo video</a> ·
   <a href="https://arekom.github.io/mr-feedback/">Website</a> ·
   <a href="https://arekom.github.io/mr-feedback/docs/">Docs</a> ·
   <a href="#install">Install</a> ·
@@ -93,6 +93,8 @@ Then:
 1. **Check his work.** Each comment gets a fix where it makes sense, and a reply that says what he changed. Nothing is committed yet.
 2. **Approve the rules.** He proposes general rules based on the comments and points out repeats. Each new one comes with a suggestion (Keep, Your call or Skip) and a short reason. He saves only the ones you approve.
 3. **Push and send.** Say "commit, push and send all", or pick replies by number. He commits in the groups you choose, pushes, then posts each reply in its own thread, so you never leave the chat. He sends only the replies you pick, and never before the fix they talk about is pushed. You can still copy them by hand.
+
+**Joining a project midway?** Ask him to learn from past PRs, such as "learn from the last 20 merged PRs", or give him several links. He reads them without replying or changing code, groups the comments that keep coming up into rules, and saves nothing until you agree. Each PR is logged, so it's never counted twice.
 
 **Already answered the review?** Run him anyway. He tells you there's nothing left to reply to, checks that the fixes you promised are in the code, and still learns the rules and your writing style. Run him again on the same PR and he picks up where you left off: what's fixed stays fixed, he won't redo replies you've sent, and a rule you said no to doesn't come back.
 

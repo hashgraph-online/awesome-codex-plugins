@@ -120,10 +120,11 @@ Full reference: docs/reference/mcp.mdx.
 
 Use `run_code` for most of the work in a session. One call reads the
 screen, computes on what it read, acts, and asserts, where single actions
-take one call each and an `observe` between them. `screen`, `app`,
+take one call each and an `observe` between them. `app`, `screen`,
 `expect`, `credentials`, `secrets`, `services`, and `context` with the
 engine's members flat on it (`context.cookies()`, `context.setLocale()`) are
-in scope; there is no `page`.
+in scope. The tool's `timeout` applies to screen actions, navigation, and
+matchers. `app` and `context.storage` keep their test timeouts.
 
 - A step that repeats (rows of a list, a form with many fields): loop over
   it in one call.
@@ -132,8 +133,8 @@ in scope; there is no `page`.
   JavaScript, and `return` the answer.
 - A flow of several steps you already know: write them as one call, with
   the `expect` that checks the outcome at the end.
-- Something `screen` does not reach: call the engine's member, such as
-  `await context.evaluate(() => document.title)`.
+- Something the queries do not reach: call the engine's member, such as
+  `await screen.evaluate(() => document.title)` or `await context.cookies()`.
 
 ```js
 const rows = screen.getByRole('listitem');
@@ -157,10 +158,12 @@ screen looks: `run_code` reads the accessibility tree, not pixels.
    before `open_session`, create `tests/<feature>.e2e.ts` (its "Structure"
    section) with its imports, the feature's `describe(...)`, a `test(...)`
    titled with the one behavior it verifies, and the call that opens the
-   screen it covers, such as `app.open('/settings/members')`. A setup test
+   screen it covers, such as `screen.navigate('/settings/members')` on the
+   web or `app.open()` on a device or desktop app. For a `file:` app, keep
+   the path relative to its configured file. A setup test
    (`test.setup`) goes top-level instead, outside any `describe`.
    Then `open_session` and go to that screen: on the web,
-   `call {tool: "navigate", args: {url: "<the path app.open names>"}}`; on
+   `call {tool: "navigate", args: {url: "<the path screen.navigate names>"}}`; on
    a device, the shortest path from the launch screen. Actions that only got
    you there, such as a sign-in the test's saved session replaces, stay out
    of the test.
@@ -198,16 +201,16 @@ screen looks: `run_code` reads the accessibility tree, not pixels.
 
    A walk that goes on to a second behavior goes into a second test in the
    same `describe`, with its own assert block: `navigate` back to the path
-   its `app.open` names first. One walk, in order:
+   its `screen.navigate` names first. One walk, in order:
 
    ```text
-   write   tests/members.e2e.ts: imports, describe('members'), test('invites a member as an editor'), app.open('/settings/members')
-   call    open_session, then navigate {url: "/settings/members"}   its line is the app.open already written
+   write   tests/members.e2e.ts: imports, describe('members'), test('invites a member as an editor'), screen.navigate('/settings/members')
+   call    open_session, then navigate {url: "/settings/members"}   its line is the screen.navigate already written
    edit    + await agent.act('invite {email} as an editor', { params: { email: 'ada@example.test' } });
    call    tap, type, select, tap                   the goal's path; its test lines stay out
    call    run_code {code: "await expect(screen.getByRole('status')).toContainText('Invite sent');"}   passed
    edit    + that line, in the assert block
-   write   + test('clears the filter with Escape'), app.open('/settings/members')
+   write   + test('clears the filter with Escape'), screen.navigate('/settings/members')
    call    navigate {url: "/settings/members"}       the new test's fresh start
    call    type {target: "n40", value: "grace"}     exact key mechanics under test; prints the test line below
            Test line: await screen.getByRole("searchbox", "Search members").fill("grace");

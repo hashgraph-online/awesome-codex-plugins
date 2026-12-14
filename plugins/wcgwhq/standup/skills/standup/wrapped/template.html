@@ -663,7 +663,7 @@ function p7() {
 
 /* 08 · The lot, on one sheet. After Explore-Vospace again: three words in cells, the year's numbers between them. */
 function p8() {
-  const ink = C.blue, cols = 7, gw = W - 2 * M, cw = gw / cols, top = 128, foot = 1826, LH = 242, TH = 242, n = Math.max(1, A.total);
+  const ink = C.blue, cols = 7, gw = W - 2 * M, cw = gw / cols, top = 128, foot = 1826, LH = 242, TH = 242;
   let s = rect(0, 0, W, H, C.paper) + furniture(8, ink, false);
   const hrs = A.hours, peak = hrs.indexOf(Math.max(...hrs));
   const pad = (a) => a.concat(Array(Math.max(0, cols - a.length)).fill(null)).slice(0, cols);
@@ -695,16 +695,20 @@ function p8() {
   });
   grid += `M ${M} ${y} H ${W - M} M ${M} ${y} V ${foot} M ${W - M} ${y} V ${foot} M ${M} ${foot} H ${W - M}`;
   s += path(grid, ink, 2.5);
-  const cmd = '/plugin install standup --marketplace wcgwhq/standup', agents = DATA.active_agents.join(' · ');
-  s += t(M + 22, y + 40, 'PRINT YOUR OWN', 'mb', 18, { fill: ink }) + t(M + 22, y + 82, cmd, 'mb', Math.min(fit(cmd, 'mb', gw - 44), 27), { fill: ink });
-  s += t(M + 22, y + 116, 'Then tell your agent "standup wrapped". No account, no upload.', 'm', Math.min(20, fit('Then tell your agent "standup wrapped". No account, no upload.', 'm', gw - 44)), { fill: ink });
-  // The small print: what the money is, and how much of it was measured.
-  const small = COST.scaled
-    ? [`At public API list prices, not what you paid. ${usd(COST.measured_usd)} is in the logs on this computer.`,
-      `${int(COST.unlogged_asks)} prompts whose logs are gone add ${usd(COST.estimated_usd - COST.measured_usd)}, at each agent's own cost a prompt.`]
-    : ['At public API list prices, not what you paid. All of it is in the logs on this computer.'];
-  s += lines(M + 22, y + 154, small, 'm', Math.min(16, ...small.map((l) => fit(l, 'm', gw - 44))), 22, { fill: ink, op: 0.72 });
-  s += t(M + 22, foot - 28, agents, 'm', Math.min(18, fit(agents, 'm', gw - 380)), { fill: ink }) + t(W - M - 22, foot - 28, HOME, 'mb', 20, { fill: ink, anchor: 'end' });
+  // One stroke per day. Leave the days without a prompt as gaps.
+  const first = dayList[0]?.[2] || day0, last = dayList[dayList.length - 1]?.[2] || isoDate(DATA.end);
+  const step = (gw - 44) / (daysApart(first, last) + 1), mid = y + 100;
+  let bars = '';
+  for (const [, count, date] of dayList) {
+    const x = M + 22 + (daysApart(first, date) + 0.5) * step;
+    const h = 78 * Math.sqrt(count / BUSY[0][1]);
+    bars += `M${x.toFixed(2)} ${(mid - h).toFixed(2)} V${(mid + h).toFixed(2)} `;
+  }
+  s += path(bars, ink, Math.min(24, step * 0.72));
+  const label = dayList.length === 1 ? '1 DAY WITH PROMPTS' : `${int(dayList.length)} DAYS WITH PROMPTS`;
+  s += t(M + 22, foot - 24, shortDate(first), 'mb', 20, { fill: ink });
+  s += t(W / 2, foot - 24, label, 'mb', 20, { fill: ink, anchor: 'middle' });
+  s += t(W - M - 22, foot - 24, shortDate(last), 'mb', 20, { fill: ink, anchor: 'end' });
   return s;
 }
 

@@ -30,11 +30,12 @@ rules that trip agents up and names the docs page with the full API.
 
 ```ts
 // tests/todos.e2e.ts
-import { test, expect } from 'e2e';
+import { test } from '@e2e-dev/web';
+import { expect } from 'e2e';
 
 test.describe('todos', { tags: ['todos'] }, () => {
-  test.beforeEach(async ({ app }) => {
-    await app.open('/todos');
+  test.beforeEach(async ({ screen }) => {
+    await screen.navigate('/todos');
   });
 
   const labels = { list: 'Todos', remaining: 'Remaining' };
@@ -78,10 +79,27 @@ checks the outcome and confirms the preceding actions for replay. `screen`
 actions are for low-level mechanics under test (like `ignores an empty
 submission` above), `test.setup` sign-in, or configs with no model; a goal
 takes its values in `params`. Files match the config
-`tests` glob, default `tests/**/*.e2e.ts`. In a browser every test starts
-from a fresh context with no page open, so it calls `app.open()` first; on a
-device a test that skips `app.open()` starts where the previous test left
-the app.
+`tests` glob, default `tests/**/*.e2e.ts`. Nothing opens the app on its
+own: every test calls `await app.open()` first, or on web
+`await screen.navigate(path)`; a screen call before it fails with
+`APP_NOT_OPEN`. On a device `screen.navigate()` opens a deep link or a path
+under `app.linkBase`, launching the app first. `app.close()` closes it again
+and `app.open({ restart: true })` starts it fresh with its data kept.
+On Electron and desktop, `app.open()` leaves a running app's focus unchanged.
+Electron and mobile launch overrides apply to one launch only.
+
+When migrating to `e2e` 0.27.0, update the fixtures in each test's
+parameters too. The `app` fixture and `context.app` are the same object.
+
+| Removed from `App` | Use instead |
+| --- | --- |
+| `app.open(path)` | `screen.navigate(path)` on web, BiDi, or mobile |
+| `app.restart()` | `app.open({ restart: true })` |
+| `app.clearState()` | `await context.storage.clear()`, then `await app.open()` |
+| `app.back()` | `screen.back()` on web, BiDi, or mobile |
+| `app.screenshot()` | `screen.screenshot()` |
+| `app.startRecording()`, `app.stopRecording()` | `screen.startRecording()`, `screen.stopRecording()` |
+| `app.baseUrl` | `app.baseUrl` on `WebApp` or `BidiApp` only |
 
 ## Structure: one describe, arrange-act-assert, one behavior
 
@@ -119,7 +137,7 @@ Write every test so a failing title names what broke.
     - Never move a pre-reload or pre-navigation assertion past a reload or
       navigation (split the earlier phase into its own test instead). Never
       stash one-shot reads (`isVisible()`, `isEnabled()`, `count()`,
-      `inputValue()`, `textContent()`, `getAttribute()`, `context.evaluate()`)
+      `inputValue()`, `textContent()`, `getAttribute()`, `screen.evaluate()`)
       mid-flow into local variables just to assert them at the end: leave a
       precondition as `.waitFor()` alone with no extra `expect`, split earlier
       phases so retrying matchers run on the live screen, or use
@@ -182,10 +200,10 @@ Write every test so a failing title names what broke.
 - **Each test owns its starting state and passes alone.**
   - **Client vs. server state:** browsers isolate contexts per test (restoring
     `session` state without leaking earlier tests' client changes); on Android
-    and iOS simulators, reset with `app.clearState()` (plus
-    `context.clearKeychain()` on iOS simulator when sign-in uses keychain; on a
-    physical iPhone, `app.clearState()` is simulator-only, so reinstall with
-    `context.installApp(path, { reinstall: true })`). If the device provider
+    and iOS simulators, reset with `context.storage.clear()`, then
+    `app.open()` (plus `context.clearKeychain()` on iOS simulator when sign-in
+    uses keychain; on a physical iPhone, `context.storage.clear()` is
+    simulator-only, so reinstall with `app.install(path, { reinstall: true })`). If the device provider
     supplies a remote agent-device daemon, a path absolute on the runner can
     name a build on that daemon.
   - **Fixture-owned server data:** create shared server records with a
@@ -274,7 +292,7 @@ Reread every file as its reviewer and fix what you find.
 
 - **Setup written twice:** extract to a fixture or helper with typed
   parameters, never `any` (per Structure).
-- **A CSS selector, test id, or `context.evaluate` read** where a role,
+- **A CSS selector, test id, or `screen.evaluate` read** where a role,
   label, or text locator and matcher can observe the state (keeping
   `expect.poll` for computed CSS or DOM values no matcher reads): use the
   accessible locator and matcher.
@@ -295,14 +313,14 @@ Reread every file as its reviewer and fix what you find.
 ## Registration
 
 ```ts
-test('title', async ({ app, screen }) => {});
-test('title', { tags: ['smoke'], retries: 2, timeout: 60_000 }, async ({ app }) => {});
+test('title', async ({ context, screen }) => {});
+test('title', { tags: ['smoke'], retries: 2, timeout: 60_000 }, async ({ screen }) => {});
 describe('group', { tags: ['billing'] }, () => { /* tests and hooks */ });
-beforeEach(async ({ app }) => {});     // per attempt, with test fixtures
+beforeEach(async ({ screen }) => {});  // per attempt, with test fixtures
 afterEach(async ({ screen }) => {});   // runs after failures too
 beforeAll(async ({ platform }) => {}); // worker fixtures only
-test.each([{ user: 'Ada' }, { user: 'Grace' }])('signs in as $user', async ({ user }, { app }) => {});
-test.setup('sign in', { sessions: ['admin'] }, async ({ app, screen, session }) => {}); // see Sign-in sessions
+test.each([{ user: 'Ada' }, { user: 'Grace' }])('signs in as $user', async ({ user }, { screen }) => {});
+test.setup('sign in', { sessions: ['admin'] }, async ({ screen, session }) => {}); // see Sign-in sessions
 ```
 
 - Import `test`, `describe`, and the hooks from the project's
@@ -314,8 +332,8 @@ test.setup('sign in', { sessions: ['admin'] }, async ({ app, screen, session }) 
   (`async` is a `COLLECTION_ERROR`).
 - `test.only` and `describe.only` are for local runs: CI fails with
   `ONLY_IN_CI`.
-- `beforeAll` and `afterAll` get worker fixtures only. `context`, `app`,
-  and `screen` are test fixtures on every engine, so UI setup goes in
+- `beforeAll` and `afterAll` get worker fixtures only. `context`, `screen`,
+  and `agent` are test fixtures on every engine, so UI setup goes in
   `beforeEach`. Naming a test fixture in a suite hook is a
   `COLLECTION_ERROR`.
 - `test.skip`, `test.fixme`, `test.fail`, `test.slow`, `test.setTimeout`, `test.step`,
@@ -330,7 +348,7 @@ from the spec's directory. Run that spec after adding or moving it and
 confirm the runner collects and executes the intended test.
 
 - **Destructure the first parameter.** A test body, a hook, and a fixture
-  function name what they use as `async ({ app, screen }) => {}`. For
+  function name what they use as `async ({ context, screen }) => {}`. For
   `test.each`, array rows spread into leading arguments only when every row
   is an array (otherwise each row arrives whole); `test.for` always passes
   each row whole, and fixtures always come after the row arguments.
@@ -352,7 +370,7 @@ confirm the runner collects and executes the intended test.
   `timeZone` in `beforeEach`, which boots every test on every target and
   turns a misconfigured target into a green skip.
 - **Extend a built-in.** A fixture named like an existing one extends it
-  (`app: async ({ app }, use) => { await app.open('/x'); await use(app); }`).
+  (`screen: async ({ screen }, use) => { await screen.navigate('/x'); await use(screen); }`).
 - **Worker fixtures** (`[fn, { scope: 'worker' }]`, second type argument of
   `extend`) are set up once per worker and target. Put shared worker
   fixtures in a module your test files import, especially on Bun, where
@@ -367,17 +385,20 @@ confirm the runner collects and executes the intended test.
   then `base.extend<{}, {}, typeof config>()`. Passing `typeof config` also
   types the `services` fixture.
 
-Built-in fixtures: `app` and `screen` always; `context`, which holds them
+Built-in fixtures: `screen` always; `context`, which holds it
 and the test's other tabs or windows ("Popups, windows, and a second
 user"); `agent` with a configured
 model (else `MODEL_UNAVAILABLE`, topic `agent`); `request` for HTTP calls;
 `platform` (`web`, `ios`, `android`, or an engine's label); `services`, the
-values the config's services yield (topic `setup`); `browser` from
-`@e2e-dev/web`, `device` from `@e2e-dev/mobile`, `desktop` from
-`@e2e-dev/desktop`, `electron` from `@e2e-dev/electron`; `session` only in `test.setup`. `app` opens the app
-(`open(path?)`, `back()`, `restart()`, `clearState()`), takes screenshots,
-and records video. Full reference: docs/fixtures.mdx, docs/reference/app.mdx,
-docs/reference/request.mdx.
+values the config's services yield (topic `setup`); `session` only in `test.setup`. `app`
+opens and closes the app (`open()`, `close()`); `screen` opens a URL or deep
+link (`navigate(url)`), goes `back()`, and takes screenshots. Electron supports
+`back()` but rejects `navigate()` with `UNSUPPORTED_CAPABILITY`. Desktop
+rejects both.
+`screen.startRecording()` and `screen.stopRecording()` record the active
+screen across tab or window changes. Set `video: 'off'` for manual recording.
+Full reference: docs/fixtures.mdx, docs/reference/app.mdx,
+docs/reference/screen.mdx, docs/reference/request.mdx.
 
 ## Locators
 
@@ -442,7 +463,7 @@ A bare `/^paid$/` expects a RegExp with the same source and flags.
 
 ```ts
 await expect(screen.getByRole('dialog')).not.toBeVisible({ timeout: 10_000 });
-await expect(context).toHaveURL('/dashboard');   // relative to the base URL, or a RegExp
+await expect(screen).toHaveURL('/dashboard');    // relative to the base URL, or a RegExp
 expect(order).toMatchObject({ id: expect.any(Number), lines: [{ sku: 'a' }] });
 expect(response).toBeOK();                                  // status 200-299
 const users = expect(await response.json()).toMatchSchema(z.array(User)); // any Standard Schema; typed output
@@ -462,7 +483,7 @@ await expect(loadOrder(-1)).rejects.toThrow(NotFoundError); // resolves/rejects:
   `ignoreSnapshots: true` or `--ignore-snapshots` passes every call
   without comparing. `{ clip: { x, y, width, height } }` compares
   one rectangle, and on the web and Electron `{ fullPage: true }` the whole page;
-  `app.screenshot(label, options)` takes the same two.
+  `screen.screenshot(label, options)` takes the same two.
 
 Every matcher and option: Full reference: docs/reference/expect.mdx.
 
@@ -482,13 +503,13 @@ user"). Check the outcome on the screen of the user who should see it.
 import { test } from '@e2e-dev/web';
 import { expect, credentials } from 'e2e';
 
-test.setup('authenticate as admin', { sessions: ['admin'] }, async ({ app, screen, session, context }) => {
+test.setup('authenticate as admin', { sessions: ['admin'] }, async ({ screen, session, context }) => {
   const admin = credentials.user('admin');
-  await app.open('/login');
+  await screen.navigate('/login');
   await screen.getByLabel('Email').fill(admin.username);
   await screen.getByLabel('Password').fill(admin.password);
   await screen.getByRole('button', 'Sign in').tap();
-  await expect(context).toHaveURL('/dashboard'); // prove the sign-in worked before saving
+  await expect(screen).toHaveURL('/dashboard'); // prove the sign-in worked before saving
   await session.save('admin');
 });
 ```
@@ -498,8 +519,8 @@ test.setup('authenticate as admin', { sessions: ['admin'] }, async ({ app, scree
 import { describe, test, expect } from 'e2e';
 
 describe('dashboard', { session: 'admin' }, () => {
-  test('opens directly when signed in', async ({ app, screen }) => {
-    await app.open('/dashboard');
+  test('opens directly when signed in', async ({ screen }) => {
+    await screen.navigate('/dashboard');
 
     await expect(screen.getByRole('heading', 'Dashboard')).toBeVisible();
   });
@@ -536,7 +557,7 @@ Full reference: docs/authentication.mdx.
 
 Begin each test as close to its screen as the app allows:
 
-- Declare `session` for auth on web (devices have no named sessions; sign in per test), open routes directly (`app.open('/projects/42/settings')`; on devices use `app.linkBase` or `context.openLink(...)`), and seed data via the app's API in a `test.extend` fixture (`context.cookies(url)` returns only the cookies the browser sends to that URL; check create and delete statuses).
+- Declare `session` for auth on web (devices have no named sessions; sign in per test), open routes directly (`screen.navigate('/projects/42/settings')`; on devices a path under the target's `app.linkBase`, or a deep link, through `screen.navigate(...)`), and seed data via the app's API in a `test.extend` fixture (`context.cookies(url)` returns only the cookies the browser sends to that URL; check create and delete statuses).
 
 ```ts
 import { randomUUID } from 'node:crypto';
@@ -567,12 +588,12 @@ const projectTest = test.extend<{ project: { id: string } }>({
 });
 
 describe('project settings', { session: 'admin' }, () => {
-  projectTest('renames a project', async ({ agent, app, screen, project }) => {
-    await app.open(`/projects/${project.id}/settings`); // straight to the screen under test
+  projectTest('renames a project', async ({ agent, screen, project }) => {
+    await screen.navigate(`/projects/${project.id}/settings`); // straight to the screen under test
 
     await agent.act('Rename the project to {name} and save', { params: { name: 'Atlas' } });
     await screen.getByRole('status').filter({ hasText: /^Saved$/ }).waitFor();
-    await app.open(`/projects/${project.id}/settings`); // reopened: the promise is that it is saved
+    await screen.navigate(`/projects/${project.id}/settings`); // reopened: the promise is that it is saved
 
     await expect(screen.getByLabel('Name')).toHaveValue('Atlas');
   });
@@ -583,15 +604,15 @@ Grow multi-screen tests one screen at a time locally with `--retries 0` (outside
 
 ## Popups, windows, and a second user
 
-`screen` and `app` stay on the first screen for the whole test: the first
+`screen` stays on the first screen for the whole test: the first
 tab on the web, the first window on Electron and the desktop. They never
 follow a popup or a new window, so a `screen` query for something in one
 fails with `LOCATOR_NOT_FOUND` and a hint that points at `context`. Take
 the new screen from `context`:
 
 ```ts
-test('pays in the popup', async ({ app, screen, context }) => {
-  await app.open('/cart');
+test('pays in the popup', async ({ screen, context }) => {
+  await screen.navigate('/cart');
   const checkout = await context.waitForScreen(() => screen.getByRole('button', 'Pay').tap());
   await checkout.getByRole('button', 'Confirm').tap(); // every screen query and action
   await expect(screen.getByRole('status')).toHaveText('Paid'); // still the first tab
@@ -600,37 +621,39 @@ test('pays in the popup', async ({ app, screen, context }) => {
 
 - `context.waitForScreen(() => trigger)` returns the tab or window the
   trigger opens; `context.screens({ title? })` lists the open ones, the
-  first being `screen`. Web and bidi only: `context.newScreen()` opens a
-  blank tab.
+  first being `screen`. Web and bidi only: `context.newScreen(url?)` opens a
+  background tab after the app opens. Before that it fails with `APP_NOT_OPEN`.
+- After an Electron app quits, `context.screens()` returns `[]` and
+  `screen.title()` fails with `APP_NOT_OPEN`. If only the window closed,
+  `title()` fails with `ACTION_FAILED`.
 - A screen is driven in the background, with no switching; only desktop
   keyboard input, or `physicalInput`, brings its window to the front. It adds
   `title()`, `isClosed()`, `isActive()`, `activate()`, `close()`; on web
-  also `url()`, `goto()`, `locator(css)`, `evaluate()`; on Electron `url()`,
-  `locator(css)`, `evaluate()`, `reload()`.
+  also `url()`, `reload()`, `forward()`, `mouse`, `locator(css)`,
+  `evaluate()`; on Electron `url()`, `locator(css)`, `evaluate()`,
+  `reload()`.
 - `screen.keyboard.type(text)` and `screen.keyboard.press(key)` send keys
-  to whatever has focus on that screen, on every engine.
-- The agent and the engine members on `context` (`context.evaluate()`,
-  `context.keyboard`, and the like) act on the active screen, which a popup
-  does not become. Call `popup.activate()` before an `agent.act` that works
-  in it. The engine's own tab and window methods (`browser.tabs()`,
-  `browser.waitForPopup()`, `electron.window()`, `desktop.windows()`, and the
-  like) are deprecated and not on `context`: use `context.screens()` and
-  `context.waitForScreen()`.
-  `context.waitForScreen({ title })` waits for a screen the app opens on its
-  own.
+  to whatever has focus on that screen, on every engine. Web takes
+  Playwright's key names (`Digit5`, `ControlOrMeta+KeyA`); web, bidi, and
+  Electron add `down(key)` and `up(key)`, and web and Electron
+  `insertText(text)`.
+- Call `popup.activate()` before an `agent.act` in that window. To drive it
+  directly, use the screen returned by `context.waitForScreen()` or
+  `context.screens()`. On Electron, `expect(popup).toHaveTitle('Settings')`
+  checks that window even if another is active.
 - A mobile target has one screen and none of these members. Its
   `screen.keyboard.dismiss()` hides the on-screen keyboard.
 
 A second user in the same test is `context.create()`: a second browser
 context in the test's own browser (a second app process on Electron,
-another free device of the pool on mobile), with its own cookies, `app`,
+another free device of the pool on mobile), with its own cookies,
 `screen`, `agent`, and engine members.
 
 ```ts
-test('a reviewer sees the comment', { session: 'author', sessions: ['reviewer'] }, async ({ app, screen, context }) => {
-  const reviewer = await context.create({ name: 'reviewer', session: 'reviewer' });
-  await app.open('/documents/42');
-  await reviewer.app.open('/documents/42');
+test('a reviewer sees the comment', { session: 'author', sessions: ['reviewer'] }, async ({ screen, context }) => {
+  await using reviewer = await context.create({ name: 'reviewer', session: 'reviewer' });
+  await screen.navigate('/documents/42');
+  await reviewer.screen.navigate('/documents/42');
   await screen.getByLabel('Comment').fill('Ready for review');
   await screen.getByRole('button', 'Post').tap();
   await expect(reviewer.screen.getByText('Ready for review')).toBeVisible();
@@ -646,16 +669,24 @@ test('a reviewer sees the comment', { session: 'author', sessions: ['reviewer'] 
 - `signal` cancels opening and operations on the new context.
 - `name` labels the context's steps and video in the report: 1 to 64
   letters, numbers, `_`, `-`, or `.`, unique in the test whatever the case,
-  never `default` or `video`.
-- It closes with the test, or earlier with `reviewer.close()`.
+  never `default` or `video`. Omit it for `context-1`,
+  `context-2`, and so on, skipping names already used in the test.
+- It is closed with the test, or earlier with `reviewer.close()`. Its app
+  is not open: call `reviewer.app.open()` or `reviewer.screen.navigate()`.
 - `UNSUPPORTED_CAPABILITY` on desktop, on mobile with no other free device
   or a leased pool, and on a web target on `connect.reconnectEndpoint`. An
   attempt-scoped provider leases a fresh browser for each context.
-- `launch()` runs independently even inside a test. Close the context with
-  `await using` or `await context.close()`. Use the test's `context.create()`
-  to include steps and video in the report.
+- `launch()` runs independently even inside a test. Close each context from
+  `launch()` and its `create()` calls with `await using` or `await context.close()`.
+  For parallel `create()` calls, use `Promise.allSettled` and close every context
+  that opened, even if one failed or the launch signal aborted.
+  Other contexts can still call `create()`. The last close releases the worker
+  and removes temporary artifacts. Use the test's `context.create()` to include
+  steps and video in the report.
 - Import `Context` from `e2e` for the test fixture and from `@e2e-dev/core`
-  for `launch()`. Only launched contexts expose `storage`.
+  for `launch()`. Both expose `storage`. After `set()` or `clear()`,
+  call `app.open()` or `screen.navigate()` to reopen the app.
+  An unsupported reset leaves the running app open.
   On `web()`, if `context.storage.set(blob)` fails with `SESSION_INVALID`,
   the open tabs and their storage stay intact.
 
@@ -663,39 +694,48 @@ Full reference: docs/reference/context.mdx.
 
 ## Browser members of `context` (browser only)
 
-Prefer `app` and `screen`. On a web target, `context` also has what only a
-browser has, flat on it (`context.route()`, `context.cookies()`,
-`expect(context).toHaveURL()`), and a portable suite declares
+Prefer `screen`. On a web target, `context` also has what only a
+browser has, flat on it (`context.route()`, `context.cookies()`), each
+screen has the page's own (`screen.url()`, `screen.evaluate()`,
+`expect(screen).toHaveURL()`), and `app.baseUrl` is the app's URL. A
+portable suite declares
 `platforms: ['web']` or checks `context.platform === 'web'`. The deprecated
-`browser` fixture has the same members: write `context`. Page methods act on the one
-active tab, which is the first tab unless a test activates another. For a
+`browser` fixture has the same members: write `context` and `screen`. For a
 tab the app opens (`target="_blank"`), see "Popups, windows, and a second
 user".
 
-- **Navigation:** `goto(path)`, `reload()`, `back()`, `url()`, `title()`,
-  `waitForURL(glob | RegExp)`. `toHaveURL` compares a string exactly.
+- **Navigation:** `screen.url()`, `screen.title()`,
+  `screen.waitForURL(glob | RegExp)`; `screen.navigate(path)`,
+  `screen.reload()`, `screen.back()`, and `screen.forward()` move the tab.
+  On web and BiDi, `screen.navigate` takes only `timeout`. It and the first
+  `app.open()` wait for `DOMContentLoaded`. Use locators for readiness. Calling
+  `app.open()` again activates the first tab without navigating. Use
+  `screen.navigate('/')` to go home. Assert on the tab that owns a locator.
+  `toHaveURL` compares a string exactly. `app.close()` closes every tab and
+  keeps cookies and storage; `screen.navigate()` reopens.
 - **Network:** `route(pattern, handler)` mocks or alters requests (the
   handler calls exactly one of `fulfill`, `continue`, `fallback`, `abort`).
   `waitForResponse` and `waitForRequest` take a pattern or a predicate:
   start them before the triggering action, usually in `Promise.all`.
   `setNetwork('offline')` cuts the network until `setNetwork('online')`
   restores it or the test ends.
-- **Page:** `evaluate(fn, arg?)` runs in the page (JSON in and out, no
-  closures); `addInitScript` and `clock.install()` go before `app.open`.
+- **Page:** `screen.evaluate(fn, arg?)` runs in the page (JSON in and out,
+  no closures); `context.addInitScript` and `context.clock.install()` go
+  before `screen.navigate`.
 - **State:** `cookies(url?)`, `setCookies`, `clearCookies`, `setViewport`,
   `emulateMedia({ colorScheme, reducedMotion })`.
 - **Dialogs and downloads:** register `onDialog('accept' | 'dismiss' |
   handler)` before the tap that opens the dialog (an unanswered dialog
   fails the next step with `INVALID_STATE`, and an assertion or
   `waitForURL` already waiting fails at once); `waitForDownload(() =>
-  trigger)` returns `{ path, absolutePath, suggestedFilename }`: read the
-  saved file through `absolutePath`.
+  trigger)` returns `{ path, suggestedFilename }`: `path` is the saved
+  file's absolute path.
 - **Identity:** `context.metadata.browser` (`'chromium'`, `'firefox'`, or
   `'webkit'`; always `'chromium'` over CDP) and `context.metadata.version`.
   Skip on a browser in the body:
   `test.skip(context.metadata.browser === 'firefox', 'reason')`.
 - `screen.frameLocator(css)` scopes a `Screen` to an iframe.
-- `screen.locator(css, { within? })` and `keyboard`/`mouse` are last
+- `screen.locator(css, { within? })` and `screen.keyboard`/`screen.mouse` are last
   resorts: prefer a role or label locator. `within: row` runs the selector
   inside another locator, like Playwright's `row.locator(css)`.
 

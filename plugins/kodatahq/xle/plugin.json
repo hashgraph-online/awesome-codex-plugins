@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "xle",
-  "version": "0.1.0+c3fa8c2",
+  "version": "0.1.0+41d7a65",
   "description": "xle edits Excel files (.xlsx, .xlsm) without breaking them: it changes only the cells you ask for, keeps charts, pivot tables, macros and formatting exactly as they were, and shows you what changed. Try /xle:demo.",
   "author": {
     "name": "kodatahq"
@@ -19,9 +19,13 @@
     "com.openai": {
       "interface": {
         "displayName": "xle",
-        "shortDescription": "Edit Excel workbooks without breaking them",
+        "shortDescription": "Edit Excel without breaking it",
         "longDescription": "xle edits Excel files (.xlsx, .xlsm) without breaking them: it changes only the cells you ask for, keeps charts, pivot tables, macros and formatting exactly as they were, and shows you what changed.",
         "developerName": "kodatahq",
+        "websiteURL": "https://xle.mrpt.dev/",
+        "privacyPolicyURL": "https://github.com/kodatahq/xle/blob/main/docs/privacy.md",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png",
         "category": "Productivity",
         "capabilities": [
           "Read",

@@ -21,7 +21,7 @@ Search in plain English, compare the cards in a shared Board, then bring one ide
 
 | Where you build | What you get |
 |---|---|
-| [Claude Code](#claude-code) and [Codex](#codex) | The remote connector and the `wunderlust` skill. The old skill name, `wunderlust-references`, still works. |
+| [Claude Code](#claude-code) and [Codex](#codex) | **The `wunderlust` skill** tells your agent when to use the remote connector and how to present what it finds. The old skill name, `wunderlust-references`, still works. |
 | [Claude](https://wunderlust.xyz/claude) and [ChatGPT](#chatgpt) | Install from the app. No terminal needed. |
 | [Gemini CLI](#gemini-cli) | A Gemini extension with the remote connector and project context in `GEMINI.md`. |
 | [Cursor, VS Code and other MCP clients](#other-mcp-clients) | The public connector over Streamable HTTP. No Wunderlust account or API key needed. |
@@ -89,7 +89,7 @@ https://wunderlust.xyz/api/mcp
 
 **Personal connection:** [make a personal link](https://wunderlust.xyz/#/connect/private) for a compatible client. It can read your collections and profile preferences (`list_my_collections`, `get_my_profile`). With saving enabled, `save_references` can add cards and notes, not overwrite notes or delete, rename or share collections. Treat your personal link like a password; never paste it into an issue or a shared chat.
 
-The Claude Code and Codex packages and the Gemini extension in this repository are **v1.8.0**. The hosted MCP has its own version and exposes its current tools when the client connects. See [capabilities](https://wunderlust.xyz/capabilities) and [agent-readable docs](https://wunderlust.xyz/llms.txt) for the live service.
+The Claude Code and Codex packages and the Gemini extension in this repository are **v1.8.2**. The hosted MCP has its own version and exposes its current tools when the client connects. See [capabilities](https://wunderlust.xyz/capabilities) and [agent-readable docs](https://wunderlust.xyz/llms.txt) for the live service.
 
 ## Links and license
 

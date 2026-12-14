@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-12-14",
-  "total": 590,
+  "total": 592,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -4866,6 +4866,26 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/layervai/codex-plugins/HEAD/plugins/qurl/plugin.json"
+    },
+    {
+      "name": "Rank By AI",
+      "url": "https://github.com/meestierolff/rankbyai-skills",
+      "owner": "meestierolff",
+      "repo": "rankbyai-skills",
+      "description": "The Rank By AI MCP connector (hosted, OAuth) with five skills that measure AI answers for a local business, work the sources they cite, write pages and report counts each month.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/meestierolff/rankbyai-skills/HEAD/plugins/rankbyai/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Rank By AI skills",
+      "url": "https://github.com/meestierolff/rankbyai-skills",
+      "owner": "meestierolff",
+      "repo": "rankbyai-skills",
+      "description": "Four free skills for a local business and AI answers, with no account and no key: source counts for a trade in a place, a site check, buyer questions and page drafts.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/meestierolff/rankbyai-skills/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "Rankmaxxing",

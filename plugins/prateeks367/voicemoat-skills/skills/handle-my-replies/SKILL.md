@@ -85,4 +85,4 @@ Replies are where voice slips most, because they are written fast and in volume:
 - `score_voice_match` catches the drift into corporate voice across a run of
   replies, which nobody notices while writing them one at a time.
 
-VoiceMoat is at voicemoat.com. The connector needs the Pro or Enterprise plan.
+To connect it in Claude, add the VoiceMoat connector from the Claude directory (Customize > Connectors). It needs a paid VoiceMoat plan on the account it uses.

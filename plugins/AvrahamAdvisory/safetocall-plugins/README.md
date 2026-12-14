@@ -7,12 +7,21 @@ timelock changes, who can change the contract. Read-only. Not an audit; every an
 [SafeToCall](https://safetocall.xyz) agent skill and plugin, in one repo, for Claude Code, Codex, Gemini CLI, GitHub Copilot, Cursor/Grok
 Build and other agents that read [Agent Skills](https://agentskills.io).
 
-The skill `check-before-send` runs a read-only check of one EVM contract before you send a transaction to it:
-recent code change (proxy upgrade), queued timelock change and its ETA, and who can change the contract (single key,
-multisig, timelock). Verdicts are `no_flags_found`, `caution` or `stop`, and every answer lists `not_checked[]`.
-It is not an audit, not a phishing scanner and not financial advice. It never signs, sends or approves anything.
+## Skills
 
-Chains: Ethereum, Base, Arbitrum One, Optimism, Polygon, BNB Smart Chain.
+| Skill | What it does |
+|---|---|
+| [`review-diff-contract-addresses`](skills/review-diff-contract-addresses/SKILL.md) | Reviews the current branch before it is merged. Lists the EVM contract addresses the branch adds (`git diff` against the base branch, plus untracked files), works out the chain of each one from the code and config around it, checks each with SafeToCall and reports one table: address, chain, verdict, top reason, `not_checked` count. `stop` and `caution` rows are marked for a human look; the skill does not edit addresses or approve the merge. It can then add the [SafeToCall PR contract check](https://github.com/marketplace/actions/safetocall-pr-contract-check) GitHub Action, which runs the same check on every pull request and fails on `stop`. |
+| [`check-before-send`](skills/check-before-send/SKILL.md) | Read-only check of one EVM contract before you send a transaction to it: recent code change (proxy upgrade), queued timelock change and its ETA, and who can change the contract (single key, multisig, timelock). |
+
+Verdicts are `no_flags_found`, `caution` or `stop`, and every answer lists `not_checked[]`. Neither skill is an
+audit, a phishing scanner or financial advice. Neither signs, sends or approves anything. The keyless remote MCP
+returns a condensed answer (verdict, reason, `not_checked[]`); the full answer with facts and evidence links needs
+a key on the MCP connection (a free developer key or a check-pack key) or the pay-per-call HTTP route, as described
+in each skill.
+
+Chains: Ethereum, Base, Arbitrum One, Optimism, Polygon, BNB Smart Chain; the MCP tool also answers for Robinhood
+Chain (4663).
 
 The MCP tool `check_contract_before_send` (bundled with the plugin) also returns the token checks for an ERC-20
 address: simulated buy/sell, taxes and owner powers.
@@ -32,17 +41,18 @@ address: simulated buy/sell, taxes and owner powers.
 
 | Agent | Command | What you get |
 |---|---|---|
-| Any skills-aware agent ([skills.sh](https://skills.sh)) | `npx skills add AvrahamAdvisory/safetocall-plugins --skill check-before-send` | skill (pick agents with `-a`, e.g. `-a codex -a cursor`) |
+| Any skills-aware agent ([skills.sh](https://skills.sh)) | `npx skills add AvrahamAdvisory/safetocall-plugins --skill review-diff-contract-addresses` (or `--skill check-before-send`) | skill (pick agents with `-a`, e.g. `-a codex -a cursor`) |
 | Claude Code | `claude plugin marketplace add AvrahamAdvisory/safetocall-plugins` then `claude plugin install safetocall@safetocall` | skill + MCP server |
 | Codex | `codex plugin marketplace add AvrahamAdvisory/safetocall-plugins` then `codex plugin add safetocall@safetocall` | skill + MCP server |
 | Gemini CLI | `gemini extensions install https://github.com/AvrahamAdvisory/safetocall-plugins` | skill + MCP server |
-| GitHub Copilot (VS Code, CLI, coding agent) | `gh skill install AvrahamAdvisory/safetocall-plugins check-before-send` | skill in `.agents/skills/` |
-| Cursor / Grok Build, OpenCode, Cline, Goose, ... | `npx skills add AvrahamAdvisory/safetocall-plugins --skill check-before-send -a <agent>` | skill |
-| Manual | copy `skills/check-before-send/` into your agent's skills folder (`.claude/skills/`, `.agents/skills/`, `.github/skills/`, ...) | skill |
+| GitHub Copilot (VS Code, CLI, coding agent) | `gh skill install AvrahamAdvisory/safetocall-plugins review-diff-contract-addresses` (or `check-before-send`) | skill in `.agents/skills/` |
+| Cursor / Grok Build, OpenCode, Cline, Goose, ... | `npx skills add AvrahamAdvisory/safetocall-plugins --skill <skill name> -a <agent>` | skill |
+| Manual | copy `skills/<skill name>/` into your agent's skills folder (`.claude/skills/`, `.agents/skills/`, `.github/skills/`, ...) | skill |
 
-The skill works without the MCP server: when the tool is not connected, it tells the agent to make one HTTP POST
-to the same free endpoint with curl, PowerShell or Python (see
-[`references/http-fallback.md`](skills/check-before-send/references/http-fallback.md)).
+The skills work without the MCP server: when the tool is not connected, they tell the agent to make one HTTP POST
+per address to the same free endpoint (see
+[`references/http-fallback.md`](skills/check-before-send/references/http-fallback.md)). The plugin installs (Claude
+Code, Codex, Gemini CLI, Copilot plugin) include both skills and the MCP server.
 
 To add only the MCP server to any client: `https://safetocall.xyz/mcp` (streamable HTTP, no account), one read-only
 tool `check_contract_before_send(chain_id, address)`. The remote MCP is free and rate-limited per IP.
@@ -50,7 +60,10 @@ tool `check_contract_before_send(chain_id, address)`. The remote MCP is free and
 ## Layout
 
 ```
-skills/check-before-send/SKILL.md            the skill (Agent Skills format)
+skills/review-diff-contract-addresses/       skill: review the contract addresses a branch adds (Agent Skills format)
+  references/extract-added-addresses.md      read-only commands (Bash/Perl, PowerShell, Python) that list added addresses
+  agents/openai.yaml                         Codex UI metadata + MCP dependency
+skills/check-before-send/SKILL.md            skill: check one contract before a send (Agent Skills format)
 skills/check-before-send/references/         answer fields, HTTP fallback
 skills/check-before-send/agents/openai.yaml  Codex UI metadata + MCP dependency
 .claude-plugin/plugin.json, marketplace.json Claude Code plugin + marketplace (plugin root = repo root)
@@ -60,10 +73,13 @@ plugin.json, mcp.json, assets/               portable plugin (agent-plugins.org;
 .agents/plugins/marketplace.json             Codex marketplace
 gemini-extension.json                        Gemini CLI extension (bundles skills/)
 skills.sh.json                               skills CLI discovery path
+plugins/safetocall-diff-review/              path-scoped plugin: review-diff-contract-addresses + MCP server, nothing else
 ```
 
-There is one copy of the skill; every host reads `skills/`. No install scripts, no hooks, no executables. The only
-host contacted is `safetocall.xyz`. Releases are git tags `safetocall--vX.Y.Z`.
+Every host reads `skills/`; `plugins/safetocall-diff-review/skills/` holds an identical copy of
+`review-diff-contract-addresses` for that plugin's own listing. No install scripts, no hooks, no executables. Network:
+`safetocall.xyz` for the checks, nothing else; the branch review may also run `git fetch` against your own git
+remote to get the base branch. Releases are git tags `safetocall--vX.Y.Z`.
 
 ## What the answer means
 

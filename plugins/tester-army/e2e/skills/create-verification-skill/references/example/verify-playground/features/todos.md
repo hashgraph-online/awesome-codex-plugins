@@ -32,7 +32,7 @@ Nav link `Todos`, or `/todos`. No account.
 On screen: one `todo` item per title in order, `Remaining` reads
 `<n> remaining`, the selected tab hides the others' items. Store:
 `localStorage.todos` holds the same titles and done flags
-(`context.evaluate(() => localStorage.getItem('todos'))`).
+(`screen.evaluate(() => localStorage.getItem('todos'))`).
 
 ## Charters
 

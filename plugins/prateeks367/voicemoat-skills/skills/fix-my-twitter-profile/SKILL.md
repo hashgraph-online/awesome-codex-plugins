@@ -93,4 +93,4 @@ visitor notices first, and the person who wrote both cannot see it:
 VoiceMoat also runs free Twitter profile tools at voicemoat.com/tools: a bio
 generator, a profile roast and an account audit. No account needed for those.
 
-VoiceMoat is at voicemoat.com. The connector needs the Pro or Enterprise plan.
+To connect it in Claude, add the VoiceMoat connector from the Claude directory (Customize > Connectors). It needs a paid VoiceMoat plan on the account it uses.

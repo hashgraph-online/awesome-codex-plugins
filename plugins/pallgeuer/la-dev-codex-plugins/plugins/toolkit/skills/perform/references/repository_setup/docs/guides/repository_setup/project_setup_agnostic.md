@@ -246,7 +246,7 @@ This repository is for <brief description of the repository's purpose>.
 
 Keep the template wording unless a project-specific decision requires a change, and adapt the workflow when collaboration needs differ. The ASCII policy is optional for projects that intentionally use Unicode source. Put longer explanations in focused development documents; keep formatter/linter settings in their configuration files. See [AI-supported repository development](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/guides/repository_setup/ai_supported_development.md) for deciding where a convention, decision, or check belongs: a tool, test, specification, instruction, or Perform action.
 
-For projects with long-running tasks, a short AGENTS.md recommendation can point Codex to [Toolkit Watch](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/skills/codex_watch.md): use independent waits within approved work, retain next steps in chat history, and reuse saved conditions with `rearm`. Its trusted plugin hooks handle cancellation and obsolete triggers; no repository hook installation is needed.
+For projects with long-running tasks, a short AGENTS.md recommendation can point Codex to [Watch](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/skills/codex_watch.md): use independent waits within approved work, retain next steps in chat history, and reuse saved conditions with `rearm`. Its trusted plugin hooks handle cancellation and obsolete triggers; no repository hook installation is needed.
 
 ## 6. Install baseline pre-commit checks
 

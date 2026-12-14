@@ -45,9 +45,10 @@ not ingested. `optimize_basket` calculates read-only plans for exact products,
 quantities and a supplied postcode. Neither places an order. The client manifests
 now advertise the six research tools. The published ChatGPT app (1.2.0) still
 shows the four legacy research tools the hosted 1.9.0 server had before this
-change; the six-tool 1.3.0 package in `submission/openai-next/` is an uploaded
-but unsubmitted draft. OpenAI's acceptance of the new server definitions is
-tracked in the [release matrix](submission/current-release-matrix.md).
+change; the six-tool anonymous read-only 1.3.0 package in `submission/openai-next/`
+is prepared for submission with Widget v9 (`ui://bestprice/shopping-workspace-v9.html`).
+OpenAI's acceptance of the new server definitions is tracked in the
+[release matrix](submission/current-release-matrix.md).
 
 | Tool | What it does | Key arguments |
 | --- | --- | --- |
@@ -77,7 +78,7 @@ Keep the signed state private. Send only the new answer or correction and discar
 
 “ANC headphones up to €150 for commuting” can ask whether the shopper wants over-ear or in-ear headphones. The recommendation excludes children’s models and replacement accessories unless the shopper asks for them. This is the same Shopping Brain used by [BestPrice Ask](https://www.bestprice.gr/ask).
 
-Ask’s product cards can open BestPrice’s existing alert and saved-list flows. Public research remains read-only. On an MCP Events-capable host, optional account linking can separately create and cancel the exact price alerts the shopper requests. No alert is active until subscription succeeds. Saved comparisons in the 1.3.0 candidate remain separately gated; account conversations and image bytes are not accessed.
+Ask’s product cards can open BestPrice’s existing alert and saved-list flows. Public research remains read-only. On an MCP Events-capable host, optional account linking can separately create and cancel the exact price alerts the shopper requests. No alert is active until subscription succeeds. Saved comparisons remain unpublished and deferred beyond 1.3.0; account conversations and image bytes are not accessed.
 
 ## Protocol details
 
@@ -96,7 +97,7 @@ Measured against the live endpoint on 24 September 2026.
   notifications on that stream. Rechecked 29 October 2026. A client loses nothing by not opening it,
   and must not wait for the stream to end.
 - **Capabilities.** `tools` and `resources` are available to compatible clients. The
-  resource surface contains the optional MCP Apps UI at `ui://bestprice/shopping-results-v1.html`,
+  resource surface contains the optional MCP Apps UI at `ui://bestprice/shopping-workspace-v9.html`,
   the server card at `mcp://server-card.json`, and the canonical
   `skill://bestprice-shopping/SKILL.md`. On MCP `2026-07-28` the server also declares the
   final `io.modelcontextprotocol/skills` extension: `skills/list` and `skills/get` return the

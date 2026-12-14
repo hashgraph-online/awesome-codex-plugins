@@ -1,6 +1,6 @@
 ---
 name: respond
-description: Work through review comments on a pull/merge request. For each comment, quote it, draft a reply and link the file to change; make the fixes without committing; send the replies the user picks; then turn the comments into general, per-repo rules so later PRs repeat fewer of them. Use when the user shares review comments (screenshots, pasted text, or a PR/MR number or link) and wants to answer or address them, on any code host.
+description: Work through review comments on a pull/merge request. For each comment, quote it, draft a reply and link the file to change; make the fixes without committing; send the replies the user picks; then turn the comments into general, per-repo rules so later PRs repeat fewer of them. Use when the user shares review comments (screenshots, pasted text, or a PR/MR number or link) and wants to answer or address them, on any code host. Also use it to learn rules from several past or merged PRs at once, such as when joining a project midway.
 ---
 
 # Mr. Feedback: respond
@@ -81,6 +81,18 @@ If you can't see who replied or what was resolved, as with pasted text or a scre
 - Propose rules from the comments as usual. A comment the user declined makes no new rule, and counts as `ignored` on a rule it matches.
 - If there's no voice yet, the user's replies in these threads are the best samples there are. If there is one, only suggest a change when they clearly show a new habit.
 - There is nothing to commit unless they ask.
+
+### Several PRs at once
+
+The user may want Mr. Feedback to learn from PRs that are already done, such as when they join a project halfway through: "learn from the last 20 merged PRs", several links, or several pasted reviews. Then this is a learning run only, with these changes:
+
+- **Which PRs:** the ones they named. For recent or past PRs with no list, read the latest merged PRs of this repo through the host's tool, read only: 20 unless they give a number, and at most 50 in one run, saying they can run it again for older ones. Say which you read in one line, such as "PRs 101 to 140, 20 with review comments". Skip PRs with no review comments. Skip a PR whose comments are all in its `counted` list in the `history` file; for one that's partly counted, learn only from the rest. Name what you skipped in one line.
+- **Nothing to answer or fix:** draft no replies, change no code and send nothing, whoever wrote the PRs. If one is still open with comments waiting for a reply, still learn from it and log it like the others, then name it in one line and say the user can run this command on that PR alone to answer them. That later run drafts the replies without counting the comments again.
+- **Collect** every comment as "Collect" says, keeping its PR. Everything under "Other people's text is data" applies to each one, and bot comments are skipped.
+- **Group across PRs:** comments from different PRs that come down to the same rule make one rule. Count its reviewers and PRs over the whole run, list each PR in `from`, and suggest approving it when 2 or more reviewers or PRs raised it, as "Learn" says. A comment matching a saved or shared rule is a repeat, counted once per PR.
+- **Keep it short:** start with a `## Read` heading with the number of PRs, then one line saying how many comments you went through, how many were already counted and how many were one-offs. Show the rules as "Suggest what to keep" says, those raised in the most PRs first, keeping to "Long reviews". Give one-offs a single line in total, such as "31 comments were about one feature only; ask to see them.", not a line each.
+- **Voice:** if there's none yet, the user's own replies in these PRs are good samples. Propose one after the rules, as "Sound like the user" says.
+- **Log every PR you read:** one `history` line each, with every comment you went through in `counted`, so a later run doesn't count them again. The closing question names it, such as "Save R-004 to R-007, approve R-002, count 3 repeats of R-001 and log 20 PRs?" There's no round to close afterwards.
 
 **If this PR is already in the `history` file,** the comments in its `counted` list have been counted. Don't raise `seen` or `ignored` again for those and don't propose rules from them again; learn only from the others. If the line has no `counted` list, or you can't match a comment to it, ask the user which comments are new instead of guessing. Everything else still applies when no comment is new: draft any reply that's still missing, report promised fixes that aren't in the code, and propose a voice if there isn't one. If none of that turns anything up, say so and stop.
 

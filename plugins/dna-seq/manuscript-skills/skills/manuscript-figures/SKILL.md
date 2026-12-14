@@ -53,11 +53,13 @@ millimetres: a 3,000-pixel plot looks sharp on screen while its labels print at 
 skill directory:
 
 ```bash
-uv run --script scripts/figures.py inventory PAPER.md --supplement SUPPLEMENT.md --output-dir RUN/manuscript-figures/figures \
+uv run --script scripts/figures.py inventory PAPER.md --run RUN --output-dir RUN/manuscript-figures/figures \
   --column-mm 85 --page-mm 178 --min-pt 6 --min-dpi 300
 ```
 
-It reads Markdown or LaTeX (following `\input`), the paper and each `--supplement` file, and finds every
+It reads Markdown or LaTeX (following `\input`), the paper and each `--supplement` file; with `--run`, every
+other Markdown or LaTeX input of the run too, and it lists the run's other supplementary files (a spreadsheet, a
+PDF) as not read, to review by hand. It finds every
 figure (its files, caption and label) and every table (a pipe table or a `table` environment, with its
 caption). For each figure it writes `sheet.png` (the printed size in colour, greyscale and two simulated
 red-green colour blindnesses) and `view.png` (300 dpi, for details), and measures text size and line
@@ -243,6 +245,29 @@ A `merge` names the other items in `merge_with`; the dashboard counts each merge
 against the limit. Paths are relative to this stage's folder. Register the report, `findings.json`, the renders and any
 proposed drafts with `runs.py add`, each with `--name` set to that path (`--name figures/figure-3/view.png`,
 `--name proposed/figure-3.proposed.png`), and finish with `runs.py finish`.
+
+## 5. The files to submit
+
+Journals take each figure as a file of its own, and a supplementary table often as a spreadsheet. Once the
+text to submit exists (the corrected version in a whole run, else the manuscript), write them:
+
+```
+uv run --script scripts/figures.py export CORRECTED.md --into RUN/manuscript-figures/export --supplement SUPP.md --code CODE_DIR --proposed RUN/manuscript-figures/proposed --column-mm 89 --page-mm 183
+```
+
+It writes one folder per figure and table, under `main/` and `supplement/`: the figure's own files unchanged
+(the vector file is what to send where the journal takes PDF, SVG or EPS), a TIFF at its printed width (a drawn
+figure at `--dpi`, 600 by default; a raster converted at its own pixels, never enlarged), `caption.md`, and with
+`--code` the code files that name it (`drawn_by`); a table as CSV. With `--proposed`, a figure's redrawn draft
+folder is copied into its folder as `proposed/`, beside the authors' files, never in their place. `README.md`
+opens with what to fix before sending (a raster under the venue's resolution, a missing file, a table whose
+cells could not be read); `export.json` holds the same. Use the venue's widths and resolution, as in step 1.
+
+**Remaking a figure** for the export is running the code `drawn_by` names, after the changes the authors
+accepted, which needs their permission or a project instruction that allows it, as reading the code does
+(step 2): through `runs.py exec`, writing into `RUN/manuscript-figures/proposed/figure-N/`, then export again.
+A figure with no code is remade by the authors; say so in the report. Register the export folder's files with
+`runs.py add` and name `README.md` in the report.
 
 ## The panels see the figures
 

@@ -10,7 +10,7 @@
 
 **You gave your AI a shell. Check what it can reach.**
 
-Current release: **v0.15.1** - 26 detection rules (CG001-CG026), zero dependencies.
+Current release: **v0.15.2** - 26 detection rules (CG001-CG026), zero dependencies.
 
 ClawGuard is a zero-dependency security scanner for AI agent infrastructure. It reads the configs your agents already have — Claude Code, Codex, Cursor, OpenCode, Cline, Gemini, Copilot, Aider, OpenClaw, generic skill directories — and flags the places where 2026's incidents actually bit:
 

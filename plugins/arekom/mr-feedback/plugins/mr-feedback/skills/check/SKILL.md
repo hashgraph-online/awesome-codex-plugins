@@ -71,7 +71,9 @@ The file and line, in code style.
 **From:** the reviews it came from, using the rule's `from` line. If there is none, name the reviewers from `seen`. For a shared rule, say it's shared in the repo, with its id, and add the reviews only from the user's own rule that links to it. Never guess a PR, a name or a quote.
 **Fix:** the smallest change that would follow the rule, in one sentence.
 
-Say when a rule is only `proposed`, since that's one reviewer's view and not yet the team's. Use a shared rule's id, such as `a11y/label-icon-buttons`, where a saved rule would show `R-004`.
+Say when a rule is only `proposed`, since that's one reviewer's view and not yet the team's.
+
+When an item is under "Worth a look" because the rule's `check` doesn't say whether this kind of code counts, end that item with one line saying that if this isn't what the rule is for, Mr. Feedback's `rules` command can add an exception to it, so it stops coming up. Name the kind of code, such as layout sizes. Don't change the rule yourself. Use a shared rule's id, such as `a11y/label-icon-buttons`, where a saved rule would show `R-004`.
 
 If nothing conflicts, the first line is the whole answer. Don't pad it with praise, rules that passed or general advice, and don't call the code correct: you only checked it against these rules.
 

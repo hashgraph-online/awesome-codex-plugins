@@ -1,4 +1,4 @@
-# IMBA Wallet Agent MCP — Virtual Visa/Mastercard Prepaid Cards, Travel eSIM, Gift Cards & KYT Screening
+# IMBA Wallet Agent MCP — Ed25519 MCP Server for Virtual Visa/Mastercard Prepaid, KYT Address Screening (TRON USDT) & Travel eSIM
 
 [![agent-mcp MCP server](https://glama.ai/mcp/servers/IMBAwallet/agent-mcp/badges/card.svg)](https://glama.ai/mcp/servers/IMBAwallet/agent-mcp)
 [![agent-mcp MCP server](https://glama.ai/mcp/servers/IMBAwallet/agent-mcp/badges/score.svg)](https://glama.ai/mcp/servers/IMBAwallet/agent-mcp)

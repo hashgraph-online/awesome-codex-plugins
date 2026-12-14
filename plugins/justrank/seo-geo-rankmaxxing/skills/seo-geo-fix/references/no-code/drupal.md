@@ -11,7 +11,7 @@ Menu names checked December 2026. Most items need contributed modules: ask befor
    redirects -> Add redirect.
 5. **Clean aliases**: module Pathauto (ask first: URLs may change).
 6. **robots.txt** (ask first): the file in the web root is overwritten by updates; use a RobotsTxt
-   module, or the composer scaffold `append` setting.
+   module, or [Drupal's Composer scaffold](https://www.drupal.org/docs/develop/using-composer/using-drupals-composer-scaffold).
 7. **llms.txt**: file in the web root, or a module if the site uses one.
 8. **Images**: Configuration -> Media -> Image styles -> add a "Convert" effect to WebP or AVIF.
 9. **Alt text**: keep "Alt field required" on for image fields.

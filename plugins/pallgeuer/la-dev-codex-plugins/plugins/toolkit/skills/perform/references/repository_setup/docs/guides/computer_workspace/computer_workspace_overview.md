@@ -21,7 +21,7 @@ Consider keeping a `TODO.txt` at the workspace root for quick to-dos, draft prom
 ## Find the records
 
 - Start with the root `README.md` for links to the records this workspace has. `AGENTS.md` gives Codex its operating rules.
-- Use the installation entry in `README.md` to find the machine's setup instructions or a pending handoff to an external document. Check `paths.md` for important locations and how they are managed or backed up.
+- Use the installation entry in `README.md` to find the machine's setup instructions or a pending handoff to an external document. Check `paths/README.md` for important locations and how they are managed or backed up.
 - Find host facts and constraints in `system/overview.md` and the linked system notes.
 - When present, `software/` records application settings and preferences. `config/` holds settings owned by the workspace.
 - Look in `automation/` for any helpers managed by the workspace and their deployment records.
@@ -37,4 +37,4 @@ Ask Codex directly or use the corresponding action if Toolkit and the workspace 
 - Use `$toolkit:perform spring-clean` in Plan mode to plan a cleanup review.
 - Use `$toolkit:perform software-updates` in Plan mode to plan updates when software update tracking is configured.
 
-If you publish the repository, use the agreed private destination. Check `paths.md` for backup coverage of ignored evidence and documents stored outside the repository.
+If you publish the repository, use the agreed private destination. Check `paths/README.md` for backup coverage of ignored evidence and documents stored outside the repository.

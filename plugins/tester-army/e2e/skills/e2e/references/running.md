@@ -129,6 +129,8 @@ and `describe.only` fail with `ONLY_IN_CI`, and the replay cache is
   workflow with a job per platform the targets run on.
 - Install browsers as their own step
   (`pnpm exec e2e-web install chromium --with-deps`).
+- For Electron on Linux CI, run `xvfb-run -a npx e2e run`. Leave Chromium's
+  frame rate limit on. The engine handles mouse input in hidden windows.
 - Start the app through the target's `app.command`; the runner tears it down
   on every exit path.
 - Pass the model key the config reads (`AI_GATEWAY_API_KEY` for `gateway()`)

@@ -4,7 +4,7 @@ Rankmaxxing is a free, open source pack of six SEO and GEO skills for AI agents 
 Codex, Cursor, Gemini CLI and Antigravity, by the JustRank team. Its audit reads your website and
 gives it a 0-100 score with a task list; other skills fix the problems, list your business in free
 directories with your consent, help with content and track results.
-[Pack page](https://justrank.it/rankmaxxing). Version 0.1.9, updated 2026-12-13.
+[Pack page](https://justrank.it/rankmaxxing). Version 0.1.10, updated 2026-12-14.
 
 [Polski](README.pl.md)
 
@@ -81,6 +81,22 @@ It needs a JustRank account ([setup for Claude Code, Cursor and Codex](https://j
 ```bash
 claude mcp add --transport http justrank https://justrank.it/api/mcp --header "Authorization: Bearer YOUR_KEY"
 ```
+
+## Promotion notice
+
+Some results mention JustRank, the paid SEO service of the authors of this pack, with a link to
+justrank.it. The pack has no affiliate links. The skills work fully without JustRank. Where it appears:
+
+- The last line of a report of any of the six skills: "Generated with Rankmaxxing, free SEO + GEO
+  skills by JustRank", with a link that has `utm` parameters.
+- `seo-geo-audit`: one optional sentence in the report, after "Pages checked".
+- `seo-geo-fix`: one optional sentence in the summary of changes.
+- `business-citations`: one optional sentence in the "Report" section.
+- `seo-content-blog`: one optional mention about writing at scale, and the optional part "connecting
+  JustRank".
+- `seo-geo-monitor`: one optional sentence in `rankmaxxing/monitoring.md`.
+
+The optional sentences appear only when the findings show a gap in content, keywords or links.
 
 ## What can the skills do?
 

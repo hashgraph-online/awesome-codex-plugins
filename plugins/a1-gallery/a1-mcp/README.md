@@ -11,6 +11,10 @@
 
 [![a1-gallery/a1-mcp MCP server](https://glama.ai/mcp/servers/a1-gallery/a1-mcp/badges/score.svg)](https://glama.ai/mcp/servers/a1-gallery/a1-mcp) [![A1 Gallery MCP connector](https://glama.ai/mcp/connectors/gallery.a1/a1-gallery/badges/score.svg)](https://glama.ai/mcp/connectors/gallery.a1/a1-gallery)
 
+<p align="center">
+  <img src="https://www.a1.gallery/images/mcp/a1-mcp-demo.gif" width="100%" alt="An agent asks what type scale agency heroes use. A1 returns measured quartiles from 151 hero sections, then three dark agency heroes with their fonts and sizes.">
+</p>
+
 ---
 
 A1 is a hand-curated gallery of real website designs. This MCP server puts it inside your
@@ -34,7 +38,7 @@ palette taken off the rendered page — not guessed from a picture.
 | **Registry name** | `gallery.a1/a1-gallery` |
 | **Tools** | 23 · 21 read-only, 2 that change your own boards |
 
-Access is free with an A1 account — 50 tool calls a day. [A1 Pro](https://www.a1.gallery/pricing)
+Access is free with an A1 account — 30 tool calls a week. [A1 Pro](https://www.a1.gallery/pricing)
 raises that to 2,000 a day with a higher per-minute allowance.
 
 ## Install
@@ -133,6 +137,24 @@ codex mcp add a1 --url https://www.a1.gallery/api/mcp
   }
 }
 ```
+
+### Kiro
+
+[![Add to Kiro](https://kiro.dev/images/add-to-kiro.svg)](https://kiro.dev/launch/mcp/add?name=a1&config=%7B%22url%22%3A%22https%3A%2F%2Fwww.a1.gallery%2Fapi%2Fmcp%22%7D)
+
+Or add it to `.kiro/settings/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "a1": {
+      "url": "https://www.a1.gallery/api/mcp"
+    }
+  }
+}
+```
+
+If A1 saves you a round of screenshots, a ⭐ on this repo helps other designers and developers find it.
 
 ## What you can ask for
 

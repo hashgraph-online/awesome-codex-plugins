@@ -96,6 +96,58 @@ checked whatever it is, and `--include-elementary` checks them with the rest,
 on `check`, `schema`, `volume` and `grain` alike. Whether the package is running
 is `maintain incidents`'s answer, not drift's.
 
+## The orchestration layer (#1736)
+
+Where `orchestration.vendor` is set, the orchestration project is the third
+project layer. `maintain snapshot` fingerprints it from its files alone, with
+no connection: each entry of `dex_schedule.yml` by the sha256 of its text, and
+each `defs.yaml` under `orchestration.path` by its path and sha256
+(`data.orchestration_layer` counts them). `maintain check` then reads it on its
+own axis, `orchestration`, free on every connector, by deriving the schedule
+from the declarations and the catalog as `transform plan` would and holding
+the file to it. What Dex wrote is the derivation the newest applied plan
+recorded, else each entry as the snapshot pinned it.
+
+- `orchestration_stale` (medium): an entry Dex wrote that the declarations or
+  the catalog would now derive differently, or that they would add or drop.
+  `data.fields` names what differs (`cron`, `freshness.deadline_cron`, ...); a
+  probe that would now take another rung names it under `data.rung`, with the
+  derivation's `probe_reason`, so a source repartitioned on its
+  `loaded_at_field` reads `rung: pruned`.
+- `schedule_hand_edited` (low): an entry that differs from what Dex wrote,
+  edited, added or removed by hand. A person owns it.
+- `orchestration_definition_changed` (low): a `defs.yaml` added, removed or
+  changed since the snapshot.
+- `deadline_at_risk` (#1734): where `orchestration.instance` names a Dagster
+  instance, each `materialized_by` entry is held to its model's successful
+  runs among the newest 100. A run's transit is the time from the trigger tick
+  at or before its start to its end, or from its own start where it started
+  more than 15 minutes after that tick (a run an earlier cron triggered); the
+  lead is the time the schedule as it stands leaves from a trigger tick to the
+  next deadline tick. Medium where the 95th percentile of the transits
+  (`data.transit_seconds`: `value`, `percentile`, `sample_size`) exceeds the
+  lead (`data.lead_seconds`), high where a run already ended after its
+  deadline (`data.late`). The declaration's basis changes nothing.
+- `deadline_unchecked` (low): a deadline whose runs were not read, or fewer
+  than five successful ones (`too_few_runs`): unknown, never safe. No instance
+  configured is a warning instead.
+
+`maintain reconcile orchestration` derives the schedule again and stores the
+stale entries' re-derivation as a plan of its own (`data.orchestration_plan_id`),
+recording the derivation as `transform plan` does, so the next check reads it
+as what Dex wrote. Every hand edit is kept as written and proposed as advisory,
+and so is a `defs.yaml` change. An at-risk deadline gets a longer lead
+(`data.proposed_lead`: the percentile rounded up past itself to the next 15
+minutes), declared as the deadline's own `lead` on the model's column and
+stored as a plan of its own (`data.deadline_plan_id`), which derives the
+entry's trigger in the same plan and carries any stale entry with it. No lead
+is proposed at or past the deadline's smallest interval between ticks (or a
+day): the finding then says the deadline cannot be met by moving the trigger,
+names the declaration (`data.declaration`), and its proposal is advisory. A
+baseline pinned before the layer existed says
+so in a warning and still compares the schedule against the last plan's
+derivation.
+
 ## `maintain schema [<objects>]`: structural drift
 
 Source columns and tables added, dropped, retyped, or renamed; nullability
@@ -678,7 +730,8 @@ one coverage number.
 ## `maintain reconcile [<class>]`
 
 Proposes the dbt edits that bring the project back in sync, as reviewable diffs,
-optionally scoped to `schema`, `volume`, `grain`, or `semantic`. It composes every
+optionally scoped to `schema`, `volume`, `grain`, `semantic` or `orchestration`
+(the last re-derives a stale schedule; see the orchestration layer above). It composes every
 layer's declarations first, so a grain the semantic layer already declares is not
 proposed as though nothing declared it.
 
@@ -877,6 +930,7 @@ that no metric downstream reads the column.
 | Axis | Cost |
 |---|---|
 | `schema`, `volume`, semantic definitions | free metadata, everywhere |
+| `orchestration` | free: repository files and the catalog's partitioning metadata |
 | `grain`, semantic dimension cardinality | scans; billed handshake on a metered connector |
 | `verify` build status | free (artifacts on disk) |
 | `verify` row counts | free object metadata, except a view, which keeps no count: those are batched into one aggregate-only statement, priced, and returned in `data.offer` |

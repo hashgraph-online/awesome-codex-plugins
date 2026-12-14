@@ -224,10 +224,10 @@ verify one area after another.
    import { credentials, expect } from 'e2e';
 
    describe('cart', { tags: ['bugbash'] }, () => {
-     test('a cart line totals its quantity times the unit price', async ({ app, agent, screen }) => {
+     test('a cart line totals its quantity times the unit price', async ({ agent, screen }) => {
        const shopper = credentials.user('bb-cart');
        const dune = screen.getByRole('row').filter({ hasText: 'Dune' });
-       await app.open('/');
+       await screen.navigate('/');
        await agent.act('sign in with the given credentials', {
          params: { username: shopper.username, password: shopper.password },
        });

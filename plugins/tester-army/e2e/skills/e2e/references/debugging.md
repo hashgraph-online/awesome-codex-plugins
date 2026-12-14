@@ -61,7 +61,7 @@ Full reference: docs/debugging.mdx.
 
 | Code | Usual cause | Fix |
 | --- | --- | --- |
-| `LOCATOR_NOT_FOUND` | Wrong role or name, inexact text, element off screen or in an iframe, page not open | Read the accessible name on the screen at failure; `exact: false` or a RegExp; `screen.frameLocator` for iframes; `app.open()` first |
+| `LOCATOR_NOT_FOUND` | Wrong role or name, inexact text, element off screen or in an iframe, page not open | Read the accessible name on the screen at failure; `exact: false` or a RegExp; `screen.frameLocator` for iframes; `screen.navigate('/')` first |
 | `LOCATOR_AMBIGUOUS` | Two matches (hidden duplicate, repeated label) | A container scope, `filter`, or `{ visible: true }` |
 | `ASSERTION_FAILED` | Wrong expectation, or the state settles later than 5 s; for `agent.assert`, a false judgment | Compare with `Observed:`; `{ timeout }` on the matcher; rewrite the question |
 | `ASSERTION_INCONCLUSIVE` | `agent.assert` or `agent.extract` asked about what the screen does not show; a failure, never a pass | Wait for the right screen first; ask about what is shown |

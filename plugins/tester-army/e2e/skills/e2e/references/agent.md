@@ -175,8 +175,8 @@ Full reference: docs/agent-steps.mdx, docs/reference/agent.mdx.
   budgets within the test timeout. Verify the complete path together.
 
 ```ts
-test('places an order with a saved card', async ({ app, agent, screen }) => {
-  await app.open('/checkout');
+test('places an order with a saved card', async ({ agent, screen }) => {
+  await screen.navigate('/checkout');
 
   // The saved card can load after the Payment heading appears.
   await agent.act('Fill the Shipping address with {address}, then choose Continue to payment.', {
@@ -243,7 +243,7 @@ takes over from the current screen when the app no longer matches.
 - On by default (`read-write`), `read-only` in CI, off with `--no-cache`.
   Entries live in `.e2e/cache/`; deleting it only slows the next run.
 - Only a later verification records an entry: a locator or engine matcher,
-  `locator.waitFor`, `context.waitForURL`, `agent.assert`, or
+  `locator.waitFor`, `screen.waitForURL`, `agent.assert`, or
   `agent.waitFor`. A plain-value `expect`, `expect.poll`, `agent.extract`,
   another `act`, or the test passing confirms nothing.
 - The key holds the test file and title path, the target, the instruction
@@ -311,7 +311,7 @@ flow. Full reference: docs/debugging.mdx.
    `ServiceValues<...>` from `e2e`.
    A read-only tool (`mutates: false`) can call
    `getToolContext(options).observe({ tree: true })` for the redacted screen.
-   For exact CSS values, use `context.evaluate()` in a web test.
+   For exact CSS values, use `screen.evaluate()` in a web test.
 5. **The model.** `providerOptions` for reasoning effort, or another model
    for one persona.
 

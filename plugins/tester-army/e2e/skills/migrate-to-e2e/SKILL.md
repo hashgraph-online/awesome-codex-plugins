@@ -230,7 +230,7 @@ Then each test, one at a time:
     pre-reload assertions after the reload. Never pad counts with duplicate
     `expect` lines or teardown assertions, and never stash one-shot reads
     (`isVisible()`, `isEnabled()`, `count()`, `inputValue()`, `textContent()`,
-    `getAttribute()`, `context.evaluate()`) mid-flow into local variables just
+    `getAttribute()`, `screen.evaluate()`) mid-flow into local variables just
     to assert them at the end (use retrying matchers directly on the live
     screen, split earlier phases into their own tests, or use `expect.poll(...)`
     for computed CSS/DOM checks).

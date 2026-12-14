@@ -6,6 +6,53 @@ Set up free, privacy-first app acquisition measurement from your app repository.
 
 [![InstallTally MCP connector](https://glama.ai/mcp/connectors/com.installtally/installtally/badges/score.svg)](https://glama.ai/mcp/connectors/com.installtally/installtally)
 
+## Use the MCP server
+
+InstallTally is a hosted MCP server. It reads your app's Google Play and App Store reports to show which campaign links bring installs. Your app needs no attribution SDK.
+
+- **Endpoint:** `https://api.installtally.com/mcp` (Streamable HTTP)
+- **Sign-in:** OAuth 2.1 with your Google account. If you have no account yet, signing in creates a free one. Read access (`fpmeasure:read`) covers reports. Write access (`fpmeasure:write`) also lets the agent register apps, create links, set up store reports and import data. Revoke a client on the **AI connections** page of the [customer panel](https://app.installtally.com/login).
+
+VS Code (`.vscode/mcp.json`):
+
+```json
+{
+  "servers": {
+    "installtally": {
+      "type": "http",
+      "url": "https://api.installtally.com/mcp"
+    }
+  }
+}
+```
+
+Claude Code:
+
+```sh
+claude mcp add --transport http installtally https://api.installtally.com/mcp
+```
+
+Codex:
+
+```sh
+codex mcp add installtally --url https://api.installtally.com/mcp
+```
+
+**What your agent can do.** The server has 35 tools and 3 prompts (`setup`, `doctor`, `connect_product`). With them, an agent can:
+
+- register an app with its Google Play package and App Store ID;
+- create one link per campaign or ad. On a phone, the link sends Android visitors to Google Play with UTM tags and iPhone visitors to the App Store with a campaign token;
+- connect read-only Google Play and App Store Connect report access, after which both stores' reports import daily;
+- read installs per link from those reports.
+
+Each tool has a title and read-only or destructive hints. No tool changes ad budgets or sends conversions to ad networks.
+
+Try asking: "Which campaign link brought the most installs last week?" or "Create a campaign link for my Instagram ad in Poland."
+
+Google Play reports arrive several days late. Apple hides small counts. A number a store has not reported yet stays unknown, not zero.
+
+The server code is not in this repository. The repository holds the agent plugin, which adds guided setup on top of the same server; see below.
+
 | Workflow | Purpose |
 | --- | --- |
 | `setup` | Load the selected store-report skills, connect MCP, reuse/register apps and verify the remaining setup |

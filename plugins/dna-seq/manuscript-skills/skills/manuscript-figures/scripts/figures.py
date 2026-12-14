@@ -8,6 +8,7 @@ it will be printed.
     uv run --script figures.py inventory PAPER.md --supplement SUPP.md --output-dir RUN/manuscript-figures/figures
     uv run --script figures.py inventory main.tex --output-dir OUT --column-mm 89 --min-pt 7
     uv run --script figures.py workspace PAPER.md --into SEAT_WORKSPACE/figures
+    uv run --script figures.py export CORRECTED.md --into RUN/manuscript-figures/export --code CODE_DIR
 
 Looking at a figure is the reviewer's job; this script does only what looking cannot. A model or a person
 sees pixels, not millimetres: a 3,000-pixel plot looks sharp on screen and its labels may print at 4 pt in
@@ -36,6 +37,10 @@ numbered S1, S2...) are measured against the supplement's looser minimums. `figu
 
 `workspace` gives a simulated referee or reader the figures as PNG images with an index of numbers,
 captions and file names, and nothing else, so the seat looks for itself.
+
+`export` writes the files to submit, one folder per figure and table: the figure's own files unchanged, a
+TIFF at its printed width, its caption, the code files that name it (`--code`), and a redrawn draft beside it
+(`--proposed`); a table as CSV. A raster under the venue's resolution is said, never enlarged.
 
 Exit codes: 0 when the files were written, 1 when outputs already exist, 2 for a usage error.
 """
@@ -825,6 +830,52 @@ def find_figures(paper: Path, part: str = "main", folders: list[Path] | None = N
     return source, figures
 
 
+READABLE = {".md", ".markdown", ".qmd", ".rmd", ".tex"}
+REFERENCE_LISTS = {".bib", ".ris", ".enl", ".nbib"}
+
+
+def run_inputs(run: Path, paper: Path, given: list[Path]) -> tuple[list[Path], list[dict]]:
+    """The run's other inputs beside the paper and the supplements given: Markdown and LaTeX ones to read as
+    supplements, and the rest (spreadsheets, PDFs, Word files) to list as files the inventory cannot read.
+    Reference lists are no supplement. Each is read where the project keeps it, else from the run's copy."""
+    record = run / "run.json"
+    if not record.is_file():
+        raise typer.BadParameter(f"{run} holds no run.json: give the run folder runs.py start made.")
+    data = json.loads(record.read_text(encoding="utf-8"))
+    taken = {paper.resolve(), *(g.resolve() for g in given)}
+    taken_names = {paper.name, *(g.name for g in given)}
+    read, other = [], []
+    for source in data.get("inputs") or []:
+        original = Path(str(source.get("original") or ""))
+        path = original if original.is_file() else run / str(source.get("snapshot") or "")
+        if not path.is_file() or path.resolve() in taken or original.name in taken_names:
+            continue
+        suffix = original.suffix.lower()
+        if suffix in REFERENCE_LISTS:
+            continue
+        if suffix in READABLE:
+            read.append(path)
+        else:
+            other.append({"path": original.as_posix(), "format": suffix or "no extension"})
+    return read, other
+
+
+def gather(paper: Path, supplement: list[Path] | None, figures_dir: list[Path] | None,
+           run: Path | None) -> tuple[list[Path], list[dict], list[tuple[Source, str]], list[Figure]]:
+    """The supplements read (given, then the run's), the run's files not read, each document with its part, and
+    every display item of them in order."""
+    supplement, unread = list(supplement or []), []
+    if run is not None:
+        more, unread = run_inputs(run, paper, supplement)
+        supplement += more
+    sources, items = [], []
+    for path, part in [(paper, "main"), *((p, "supplement") for p in supplement)]:
+        source, found = find_figures(path, part, figures_dir)
+        sources.append((source, part))
+        items += found
+    return supplement, unread, sources, items
+
+
 @app.command()
 def inventory(
     paper: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="The manuscript, Markdown or LaTeX")],
@@ -842,15 +893,13 @@ def inventory(
     max_rows: Annotated[int, typer.Option(help="Rows above which a main-text table is noted as long")] = 30,
     figures_dir: Annotated[list[Path] | None, typer.Option("--figures-dir", exists=True, file_okay=False,
                                                            help="A folder of figure images the text does not link, named by number (figure-3.png); repeatable. Default: beside the manuscript and its figures/ folder")] = None,
+    run: Annotated[Path | None, typer.Option("--run", exists=True, file_okay=False,
+                                             help="The run folder: every other Markdown or LaTeX input of the run is read as a supplement, and its other files (spreadsheets, PDFs) are listed as not read")] = None,
 ) -> None:
     """Find every figure and table in the paper and its supplement, render each figure as printed, measure it,
     measure each table, and list their citations."""
     refuse_existing(output_dir / "figures.json")
-    sources, items = [], []
-    for path, part in [(paper, "main"), *((p, "supplement") for p in supplement or [])]:
-        source, found = find_figures(path, part, figures_dir)
-        sources.append((source, part))
-        items += found
+    supplement, unread, sources, items = gather(paper, supplement, figures_dir, run)
     settings = {"column_mm": column_mm, "page_mm": page_mm, "min_pt": min_pt, "min_line_pt": min_line_pt, "min_dpi": min_dpi,
                 "supplement_min_pt": supplement_min_pt, "supplement_min_dpi": supplement_min_dpi, "table_pt": table_pt, "max_rows": max_rows}
     looser = settings | {"min_pt": supplement_min_pt, "min_dpi": supplement_min_dpi}
@@ -895,10 +944,14 @@ def inventory(
                              | ({"column": (folder / "column.png").relative_to(output_dir).as_posix()} if (folder / "column.png").is_file() else {}))
         records.append(record | {"printed_mm": width_mm, "files": files,
                                  "printed_width": "page (supplement)" if supp else "page (figure*)" if item.wide else "column"})
+    for other in unread:
+        notes.append({"check": "file", "figure": None,
+                      "note": f"{other['path']} is one of the run's supplementary files, a {other['format']} file this "
+                              "inventory does not read: open it and review its figures and tables by hand."})
     for leftover in output_dir.glob("*.from-eps.pdf"):
         leftover.unlink()
-    document = {"paper": str(paper), "supplements": [str(p) for p in supplement or []], "settings": settings,
-                "items": records, "findings": notes}
+    document = {"paper": str(paper), "supplements": [str(p) for p in supplement], "not_read": unread,
+                "settings": settings, "items": records, "findings": notes}
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "figures.json").write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (output_dir / "figures.md").write_text(markdown(document), encoding="utf-8")
@@ -946,8 +999,10 @@ def markdown(document: dict) -> str:
             lines.append(f"- Cited {len(main_cites)} times in the main text" + (f", first in {main_cites[0]['section']} ({main_cites[0]['where']})" if main_cites else "")
                          + (f"; {len(body) - len(main_cites)} times in the supplement" if len(body) > len(main_cites) else ""))
             lines += [f"- Note: {n['note']}" for n in document["findings"] if n["figure"] == r["id"]] + [""]
-    if other := [n for n in document["findings"] if n["figure"] not in {r["id"] for r in document["items"]}]:
+    if other := [n for n in document["findings"] if n["figure"] is not None and n["figure"] not in {r["id"] for r in document["items"]}]:
         lines += ["## Citations of items that do not exist", ""] + [f"- {n['note']}" for n in other] + [""]
+    if unread := [n for n in document["findings"] if n["figure"] is None]:
+        lines += ["## Supplementary files not read", ""] + [f"- {n['note']}" for n in unread] + [""]
     return "\n".join(lines)
 
 
@@ -982,6 +1037,172 @@ def workspace(
         leftover.unlink()
     (into / "index.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     typer.echo(json.dumps({"into": str(into.resolve()), "images": sorted(p.name for p in into.glob("*.png"))}, indent=2))
+
+
+CODE_SUFFIXES = {".py", ".r", ".rmd", ".qmd", ".ipynb", ".jl", ".m", ".js", ".ts", ".sh", ".gp", ".plt", ".do", ".sas", ".vl", ".vg"}
+CODE_SKIP = {".git", ".venv", "venv", "node_modules", "__pycache__", ".worktrees", ".ipynb_checkpoints"}
+
+
+def code_files(folders: list[Path]) -> dict[Path, str]:
+    """The text of every code file under the folders (notebooks and Vega specs included), up to 5 MB each."""
+    texts: dict[Path, str] = {}
+    for folder in folders:
+        for path in sorted(folder.rglob("*")):
+            name = path.name.lower()
+            if (path.suffix.lower() in CODE_SUFFIXES or name.endswith((".vl.json", ".vg.json"))) and path.is_file() \
+                    and not CODE_SKIP & set(path.relative_to(folder).parts):
+                try:
+                    if path.stat().st_size <= 5 * 1024 * 1024:
+                        texts[path] = path.read_text(encoding="utf-8", errors="replace")
+                except OSError:
+                    continue
+    return texts
+
+
+def drawn_by(files: list[Path], texts: dict[Path, str]) -> list[str]:
+    """The code files that name one of a figure's files: by its file name, or by its stem when the stem is
+    distinctive (eight characters or more), since a script often adds the extension when it saves."""
+    names = {p.name for p in files} | {p.stem for p in files if len(p.stem) >= 8}
+    return sorted(code.as_posix() for code, text in texts.items() if any(n in text for n in names))
+
+
+def tiff(image: Image.Image, target: Path, dpi: float) -> None:
+    image.save(target, format="TIFF", compression="tiff_lzw", dpi=(dpi, dpi))
+
+
+@app.command()
+def export(
+    paper: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="The manuscript, Markdown or LaTeX: the version to submit")],
+    into: Annotated[Path, typer.Option("--into", help="The export folder, e.g. RUN/manuscript-figures/export")],
+    supplement: Annotated[list[Path] | None, typer.Option("--supplement", exists=True, dir_okay=False,
+                                                          help="A supplementary file, Markdown or LaTeX; repeatable")] = None,
+    figures_dir: Annotated[list[Path] | None, typer.Option("--figures-dir", exists=True, file_okay=False,
+                                                           help="A folder of figure images the text does not link, named by number; repeatable")] = None,
+    run: Annotated[Path | None, typer.Option("--run", exists=True, file_okay=False,
+                                             help="The run folder: its other Markdown or LaTeX inputs are exported as supplements")] = None,
+    code: Annotated[list[Path] | None, typer.Option("--code", exists=True, file_okay=False,
+                                                    help="A folder of the project's code; each figure lists the files that name it; repeatable")] = None,
+    proposed: Annotated[Path | None, typer.Option("--proposed", exists=True, file_okay=False,
+                                                  help="The redrawn drafts' folder (RUN/manuscript-figures/proposed): each figure's own folder is copied beside it")] = None,
+    column_mm: Annotated[float, typer.Option(help="The venue's single-column width, mm")] = 85.0,
+    page_mm: Annotated[float, typer.Option(help="The venue's full-page width, mm")] = 178.0,
+    dpi: Annotated[int, typer.Option(help="The resolution a drawn (vector) figure is written at as TIFF, dpi")] = 600,
+    min_dpi: Annotated[int, typer.Option(help="The lowest resolution of a main-text raster as printed, dpi")] = 300,
+    supplement_min_dpi: Annotated[int, typer.Option(help="The lowest resolution of a supplementary raster as printed, dpi")] = 150,
+) -> None:
+    """Write the files to submit, one folder per figure and table: each figure's own files unchanged, a TIFF at
+    its printed width, its caption, and the code that names it; each table as CSV with its caption."""
+    refuse_existing(into / "export.json")
+    supplement, unread, sources, items = gather(paper, supplement, figures_dir, run)
+    texts = code_files(list(code or []))
+    by_name = {source.path.name: source for source, _ in sources}
+    records, problems = [], []
+    for item in items:
+        source = by_name[item.source]
+        supp = item.part == "supplement"
+        folder = into / item.part / item.slug
+        folder.mkdir(parents=True, exist_ok=True)
+        caption = " ".join(item.caption.split())
+        (folder / "caption.md").write_text(f"{item.id}\n\n{caption or '(no caption found)'}\n", encoding="utf-8")
+        record: dict[str, Any] = {"id": item.id, "kind": item.kind, "part": item.part, "folder": folder.relative_to(into).as_posix(),
+                                  "caption": "caption.md", "files": []}
+        if item.kind == "table":
+            import csv
+
+            if item.cells:
+                with (folder / f"{item.slug}.csv").open("w", encoding="utf-8", newline="") as handle:
+                    csv.writer(handle).writerows([[cell_text(c) for c in row] for row in item.cells])
+                record["files"].append({"file": f"{item.slug}.csv", "from": "the table's cells"})
+            else:
+                problems.append({"figure": item.id, "note": f"{item.id}: its cells could not be read, so no CSV was written: export it from its source."})
+            records.append(record)
+            continue
+        width_mm = page_mm if item.wide or supp else column_mm
+        floor = supplement_min_dpi if supp else min_dpi
+        record["printed_mm"] = width_mm
+        found = []
+        if not item.files:
+            problems.append({"figure": item.id, "note": f"{item.id} has a caption but no image file: there is nothing to export."})
+        for n, name in enumerate(item.files, 1):
+            path = resolve(name, source)
+            if path is None:
+                problems.append({"figure": item.id, "note": f"{item.id}: {name} was not found."})
+                continue
+            found.append(path)
+            stem = item.slug + (f"-{n}" if len(item.files) > 1 else "")
+            original = folder / f"{stem}{path.suffix.lower()}"
+            shutil.copy2(path, original)
+            entry: dict[str, Any] = {"file": original.name, "from": name, "vector": path.suffix.lower() in VECTOR | POSTSCRIPT}
+            pages, problem = pages_of(path, into)
+            if problem:
+                problems.append({"figure": item.id, "note": f"{item.id}: {name} {problem}; it was copied, not converted."})
+            for page in pages:
+                target = folder / f"{stem}{f'-p{page.page}' if len(pages) > 1 else ''}.tif"
+                if page.vector:
+                    tiff(render(page, round(width_mm / 25.4 * dpi)), target, dpi)
+                    printed = dpi
+                else:
+                    printed = round(page.pixels[0] / (width_mm / 25.4))
+                    if path.suffix.lower() not in {".tif", ".tiff"}:
+                        tiff(render(page, page.pixels[0]), target, printed)  # never enlarged: more pixels add no detail
+                    else:
+                        target = original
+                    if printed < floor:
+                        problems.append({"figure": item.id, "note": f"{item.id}: {name} is {page.pixels[0]} pixels wide, {printed} dpi printed "
+                                                                    f"{width_mm:g} mm wide; the minimum used is {floor} dpi: export it again from its "
+                                                                    "source at a higher resolution, or as a vector (PDF, SVG or EPS)."})
+                entry.setdefault("tiff", []).append({"file": target.name, "dpi": printed} | ({"page": page.page} if len(pages) > 1 else {}))
+            record["files"].append(entry)
+        if texts:
+            record["drawn_by"] = drawn_by(found, texts)
+        if proposed is not None and (draft := proposed / item.slug).is_dir():
+            shutil.copytree(draft, folder / "proposed", dirs_exist_ok=True)
+            record["proposed"] = sorted(p.relative_to(folder).as_posix() for p in (folder / "proposed").rglob("*") if p.is_file())
+        records.append(record)
+    for leftover in into.glob("*.from-eps.pdf"):
+        leftover.unlink()
+    document = {"paper": str(paper), "supplements": [str(p) for p in supplement], "not_exported": unread,
+                "settings": {"column_mm": column_mm, "page_mm": page_mm, "dpi": dpi, "min_dpi": min_dpi,
+                             "supplement_min_dpi": supplement_min_dpi},
+                "items": records, "problems": problems}
+    into.mkdir(parents=True, exist_ok=True)
+    (into / "export.json").write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (into / "README.md").write_text(export_markdown(document), encoding="utf-8")
+    typer.echo(json.dumps({"into": str(into.resolve()), "figures": sum(r["kind"] != "table" for r in records),
+                           "tables": sum(r["kind"] == "table" for r in records), "problems": len(problems)}, indent=2))
+
+
+def export_markdown(document: dict) -> str:
+    s = document["settings"]
+    lines = [f"# Figures and tables of {Path(document['paper']).name}, to submit", "",
+             "One folder per figure and table, main text under `main/` and the supplement under `supplement/`. Each figure's "
+             "own files are copied unchanged (send a vector file, PDF, SVG or EPS, where the journal takes one), with a TIFF at "
+             f"its printed width ({s['column_mm']:g} mm for a column, {s['page_mm']:g} mm across the page; drawn figures at "
+             f"{s['dpi']} dpi) and its caption in `caption.md`. Each table is a CSV with its caption.", ""]
+    if document["problems"]:
+        lines += ["## Before you send them", ""] + [f"- {p['note']}" for p in document["problems"]] + [""]
+    for part, title in (("main", "Main text"), ("supplement", "Supplement")):
+        mine = [r for r in document["items"] if r["part"] == part]
+        if not mine:
+            continue
+        lines += [f"## {title}", ""]
+        for r in mine:
+            files = []
+            for f in r["files"]:
+                files.append(f"`{f['file']}`" + "".join(f", `{t['file']}` ({t['dpi']} dpi)" for t in f.get("tiff", []) if t["file"] != f["file"]))
+            line = f"- **{r['id']}** (`{r['folder']}/`): " + ("; ".join(files) or "no file")
+            if r.get("drawn_by"):
+                line += "; drawn by " + ", ".join(f"`{c}`" for c in r["drawn_by"])
+            elif "drawn_by" in r:
+                line += "; no code found that names it"
+            if r.get("proposed"):
+                line += f"; a redrawn draft in `{r['folder']}/proposed/`, the authors' to take or leave"
+            lines.append(line)
+        lines.append("")
+    if document["not_exported"]:
+        lines += ["## Supplementary files not exported", ""] + [f"- {o['path']} ({o['format']}): send it as it is, after reviewing it by hand."
+                                                               for o in document["not_exported"]] + [""]
+    return "\n".join(lines)
 
 
 if __name__ == "__main__":

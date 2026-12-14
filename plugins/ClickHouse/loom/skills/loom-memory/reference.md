@@ -87,6 +87,21 @@ Never resend unchanged text to force a write. `knowledge.delete` takes
 write anyway: read the document back and compare its `revision` and text with
 what you meant to write.
 
+## A page built from other documents
+
+A page you write from other documents (a summary, an FAQ) names them, so
+Loom marks it when one changes:
+
+1. `knowledge.synthesize` over the sources: each of its `cited_chunks`
+   carries the `revision` it read (0 predates revisions: read that source's
+   `revision` with `knowledge.get`).
+2. `knowledge.upsert` the page with `derived_from`: each source's
+   `source_uri` (and `namespace` when not the page's) with that `revision`.
+   Omitted keeps the stored list; `[]` ends every link.
+3. A hit with `derived_from_changes` names the sources that changed or went.
+   Rebuild: synthesize again and upsert over the page's `revision`, naming
+   each source's new revision; that clears the mark.
+
 ## Reading what Loom hands back
 
 - **Persisted means the response says so.** A `memory.set` reply wrote a
@@ -172,6 +187,43 @@ message as this review, never as a separate question. Act only on the answer:
 `actor: "process:you"` (a Loom with sign-in takes the actor from your token and ignores this
 one). To list every out-of-date memory in the namespace, call `loom_op memory.health` with
 `events_only: true` and read `staleness.event_flagged_rows` (`by` names each writer).
+
+When a fact or decision must keep standing on another fact, say so: `depends_on` in
+`decision.record`, or `loom_op memory.link` with `relation: depends_on`. If the reply lists
+the key in `upstream_not_live` with a `successor_key`, that fact was replaced: rest on the
+successor instead. If it answers `upstream_unknown` (or lists the key in
+`depends_on_unknown`), no memory has that key yet: check it for a typo, since such a link
+raises nothing until the key is written.
+
+A memory served with `(upstream changed: …)` rests on another memory that changed after this
+one was written or last confirmed. Read what changed first: call `loom_memory_get` on the
+flagged memory and, for each entry in `upstream_changes`, read the memory at its `key` (a
+label cuts a long key and ends it with `…`; take the full key from `upstream_changes`) and,
+when the entry has a `successor`, the memory that replaced it (`loom_op memory.get_by_id`
+with the successor's `memory_id`). If the reply's legend says a line with `by=` is a
+teammate's and this line names a writer (`by=`, or `by <name>` in the head of a pre-edit
+block line), or an entry's `also_settles_other_writers` is above 0, tell the user and change
+nothing; say that its writer can settle it. Otherwise ask the user once per session, for all
+of them together, whether to update, delete or keep each: before you would rely on one, or
+else in the same end-of-task message as this review, never as a separate question. Act only
+on the
+answer. On a keep, send each entry's `keep_call` that is not null as `loom_op`'s `op` and
+`arguments`, unchanged: it re-affirms the edge and, when the upstream was replaced at another
+key, moves it to what replaced it, so the next change there flags this memory again; if a
+reply's `kept_old_edge` lists an `other_successors` key that no entry covered, send the same
+call with that `successor_key`. Before an update (`loom_memory_update`) or a verification,
+first send the `keep_call` of each entry whose `successor` is at another key, or remove the
+edge (`memory.link` with `tombstone: true`) if the user says the memory no longer rests on
+it: an update settles the note but leaves the edge on a memory that will not change again. A
+delete (`loom_memory_delete`) needs neither. An update clears every such note without a
+word, so read a memory with `loom_memory_get` before you update it. Call
+`loom_op memory.verify` only when the user says the text itself is right. Writing one of
+these edges again, naming one again in `decision.record depends_on`, or recording a flagged
+decision again with new text also settles its note, so do none of them without the user's
+answer. The reply's `notes_settled` lists what a write cleared; if it is not empty and the
+user did not ask you to settle, tell the user which upstream changes it cleared, so they can
+re-check them. `notes_settled` is the confirmation: a read in the next few seconds may still
+show the note, so do not send the call again.
 
 ## Review: memories waiting for review
 

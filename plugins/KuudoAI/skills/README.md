@@ -14,7 +14,7 @@ Bring the question. Kuudo helps your agent do the work.
 >
 > “What price does this product need to be profitable?”
 
-[Get started](#get-started) · [Explore the skills](#what-you-can-do) · [How it works](#how-it-works) · [Create or request a skill](#creating-skills)
+[Get started](#get-started) · [Explore the skills](#what-you-can-do) · [Grok Bot templates for Amazon](#grok-bot-templates-for-amazon) · [How it works](#how-it-works) · [Create or request a skill](#creating-skills)
 
 ## How it works
 
@@ -40,6 +40,12 @@ Some skills work with uploaded reports or figures you provide. Live account anal
 | Keep buyers informed | [Buyer messaging for delays, confirmations, invoices, and warranties](skills/amazon-sp-messaging-api/) |
 
 Browse the full collection in [`skills/`](skills/). Every skill's instructions are available to read before you install it.
+
+## Grok Bot templates for Amazon
+
+Browse [23 draft templates](bot-templates/README.md) for Amazon Ads, Seller Central, FBA and profitability analysis. Try the [Amazon Margin Calculator](bot-templates/amazon-profitability-calculator/README.md) with your own figures or use the [Amazon Ads Account Finder](bot-templates/amazon-ads-accounts/README.md) to check which profiles you can access.
+
+Each template includes [manual setup instructions](bot-templates/README.md#setup), starter prompts and test cases. The drafts are separate from the plugin and skill releases and have yet to be tested in Grok.
 
 ## Get started
 

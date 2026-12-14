@@ -7,7 +7,7 @@ Copy only applicable blocks to the named workspace destinations. Replace placeho
 ```markdown
 # Local evidence and snapshots
 
-This root README is permanent guidance to include in Git. All other contents here, including task-bundle READMEs, are ignored; no synchronization or independent backup is assumed. Record the actual policy separately. Keep one top-level directory per coherent task, named YYYY-MM-DDTHHMMSSZ-short-name with UTC bundle creation time and a short descriptive slug. Use the same format for ALL migrated and new bundles. Do not infer capture times from source mtimes; explain original dates and unknown precision inside the bundle README. No backups/ wrapper or date-only alternative.
+This root README is permanent guidance to include in Git. All other contents here, including task-bundle READMEs, are ignored; no synchronization or independent backup is assumed. Consult the recorded coverage in [the paths inventory](../paths/README.md). Keep one top-level directory per coherent task, named YYYY-MM-DDTHHMMSSZ-short-name with UTC bundle creation time and a short descriptive slug. Use the same format for ALL migrated and new bundles. Do not infer capture times from source mtimes; explain original dates and unknown precision inside the bundle README. No backups/ wrapper or date-only alternative.
 
 Read this convention before creating or reorganizing artifacts, and read a bundle README before inspecting or reusing its payload. Maintain its context, manifest, result and retention guidance when captures are added, moved or removed; preserve original dates/source mappings. Do not append chat transcripts or duplicate the knowledgebase.
 

@@ -1,6 +1,6 @@
 {
   "name": "@apatheticmioz/clawguard",
-  "version": "0.15.1",
+  "version": "0.15.2",
   "main": "bin/clawguard-mcp.js",
   "exports": {
     ".": "./bin/clawguard.js",

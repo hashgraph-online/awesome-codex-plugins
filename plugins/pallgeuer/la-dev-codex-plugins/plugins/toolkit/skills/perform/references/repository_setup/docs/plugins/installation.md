@@ -1,6 +1,6 @@
 # Marketplace plugin installation
 
-Install the marketplace once, then select either or both plugins. Each plugin is installed independently, and marketplace installation is separate from installing the repository's [Python package](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/PYPI.md).
+Install the marketplace once, then select the plugins you want. Each plugin is installed independently, and marketplace installation is separate from installing the repository's [Python package](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/PYPI.md).
 
 For a new empty or essentially empty repository, follow the [New repository setup recipe](../guides/repository_setup/new_repo_recipe.md). With Toolkit installed and enabled, start it in a Plan-mode chat with `$toolkit:perform setup-new-repo`.
 
@@ -112,7 +112,13 @@ Install the **[Perform Action Toolkit](https://github.com/pallgeuer/la-dev-codex
 codex plugin add toolkit@la-dev-codex-plugins
 ```
 
-Each command installs only the named plugin into the active Codex home. Neither plugin requires the other, and installing either marketplace plugin does not install the Python package.
+Install **[Codex Watch](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/skills/codex_watch.md)** with the `la-watch` plugin.
+
+```bash
+codex plugin add la-watch@la-dev-codex-plugins
+```
+
+Each command installs only the named plugin into the active Codex home.
 
 ### 3. Verify the installed state
 
@@ -136,16 +142,17 @@ Perform the applicable non-destructive check inside the new session:
 
 - For `la-review`, type `$la-review:loupe` and confirm that skill autocomplete recognizes it, but do not submit the invocation merely as an installation check because that would launch external reviewers.
 - For `toolkit`, submit `$toolkit:perform` with no arguments. It should list the effective actions and stop without executing one.
+- For `la-watch`, review and trust the Watch hooks through `/hooks`, then ask `$la-watch:watch` to run `doctor` without arming a timer. See the [Watch setup guide](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/skills/codex_watch.md#setup).
 
-The plugin is ready when both the command-line listing and its applicable in-session check succeed. Loupe and Perform disable implicit invocation: for example, use `$la-review:loupe` explicitly rather than expecting a request such as "review my changes" to select Loupe automatically. Absence from an implicit skill list is therefore normal. Watch supports normal implicit selection. For a read-only check, review/trust Toolkit's bundled hooks through `/hooks`, then ask for `$toolkit:watch` prerequisite diagnostics (`doctor`) without arming a timer. Normal `start` and `rearm` commands enroll automatically; another prompt is needed only if the helper reports `send-prompt`. See [Watch setup](../skills/codex_watch.md#setup) for readiness and updated-hook review recovery.
+The plugin is ready when both the command-line listing and its applicable in-session check succeed. Loupe and Perform require explicit invocation. Watch also supports implicit skill selection.
 
 ## Requirements by skill
 
-| Skill               | Required                                                                                                                                                           | Optional or conditional                                                                                                      |
-|---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
-| `la-review` / Loupe | Stable Codex CLI 0.137.0+; Python 3.6+; Bash; Git; and at least one authenticated `codex` or `claude` executable                                                   | Install and authenticate both reviewer CLIs for provider diversity; Loupe still runs when only one is available              |
-| `toolkit` / Perform | Stable Codex CLI 0.137.0+ and Python 3.6+ with the standard library                                                                                                | Git improves repository-root discovery but has a marker-walk fallback; individual actions can require project-specific tools |
-| `toolkit` / Watch   | Stable Codex CLI 0.166.0+; Python 3.6+ with the standard library; trusted Toolkit hooks; an existing systemd user manager on Ubuntu 18.04+ or launchd on macOS 14+ | An existing Codex daemon for automatic chat continuation; `gdbus` on Linux or `osascript` on macOS for desktop notifications |
+| Skill               | Required                                                                                                                                                         | Optional or conditional                                                                                                      |
+|---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
+| `la-review` / Loupe | Stable Codex CLI 0.137.0+; Python 3.6+; Bash; Git; and at least one authenticated `codex` or `claude` executable                                                 | Install and authenticate both reviewer CLIs for provider diversity; Loupe still runs when only one is available              |
+| `toolkit` / Perform | Stable Codex CLI 0.137.0+ and Python 3.6+ with the standard library                                                                                              | Git improves repository-root discovery but has a marker-walk fallback; individual actions can require project-specific tools |
+| `la-watch` / Watch  | Stable Codex CLI 0.166.0+; Python 3.6+ with the standard library; trusted Watch hooks; an existing systemd user manager on Ubuntu 18.04+ or launchd on macOS 14+ | An existing Codex daemon for automatic chat continuation; `gdbus` on Linux or `osascript` on macOS for desktop notifications |
 
 The in-chat Perform and Watch skills do not require the `la-dev-codex-plugins` Python package. Install that package only when you want the standalone `codex-perform` launcher or the repository's reusable Python tools.
 
@@ -179,13 +186,13 @@ See [Loupe's data and trust boundary](https://github.com/pallgeuer/la-dev-codex-
 
 The Watch skill calls a bundled Python script that starts independent OS-managed watchers and custom conditions with your normal user permissions. Codex may ask for escalated sandbox permission before invoking it.
 
-To avoid approving that exact script on every Watch command, add the following line to `~/.codex/rules/default.rules`, replacing `YOUR_USER` with your user name and `X.Y.Z` with the installed `toolkit` plugin version:
+To avoid approving that exact script on every Watch command, add the following line to `~/.codex/rules/default.rules`, replacing `YOUR_USER` with your user name and `X.Y.Z` with the installed `la-watch` plugin version:
 
 ```text
-prefix_rule(pattern=["/home/YOUR_USER/.codex/plugins/cache/la-dev-codex-plugins/toolkit/X.Y.Z/skills/watch/scripts/watch.py"], decision="allow")
+prefix_rule(pattern=["/home/YOUR_USER/.codex/plugins/cache/la-dev-codex-plugins/la-watch/X.Y.Z/skills/watch/scripts/watch.py"], decision="allow")
 ```
 
-See [Watch's execution boundary](../skills/codex_watch.md#lifecycle-and-delivery) before deciding whether this persistent permission is suitable for your environment. It covers custom conditions as well as helper commands; hook trust through `/hooks` remains separate.
+See [Watch's execution boundary](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/skills/codex_watch.md#lifecycle-and-delivery) before deciding whether this persistent permission is suitable for your environment. It covers custom conditions as well as helper commands; hook trust through `/hooks` remains separate.
 
 Both allow-rule examples use the default Linux installation path. Substitute the actual installed path on macOS or with a custom `CODEX_HOME`, preserve existing rules, and restart Codex after editing.
 
@@ -208,40 +215,45 @@ After an observed or user-reported manually approved helper run, either skill ca
 
 ### Update a marketplace following `main`
 
-Restarting Codex can refresh plugins that follow `main`. To force a refresh and reinstall the selected plugin versions explicitly:
+Restarting Codex can refresh plugins that follow `main`. If Watch is installed, [finish its waits and settle queued deliveries](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/skills/codex_watch.md#before-updating-or-removing) before restarting to update or reinstalling. To force a refresh and reinstall the selected plugin versions explicitly:
 
 ```bash
 codex plugin remove la-review@la-dev-codex-plugins
 codex plugin remove toolkit@la-dev-codex-plugins
+codex plugin remove la-watch@la-dev-codex-plugins
 codex plugin marketplace upgrade la-dev-codex-plugins
 codex plugin add la-review@la-dev-codex-plugins
 codex plugin add toolkit@la-dev-codex-plugins
+codex plugin add la-watch@la-dev-codex-plugins
 ```
 
-The example shows both plugins. Remove and reinstall only the selectors you use, then repeat the [verification steps](#3-verify-the-installed-state).
+Remove and reinstall only the selectors you use, then repeat the [verification steps](#3-verify-the-installed-state).
 
 ### Move a pinned marketplace to another release
 
-Upgrading a marketplace configured with `--ref vX.Y.Z` refreshes that same fixed ref. To move to a different release, remove every installed plugin from this marketplace, replace the marketplace, and reinstall the selected plugins:
+Upgrading a marketplace configured with `--ref vX.Y.Z` refreshes that same fixed ref. If Watch is installed, [finish its waits and settle queued deliveries](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/skills/codex_watch.md#before-updating-or-removing) before switching. To move to a different release, remove every installed plugin from this marketplace, replace the marketplace, and reinstall the selected plugins:
 
 ```bash
 codex plugin remove la-review@la-dev-codex-plugins
 codex plugin remove toolkit@la-dev-codex-plugins
+codex plugin remove la-watch@la-dev-codex-plugins
 codex plugin marketplace remove la-dev-codex-plugins
 codex plugin marketplace add pallgeuer/la-dev-codex-plugins --ref vX.Y.Z
 codex plugin add la-review@la-dev-codex-plugins
 codex plugin add toolkit@la-dev-codex-plugins
+codex plugin add la-watch@la-dev-codex-plugins
 ```
 
-After updating either plugin, update any version-specific [Loupe](#optional-auto-allow-the-loupe-review-script) or [Watch](#optional-auto-allow-the-watch-helper) allow rule whose installed helper path changed. Replace the old helper rule while preserving unrelated rules, verify the replacement, and restart Codex.
+Use only the selectors available at the old and new pins for the respective removal and installation steps. After updating, check any version-specific [Loupe](#optional-auto-allow-the-loupe-review-script) or [Watch](#optional-auto-allow-the-watch-helper) allow rule whose installed helper path changed. Replace the old helper rule while preserving unrelated rules, verify the replacement, and restart Codex.
 
 ## Uninstall
 
-Remove either plugin independently:
+Remove plugins independently. Before removing `la-watch`, [finish its waits and settle queued deliveries](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/skills/codex_watch.md#before-updating-or-removing).
 
 ```bash
 codex plugin remove la-review@la-dev-codex-plugins
 codex plugin remove toolkit@la-dev-codex-plugins
+codex plugin remove la-watch@la-dev-codex-plugins
 ```
 
 Keep the marketplace when another installed plugin still uses it. After removing every plugin from this marketplace, remove the marketplace itself if it is no longer wanted:

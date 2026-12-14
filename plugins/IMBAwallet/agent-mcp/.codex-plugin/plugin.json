@@ -1,7 +1,7 @@
 {
   "name": "imba-agent",
   "version": "0.1.5",
-  "description": "Prepaid IMBA Agent API: docs MCP for Visa prepaid, travel eSIM, gift cards, and KYT playbooks. Spend MCP uses the operator Ed25519 key. No withdraw.",
+  "description": "Ed25519 MCP server for AI agents (zero crypto withdrawal): virtual Visa/Mastercard prepaid, KYT screening (TRON USDT), travel eSIM & 20k gift cards.",
   "author": {
     "name": "IMBA Wallet",
     "email": "support@imbawallet.com",
@@ -13,7 +13,11 @@
   "keywords": [
     "mcp",
     "imba",
+    "ed25519",
     "agent-api",
+    "kyt",
+    "tron-usdt",
+    "travel-esim",
     "esim",
     "gift-cards",
     "prepaid-visa",

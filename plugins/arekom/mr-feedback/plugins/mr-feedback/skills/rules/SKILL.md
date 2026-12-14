@@ -73,7 +73,7 @@ After the lists, add a divider and then only what applies, each as its own short
 
 If the user asked about one rule or one topic, show only the rules that match, with every field, and skip the rest of this section.
 
-End with one short line saying they can ask to change, move, share or retire any of these. Apart from the offers in the paragraphs above, don't recommend changes they didn't ask for.
+End with one short line saying they can ask to change, move, share with their team or retire any of these. Always name sharing in a git repo, even when every rule is a team rule or nothing is shared yet: this line is how users learn they can share a rule. Leave it out only outside a git repo. Apart from the offers in the paragraphs above, don't recommend changes they didn't ask for.
 
 ## 3. Change them
 

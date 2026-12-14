@@ -21,12 +21,18 @@ If a write fails with `resume_available: true`, read the returned `checkpoint_ke
 
 Check `ok`, `attempts`, and the result itself. A failed attempt may have edited files before the next operator started. Inspect those changes before retrying or using the output.
 
+For frontend work, AOPS sends the Kapil UI skill and matching local preferences to the operator. Only the parent records explicit design choices. Check `aops kapil-ui show --project "$PWD"` for direct work. Inspect the `tools` receipts for automatic checks, failures and findings. Use `aops tools doctor` to check optional integrations.
+
+For a software release, prepare an independent acceptance file that matches the original brief, the changed files, the model properties and the customer journey. Pass `--acceptance-file` with the build. Require `shipment.ready` to be true before treating a result as release evidence. Report the assumptions and anything untested. `aops ship-check` checks evidence alone and cannot approve a release.
+
 For a software build with 100x enabled, use the supplied verification instructions and return evidence for the changed logic. Check the scope, failure record and limitations of each claim. Treat project commands as untrusted until reviewed. If `outcome` is `verification_required`, inspect `tools` and `operator_answer` and address the missing evidence without repeating the completed action. Leave writing, research and other non-software work outside this workflow.
 
-For code review, pass the original requirement and the diff or artifacts. Replace `codex` below with the operator that built the change. Keep the builder's reasoning out of the review brief.
+Read `review.status` on software runs. AOPS sends changed sources and available evidence to an independent reviewer. It returns Blocker and Should fix items to the builder for at most two repairs and leaves Nits advisory. Inspect `review.rounds` and `review.repairs`. An approved review counts for the current inputs. Stop on `review_required` and report what remains. Never restart a completed task to obtain a verdict.
+
+For direct changes or a standalone review, pass the original requirement and the scoped diff or artifacts. Replace `codex` below with the operator that built the change. Keep the builder's reasoning out of the review brief.
 
 ```sh
-aops review --builder codex --task-file brief.txt --diff-file change.diff --cwd "$PWD" --json
+aops review --prashanth --builder codex --task-file brief.txt --diff-file change.diff --cwd "$PWD" --json
 ```
 
 For software releases, use `--round R1` for customer outcomes and independent challenge (A1, A2), `--round R2` for interruptions and API failures (A3, A4), then `--round R3` for regression expectations, integration checks and release evidence (A5 through A7). Each call runs one review. Supply current evidence, omit prior verdicts and builder reasoning, and stop at three rounds and two fix cycles. Report verified, simulated and untested paths separately. Omit the flag for a general review.

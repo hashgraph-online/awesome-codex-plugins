@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aops-cli"
-version = "0.14.3"
+version = "0.15.0"
 description = "Route coding tasks across agent CLIs with checkpoints and independent review"
 requires-python = ">=3.10"
 license = {file = "LICENSE"}
@@ -17,3 +17,9 @@ Repository = "https://github.com/kapilnchauhan77/aops"
 [tool.setuptools]
 packages = []
 script-files = ["bin/aops"]
+
+[tool.setuptools.data-files]
+"share/aops/aops_tools" = ["aops_tools/*.py", "aops_tools/*.json", "aops_tools/*.txt", "aops_tools/*.in"]
+"share/aops/skills/kapil-ui" = ["skills/kapil-ui/SKILL.md"]
+"share/aops/skills/kapil-ui/agents" = ["skills/kapil-ui/agents/openai.yaml"]
+"share/aops/aops_tools/npm" = ["aops_tools/npm/package.json", "aops_tools/npm/package-lock.json"]
