@@ -1185,6 +1185,7 @@ def cooldown_entry(state, op_name, account, account_key=None, siblings=()):
     Accounts that log in as the same person share one quota, so a limit recorded under the account_key
     applies to every account with that key. Older state files hold per-account entries: the account's own
     entry always applies, and a quota entry of a sibling with the same key applies too.
+    A Claude login pause applies only to the named profile and can overlap a quota cooldown.
     """
     cds = state.get("cooldowns") or {}
     now = time.time()
@@ -1198,6 +1199,12 @@ def cooldown_entry(state, op_name, account, account_key=None, siblings=()):
         if (cd and cd.get("until", 0) > now and (key == own or cd.get("reason") == "quota")
                 and (latest is None or cd["until"] > latest["until"])):
             latest = cd
+    if op_name == "claude":
+        login = (state.get("_claude_login_cooldowns") or {}).get(account)
+        if login and login["until"] > now:
+            if latest is None or login["until"] > latest["until"]:
+                latest = {"until": login["until"], "reason": "auth"}
+            return {**latest, "sign_in_required": True}
     return latest
 
 
@@ -1221,17 +1228,23 @@ def format_cooldown_time(until):
     return time.strftime(fmt, local)
 
 
-def set_cooldown(op_name, account, reason, minutes, account_key=None, quota_reset_at=None):
+def set_cooldown(op_name, account, reason, minutes, account_key=None, quota_reset_at=None, *, login_expired=False):
     """A quota limit is recorded under the account_key (shared by every account of that login).
     Anything else, and accounts with no key, cool only the named account."""
     entry_key = _cd_key_shared(op_name, account_key) if account_key and reason == "quota" \
         else _cd_key(op_name, account)
 
     def fn(state):
+        now = time.time()
+        if login_expired:
+            # Keep this pause separate so ordinary auth and quota can retain their own deadlines.
+            logins = state.setdefault("_claude_login_cooldowns", {})
+            until = max(now + max(minutes, 360) * 60, logins.get(account, {}).get("until", 0))
+            logins[account] = {"until": until, "observation": uuid.uuid4().hex}
+            return
         # A quota report can leave the deadline intact and still invalidate a running probe.
         if reason == "quota":
             state.setdefault("_quota_observations", {})[entry_key] = uuid.uuid4().hex
-        now = time.time()
         until = now + minutes * 60
         if quota_reset_at is not None:
             until = max(until, quota_reset_at)
@@ -1251,6 +1264,13 @@ def cooldown_minutes(reg, outcome, reason):
     return int(reg.defaults["cooldown_minutes"])
 
 
+def record_attempt_cooldown(reg, res, account_key):
+    outcome = res["outcome"]
+    minutes = cooldown_minutes(reg, outcome, res.get("cooldown_reason", res["reason"]))
+    set_cooldown(res["operator"], res["account"], outcome, minutes, account_key, res.get("quota_reset_at"),
+                 login_expired=res.get("claude_login_expired", False))
+
+
 def clear_cooldown(op_name, account, account_key=None, *, snapshot=None):
     keys = [_cd_key(op_name, account)]
     if account_key:
@@ -1267,6 +1287,11 @@ def clear_cooldown(op_name, account, account_key=None, *, snapshot=None):
                                     and observations.get(key) == previous_observations.get(key)):
                 cds.pop(key, None)
                 observations.pop(key, None)
+        # Account removal and explicit re-enabling already reset the profile's other cooldowns.
+        if op_name == "claude":
+            logins = state.get("_claude_login_cooldowns") or {}
+            if snapshot is None or logins.get(account) == (before.get("_claude_login_cooldowns") or {}).get(account):
+                logins.pop(account, None)
     update_state(fn)
 
 
@@ -1671,6 +1696,11 @@ _CLAUDE_AUTH_STATUS = re.compile(
     r'(?:OAuth session (?:has )?expired(?: and could not be refreshed)?[.!]?|\{[^\r\n]*"message"[ \t]*:[ \t]*'
     r'"OAuth session (?:has )?expired\b[^\r\n]*\})'
     r"(?:[ \t]+(?:·[ \t]+)?(?:Please )?(?:run /login|log in again|re-authenticate)[.!]?)?", re.I)
+_CLAUDE_LOGIN_EXPIRED = (
+    "Failed to authenticate: this login reached its time limit and cannot be renewed. "
+    "Run `claude auth login` to sign in again, or use `claude setup-token` and set "
+    "CLAUDE_CODE_OAUTH_TOKEN for unattended jobs"
+)
 _CLAUDE_CONNECTION_STATUS = re.compile(
     r"API Error:[ \t]+Can['’]t reach the API server(?:[ \t]+[—-][ \t]+check your internet or DNS)?"
     r"(?:[ \t]+\([^\r\n()]+\))?\.{0,3}"
@@ -1726,8 +1756,8 @@ def _antigravity_reset_seconds(stderr):
     return total if 0 < total <= 7 * 86400 else None
 
 
-def _claude_reset_at(stdout, now):
-    """Read the UTC reset timestamp from one complete Claude JSON error."""
+def _claude_error_record(stdout):
+    """Read one complete Claude JSON error envelope."""
     # The stdout decoder can replace malformed UTF-8 with U+FFFD.
     if len(stdout) > 65536 or "\ufffd" in stdout:
         return None
@@ -1744,8 +1774,15 @@ def _claude_reset_at(stdout, now):
     except (ValueError, RecursionError):
         return None
     if (not isinstance(record, dict) or record.get("type") != "result"
-            or record.get("subtype") != "success" or record.get("is_error") is not True
-            or type(record.get("api_error_status")) is not int or record["api_error_status"] != 429):
+            or record.get("subtype") != "success" or record.get("is_error") is not True):
+        return None
+    return record
+
+
+def _claude_reset_at(stdout, now):
+    """Read the UTC reset timestamp from one complete Claude JSON error."""
+    record = _claude_error_record(stdout)
+    if record is None or type(record.get("api_error_status")) is not int or record["api_error_status"] != 429:
         return None
     message = record.get("result")
     match = _CLAUDE_QUOTA_RESET.fullmatch(message) if isinstance(message, str) else None
@@ -2459,6 +2496,7 @@ def invoke(reg, op_name, account_name, model, effort, access, prompt, cwd, timeo
             _LIVE.discard(proc.pid)
         for t in threads:
             t.join(timeout=10)
+        stdout_complete = not threads[0].is_alive()
         stdout, stderr = "".join(bufs["out"]), "".join(bufs["err"])
         try:
             answer, tin, tout, failed, errmsg, list_cost_usd = parse_output(
@@ -2482,6 +2520,19 @@ def invoke(reg, op_name, account_name, model, effort, access, prompt, cwd, timeo
             reset_at = _claude_reset_at(stdout, datetime.datetime.now(datetime.timezone.utc))
             if reset_at is not None:
                 result["quota_reset_at"] = reset_at
+        elif (op_name == "claude" and output.get("format") == "json" and outcome == "auth"
+              and not claude_session and stdout_complete):
+            record = _claude_error_record(stdout)
+            if (record is not None and "api_error_status" in record and record["api_error_status"] is None
+                    and record.get("result") == _CLAUDE_LOGIN_EXPIRED):
+                result["claude_login_expired"] = True
+                profile = str(account_name)
+                reason = ("Sign in to this profile again, then run "
+                          "aops health --operator claude --account=" + shlex.quote(profile))
+                # Progress shows only the first 160 characters. Keep the shell command intact.
+                if len(reason) > 160 or not profile.isprintable() or scrub(reason) != reason:
+                    reason = ("Sign in again. Replace PROFILE with the name from aops accounts, then run "
+                              "aops health --operator claude --account=PROFILE")
         if claude_session:
             if outcome == "ok":
                 reason = claude_session.receipt_problem(stdout)
@@ -3736,9 +3787,7 @@ def run_task(reg, task_key, task, body, cwd, role, pin_op=None, pin_account=None
                             checkpoint.record(op_name, "interrupted")
                         raise
                     if res["outcome"] in ("quota", "auth"):
-                        minutes = cooldown_minutes(reg, res["outcome"], res.get("cooldown_reason", res["reason"]))
-                        set_cooldown(op_name, an, res["outcome"], minutes,
-                                     acc.get("account_key"), res.get("quota_reset_at"))
+                        record_attempt_cooldown(reg, res, acc.get("account_key"))
                     if checkpoint:
                         checkpoint.record(op_name, res["outcome"], timeout_with_output=res.get("timeout_with_output", False))
                 finally:
@@ -4154,13 +4203,16 @@ def account_rows(reg, state, only_operator=None, include_disabled=False):
         flight = in_flight_by_key(name, op)
         for a in op.get("accounts") or []:
             cd = account_cooldown(state, name, op, a)
-            rows.append({
+            row = {
                 "operator": name, "account": a.get("name"), "enabled": a.get("enabled", True),
                 "account_key": a.get("account_key"), "logged_in": a.get("logged_in", "unknown"),
                 "cooldown_until": datetime.datetime.fromtimestamp(cd["until"]).astimezone().isoformat(
                     timespec="minutes") if cd else None,
                 "cooldown_reason": cd.get("reason") if cd else None,
-                "in_flight": flight.get(effective_key(a), 0), "max_parallel": max_parallel(name, op, a)})
+                "in_flight": flight.get(effective_key(a), 0), "max_parallel": max_parallel(name, op, a)}
+            if cd and cd.get("sign_in_required"):
+                row.update(logged_in=False, sign_in_required=True)
+            rows.append(row)
     return rows
 
 
@@ -4171,7 +4223,7 @@ def cmd_accounts(args):
     table = [head]
     for r in rows:
         table.append((r["operator"], r["account"] + ("" if r["enabled"] else "(off)"), r["account_key"] or "-",
-                      str(r["logged_in"]).lower(),
+                      "sign in again" if r.get("sign_in_required") else str(r["logged_in"]).lower(),
                       r["cooldown_until"].replace("T", " ")[:16] + " " + r["cooldown_reason"] if r["cooldown_until"] else "-",
                       "%d/%d" % (r["in_flight"], r["max_parallel"])))
     widths = [max(len(row[i]) for row in table) for i in range(len(head))]
@@ -4779,7 +4831,7 @@ def cmd_health(args):
                               exact=reg.op(name).get("disabled_by") == "discover")
             status = res["outcome"]
             with lock:
-                reports[(name, account)] = (res["reason"], res.get("quota_reset_at"))
+                reports[(name, account)] = res
                 results.append({"operator": name, "account": account, "status": status,
                                 "detail": version if status == "ok" else scrub(res["reason"])[:200],
                                 "seconds": res["duration_s"], "log": res["log"]})
@@ -4800,9 +4852,7 @@ def cmd_health(args):
                 continue
             key = (find_account(reg.op(r["operator"]), r["account"]) or {}).get("account_key")
             if r["status"] in ("quota", "auth"):
-                reason, quota_reset_at = reports[target]
-                set_cooldown(r["operator"], r["account"], r["status"],
-                             cooldown_minutes(reg, r["status"], reason), key, quota_reset_at)
+                record_attempt_cooldown(reg, reports[target], key)
                 if key and r["status"] == "quota":
                     limited.add((r["operator"], key))
         for r in results:

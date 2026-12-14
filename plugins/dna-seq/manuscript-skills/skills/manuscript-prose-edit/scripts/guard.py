@@ -2917,7 +2917,8 @@ def to_markdown(report: dict[str, object]) -> str:
              if rate > CHANGE_WARN else "")
     share = "Less than 1%" if 0 < rate < 0.005 else "None" if rate == 0 else f"About {round(100 * rate)}%"
     lines += ["", f"{share} of the original words changed ({report['words_before']} words before, "
-                  f"{report['words_after']} after).{level}", ""]
+                  f"{report['words_after']} after, counted in the prose compared: markup, code and "
+                  f"comments left out).{level}", ""]
     moved = report.get("moved_to")
     if moved:
         files = _listed([str(f) for f in moved["files"]])  # type: ignore[index]

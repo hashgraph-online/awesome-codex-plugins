@@ -4,7 +4,7 @@ Rankmaxxing is a free, open source pack of six SEO and GEO skills for AI agents 
 Codex, Cursor, Gemini CLI and Antigravity, by the JustRank team. Its audit reads your website and
 gives it a 0-100 score with a task list; other skills fix the problems, list your business in free
 directories with your consent, help with content and track results.
-[Pack page](https://justrank.it/rankmaxxing). Version 0.1.8, updated 2026-12-13.
+[Pack page](https://justrank.it/rankmaxxing). Version 0.1.9, updated 2026-12-13.
 
 [Polski](README.pl.md)
 

@@ -2,7 +2,9 @@
 
 ## For humans: How to use this recipe
 
-Use this recipe to establish `~/Agents` as a private Git repository and knowledgebase for administering one computer. It sets up the workspace, its records and its operating conventions. Later administration tasks are requested separately and use those records.
+Use this recipe to establish `~/Agents` as a private Git repository and knowledgebase for administering one computer. It sets up the workspace, its records and its operating conventions. The [computer workspace overview](computer_workspace_overview.md) introduces day-to-day use after setup.
+
+For quick to-dos, draft prompts, and chats to resume, consider a root `TODO.txt`. See the [personal scratchpad guidance](computer_workspace_overview.md#keep-a-personal-scratchpad).
 
 With Toolkit installed and enabled, start a Codex Plan-mode chat with high or xhigh reasoning in the intended workspace, provide any existing documentation, and run:
 
@@ -36,7 +38,7 @@ Distinguish observed, intended, historical and unknown information. Date changea
 
 Ask about unresolved consequential choices: workspace location, local Git identity/branch, installation-document ownership/location, important operational constraints, synchronization/backup, and whether a private remote is wanted. Resolve discoverable facts first. Reuse earlier explicit answers and approvals. Unanswered, skipped, dismissed, timed-out, recommended or preselected responses are not consent; stop dependent work while awaiting required input.
 
-Before each system-change batch explain its scope and checks, ask about deviations, and await explicit confirmation. Earlier approval persists within that scope; tool permission does not substitute for behavioral approval. Keep credentials and private keys in their existing stores and avoid printing secrets. For later administration, preserve the same boundaries: storage operations need explicit approval and identification of affected disks by model/serial, and GUI changes need an understood safe method and verification.
+Group related setup changes by outcome and verification. Before each group, show the proposed changes, affected targets, and verification steps. Obtain explicit approval unless that scope is already approved. Tool permission and authentication are separate from the user's approval to act. Keep credentials and private keys in their existing stores and avoid printing secrets. Record confirmed storage holds and links to their owning notes in the host overview.
 
 ### 2. Establish only the selected prerequisites
 
@@ -54,8 +56,9 @@ After approval, initialize an independent Git root with the agreed identity/bran
 
 | Location        | Authoritative purpose                                                              |
 |-----------------|------------------------------------------------------------------------------------|
-| AGENTS.md       | Concise operating rules and contextual reading instructions                        |
-| README.md       | Navigation and the installation-document entry point                               |
+| AGENTS.md       | Always-applicable operating rules and task-specific reading directions             |
+| README.md       | Codex navigation, including the installation-document entry point                  |
+| overview.md     | Concise introduction for people using the workspace                                |
 | paths.md        | Important locations, managers, availability, sync/backup and lifecycle             |
 | installation.md | Chosen machine installation recipe, as a regular file or external absolute symlink |
 | system/         | Host overview, workspace provenance and relevant system references                 |
@@ -68,7 +71,11 @@ After approval, initialize an independent Git root with the agreed identity/bran
 
 Create only applicable records with real content. Replace placeholders with confirmed facts or explicit unknown/pending state; do not fabricate inventories, tasks, histories or deployments. Create navigation indexes for the records that exist and the conventions they own. Populate paths.md from its template's location table, retaining actual adopted locations and removing inapplicable rows or links. Use directory entries for contents with shared management/lifecycle and separate file entries only for meaningful ownership, activation or sync/backup boundaries; keep ordinary READMEs and topic files in their directory reading maps. Do not create empty helper-source directories or a project environment merely to match a layout.
 
-At session start, generated instructions must require AGENTS.md, the host overview and config/README.md, then relevant folder READMEs/topics on demand. Read an artifact bundle's README before its payload; do not bulk-load the knowledgebase. Keep indexes navigational, current references distinct from worklogs, and preferences with their topics. Split independently useful subjects as needed. Read document-review signals from config/agents.json; review splitting/consolidation when useful, without treating those signals as automatic limits or padding targets.
+Use the [instructions template](templates/instructions.md) for the guidance Codex loads from `AGENTS.md`. Use the [navigation template](templates/navigation.md) for the root map.
+
+When updating a workspace, apply the task-specific reading triggers and preserve deliberately stricter local requirements. Apply the direct disk rule from the [host overview template](templates/system.md#systemoverviewmd) to the existing host overview and preserve local holds and existing scoped approvals. Before replacing the old root rules in `AGENTS.md`, verify that the host overview requires model and serial identification and explicit approval for each device and operation, and that the task index points to the configured recurring checks.
+
+Copy the [human overview](computer_workspace_overview.md) verbatim to `overview.md` and link to it from the root `README.md`. On migration, review an existing overview against the upstream source and preserve additions that describe real local differences. Keep shared workflows in the upstream overview.
 
 Record the recipe/template source URL, exact adopted revision, adoption date and deviations. Record a source checkout's location/current revision separately; if an exact revision cannot be retrieved, state that limitation. Do not clone just to fill provenance or edit Codex-managed marketplace checkouts. The template-specific [permission](templates/README.md) requires no copyright/license notice or license file in generated workspaces; private visibility does not itself choose a repository license.
 
@@ -85,9 +92,9 @@ Establish the workspace and this documentation entry before optional tooling/cus
 
 An external choice needs an actual path, not just an option label. Preserve established documents and names. Inspect entry and target with link-aware checks: dangling links still exist. Resolve conflicting files, loops or mismatched destinations with the user rather than overwriting them. Expand the home path before storing an absolute target; a literal tilde does not expand inside a symlink.
 
-Verify an external target before creating a new link. If unavailable, record its intended path and resumption condition and use a verified temporary workspace installation note when necessary. Mark it temporary rather than creating a second canonical record. Preserve an existing dangling installation.md link and use a separately named temporary note. Do not implicitly commit temporary content or change Git file types. Unsupported symlink creation blocks that integration; it does not authorize substituting a copy.
+Verify an external target before creating a new link. If unavailable, use the [pending handoff template](templates/navigation.md#optional-pathsmd-section-pending-installation-document) to record the intended absolute target and resumption condition in `paths.md`. Point the root README to that handoff. If necessary, create a verified temporary workspace installation note, label it temporary, and link it from the handoff. Preserve an existing dangling installation.md link and use a separately named temporary note. Do not implicitly commit temporary content or change Git file types. Unsupported symlink creation blocks that integration; it does not authorize substituting a copy.
 
-When the target becomes available within approved work, reconcile useful temporary entries into it and verify the entry/link and content handoff. Retain temporary material for its concrete dependency until separately approved cleanup. A missing external integration must remain explicit in the handoff, rather than being reported as complete.
+When the target becomes available within approved work, reconcile useful temporary entries into it and verify the entry/link and content handoff. Before retiring the pending handoff, link any still-needed temporary note from the dated migration record and state its remaining dependency there. Restore the normal installation links after verification. Retain temporary material for its concrete dependency until separately approved cleanup. Report a missing external integration as pending.
 
 Before editing any linked document, resolve its actual destination, read that destination's applicable instructions/overrides and obtain scoped access. Edit the target deliberately without replacing the symlink. A link neither grants sandbox access nor loads external instructions automatically; do not broaden home access or weaken approval/sandbox boundaries for convenience.
 
@@ -97,7 +104,7 @@ Before editing any linked document, resolve its actual destination, read that de
 
 Give each fact/procedure one authoritative home. Keep generic procedures upstream (in this repository, i.e. in this guide and referenced templates), machine-specific reproduction instructions in the selected installation document, current settings/preferences in topic notes, decisions/results in dated history, and unresolved work in tasks. Preserve essential local context when linking upstream; do not duplicate changing procedures wholesale.
 
-AGENTS.md and README.md must identify installation.md and require maintaining it when relevant installation/reinstallation instructions, important machine-specific configuration or remaining setup steps change. It is not mandatory startup reading for unrelated work. If unsure whether or how an update belongs there, ask the user.
+Keep the installation upkeep rule in `AGENTS.md` and use the root README to show how to open the installation document or follow a pending handoff. Update the installation record when installation or reinstallation instructions, important machine-specific configuration, or remaining setup steps change. Ask the user about uncertain inclusion or placement.
 
 - Make installation instructions actionable and extensively bullet-led: prerequisites, steps, commands, chosen settings, exceptions and verification to perform.
 - Keep routine verification dates, observed-version snapshots, user-confirmation accounts and completion narratives in references/history. Include a version/date in the recipe only when needed for reproduction or compatibility; observing a version does not justify pinning it.
@@ -110,7 +117,7 @@ Shared-document links must resolve inside their shared collection or to actual c
 
 #### Configuration and recurring maintenance
 
-Generate the [configuration guidance](templates/configuration.md) and its single canonical agents.json payload independently of Toolkit. Present every offered setting, unit and default from that payload, including the repository-relative task location; wait for explicit acceptance/replacements. Preserve existing settings, schemas and stronger constraints. Do not copy machine-specific deployment inputs, native application values or hidden defaults. Carry the activation/single-authority rules into config/README.md and generated startup instructions.
+Generate the [configuration guidance](templates/configuration.md) and its single canonical agents.json payload independently of Toolkit. Present every offered setting, unit and default from that payload, including the repository-relative task location; wait for explicit acceptance/replacements. Preserve existing settings, schemas and stronger constraints. Do not copy machine-specific deployment inputs, native application values or hidden defaults. Keep single-authority and activation details in `config/README.md`. Use the `AGENTS.md` trigger to read them for relevant work.
 
 Generate the configured permanent task and the checker source/README under automation/scripts/spring-clean/. Use an available Python 3.6+ and Git; do not assume macOS supplies Python or silently install it. Ask before a missing interpreter installation, and retain explicit verification limitations if declined. The task/policy still support calendar review and direct Plan-mode maintenance requests without Toolkit. Do not create a timer, notification, service or cleanup job.
 
@@ -120,7 +127,7 @@ After actual setup verification, initialize tracking_started with that date and 
 
 After verified cleanup, update completion fields with its actual date and distinct outcome record and retain initialization provenance. The original creation commit supplies the new baseline through the normal approved Git workflow. Keep lookup paths across later consolidation, repair human-facing links separately, and never substitute an older target record or assume zero change with missing/shallow history. Check tasks/priorities through the read-only helper: due is pending, not-due is low-priority recurring and unknown history remains explicit. Only verified cleanup advances completion; the task is permanent.
 
-Offer recurring software maintenance with the [permanent task template](templates/tasks.md#taskssoftware-updatesmd), its [empty cadence policy](templates/config/software-updates.json) and [empty inventory](templates/tasks/software-updates.json). Copy the [checker source](templates/automation/scripts/software-updates/status.py) and [guide](templates/automation/scripts/software-updates/README.md) verbatim. Confirm local cadences and approval limits, then populate only verified local installation methods and sources. Preserve all existing inventory, dates and outcome records on adoption. Add the task link to the recurring index and the software-update startup instruction only when tracking is configured. An APT completion marker is optional and requires a separately approved modification of the host's existing alias. Setup performs no upgrades, device changes, scheduling or cleanup.
+Offer recurring software maintenance with the [permanent task template](templates/tasks.md#taskssoftware-updatesmd), its [empty cadence policy](templates/config/software-updates.json) and [empty inventory](templates/tasks/software-updates.json). Copy the [checker source](templates/automation/scripts/software-updates/status.py) and [guide](templates/automation/scripts/software-updates/README.md) verbatim. Confirm local cadences and approval limits, then populate only verified local installation methods and sources. Preserve all existing inventory, dates and outcome records on adoption. Add the [software maintenance instructions for the task index](templates/tasks.md#optional-tasksreadmemd-addition-software-maintenance) when tracking is configured. An APT completion marker is optional and requires a separately approved modification of the host's existing alias. Setup performs no upgrades, device changes, scheduling or cleanup.
 
 #### Owned sources and live deployment
 
@@ -133,13 +140,23 @@ Set these conventions in automation/README.md for future separately approved wor
 - Declare actual interpreter requirements. Prefer available Python 3.6+ (or whichever nominal Python version is available) and the standard library for small Python helpers; additional dependencies/environments need agreement. Keep paths explicit or resolve them from known locations rather than relying on the caller's working directory.
 - Keep generated state, caches, logs and evidence in documented ignored locations; keep maintained sources trackable and secrets in existing stores or separately protected configuration. Validate relevant syntax and behavior with host-compatible tools and isolated inputs before later approved use. Never exercise destructive behavior on real data merely to test it.
 
+#### Optional PyCharm project setup
+
+If the user wants to work on this workspace in PyCharm, open its Git root in the existing IDE and follow the [project configuration guide](../repository_setup/pycharm_setup.md#configure-a-project). Use a suitable existing Python interpreter for any helpers the user wants to run from the IDE. Leave documentation, configuration, and mixed helper and test folders as ordinary project folders. Mark Python source and test roots only where the workspace contains suitable dedicated directories.
+
+Offer to exclude `local/` from project analysis if the user wants evidence bundles out of the index. This also excludes the tracked `local/README.md` from analysis. Keep the workspace's `.idea/` metadata out of Git.
+
 #### Privileged command authentication
 
 Carry the [instruction template's](templates/instructions.md) authentication rule into generated operating instructions. For an independently approved Linux administrative batch, inspect the graphical session, `pkexec` availability and registered polkit agent without triggering authentication. Use an exact trusted executable and arguments with `--disable-internal-agent` so an absent graphical agent cannot fall back to captured textual authentication. A running agent alone does not prove that the calling process is associated with its session. Follow the [polkit manual](https://www.freedesktop.org/software/polkit/docs/latest/pkexec.1.html); preserve the approved operation when presenting a terminal fallback, and verify the actual command result. Do not run a privileged test merely to demonstrate a dialog. macOS keeps its native terminal flow; no polkit installation or policy change is implied.
 
 ### 6. Establish evidence retention and deliberate cleanup
 
+Use the [workspace `.gitignore` template](templates/artifacts.md#gitignore) as a baseline. Preserve intentional local exclusions when merging it into an existing workspace.
+
 Track local/README.md and ignore everything else under local/ with `/local/*` and `!/local/README.md`. Ignoring `/local/` itself prevents re-including its README. Exclusions do not provide protection or independent backup; do not implicitly publish evidence, alter exclusions or configure backup storage.
+
+Include `/TODO.txt` in `.gitignore` for the optional personal scratchpad. Preserve an existing file and ask the user before changing its tracking if it is already tracked.
 
 All task evidence/snapshots, including migration captures, belong in local/YYYY-MM-DDTHHMMSSZ-short-name/ using the UTC bundle creation time. No date-only alternative or backups hierarchy. Explain original dates and unknown capture precision for old material; do not derive capture time from source mtimes. Reuse the bundle for the same ongoing task, and resolve real naming collisions without overwriting data. No exhaustive root artifact index is needed.
 
@@ -203,7 +220,7 @@ Fresh interactive Bash terminals load the definition; an existing Bash shell can
 
 #### Toolkit integrations
 
-Check effective Toolkit installation/availability, not just old cache directories. When Toolkit is absent, ask whether to install it using the [installation guide](../../plugins/installation.md) so the workspace can use its local actions. Declining leaves the base workspace fully useful; record the choice and omit unavailable integration files and their usage instructions.
+Check effective Toolkit installation/availability, not just old cache directories. When Toolkit is absent, ask whether to install it using the [installation guide](../../plugins/installation.md) so the workspace can use its local actions. If the user declines, record the choice and skip generating the workspace action files and the conditional Toolkit additions to `README.md` and `tasks/README.md`. Keep the shared overview verbatim.
 
 When Toolkit Perform is available, include the [computer-workspace actions](templates/maintenance.md) by default as part of the approved setup. Generate `.codex/toolkit_perform_actions/actions.json` containing `list-tasks`, `reboot-checks`, `spring-clean`, `software-updates` and `wrap-up`; these administration workflows are workspace-local, not global Toolkit defaults. Copy the conditional usage/navigation additions from the task and navigation templates so future sessions can discover them. Toolkit separately bundles the general Plan-only `loupe-fixes` action; do not generate a redundant local copy without a deliberate override.
 
@@ -231,8 +248,8 @@ Record verified publication results in references/history, close resolved tasks 
 
 ### 9. Verify the workspace and hand off
 
-Check the independent root, identity/branch, actual reading paths, replaced placeholders/explicit unknowns, source provenance and documentation ownership. Verify evidence exclusions and local/README.md eligibility for Git, the installation entry's type/target/availability, and portable links. Review symlink metadata without treating external contents as repository-owned text.
+Check the independent root, identity/branch, task-specific reading paths, human overview, replaced placeholders/explicit unknowns, source provenance and documentation ownership. Verify evidence exclusions and local/README.md eligibility for Git, the installation entry's type/target/availability, and portable links. Review symlink metadata without treating external contents as repository-owned text.
 
 Verify the configured maintenance policy/task/checker and initialization provenance independently of Toolkit, recording missing interpreter checks explicitly; verify action discovery only when Toolkit is available and publication state only when configured. For approved integration changes, distinguish file/CLI checks from checks requiring the restarted Codex UI or actual platform behavior. Do not claim unrun checks. Walk through navigation and relevant rules: records, generic-procedure links, approval boundaries and future resumption steps must be understandable without chat history.
 
-Record actual setup/migration outcomes in history and update installation instructions where relevant. Summarize checks, deviations, intentionally skipped integrations, blockers and exact resumption conditions in the final response. Review any setup/migration evidence under section 6, offer exact disposable paths only after preserving useful conclusions, and retain necessary handoff/recovery material until its dependency ends and deletion is approved. State when no deferred work remains.
+Record actual setup/migration outcomes in history and update installation instructions where relevant. In the handoff, point the user to `overview.md` and mention the optional root `TODO.txt` scratchpad. Summarize checks, deviations, intentionally skipped integrations, blockers and exact resumption conditions in the final response. Review any setup/migration evidence under section 6, offer exact disposable paths only after preserving useful conclusions, and retain necessary handoff/recovery material until its dependency ends and deletion is approved. State when no deferred work remains.

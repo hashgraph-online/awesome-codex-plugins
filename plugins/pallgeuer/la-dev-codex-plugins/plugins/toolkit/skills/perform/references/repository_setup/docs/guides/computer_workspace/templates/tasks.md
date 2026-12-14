@@ -1,24 +1,40 @@
 # Active work
 
-Copy only applicable blocks to the named workspace destinations. Replace placeholders with confirmed facts or explicit unknown/pending state. These are templates, not authorization to execute commands.
+Use the [template conventions](README.md#template-conventions). Copy only applicable blocks to the named workspace destinations.
 
 ## tasks/README.md
 
 ```markdown
 # Tasks
 
-Link active work and permanent recurring maintenance. After resolving a one-time task preserve useful results in references/history and close it; never retire the permanent spring-clean task through routine task cleanup. Track its due/not-due/unknown result using its configured read-only checker. The installation document may own the detailed setup queue; link rather than duplicate it.
+Link active work and permanent recurring maintenance. Preserve useful results in references or history before closing a one-time task. Link to the installation document if it owns the detailed setup queue.
+
+## Recurring maintenance
+
+When reviewing outstanding work or maintenance priorities, run the configured spring-clean read-only checker and follow the permanent task's reporting rules.
+
+<<Link to the configured permanent spring-clean task and its checker guide.>>
+```
+
+## Optional tasks/README.md addition: Software maintenance
+
+Add this paragraph under **Recurring maintenance** when software-update tracking is configured.
+
+```markdown
+When reviewing outstanding work or maintenance priorities, also run the [software update status checker](../automation/scripts/software-updates/README.md). Use its consolidated category and summary in the task report. Follow the update and approval rules in the [permanent task](software-updates.md).
 ```
 
 ## Optional tasks/README.md addition: Toolkit
 
-When Toolkit is available and the workspace actions are generated, append this paragraph to tasks/README.md. Omit it otherwise.
+When Toolkit is available and the workspace actions are generated, insert this paragraph before **Recurring maintenance**.
 
 ```markdown
 Use `$toolkit:perform list-tasks` for a read-only report across the workspace's task sources. After a normal reboot/login, `$toolkit:perform reboot-checks` establishes freshness and verifies outstanding transition-dependent work within its approvals. Both use Default mode; their [definitions](../.codex/toolkit_perform_actions/actions.json) preserve holds, deferrals and required confirmations. Neither invocation requests a reboot or starts unrelated maintenance.
 ```
 
 ## tasks/{{TASK_SLUG}}.md
+
+Fill each legacy `{{DETAILS}}` field separately for its labeled topic and state any unknown or pending facts. Replace `{{LINKS}}` with relevant Markdown links.
 
 ```markdown
 # {{TASK_TITLE}}
@@ -31,7 +47,7 @@ Use `$toolkit:perform list-tasks` for a read-only report across the workspace's 
 
 ## tasks/spring-clean.md
 
-Create this permanent task independently of Toolkit. Fill initialization fields only after verified setup, using a distinct dated verification record. Preserve an existing completed task and baseline during migration instead of filling new initialization fields over it. Adapt this destination and relative links to the explicitly selected task_file.
+Create this permanent task independently of Toolkit. After verified setup, fill `{{VERIFIED_SETUP_DATE}}` with the setup date and `{{INITIALIZATION_RECORD_PATH}}` with the workspace-relative path to the distinct dated verification record. Preserve an existing completed task and baseline during migration instead of filling new initialization fields over it. Adapt this destination and relative links to the explicitly selected task_file.
 
 ````markdown
 # Recurring spring cleaning

@@ -24,15 +24,15 @@ the report.
 
 ## Choose the evidence source
 
-If LogBrew is connected, read the numbers straight from LogBrew. To find out,
-look for the LogBrew tools or run `logbrew status --json`.
+Read numbers straight from LogBrew when connected; otherwise use the numbers
+the person pastes:
 
 1. **No tool.** Ask the person for visits, signups, and returns per traffic
    source over the same period and the previous period.
 2. **LogBrew MCP server (optional).** The LogBrew tools from
    `https://logbrew.co/mcp`, such as `analytics_overview`, are connected.
-3. **LogBrew CLI (optional).** `logbrew status --json` reports account
-   access, or `LOGBREW_TOKEN` holds a project read key.
+3. **LogBrew CLI (optional).** Account access (`logbrew status --json`) or a
+   project read key in `LOGBREW_TOKEN` is available.
 
 The MCP operation of each step is in
 [references/operations.md](references/operations.md).
@@ -51,15 +51,18 @@ is missing only after this retry.
 
 ### 1. Find the project and the events
 
-Read the overview and copy the exact event names. Omit `--project` when a
-default project is configured in the environment or a repository `.env` file
-(see [references/operations.md](references/operations.md#more-cli-commands)).
-Page views are named by their path, such as `/pricing`.
+Start with `logbrew analytics overview` as the first analytics command and copy
+the exact event names from its output. Omit `--project` when a default project
+is configured in the environment or a repository `.env` file (see
+[references/operations.md](references/operations.md#more-cli-commands)). Page
+views are named by their path, such as `/pricing`.
 
 ```bash
-logbrew projects --json
 logbrew analytics overview --project "$PROJECT_ID" --since 24h --json
 ```
+
+Only if you do not yet know `$PROJECT_ID` and no default project is configured,
+look up the project ID with `logbrew projects --json`.
 
 Page views are trace spans, not actions, so `logbrew read actions` never
 lists them. A missing page view in that list does not mean it was not
@@ -130,14 +133,15 @@ Next: <one action, such as the source to fund or the step to fix>
 
 The fields of each result and the funnel group keys are in
 [references/operations.md](references/operations.md).
-Use the 6-part format above and name any part the evidence cannot support.
-Apply both checks below in every report and command plan. Confidence is low
-under 30 units in a group: state the fewer-than-30 threshold explicitly and
-say that 1 more conversion would move the rate a lot. Call a change from the
-previous period real only when `rate_change_significant` is true; from pasted
-numbers without LogBrew, report the rate change as unverified. A shared time
-range does not prove that one step caused a drop. For a step that fails with
-errors, the debug-production skill finds the cause.
+Always include all 6 lines (`Answer`, `Breakdown`, `Evidence`, `Change`,
+`Sample`, `Next`), even in command plans or when LogBrew is not connected,
+marking unsupported parts unavailable. Apply both checks below in every
+report and command plan. Confidence is low under 30 units in a group: state
+the threshold and note that 1 conversion moves the rate a lot. Call a period
+change real only when `rate_change_significant` is true (from pasted numbers
+without LogBrew, report it as unverified). A shared time range does not prove
+that one step caused a drop. For a step that fails with errors, the
+debug-production skill finds the cause.
 
 ## Report a LogBrew bug
 

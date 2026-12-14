@@ -1,6 +1,6 @@
 {
   "name": "setsuzei",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "mcpName": "io.github.ozko00/setsuzei",
   "description": "MCP server & CLI that estimates Japanese income tax and resident tax for freelancers: furusato nozei limit, iDeCo, deductions, and tax return (kakutei shinkoku) boxes. Cited from primary sources, tested, local-only. 所得税・住民税・ふるさと納税・確定申告",
   "license": "MIT",
@@ -43,7 +43,7 @@
     "node": ">=20"
   },
   "config": {
-    "npmPinned": "0.6.1"
+    "npmPinned": "0.7.0"
   },
   "bin": {
     "setsuzei": "dist/cli.js"

@@ -47,6 +47,7 @@ exist.
 | `null_rule` | `never`, or a sentence saying what NULL means in this column |
 | `freshness` | on the column with role `time` only: `{"max_lag": "<n><unit>", "deadline": "HH:MM", "timezone": "<IANA zone>", "days": [...], "basis": "business" \| "capture"}`, how far the column's newest value may trail the warehouse's clock, by when each day it must hold that day's data, or both ([below](#freshness-how-old-the-newest-row-may-be)). `max_lag` is a whole number and one of `s`, `m`, `h`, `d`, `w` (`30m`, `6h`, `2d`), written back in its largest unit (`360m` is `6h`); `deadline` is a 24-hour time of day (`07:00`), `timezone` is required with it, and `days` (`mon` to `sun`, or the full names) limits it to those weekdays; a block states a `max_lag`, a `deadline`, or both; `basis` is `business` where the column is the event's own time and `capture` where it is when the row was loaded |
 | `continuity` | on the column with role `time` only: `{"grain": "<grain>", "by": ["<column>", ...]}`, that the column has no gap ([below](#continuity-no-gap-in-the-time-column)). `grain` is `second`, `minute`, `hour`, `day` (the default), `week` (ISO, starting Monday), `month`, `quarter` or `year`; `by` names the key columns gaps are searched per value of, and is empty by default (the whole model) |
+| `partitions` | model-level, on an incremental model only: `{"grain": "day" \| "hour", "start": "YYYY-MM-DD", "column": "<time column>"}`, that an orchestrator builds the model in UTC time partitions from `start`'s midnight ([below](#partitions-an-incremental-model-built-in-time-windows)). `column` names the `role: time` column the window is cut on, and may be left out where the model has one |
 | `references` | `<model>.<column>`, a model, seed or snapshot the project has, or one an installed package has (a package's staging model, say) where the project defines none of that name |
 | `population.parent` | `{"model": <model, seed or snapshot, the project's or an installed package's>, "key": {<output column>: <parent column>, ...}}`: the entity the model holds one row per. Use it when every parent should be in the model (a parent with no children included), so verification counts the parents missing from it, and the plan warns when the SQL is driven from a relation unrelated to it (`check: population_parent`). A population that only has a `rule` is `prose` under `population_contract`: nothing can run it |
 | `evidence` | `request` (what the request settles), `contract` (what the project's declared columns, tests or metric filters settle), `precedent` (how sibling models decide the same thing), `data` (what profiling showed about the data, never the intended population or NULL policy), `default` (the conventional analytics-engineering choice, including a reasonable choice where wording leaves the question open). Name `request` or `contract` only when that source settles the choice: "per account" alone does not say whether accounts without events belong, so that choice is a `default` |
@@ -1272,7 +1273,7 @@ Two dbt rules decide what the version holds:
 
 - **Lists concatenate.** dbt merges a version's `config` into the shared one,
   concatenating lists and merging mappings. A model-level fact (`grain`,
-  `population`, `assumptions`, `history`) stated at both levels would be read
+  `population`, `assumptions`, `history`, `partitions`) stated at both levels would be read
   back as neither, so one stated at the other level is refused, naming the move.
 - **An inherited column is replaced, not merged.** A version's own column entry
   replaces the inherited one wholesale. A fact about an inherited column is
@@ -1819,6 +1820,44 @@ it is listed in `maintain coverage` as `dbt_test` where the column carries one a
 the declared grain and keys, else `none`. `maintain semantic` reports a changed
 `continuity` as high-severity declaration drift, since a coarser grain or fewer
 keys stops a gap failing with the SQL untouched.
+
+### Partitions: an incremental model built in time windows
+
+"Rebuild March" on an incremental model is one window, not 31 runs. A model
+dbt materializes `incremental` may declare that an orchestrator builds it in
+time partitions:
+
+```json
+{"model": "fct_events",
+ "partitions": {"grain": "day", "start": "2026-01-01"},
+ "columns": {"occurred_at": {"role": "time"}}}
+```
+
+- **Incremental only.** A table or a view is rebuilt whole by every run, so a
+  run of one window would leave only that window: `partitions` on any other
+  materialization is refused, naming the field and the materialization read
+  from the files as the plan leaves them (the model's `config()` call, else
+  its YAML `config`, else `dbt_project.yml`'s folder config).
+- **Cut on the time column.** The model needs a column with role `time`, in
+  this declaration or its YAML. With several, `column` names the one; a named
+  column whose role is not `time` is refused.
+- **UTC, from `start`.** A partition is a UTC day or hour; the first begins at
+  `start`'s midnight.
+- **What a run receives.** The orchestrator passes each run's window to dbt as
+  the vars `min_date` (inclusive) and `max_date` (exclusive), so a filter reads
+  `>= '{{ var("min_date") }}'` and `< '{{ var("max_date") }}'` on both a date
+  and a timestamp column: `YYYY-MM-DD` at a day grain (the partition of
+  2026-03-05 passes `2026-03-05` and `2026-03-06`), `YYYY-MM-DD HH:MM:SS` at
+  an hour grain. A backfill of many partitions is one run and one dbt
+  invocation, passed the whole range.
+- **Where it lands.** The plan writes it to `config.meta.dex.partitions`, and,
+  with orchestration on, to the model's `dex_schedule.yml` entry, which the
+  Dex component builds as its own partitioned assets. Declaring it does not
+  rewrite the model's SQL: a model that does not read the two vars still runs
+  its own incremental filter on every partition.
+
+`maintain semantic` reports a changed `partitions` as high-severity declaration
+drift. Nothing in `maintain verify` checks it.
 
 ### Measured against a drafted parent
 

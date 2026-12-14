@@ -5,7 +5,7 @@
 [![MCP Protocol](https://img.shields.io/badge/MCP-2026--07--28%20Streamable%20HTTP-38bdf8)](https://compliance.bltech.tech/docs/mcp)
 [![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1.0-1f2328)](https://compliance.bltech.tech/openapi.json)
 
-Check an invoice, convert a CSV export to XML, or validate supplier identifiers. The hosted service offers 27 tools over [MCP](https://compliance.bltech.tech/docs/mcp) and [REST](https://compliance.bltech.tech/docs/api). This repository contains the manifests, documentation and examples for version `2.28.11`.
+Check an invoice, convert a CSV export to XML, or validate supplier identifiers. The hosted service offers 27 tools over [MCP](https://compliance.bltech.tech/docs/mcp), [REST](https://compliance.bltech.tech/docs/api) and [A2A](https://compliance.bltech.tech/docs/mcp#a2a). This repository contains the manifests, documentation and examples for version `2.28.12`.
 
 | Start with | English | Français | Deutsch |
 |---|---|---|---|
@@ -263,14 +263,14 @@ In the browser, choose **Verify and activate in this tab** only when you want to
 | `generate_sepa_pain001` | `POST /v1/generate/sepa-pain001` | Prepare a transfer batch in EUR. Supply verified payer and payee information. Limits per file are 5 transfers free, 50 on Indie and 250 with the prepaid pack, Starter or Scale. |
 | `verify_compliance_receipt` | `POST /v1/receipts/verify` | Check `verification_status` and require `server_authenticated` for verified origin. A matching digest alone cannot authenticate a response. |
 | `generate_facturx_xml` | `POST /v1/generate/facturx-xml` | **JSON -> EN 16931 XML Generator**: Generates self-validated **Factur-X CII (`factur-x.xml`)**, **Peppol BIS 3.0 UBL 2.1**, or **German KoSIT XRechnung 3.0 (`BR-DE-1..21`)** XML with cent-accurate `BR-CO-10/13/15/16` totals, auto FR VAT from SIREN & SHA-256 receipt |
-| `audit_eu_supplier_kyb` | `POST /v1/kyb/eu-supplier` | Check supplier identifiers and, optionally, the IBAN format and country. Confirm account ownership separately. |
+| `audit_eu_supplier_kyb` | `POST /v1/kyb/eu-supplier` | Check supplier identifiers and optional bank details. For a live directory lookup, include a VAT number or French identifier and set `include_peppol` to `true`. Confirm account ownership separately. |
 | `audit_facturx_2026` | `POST /v1/audit/facturx-2026` | Inspect invoice amounts, document fields and available supplier and customer registry results. Confirm legal requirements independently. |
 | `validate_siren` | `POST /v1/validate/siren` | French 9-digit SIREN (Luhn) + exact FR Intra-EU VAT derivation |
 | `validate_siret` | `POST /v1/validate/siret` | French 14-digit SIRET (Luhn + official INSEE La Poste HQ & post-2012 mod-5 rule) |
 | `validate_eu_vat` | `POST /v1/validate/vat` | Offline check-digit validation across **31/31** European jurisdictions (EU-27 + XI + GB + CH + NO) |
 | `verify_eu_vies_live` | `POST /v1/verify/eu-vies` | Get a VAT status from VIES. Add your own authorized `requester_vat` to request a consultation reference. Check the returned date and reference before saving the record. |
 | `enrich_fr_company_live` | `POST /v1/enrich/fr-company` | **LIVE** French Government INSEE SIRENE active/ceased status, legal name, NAF/APE, siège SIRET |
-| `validate_iban` | `POST /v1/validate/iban` | ISO 13616 IBAN (75+ countries, Mod-97-10, rejects impossible 00/01/99) & ISO 9362 BIC |
+| `validate_iban` | `POST /v1/validate/iban` | Check an IBAN checksum and optional BIC. This tool ignores the deprecated `include_peppol` flag. For a directory lookup, call `verify_peppol_participant` separately. |
 | `validate_facturx_xml` | `POST /v1/validate/facturx-xml` | Linear-time `O(N)` zero-ReDoS validator for **Factur-X CII & Peppol UBL 2.1** (EN 16931 `BR-16`, `BR-CO-10/13/15/16`, XXE fail-closed) |
 | `validate_facturx_pdf` | `POST /v1/validate/facturx-pdf` | Native zero-dependency **Factur-X / ZUGFeRD PDF/A-3** extractor (`application/pdf` or `pdf_base64`, `FlateDecode` zlib, `512 KiB` zip-bomb hard cap) + EN 16931 audit |
 | `calculate_fr_2026_fiscal` | `POST /v1/fiscal/fr-2026` | Compare the calculator’s French fiscal scenarios. Check assumptions and rates independently before using an estimate. |

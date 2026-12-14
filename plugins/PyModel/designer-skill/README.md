@@ -142,7 +142,9 @@ Everything above works with no account and no key. For real product screens to c
 
 The four catalogue tools (`find_ui_references`, `get_design_reference`, `find_ui_materials`, `get_ui_component`) then answer from the hosted Niblet MCP; you do not install a second server. Keep the key in the client's secret store, never in a commit or a prompt.
 
-Without a key, with `NIBLET_DISABLED=1`, or when the catalogue is unreachable, those tools answer a short guidance text and every other tool keeps working: a transient failure is retried three times, then the catalogue is skipped for 60 seconds so no call waits on it. Catalogue trouble is never a tool error.
+If you connect the hosted Niblet server separately, set `NIBLET_DISABLED=1` on designer-skill and restart the client. The designer server will omit all four catalogue tools. Use the hosted server for catalogue calls.
+
+Without a key or when the catalogue is unreachable, those tools answer a short guidance text and every other tool keeps working: a transient failure is retried three times, then the catalogue is skipped for 60 seconds so no call waits on it. Catalogue trouble is never a tool error.
 
 ### Niblet ecosystem
 

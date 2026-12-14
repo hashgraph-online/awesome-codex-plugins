@@ -16,9 +16,9 @@
 
 ```sh
 # MCP サーバー（例: Claude Code に入れる）/ MCP server
-claude mcp add setsuzei -- npx -y setsuzei@0.6.1 mcp
+claude mcp add setsuzei -- npx -y setsuzei@0.7.0 mcp
 # CLI
-npx setsuzei@0.6.1 --revenue 800万 --expenses 150万 --blue 65 --social-insurance 90万
+npx setsuzei@0.7.0 --revenue 800万 --expenses 150万 --blue 65 --social-insurance 90万
 ```
 
 - **数値はすべて一次情報から**: 税率・控除額・上限は、国税庁・総務省・e-Gov の条文などで確かめた数値だけを使い、数値ごとに出典の URL を付けています（[`src/data/2026.ts`](src/data/2026.ts)）。
@@ -53,7 +53,7 @@ copilot plugin marketplace add ozko00/setsuzei
 copilot plugin install setsuzei@setsuzei
 ```
 
-[`mcp.json`](mcp.json) の中身は、下の「MCP サーバー」の設定に `"type": "stdio"` を足したものです（起動するのは同じ `npx -y setsuzei@0.6.1 mcp`）。
+[`mcp.json`](mcp.json) の中身は、下の「MCP サーバー」の設定に `"type": "stdio"` を足したものです（起動するのは同じ `npx -y setsuzei@0.7.0 mcp`）。
 
 ### MCP サーバー
 
@@ -64,7 +64,7 @@ copilot plugin install setsuzei@setsuzei
   "mcpServers": {
     "setsuzei": {
       "command": "npx",
-      "args": ["-y", "setsuzei@0.6.1", "mcp"]
+      "args": ["-y", "setsuzei@0.7.0", "mcp"]
     }
   }
 }
@@ -73,10 +73,10 @@ copilot plugin install setsuzei@setsuzei
 Claude Code に MCP サーバーだけを入れるなら、次の 1 行です。
 
 ```sh
-claude mcp add setsuzei -- npx -y setsuzei@0.6.1 mcp
+claude mcp add setsuzei -- npx -y setsuzei@0.7.0 mcp
 ```
 
-版（`@0.6.1`）は付けたままにしてください。`mcp` は 0.4.0 からで、版を付けないと、以前に `npx setsuzei` を実行したときの古い版が手元に残っていて、それが使われることがあります（その場合、接続に失敗します）。
+版（`@0.7.0`）は付けたままにしてください。`mcp` は 0.4.0 からで、版を付けないと、以前に `npx setsuzei` を実行したときの古い版が手元に残っていて、それが使われることがあります（その場合、接続に失敗します）。
 
 | ツール | 返すもの |
 | --- | --- |
@@ -138,7 +138,7 @@ English version: **<https://ozko00.github.io/setsuzei/en/>**（日本に住む�
 
 ```console
 $ setsuzei --revenue 800万 --expenses 150万 --blue 65 --social-insurance 90万 --ideco-paid 27.6万 --furusato-paid 3万
-setsuzei 0.6.1 ｜ 令和8年分（2026年分）の概算
+setsuzei 0.7.0 ｜ 令和8年分（2026年分）の概算
 
 ■ 現状の見込み
   事業所得（青色申告特別控除 650,000 円を控除後）  5,850,000 円
@@ -207,7 +207,7 @@ npx setsuzei --revenue 800万 --expenses 150万 --blue 65 --social-insurance 90�
 
 はじめて実行するときに、npm から [setsuzei](https://www.npmjs.com/package/setsuzei) を取得します（1 MB 未満。ほかのパッケージは入りません）。計算は手元だけで行い、入力した金額はどこにも送信しません。
 
-- いつ実行しても同じ版を使いたいときは、`npx setsuzei@0.6.1` のように版を付けます。
+- いつ実行しても同じ版を使いたいときは、`npx setsuzei@0.7.0` のように版を付けます。
 - よく使うなら `npm install -g setsuzei` で入れておくと、`setsuzei` だけで実行できます。
 
 以下の例は `setsuzei` と書いています。入れていない場合は `npx setsuzei` に読み替えてください。
@@ -218,14 +218,14 @@ npx setsuzei --revenue 800万 --expenses 150万 --blue 65 --social-insurance 90�
 git が必要です。
 
 ```sh
-git clone --depth 1 --branch v0.6.1 https://github.com/ozko00/setsuzei.git
+git clone --depth 1 --branch v0.7.0 https://github.com/ozko00/setsuzei.git
 cd setsuzei
 npm ci
 npm run build
 node dist/cli.js --revenue 800万 --expenses 150万 --blue 65 --social-insurance 90万
 ```
 
-`v0.6.1` は[リリース](https://github.com/ozko00/setsuzei/releases)のタグです。タグを指定すると、いつ実行しても同じ版が入ります。
+`v0.7.0` は[リリース](https://github.com/ozko00/setsuzei/releases)のタグです。タグを指定すると、いつ実行しても同じ版が入ります。
 
 `git clone` が `Could not resolve host: github.com` などで止まったときは、ネットワークの一時的な失敗のことがあります。`npm ci` に進む前に、同じ `git clone` をもう一度実行してください（clone に失敗したまま `npm ci` を実行すると、「`package-lock.json` がない」という別のエラーになります）。`npm ci` が `ENOTFOUND` や `ETIMEDOUT` で止まったときも、同じコマンドをもう一度実行すれば続きから入ります。
 
@@ -270,6 +270,7 @@ setsuzei --salary 600万 --revenue 120万 --expenses 20万 --misc \
 | `--json` | JSON で出力（確定申告書の欄の対応 `filing` を含む） |
 | `--filing` | 確定申告書（第一表・第二表）のどの欄に、いくらを書くかの表も出す |
 | `--sources` | 根拠にした一次情報の一覧 |
+| `--lang ja\|en` | 結果・エラー・ヘルプの言語（既定 `ja`）。`en` にしても数字は変わりません。MCP のツールは、引数 `lang` で同じ指定ができます（[English output](README.en.md#english-output)） |
 
 全部の一覧は `setsuzei --help` で確認できます。
 
@@ -336,7 +337,7 @@ mkdir -p ~/.claude/skills && cp -r skills/setsuzei ~/.claude/skills/
 
 そのうえで「今年あといくら節税できる？」のように聞くと、エージェントが必要な項目を質問し、CLI の結果をもとに答えます。
 
-- CLI が手元になければ、エージェントは取得してよいかを先に確認し、了承を得てから、版を固定した `npx setsuzei@0.6.1` で実行します（npm から取得。ほかのパッケージは入りません）。
+- CLI が手元になければ、エージェントは取得してよいかを先に確認し、了承を得てから、版を固定した `npx setsuzei@0.7.0` で実行します（npm から取得。ほかのパッケージは入りません）。
 - エージェントの権限設定でコマンドが止まった場合は、Skill に書いてあるコマンドを自分で実行するか、エージェントに実行を許可してください。
 - Skill が聞き取りから結果の説明まで通ることは、[`scripts/skill-e2e.sh`](scripts/skill-e2e.sh) で確かめられます（Claude Code が必要）。
 

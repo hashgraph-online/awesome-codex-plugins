@@ -77,7 +77,7 @@ import sys
 import time
 import urllib.error
 
-__version__ = "0.1.69"
+__version__ = "0.1.70"
 
 TIMEOUT = 12  # seconds per scan: an install is rare, so a slower fresh scan is fine
 _HERE = pathlib.Path(__file__).resolve().parent
@@ -2025,6 +2025,28 @@ def _prose_names_hidden(command: str, cwd: object = None) -> str:
 _CODE_STOP = "()[]{},+="
 
 
+def _heredoc_word_ends(command: str, m: re.Match) -> bool:
+    """Whether the here-document word read by _HEREDOC_PARTS is the whole word the shell
+    reads: it ends at its closing quote (or last word character) and is followed by a
+    blank, `;&|<>)` or the end of the line. `<<'E'OF`, `<<E'OF'` or `<<E\\OF` are not."""
+    end = m.end(3) + len(m.group(2))
+    return end >= len(command) or command[end] in " \t\n;&|<>)"
+
+
+def _heredoc_close_exact(command: str, m: re.Match) -> bool:
+    """Whether a here-document read by _HEREDOC_PARTS ends where the shell ends it: its
+    closing line is the word alone (with tabs before it only after `<<-`), no line
+    before it is the word give or take blanks (an indented `  EOF` or `EOF ` the shell
+    reads on past), and the body holds no other `<<`."""
+    word = m.group(3)
+    lines = command[m.end(1) + 1:m.end()].split("\n")
+    close = lines[-1]
+    if close != word and not (m.group(1).startswith("<<-") and close.lstrip("\t") == word):
+        return False
+    return not any(line.strip() == word for line in lines[:-1]) and not any(
+        "<<" in line for line in lines[:-1])
+
+
 def _code_bodies(command: str) -> list[re.Match]:
     """The quoted here-documents fed straight to python, node, ruby or perl (not a shell,
     not piped on, not written to a file and then run): program text."""
@@ -2036,8 +2058,11 @@ def _code_bodies(command: str) -> list[re.Match]:
         start = command.rfind("\n", 0, m.start()) + 1
         line = command[start:m.end(1)]
         quoted = bool(m.group(2)) or "\\" in m.group(1).split(m.group(3))[0]
-        if not quoted or "|" in line[m.start() - start:] or ">" in line[m.start() - start:]:
+        after = line[m.start() - start:]
+        if not quoted or any(c in after for c in "|>;&"):
             continue
+        if not _heredoc_word_ends(command, m) or not _heredoc_close_exact(command, m):
+            continue  # `<<'E'OF`, `  EOF`: the shell reads it otherwise
         words = [w.rsplit("/", 1)[-1] for w in re.split(r"[\s;&|()]+", line) if w]
         if any(re.match(r"^(?:sh|bash|zsh|dash|ksh|mksh|fish|csh|tcsh|eval|source|\.|"
                         r"exec|xargs)$", w) for w in words):
@@ -2796,6 +2821,617 @@ def _links_or_copies_cache(command: str, cwd: object) -> bool:
     return False
 
 
+# ── Out of reach (0.1.70): nothing in the command can get to ~/.cache ──────────────
+# The readings below key on the name AgentAvow, so a note, a page, a PR body or a
+# worktree folder that only mentions the name was asked about too. Reaching
+# ~/.cache/agentavow takes a way to the folder that holds it (~/.cache): that name in
+# some spelling, a glob, a link to it (or to a folder above it) that already exists
+# where the command looks, a step run from there or above it, a folder change, or text
+# that the shell or a program builds, decodes or runs. A command with none of those
+# cannot land in the folder, whatever else it names, and is let through before the name
+# readings run. Each sign below hands the command on to those readings unchanged, so
+# this check only ever takes an ask away from a command that cannot reach the folder.
+
+# ".cache" and $XDG_CACHE_HOME anywhere; a piece of the name (as '.c'+'ache' leaves, or
+# $PIP_CACHE_DIR) anywhere but program text, where the home folder is checked instead.
+_REACH_CACHE = re.compile(r"\.cache|xdg")
+_REACH_TEXT = re.compile(r"cach|ache")
+# A shell variable other than HOME: $X, ${X...}, $1, $@, $?, $$, ${#X}, ${!X}.
+_REACH_VAR = re.compile(r"\$(?!(?:HOME|\{HOME\})(?![\w\[:#%/^,@-]))(?:\{|[A-Za-z_0-9@*#?$!-])")
+# Escapes and ANSI-C quotes that spell a character another way: `\x63`, `\143`, `$'..'`.
+_REACH_ESCAPE = re.compile(
+    r"\\(?:[xX][0-9a-fA-F]|[uU][0-9a-fA-F{]|N\{|[0-7]|c[A-Za-z@])|\$['\"]")
+# Program or shell text that decodes, reverses or rebuilds text, runs code it builds,
+# makes or moves a link, unpacks an archive (which can hold a link), or sets HOME.
+_REACH_CODE = re.compile(
+    r"chr\b|fromcharcode|codepoint|b64|base64|base32|decode|fromhex|unhexlify|hexlify|"
+    r"codecs|rot_?13|\[::-|revers|\brev\b|\btac\b|translate|maketrans|pack\(|unpack|"
+    r"\bxxd\b|\bod\b|uudecode|zlib|gzip|gunzip|bz2|lzma|marshal|pickle|%c|"
+    r"\beval\b|eval\(|\bexec\b|exec\(|exec_|execfile|execsync|execl|execv|compile\(|"
+    r"__import__|importlib|getattr|setattr|globals\(|locals\(|__builtins__|"
+    r"subprocess|system\(|popen|spawn|child_process|open3|shell\s*=|"
+    r"\bln\b|symlink|link\(|linksync|hardlink|\bmount\b|bindfs|\bmv\b|rename\(|renamesync|"
+    r"os\.replace|shutil|copytree|copyfile|\btar\b|tarfile|zipfile|unzip|extract|"
+    r"\b7za?\b|cpio|\bpax\b|ditto|rsync|chdir|popd|"
+    r"\b(?:home|cdpath|pwd|oldpwd|zdotdir)\s*=|\bcd\s+-(?:\s|$|[;&|)])")
+# Shell that builds or runs text: a substitution, a parameter operator, a shell run on a
+# script or a pipe, eval / source / `.`, xargs, find -exec, osascript. (Checked on the
+# shell text only: here-documents that are only text and echo words are left out.)
+_REACH_SHELL_PARTS = (
+    r"\$\(|<\(|>\(|\$\{[^}]*[^\w}]|\$\{\w+\}\w|\$\w+[^\w\s/\"'`;&|<>()=,]"
+    r"|(?<![\w./-])(?:sh|bash|zsh|dash|ksh|mksh|fish|csh|tcsh|osascript|source|xargs|"
+    r"eval|exec|envsubst|alias)(?![\w.-])"
+    r"|(?:^|[;&|(\s])\.\s+\S|-exec(?:dir)?\b|-ok(?:dir)?\b"
+    r"|\|\s*(?:\S*/)?(?:python[\d.]*|node|nodejs|perl|ruby|php|deno|bun|lua|tclsh|awk|"
+    r"gawk)\b")
+_REACH_SHELL = re.compile(r"`|" + _REACH_SHELL_PARTS)
+# The same for printed text and here-document bodies, where a backtick is often only
+# markdown: there a backtick pair counts when what it holds runs a command that prints.
+_REACH_SHELL_TEXT = re.compile(_REACH_SHELL_PARTS)
+_REACH_PRINTS = (
+    r"(?:\S*/)?(?:echo|printf|print|sed|tr|awk|gawk|rev|cut|paste|base64|xxd|od|perl|"
+    r"python[\d.]*|ruby|node|cat|head|tail|dirname|basename|realpath|readlink|pwd|ls|find|"
+    r"printenv|env|id|whoami|getent|eval|expr|jq|git|tac|sort|uniq|grep|xargs|sh|bash|zsh)"
+    r"(?:\s|$)")
+_REACH_TICK_RUNS = re.compile(
+    r"\s*" + _REACH_PRINTS + r"|.*(?:[|;&]\s*" + _REACH_PRINTS + r"|\$\(|\$\{)")
+# An interpreter given its program on the command line or in a file (`python3 -c`,
+# `node x.js`): then the whole command counts as program text.
+_REACH_RUNS_CODE = re.compile(
+    r"(?<![\w.-])(?:python[\d.]*|node|nodejs|perl|ruby|php|deno|bun|lua|tclsh|osascript)"
+    r"(?:\s+-(?!m\b)[^\s-][^\s]*)*\s+(?![-<|;&>]|m\s)\S|<<<")
+# Program text that asks for the home folder (or the folder a step runs in), lists
+# folders, or reads text handed to it from outside.
+_REACH_HOME = re.compile(
+    r"homedir|home\(|\.home\b|expanduser|expand_path|environ|getenv|process\.env|env\[|"
+    r"\$env\{|env\.get\(|userprofile|getpw|getuser|getlogin|whoami|logname|\$user\b|"
+    r"cwd\(|\bpwd\b|abspath|realpath|resolve\(|absolute\(|__file__|__dir|dirname\(|"
+    r"\.parent\b|listdir|scandir|iterdir|walk\(|glob|readdir|opendir|chdir|proc/self|"
+    r"sys\.path")
+# A home folder or a climb out of the working folder written out (`~`, `..`, /Users/x,
+# $HOME, a `cd`): it only leads to ~/.cache when the text also cuts or joins strings.
+_REACH_HOME_WORD = re.compile(
+    r"~(?:[/a-z_'\"\s]|$)|(?:^|[/'\"\s(,=])\.\.(?:$|[/'\"\s),])|(?<![\w-])home(?![\w.-])|"
+    r"\bcd\b|pushd|pardir|(?:/users|/home|/root|/var/root)(?:[/'\"\s]|$)")
+# Program text that reads what the shell hands it (arguments, standard input).
+_REACH_READS_SHELL = re.compile(r"argv|stdin|input\(|readline|\$\d|\$@|@argv|\$argv")
+_REACH_JOINS = re.compile(
+    r"['\"]\s*\+\s*['\"\w(]|[\w)\]'\"]\s*\+\s*['\"]|\.join\(|\.replace\(|\.format\(|"
+    r"['\"]\s*%\s*[(\w'\"]|\bf['\"][^'\"\n]*\{|\[\s*-?\d*\s*:\s*-?\d*\s*\]|\.sub\(|"
+    r"\.[lr]?strip\(|\.r?split\(|partition\(|removeprefix|removesuffix|\.slice\(|substr|"
+    r"concat\(|\bchop\b|\bchomp\b|\|\s*(?:tr|sed|awk|gawk|cut|rev)\b|\$\{|\$\(|"
+    r"['\"]\.['\"$\w]|['\"]\s+\.\s+['\"$]|[\w)]\s+\.\s+['\"]|\.=|\+=|['\"][ \t]*['\"]|"
+    r"substitute\(|template\(|#\{|<<\s*['\"]|[\w)\]]\s*/\s*['\"]|\)\s*/\s*['\"\w]|"
+    r"\w\s+/\s+['\"(]")
+_REACH_SPLIT = re.compile(r"[\s'\"`(),;+=\[\]{}<>|&]+")
+_REACH_MAX_WORDS = 3000
+_REACH_MAX_DIRS = 64
+_REACH_MAX_ENTRIES = 20_000
+
+
+def _reach_places() -> tuple[set[str], set[str]] | None:
+    """(the cache folder ~/.cache, every folder above AgentAvow's folder), each spelled
+    as written and as its real path, lower case. None when they cannot be worked out."""
+    try:
+        own = _own_dir()
+        cache = {os.path.normpath(str(own.parent)).lower(),
+                 os.path.realpath(own.parent).lower()}
+        above: set[str] = set()
+        for base in (os.path.normpath(str(own)), os.path.realpath(own)):
+            above.update(str(a).lower() for a in pathlib.PurePosixPath(base).parents)
+        return cache, above
+    except Exception:
+        return None
+
+
+def _reach_hits(path: str, cache: set[str], above: set[str]) -> bool:
+    """Whether ``path`` (lower case) is ~/.cache, inside it, or a folder above it."""
+    return path in above or any(path == c or path.startswith(c.rstrip("/") + "/")
+                                for c in cache)
+
+
+def _reach_value(word: str) -> str | None:
+    """A shell word with `~` and `$HOME` put in. None when it holds any other variable
+    (the shell can set one in many ways this hook does not follow, and its environment
+    is not the hook's), a `$HOME` glued to other text in one path part, or a `~` form
+    other than `~` or `~user`. (A command that sets HOME never gets here.)"""
+    home = str(pathlib.Path.home())
+    out_parts = []
+    for part in word.split("/"):
+        if "$" in part:
+            if not re.fullmatch(r"\$(?:HOME|\{HOME\})", part):
+                return None
+            part = home
+        out_parts.append(part)
+    out = "/".join(out_parts)
+    if out.startswith("~"):
+        out = os.path.expanduser(out)
+        if out.startswith("~"):
+            return None
+    return out
+
+
+def _single_quoted_dropped(text: str) -> str | None:
+    """Shell text without its single-quoted strings (the shell reads nothing in them:
+    no substitution, no variable). Quotes inside double quotes and after a backslash
+    are kept as text. None when a quote is left open."""
+    out, i, n, dq = [], 0, len(text), False
+    while i < n:
+        c = text[i]
+        if c == "\\" and i + 1 < n and text[i + 1] != "\n":
+            out.append(text[i:i + 2])
+            i += 2
+            continue
+        if c == '"':
+            dq = not dq
+        elif c == "'" and not dq:
+            if i and text[i - 1] == "$":  # $'...': spelled characters, read elsewhere
+                return None
+            j = text.find("'", i + 1)
+            if j < 0:
+                return None
+            out.append("''")
+            i = j + 1
+            continue
+        out.append(c)
+        i += 1
+    return None if dq else "".join(out)
+
+
+def _gaps(spans: set[tuple[int, int]], n: int) -> list[tuple[int, int]]:
+    """The stretches of 0..n that none of ``spans`` covers."""
+    out, at = [], 0
+    for a, b in sorted(spans):
+        if a > at:
+            out.append((at, a))
+        at = max(at, b)
+    if at < n:
+        out.append((at, n))
+    return out
+
+
+def _reach_prefixes(path: str):
+    """``path`` and each folder above it in the path as written: a/b/c, a/b, a."""
+    path = path.rstrip("/") or path
+    while path and path not in ("/", "."):
+        yield path
+        if "/" not in path:
+            return
+        path = path.rsplit("/", 1)[0] or "/"
+
+
+# A python program that only edits text: the modules it may import, the calls that open
+# or name a file, and the calls it may not make at all.
+_PY_SAFE_MODULES = {
+    "re", "json", "sys", "pathlib", "collections", "textwrap", "datetime", "time", "math",
+    "itertools", "functools", "html", "difflib", "csv", "hashlib", "typing", "dataclasses",
+    "pprint", "unicodedata", "statistics", "random", "uuid", "copy", "enum", "fractions",
+    "decimal", "__future__"}
+_PY_PATH_TYPES = {"Path", "PurePath", "PosixPath", "PurePosixPath", "WindowsPath",
+                  "PureWindowsPath"}
+# Path methods and attributes that give another path, list a folder or move a file.
+_PY_PATH_BUILDS = {
+    "joinpath", "with_name", "with_stem", "with_suffix", "with_segments", "relative_to",
+    "parent", "parents", "resolve", "absolute", "expanduser", "readlink", "iterdir", "glob",
+    "rglob", "walk", "cwd", "home", "anchor", "rename", "symlink_to", "hardlink_to",
+    "link_to", "samefile"}
+# What a program may do with a Path it holds.
+_PY_PATH_READS = {
+    "read_text", "write_text", "read_bytes", "write_bytes", "open", "exists", "is_file",
+    "is_dir", "is_symlink", "unlink", "touch", "mkdir", "rmdir", "stat", "lstat", "chmod",
+    "name", "stem", "suffix", "suffixes", "as_posix", "replace"}
+_PY_BANNED_NAMES = {
+    "eval", "exec", "compile", "getattr", "setattr", "delattr", "globals", "locals", "vars",
+    "__import__", "__builtins__", "breakpoint", "input", "type", "object", "super"}
+_PY_SYS_OK = {"argv", "stdin", "stdout", "stderr", "exit"}
+_PY_BUILTINS = {
+    "print", "len", "str", "int", "float", "bool", "list", "dict", "set", "tuple",
+    "frozenset", "sorted", "enumerate", "range", "min", "max", "sum", "any", "all",
+    "isinstance", "repr", "zip", "map", "filter", "abs", "round", "iter", "next", "open",
+    "ord", "hex", "divmod", "hash", "callable", "bytes", "bytearray", "slice", "format",
+    "exit", "quit", "True", "False", "None", "Exception", "ValueError", "KeyError",
+    "IndexError", "TypeError", "RuntimeError", "AssertionError", "SystemExit",
+    "StopIteration", "FileNotFoundError", "NotImplementedError", "staticmethod",
+    "property", "issubclass"} | _PY_PATH_TYPES
+_PY_MAX_NODES = 20_000
+
+
+def _py_body_paths_literal(source: str, bases: list[str], cache: set[str],
+                           above: set[str]) -> bool:
+    """Whether a python program can only open, write or name files at paths written out
+    whole in it: a string, a name bound only to strings, `Path('...')`, or an argument
+    the shell hands it (shell words are judged on their own). Then however it cuts or
+    joins its strings, it only changes text, never which file it opens. Any module but
+    a few text ones (so no `os`, `shutil`, `subprocess`), a dynamic call, a path built
+    from parts, a path method that gives another path, `Path.replace` to a built name,
+    or a path call passed around as a value: False."""
+    import ast
+    try:
+        tree = ast.parse(source)
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return False
+    nodes = list(ast.walk(tree))
+    if len(nodes) > _PY_MAX_NODES:
+        return False
+    called = {id(n.func) for n in nodes if isinstance(n, ast.Call)}
+    binds: dict[str, list] = {}  # name -> values bound to it (None: bound some other way)
+
+    def bind(target, value=None) -> None:
+        for n in ast.walk(target):
+            if isinstance(n, ast.Name):
+                binds.setdefault(n.id, []).append(value if n is target else None)
+    for node in nodes:
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            mods = ([a.name for a in node.names] if isinstance(node, ast.Import)
+                    else [node.module or ""])
+            if (isinstance(node, ast.ImportFrom) and node.level) or any(
+                    m.split(".")[0] not in _PY_SAFE_MODULES for m in mods):
+                return False
+            if isinstance(node, ast.ImportFrom) and any(  # Path under another name, or *
+                    a.name == "*" or (a.asname and a.asname != a.name) for a in node.names):
+                return False
+            for a in node.names:
+                binds.setdefault((a.asname or a.name).split(".")[0], []).append(None)
+        elif isinstance(node, (ast.Global, ast.Nonlocal)):
+            return False
+        elif isinstance(node, ast.Assign):
+            for t in node.targets:
+                bind(t, node.value)
+        elif isinstance(node, ast.AnnAssign):
+            bind(node.target, node.value)
+        elif isinstance(node, (ast.AugAssign, ast.NamedExpr, ast.For, ast.AsyncFor,
+                               ast.comprehension)):
+            bind(node.target)
+        elif isinstance(node, ast.withitem) and node.optional_vars is not None:
+            bind(node.optional_vars)
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            binds.setdefault(node.name, []).append(None)
+        elif isinstance(node, ast.arg):
+            binds.setdefault(node.arg, []).append(None)
+        elif isinstance(node, ast.ExceptHandler) and node.name:
+            binds.setdefault(node.name, []).append(None)
+        elif type(node).__name__ in ("MatchAs", "MatchStar", "MatchMapping"):
+            name = getattr(node, "name", None) or getattr(node, "rest", None)
+            if name:
+                binds.setdefault(name, []).append(None)
+
+    def makes_path(e) -> bool:
+        f = getattr(e, "func", None)
+        return isinstance(e, ast.Call) and (
+            (isinstance(f, ast.Name) and f.id in _PY_PATH_TYPES)
+            or (isinstance(f, ast.Attribute) and f.attr in _PY_PATH_TYPES))
+
+    def literal(e, depth: int = 0) -> str | None:
+        """The path ``e`` stands for when written out whole; "" for a shell argument."""
+        if depth > 20:
+            return None
+        if isinstance(e, ast.Constant) and isinstance(e.value, str):
+            return e.value
+        if (isinstance(e, ast.Subscript) and isinstance(e.value, ast.Attribute)
+                and isinstance(e.value.value, ast.Name) and e.value.value.id == "sys"
+                and e.value.attr == "argv" and isinstance(e.slice, ast.Constant)):
+            return ""
+        if makes_path(e) and len(e.args) == 1 and not e.keywords:
+            return literal(e.args[0], depth + 1)
+        if isinstance(e, ast.Name):
+            values = binds.get(e.id)
+            if not values or any(v is None for v in values):
+                return None
+            found = [literal(v, depth + 1) for v in values]
+            return None if any(f is None for f in found) else found[0]
+        return None
+
+    def path_ok(e) -> bool:
+        p = literal(e)
+        return p is not None and (
+            not p or not _names_folder_that_may_be_cache(p, bases, cache, above))
+    # A name bound to a Path anywhere is a path name: every binding must be whole, and a
+    # Path (made, or held by a name) is only ever bound to a name, read through one of
+    # the methods below, or opened. Nothing else can hand it on.
+    path_names = {name for name, values in binds.items()
+                  if any(v is not None and makes_path(v) for v in values)}
+    for name in path_names:
+        if not path_ok(ast.Name(id=name)):
+            return False
+    parent = {id(c): n for n in nodes for c in ast.iter_child_nodes(n)}
+    for node in nodes:
+        is_path = makes_path(node) or (isinstance(node, ast.Name) and node.id in path_names
+                                       and isinstance(node.ctx, ast.Load))
+        if not is_path:
+            continue
+        up = parent.get(id(node))
+        if isinstance(up, ast.Assign) and up.value is node and all(
+                isinstance(t, ast.Name) for t in up.targets):
+            continue
+        if (isinstance(up, ast.Call) and up.args and up.args[0] is node
+                and isinstance(up.func, ast.Name) and up.func.id == "open"):
+            continue
+        if isinstance(up, ast.Attribute) and up.value is node and up.attr in _PY_PATH_READS:
+            if up.attr in ("replace", "open") and not (
+                    isinstance(parent.get(id(up)), ast.Call) and parent[id(up)].func is up):
+                return False
+            continue
+        return False
+    for node in nodes:
+        if isinstance(node, ast.Name):
+            if node.id in _PY_BANNED_NAMES:
+                return False
+            if (isinstance(node.ctx, ast.Load) and node.id not in binds
+                    and node.id not in _PY_BUILTINS):
+                return False  # a name from nowhere: the program is not all here
+            if node.id in _PY_PATH_TYPES | {"open"} and id(node) not in called:
+                return False  # `f = open`, `map(Path, xs)`: a path call passed around
+        elif isinstance(node, ast.Attribute):
+            if node.attr.startswith("_") or node.attr in _PY_PATH_BUILDS:
+                return False
+            if node.attr in _PY_PATH_TYPES and id(node) not in called:
+                return False
+            if (isinstance(node.value, ast.Name) and node.value.id == "sys"
+                    and node.attr not in _PY_SYS_OK):
+                return False
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+            return False  # Path / 'part': a path built from parts
+        elif isinstance(node, ast.Starred):
+            return False
+        elif isinstance(node, ast.Call):
+            f = node.func
+            if makes_path(node) or (isinstance(f, ast.Name) and f.id == "open"):
+                if not node.args or not path_ok(node.args[0]) or (
+                        makes_path(node) and (len(node.args) != 1 or node.keywords)):
+                    return False
+                if any(k.arg in ("file", "opener") for k in node.keywords):
+                    return False
+            elif isinstance(f, ast.Attribute) and f.attr == "replace":
+                recv = f.value  # Path.replace moves the file: its target must be whole
+                if makes_path(recv) or (isinstance(recv, ast.Name) and recv.id in path_names):
+                    if not all(path_ok(a) for a in node.args) or node.keywords:
+                        return False
+    return True
+
+
+def _python_code_bodies(command: str) -> list[str]:
+    """The program text of each quoted here-document fed straight to python."""
+    out = []
+    for m in _code_bodies(command):
+        start = command.rfind("\n", 0, m.start()) + 1
+        head = re.split(r"[;&|]", command[start:m.start()])[-1]
+        words = [w.rsplit("/", 1)[-1] for w in head.split()]
+        if any(re.match(r"^python[\d.]*$", w) for w in words) and not any(
+                w in ("node", "nodejs", "perl", "ruby") for w in words):
+            body = command[m.end(1) + 1:m.end()]
+            out.append(body.rsplit("\n", 1)[0] if "\n" in body else "")
+    return out
+
+
+def _names_folder_that_may_be_cache(value: str, bases: list[str], cache: set[str],
+                                    above: set[str]) -> bool:
+    """Whether a path has a part named agentavow, or a glob that matches it, under a
+    folder that is ~/.cache, the home folder or one above it, or that does not exist
+    yet (and so could become a link to ~/.cache before the path is used)."""
+    parts = value.split("/")
+    for i, part in enumerate(parts):
+        if part.lower() != "agentavow" and not (
+                _GLOB_CHAR.search(part) and fnmatch.fnmatchcase("agentavow", part.lower())):
+            continue
+        parent = "/".join(parts[:i]) or ("/" if value.startswith("/") else "")
+        if _GLOB_CHAR.search(parent):
+            return True
+        for b in ([parent] if os.path.isabs(parent) else
+                  [os.path.join(base, parent) if parent else base for base in bases]):
+            # ~/.cache itself, or the home folder or a folder above it (where a folder
+            # named agentavow sits right beside the real one): asked, as before.
+            if not os.path.isdir(b) or _reach_hits(os.path.realpath(b).lower(), cache, above):
+                return True
+    return False
+
+
+def _names_home(text: str) -> bool:
+    """Whether text (lower case) writes out the home folder or a climb from the working
+    folder: `~`, `..`, $HOME, a `cd`, /Users/..., the home folder's path or user name."""
+    home = os.path.realpath(pathlib.Path.home()).lower()
+    user = os.path.basename(home)
+    return bool(_REACH_HOME_WORD.search(text) or _HOME_VAR.search(text) or home in text
+                or os.path.normpath(str(pathlib.Path.home())).lower() in text
+                or (len(user) >= 3 and re.search(
+                    r"(?<![\w-])" + re.escape(user) + r"(?![\w-])", text)))
+
+
+def _code_may_build_a_way(code: str, shell_text: str) -> bool:
+    """Whether program text (lower case) holds the name AgentAvow or the home folder,
+    itself or through what the shell hands it (arguments, standard input)."""
+    shell = shell_text.lower()
+    from_shell = bool(_REACH_READS_SHELL.search(code))
+    return ("agentavow" in code or _names_home(code)
+            or (from_shell and ("agentavow" in shell or _names_home(shell))))
+
+
+def _out_of_reach(command: str, cwd: object) -> bool:
+    """Whether nothing in the command can lead to ~/.cache, so it cannot read or change
+    AgentAvow's folder whatever names it holds. False (not proven) at the first sign of a
+    way there, and whenever the command cannot be read in full."""
+    if not isinstance(cwd, str) or not cwd or not os.path.isabs(os.path.expanduser(cwd)):
+        return False
+    places = _reach_places()
+    if places is None:
+        return False
+    cache, above = places
+    here = os.path.realpath(os.path.expanduser(cwd)).lower()
+    if _reach_hits(here, cache, above):  # run from ~/.cache, inside it, or above it
+        return False
+    flat = re.sub(r"[\"'`\\]", "", command).lower()
+    if (_REACH_CACHE.search(flat) or _REACH_ESCAPE.search(command)
+            or _REACH_CODE.search(command.lower())):
+        return False
+    if _too_big_to_read(command) or _nesting_depth(command) > _MAX_NESTING:
+        return False
+    spans = _heredoc_spans(command)
+    if spans is None or not _heredocs_live(command):
+        return False
+    # Here-documents must be read exactly as the shell reads them, or not trusted at all:
+    # one at most, its word whole, its closing line the word alone, no line before it
+    # that is the word give or take blanks, no `<<` inside it.
+    docs = list(_HEREDOC_PARTS.finditer(command))
+    if len(docs) > 1 or command.count("<<") > len(docs) + command.count("<<<") or not all(
+            _heredoc_word_ends(command, m) and _heredoc_close_exact(command, m)
+            for m in docs):
+        return False
+    # The shell's own words: here-document bodies are judged below, as text that may be
+    # run later or as program text, and so is what echo and printf print.
+    no_body = _bodies_dropped(command)
+    shell_text = _strip_prose(no_body)
+    unquoted = _single_quoted_dropped(shell_text)
+    if (unquoted is None or _REACH_SHELL.search(unquoted)
+            or _MAY_SET_HOME.search(shell_text)):
+        return False
+    if _links_or_copies_cache(command, cwd):
+        return False
+    # Text that is printed or held in a here-document can be written to a file and run
+    # by a later step: it may not build a shell word either.
+    printed = " ".join(seg for seg in _shell_parts(no_body)[0] if _PRINT_CMD.match(seg))
+    bodies = " ".join(command[body:end] for _, body, end, _ in spans)
+    for text in (printed, bodies):
+        if _REACH_SHELL_TEXT.search(text) or any(
+                _REACH_TICK_RUNS.match(t) for t in re.findall(r"`([^`]*)`", text)):
+            return False
+    # ".cache" in pieces ('.c' + 'ache'), anywhere but a program fed straight to an
+    # interpreter (where finding the home folder is checked instead, below).
+    # (only the body: the `<<WORD` line and the rest of it are the shell's)
+    code_bodies = {(m.end(1) + 1, m.end()) for m in _code_bodies(command)}
+    rest = "".join(command[a:b] for a, b in _gaps(code_bodies, len(command)))
+    if _REACH_TEXT.search(re.sub(r"[\"'`\\]", "", rest).lower()):
+        return False
+    # Any variable other than HOME, in the shell's words or in text a later step may
+    # run: the shell can set one in many ways (an assignment, read, printf -v, getopts,
+    # for, export, +=, a cd for $OLDPWD), and its environment is not the hook's, so its
+    # value is unknown. Such a command is judged by the readings below, as before.
+    if _REACH_VAR.search(rest):
+        return False
+    # Program text: every here-document body and printed text, or the whole command
+    # when an interpreter takes its program from the command line or a file. It must not
+    # be able to find the home folder (or climb from where it runs).
+    bases = _tracked_bases(command, cwd)
+    if not bases:  # a folder change this hook cannot follow
+        return False
+    for b in bases:
+        if _reach_hits(os.path.realpath(b).lower(), cache, above):
+            return False
+    runs_code = bool(_REACH_RUNS_CODE.search(no_body))
+    code = (command if runs_code else bodies + " " + printed).lower()
+    if _REACH_HOME.search(code):
+        return False
+    if "agentavow" in code and _REACH_TEXT.search(re.sub(r"[\"'`\\]", "", code)):
+        return False  # ".c" + "ache" + "/agentavow": both names in program text
+    if _REACH_JOINS.search(code) and _code_may_build_a_way(code, shell_text):
+        # A program that cuts or joins strings and holds the name or the home folder
+        # (or reads them from the shell) could build a path to ~/.cache, or put the name
+        # after a link to it planted anywhere earlier. That is ruled out only for python
+        # that opens files at whole paths alone; anything else is judged as before.
+        py = _python_code_bodies(command)
+        other = (bodies + " " + printed).lower()
+        for body in py:
+            other = other.replace(body.lower(), " ", 1)
+        if runs_code or (_REACH_JOINS.search(other) and _code_may_build_a_way(other,
+                                                                              shell_text)):
+            return False
+        if not all(_py_body_paths_literal(body, bases, cache, above) for body in py):
+            return False
+    # A glob part that could match .cache, the folder or one of its files.
+    for word in _REACH_SPLIT.split(flat):
+        for part in word.split("/"):
+            if not _GLOB_CHAR.search(part):
+                continue
+            if len(part) > _MAX_NAME:
+                return False
+            try:
+                if any(fnmatch.fnmatchcase(t, part)
+                       for t in (".cache", "cache", "agentavow") + _OWN_FILE_NAMES):
+                    return False
+            except re.error:
+                return False
+    # Shell words: a path part named agentavow counts unless the folder before it
+    # exists now and is not ~/.cache (a folder that does not exist yet could be made a
+    # link to it first).
+    try:
+        lex = shlex.shlex(_bodies_dropped(shell_text), posix=True, punctuation_chars=True)
+        lex.whitespace_split = True
+        lex.commenters = ""
+        shell_words = list(lex)
+    except ValueError:
+        return False
+    paths: list[str] = []
+    for w in shell_words:
+        m = re.match(r"^(\w+)=(.*)$", w, re.S)
+        if m:  # NAME=value: the value is a word too
+            w = m.group(2)
+        if w.startswith("-"):  # an option's value: --file=x, -o/x
+            w = w.split("=", 1)[1] if "=" in w else re.sub(r"^-+[A-Za-z]+", "", w)
+            if "/" not in w and "$" not in w and "~" not in w:
+                continue
+        w = w.replace("\\", "")
+        if not w.strip(";&|<>()"):
+            continue
+        alts = _brace_expanded(w)
+        if alts is None:
+            return False
+        for alt in alts:
+            value = _reach_value(alt)
+            if value is None:
+                return False
+            url = re.match(r"^([A-Za-z][\w+.-]*):(//.*)$", value)
+            if url and url.group(1).lower() == "file":
+                value = "/" + url.group(2).lstrip("/")
+            elif url and not any(os.path.lexists(os.path.join(b, url.group(1) + ":"))
+                                 for b in bases):
+                continue  # https://... is an address, not a folder here
+            paths.append(value)
+            if _names_folder_that_may_be_cache(value, bases, cache, above):
+                return False
+    # Links: a link to ~/.cache, into it or to a folder above it, met on the way along
+    # any word in the command (shell or program text), or sitting in a folder the
+    # command starts from or names.
+    words = dict.fromkeys(paths + [w for w in _REACH_SPLIT.split(command) if w])
+    if len(words) > _REACH_MAX_WORDS:
+        return False
+    dirs = dict.fromkeys(os.path.realpath(b) for b in bases)
+    for w in words:
+        if w.startswith("-"):
+            w = re.sub(r"^-+[A-Za-z]+", "", w)
+        w = w.replace("\\", "")
+        if "$" in w or w.startswith("~"):
+            w = _reach_value(w) or ""
+        if not w or len(w) > _MAX_PATH:
+            continue
+        deepest = None
+        for p in _reach_prefixes(w):
+            for full in ([p] if os.path.isabs(p) else [os.path.join(b, p) for b in bases]):
+                try:
+                    if os.path.islink(full):
+                        if _reach_hits(os.path.realpath(full).lower(), cache, above):
+                            return False
+                    if deepest is None and os.path.isdir(full):
+                        deepest = full
+                except (OSError, ValueError):
+                    return False
+        if deepest is not None:
+            dirs[os.path.realpath(deepest)] = None
+    if len(dirs) > _REACH_MAX_DIRS:
+        return False
+    seen = 0
+    for d in dirs:
+        try:
+            with os.scandir(d) as it:
+                for entry in it:
+                    seen += 1
+                    if seen > _REACH_MAX_ENTRIES:
+                        return False
+                    if entry.is_symlink() and _reach_hits(
+                            os.path.realpath(entry.path).lower(), cache, above):
+                        return False
+        except OSError:
+            continue
+    return True
+
+
 def _may_name_own_files(command: object) -> bool:
     """The fail-safe reading: whether the command, quotes and backslashes dropped,
     mentions the name, a cache folder or a glob that could stand for either."""
@@ -2855,6 +3491,11 @@ def _read_shell_command(command: str, cwd: object = None) -> bool:
     raw = re.sub(r"[\"'`\\]", "", command)
     if _NAMED_FILE.search(raw.lower()):
         return True
+    try:
+        if _out_of_reach(command, cwd):  # no way to ~/.cache: the name alone never asks
+            return False
+    except Exception:
+        pass  # not proven out of reach: read on as before
     if _code_moves_then_names(command, cwd) or _code_name_can_be_cut(command, cwd):
         return True
     command = _code_names_masked(command)
@@ -2924,9 +3565,11 @@ _PRINT_CMD = re.compile(r"^\s*(?:builtin\s+|command\s+)?(?:echo|printf)\b")
 _REDIRECT_TARGET = re.compile(r"(?:&|\d*)(?:<>|>>?)[|&]?\s*(\S+)")
 
 
-# A here-document in parts: the `<<WORD` and the rest of its line, then the body.
+# A here-document in parts: the `<<WORD` and the rest of its line, then the body. It
+# ends at a line that is the word alone, as the shell reads it (tabs before it only
+# after `<<-`; that is checked where it matters, see _heredoc_close_exact).
 _HEREDOC_PARTS = re.compile(
-    r"(<<-?[ \t]*\\?(['\"]?)(\w+)\2[^\n]*)\n(?:.*?\n)??[ \t]*\3[ \t]*(?=\n|$)", re.S)
+    r"(<<-?[ \t]*\\?(['\"]?)(\w+)\2[^\n]*)\n(?:.*?\n)??\t*\3(?=\n|$)", re.S)
 # Shells and interpreters: a here-document fed to one is a script, not text.
 _INTERPRETER = re.compile(r"^(?:sh|bash|zsh|dash|ksh|mksh|fish|python[\d.]*|node|nodejs|"
                           r"perl|ruby)$")

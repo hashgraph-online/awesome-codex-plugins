@@ -221,7 +221,9 @@ same five steps before `finish`:
    `stage_check.py`'s refusals on the drafted records before anything is written.
 4. **Every applied edit recorded**, best applied and recorded in one step with `runs.py apply RUN --skill SKILL
    --edits EDITS.json --by NAME [--document SUPPLEMENT]` (a list of clean before/after pairs, each with its reason;
-   it finds each in the clean text, marks it when the manuscript keeps revision marks, writes the record and
+   it finds each in the clean text, written on one line or wrapped as the file wraps it, since a before-text that
+   occurs once across the file's line breaks is placed there and listed under `across_line_breaks`, so no script of
+   your own is needed to match it; it marks it when the manuscript keeps revision marks, writes the record and
    refuses the whole list, changing nothing, when one edit cannot be placed), or with `runs.py change` for an
    edit made another way: one record per consequential edit, shown in the
    chat; routine edits may share one record per paragraph or section, whose before and after are the whole
@@ -258,6 +260,11 @@ whether files differ from it); when a stage finishes on another, `finish` record
 stage. Run a whole run from one installed or tagged copy of the plugin, and change the plugin in another
 checkout or a worktree: a commit to the checkout a run uses can change the record format under a stage that is
 still running.
+
+A run folder may be committed with the paper. Every `runs.py` write keeps `RUN/.gitignore` listing the run's files
+over 50 MB (a downloaded supplement, a source's archive), since a forge refuses files of about 100 MB; the record
+keeps each one's hash. Keep such a file in the shared source cache or outside the project, never in the paper's
+repository.
 
 ### Files a delegated agent cannot create
 

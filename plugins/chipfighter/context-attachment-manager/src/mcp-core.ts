@@ -11,6 +11,7 @@ import { say } from "./core/messages.ts";
 import { dataDir } from "./core/paths.ts";
 import { CORE_FETCH_REF_MARKER, hasRequestIndex, namedRequestSession, openRequestIndex, referencedImage, seenImage, type RequestIndex } from "./core/request-index.ts";
 import { fetchedLabel, fetchWords } from "./core/words.ts";
+import { versionOf } from "./engine.ts";
 
 export type Json = Record<string, any>;
 
@@ -34,7 +35,7 @@ const icon = (theme: "light" | "dark", color: string) => ({
 export const serverInfo = (lang: Lang) => ({
   name: "codex-attachment-manager",
   title: say(lang, "server.title"),
-  version: "0.9.0",
+  version: versionOf() ?? "unknown",
   icons: [icon("light", "#5d5d5d"), icon("dark", "#cdcdcd")],
 });
 

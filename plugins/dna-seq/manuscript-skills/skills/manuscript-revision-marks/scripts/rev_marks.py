@@ -1185,6 +1185,37 @@ class Applied:
     bumped: tuple[str, ...]
     opened: tuple[str, ...]
     removed: tuple[str, ...] = ()  # segments whose whole text the pass deleted, their marks with it
+    edits: tuple["Edit", ...] = ()  # each edit as placed: a before-text found across line breaks in the file's own
+    spread: tuple[int, ...] = ()  # the edits (0-based) whose before-text was found across line breaks
+
+
+def _across_lines(clean: str, before: str, after: str) -> tuple[Edit | None, int]:
+    """A before-text written on one line, or wrapped otherwise than the file, matched word for word across any
+    whitespace: the passage as the file has it, and the after-text with the file's own spacing on the words the edit
+    keeps at either end, when it occurs once; else None and the number of places it occurs."""
+    words = before.split()
+    if not words:
+        return None, 0
+    hits = list(re.finditer(r"\s+".join(re.escape(w) for w in words), clean))
+    if len(hits) != 1:
+        return None, len(hits)
+    found = hits[0].group(0)
+    gaps = re.findall(r"\s+", found)  # gaps[i] sits between the file's word i and word i + 1
+    lead = re.match(r"\s*", after).group(0)
+    trail = after[len(after.rstrip()):]
+    new = after.split()
+    keep_head = len(os.path.commonprefix([words, new]))
+    keep_tail = len(os.path.commonprefix([words[keep_head:][::-1], new[keep_head:][::-1]]))
+    old_gaps = re.findall(r"\s+", after.strip())
+    fitted = []
+    for i, word in enumerate(new):
+        fitted.append(word)
+        if i == len(new) - 1:
+            break
+        at = (i if i < keep_head and i < len(gaps)  # the gap after a kept word at the start
+              else len(words) - len(new) + i if i + 1 >= len(new) - keep_tail else -1)  # before one at the end
+        fitted.append(gaps[at] if 0 <= at < len(gaps) else old_gaps[i] if i < len(old_gaps) else " ")
+    return Edit(found, lead + "".join(fitted) + trail if new else after, None), 1
 
 
 def _clean_positions(found: Marks) -> list[tuple[int, int]]:
@@ -1256,12 +1287,23 @@ def apply_edits(text: str, edits: list[Edit], by: Entry, syntax: Syntax = Syntax
     touched: list[str] = []
     opened: dict[str, str] = {}  # id -> section, for the segments this pass opened
     removed: list[str] = []  # segments an edit emptied, dropped with their marks
+    placed: list[Edit] = []
+    spread: list[int] = []
     for index, edit in enumerate(edits):
         found = parse(text, syntax)
         clean = found.clean_text()
         if not edit.before:
             raise EditRefused(index, "no before-text; an addition is the passage it follows, before and after")
         count = clean.count(edit.before)
+        if count == 0:
+            wrapped, count = _across_lines(clean, edit.before, edit.after)
+            if wrapped is not None:
+                edit = Edit(wrapped.before, wrapped.after, edit.segment)
+                spread.append(index)
+            elif count:
+                raise EditRefused(index, f"its before-text occurs {count} times across line breaks; lengthen it "
+                                         f"until it occurs once: {edit.before[:80]!r}")
+        placed.append(edit)
         if count != 1:
             raise EditRefused(index, (f"its before-text occurs {count} times; lengthen it until it occurs once"
                                       if count else "its before-text is not in the clean text")
@@ -1324,11 +1366,12 @@ def apply_edits(text: str, edits: list[Edit], by: Entry, syntax: Syntax = Syntax
     if final.errors:
         raise EditRefused(-1, f"the marks would have {len(final.errors)} error(s): {final.errors[0].message}")
     replayed = clean_start
-    for edit in edits:
+    for edit in placed:
         replayed = replayed.replace(edit.before, edit.after, 1)
     if replayed != final.clean_text():
         raise EditRefused(-1, "replaying the edits on the clean text does not give the clean text of the result")
-    return Applied(text, tuple(places), tuple(sections), tuple(touched), tuple(opened), tuple(removed))
+    return Applied(text, tuple(places), tuple(sections), tuple(touched), tuple(opened), tuple(removed), tuple(placed),
+                   tuple(spread))
 
 
 def _emptied(text: str, segment_id: str, syntax: Syntax) -> bool:

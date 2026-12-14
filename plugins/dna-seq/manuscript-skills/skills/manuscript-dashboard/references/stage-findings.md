@@ -34,10 +34,15 @@ there is a draft to review) and manuscript-retro (it judges a run of the plugin,
   ],
   "changes": [],
     "dismissed": [{"summary": "a flag you looked at and rejected", "why": "the reason",
+                 "source": "what raised it: the script and its check (scan.py undated), or stage for your own doubt",
                  "claims": ["CC4"]}],
   "not_checked": [{"check": "what could not run", "why": "the reason", "leaves_open": "what stays unknown"}]
 }
 ```
+
+A `dismissed` entry is a flag that was raised and did not hold: name what raised it in `source`, so a script's false
+alarm reads apart from a doubt the stage cleared. A check that passed (values recomputed and consistent, a figure's
+numbers matching the text) is no dismissed flag: say it in the stage report's account of what was checked.
 
 `runs.py finish` checks the stage's newest `findings.json` against these rules with
 `scripts/stage_check.py` and refuses to finish until it meets them, naming each record and field: the shape

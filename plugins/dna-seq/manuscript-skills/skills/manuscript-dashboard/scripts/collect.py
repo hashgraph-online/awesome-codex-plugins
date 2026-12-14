@@ -201,7 +201,8 @@ def stage_records(run: Path, out_dir: Path, snapshot: Path) -> dict[str, list]:
                 "options": [str(o) for o in record["options"]] if isinstance(record.get("options"), list) else [],
                 "sources": [{"skill": skill, "id": record["id"]}]})
         for record in doc.get("dismissed", []):
-            found["dismissed"].append({"skill": skill, "summary": record["summary"], "why": record.get("why") or "No reason recorded."})
+            found["dismissed"].append({"skill": skill, "summary": record["summary"], "why": record.get("why") or "No reason recorded.",
+                                       **({"source": str(record["source"])} if record.get("source") else {})})
         for record in doc.get("not_checked", []):
             found["not_checked"].append({"skill": skill, "check": record["check"], "why": record["why"],
                                          "leaves_open": record.get("leaves_open", "")})

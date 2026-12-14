@@ -15,6 +15,8 @@ Add storage/network references and navigation when inspected; do not invent an i
 
 ## system/overview.md
 
+Record confirmed device holds and link to the storage notes that describe their scope and any separately approved operations. Keep device identifiers and permissions specific to this computer.
+
 ```markdown
 # Host overview
 
@@ -22,6 +24,8 @@ Add storage/network references and navigation when inspected; do not invent an i
 - OS/architecture: {{OBSERVED_OS_ARCH_DATE_SOURCE}}.
 - Administration workspace: {{WORKSPACE_PATH}}; see [workspace](workspace.md).
 - Protected storage and operational constraints: {{CONFIRMED_BOUNDARIES_OR_PENDING}}.
+
+Before a direct operation on a physical disk, identify it by model and serial number and check applicable holds. Confirm that explicit approval covers the device and operation, and obtain it if missing. Ordinary file access and read-only device inventory follow the existing task scope and applicable holds.
 
 Use [paths](../paths.md) and relevant topics on demand; recheck changeable state before changes.
 ```
@@ -37,7 +41,7 @@ Use [paths](../paths.md) and relevant topics on demand; recheck changeable state
 - Source: https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/guides/computer_workspace/computer_workspace_recipe.md
 - Template source revision/adoption date/local deviations: {{REVISION_DATE_DEVIATIONS_OR_RETRIEVAL_LIMITATION}}.
 - Source checkout location/current revision, distinct from adopted revision: {{CHECKOUT_OR_UNAVAILABLE}}.
-- Installation instructions: [local entry](../installation.md); actual destination and management in [paths](../paths.md).
+- Installation document location, management, and any pending handoff are recorded in [paths](../paths.md).
 
 Remote backup covers successful approved pushes only; ignored artifacts, uncommitted changes and external installation contents are separate. No automatic future commits/pushes or synchronization enrollment is implied. No template license file or notice is required; preserve source provenance for operational traceability.
 ```

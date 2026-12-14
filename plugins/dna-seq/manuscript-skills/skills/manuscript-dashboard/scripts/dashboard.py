@@ -256,6 +256,7 @@ class Dismissed(Record):
     skill: Text
     summary: Text
     why: Text
+    source: str = ""  # what raised it: a script and its check ("scan.py undated"), or "stage" for a stage's own doubt
 
 
 class NotChecked(Record):

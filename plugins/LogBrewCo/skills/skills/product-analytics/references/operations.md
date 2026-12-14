@@ -77,8 +77,10 @@ To verify campaign conversion after you wire these calls, run
 `logbrew analytics properties` to confirm `tag.utm_source` and
 `tag.referrer_domain`, `logbrew analytics funnel` with
 `--breakdown tag.utm_source` and `--breakdown tag.referrer_domain`, and
-`logbrew read actions --session` to inspect example sessions. Use the 6-part
-report format, flag any group under 30 units as low confidence, and call a
+`logbrew read actions --session` to inspect example sessions. Include all 6
+lines of the report (`Answer`, `Breakdown`, `Evidence`, `Change`, `Sample`,
+`Next`) even when LogBrew is not connected (marking unsupported parts as
+unavailable), flag any group under 30 units as low confidence, and call a
 period change real only when `rate_change_significant` is true.
 
 ## Limits

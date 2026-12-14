@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "setsuzei",
-  "version": "0.6.1",
-  "description": "Cited, tested Japanese income/resident tax estimates (furusato nozei, iDeCo, mutual aid, blue return) as MCP tools and a skill. Local only; the model does not do the arithmetic.",
+  "version": "0.7.0",
+  "description": "Cited, tested Japanese income/resident tax estimates (furusato nozei, iDeCo, mutual aid, blue return) as MCP tools and skills. Results in English or Japanese. Local only; the model does not do the arithmetic.",
   "author": {
     "name": "Kosuke Ozawa",
     "url": "https://github.com/ozko00"

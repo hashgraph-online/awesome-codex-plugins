@@ -47,11 +47,11 @@ Each hook is a `.sh` and `.ps1` pair in `hooks/`. The last column names the swit
 | Hook | Runs | Does | Switch |
 |---|---|---|---|
 | `load-core` | at session start | puts the core `AGENTS.md` in context | `rules` |
-| `guard` | before every shell command | blocks destructive commands, asks about risky ones | `push`, `delete`, `history` |
+| `guard` | before every shell command | blocks destructive commands, asks about risky ones | `push`, `delete`, `history`, `attribution` |
 | `guard-files` | before every file edit | asks about an edit to agent, memory or git files | `agents`, `memory`, `git` |
-| `verify` | after edits and commands, and at the end of a turn | sends back a turn that edited files and ran no command after | `verify` |
-| `compact` | before Claude Code compacts the conversation | tells the summary what to keep | `rules` |
-| `subagent` | when a subagent starts | gives it the core's Boundaries, Security and Verification sections | `rules` |
+| `verify` | after edits and commands, and at the end of a turn | sends back a turn that edited files and ran no check after | `verify` |
+| `compact` | before Claude Code, Qwen Code or Grok Build compacts the conversation | tells the summary what to keep | `rules` |
+| `subagent` | when a subagent starts | gives it the core's Boundaries, Security and Verification sections; a built-in agent that only reads (Explore, Plan) gets the last two | `rules` |
 | `guard-switch` | on every prompt | answers `/silverback:guard` and `/silverback:rules` | none |
 
 ### guard
@@ -109,7 +109,7 @@ Asks the summary to keep the task and the user's constraints, the files changed,
 | `git` | `on`, `off` | edits to git files go through without asking |
 | `attribution` | `on`, `off` | the core goes out without its rule against an assistant trace in commits, and a commit naming an AI agent as co-author goes through without the guard asking |
 | `verify` | `on`, `observe`, `off` | `observe` logs the turn to `~/.silverback/verify.log` instead of sending it back; `off` does neither |
-| `rules` | `on`, `off` | `load-core`, `subagent` and `compact` print nothing; every guard keeps its own switch |
+| `rules` | `on`, `lite`, `off` | `lite` loads only Boundaries, Security, Verification and Commits, in one part, for a small model or a tight token budget; with `off`, `load-core`, `subagent` and `compact` print nothing; every guard keeps its own switch |
 
 Every switch starts `on`. A call a switch lets through still goes through your agent's usual permission settings; the block list stays on.
 
@@ -120,24 +120,24 @@ Two commands set the switches. The `guard-switch` hook answers them itself, with
 /silverback:guard <switch> on|off          push, delete, history, agents, memory, git, attribution
 /silverback:guard verify on|observe|off
 /silverback:rules                          show the rules switch
-/silverback:rules on|off
+/silverback:rules on|lite|off
 ```
 
 A bare `/guard` or `/rules` passes untouched, since that name may belong to another plugin.
 
-- Switches live in `~/.silverback/guard`, one `name=value` line each, which the guard keeps the agent out of. An unrecognised value reads as on.
+- Switches live in `~/.silverback/guard`, one `name=value` line each, which the guard keeps the agent out of: a shell command that touches it is blocked, and an edit tool asks under the `agents` switch. An unrecognised value reads as on.
 - Subagents pick up a change at once; the main session at its next start or `/clear`.
-- In Claude Code every switch is also a plugin option in `/plugin` or `/config`. A switch set by command outranks its option.
+- In Claude Code every switch is also a plugin option in `/plugin` or `/config`. A switch set by command outranks its option. The `rules` option is on or off; `lite` is set by command.
 
 ## Hooks in other agents
 
-- Codex runs the hooks only after you trust them at the next interactive start ("Hooks need review"). It does not act on a request to ask (codex-cli 0.169), so every prompt above blocks the call instead and names the switch that turns it off; `compact` prints nothing there.
-- Kimi Code has no way to ask either, so prompts block and `verify` sends a turn back through exit code 2. It loads the core from the manifest, so `rules=off` does not unload it. `/reload` applies the plugin; the `tree/main` URL selects the branch, since a plain URL selects the latest release, which may predate the manifest.
+- Codex (codex-cli 0.177) reads the hooks from the `extensions["com.openai"]` block of the root `plugin.json`, not from `.codex-plugin/plugin.json`, once the root manifest exists. It runs the hooks only after you trust them at the next interactive start ("Hooks need review"). It does not act on a request to ask (codex-cli 0.169), so every prompt above blocks the call instead and names the switch that turns it off, except `commit --amend`, which passes there without a prompt; `compact` prints nothing there.
+- Kimi Code has no way to ask either, so prompts block and `verify` sends a turn back through exit code 2. It loads the core from the manifest, so `rules=off` does not unload it and `rules=lite` does not shorten it. It lets a call through when a hook fails with any exit code but 2, so there a guard that breaks blocks the call. Its manifest wires no prompt, subagent or compact hook, so the two commands do not work there: write the lines into `~/.silverback/guard` yourself. `/reload` applies the plugin; the `tree/main` URL selects the branch, since a plain URL selects the latest release, which may predate the manifest.
 - GitHub Copilot CLI reads the root `plugin.json` (Agent Plugins 1.0) and runs `com.github.copilot/hooks/hooks.json`; a CLI without Agent Plugins support falls back to `.github/plugin/plugin.json`, which points at the same file; the scripts find the plugin through `PLUGIN_ROOT`, then `CLAUDE_PLUGIN_ROOT`. It drops a prompt hook's output, so the two commands do not work there: write the lines into `~/.silverback/guard` yourself (`verify=observe`, `rules=off`). Copilot CLI asks before a shell call itself, so there the guard runs its block list, which holds under `--allow-all-tools` too, and of its prompts only the co-author one, which Copilot's own prompt does not single out: the `push`, `delete` and `history` switches have no effect there. `attribution=off` lets an attribution trailer through.
-- Grok Build reads `.grok-plugin/plugin.json` ahead of `.claude-plugin/plugin.json` and runs `hooks/grok-hooks.json`. On Windows it puts `${CLAUDE_PLUGIN_ROOT}` into a command with its backslashes stripped and ignores `commandWindows`, so these commands leave the path to bash as `${GROK_PLUGIN_ROOT:-}`, a form Grok does not substitute, and need Git Bash as the hook shell (`GROK_SHELL=bash`).
-- Qwen Code runs the hooks from `qwen-extension.json` through `bash`, so on Windows Git Bash must be on `PATH`. It reads the core itself, so `rules off` stops only the subagent hook.
-- The Copilot, Grok, Qwen and Kimi hooks follow each agent's documentation and have not been run in those agents yet. Gemini CLI gets the core only, without hooks.
-- Antigravity CLI and Cursor may read the root `plugin.json` as an Agent Plugin, which is untested, and Kilo Code plugins are npm modules: these agents take the manual import.
+- Grok Build reads `.grok-plugin/plugin.json` ahead of `.claude-plugin/plugin.json` and runs `hooks/grok-hooks.json`. Its documentation describes a hook that denies a call and none that asks or adds context, so the two guards are marked `failClosed`: an answer Grok cannot read, a timeout or a crash denies the call. If the core does not reach a session, import it by hand (Grok reads global rules from `~/.grok/`). On Windows it puts `${CLAUDE_PLUGIN_ROOT}` into a command with its backslashes stripped and ignores `commandWindows`, so these commands leave the path to bash as `${GROK_PLUGIN_ROOT:-}`, a form Grok does not substitute, and need Git Bash as the hook shell (`GROK_SHELL=bash`).
+- Qwen Code runs the hooks from `qwen-extension.json` through `bash`, so on Windows Git Bash must be on `PATH`. It reads the core itself, so `rules off` stops only the subagent and compact hooks, and `rules lite` changes nothing.
+- The Copilot, Grok, Qwen and Kimi hooks follow each agent's documentation and have not been run in those agents yet. Gemini CLI gets the core only, whole whatever the `rules` switch says, and no hooks: it reads extension hooks only from `hooks/hooks.json`, a file Claude Code would load as well.
+- Antigravity CLI and Cursor may read the root `plugin.json` as an Agent Plugin, which is untested, and Kilo Code plugins are npm modules: these agents take the manual import. Cursor's own plugin format (`.cursor-plugin/plugin.json`) is not shipped.
 
 ## Install manually
 

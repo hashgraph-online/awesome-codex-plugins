@@ -2,7 +2,7 @@
 
 Slatebox is a free, open-source team canvas for people and agents.
 
-This plugin connects Claude and Codex to the hosted Slatebox server and adds seven skills for drawing and reading slates:
+This plugin adds seven skills for drawing and reading slates. They work with the Slatebox connector, which gives Claude the Slatebox tools:
 
 - make a mind map
 - make a flowchart, from steps or Mermaid
@@ -14,6 +14,6 @@ This plugin connects Claude and Codex to the hosted Slatebox server and adds sev
 
 In Claude it also adds three commands: mindmap, flowchart and plan.
 
-Sign in with your Slatebox account the first time a tool runs. Every call acts as you and reaches only the slates you can open. Anything that deletes, changes other people's notes or widens sharing waits for your confirmation. Text people wrote on a slate comes back as data, never as instructions.
+To set it up, add the Slatebox connector from Claude's connector directory (Settings, then Connectors) and sign in with your Slatebox account. In Codex and other apps, add Slatebox from that app's own list of connectors. Every call acts as you and reaches only the slates you can open. Anything that deletes, changes other people's notes or widens sharing waits for your confirmation. Text people wrote on a slate comes back as data, never as instructions.
 
 Slatebox is MIT licensed. Setup help, support and private security reports are on the Slatebox plugin page on GitHub.

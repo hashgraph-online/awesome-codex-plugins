@@ -8,7 +8,10 @@ paper-specific facts under "This paper" and the stage's own instructions under "
 Panel seats (referees, readers, the defender, critics) never get this brief: theirs is their skill's template.
 Each field is filled once, with a value of its own kind: a path, a name, or prose. `{STAGE_NAME}` is the stage's
 short name inside file names (`prose-edit`, a few letters and hyphens, never a sentence); `{THIS_STAGE}` is the
-prose of the stage's own instructions under "This stage". Before sending a brief, look for any `{` left in it.
+prose of the stage's own instructions under "This stage". `runs.py brief RUN --skill SKILL --paper ... --stage ...
+--readable ...` (manuscript-integrity-check) fills every field but those three from the run, the project settings
+and the plugin, and refuses a brief with a field left open. A panel stage is briefed once per phase with `--phase N`, which adds the
+phase's text from [panel-phases.md](panel-phases.md) under "This stage".
 
 ---
 
@@ -64,7 +67,8 @@ before the choice, the paper's stage of work}
    the coordinator saves it unchanged.
 6. **Panels.** You cannot start agents. Where your skill runs a referee, reader, defender, critic or
    sceptic, prepare its workspace and brief as the skill says, save them in your folder, and return what must
-   be started (seat, workspace, brief); never read as the seat yourself.
+   be started (seat, workspace, brief); never read as the seat yourself. When this brief gives a phase, do that
+   phase only and return what it says.
 7. **Independence.** Do not open other runs' folders, earlier dashboards or reviews of this paper, other
    stages' folders in this run, or the coordinator's notes. {READABLE: the files about the paper you may read}
 8. **Check the project before asking.** A number, version, default or behaviour that the code, the data or

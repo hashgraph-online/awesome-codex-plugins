@@ -24,7 +24,7 @@
 Deterministic static analysis for agent code, across nine SDKs and seven languages.
 It runs entirely on your machine: no cloud scanner, no account, no code upload, no LLM.
 
-Agent reliability coverage as of Dec 2026: 460+ rules · 9 SDKs · 7 languages · 6 scopes
+Agent reliability coverage as of Dec 2026: 470+ rules · 9 SDKs · 7 languages · 6 scopes
 
 Found this useful? A ⭐ helps it get discovered.
 

@@ -452,8 +452,8 @@ is the team's own and a second eject is refused. Repo-only and free.
 - `data.eject` leads: the `component`, the file `removed`, the `module`, the
   `marker`, the `schedule` as the component names it, the `environment`
   variables the module reads, and what is `carried`
-  and `not_carried` (diagnosis sensor, graph file, values-free engine, template
-  rule) with why. Relay `not_carried` to the person: the eject gives them up.
+  and `not_carried` (diagnosis and observation sensors, Dex verify asset
+  checks, graph file, values-free engine, template rule) with why. Relay `not_carried` to the person: the eject gives them up.
 - A refusal carries `data.code`: `several_components` asks for `--component
   <folder>` (relative to the orchestration project); `unsupported_attribute`
   names a component attribute the eject cannot write as the same Python. That

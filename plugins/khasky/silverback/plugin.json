@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "silverback",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "The shared AGENTS.md ruleset for GitHub Copilot CLI, injected into every session by a sessionStart hook: boundaries, security, a verification gate before any completion claim, concise communication, commit conventions. Hooks block destructive commands, ask before a push, a recursive delete, a history rewrite or an edit to agent instruction files, and send back a turn that edited files and ran no check.",
   "author": {
     "name": "Khasky",
@@ -10,5 +10,16 @@
   "homepage": "https://github.com/khasky/silverback",
   "repository": "https://github.com/khasky/silverback",
   "license": "MIT",
-  "keywords": ["agents-md", "rules", "coding-standards", "verification", "security", "commits"]
+  "keywords": ["agents-md", "rules", "coding-standards", "verification", "security", "commits"],
+  "extensions": {
+    "com.openai": {
+      "hooks": "./hooks/plugin-hooks.json",
+      "interface": {
+        "displayName": "Silverback",
+        "shortDescription": "One ruleset for coding agents, with guard hooks",
+        "category": "Productivity",
+        "composerIcon": "./assets/icon.svg"
+      }
+    }
+  }
 }

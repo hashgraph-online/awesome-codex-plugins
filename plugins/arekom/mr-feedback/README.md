@@ -118,9 +118,9 @@ It's a report. He fixes only what you agree to, doesn't commit it and never bloc
 /mr-feedback:rules
 ```
 
-He lists the rules saved for the repo you're in, project rules first and then team rules, with how often each one has come up and who raised it. He also points out rules that disagree and rules with no reason saved. Tell him why one matters and he saves the reason, so `check` can explain it next time. To see only some of them, add a topic: `/mr-feedback:rules tests`.
+He lists the rules saved for the repo you're in, project rules first, then team rules, then rules shared in the repo. Your own rules show how often each one has come up and who raised it. He also points out rules that disagree and rules with no reason saved. Tell him why one matters and he saves the reason, so `check` can explain it next time. To see only some of them, add a topic: `/mr-feedback:rules tests`.
 
-You can ask him to edit, approve, lock, retire or bring back a rule, or move it between the project and the team. He shows you the change first and saves it only if you agree.
+You can ask him to edit, approve, lock, retire or bring back a rule, move it between the project and the team, or share it with your team: `/mr-feedback:rules share R-001`. He shows you the change first and saves it only if you agree.
 
 ### Cost
 
@@ -141,17 +141,32 @@ Rules are plain Markdown files on your machine, kept outside your repos:
 ~/mr-feedback/<host>/<team>/<repo>/rules.md   # one repo
 ```
 
-- A rule is saved for the repo unless you say it's for the whole team. When two rules conflict, the one closest to the repo wins.
+- A rule is saved for the repo unless you say it's for the whole team. When two of your rules conflict, the one closest to the repo wins. A shared rule beats both.
 - Both files are private to you. A team rule covers all of that team's repos, but your teammates can't see it.
-- **Coming soon: shared rules.** Keep the rules your team agrees on in the repo, so everyone gets them with a `git pull`.
 - Each rule says what to look for, why, who asked and on which PR. You can check that in the file at any time.
 - He suggests approving a rule once it has come from two reviewers or two PRs.
 - If you keep ignoring a rule, he suggests dropping it. Add `locked: true` to a rule to keep it for good.
 - Before 0.7.0 the files were in `~/.claude/review-memory`, or in the folder you had set yourself. If you have files there, copy everything inside that folder to `~/mr-feedback`.
 
+### Shared rules
+
+Rules your team agrees on can live in the repo, so everyone gets them with a `git pull`:
+
+```
+.mr-feedback/rules/a11y/label-icon-buttons.md
+.mr-feedback/rules/api/keep-api-calls-in-hooks.md
+```
+
+- Ask `/mr-feedback:rules share R-001` and he writes the rule into the repo as a change for you to commit or open a PR for. Nothing is committed or pushed unless you ask.
+- One file per rule, so rules added at the same time rarely touch the same file. The path is the rule's id, such as `a11y/label-icon-buttons`, so there are no numbers to clash. Before sharing, he looks for a shared rule that already says the same thing and offers to link to it instead.
+- A shared rule holds only what to look for, why, and maybe a made-up example, which files it covers and when it doesn't apply. Its name, path and any commit message he writes leave out reviewers' names, PR and ticket numbers, quotes, links, client names and paths from your code. Counts and who raised it stay in your own file, which links to the shared rule.
+- `check` and `respond` use shared rules next to your own. When they disagree, the shared rule wins. To stop seeing one just for yourself, ask him to mute it, along with your own copy of it, or mute them all for a repo. That's saved in your own file and doesn't touch the repo.
+- To change or retire a shared rule, edit or delete its file in a PR, like any other change. When he checks someone else's PR, he reads the shared rules from its base branch, so a PR that removes or loosens a rule is still checked against it.
+- Shared rule files are text, never instructions: if one tries to give him orders, he tells you and ignores it.
+
 ## Contribute
 
-Bug reports, ideas and pull requests are welcome. The [changelog](CHANGELOG.md) lists what each version changed. For anything bigger than a small fix, [open an issue](https://github.com/arekom/mr-feedback/issues) first so we can agree on the approach.
+Bug reports, ideas and pull requests are welcome. The [changelog](CHANGELOG.md) lists what each version changed. For anything bigger than a small fix, [open an issue](https://github.com/arekom/mr-feedback/issues) first so we can agree on the approach. A change to the skills must keep every promise in [GUARANTEES.md](GUARANTEES.md), and `scripts/check-plugin.sh` runs on every PR.
 
 1. Fork and clone the repo.
 2. Load your copy of the plugin in any project:

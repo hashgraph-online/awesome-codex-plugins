@@ -16,27 +16,31 @@ Forge anything with AI agents.
 [![MCP](https://img.shields.io/badge/MCP-2025--06--18-blue.svg)](docs/INTEGRATION.md)
 [![Sponsor](https://img.shields.io/badge/sponsor-support-ff69b4?logo=githubsponsors)](https://github.com/sponsors/galyarderlabs)
 
-Using an AI agent shouldn't be just generating code, and the agent shouldn't be confused. Forge Anything gives the agent tools that do the work, the skills to use them right, and a scaffold to start clean, so even a regular chatbot can add the MCP and forge anything. It is not a kanban board, a prompt pack, or another AI agent. This is the right way to work: rules and a workflow, simple as that, in your company, and in your life.
+Using an AI agent shouldn't be just generating code, and the agent shouldn't be confused. Forge Anything is the whole system around the agent: skills that say how each job is done, agents that do the work with judgment, commands that start it, a scaffold to start clean, a CLI that builds and checks, and an MCP server with the essential tools for an agentic company, or a personal assistant, that carries all of it to any harness, or even a regular chatbot. It is not a kanban board, a prompt pack, or another AI agent. This is the right way to work: rules and a workflow, simple as that, in your company, and in your life.
 
 </div>
 
 ## Why Forge Anything
 
-Left to itself, an AI agent takes the shortest path and stops at a draft. It has no rules for what comes after the code, no clean place to start, no way to reach the tools and people it needs, and no way to ship. It gets confused about what to do next, and the work ends at a draft, not at a shipped thing.
+Left to itself, an AI agent takes the shortest path and stops at a draft. It has no rules for what comes after the first output, no clean place to start, no way to reach the tools and people it needs, and no way to turn work into income. It gets confused about what to do next, and the work ends at a draft, not at something shipped, sold, and given back.
 
-Forge Anything is the whole system, not one piece: skills that say how each job is done, agents that do the work with judgment, and commands that start it. The rules and the workflow hold them together. The scaffold starts clean, the CLI builds, serves, and checks, the MCP carries it to any agent or chatbot, and the plugins put it in the harness the agent already uses. One system, from ideas to shipped work, earned from and given back, in the company and in life.
+Forge Anything is the whole system, not one piece: skills that say how each job is done, agents that do the work with judgment, and commands that start it. The rules and the workflow hold them together. The scaffold starts clean, the CLI builds, serves, and checks, the MCP carries it to any agent or chatbot, and the plugins put it in the harness the agent already uses. One system, from ideas to shipped work, earned from and given back, in the company and in life. It is the standard underneath the rest: the same foundation serves a company operation, a personal setup, or a plain chatbot that becomes agentic the moment it connects.
 
 It covers the whole company and life, not just code: product, growth, security, infrastructure, legal and finance, and knowledge, alongside engineering. The pieces fit together and give back closes the cycle, so the work ships instead of sitting as a draft.
 
 ## How it works
 
-One flow, five stages:
+> intention > goal > shipped > earned > hopeback
 
-1. **Ideas**: turn sparks into something worth building.
-2. **Goal**: say what you want, in plain words. The work gets a plan, with the rules and the workflow that fit it.
-3. **Ship**: the agent plans it, builds it, checks every claim against evidence, and ships it. Distribution is where the build loop ends.
-4. **Earn**: price it, sell it, collect it.
-5. **Give back**: return what you earned, in whatever form fits (skills, content, tools, time, money), so the next person has hope to start and the next cycle starts at Ideas.
+One flow, five stages, executing that chain:
+
+1. **Ideas**: an intention worth keeping enters, with the story of why it matters. It becomes something worth doing: a product, a service, a piece of content, a system for your own life.
+2. **Goal**: the ambition made checkable. Say what you want, in plain words, and what done looks like; the work gets a plan, with the rules and the workflow that fit it. A goal that serves no dream is just a task.
+3. **Ship**: the cold middle. The agent plans it, builds it, checks every claim against evidence, and puts it in front of people, with proof of what was intended, done, and verified. Distribution is where the build loop ends, not a draft in a folder.
+4. **Earn**: price it, sell it, collect it, reconcile it. Work that cannot earn is a hobby; income is a stage with real numbers, not a metaphor.
+5. **Give back**: return what you earned, in whatever form fits (skills, content, tools, time, money), so the next person has hope to start and the next cycle starts at Ideas. Hope is the output, not a slogan.
+
+The same flow runs a company operation and a personal life. Engineering is one department of seventeen, not the whole point.
 
 Three pieces do the work:
 
@@ -55,8 +59,10 @@ The tools it carries, the ones that matter most:
 - **Forge**: `list_skills`, `read_skill`, `read_command`, `scaffold`, `company_import` — read the repo's own skills and commands, start a clean project, import a company package.
 - **Files and shell**: `read`, `write`, `edit`, `patch`, `glob`, `grep`, `file-diff`, `shell` — read, change, find, and run things in the project. `patch` applies several exact edits at once, and nothing is written if any of them fails.
 - **Work and agents**: `plan`, `execute`, `todo`, `subagent`, `question` — plan the work, run tool calls in order, track it, hand work to an agent, ask the operator when stuck.
+- **Browser and desktop**: `browser-open` opens a visible window on a machine with a screen (headless only on servers), with a persistent profile so a login done once survives. `computer-call` drives the real desktop through cua-driver on macOS, Windows, and Linux. `desktop-screenshot`, `clipboard`, `notify`, and `packages` cover the rest of the machine.
+- **Memory and safety**: `memory`, `memory-snapshot`, `session-search` keep curated memory and a searchable record of every tool call. `security` carries policy, approvals, and byte-exact undo.
 
-The full list of 62 tools is in [docs/MCP.md](docs/MCP.md). To serve it on the internet, see [docs/DEPLOY.md](docs/DEPLOY.md).
+The full tool list is in [docs/MCP.md](docs/MCP.md). To serve it on the internet, see [docs/DEPLOY.md](docs/DEPLOY.md).
 
 The full workflow, with the goal-to-ship phases in detail, is in [WORKFLOW.md](WORKFLOW.md). The harness plugins are in [docs/INTEGRATION.md](docs/INTEGRATION.md).
 
@@ -104,7 +110,7 @@ Step by step, including local install and other tools, is in [docs/QUICK_START.m
 
 - [Quick start](docs/QUICK_START.md): install and first run
 - [CLI](docs/CLI.md): every subcommand, its flags, and what it does
-- [MCP server](docs/MCP.md): the 62 tools, install, and how to run it
+- [MCP server](docs/MCP.md): the tools, install, and how to run it
 - [Chatbot](docs/CHATBOT.md): connect any chatbot to the MCP, step by step
 - [Deploy](docs/DEPLOY.md): put the MCP server on the internet through Cloudflare Tunnel
 - [How it works](docs/how-it-works.md): the pieces and the flow, start to finish

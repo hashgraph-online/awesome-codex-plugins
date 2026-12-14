@@ -1,13 +1,23 @@
 # Computer workspace templates
 
-Use these with the [computer workspace recipe](../computer_workspace_recipe.md) to establish a knowledgebase for later administration work on Ubuntu 18.04+ or macOS 14+. Each linked document contains fenced initial content for named destinations, not an executable generator or instructions to carry out machine administration. Keep the source-relative structure when reading the bundled offline copies. Create only applicable records with real content, replace every placeholder with confirmed facts or explicit unknown/pending state, and preserve existing files and decisions. Keep these templates focused on general record ownership, operating rules and lifecycle conventions; do not introduce machine-specific preferences, incidental task examples or administration procedures.
+Use these with the [computer workspace recipe](../computer_workspace_recipe.md) to establish a knowledgebase for later administration work on Ubuntu 18.04+ or macOS 14+. The collection includes fenced starter blocks and named file payloads. Templates do not authorize executing their commands or queued work. Follow the source-relative layout when using the Toolkit copies. Preserve existing records and confirmed choices during migration.
 
-The copyright holder grants template-specific permission to use/adapt these templates without retaining copyright/license notices or adding a license file in the resulting workspace; see [LICENSE](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/LICENSE). This is not a licensing requirement for a private workspace. Record source URL, revision/retrieval date and local deviations for operational traceability; that recordkeeping rule is not a license condition. All unrelated material retains its existing license.
+The [template permission](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/LICENSE) covers copying and adapting the templates and human overview without retaining copyright or license notices or adding a license file to the resulting workspace. Record the source URL, revision, retrieval date, and local deviations for operational traceability.
+
+## Template conventions
+
+- Preserve literal payload text when it applies. Treat `{{FIELD}}` as an exact substitution, such as a confirmed hostname or path. Preserve the selected spelling and case.
+- Treat `<<instruction>>` as a direction to write the indicated passage using verified facts and approved choices. Resolve required decisions with the user and express unknown or pending facts where applicable.
+- Use the directions outside each payload to select optional blocks and place them in the destination. Check links from the destination and resolve all markers before saving the applied content.
+- Follow each existing template's instructions for legacy placeholders. Use these conventions when revising a payload.
+
+## Choose a template
 
 | Template group                                           | Workspace destinations / applicability                                    |
 |----------------------------------------------------------|---------------------------------------------------------------------------|
 | [Instructions](instructions.md)                          | AGENTS.md                                                                 |
 | [Navigation](navigation.md)                              | README.md and paths.md                                                    |
+| [Human overview](../computer_workspace_overview.md)      | overview.md, copied verbatim for a new workspace                          |
 | [System](system.md)                                      | system overview, workspace and index                                      |
 | [Software](software.md)                                  | software index and actual application topics                              |
 | [Automation](automation.md)                              | automation context; add helper notes only for actual deployments          |

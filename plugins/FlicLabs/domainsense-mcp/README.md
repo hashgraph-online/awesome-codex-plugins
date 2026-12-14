@@ -1,5 +1,7 @@
 # DomainSense MCP Server & Agent Skill
 
+[![FlicLabs/domainsense-mcp MCP server](https://glama.ai/mcp/servers/FlicLabs/domainsense-mcp/badges/score.svg)](https://glama.ai/mcp/servers/FlicLabs/domainsense-mcp)
+[![DomainSense MCP connector](https://glama.ai/mcp/connectors/org.domainsense/domainsense/badges/score.svg)](https://glama.ai/mcp/connectors/org.domainsense/domainsense)
 [![Listed on MCPMails Open Directory](https://mcpmails.com/directory/badge/domainsense.svg)](https://mcpmails.com/directory/domainsense)
 
 <p align="left">

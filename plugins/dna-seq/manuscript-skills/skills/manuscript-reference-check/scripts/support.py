@@ -69,6 +69,7 @@ import functools
 import html
 import importlib.util
 import json
+import hashlib
 import os
 import shutil
 import subprocess
@@ -540,7 +541,10 @@ IDENTIFIER_PATTERNS = [
     ("arxiv", re.compile(r"^(?:arxiv:\s*|https?://arxiv\.org/(?:abs|html|pdf)/)(\d{4}\.\d{4,5})(?:v\d+)?(?:\.pdf)?$",
                          re.IGNORECASE)),
     ("doi", re.compile(r"^(?:doi:\s*|https?://(?:dx\.)?doi\.org/)?(10\.\d{4,9}/\S+)$", re.IGNORECASE)),
+    # A direct link to a source's file: a supplement's PDF, spreadsheet or table, read after a capped download.
+    ("file_url", re.compile(r"^(https?://\S+?\.(?:pdf|xlsx|xlsm|csv|tsv|txt)(?:[?#]\S*)?)$", re.IGNORECASE)),
 ]
+MAX_DOWNLOAD_MB = 100  # a supplement's archive can run to hundreds of MB; past this it is downloaded by hand
 ARXIV_DOI_RE = re.compile(r"^10\.48550/arxiv\.(\d{4}\.\d{4,5})(?:v\d+)?$", re.IGNORECASE)
 RXIV_DOI_RE = re.compile(r"^10\.1101/(?:\d{4}\.\d{2}\.\d{2}\.)?\d{6,}(?:v\d+)?$")
 EUROPEPMC = "https://www.ebi.ac.uk/europepmc/webservices/rest"
@@ -585,6 +589,8 @@ def default_cache_dir() -> Path:
 
 def _cache_paths(cache_dir: Path, kind: str, value: str) -> tuple[Path, Path]:
     stem = re.sub(r"[^A-Za-z0-9._-]+", "_", f"{kind}_{value}").strip("_")
+    if len(stem) > 150:  # a long link: a short stem with its hash, so the name stays within a file system's limit
+        stem = stem[:100] + "_" + hashlib.sha256(value.encode("utf-8")).hexdigest()[:16]
     return cache_dir / f"{stem}.txt", cache_dir / f"{stem}.json"
 
 
@@ -942,7 +948,62 @@ def _keep(text: str, info: SourceInfo, text_path: Path, meta_path: Path) -> tupl
     return text, info
 
 
+def downloads_dir() -> Path:
+    """Where a source's downloaded file is kept: the shared cache, never a run's folder (a run keeps only the text)."""
+    return Path(os.environ.get("MANUSCRIPT_SKILLS_CACHE") or platform_cache_root() / "manuscript-skills") / "downloads"
+
+
+def _download(fetch: Fetcher, url: str, cap_mb: float) -> tuple[Optional[str], SourceInfo]:
+    """A source's file from a direct link, kept in the shared downloads folder, refused past CAP_MB (by its stated
+    length, or once that much has arrived), and read as text by its kind."""
+    suffix = re.search(r"\.(pdf|xlsx|xlsm|csv|tsv|txt)(?:[?#]|$)", url, re.IGNORECASE).group(1).lower()
+    target = downloads_dir() / f"{hashlib.sha256(url.encode('utf-8')).hexdigest()[:24]}.{suffix}"
+    info = SourceInfo(given=url, kind="file_url", url=url)
+    by_hand = (f"download it by hand into {downloads_dir()} (the shared cache, never the run folder) and give that "
+               f"file's path as the source")
+    if not target.is_file():
+        cap = int(cap_mb * 1024 * 1024)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        partial = target.with_name(target.name + ".part")
+        try:
+            with fetch.client.stream("GET", url) as response:
+                if response.status_code >= 400:
+                    info.reason = f"The link answered HTTP {response.status_code}."
+                    return None, info
+                stated = int(response.headers.get("content-length") or 0)
+                if stated > cap:
+                    info.reason = (f"The file is {stated / 1048576:.0f} MB, over the {cap_mb:g} MB download cap: "
+                                   f"{by_hand}, or raise --max-download.")
+                    return None, info
+                got = 0
+                with partial.open("wb") as out:
+                    for chunk in response.iter_bytes():
+                        got += len(chunk)
+                        if got > cap:
+                            raise OverflowError
+                        out.write(chunk)
+        except OverflowError:
+            partial.unlink(missing_ok=True)
+            info.reason = f"The file passed the {cap_mb:g} MB download cap: {by_hand}, or raise --max-download."
+            return None, info
+        except httpx.HTTPError as exc:
+            partial.unlink(missing_ok=True)
+            info.reason = f"The file could not be downloaded ({type(exc).__name__})."
+            return None, info
+        partial.replace(target)
+    try:
+        text = (pdf_text(target) if suffix == "pdf" else workbook_text(target) if suffix in ("xlsx", "xlsm")
+                else read_text_file(target))
+    except Exception as exc:  # a damaged file or an HTML page served under a file's name
+        info.reason = f"The downloaded file could not be read ({type(exc).__name__}: {exc})."
+        return None, info
+    info.scope, info.via = "full_text", f"download ({suffix})"
+    return text, info
+
+
 def _fetched(kind: str, value: str, fetch: Fetcher) -> tuple[Optional[str], SourceInfo]:
+    if kind == "file_url":
+        return _download(fetch, value, MAX_DOWNLOAD_MB)
     if kind == "arxiv":
         text, info = _arxiv(fetch, value)
     elif kind == "doi" and RXIV_DOI_RE.match(value):
@@ -1640,7 +1701,12 @@ def main(
     total_budget: Annotated[float, typer.Option(help="Seconds the whole fetch may take on the clock, waits "
                                                      "included; sources not read by then are left for the next "
                                                      "run")] = TOTAL_BUDGET,
+    max_download: Annotated[float, typer.Option(help="MB a source given as a direct file link (a supplement's "
+                                                     "PDF or spreadsheet) may download; larger ones are left for a "
+                                                     "download by hand into the shared cache")] = MAX_DOWNLOAD_MB,
 ) -> None:
+    global MAX_DOWNLOAD_MB
+    MAX_DOWNLOAD_MB = max_download
     for stream in (sys.stdout, sys.stderr):  # UTF-8 on the console whatever the platform's default
         if hasattr(stream, "reconfigure"):
             try:

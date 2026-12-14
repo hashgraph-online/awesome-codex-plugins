@@ -61,6 +61,7 @@ unreadable project file, or an edit, a new version or a replacement the run's se
 
 from __future__ import annotations
 
+import ast
 import glob
 import hashlib
 import importlib.util
@@ -335,7 +336,33 @@ def skill_name(name: str) -> str:
     return name
 
 
+LARGE_FILE = 50 * 1024 * 1024  # a forge refuses files of about 100 MB and warns from 50 MB
+IGNORE_HEAD = ("# Written by runs.py: files of this run over 50 MB, left out of a commit of the run folder\n"
+               "# (a forge refuses them). The record keeps each one's hash; keep the file itself elsewhere.\n")
+
+
+def ignore_large(run: Path) -> list[str]:
+    """RUN/.gitignore listing the run's files over LARGE_FILE, so committing the run folder never fails on one;
+    written only when the list changes. Returns the list."""
+    large = []
+    for folder, _, files in os.walk(run):
+        for name in files:
+            path = Path(folder) / name
+            try:
+                if path.stat().st_size > LARGE_FILE:
+                    large.append('/' + path.relative_to(run).as_posix())
+            except OSError:
+                continue
+    target = run / '.gitignore'
+    text = IGNORE_HEAD + ''.join(f"{p}\n" for p in sorted(large)) if large else ''
+    current = target.read_text(encoding='utf-8') if target.is_file() else ''
+    if text != current and (large or current.startswith(IGNORE_HEAD)):
+        target.write_text(text, encoding='utf-8', newline='')
+    return sorted(large)
+
+
 def save(run: Path, data: dict[str, Any]) -> None:
+    ignore_large(run)
     with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=run, delete=False, prefix=".run-") as handle:
         json.dump(data, handle, indent=2, ensure_ascii=False)
         handle.write("\n")
@@ -750,7 +777,8 @@ def problems(run: Path, data: dict[str, Any], final: bool = False) -> list[str]:
             if stored(path) != item['sha256']:
                 errors.append(f"Missing or changed evidence: {item['path']}")
         roles = [item['role'] for item in entry['artifacts']]
-        if entry['status'] in TERMINAL - {'not_run'} and 'report' not in roles:
+        # A reused stage's report is the earlier run's, named in its reason: none is saved in this run.
+        if entry['status'] in TERMINAL - {'not_run', 'reused'} and 'report' not in roles:
             errors.append(f"{name}: no saved report")
         if entry['status'] in {'completed', 'partial'} and name not in NO_FINDINGS:
             if problem := findings_problem(run, data, name):  # the dashboard counts the run from these files
@@ -921,10 +949,31 @@ def add(run: Path, skill: Annotated[str, typer.Option('--skill')],
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
     save(run, data)
+    warn_changed(run, data, skill)
     typer.echo(str(run / item['path']))
 
 
 SKILLS_ROOT = Path(__file__).resolve().parents[2]
+
+
+def changed_since_registered(run: Path, data: dict, skill: str) -> list[str]:
+    """The stage's registered files whose text on disk no longer has the hash the record holds: a file appended to
+    or rewritten after `add` (finish-notes.md written on after it was registered), which `validate --final` would
+    otherwise find only at the end of the run."""
+    out = []
+    for item in (data.get('skills', {}).get(skill) or {}).get('artifacts', []):
+        path = run / item['path']
+        if path.is_file() and item.get('sha256') and digest(path) != item['sha256']:
+            out.append(item['path'])
+    return out
+
+
+def warn_changed(run: Path, data: dict, skill: str) -> None:
+    for path in changed_since_registered(run, data, skill):
+        stem, dot, ext = Path(path).name.rpartition('.')
+        typer.echo(f"Warning: {path} changed after it was registered, and the run records the earlier text. Put the "
+                   f"registered text back (git, or the copy you wrote from) and save what was added as the next "
+                   f"attempt ({stem}.2{dot}{ext}), registered with runs.py add.", err=True)
 
 
 def missing_script(argv: list[str], working: Path) -> str | None:
@@ -1136,6 +1185,9 @@ REFERENCES_HEADING = re.compile(r'^\s*#{1,6}\s.*\b(?:references|bibliography|lit
 WORD_TOKEN = re.compile(r"\w[\w'’-]*")
 
 
+WORDS_RULE = "words from the title to the references, headings and tables included, revision marks left out"
+
+
 def manuscript_words(path: Path) -> int | None:
     """The length of a manuscript's running text as editing changes it: the words of its clean text (without
     revision marks) from the start to the first references heading, title, headings and tables included, as
@@ -1180,7 +1232,8 @@ def length_line(data: dict[str, Any], lengths: dict[str, int]) -> str:
         began = start.get(name)
         delta = f" ({words - began:+,} since the run began)" if isinstance(began, int) else ""
         parts.append(f"{name} {words:,} words{delta}")
-    return "; ".join(parts)
+    # Every tool counts by its own rule; this one names its rule so a reader does not compare it with wc's.
+    return "; ".join(parts) + (" (" + WORDS_RULE + ")" if parts else "")
 
 
 @app.command('apply')
@@ -1196,7 +1249,8 @@ def apply_edits(run: Path, skill: Annotated[str, typer.Option('--skill')],
                          "path as the project lists it")] = None) -> None:
     """Apply a stage's edits to the working copy and record each with its change record, in one step, all or none.
 
-    Each edit is a clean before-text, found once in the clean text however the revision marks sit around it, and its
+    Each edit is a clean before-text, found once in the clean text however the revision marks sit around it (else
+    once word for word across its line breaks, reported under `across_line_breaks`), and its
     after-text (empty to delete it; an addition is the passage it follows, before and after). In a manuscript with
     revision marks each edit is marked as manuscript-revision-marks says: the segment holding it gets one round for
     the pass, and an edit no segment holds opens one (the edit's `segment` id, or the section's copy-edit segment,
@@ -1246,12 +1300,170 @@ def apply_edits(run: Path, skill: Annotated[str, typer.Option('--skill')],
         raise typer.Exit(1) from exc
     target.write_bytes(done.text.encode('utf-8'))  # in place: the authors' file keeps its permissions
     records = [record_change(run, data, skill, item.get('section') or done.sections[n] or 'Whole manuscript',
-                             item['reason'], item['before'], item['after'] or None, item.get('comment') or '',
-                             document, exact=True)
+                             item['reason'], done.edits[n].before, done.edits[n].after or None,
+                             item.get('comment') or '', document, exact=True)
                for n, item in enumerate(items)]
     save(run, data)
-    typer.echo(json.dumps({'file': target.as_posix(), 'applied': len(items), 'segments_bumped': list(done.bumped),
+    spread = [f"edit {n + 1}: found across line breaks as {done.edits[n].before[:80]!r}" for n in done.spread]
+    typer.echo(json.dumps({'file': target.as_posix(), 'applied': len(items), 'across_line_breaks': spread,
+                           'segments_bumped': list(done.bumped),
                            'segments_opened': list(done.opened), 'segments_removed': list(done.removed), 'records': [r.as_posix() for r in records]}, indent=2))
+
+
+STAGE_BRIEF = PLUGIN_ROOT / 'skills' / 'manuscript-improve' / 'references' / 'stage-brief.md'
+PANEL_PHASES = PLUGIN_ROOT / 'skills' / 'manuscript-improve' / 'references' / 'panel-phases.md'
+STAGE_CHECK = PLUGIN_ROOT / 'skills' / 'manuscript-dashboard' / 'scripts' / 'stage_check.py'
+BRIEF_FIELD = re.compile(r"\{([A-Z][A-Z_]*)(?::[^{}]*)?\}")
+GIVEN_FIELDS = ('PAPER', 'THIS_STAGE', 'READABLE')  # what only the coordinator knows
+
+
+def stage_prefixes() -> dict[str, str]:
+    """stage_check.py's PREFIX map, read from its source: the one list of each skill's finding prefix."""
+    tree = ast.parse(STAGE_CHECK.read_text(encoding='utf-8'))
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == 'PREFIX' for t in node.targets):
+            return ast.literal_eval(node.value)
+    return {}
+
+
+def given_text(value: str) -> str:
+    """A brief field as given: text, or @FILE for a file's text."""
+    return Path(value[1:]).read_text(encoding='utf-8').strip() if value.startswith('@') else value.strip()
+
+
+def phase_plan(skill: str) -> list[str]:
+    """The phases panel-phases.md gives a panel skill's stage, each its text, in order."""
+    text = PANEL_PHASES.read_text(encoding='utf-8')
+    section = re.search(rf"^## {re.escape(skill)}\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    if not section:
+        return []
+    return [p.strip() for p in re.split(r"^### Phase \d+\n", section.group(1), flags=re.M)[1:]]
+
+
+def brief_fields(run: Path, data: dict[str, Any], skill: str, stage_name: str, agent: str) -> dict[str, str]:
+    """The stage brief's mechanical fields, from the run record, the project settings and the plugin."""
+    ctx = data.get('context', {})
+    root = Path(ctx.get('project_root') or '.')
+    local = [i for i in data.get('inputs', []) if not i.get('remote')]
+    clean_dir = run / 'manuscript-improve' / 'clean'
+    clean = sorted(p.resolve().as_posix() for p in clean_dir.glob('*') if p.is_file()) if clean_dir.is_dir() else []
+    code = [projects.local_path(root, c).as_posix() if not projects.is_remote(c) else c
+            for c in (ctx.get('project', {}).get('code_roots') or [])]
+    effective = ctx.get('effective', {})
+    settings_lines = [f"- `{key}`: {value}" for key, value in effective.items()]
+    if models := ctx.get('project', {}).get('other_models'):
+        settings_lines.append(f"- other models: {', '.join(models)}")
+    return {
+        'SKILL': skill, 'PREFIX': stage_prefixes().get(skill, ''), 'VERSION': str(data.get('plugin', {}).get('version')),
+        'PLUGIN': (PLUGIN_ROOT / 'skills').as_posix(), 'RUN': run.resolve().as_posix(),
+        'INPUTS': ', '.join(Path(i['snapshot']).name for i in data.get('inputs', [])),
+        'CLEAN': ', '.join(f"`{c}`" for c in clean) or "the copies in inputs/ above (the manuscript keeps no revision marks)",
+        'CLEAN_PREFIX': clean_dir.resolve().as_posix() + '/',
+        'MASTERS': ', '.join(f"`{i['original']}`" for i in local) or "none (a connected document)",
+        'SUPPLEMENT_NAME': Path(local[1]['original']).name if len(local) > 1 else "(the run has no supplement)",
+        'CODE': ', '.join(f"`{c}`" for c in code) or "none connected",
+        'SETTINGS': '\n'.join(settings_lines) or "the defaults", 'STAGE_NAME': stage_name, 'AGENT': agent}
+
+
+@app.command()
+def brief(run: Path, skill: Annotated[str, typer.Option('--skill')],
+          paper: Annotated[str, typer.Option('--paper', help="This paper: what every stage needs and no file says "
+                                                             "(text, or @FILE)")],
+          stage: Annotated[str, typer.Option('--stage', help="This stage's own instructions (text, or @FILE)")],
+          readable: Annotated[str, typer.Option('--readable', help="The files about the paper the stage may read "
+                                                                   "(text, or @FILE)")],
+          stage_name: Annotated[str | None, typer.Option('--stage-name', help="The stage's short name in file "
+                                                                              "names (default: the skill's)")] = None,
+          agent: Annotated[str, typer.Option('--agent', help="The editing agent's name for the marks")] = 'claude',
+          settings_note: Annotated[str | None, typer.Option('--settings-note', help="The authors' answers to add "
+                                                                                    "under Settings")] = None,
+          phase: Annotated[int | None, typer.Option('--phase', help="For a panel stage: the phase of "
+                                                                    "panel-phases.md this call carries out")] = None) -> None:
+    """Write a stage's brief from references/stage-brief.md with every mechanical field filled from the run (skill,
+    finding prefix, plugin version and path, run, inputs, clean and working copies, code, settings), the three the
+    coordinator gives added, as RUN/manuscript-improve/briefs/STAGE.md (the next attempt when one exists). Refuses a
+    field left open. Prints the brief's path."""
+    data = read(run)
+    skill = skill_name(skill)
+    name = stage_name or skill.removeprefix('manuscript-')
+    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name):
+        raise typer.BadParameter("--stage-name is a few letters and hyphens, such as prose-edit.")
+    fields = brief_fields(run, data, skill, name, agent)
+    if not fields['PREFIX']:
+        raise typer.BadParameter(f"{skill} has no finding prefix in stage_check.py: it is no stage of a run.")
+    for key, value in zip(GIVEN_FIELDS, (paper, stage, readable)):
+        fields[key] = given_text(value)
+        if not fields[key]:
+            raise typer.BadParameter(f"--{key.lower().replace('this_', '')} is empty.")
+    if settings_note:
+        fields['SETTINGS'] += '\n' + given_text(settings_note)
+    if phase is not None:
+        plan = phase_plan(skill)
+        if not 1 <= phase <= len(plan):
+            raise typer.BadParameter(f"{skill} has {len(plan)} phase(s) in panel-phases.md" +
+                                     ("" if plan else ": it runs as one call") + f"; --phase {phase} is none of them.")
+        fields['THIS_STAGE'] += (f"\n\n### This phase: {phase} of {len(plan)}\n\n{plan[phase - 1]}\n\nIn "
+                                 "your final message, give only what this phase returns.")
+        name = f"{name}-phase-{phase}"
+    template = STAGE_BRIEF.read_text(encoding='utf-8').split('\n---\n', 1)[1].lstrip('\n')
+    text = BRIEF_FIELD.sub(lambda m: fields.get(m.group(1), m.group(0)), template)
+    if left := sorted({m.group(1) for m in BRIEF_FIELD.finditer(text)}):
+        typer.echo(f"No brief written: fields left open: {', '.join(left)}.", err=True)
+        raise typer.Exit(1)
+    out = run / 'manuscript-improve' / 'briefs' / f'{name}.md'
+    n = 1
+    while out.exists():
+        n += 1
+        out = out.with_name(f'{name}.{n}.md')
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding='utf-8')
+    typer.echo(out.resolve().as_posix())
+
+
+def _seconds(start: Any, end: Any) -> float | None:
+    try:
+        return (datetime.fromisoformat(str(end)) - datetime.fromisoformat(str(start))).total_seconds()
+    except (TypeError, ValueError):
+        return None
+
+
+def _what_ran(argv: list[str]) -> str:
+    """A command as its step: the script it ran (revise.py, collect.py), else the program."""
+    script = next((Path(a).name for a in argv if a.endswith('.py')), None)
+    sub = argv[argv.index(next(a for a in argv if a.endswith('.py'))) + 1] if script else ''
+    return f"{script} {sub}".strip() if sub and not sub.startswith('-') and '/' not in sub and '.' not in sub \
+        else (script or Path(argv[0]).name if argv else '?')
+
+
+@app.command()
+def times(run: Path, as_json: Annotated[bool, typer.Option('--json')] = False) -> None:
+    """Where a run's time went: each stage's span, and the commands run through `exec`, totalled by step (script and
+    subcommand) with how many times each ran, so a rebuild's cost is read from the record, not guessed."""
+    data = read(run)
+    stages, steps = [], {}
+    for name, entry in data['skills'].items():
+        span = _seconds(entry.get('started_at'), entry.get('finished_at'))
+        stages.append({'stage': name, 'seconds': span, 'status': entry.get('status')})
+        for stage, record in (entry.get('stages') or {}).items():
+            stages.append({'stage': f"{name} / {stage}", 'seconds': _seconds(record.get('started_at'),
+                                                                              record.get('finished_at')),
+                           'status': record.get('status')})
+        for command in entry.get('commands', []):
+            took = _seconds(command.get('recorded_at'), command.get('finished_at'))
+            step = steps.setdefault(_what_ran(command.get('argv') or []), {'runs': 0, 'seconds': 0.0, 'failed': 0})
+            step['runs'] += 1
+            step['seconds'] += took or 0.0
+            step['failed'] += bool(command.get('exit_code'))
+    ranked = sorted(({'step': k, **v} for k, v in steps.items()), key=lambda r: -r['seconds'])
+    if as_json:
+        typer.echo(json.dumps({'stages': stages, 'steps': ranked}, indent=2, ensure_ascii=False))
+        return
+    minutes = lambda x: 'open' if x is None else f"{x / 60:.1f} min"  # noqa: E731
+    lines = ['Stages (start to finish):'] + [f"- {s['stage']}: {minutes(s['seconds'])} ({s['status']})" for s in stages]
+    lines += ['', 'Commands run through exec, by step, longest first:']
+    lines += [f"- {r['step']}: {minutes(r['seconds'])} over {r['runs']} run(s)"
+              + (f", {r['failed']} failed" if r['failed'] else '') for r in ranked] or ['- none']
+    typer.echo('\n'.join(lines))
 
 
 @app.command()
@@ -1280,6 +1492,7 @@ def finish(run: Path, skill: Annotated[str, typer.Option('--skill')],
     if status not in TERMINAL:
         raise typer.BadParameter(f"Choose {', '.join(sorted(TERMINAL))}.")
     data = read(run)
+    warn_changed(run.resolve(), data, skill)
     skipped = status == 'not_run' and skill not in data['skills']
     entry = ensure_skill(data, skill)
     if skipped:  # a stage the run never began has no start

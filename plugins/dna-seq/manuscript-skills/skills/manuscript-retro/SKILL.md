@@ -50,7 +50,10 @@ uv run --script scripts/retro.py collect RUN --transcript SESSION.jsonl --log RU
 ```
 
 Each signal has an id (G1, G2 ...), a kind, where it was seen and its evidence. The kinds are listed in the
-script's help. `stage_time` is context, never a defect by itself.
+script's help. `stage_time` is context, never a defect by itself. For a defect about time (rebuilds, repeated
+checks), `uv run --script ../manuscript-integrity-check/scripts/runs.py times RUN` gives each stage's span and the
+commands run through `exec` totalled by step, and an improve run's `recheck.json` (`introduced_by_stage`) which
+stage's edits brought in the problems its re-check found: quote them as evidence.
 
 ## 2. Write the defects
 

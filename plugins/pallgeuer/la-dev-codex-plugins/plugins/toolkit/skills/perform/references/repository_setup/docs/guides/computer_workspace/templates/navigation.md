@@ -1,30 +1,64 @@
 # Navigation and important paths
 
-Copy only applicable blocks to the named workspace destinations. Replace placeholders with confirmed facts or explicit unknown/pending state. In paths.md retain rows for actual locations, remove inapplicable optional rows and repair links to match the adopted layout. A row is not a request to create its destination. These are templates, not authorization to execute commands.
+Use the [template conventions](README.md#template-conventions). Copy only the blocks that apply. Use the existing layout and relevant records to resolve destination links.
 
 ## README.md
+
+Retain rows for records that exist. If the external installation document is unavailable, use the pending installation row below. Add the optional note and navigation rows only when applicable.
 
 ```markdown
 # {{HOSTNAME}} administration knowledgebase
 
-Start with [operating rules](AGENTS.md) and [host overview](system/overview.md).
+Use [AGENTS.md](AGENTS.md) for workspace rules. See the [human overview](overview.md) for an introduction.
 
-- [Installation instructions](installation.md): Keep current as a bullet-led recipe, with dated results/work narratives in references/history; ask the user if unsure whether or how to update it.
-- [Configuration](config/README.md), [important paths](paths.md), [system](system/README.md), [software](software/README.md), [automation](automation/README.md).
-- [History](history/README.md), [active work](tasks/README.md), [artifact conventions](local/README.md).
+| Find | Reference |
+| --- | --- |
+| Machine installation instructions | [Installation](installation.md) |
+| Important locations, management, and sync or backup coverage | [Paths](paths.md) |
+| Host facts, operational constraints, and workspace provenance | [System](system/README.md) |
+| Settings stored in `config/` and how they take effect | [Configuration](config/README.md) |
+| Applications and current preferences | [Software](software/README.md) |
+| Helper sources and deployments | [Automation](automation/README.md) |
+| Decisions and completed work | [History](history/README.md) |
+| Outstanding work and recurring maintenance | [Tasks](tasks/README.md) |
+| Evidence and retention guidance | [Local evidence](local/README.md) |
+```
 
-installation.md is {{REGULAR_FILE_OR_ABSOLUTE_SYMLINK_AND_AVAILABILITY}}. An external symlink is a local entry point: Git stores only its target path, GitHub cannot serve its contents, and cloning requires separate restoration of the external document. Follow the actual destination instructions/permissions. Generic procedures live upstream; retain essential machine-specific context in the installation document.
+## Optional README.md installation row: Pending external document
+
+Use this row in place of the installation row while the target is unavailable. Record any verified temporary note in the paths handoff.
+
+```markdown
+| Machine installation instructions (external handoff pending) | [Location and handoff](paths.md#pending-installation-document) |
+```
+
+## Optional README.md note: Available external installation document
+
+Add this note after the navigation table if the installation entry is an available external symlink.
+
+```markdown
+The installation entry opens an external document. See [Paths](paths.md) for its location, management, and restoration.
 ```
 
 ## Optional README.md addition: Toolkit actions
 
-When Toolkit is available and the workspace actions are generated, add this navigation paragraph to README.md. Omit it otherwise.
+Append this paragraph when Toolkit is available and the workspace actions are generated.
 
 ```markdown
-Toolkit workflows: [workspace action definitions](.codex/toolkit_perform_actions/actions.json) provide `list-tasks`, `reboot-checks`, `spring-clean`, `software-updates` and `wrap-up`. See [usage, modes and boundaries](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/skills/codex_perform.md#computer-workspace-actions); task reporting, transition verification, cleanup planning and closeout have different scopes. Read the selected prompt and preserve applicable approval rules.
+See [Tasks](tasks/README.md) for task reporting and transition checks, and [workspace action definitions](.codex/toolkit_perform_actions/actions.json) for the available Toolkit workflows. See the [workspace action guide](https://github.com/pallgeuer/la-dev-codex-plugins/blob/main/docs/skills/codex_perform.md#computer-workspace-actions) for their modes and approval boundaries.
+```
+
+## Optional README.md row: Maintainer extension
+
+Add this row to the navigation table when the user has enabled the maintainer extension and its index exists.
+
+```markdown
+| Maintainer feedback and active upstream work | [Upstream backlog](upstream/README.md) |
 ```
 
 ## paths.md
+
+This base block uses legacy brace placeholders for some drafted descriptions. Fill them from verified facts and approved choices, following the recorded ownership and availability. The workspace entry also covers `overview.md`. Use the pending handoff section below in place of the installation row while the external target is unavailable.
 
 ```markdown
 # Important system paths
@@ -57,4 +91,15 @@ Retain only adopted locations that actually exist. Maintenance policy and checke
 
 Documentation root/instructions: {{ACTUAL_DOCUMENTATION_ROOT_AND_INSTRUCTIONS_OR_PENDING}}. Add relevant executable, configuration, data and backup locations only after verification; date changeable facts. Group locations with shared ownership/lifecycle when that makes their relationship clearer, while retaining distinct entries for meaningful exceptions. Do not copy another machine's path inventory or infer sync/backup coverage.
 
+```
+
+## Optional paths.md section: Pending installation document
+
+Add this section while a confirmed external target is unavailable, including when `installation.md` is absent or dangling. If a verified temporary note exists, link it here. Follow the [recipe's verified handoff steps](../computer_workspace_recipe.md#4-connect-the-installation-document-early) to restore the normal installation links and keep any retained temporary note discoverable.
+
+```markdown
+## Pending installation document
+
+- The intended absolute target is `{{INSTALLATION_TARGET}}`.
+- <<State the verified resumption condition.>>
 ```

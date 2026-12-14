@@ -251,7 +251,10 @@ Simulated referees and readers judge figures too, so their workspaces hold them:
 numbers, captions and file names, and nothing this review found. A figure's number is matched whole: an
 eLife-style "Figure 3—figure supplement 1" is an item of its own (`figure-3-supplement-1.png`, with its own
 citations), never Figure 3, and "Supplementary Figure S1" is Figure S1; two items the manuscript numbers alike
-never share one image file. `manuscript-peer-review` and
+never share one image file. A draft that captions its figures but links no image is read from the files named
+for their numbers (`figure-3.png`, `Fig3b.pdf`, `FigS1.png`) beside it or in its `figures/` folder, or in the folders
+given with `--figures-dir` (both `workspace` and `inventory`); the inventory notes each such figure, so that the
+review checks it is the image meant. `manuscript-peer-review` and
 `manuscript-story` put it in every seat's workspace, and a figure-led paper can have a figures referee
 ([seats](../manuscript-peer-review/references/seats.md#optional-seats)).
 

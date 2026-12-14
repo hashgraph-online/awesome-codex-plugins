@@ -9,7 +9,7 @@ import { currentLang, rememberLang } from "./adapters/codex/language.ts";
 import { applySelection, imageFor, loadPanelState } from "./adapters/codex/panel.ts";
 import { effectiveSelection } from "./adapters/codex/selection.ts";
 import { connectDirectly, useEngine, usesEngine } from "./adapters/codex/setup.ts";
-import { hasRollout, loadThreadIndex, readThreadHistory, sessionMetaOf, sideChatOrigin } from "./adapters/codex/thread-index.ts";
+import { hasRollout, loadVerifiedThreadIndex, readThreadHistory, sessionMetaOf, sideChatOrigin, verifiedImages, type ThreadIndex } from "./adapters/codex/thread-index.ts";
 import { threadTitle } from "./adapters/codex/thread-names.ts";
 import { codexPlatform } from "./adapters/codex/update.ts";
 import type { Lang } from "./core/lang.ts";
@@ -146,7 +146,8 @@ export function callTool(name: string, args: Json, meta: Json | undefined, sessi
   const own = threadOf(args, meta);
   if (!own) throw new Error(say(lang, "call.noThread"));
   // A panel switched to a new thread (v0.1-10) keeps sending its own thread id; its calls are about the new one.
-  const threadId = resolveThread(own, sessionsDir);
+  // The model's bare image numbers belong to its task. A panel binding is UI state.
+  const threadId = name === "cam_view_image" ? own : resolveThread(own, sessionsDir);
   const options = { sessionsDir };
   const panel = (state: PanelState, extra: Json = {}) => ({ ...state, engineRunning, setup: setupState(), update: updateView("codex", versionOf()), ...(threadId === own ? {} : { switchedFrom: own }), ...extra });
   if (name === "cam_panel") {
@@ -181,26 +182,34 @@ export function callTool(name: string, args: Json, meta: Json | undefined, sessi
   if (name === "cam_view_image") {
     const words = fetchWords(lang);
     const ids: string[] = Array.isArray(args.ids) ? args.ids.map(String) : typeof args.id === "string" ? [args.id] : [];
+    const unavailable = () => ({ content: ids.map(id => ({ type: "text", text: words.unavailable(id) })), isError: true });
+    const claims = [meta?.threadId, meta?.thread_id, meta?.["x-codex-turn-metadata"]?.thread_id].filter(id => id != null);
+    if (!claims.length || claims.some(id => id !== threadId)) return unavailable();
     // v0.7: a side chat's images are those of the task it came from.
     const origin = sideChatOrigin(threadId, meta?.["x-codex-turn-metadata"]?.forked_from_thread_id, sessionsDir);
     const dir = selectionDirOf(dataDir());
-    // Only where the user switched automatic selection on; otherwise images come back only when the user checks them.
-    if (!origin && !effectiveSelection(threadId, sessionsDir, dir).auto) {
-      logMcp({ event: "fetch", threadId, ...(origin ? { from: origin } : {}), ids, refused: "automatic selection is off" });
-      return { content: [{ type: "text", text: words.off }], isError: true };
+    let index: ThreadIndex;
+    try {
+      // Only where the user switched automatic selection on; otherwise images come back only when the user checks them.
+      if (!origin && !effectiveSelection(threadId, sessionsDir, dir).auto) {
+        logMcp({ event: "fetch", threadId, ids, refused: "automatic selection is off" });
+        return { content: [{ type: "text", text: words.off }], isError: true };
+      }
+      index = loadVerifiedThreadIndex(sessionsDir, origin ?? threadId);
+    } catch {
+      logMcp({ event: "fetch", threadId, ...(origin ? { from: origin } : {}), ids, refused: "unverified history" });
+      return unavailable();
     }
-    const source = origin ?? threadId;
-    const index = loadThreadIndex(sessionsDir, source);
     const content: Json[] = [];
     const found: string[] = [];
+    const originals = verifiedImages(index);
     for (const asked of ids) {
       const id = asked.trim().toUpperCase();
-      const image = index.images.find((candidate) => candidate.id === id);
+      const image = index.aliases?.get(id) ?? index.images.find((candidate) => candidate.id === id);
       if (!image) { content.push({ type: "text", text: words.missing(asked) }); continue; }
-      const { dataUrl } = imageFor(source, id, Number.MAX_SAFE_INTEGER, options);
-      const parts = dataUrl ? /^data:([^;,]+);base64,(.*)$/s.exec(dataUrl) : null;
-      if (!parts) { content.push({ type: "text", text: words.unavailable(id) }); continue; }
-      content.push({ type: "text", text: fetchedLabel(image, lang) }, { type: "image", data: parts[2], mimeType: parts[1] });
+      const data = originals.data(image);
+      if (!data) { content.push({ type: "text", text: words.unavailable(id) }); continue; }
+      content.push({ type: "text", text: fetchedLabel(image, lang) }, { type: "image", data, mimeType: image.mime });
       found.push(id);
     }
     logMcp({ event: "fetch", threadId, ...(origin ? { from: origin } : {}), ids, found });

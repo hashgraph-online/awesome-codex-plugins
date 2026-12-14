@@ -42,6 +42,7 @@ Exit codes: 0 when the files were written, 1 when outputs already exist, 2 for a
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -103,6 +104,7 @@ class Figure:
     cells: list[list[str]] = field(default_factory=list)  # a table's rows, header first
     columns: int = 0
     rows: int = 0  # a table's body rows
+    unlinked: bool = False  # its files were found by their names, not linked from the text
 
     @property
     def noun(self) -> str:
@@ -390,6 +392,8 @@ def citations(source: Source, items: list[Figure], part: str = "main") -> list[d
     def add(kind: str, number: str, item: Figure | None, at: int, label: str = "") -> None:
         if item is not None and item.source == source.path.name and item.start <= at < item.end:
             return  # the caption's own "Figure 2."
+        if item is None and not label and of_a_cited_work(source.text, at):
+            return  # "(Boshar et al. 2025, Fig. 3E)": a figure of the cited paper, not of this one
         caption = next((f.id for f in here if f.start <= at < f.end), "")
         noun = {"figure": "Figure", "box": "Box"}.get(kind, "Table")
         found.append({"id": item.id if item else (number if label else f"{noun} {number}"), "kind": kind, "exists": item is not None,
@@ -428,15 +432,63 @@ def citations(source: Source, items: list[Figure], part: str = "main") -> list[d
     return sorted(found, key=lambda c: (c["part"] != "main", c["offset"]))
 
 
-def citation_problems(items: list[Figure], cites: list[dict]) -> list[dict]:
+CITED_WORK = re.compile(r"\bet\s+al\b|[A-Z][A-Za-z-]+,?\s+(?:19|20)\d{2}[a-z]?\b|\[\d+(?:[,–-]\s*\d+)*\]|\[@")
+
+
+def of_a_cited_work(text: str, at: int) -> bool:
+    """Whether the mention at `at` sits in one pair of brackets with a citation: another paper's figure or table."""
+    opened = text.rfind("(", max(0, at - 120), at)
+    if opened < 0 or text.find(")", opened, at) >= 0:
+        return False
+    closed = text.find(")", at, at + 120)
+    return closed >= 0 and CITED_WORK.search(text[opened + 1:closed]) is not None
+
+
+SECTION_POINTER = re.compile(r"\bSupplementary\s+(?P<kind>Section|Note|Text|Methods|Information|Results|Discussion)s?"
+                             r"(?:\s+(?P<num>S?\d+))?|\bSection\s+(?P<snum>S\d+)", re.I)
+SECTION_HEADING = {"markdown": re.compile(r"^(?P<level>#{1,6})\s+(?P<title>.+?)\s*#*\s*$", re.M),
+           "latex": re.compile(r"\\(?P<level>(?:sub)*section)\*?\{(?P<title>[^}]*)\}")}
+
+
+def pointed_items(sources: list[tuple["Source", str]], items: list[Figure]) -> set[str]:
+    """Supplementary items inside a section of the supplement that the main text points to ("Supplementary Section
+    S3", "Supplementary Note 2", "the Supplementary Methods"): a reader sent to the section finds them there."""
+    main = " ".join(source.text for source, part in sources if part == "main")
+    wanted = []
+    for m in SECTION_POINTER.finditer(main):
+        number = (m["num"] or m["snum"] or "").upper()
+        wanted.append((number.removeprefix("S"), "" if number else m["kind"].lower()))
+    pointed: set[str] = set()
+    for source, part in sources:
+        if part != "supplement" or not wanted:
+            continue
+        heads = [(h.start(), len(h["level"]) if source.kind == "markdown" else h["level"].count("sub") + 1, h["title"])
+                 for h in SECTION_HEADING["markdown" if source.kind == "markdown" else "latex"].finditer(source.text)]
+        for n, (start, level, title) in enumerate(heads):
+            words = title.lower()
+            hit = any((num and re.search(rf"(?:^|\b(?:section|note|text)\s+)s?{num}\b", words))
+                      or (word and word in words) for num, word in wanted)
+            if not hit:
+                continue
+            end = next((s for s, lv, _ in heads[n + 1:] if lv <= level), len(source.text))
+            pointed |= {f.id for f in items if f.part == "supplement" and f.source == source.path.name
+                        and start <= f.start < end}
+    return pointed
+
+
+def citation_problems(items: list[Figure], cites: list[dict], pointed: set[str] | None = None) -> list[dict]:
     """Items never cited, cited only in another caption, a main-text item first cited out of order, a
-    supplementary item the main text never points to, or an item cited but absent."""
+    supplementary item the main text never points to (to it, or to the supplement's section that holds it), or an
+    item cited but absent."""
+    pointed = pointed or set()
     body = [c for c in cites if c["exists"] and not c["in_caption_of"]]
     first: dict[str, dict] = {}
     for c in body:
         first.setdefault(c["id"], c)
     notes = []
     for item in items:
+        if item.id in pointed and (item.id not in first or first[item.id]["part"] != "main"):
+            continue  # the main text sends the reader to the section that holds it
         if item.id not in first:
             captions = sorted({c["in_caption_of"] for c in cites if c["id"] == item.id and c["in_caption_of"]})
             notes.append({"check": "citation", "figure": item.id, "note": f"{item.id} is cited only in the caption of {', '.join(captions)}, never in the text."
@@ -471,7 +523,7 @@ NUMBER = re.compile(r"^[~≈<>±+−-]?\s*\d[\d,]*(?:\.(\d+))?\s*(?:[%×x]|[a-zA
 
 # A unit after a comma or a slash at the header's end: "Time, s", "Memory, GB", "Speed / reads s-1".
 HEADER_UNIT = re.compile(r"[,/]\s*[A-Za-zµ°%][\w°µ/·^⁻¹²³-]{0,8}\s*$")
-CELL_UNIT = re.compile(r"%|×|\d\s*(?:[µu]?s|ms|min|h|MB|GB|kB|KB|bp|kb|mm|cm|kg|mg|ml|x|°C)\b")
+CELL_UNIT = re.compile(r"%|×|\d\s*(?:[µu]?s|ms|min|h|MB|GB|TB|kB|KB|[KMGT]iB|bp|kb|Mb|Gb|mm|cm|kg|mg|ml|x|°C|[KMB])\b")
 
 
 def measured(values: list[str]) -> bool:
@@ -733,9 +785,44 @@ def refuse_existing(path: Path) -> None:
         raise typer.Exit(1)
 
 
-def find_figures(paper: Path, part: str = "main") -> tuple[Source, list[Figure]]:
+FIGURE_FOLDERS = ("", "figures", "figs", "fig", "images", "img")  # where a draft keeps images it does not link
+FIGURE_FILE = re.compile(r"^(?P<supp>supp\w*?[ _.-]*)?fig(?:ure)?(?:s(?=[ _.-]))?[ _.-]*(?P<s>s)?[ _.-]*0*(?P<n>\d+)(?!\d)", re.I)
+
+
+def unlinked_files(figures: list[Figure], source: Source, folders: list[Path] | None = None) -> None:
+    """A figure the text captions but links no image for takes the files named for its number ("figure-3.png",
+    "Fig3b.pdf", "supp_fig_S1.png") in the given folders, else beside the manuscript or in its figures folder."""
+    wanting = {f.number.upper(): f for f in figures if f.kind == "figure" and not f.files and re.fullmatch(r"S?\d+", f.number)}
+    if not wanting:
+        return
+    places = list(folders or []) or [source.path.parent / name for name in FIGURE_FOLDERS]
+    for folder in places:
+        found: dict[str, list[Path]] = {}
+        for path in sorted(folder.iterdir()) if folder.is_dir() else []:
+            match = FIGURE_FILE.match(path.stem)
+            if path.is_file() and path.suffix.lower() in TRY_EXTENSIONS and match:
+                key = ("S" if match["s"] or match["supp"] else "") + str(int(match["n"]))
+                found.setdefault(key, []).append(path)
+        for key, paths in found.items():
+            if (figure := wanting.get(key)) and not figure.files:
+                figure.files = [beside(p, source) for p in paths]
+                figure.unlinked = True
+
+
+def beside(path: Path, source: Source) -> str:
+    """A found image's name relative to the manuscript, as a link would give it (absolute on another drive)."""
+    try:
+        return Path(os.path.relpath(path.resolve(), source.path.parent.resolve())).as_posix()
+    except ValueError:
+        return path.resolve().as_posix()
+
+
+def find_figures(paper: Path, part: str = "main", folders: list[Path] | None = None) -> tuple[Source, list[Figure]]:
+    """The display items of one document; with `folders`, or by default beside it, the images it does not link."""
     source = read_source(paper)
-    return source, parse_latex(source, part) if source.kind == "latex" else parse_markdown(source, part)
+    figures = parse_latex(source, part) if source.kind == "latex" else parse_markdown(source, part)
+    unlinked_files(figures, source, folders)
+    return source, figures
 
 
 @app.command()
@@ -753,20 +840,22 @@ def inventory(
     supplement_min_dpi: Annotated[int, typer.Option(help="The lowest resolution accepted in a supplementary figure, dpi")] = 150,
     table_pt: Annotated[float, typer.Option(help="The font size tables are printed at, pt")] = 8.0,
     max_rows: Annotated[int, typer.Option(help="Rows above which a main-text table is noted as long")] = 30,
+    figures_dir: Annotated[list[Path] | None, typer.Option("--figures-dir", exists=True, file_okay=False,
+                                                           help="A folder of figure images the text does not link, named by number (figure-3.png); repeatable. Default: beside the manuscript and its figures/ folder")] = None,
 ) -> None:
     """Find every figure and table in the paper and its supplement, render each figure as printed, measure it,
     measure each table, and list their citations."""
     refuse_existing(output_dir / "figures.json")
     sources, items = [], []
     for path, part in [(paper, "main"), *((p, "supplement") for p in supplement or [])]:
-        source, found = find_figures(path, part)
+        source, found = find_figures(path, part, figures_dir)
         sources.append((source, part))
         items += found
     settings = {"column_mm": column_mm, "page_mm": page_mm, "min_pt": min_pt, "min_line_pt": min_line_pt, "min_dpi": min_dpi,
                 "supplement_min_pt": supplement_min_pt, "supplement_min_dpi": supplement_min_dpi, "table_pt": table_pt, "max_rows": max_rows}
     looser = settings | {"min_pt": supplement_min_pt, "min_dpi": supplement_min_dpi}
     cites = sorted((c for source, part in sources for c in citations(source, items, part)), key=lambda c: (c["part"] != "main", c["offset"]))
-    records, notes = [], citation_problems(items, cites)
+    records, notes = [], citation_problems(items, cites, pointed_items(sources, items))
     by_name = {source.path.name: source for source, _ in sources}
     for item in items:
         source = by_name[item.source]
@@ -787,6 +876,9 @@ def inventory(
         if not item.files:
             notes.append({"check": "file", "figure": item.id,
                           "note": f"{item.id} has a caption but no image in the manuscript, so there is nothing to render: review the caption, and say that the image is missing."})
+        elif item.unlinked:
+            notes.append({"check": "file", "figure": item.id,
+                          "note": f"{item.id} is not linked from the manuscript; its image was read from {', '.join(item.files)}, found by its name: check that it is the figure meant."})
         for name in item.files:
             path = resolve(name, source)
             pages, problem = pages_of(path, output_dir) if path else ([], "was not found")
@@ -864,12 +956,14 @@ def workspace(
     paper: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="The manuscript the seat reads")],
     into: Annotated[Path, typer.Option("--into", help="The seat workspace's figures folder")],
     width: Annotated[int, typer.Option(help="Width of each image, pixels")] = 1600,
+    figures_dir: Annotated[list[Path] | None, typer.Option("--figures-dir", exists=True, file_okay=False,
+                                                           help="A folder of figure images the text does not link, named by number (figure-3.png); repeatable. Default: beside the manuscript and its figures/ folder")] = None,
 ) -> None:
     """Put the figures in a simulated referee's or reader's workspace: a PNG per figure (per file or page of a
     multi-part one) and index.md with each figure's number, caption and images. No measurement, no note."""
     refuse_existing(into / "index.md")
     into.mkdir(parents=True, exist_ok=True)
-    source, figures = find_figures(paper)
+    source, figures = find_figures(paper, folders=figures_dir)
     lines = ["# Figures", "", "Each figure of the manuscript as an image. Open one when your reading reaches it, as you would look at it on the page.", ""]
     for figure in (f for f in figures if f.kind == "figure"):
         names = []

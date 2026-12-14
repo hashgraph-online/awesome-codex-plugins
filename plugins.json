@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
-  "last_updated": "2026-12-13",
-  "total": 589,
+  "last_updated": "2026-12-14",
+  "total": 590,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -4385,6 +4385,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/summer521521/MATLAB_Simulink_plugin/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "MCPMails",
+      "url": "https://github.com/FlicLabs/mcpmails-mcp",
+      "owner": "FlicLabs",
+      "repo": "mcpmails-mcp",
+      "description": "Quote postage, send USPS letters and postcards, and manage custom-domain email through a remote MCP server and three Codex skills.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/FlicLabs/mcpmails-mcp/HEAD/plugin.json"
     },
     {
       "name": "MetaMask Agent Wallet",

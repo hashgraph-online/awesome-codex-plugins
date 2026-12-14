@@ -15,11 +15,13 @@
 // before it: they stay as they are until the next compaction, so the prompt cache reads past them.
 // Input: the sessions directory and a thread id. Output: ThreadIndex (in memory; files are parsed incrementally).
 
+import { isUtf8 } from "node:buffer";
 import { createHash } from "node:crypto";
 import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, statSync } from "node:fs";
 import { basename, dirname, join, relative, toNamespacedPath } from "node:path";
 import { zstdDecompressSync } from "node:zlib";
 import { sqliteHome } from "./codexconfig.ts";
+import { inferRecalled } from "./recalled.ts";
 import { findImages, type ImageRef } from "../protocols/openai-responses/images.ts";
 import { readLines, readRecord } from "../../core/jsonl.ts";
 import { imageDigest, rememberImageDigest } from "../../core/images.ts";
@@ -34,9 +36,19 @@ type Json = Record<string, any>;
 export type IndexedImage = ImageRef & SessionImage;
 // compaction (0.11.2): Codex's latest compaction: how many items of the history came before it, and the notes as they
 // stood then.
-export type ThreadIndex = SessionIndex<IndexedImage> & { compaction?: { before: number; notes: Map<string, Notes> } };
+type CodexCopy = FetchedCopy & { compacted?: boolean; alias?: string };
+export type ThreadIndex = Omit<SessionIndex<IndexedImage>, "copies"> & {
+  copies: Map<string, CodexCopy>;
+  aliases?: Map<string, IndexedImage>;
+  compaction?: { before: number; notes: Map<string, Notes> };
+  requestAmbiguous?: boolean;
+  requestTurn?: { start: number; disabled: string[] | null; compactions?: number[] };
+};
 export type Parsed = { offset: number; type: string; payload: Json; timestamp: string | null };
-type FileCache = { size: number; mtimeMs: number; parsedTo: number; weight: number; records: Parsed[] };
+type FileStamp = { ino: number; size: number; mtimeMs: number; ctimeMs: number };
+type FileCache = FileStamp & { parsedTo: number; firstInvalid?: number; weight: number; records: Parsed[] };
+const sameFile = (a: FileStamp, b: FileStamp) =>
+  a.ino === b.ino && a.size === b.size && a.mtimeMs === b.mtimeMs && a.ctimeMs === b.ctimeMs;
 
 const SEGMENT_NAME = /^rollout-[0-9T:-]+-([0-9a-f-]{36})(?:_([0-9a-f-]{36}))?\.jsonl(?:\.zst)?$/;
 // ponytail: uncompressed input bytes approximate retained objects and strings.
@@ -53,11 +65,21 @@ function walk(directory: string): string[] {
 
 // Index media while its bytes are available. A later explicit fetch reads just the owning line of a plain rollout.
 const indexedPixels = new WeakMap<object, string | null>();
+// A verified fetch also rereads small inline images. Keep their source out of the
+// serialized item and record the offset in the decompressed byte stream.
+type Source = { file: string; offset: number; length: number };
+const sources = new WeakMap<object, Source>();
 
 function parseRecord(line: Buffer, offset: number, file: string, cache: FileCache): void {
   let record: Json;
-  try { record = JSON.parse(line.toString("utf8")); } catch { return; }
-  if (!record || typeof record !== "object") return;
+  try { record = JSON.parse(line.toString("utf8")); } catch { cache.firstInvalid ??= offset; return; }
+  // The panel may skip a damaged line. A subsequent fetch from that same cache
+  // must know about the gap, but a fork ending before the damage is unaffected.
+  if (!record || typeof record !== "object") { cache.firstInvalid ??= offset; return; }
+  if (!isUtf8(line) || typeof record.type !== "string" || !record.type ||
+    (record.type === "response_item" && (!record.payload?.type || typeof record.payload.type !== "string"))) {
+    cache.firstInvalid ??= offset;
+  }
   let retained = line.length;
   if (line.length >= 4096 && record.payload && typeof record.payload === "object") {
     const length = line.length;
@@ -90,21 +112,33 @@ function parseRecord(line: Buffer, offset: number, file: string, cache: FileCach
       }
     }
   }
+  if (record.type === "response_item" && record.payload && typeof record.payload === "object") {
+    sources.set(record.payload, { file, offset, length: line.length });
+  }
   cache.weight += Math.max(128, retained) * 4;
   cache.records.push({ offset, type: record.type, payload: record.payload ?? {}, timestamp: record.timestamp ?? null });
 }
 
 // A multi-image fetch from one archived page can share its decompression. The weak reference lets GC reclaim it.
-let lastArchive: { file: string; size: number; mtimeMs: number; data: WeakRef<Buffer> } | undefined;
-function archiveData(file: string): Buffer {
-  const { size, mtimeMs } = statSync(file);
-  if (lastArchive?.file === file && lastArchive.size === size && lastArchive.mtimeMs === mtimeMs) {
+let lastArchive: { file: string; stamp: FileStamp; digest: string; data: WeakRef<Buffer> } | undefined;
+function archiveData(file: string, verifyBytes = false): Buffer {
+  const stamp = statSync(file);
+  if (!verifyBytes && lastArchive?.file === file && sameFile(lastArchive.stamp, stamp)) {
     const data = lastArchive.data.deref();
     if (data) return data;
   }
-  const data = zstdDecompressSync(readFileSync(file));
-  lastArchive = { file, size, mtimeMs, data: new WeakRef(data) };
+  const bytes = readFileSync(file);
+  const digest = createHash("sha256").update(bytes).digest("hex");
+  const prior = lastArchive?.file === file && lastArchive.digest === digest ? lastArchive.data.deref() : undefined;
+  const data = prior ?? zstdDecompressSync(bytes);
+  lastArchive = { file, stamp, digest, data: new WeakRef(data) };
   return data;
+}
+
+function readAt(file: string, offset: number, length: number): Json {
+  return file.endsWith(".zst")
+    ? JSON.parse(archiveData(file).toString("utf8", offset, offset + length))
+    : readRecord(file, offset, length);
 }
 
 function loadField(file: string, offset: number, length: number, path: string[], contentId?: string) {
@@ -112,9 +146,7 @@ function loadField(file: string, offset: number, length: number, path: string[],
     const plain = file.replace(/\.zst$/, "");
     const current = existing(plain);
     if (!current) throw missing(plain);
-    let value = current.endsWith(".zst")
-      ? JSON.parse(archiveData(current).toString("utf8", offset, offset + length)).payload
-      : readRecord(current, offset, length).payload;
+    let value = readAt(current, offset, length).payload;
     for (const step of path) value = value[step];
     if (contentId) {
       const data = path.at(-1) === "image_url" ? value.slice(value.indexOf(",") + 1) : value;
@@ -134,14 +166,14 @@ function existing(plain: string): string | null {
 
 // Rollouts are append-only: parse only the complete lines added since the last read. A compressed one does not change
 // until Codex turns it back into plain text, so it is read whole once.
-function records(plain: string): Parsed[] {
+function records(plain: string): FileCache {
   const file = existing(plain);
   if (!file) throw missing(plain);
   const stat = statSync(file);
   let cache = files.get(file);
   if (file.endsWith(".zst")) {
-    if (!cache || cache.size !== stat.size || cache.mtimeMs !== stat.mtimeMs) {
-      cache = { size: stat.size, mtimeMs: stat.mtimeMs, parsedTo: 0, weight: 0, records: [] };
+    if (!cache || !sameFile(cache, stat)) {
+      cache = { ino: stat.ino, size: stat.size, mtimeMs: stat.mtimeMs, ctimeMs: stat.ctimeMs, parsedTo: 0, weight: 0, records: [] };
       const data = archiveData(file);
       let offset = 0;
       for (let end = data.indexOf(10); end >= 0; end = data.indexOf(10, offset)) {
@@ -151,17 +183,20 @@ function records(plain: string): Parsed[] {
       cache.parsedTo = offset;
       files.set(file, cache);
     }
-    return cache.records;
+    return cache;
   }
-  if (!cache || stat.size < cache.size || (stat.size === cache.size && stat.mtimeMs !== cache.mtimeMs)) cache = { size: 0, mtimeMs: 0, parsedTo: 0, weight: 0, records: [] };
+  if (!cache || cache.ino !== stat.ino || (stat.size <= cache.size && !sameFile(cache, stat))) {
+    cache = { ino: stat.ino, size: 0, mtimeMs: 0, ctimeMs: 0, parsedTo: 0, weight: 0, records: [] };
+  }
   if (stat.size !== cache.size || stat.mtimeMs !== cache.mtimeMs) {
     const target = cache;
     cache.parsedTo = readLines(file, cache.parsedTo, stat.size, (line, offset) => parseRecord(line, offset, file, target));
     cache.size = stat.size;
     cache.mtimeMs = stat.mtimeMs;
+    cache.ctimeMs = stat.ctimeMs;
     files.set(file, cache);
   }
-  return cache.records;
+  return cache;
 }
 
 // Every rollout segment by id: a thread's first segment uses the thread id itself, later pages are named
@@ -171,7 +206,13 @@ function records(plain: string): Parsed[] {
 // are listed again. Archived tasks move to <CODEX_HOME>/archived_sessions, which full walks include (a task's own
 // folder wins). A file moved elsewhere is found by the next full walk, or at once when a read misses it (at most one
 // such extra walk every 5 s, so a history whose page was deleted does not walk the tree on every poll).
-type Tree = { walkedAt: number; missedAt: number; segments: Map<string, string>; threadOf: Map<string, string> };
+type Tree = {
+  walkedAt: number;
+  missedAt: number;
+  segments: Map<string, string>;
+  threadOf: Map<string, string>;
+  duplicates?: Map<string, Set<string>>;
+};
 const FULL_WALK_MS = 60_000;
 const MISSED_WALK_MS = 5_000;
 const trees = new LruCache<Tree>(4, (tree) => tree.segments.size * 1024);
@@ -191,8 +232,16 @@ export function recentFolders(sessionsDir: string, now = Date.now()): string[] {
 function addSegment(tree: Tree, file: string): void {
   const match = SEGMENT_NAME.exec(basename(file));
   if (!match) return;
-  tree.segments.set(match[2] ?? match[1], file.replace(/\.zst$/, ""));
-  tree.threadOf.set(match[2] ?? match[1], match[1]);
+  const id = match[2] ?? match[1];
+  const plain = file.replace(/\.zst$/, "");
+  const previous = tree.segments.get(id);
+  if (previous && previous !== plain) {
+    const duplicates = tree.duplicates ??= new Map();
+    const paths = duplicates.get(id) ?? new Set<string>();
+    duplicates.set(id, paths.add(previous).add(plain));
+  }
+  tree.segments.set(id, plain);
+  tree.threadOf.set(id, match[1]);
 }
 
 function allSegments(sessionsDir: string, missed = false): Tree {
@@ -225,22 +274,62 @@ function withSegments<T>(sessionsDir: string, read: (tree: Tree) => T): T {
 
 const baseOf = (first?: Parsed): Json | null => first?.type === "session_meta" ? first.payload.history_base ?? null : null;
 
-// With `missing` (the second look, after walking the tree again), a page the history starts in that is still not found
-// is left out and its id added to `missing`; without it, the miss is thrown for the caller to look again.
-function effective(segments: Map<string, string>, segmentId: string, endOffset = Number.POSITIVE_INFINITY, missing: string[] | null = null): Parsed[] {
-  const file = segments.get(segmentId);
-  // Not listed (yet): the caller walks the tree again once.
-  if (!file) throw Object.assign(new Error(`rollout segment not found: ${segmentId}`), { code: "ENOENT" });
-  const parsed = records(file);
-  const base = baseOf(parsed[0]);
-  let inherited: Parsed[] = [];
-  if (base) {
-    try { inherited = effective(segments, base.thread_id, base.end_byte_offset, missing); } catch (error) {
-      if (!missing || (error as NodeJS.ErrnoException)?.code !== "ENOENT") throw error;
-      if (!missing.includes(base.thread_id)) missing.push(base.thread_id);
+// Only a complete, unambiguous prefix can be used to resolve an IMG number.
+// The active page may still be appending a final line. An inherited page has
+// an explicit cutoff in *decompressed* bytes and must cover it exactly.
+function verifyPage(page: FileCache, owner: string, segment: string, end: number, base: Json | null, tree: Tree) {
+  const first = page.records[0];
+  if (first?.type !== "session_meta" || first.offset !== 0 || (first.payload.id !== owner && first.payload.id !== segment)) {
+    throw new Error("unverified rollout owner");
+  }
+  if (page.firstInvalid !== undefined && page.firstInvalid < end) throw new Error("invalid rollout record");
+  if (Number.isFinite(end) && (end > page.parsedTo ||
+    (end !== page.parsedTo && end !== page.firstInvalid && !page.records.some(r => r.offset === end)))) {
+    throw new Error("incomplete inherited rollout range");
+  }
+  if (base !== null) {
+    if (!base?.thread_id || typeof base.thread_id !== "string" || !Number.isSafeInteger(base.end_byte_offset) || base.end_byte_offset <= 0) {
+      throw new Error("invalid rollout inheritance");
+    }
+    const parent = tree.threadOf.get(base.thread_id);
+    const fork = first.payload.forked_from_id;
+    if (fork && parent && parent !== owner && parent !== fork && base.thread_id !== fork) {
+      throw new Error("conflicting rollout parent");
     }
   }
-  return [...inherited, ...parsed.filter((record) => record.offset < endOffset)];
+}
+
+// Walk backwards once and join in history order. Only the panel's permissive
+// read may report a missing parent and continue after a second directory walk.
+function effective(tree: Tree, head: string, strict: boolean, missing: string[] | null): Parsed[] {
+  const seen = new Set<string>();
+  const pages: Parsed[][] = [];
+  let id = head, end = Infinity;
+  for (;;) {
+    if (seen.has(id)) throw new Error("rollout inheritance cycle");
+    seen.add(id);
+    let page: FileCache;
+    try {
+      const file = tree.segments.get(id);
+      if (!file) throw Object.assign(new Error(`rollout segment not found: ${id}`), { code: "ENOENT" });
+      page = records(file);
+      // A move is fine. If both paths still exist, a bare number could refer
+      // to either version. Plain and compressed forms of one path count once.
+      const paths = tree.duplicates?.get(id);
+      if (strict && paths && [...paths].some(other => other !== file && existing(other))) throw new Error("ambiguous rollout segment");
+    } catch (error) {
+      if (id === head || !missing || (error as NodeJS.ErrnoException)?.code !== "ENOENT") throw error;
+      if (!missing.includes(id)) missing.push(id);
+      break;
+    }
+    const base = baseOf(page.records[0]);
+    if (strict) verifyPage(page, tree.threadOf.get(id)!, id, end, base, tree);
+    pages.push(end === Infinity ? page.records : page.records.filter(record => record.offset < end));
+    if (!base) break;
+    id = base.thread_id;
+    end = base.end_byte_offset ?? Infinity;
+  }
+  return pages.reverse().flat();
 }
 
 export function imageData(items: Json[], ref: ImageRef): string | null {
@@ -255,6 +344,104 @@ export function imageData(items: Json[], ref: ImageRef): string | null {
   } catch { return null; }
 }
 
+// An index may survive more than one fetch. Share a row or decompression only
+// within one synchronous batch. Equal file times and sizes do not prove equality
+// (two rapid Windows writes can have identical timestamps).
+type ReadBatch = {
+  page?: { file: string; data: Buffer };
+  row?: { item: Json; file: string; digest: string; raw?: Json };
+};
+const available = new WeakMap<object, { key: string; contentId: string; digest: string }>();
+
+// Hash the exact bytes of a previously verified row, including its terminator.
+// After an append the old bytes could also have changed. Check them directly
+// without rebuilding the large JSON string or decoding all of its image URLs.
+// No hashing is done by the ordinary cold index reader.
+function checkedRow(file: string, { offset, length }: Source, hashOnly: boolean, batch: ReadBatch) {
+  const hash = createHash("sha256");
+  const size = length + 1;
+  let bytes: Buffer;
+  if (file.endsWith(".zst")) {
+    if (batch.page?.file !== file) batch.page = { file, data: archiveData(file, true) };
+    bytes = batch.page.data.subarray(offset, offset + size);
+    if (bytes[length] !== 10) throw new Error("incomplete rollout record");
+    hash.update(bytes);
+  } else {
+    bytes = Buffer.allocUnsafe(hashOnly ? Math.min(size, 256 * 1024) : size);
+    const fd = openSync(file, "r");
+    try {
+      for (let done = 0; done < size;) {
+        const start = hashOnly ? 0 : done;
+        const n = readSync(fd, bytes, start, Math.min(size - done, bytes.length), offset + done);
+        if (!n || (done + n === size && bytes[start + n - 1] !== 10)) throw new Error("incomplete rollout record");
+        hash.update(bytes.subarray(start, start + n));
+        done += n;
+      }
+    } finally { closeSync(fd); }
+  }
+  return { digest: hash.digest("hex"), raw: hashOnly ? undefined : JSON.parse(bytes.toString("utf8")) as Json };
+}
+
+function occurrence(index: ThreadIndex, image: IndexedImage) {
+  if (index.byKey.get(image.key) !== image || !index.images.includes(image) ||
+    !image.mime?.startsWith("image/") || image.base64Chars <= 0) return null;
+  const item = index.items?.[image.item];
+  if (!item) return null;
+  const part = image.part === null ? item : (item.content ?? item.output)?.[image.part];
+  const source = sources.get(item);
+  if (!part || !source) return null;
+  const file = existing(source.file.replace(/\.zst$/, ""));
+  if (!file) return null;
+  return { item, part, source, file };
+}
+
+// Fetch through the very occurrence we indexed, without a second number lookup
+// on a possibly different branch. A missing or changed original cannot be used.
+function verify(index: ThreadIndex, image: IndexedImage, checkOnly: boolean, batch: ReadBatch): string | true | null {
+  try {
+    const location = occurrence(index, image);
+    if (!location) return null;
+    const { item, part: owner, source, file } = location;
+    const known = checkOnly && available.get(owner);
+    const proof = known && known.key === image.key && known.contentId === image.contentId ? known : undefined;
+    if (batch.row?.item !== item || batch.row.file !== file || (!proof && !batch.row.raw)) {
+      batch.row = { item, file, ...checkedRow(file, source, !!proof, batch) };
+    }
+    if (proof) return batch.row.digest === proof.digest ? true : null;
+    const record = batch.row.raw!;
+    const payload = record.payload;
+    if (record.type !== "response_item" || payload?.type !== item.type || payload.id !== item.id ||
+      payload.role !== item.role || payload.call_id !== item.call_id ||
+      payload.internal_chat_message_metadata_passthrough?.turn_id !== item.internal_chat_message_metadata_passthrough?.turn_id) return null;
+    let data: string;
+    if (image.part === null) {
+      data = payload.result;
+    } else {
+      const part = (payload.content ?? payload.output)?.[image.part];
+      const prefix = `data:${image.mime};base64,`;
+      if ((part?.type !== "input_image" && part?.type !== "output_image") || !part.image_url?.startsWith(prefix)) return null;
+      data = part.image_url.slice(prefix.length);
+    }
+    if (typeof data !== "string" || data.length !== image.base64Chars || data.length % 4 === 1 ||
+      (data.endsWith("=") && data.length % 4 !== 0) ||
+      !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return null;
+    if (createHash("sha256").update(data).digest("hex") !== image.contentId) return null;
+    if (checkOnly) available.set(owner, { digest: batch.row.digest, key: image.key, contentId: image.contentId });
+    return data;
+  } catch { return null; }
+}
+
+export function verifiedImages(index: ThreadIndex) {
+  const batch: ReadBatch = {};
+  return {
+    available: (image: IndexedImage) => !!verify(index, image, true, batch),
+    data(image: IndexedImage): string | null {
+      const data = verify(index, image, false, batch);
+      return typeof data === "string" ? data : null;
+    },
+  };
+}
+
 export function pixelHashOf(items: Json[], ref: ImageRef): string | null {
   const item = items[ref.item];
   const owner = ref.part === null ? item : (item?.content ?? item?.output)?.[ref.part];
@@ -263,7 +450,7 @@ export function pixelHashOf(items: Json[], ref: ImageRef): string | null {
   return value === null ? null : pixelHashOfData(ref, value);
 }
 
-export function buildIndex(threadId: string, history: Parsed[]): ThreadIndex {
+export function buildIndex(threadId: string, history: Parsed[], options: { chronologicalNames?: boolean; strict?: boolean } = {}): ThreadIndex {
   const turnNumbers = new Map<string, number>();
   const items: Json[] = [];
   const activeTurn: Array<string | null> = [];
@@ -288,36 +475,66 @@ export function buildIndex(threadId: string, history: Parsed[]): ThreadIndex {
     const { type, role, content } = record.payload;
     if (type === "message" && role === "assistant" && Array.isArray(content)) {
       const turn = current ? turnNumbers.get(current) ?? null : null;
-      for (const part of content) if (part?.type === "output_text" && typeof part.text === "string") addNotes(notes, part.text, turn);
+      for (const part of content) if (part?.type === "output_text" && typeof part.text === "string") addNotes(notes, part.text, turn, undefined, items.length - 1);
     }
   }
   const images: IndexedImage[] = [];
   const byKey = new Map<string, IndexedImage>();
-  const copies = new Map<string, FetchedCopy>();
-  for (const ref of findImages(items)) {
+  const copies = new Map<string, CodexCopy>();
+  const aliases = new Map<string, IndexedImage>();
+  const refs = findImages(items);
+  if (options.strict) {
+    const occurrences = new Map<string, ImageRef>();
+    for (const ref of refs) {
+      const previous = occurrences.get(ref.key);
+      if (previous && (previous.contentId !== ref.contentId || previous.mime !== ref.mime)) {
+        throw new Error("conflicting rollout image occurrence");
+      }
+      occurrences.set(ref.key, ref);
+    }
+  }
+  const inferred = inferRecalled(items, refs, images, aliases);
+  const nextId = () => `IMG-${String(images.length + aliases.size + 1).padStart(3, "0")}`;
+  for (const ref of refs) {
     if (byKey.has(ref.key) || copies.has(ref.key)) continue;
     const turnId = ref.turnId ?? activeTurn[ref.item];
     const turn = turnId ? turnNumbers.get(turnId) ?? null : null;
     const pixelSha256 = pixelHashOf(items, ref);
     // v0.3: what our fetch tool brought back is the same image again, not a new occurrence, so it takes no id (the ids
     // after it stay as they were) and the panel lists it on the original's row. Its content must match that id's.
-    const original = ref.fetchedId ? images.find((image) => image.id === ref.fetchedId) : undefined;
-    if (original && (original.contentId === ref.contentId || (pixelSha256 !== null && original.pixelSha256 === pixelSha256))) {
-      copies.set(ref.key, { key: ref.key, of: original.id, turn });
+    const fetched = ref.fetchedId ?? inferred(ref);
+    const original = fetched && (aliases.get(fetched) ?? images.find(image => image.id === fetched));
+    if (original && (original.contentId === ref.contentId ||
+        (ref.fetchedId && pixelSha256 !== null && original.pixelSha256 === pixelSha256))) {
+      // An unlabelled copy used to receive its own number. Reserve it so every
+      // following image keeps its id, including in tasks created before the fix.
+      const alias = ref.fetchedId ? null : nextId();
+      if (alias) aliases.set(alias, original);
+      copies.set(ref.key, { key: ref.key, of: original.id, turn,
+        ...(alias ? { alias } : {}),
+        ...(compaction && ref.item < compaction.before ? { compacted: !compaction.kept.has(ref.key) } : {}) });
       continue;
     }
-    const entry: IndexedImage = { ...ref, id: `IMG-${String(images.length + 1).padStart(3, "0")}`, turn, bytes: Math.floor((ref.base64Chars * 3) / 4), pixelSha256 };
+    const entry: IndexedImage = { ...ref, id: nextId(), turn, bytes: Math.floor((ref.base64Chars * 3) / 4), pixelSha256 };
     images.push(entry);
     byKey.set(ref.key, entry);
   }
-  // An image whose own name is unknown (e.g. viewed through a variable path) takes the name of an identical one.
+  // Keep the panel's name lookup across the whole timeline. A request label can
+  // only inherit a name known by this occurrence, even within a multi-image item.
+  const named = new Map<string, string>();
+  const remember = (image: IndexedImage) => {
+    if (!image.name) return;
+    if (!named.has(image.contentId)) named.set(image.contentId, image.name);
+    if (image.pixelSha256 && !named.has("pixels:" + image.pixelSha256)) named.set("pixels:" + image.pixelSha256, image.name);
+  };
+  if (!options.chronologicalNames) images.forEach(remember);
   for (const entry of images) {
-    if (entry.name) continue;
-    const twin = images.find((other) => other.name && (other.contentId === entry.contentId || (entry.pixelSha256 !== null && other.pixelSha256 === entry.pixelSha256)));
-    if (twin) entry.name = twin.name;
+    if (entry.name) remember(entry);
+    else entry.name = (entry.pixelSha256 && named.get("pixels:" + entry.pixelSha256)) ?? named.get(entry.contentId) ?? null;
   }
   if (compaction) for (const entry of images) if (entry.item < compaction.before && !compaction.kept.has(entry.key)) entry.compacted = true;
-  return { threadId, images, byKey, turns: turnNumbers.size, turnNumbers, copies, notes, items, interrupted, ...(compaction ? { compaction: { before: compaction.before, notes: compaction.notes } } : {}) };
+  return { threadId, images, byKey, turns: turnNumbers.size, turnNumbers, copies, notes, items, interrupted,
+    ...(aliases.size ? { aliases } : {}), ...(compaction ? { compaction: { before: compaction.before, notes: compaction.notes } } : {}) };
 }
 
 // The first line alone (session_meta can be long), read in chunks without parsing the rest of the file.
@@ -341,7 +558,7 @@ function firstLine(file: string): string {
 
 // The first record of a rollout: read from a plain file without parsing the rest; a compressed one is read whole.
 function firstRecord(plain: string): Parsed | null {
-  if (!existsSync(plain)) return records(plain)[0] ?? null;
+  if (!existsSync(plain)) return records(plain).records[0] ?? null;
   try {
     const raw = JSON.parse(firstLine(plain));
     return { offset: 0, type: raw.type, payload: raw.payload ?? {}, timestamp: typeof raw.timestamp === "string" ? raw.timestamp : null };
@@ -488,23 +705,35 @@ function registeredHead(sessionsDir: string, threadId: string, heads: string[], 
 }
 
 // The thread's model-visible history records, following paginated segments back through history_base.
-// A page the history starts in may be gone for good (its task deleted rather than archived): after walking the tree
-// again, what is left is returned and the missing page ids are added to `missing`. The thread's own latest page must
-// be there.
-export function readThreadHistory(sessionsDir: string, threadId: string, missing: string[] = []): Parsed[] {
-  const read = ({ segments, threadOf }: Tree, gaps: string[] | null) => {
+// A non-null list collects gaps for the panel after retrying moved files.
+// The model's strict path passes null, and a permanent gap fails the read.
+function readHistory(sessionsDir: string, threadId: string, missing: string[] | null): Parsed[] {
+  const read = (tree: Tree, gaps: string[] | null) => {
+    const { segments, threadOf } = tree;
     const own = [...segments.keys()].filter((id) => threadOf.get(id) === threadId);
     if (!own.length) throw new Error(`no rollout found for thread ${threadId}`);
     const bases = new Set(own.length > 1 ? own.map((id) => baseOf(firstRecord(segments.get(id)!) ?? undefined)?.thread_id).filter(Boolean) : []);
     const heads = own.filter((id) => !bases.has(id));
     const head = heads.length > 1 ? registeredHead(sessionsDir, threadId, heads, segments) : heads[0];
     if (!head) throw new Error(`expected one latest rollout segment for ${threadId}, found ${heads.length}`);
-    return effective(segments, head, Number.POSITIVE_INFINITY, gaps);
+    return effective(tree, head, missing === null, gaps);
   };
   try { return read(allSegments(sessionsDir), null); } catch (error) {
     if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") throw error;
     return read(allSegments(sessionsDir, true), missing);
   }
+}
+
+export function readThreadHistory(sessionsDir: string, threadId: string, missing: string[] = []): Parsed[] {
+  return readHistory(sessionsDir, threadId, missing);
+}
+
+export function readVerifiedThreadHistory(sessionsDir: string, threadId: string): Parsed[] {
+  return readHistory(sessionsDir, threadId, null);
+}
+
+export function loadVerifiedThreadIndex(sessionsDir: string, threadId: string): ThreadIndex {
+  return buildIndex(threadId, readVerifiedThreadHistory(sessionsDir, threadId), { strict: true });
 }
 
 export function loadThreadIndex(sessionsDir: string, threadId: string): ThreadIndex {

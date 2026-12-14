@@ -650,6 +650,24 @@ def digest(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def requested_claims(data: viz.Inventory, placed: list[str]) -> list[dict[str, str]]:
+    """The claim guard's --authorised list, drafted from the run itself: each placed change that a confirmed finding
+    asked for, with the first sentence of its new text (at least three words) as the passage and that finding's id.
+    The coordinator removes the entries no finding asked a claim change for, and adds the authors' own requests and the
+    declarations whose facts they supplied."""
+    confirmed = {f.id for f in data.findings if f.assessment == "confirmed"}
+    out = []
+    for change in data.changes:
+        if change.id not in placed or not change.after:
+            continue
+        asked = [fid for fid in change.finding_ids if fid in confirmed]
+        sentence = next((x for x in re.split(r"(?<=[.!?])\s+", viz.strip_notes(change.after).strip())
+                         if len(x.split()) >= 3), "")
+        if asked and sentence:
+            out.append({"passage": sentence, "finding": asked[0], "change": change.id})
+    return out
+
+
 @app.command()
 def main(original: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help=(
              "ORIGINAL: the run's snapshot of the manuscript before the workflow (RUN/inputs/01-paper.md); its clean "
@@ -742,6 +760,9 @@ def main(original: Annotated[Path, typer.Argument(exists=True, dir_okay=False, h
             "original_sha256": digest(sup_source), "revised_sha256": digest(sup_revised),
             "proposed_sha256": digest(sup_proposed)}
     (output_dir / "revision.json").write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    drafted = requested_claims(data, record["applied"] + record["proposed_in_this_version"])
+    (output_dir / "requested-claims.draft.yaml").write_text(json.dumps(drafted, ensure_ascii=False, indent=2) + "\n",
+                                                            encoding="utf-8")
     # notes_in_working_copy: notes the applied edits left in the working copy (remove each with a recorded change);
     # notes_in_text: the authors' own draft notes, listed for them.
     counted = ("applied", "restored", "proposed_in_this_version", "held", "alternatives", "not_placed", "comments",

@@ -15,6 +15,12 @@ export type Rating = { turn: number | null; text: string };
 // run: v0.12, the run of screenshots one line stood for ("IMG-020~IMG-034"), on each of them.
 export type Notes = { line: string | null; ratings: Rating[]; run?: string };
 
+// A Codex request can be retried after a correction, even in the same turn. Keep
+// the revisions on the in-memory index only. The panel and compaction snapshots
+// continue to see just the latest line and the ordinary list of ratings.
+type Revision = { item: number; turn: number | null; line: string | null; run?: string; count: number };
+const revisions = new WeakMap<Notes, Revision[]>();
+
 const ID = String.raw`IMG-\d{3,}`;
 // v0.12: an id, or a run of them: "IMG-020~IMG-034", "IMG-020～034", "IMG-020-IMG-034".
 const IDS = String.raw`${ID}(?:[ \t]*[~～–—-][ \t]*(?:IMG-)?\d{3,})?`;
@@ -28,8 +34,19 @@ const MAX_RUN = 200;
 // v0.10: what a placeholder shows of an image's notes: the ratings noted by its own turn. A rating noted later would
 // change a placeholder that went out before it, and the prompt cache from there on (anthropic-messages/cache.ts); the model has it
 // in its own reply. After a compaction the list shows everything noted before it (claude-index.ts, compactedNotes).
-export function notesBy(notes: Notes | undefined, turn: number | null): Notes | undefined {
-  if (!notes || turn === null) return notes;
+export function notesBy(notes: Notes | undefined, turn: number | null, beforeItem = Infinity): Notes | undefined {
+  if (!notes) return;
+  const history = revisions.get(notes);
+  if (history) {
+    for (let i = history.length - 1; i >= 0; i--) {
+      const state = history[i];
+      if (state.item >= beforeItem || (turn !== null && state.turn !== null && state.turn > turn)) continue;
+      if (i === history.length - 1) return notes;
+      return { line: state.line, ratings: notes.ratings.slice(0, state.count), ...(state.run ? { run: state.run } : {}) };
+    }
+    return;
+  }
+  if (turn === null) return notes;
   const ratings = notes.ratings.filter((rating) => rating.turn === null || rating.turn <= turn);
   if (ratings.length === notes.ratings.length) return notes;
   return notes.line || ratings.length ? { ...notes, ratings } : undefined;
@@ -47,7 +64,7 @@ function namedIds(named: string): { ids: string[]; run: string | null } {
 
 // v0.10: `idOf` turns the id a line names into the image's id now (claude-index.ts: lines written while a resumed
 // transcript was numbered from its own start); null drops the line.
-export function addNotes(notes: Map<string, Notes>, text: string, turn: number | null, idOf: (id: string) => string | null = (id) => id): void {
+export function addNotes(notes: Map<string, Notes>, text: string, turn: number | null, idOf: (id: string) => string | null = (id) => id, item?: number): void {
   for (const [, named, body] of text.matchAll(RECORD)) {
     const { ids, run } = namedIds(named);
     const rating = RATING.exec(body);
@@ -68,6 +85,14 @@ export function addNotes(notes: Map<string, Notes>, text: string, turn: number |
       } else if (entry.line === null) {
         entry.line = body.trim();
         if (run) entry.run = run;
+      }
+      if (item !== undefined) {
+        const history = revisions.get(entry) ?? [];
+        const prior = history.at(-1);
+        if (!prior || prior.line !== entry.line || prior.run !== entry.run || prior.count !== entry.ratings.length) {
+          history.push({ item, turn, line: entry.line, run: entry.run, count: entry.ratings.length });
+          revisions.set(entry, history);
+        }
       }
       notes.set(id, entry);
     }

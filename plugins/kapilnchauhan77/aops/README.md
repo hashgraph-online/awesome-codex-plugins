@@ -179,6 +179,12 @@ On `main` after v0.14.3, aops reads Claude Code’s reset time from a single JSO
 
 aops keeps the longer of the provider's wait and your configured cooldown. If the notice is unrecognized or the time is ambiguous, aops uses the configured wait. An explicit `--account` on a regular run can override the cooldown on its first attempt.
 
+### When Claude Code asks you to sign in again
+
+On `main` after v0.14.3, `aops accounts` shows `sign in again` when Claude Code returns a specific JSON error saying the login has expired and cannot be renewed. For regular runs, reviews and live health checks, aops pauses automatic retries on that profile for six hours or your configured cooldown, whichever is longer. Other eligible profiles can still take work. Follow-ups with `--claude-session` keep their existing authentication rules.
+
+The timer controls when aops tries again. To restore access sooner, sign in to the affected profile. Replace `PROFILE` with its name and run `aops health --operator claude --account PROFILE`. This makes a small model call that may cost money. A successful live check of that profile clears the pause early, even during a check of all profiles. `aops health --quick` checks the CLI installation without calling a model or clearing the pause.
+
 ## Verify software changes with 100x
 
 Install [100x Engineer 0.1.8](https://github.com/DeadInternetStudios/100x-engineer-skill/tree/89e387a65fa761db1b628a713d07af676313531a) once per AOPS home. Setup needs Git and Node 22.13 or later. It fetches the pinned revision and installs all 13 skills under `$AOPS_HOME/tools`. It leaves shell profiles and provider settings alone. For an offline install, append `--from-checkout /path/to/100x-engineer-skill` to the setup command.

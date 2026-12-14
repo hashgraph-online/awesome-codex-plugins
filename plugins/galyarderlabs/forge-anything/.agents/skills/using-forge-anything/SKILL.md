@@ -5,7 +5,7 @@ description: Use when starting any conversation - establishes how to find and us
 ## Forge Anything operating protocols
 
 - **Human-directed.** You are the operator's tool, not a replacement. Public, external, financial, irreversible, or production-sensitive actions need the operator's approval.
-- **Ideas to Give Back.** Turn ideas into a goal, build it, check it against evidence, ship it, earn from it, and give back. The flow closes at give back, and the next cycle starts at Ideas.
+- **Intention to hopeback.** Intention > goal > shipped > earned > hopeback. The flow closes at hopeback, and the next cycle starts at intention.
 - **Tests before fixes.** Write the failing test first, then the fix. A test that never failed proves nothing.
 - **Evidence before completion.** A claim counts only with proof you can check: tests, builds, logs, screenshots, workflow runs, or citations.
 - **Smallest viable path.** Do the minimum that meets the goal. No speculative architecture.
@@ -13,7 +13,9 @@ description: Use when starting any conversation - establishes how to find and us
 
 ## The Flow
 
-One flow, five stages. The goal-to-ship loop is stages 2-3: plan, build, verify, ship. The last stage feeds the first. Route by stage, then read the skills named there.
+> intention > goal > shipped > earned > hopeback
+
+One flow, five stages, executing that chain. The goal-to-ship loop is stages 2-3: plan, build, verify, ship. The last stage feeds the first. Route by stage, then read the skills named there.
 
 1. **Ideas.** Turn sparks into something worth building: `brainstorming`, `evidence-strategy`, `market-research`.
 2. **Goal.** Say what you want, in plain words, then plan it: `writing-plans`, `prd-flow`, `founder-context`.
@@ -143,7 +145,7 @@ Instructions say WHAT, not HOW. "Add X" or "Fix Y" doesn't mean skip workflows.
 
 ## The Forge Mark
 
-This skill carries the Forge value in its substance: no AI slop, flow ideas to give back, everything evidence-based, output as changes. Ship means a skill invoked before the response and work routed to the right stage, not a reply that skips the check. Update the forge-ceo memory with the skills used and the routing decisions that held so the next session starts from what is proven.
+This skill carries the Forge value in its substance: no AI slop, work flows intention > goal > shipped > earned > hopeback, everything evidence-based, output as changes. Ship means a skill invoked before the response and work routed to the right stage, not a reply that skips the check. Update the forge-ceo memory with the skills used and the routing decisions that held so the next session starts from what is proven.
 
 ---
  2026 Galyarder Labs. Forge Anything.

@@ -1,5 +1,5 @@
-// Purpose: the engine — local proxy between Codex and the ChatGPT backend. P1: HTTP requests and WebSocket upgrades
-// are forwarded byte for byte. P2: requests of threads with unchecked images are rewritten. P3: one instance per
+// Purpose: the engine — local proxy between Codex and the ChatGPT backend. Automatic main tasks can use
+// native incremental WebSocket turns with full HTTP fallback. One instance per
 // machine, exits once no Codex process is left, and keeps per-thread statistics of the latest request.
 // P4: the statistics also name the images each full request carried (the panel's size baseline), and note a
 // WebSocket turn that kept running after images were unchecked (it cannot be rewritten).
@@ -33,6 +33,9 @@ import { claudePanelApi, claudePanelPage, PANEL_PAGE_CSP } from "./adapters/clau
 import { codexHome } from "./adapters/codex/codexconfig.ts";
 import { CODEX_BASE, imageSizesOf, needsRewrite, OPENAI_API_HOST, requestIdentity, rewriteBody, rewriteCodexInput, UPSTREAM_HOST, type RequestIdentity } from "./adapters/codex/engine.ts";
 import { codexRequestReader } from "./adapters/codex/request-reader.ts";
+import { manageSocket, type WsPreview } from "./adapters/codex/ws.ts";
+import { managedThread } from "./adapters/codex/ws-input.ts";
+import { effectiveSelection } from "./adapters/codex/selection.ts";
 import { knownImageDigest } from "./core/images.ts";
 import { connectDirectly, keepRouted, pluginGone, usesEngine } from "./adapters/codex/setup.ts";
 import { setPixelCache } from "./core/pixels.ts";
@@ -149,7 +152,10 @@ export function describeBody(path: string, json: Json): Json {
   return { kind: "other" };
 }
 
-async function main(): Promise<void> {
+// Lab launcher only. No command-line, environment or network setting can
+// supply a callback to the ordinary engine.
+type TransportTrial = { transportTrial: true; rebaseFirstImage: boolean; guardToolImages: boolean; preview?: WsPreview };
+export async function runProxy(trial?: TransportTrial, observeInput?: (json: string) => void): Promise<void> {
   migrateDataOnce(); // v0.1-15: Windows moved the data folder
   // v0.6: tasks and sessions started from now on have automatic selection on by default (selection.ts).
   ensureAutoDefault(selectionDirOf());
@@ -187,6 +193,9 @@ async function main(): Promise<void> {
   }
   // --force-http answers every Responses WebSocket upgrade with 426, Codex's own signal to use HTTP for the session.
   const forceHttp = process.argv.includes("--force-http");
+  // Suppress upgrade loops per thread. A turn id, never its content,
+  // lets HTTP reconstruct the same grouped prefix throughout that turn.
+  const wsFallback = new Map<string, { until: number; imageTurn?: string }>();
   const dumpDir = process.argv.includes("--dump-requests") ? join(dataDir(), "p2", "requests") : null;
   const sessionsDir = join(codexHome(), "sessions");
   setPixelCache(pixelCacheDirOf());
@@ -289,9 +298,9 @@ async function main(): Promise<void> {
     sentPrefixes.set(sessionId, kept);
   };
   log({ at: startedAt, event: "engine-start", pid: process.pid, port, build, version });
-  // Open WebSocket connections per thread. Over WebSocket Codex only sends new items and the server keeps the rest,
+  // Open WebSocket connections per thread. A transparent connection cannot revise server-held history,
   // so a thread with unchecked images must move to HTTP: its idle connections are closed, and its next upgrade gets 426.
-  type Live = { client: Duplex; socket: net.Socket; last: number; closedForSelection: boolean; activeWhileUnchecked: boolean; path: string; identity: Json };
+  type Live = { client: Duplex; socket: net.Socket; last: number; closedForSelection: boolean; activeWhileUnchecked: boolean; path: string; identity: Json; managed?: boolean; busy?: () => boolean };
   const live = new Map<string, Set<Live>>();
   // v0.1-3: a newer plugin's engine takes over. This one stops listening at once, lets idle connections go (Codex
   // reconnects to the new engine), keeps serving requests and WebSocket turns already under way, then exits.
@@ -308,7 +317,9 @@ async function main(): Promise<void> {
     for (const server of servers) { server.close(); server.closeIdleConnections(); }
     setInterval(() => {
       for (const connection of sockets) {
-        if (Date.now() - connection.last < 1500) continue;
+        // A managed request may be waiting for the model, decoding an
+        // upload or draining the final response. Let it finish normally.
+        if (connection.busy?.() || Date.now() - connection.last < 1500) continue;
         connection.socket.destroy();
         connection.client.destroy();
       }
@@ -324,6 +335,7 @@ async function main(): Promise<void> {
       const forkedFrom = [...connections][0]?.identity.forkedFrom ?? null;
       if (!needsRewrite(threadId, selectionDir, sessionsDir, forkedFrom)) continue;
       for (const connection of connections) {
+        if (connection.managed) continue; // Each delta checks the selection before it is forwarded.
         if (Date.now() - connection.last < 1500) {
           // A turn still running here keeps the images the server already holds; noted once so the panel can say so.
           if (!connection.activeWhileUnchecked) {
@@ -427,6 +439,9 @@ async function main(): Promise<void> {
     const platform = route.platform ?? (upstream === CLAUDE_HOST ? "claude" : "codex");
     const identity = requestIdentity(req.headers);
     const rewrite = platform === "codex" && req.method === "POST" && /\/responses(\/compact)?$/.test(path) && needsRewrite(identity.threadId, selectionDir, sessionsDir, identity.forkedFrom);
+    const resumeGroups = rewrite && !!identity.threadId && !!identity.turnId && !identity.forkedFrom &&
+      route.host === UPSTREAM_HOST && !route.platform && path === CODEX_BASE + "responses" &&
+      wsFallback.get(identity.threadId)?.imageTurn === identity.turnId;
     // v0.4: a Claude Code request of a session's main conversation (a subagent's loop has its own); rewritten like a
     // Codex thread's once something is unchecked there.
     const claude = platform === "claude" ? claudeIdentity(req.headers) : null;
@@ -552,6 +567,10 @@ async function main(): Promise<void> {
           const sentJson = raw ? JSON.parse(raw.toString("utf8")) : (await parseBodyAsync(body!, encoding)).parsed?.json;
           if (sentJson) writeFileSync(dumpName(".sent.json"), JSON.stringify({ path, body: redactImages(sentJson) }, null, 2));
         } catch { /* optional diagnostics */ }
+      }
+      if (observeInput && body && rewrite && /\/responses$/.test(path)) {
+        const json = raw?.toString("utf8") ?? JSON.stringify((await parseBodyAsync(body, encoding)).parsed?.json);
+        if (json) observeInput(json);
       }
       raw = undefined;
       const target = { host: upstream, port: route.port ?? (route.protocol === "http:" ? 80 : 443), secure: route.protocol !== "http:", via: viaOf(upstream) };
@@ -684,7 +703,7 @@ async function main(): Promise<void> {
             ({ raw, report } = rewriteAntigravityStream(gemini, incoming.parsed, coreSession, root, currentLang(), limit));
             gemini.payloads.clear();
           } else {
-            ({ report } = rewriteCodexInput(incoming.parsed, identity.threadId!, sessionsDir, selectionDir, identity.turnId, identity.forkedFrom));
+            ({ report } = rewriteCodexInput(incoming.parsed, identity.threadId!, sessionsDir, selectionDir, identity.turnId, identity.forkedFrom, undefined, resumeGroups));
             if (report.skipped) throw new Error("unsafe rewrite");
             raw = Buffer.from(JSON.stringify(incoming.parsed.json));
           }
@@ -733,7 +752,7 @@ async function main(): Promise<void> {
           if (claudeRewrite) {
             return rewriteClaudeBody(original, encoding, claudeSession!, undefined, undefined, undefined, thinking, sentPrefixes.get(claudeSession!) ?? [], currentLang(), missedImages.get(claudeSession!), given, true);
           }
-          return rewriteBody(original, encoding, identity.threadId!, sessionsDir, selectionDir, identity.turnId, identity.forkedFrom, given, true);
+          return rewriteBody(original, encoding, identity.threadId!, sessionsDir, selectionDir, identity.turnId, identity.forkedFrom, given, { deferEncode: true, resumeGroups });
         } catch (error) {
           return { body: original, report: { skipped: `rewrite failed: ${String(error)}` } };
         }
@@ -778,12 +797,28 @@ async function main(): Promise<void> {
       return;
     }
     if (formatOf(path) !== null) lastClient = Date.now();
-    if (/\/responses$/.test(path) && (forceHttp || needsRewrite(identity.threadId, selectionDir, sessionsDir, identity.forkedFrom))) {
+    const thread = identity.threadId;
+    const required = /\/responses$/.test(path) && needsRewrite(thread, selectionDir, sessionsDir, identity.forkedFrom);
+    let managed = false;
+    if (required && !forceHttp && thread && route.host === UPSTREAM_HOST && !route.platform &&
+        req.method === "GET" && req.headers["sec-websocket-version"] === "13" && req.headers.upgrade?.toLowerCase() === "websocket" &&
+        path === CODEX_BASE + "responses" && !identity.parentThreadId && !identity.forkedFrom && !identity.subagentKind &&
+        typeof req.headers["sec-websocket-key"] === "string" && (wsFallback.get(thread)?.until ?? 0) < started) {
+      try {
+        // Prewarm can precede session_meta. Confirm the main thread again on
+        // the first non-empty request, before sending any conversation data.
+        const meta = JSON.parse(String(req.headers["x-codex-turn-metadata"]));
+        const consistent = [meta.session_id, req.headers["thread-id"]].every(v => v == null || v === thread);
+        managed = consistent && managedThread(sessionsDir, thread) !== false &&
+          effectiveSelection(thread, sessionsDir, selectionDir).auto === true;
+      } catch { /* no proof */ }
+    }
+    if (/\/responses$/.test(path) && (forceHttp || (required && !managed))) {
       client.end("HTTP/1.1 426 Upgrade Required\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
       log({ at: new Date(started).toISOString(), id, transport: "websocket", path, declined: 426, reason: forceHttp ? "--force-http" : "thread needs its requests rewritten", ...identity });
       return;
     }
-    let up = head.length;
+    let up = managed ? 0 : head.length;
     let down = 0;
     let upstreamStatus: string | null = null;
     upgrading++;
@@ -791,7 +826,7 @@ async function main(): Promise<void> {
       upgrading--;
       // The client went away while the upstream connected: its close has passed, nothing would close this one.
       if (client.destroyed) { socket.destroy(); return; }
-      const connection: Live = { client, socket, last: Date.now(), closedForSelection: false, activeWhileUnchecked: false, path, identity };
+      const connection: Live = { client, socket, last: Date.now(), closedForSelection: false, activeWhileUnchecked: false, path, identity, managed };
       sockets.add(connection);
       if (identity.threadId) {
         if (!live.has(identity.threadId)) live.set(identity.threadId, new Set());
@@ -810,18 +845,33 @@ async function main(): Promise<void> {
       outgoing.upgrade = String(req.headers.upgrade ?? "websocket");
       for (const [name, value] of Object.entries(outgoing)) for (const entry of Array.isArray(value) ? value : [value]) lines.push(`${name}: ${entry}`);
       socket.write(`${lines.join("\r\n")}\r\n\r\n`);
-      if (head.length) socket.write(head);
+      if (head.length && !managed) socket.write(head);
       socket.once("data", (chunk: Buffer) => { upstreamStatus = chunk.toString("latin1", 0, Math.min(chunk.length, 40)).split("\r\n")[0]; });
       socket.on("data", (chunk: Buffer) => { down += chunk.length; connection.last = Date.now(); });
-      client.on("data", (chunk: Buffer) => { up += chunk.length; connection.last = Date.now(); });
-      socket.pipe(client);
-      client.pipe(socket);
-      let logged = false;
-      const close = () => {
-        if (logged) return;
-        logged = true;
-        socket.destroy();
-        client.destroy();
+      if (managed && thread) {
+        connection.busy = manageSocket(client, socket, head, {
+          key: String(req.headers["sec-websocket-key"]), offer: String(req.headers["sec-websocket-extensions"] ?? ""),
+          threadId: thread, sessionsDir, dir: selectionDir,
+          ...trial, observeInput,
+          fallback(imageTurn) {
+            wsFallback.delete(thread);
+            wsFallback.set(thread, { until: Date.now() + 60_000, imageTurn });
+            if (wsFallback.size > 128) wsFallback.delete(wsFallback.keys().next().value!);
+          },
+          log({ imageSizes, ...stats }) {
+            up += stats.upBytes ?? 0;
+            connection.last = Date.now();
+            const row = { at: new Date().toISOString(), id, transport: "websocket", path, managed: true, ...identity, ...stats };
+            log(row);
+            if (stats.frame === "input" && !stats.delta) recordRequest(thread, { ...row, imageSizes });
+          },
+        });
+      } else {
+        client.on("data", (chunk: Buffer) => { up += chunk.length; connection.last = Date.now(); });
+        socket.pipe(client);
+        client.pipe(socket);
+      }
+      watchWebSocketClose(client, socket, managed, () => {
         sockets.delete(connection);
         if (identity.threadId) {
           const connections = live.get(identity.threadId);
@@ -830,11 +880,7 @@ async function main(): Promise<void> {
         const entry = { at: new Date(started).toISOString(), id, transport: "websocket", path, ...(route.host === OPENAI_API_HOST ? { upstream: route.host } : {}), upstreamStatus, upBytes: up, downBytes: down, ms: Date.now() - started, closedForSelection: connection.closedForSelection, activeWhileUnchecked: connection.activeWhileUnchecked, ...identity };
         log(entry);
         recordRequest(identity.threadId, entry);
-      };
-      socket.on("close", close);
-      client.on("close", close);
-      socket.on("error", close);
-      client.on("error", close);
+      });
     }, (error) => {
       upgrading--;
       client.end("HTTP/1.1 502 Bad Gateway\r\n\r\n");
@@ -956,4 +1002,27 @@ async function main(): Promise<void> {
   }
 }
 
-if (isEntryPoint(import.meta.url)) await main();
+export function watchWebSocketClose(client: Duplex, socket: Duplex, managed: boolean, onClose: () => void) {
+  let closed = false;
+  let deadline: NodeJS.Timeout | undefined;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    clearTimeout(deadline);
+    socket.destroy();
+    client.destroy();
+    onClose();
+  };
+  socket.once("close", (hadError?: boolean) => {
+    if (closed || !managed || hadError || !socket.readableEnded || client.destroyed || client.writableFinished) return close();
+    // On normal upstream EOF the managed transform may still have the final
+    // response and close queued behind a slow client. Let pipe end the client.
+    client.once("finish", close);
+    deadline = setTimeout(close, 30_000).unref();
+  });
+  client.on("close", close);
+  socket.on("error", close);
+  client.on("error", close);
+}
+
+if (isEntryPoint(import.meta.url)) await runProxy();

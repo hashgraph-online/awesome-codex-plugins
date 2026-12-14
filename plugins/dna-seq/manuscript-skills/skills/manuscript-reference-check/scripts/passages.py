@@ -7,6 +7,7 @@
     uv run --script passages.py list CLAIMS.yaml --cache-dir RUN/manuscript-reference-check/sources [--top 5]
         [--claim ID ...] [--json passages.json]
     uv run --script passages.py pick CLAIMS.yaml --cache-dir RUN/manuscript-reference-check/sources ID=N[,M] ...
+    uv run --script passages.py find CLAIMS.yaml --cache-dir RUN/manuscript-reference-check/sources ID TERM [TERM ...]
 
 `list` reads each claim's source as `support.py --fetch-only` left it in the cache (offline: nothing is fetched) and
 gives, per claim, the source's sentences that share the most of the claim's words and numbers, best first, each with
@@ -14,6 +15,9 @@ its index in the source. `pick` writes the sentences chosen by index into the cl
 sentences joined whole, sentences further apart joined by " ... " when they lie within the gap `support.py` allows,
 and refused with their distance otherwise (quote such parts as separate claims). The claims file is written back with
 every other field as it was; comments in a YAML file are not kept. Then run `support.py` on the claims as usual.
+`find` gives every sentence of a claim's source that holds one of the terms (a word, a number, "Table 8"), case
+aside, with its index for `pick` and the sentences either side, so a value can be looked for where the ranking missed
+it.
 """
 
 from __future__ import annotations
@@ -120,6 +124,35 @@ def list_passages(claims_file: Annotated[Path, typer.Argument(exists=True, dir_o
         lines.append("")
     if json_out:
         json_out.write_text(json.dumps({"claims": out}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    typer.echo("\n".join(lines))
+
+
+@app.command()
+def find(claims_file: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+         claim_id: Annotated[str, typer.Argument(help="The claim whose source to search")],
+         terms: Annotated[list[str], typer.Argument(help="Words, numbers or phrases to find")],
+         cache_dir: Annotated[Path, typer.Option(help="Where support.py --fetch-only kept the texts")],
+         context: Annotated[int, typer.Option(help="Sentences shown either side")] = 1,
+         limit: Annotated[int, typer.Option(help="At most this many hits per term")] = 20,
+         shared_cache: Annotated[bool, typer.Option()] = True) -> None:
+    """Every sentence of a claim's source holding a term, with its index and the sentences around it."""
+    claims, base = _claims(claims_file)
+    c = next((c for c in claims if c.id == claim_id), None)
+    if c is None:
+        _refuse(f"No claim {claim_id} in {claims_file.name}.")
+    text, scope = _source_text(c, base, cache_dir.expanduser(), shared_cache)
+    if text is None:
+        _refuse(f"{claim_id}: no text ({scope or 'not in the cache: run support.py --fetch-only first'}).")
+    found = sentences(text)
+    lines = [f"## {claim_id} ({scope}): {c.claim}", ""]
+    for term in terms:
+        pattern = re.compile(r"(?<![\w.])" + r"\s+".join(map(re.escape, term.split())) + r"(?![\w])", re.IGNORECASE)
+        hits = [i for i, s in enumerate(found) if pattern.search(s)]
+        lines.append(f"### {term!r}: {len(hits)} sentence(s)" + (f", the first {limit} shown" if len(hits) > limit else ""))
+        for i in hits[:limit]:
+            around = range(max(0, i - context), min(len(found), i + context + 1))
+            lines.append("- " + " ".join(f"**[{j}] {found[j]}**" if j == i else f"[{j}] {found[j]}" for j in around))
+        lines.append("")
     typer.echo("\n".join(lines))
 
 

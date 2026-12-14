@@ -8,9 +8,6 @@
         "loom_code_read": {
           "output_token_limit": 25000
         },
-        "loom_code_rename_plan": {
-          "output_token_limit": 25000
-        },
         "loom_op": {
           "output_token_limit": 25000
         }

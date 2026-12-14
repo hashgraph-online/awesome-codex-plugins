@@ -1385,7 +1385,9 @@ def _grim_table_row(unit: Unit, assume_integer: bool, grim: CheckSummary, grimme
 # Table arithmetic: column totals, and SEM against SD / sqrt(n)
 # --------------------------------------------------------------------------------------------------
 
-TOTAL_ROW = re.compile(r"^\W*(?:total|sum|overall|all)\b", re.IGNORECASE)
+# A total row's label is the total word alone ("Total", "Sum", "All", "Grand total", "Total (n)"); a longer name that
+# begins with it ("Total RNA-seq", "Total cholesterol", "All variants called") is a row of its own.
+TOTAL_ROW = re.compile(r"^\W*(?:grand\s+)?(?:totals?|sum|overall|all)\W*(?:\([^)]*\))?\W*$", re.IGNORECASE)
 CELL_NUMBER = re.compile(rf"^\s*(?P<num>{INT}(?:\.\d+)?)\s*(?P<pct>%)?\s*(?:[a-z][a-z ]{{0,24}})?$", re.IGNORECASE)
 EMPTY_CELL = re.compile(r"^\s*(?:[-–—]{1,2}|n/?a|\.|)\s*$", re.IGNORECASE)
 NOT_A_SUM = re.compile(r"mean|median|average|\bavg\b|\bsd\b|\bsem?\b|ratio|rate|%|percent|proportion|fraction|score|"
@@ -1926,6 +1928,16 @@ def _varied_elsewhere(doc: Document, value: str) -> bool:
                for u in doc.units)
 
 
+SCHEDULE_BEFORE = re.compile(r"\b(?:at|after|from|until|till|by|before|every|each|for the first|within the first|"
+                             r"resumed at|restarted at|forked at|evaluated at)\s+$", re.IGNORECASE)
+
+
+def schedule_point(sentence: str, m: re.Match[str]) -> bool:
+    """'after 40k steps', 'at 200 epochs', 'every 5,000 iterations': when a run was forked, restarted or evaluated, a
+    point in its schedule rather than a setting tuned for the result."""
+    return bool(re.match(r"\d", m.group(0))) and bool(SCHEDULE_BEFORE.search(sentence[max(0, m.start() - 40):m.start()]))
+
+
 def check_constants(doc: Document, summary: CheckSummary) -> list[Finding]:
     """Sentences that set a design constant (outside the Abstract, Introduction, Results and Discussion; a comparison
     such as "FSR > 20%" also where a Results, Discussion or legend sentence applies it as a rule) with no reason in
@@ -1938,7 +1950,7 @@ def check_constants(doc: Document, summary: CheckSummary) -> list[Finding]:
             continue
         said = sentences(unit)
         for n, (offset, sentence) in enumerate(said):
-            found = [] if framing else list(CONSTANT.finditer(sentence))
+            found = [] if framing else [m for m in CONSTANT.finditer(sentence) if not schedule_point(sentence, m)]
             spans = [m.span() for m in found]
             # A comparison is read in the design sections, and in the Results, Discussion and figure legends where
             # the sentence applies it as a rule ("we classified batches with a median FSR > 10% as gDNA-free").

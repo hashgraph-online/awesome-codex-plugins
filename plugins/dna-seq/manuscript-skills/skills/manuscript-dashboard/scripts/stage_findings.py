@@ -418,6 +418,15 @@ def add(argv: list[str]) -> int:
     return 0
 
 
+def _reused(run: Path, skill: str) -> str | None:
+    """The reason (the reused source) the run records for a stage it marked reused, else None."""
+    try:
+        entry = json.loads((run / "run.json").read_text(encoding="utf-8")).get("skills", {}).get(skill) or {}
+    except (OSError, ValueError):
+        return None
+    return (entry.get("reason") or "reused from an earlier run") if entry.get("status") == "reused" else None
+
+
 def answer(argv: list[str]) -> int:
     """`answer [ANSWERS.yaml] --run RUN --skill SKILL [--id ... --answer ...]`: hand-off answers written into the
     stage's next findings.json, beside its findings as they stand."""
@@ -435,12 +444,16 @@ def answer(argv: list[str]) -> int:
     check = stage_check()
     folder = args.run / args.skill
     current = check.newest(folder) if folder.is_dir() else None
-    if current is None:
+    reused = _reused(args.run, args.skill)
+    if current is None and reused is None:
         print(f"{args.skill} has written no findings.json in {args.run}: put the answers in its items file "
               f"(`answers:`) when it writes them.", file=sys.stderr)
         return 2
     try:
-        doc = json.loads(current.read_text(encoding="utf-8"))
+        # A stage reused from an earlier run has no findings here: its answers go into a findings.json of its own
+        # in this run, with no findings, that names the reused source.
+        doc = (json.loads(current.read_text(encoding="utf-8")) if current is not None else
+               {"skill": args.skill, "findings": [], "reused_from": reused})
         given: list[Any] = []
         for path in args.items:
             loaded = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
@@ -492,12 +505,16 @@ def answer(argv: list[str]) -> int:
     if problems:
         print("\n".join(dict.fromkeys(problems)))
         return 1
-    m = check.FINDINGS_FILE.fullmatch(current.name)
-    target = folder / f"findings.{int(m.group(1) or 1) + 1}.json"
+    if current is None:
+        folder.mkdir(parents=True, exist_ok=True)
+        target = folder / "findings.json"
+    else:
+        m = check.FINDINGS_FILE.fullmatch(current.name)
+        target = folder / f"findings.{int(m.group(1) or 1) + 1}.json"
     target.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     still = [f"{h['from']} handed {h['id']}" for h in handed
              if not any(a.get("id") == h["id"] and a.get("from") == h["from"] for a in answers)]
-    print(json.dumps({"findings": str(target), "from": current.name, "answers": len(answers), "not_answered": still,
+    print(json.dumps({"findings": str(target), "from": current.name if current else "reused stage", "answers": len(answers), "not_answered": still,
                       "check": f"uv run --script {STAGE_CHECK} {args.run} --skill {args.skill} --file {target}"},
                      indent=2, ensure_ascii=False))
     return 0

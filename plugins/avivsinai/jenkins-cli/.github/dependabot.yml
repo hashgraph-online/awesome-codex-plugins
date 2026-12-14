@@ -58,3 +58,8 @@ updates:
       - "github-actions"
     cooldown:
       default-days: 7
+
+  - package-ecosystem: "npm"
+    directory: "/.github/skild"
+    schedule:
+      interval: "weekly"

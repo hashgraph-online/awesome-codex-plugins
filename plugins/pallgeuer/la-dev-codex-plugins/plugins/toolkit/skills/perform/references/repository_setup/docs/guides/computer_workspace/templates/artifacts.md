@@ -33,12 +33,14 @@ Retention and independent backup are separate decisions. Decide what needs retai
 ```gitignore
 /local/*
 !/local/README.md
+/TODO.txt
 __pycache__/
 *.py[cod]
 .DS_Store
 .idea/
 *.swp
 *.swo
+*.kate-swp
 ```
 
 ## local/{{UTC_TIMESTAMP}}-{{TASK_SLUG}}/README.md

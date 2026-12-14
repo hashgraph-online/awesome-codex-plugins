@@ -186,6 +186,8 @@ class Reference(BaseModel):
     # and its article number when it also gives pages.
     _record_years: list[str] = PrivateAttr(default_factory=list)
     _article_number: Optional[str] = PrivateAttr(default=None)
+    # A preprint's titles by version (bioRxiv, medRxiv): an entry may cite an earlier version's title.
+    _version_titles: list[tuple[str, str]] = PrivateAttr(default_factory=list)
 
 
 class InlineId(BaseModel):
@@ -2385,6 +2387,8 @@ def _rxiv_details(client: httpx.Client, ref: Reference, msg: dict) -> None:
             versions = []
         if not versions:
             continue
+        ref._version_titles = [(str(v.get("version") or n + 1), _fetched(str(v.get("title") or "")))
+                               for n, v in enumerate(versions) if v.get("title")]
         latest = versions[-1]
         ref.withdrawn = _withdrawn(f"{latest.get('title', '')}. {latest.get('abstract', '')}")
         ref.withdrawn_source = f"{server}:details"
@@ -2777,6 +2781,13 @@ def _resolve_one(client: httpx.Client, ref: Reference, search_unidentified: bool
         # is a wrong author list, an author finding (RefChecker flags both). A mismatch outranks a
         # retraction notice, which then belongs to the work the identifier points to, not the one cited.
         untitled = ref._bib_file is not None and not ref.cited_title  # nothing to compare the title with
+        if ref.title_similarity < 0.6 and ref._version_titles:
+            # The title changed between the preprint's versions: the entry may cite an earlier one's.
+            best, version = max((round(_similarity(t, ref.text), 2), v) for v, t in ref._version_titles)
+            if best >= 0.6:
+                ref.title_similarity = best
+                ref.lookup_notes.append(f"The entry gives the title of version {version} of the preprint; the "
+                                        f"record's current title is “{ref.resolved_title}”.")
         title_holds = not untitled and ref.title_similarity >= TITLE_MATCH
         if ref.status in ("resolved", "retracted", "concern") and (
                 (ref.title_similarity < 0.6 and not untitled)
@@ -4193,6 +4204,8 @@ def _reference_rows(refs: list[Reference]) -> list[str]:
                      "no identifier, and Crossref's best match fits" if (ref.title_similarity or 0) >= 0.6 else
                      "no identifier, and no close match in Crossref")
         notes = []
+        if ref.status != "no_identifier" and ref.title_similarity is not None:
+            notes.append(f"title {ref.title_similarity:.0%} like the record's")
         if ref.published_version:
             pv = ref.published_version
             notes.append(f"published since, {doi_url(pv.doi)}" if pv.doi else f"published since, in {pv.venue}")

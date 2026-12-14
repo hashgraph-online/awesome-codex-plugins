@@ -1,10 +1,18 @@
-# ap · Help coding agents finish in fewer steps
+# ap · Local tools for coding agents
 
-**English** · [简体中文](README.zh-CN.md) · [Download v3.0.0](https://github.com/xgbtxy/ap/releases/tag/v3.0.0) · [Try it with my agent](#try-it-with-my-agent) · [See the measurements](docs/BENCHMARKS.md)
+**English** · [简体中文](README.zh-CN.md) · [Download v3.0.0](https://github.com/xgbtxy/ap/releases/tag/v3.0.0) · [Measurements](docs/BENCHMARKS.md) · [Process RSI](#make-the-improvement-reusable)
 
-Give Codex, Pi or OpenCode local tools to find callers before a refactor, read spreadsheets without writing a parser and see failed tests without paging through the entire log. The agent can fetch the original lines when it needs more context.
+**Help coding agents read fewer files, skip one-off scripts and avoid test reruns.** ap (Agent Primitives) is a local CLI and MCP server. Pick your agent for setup and a first task.
 
-**Across 15 historical Windows task comparisons, the median reduction in elapsed time was 15.8%.** In one of those tasks, Codex built an app from an empty directory with 14 fewer tool calls and passed the same six checks 100.7 seconds sooner.
+- **[Codex](docs/PLAYBOOK.md#codex)** · On one app build, tool calls fell **from 23 to 9**. Codex passed the same 6/6 checks 100.7 seconds sooner.
+- **[Antigravity](docs/PLAYBOOK.md#antigravity)** · Compare a Word budget with an Excel quote in one `ap_read` call, without writing a parser.
+- **[Pi + DeepSeek](docs/PLAYBOOK.md#pi--deepseek)** · One full-stack upgrade went from **483 to 271.5 seconds**. Both runs passed 8/8 checks.
+
+Across [15 historical Windows comparisons](docs/BENCHMARKS.md), the median reduction in task time was **15.8%**. The Antigravity example is a local tool check with no timing claim.
+
+[Download, unpack and try it offline](#try-it-with-my-agent) · No API key or agent configuration changes required.<br>
+PowerShell · `.\ap.exe demo`<br>
+macOS / Linux · `./ap demo`
 
 [![Historical Codex app build. Time fell from 345.3 to 244.6 seconds and tool calls from 23 to 9. Both runs passed 6/6 checks.](assets/codex-task.svg)](docs/BENCHMARKS.md)
 
@@ -15,7 +23,7 @@ Give Codex, Pi or OpenCode local tools to find callers before a refactor, read s
 | Codex · Refactor across 14 files | 151.6 → 96.6 s | **55 s** | 7/7 → 7/7 |
 | Codex · Read Word, Excel and a GBK CSV | 70.5 → 46.5 s | **24 s** | 5/5 → 5/5 |
 | Codex · Upgrade a full-stack app | 333.6 → 294.3 s | **39.3 s** | 8/8 → 8/8 |
-| Pi · Upgrade a full-stack app | 483 → 271.5 s | **211.5 s** | 8/8 → 8/8 |
+| Pi + DeepSeek · Upgrade a full-stack app | 483 → 271.5 s | **211.5 s** | 8/8 → 8/8 |
 | OpenCode · Build from a one-sentence brief | 430.2 → 182.4 s | **247.8 s** | 7/8 → 8/8 |
 
 - **Do fewer calls save as much time?** On the Codex full-stack upgrade, calls dropped from 24 to 11 while elapsed time fell by 11.8%.
@@ -25,7 +33,7 @@ The [project's earlier Windows 11 records](docs/BENCHMARKS.md) include both time
 
 ## Try it with my agent
 
-ap is a Rust CLI and MCP server. Unpack the archive for your platform. The offline demo needs no Rust install, agent configuration or API key.
+Unpack the archive for your platform. The executable runs without a Rust installation. The demo uses a built-in sample so you can inspect what the agent would receive.
 
 [Windows x64](https://github.com/xgbtxy/ap/releases/download/v3.0.0/ap-x86_64-pc-windows-msvc.zip) · Linux [x64](https://github.com/xgbtxy/ap/releases/download/v3.0.0/ap-x86_64-unknown-linux-musl.tar.gz) / [ARM64](https://github.com/xgbtxy/ap/releases/download/v3.0.0/ap-aarch64-unknown-linux-gnu.tar.gz) · macOS [Apple Silicon](https://github.com/xgbtxy/ap/releases/download/v3.0.0/ap-aarch64-apple-darwin.tar.gz) / [Intel](https://github.com/xgbtxy/ap/releases/download/v3.0.0/ap-x86_64-apple-darwin.tar.gz) · [SHA256SUMS](https://github.com/xgbtxy/ap/releases/download/v3.0.0/SHA256SUMS)
 
@@ -35,7 +43,9 @@ In the unpacked directory run this in PowerShell. On Linux or macOS use `./ap de
 .\ap.exe demo
 ```
 
-The [67-line fixture](mods/tools/cargo-pytest-sieve/fixtures/before.txt) contains a Rust failure and a Python failure. The original is 2,641 bytes. The standard digest is 762 bytes. The Cargo / pytest rule returns **655 bytes, 75.2% less than the original**. Both digests retain both test names, the source location and the assertion. Both archives match the original byte for byte. Output size alone cannot predict cost or task time.
+The [67-line fixture](mods/tools/cargo-pytest-sieve/fixtures/before.txt) contains a Rust failure and a Python failure. The original is 2,641 bytes. The standard digest is 762 bytes. The Cargo / pytest rule returns **655 bytes, 75.2% less than the original**. The last 655 bytes show the Python 503 response but miss a Rust retry delay of 8.2 seconds against a 5-second cap. Both digests show both failures. Both archives match the original byte for byte. Output size alone cannot predict cost or task time.
+
+**What if the error changes?** The v3.0.0 rule can mistake a Rust panic message starting with `Checking` for build progress. On that release, start with the default digest and check the archive if needed. Main adds a guard for this case. Run `cargo run --locked --bin ap -- demo` from source for the equal-byte comparison or [test two builds against the same repair criteria](docs/REPLAY.md#check-the-fix-before-comparing-speed).
 
 **Pick a task you already plan to do.** Make `ap` available to your agent's shell or substitute the executable's full path. Replace the sample names with your own files or symbol.
 
@@ -43,14 +53,15 @@ The [67-line fixture](mods/tools/cargo-pytest-sieve/fixtures/before.txt) contain
 |---|---|---|
 | Change a function signature | `ap atlas impact calculate_total` | Definitions, potential callers and tests to review |
 | Reconcile documents and tabular data | `ap read brief.docx sales.xlsx orders.csv` | Content from three files in one call, without a parsing script |
-| Diagnose a test failure | `ap sieve run --compare builtin:cargo-pytest-sieve -- cargo test` | A failure digest, the original exit code and an archive ID |
+| Diagnose a test failure | `ap sieve run --compare builtin:cargo-pytest-sieve -- cargo test` | A digest or the original short log, the exit code and an archive ID |
 
 For a Rust project, give this instruction to an agent with terminal access.
 
 ```text
 Run ap sieve run --compare builtin:cargo-pytest-sieve -- cargo test once.
 Report the failed test names, source locations, errors and exit code.
-If details are missing, use ap sieve peek with the returned ID before rerunning tests.
+If details are missing, use ap sieve peek ID --lines A:B before rerunning tests.
+Use the returned ID and a range around the log line (e.g. 103:118 for L110).
 ```
 
 Real commands retain their normal side effects, including file writes and network access. `sieve` stores original output locally. Set `SIEVE_HOME` outside version control for private projects. The built-in demo cleans up its temporary archives and records no usage.
@@ -90,7 +101,7 @@ We call this approach **process RSI (recursive self-improvement)**. Turn rework 
 | Layer | Where to start | How to check it |
 |---|---|---|
 | Execution | Run a command with `ap exec`, map code with `ap atlas`, restore edits with snapshots using `ap undo` | [Read a UTF-8 file in Windows PowerShell](docs/REPLAY.md#read-a-utf-8-file-in-windows-powershell) and check both content and exit code |
-| Harness × model | Start with `ap mcp --profile core`. Explore [Codex](mods/harnesses/codex/), [Pi](docs/PI_RUNTIME.md), [Antigravity](mods/harnesses/antigravity/), [other harnesses](mods/harnesses/) and [model presets](mods/packs/) | Set `AP_HARNESS` and `AP_MODEL_FAMILY` in your launcher. `ap gain --observed` groups recorded calls by these caller-supplied labels |
+| Harness × model | Start with `ap mcp --profile core`. Explore [Codex](mods/harnesses/codex/), [Antigravity](mods/harnesses/antigravity/), [Pi](docs/PI_RUNTIME.md) + [DeepSeek](mods/packs/deepseek/), [other harnesses](mods/harnesses/) and [model presets](mods/packs/) | Set `AP_HARNESS` and `AP_MODEL_FAMILY` in your launcher. `ap gain --observed` groups recorded calls by these caller-supplied labels |
 | Everyday tools | Write a [tool rule](mods/tools/) for Git, a build or your team's CLI. Exercise positive and negative cases with `ap mod verify` | Use `--compare` and check how often the rule wins and how many extra bytes it saves. Omit the flag to turn it off |
 
 **Want to contribute?** Start with synthetic input, evidence that must survive and a similar case that should stay untouched. Try the [Git rule](mods/tools/git-compact/) from a source checkout. Installation writes to the current directory's `.ap` folder and leaves normal Git commands alone.
@@ -101,13 +112,15 @@ ap mod install mods/tools/git-compact
 ap sieve run --compare git-compact -- git status --short --untracked-files=all
 ```
 
-Only explicitly selected filter and sieve tool rules run in this path. Harness manifests and model presets describe integrations. They do not launch agents or train models. [Share a reproducible failure](https://github.com/xgbtxy/ap/issues/new/choose) without real sessions, private logs or machine details.
+Only explicitly selected filter and sieve tool rules run in this path. Harness manifests and model presets describe integrations. They do not launch agents or train models. We welcome fixes, features and documentation improvements. Read the [contribution guide](CONTRIBUTING.md) or [share a reproducible failure](https://github.com/xgbtxy/ap/issues/new/choose) without real sessions, private logs or machine details.
 
 ## Integration and guides
 
-Use the CLI without initialization. Run `ap doctor --json` and [check the active build](docs/REPLAY.md#check-the-active-build) first. `ap init` can write rules and skills, with separate options for hooks and MCP. Review `ap init --help` before using it.
+The CLI needs no initialization. For MCP, configure your client to launch ap with `mcp --profile core`. [Compare the two options](docs/PLAYBOOK.md) and [check the active build](docs/REPLAY.md#check-the-active-build).
 
-- [Replay, measurement and rollback](docs/REPLAY.md) · [CLI and MCP playbook](docs/PLAYBOOK.md) · [Historical benchmarks](docs/BENCHMARKS.md)
+`ap init` writes files. In a project, selecting an agent or having existing client files can update MCP configuration even without `--with-mcp`. Read `ap init --help` and try it in an empty directory first.
+
+- [Replay, measurement and rollback](docs/REPLAY.md) · [Historical benchmarks](docs/BENCHMARKS.md)
 - [Process RSI and Mod specification](docs/PROCESS_RSI_SPEC.md) · [Architecture](docs/ARCHITECTURE.md) · [Maintainer contract](AGENTS.md) · [Changelog](CHANGELOG.md)
 - MCP Registry `io.github.xgbtxy/ap` · [Container](https://github.com/xgbtxy/ap/pkgs/container/ap) `docker run -i --rm ghcr.io/xgbtxy/ap:3.0.0` · [Other installation options](docs/REPLAY.md#other-installation-options)
 

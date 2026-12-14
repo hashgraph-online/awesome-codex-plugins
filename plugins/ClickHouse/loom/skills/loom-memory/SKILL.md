@@ -69,10 +69,14 @@ starting "Loom: off the record" says so.
 - What `abstain`, `below_threshold`, `verified: false`, a stale `valid_at`,
   `canonical_key` and `code_state` mean: "Reading what Loom hands back" in
   `reference.md`.
+- Before you change code, read its docs: "Docs about code" in `reference.md`.
 - To change a document, send the `revision` your `knowledge.get` returned as
   `expected_revision`, and the `title`, `description`, `tags` and `metadata` it
   answered: an upsert replaces them. `outcome`, `revision` 0 and the whole loop:
   "Changing a document someone else may change" in `reference.md`.
+- A document section marked stale (`code_state: changed`, `moved`, `missing`): fix its text
+  where `text_owner` says; never `confirm` a section your unmerged branch changes: the mark
+  clears when the change reaches trunk.
 - A line marked `(undecided)` is an idea nobody decided: ask the user before
   acting on it, and never rewrite it as decided yourself. The user decides it
   by saying so, which the session's capture adopts, or by pinning it.

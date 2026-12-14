@@ -6,7 +6,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "setsuzei@0.6.1",
+        "setsuzei@0.7.0",
         "mcp"
       ]
     }
