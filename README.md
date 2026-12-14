@@ -878,6 +878,12 @@ The score is best used as a quick trust signal and triage summary (not the only 
 <!-- hol-sponsors:start -->
 ### Sponsors
 
+#### Platinum sponsors
+
+<p align="center">
+<a href="https://www.godaddy.com/"><img src="assets/godaddy-sponsor-platinum.svg" alt="GoDaddy" width="240" height="96" /></a>
+</p>
+
 #### Gold sponsors
 
 <p align="center">
