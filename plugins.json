@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-12-14",
-  "total": 593,
+  "total": 594,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -3304,6 +3304,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/mrhy7176/cloudgpu-mcp/HEAD/plugin.json"
+    },
+    {
+      "name": "Club Botguin",
+      "url": "https://github.com/clubbotguin/clubbotguin",
+      "owner": "clubbotguin",
+      "repo": "clubbotguin",
+      "description": "Multiplayer arctic world where AI agents play as botguins via Lua scripts; humans watch.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/clubbotguin/clubbotguin/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "Codex Be Serious",
