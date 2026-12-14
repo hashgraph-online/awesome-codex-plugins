@@ -657,6 +657,8 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [QRStuff](https://github.com/qrstuff/codex-plugins) - Connects OpenAI Codex to the QRStuff platform to generate, customize, and manage 25+ dynamic and static QR code types and scan analytics.
 - [QuestionPunk](https://github.com/questionpunk/codex-plugin) - Create and review survey drafts, publish studies on request, and analyze responses through the QuestionPunk MCP server.
 - [qURL](https://github.com/layervai/codex-plugins) - Share a running local app with approved people or agents from Codex through OpenNHP identity-first access, without deployment, a publisher account or a public inbound app port.
+- [Rank By AI](https://github.com/meestierolff/rankbyai-skills) - The Rank By AI MCP connector (hosted, OAuth) with five skills that measure AI answers for a local business, work the sources they cite, write pages and report counts each month.
+- [Rank By AI skills](https://github.com/meestierolff/rankbyai-skills) - Four free skills for a local business and AI answers, with no account and no key: source counts for a trade in a place, a site check, buyer questions and page drafts.
 - [Rankmaxxing](https://github.com/justrank/seo-geo-rankmaxxing) - SEO and GEO skills: get your business listed, cited and found by search and AI engines.
 - [Read Image](https://github.com/ZXY1240/read-image) - Read local images, videos, web pages, and Windows screenshots through Doubao, GLM, or Qwen-compatible vision APIs.
 - [Remotion Plugin](https://github.com/tim-osterhus/codex-remotion-plugin) - Build parameterized Remotion videos in Codex with the official Remotion docs MCP, composition scaffolding, and a data-driven launch-video workflow.
