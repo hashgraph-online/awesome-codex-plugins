@@ -32,6 +32,18 @@
 
 <br>
 
+<div align="center">
+
+<!-- hol-sponsors:start -->
+### Sponsors
+<!-- hol-sponsors:end -->
+
+<sub>Thank you to our sponsors for supporting this list. Some sponsor links are referral links.<br>Sponsorship does not change any plugin's trust score or ranking.</sub>
+
+<a href="https://hol.org/advertise"><img src="https://img.shields.io/badge/Become_a_sponsor-hol.org%2Fadvertise-1e3970?style=flat" alt="Become a sponsor" height="22"></a>
+
+</div>
+
 ## Contents
 
 - [Start Here](#start-here)
