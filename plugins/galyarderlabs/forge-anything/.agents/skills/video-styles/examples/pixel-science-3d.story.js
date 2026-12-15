@@ -1,0 +1,43 @@
+// Example story for the 'pixel-science-3d' style: the rocket example from
+// satyaxbt/reel-skills styles/pixel-dot-ascii/pixel-science-3d/story.js (MIT License,
+// https://github.com/satyaxbt/reel-skills). Reuse the palette, textures,
+// drawing functions, caption, transition and sound settings; write new
+// scenes for the actual subject. See ../LICENSE-reel-skills.
+// Pixel science 3D. A lab film on a 16-colour machine: a real 3D model on a turntable, one gauge per step, a subtitle that types itself. Rendered at 180 x 320 and dithered, so light and shadow are made of dots.
+(() => {
+  const { lerp, clamp, seg, hash, TAU } = RS, PAL = ['#0b0d1e', '#1a1c3a', '#2b3166', '#3d5a9e', '#4f8fd6', '#8fd0f2', '#f2f5e6', '#c9c6b4', '#8d8a94', '#55566e', '#7a2a3a', '#d0453c', '#f08a3a', '#ffd35a', '#3f8f5a', '#9fd46a'], W2 = PAL[6], YE = PAL[13], BL = PAL[5], G2 = PAL[8]; let w, T;
+  const tx = (g, s, x, y, c = W2, o = {}) => PX.draw(g, s, x, y, o.px || 4, c, { shadow: PAL[0], ...o }), box = (g, x, y, a, b, c = PAL[1], e = PAL[3]) => { g.fillStyle = e; g.fillRect(x, y, a, b); g.fillStyle = c; g.fillRect(x + 4, y + 4, a - 8, b - 8); };
+  /** vertical bar with ten marks, filled block by block */
+  const gauge = (g, name, v, x, y, h, c) => { box(g, x, y, 56, h); const n = Math.round(v * 20), s = (h - 24) / 20; for (let i = 0; i < 20; i++) { g.fillStyle = i < n ? c : PAL[2]; g.fillRect(x + 12, Math.round((y + h - 12 - (i + 1) * s) / 4) * 4, 32, Math.max(4, Math.round(s / 4) * 4 - 4)); } tx(g, name, x + 28, y + h + 16, c, { align: 'center' }); };
+  const needle = (g, name, a, x, y, c) => { box(g, x - 72, y - 76, 144, 104); for (let i = 0; i <= 18; i++) { const q = Math.PI + (i / 18) * Math.PI; g.fillStyle = i % 3 ? PAL[9] : W2; g.fillRect(Math.round((x + Math.cos(q) * 56) / 4) * 4, Math.round((y + 8 + Math.sin(q) * 56) / 4) * 4, 4, 4); } for (let i = 0; i < 13; i++) { const q = -Math.PI / 2 + a; g.fillStyle = c; g.fillRect(Math.round((x + Math.cos(q) * i * 4) / 4) * 4, Math.round((y + 8 + Math.sin(q) * i * 4) / 4) * 4, 4, 4); } tx(g, name, x, y + 44, c, { align: 'center' }); };
+  RS.define({
+    three: true, res: [180, 320], scenes: Array(6).fill(() => {}), transition: 'blinds', transDur: 0.35,
+    init() {
+      T = THREE; const M = {}, m = (c, o = {}) => (M[c + (o.emissive || '')] ||= new T.MeshLambertMaterial({ color: c, side: T.DoubleSide, flatShading: !!o.flat, ...o })), mat = (p) => (p === 'tank' ? new T.MeshBasicMaterial({ visible: false }) : /flame|core/.test(p) ? new T.MeshBasicMaterial({ color: p === 'core' ? '#fff6b0' : '#f08a3a' }) : m({ hull: '#f2f5e6', panel: '#f2f5e6', upper: '#f2f5e6', nose: '#d0453c', fin: '#d0453c', band: '#3d5a9e', inter: '#2b3166', bell: '#8d8a94', rim: '#8d8a94', window: '#4f8fd6', inner: '#1a1c3a', bulkhead: '#55566e', lox: '#4f8fd6', fuel: '#f08a3a', smoke: '#f2f5e6', trail: '#ffd35a', orbit: '#ffd35a', ground: '#2b3166', slab: '#55566e', mount: '#8d8a94', tower: '#55566e' }[p] || '#888'));
+      w = R3.make({
+        mat, res: [180, 320], antialias: false, shadows: 'hard', rocket: { seg: 20, bevel: 0 }, shakeAmt: 0.02, padTop: 1.2, smoke: { geo: new T.IcosahedronGeometry(1, 1), n: 60, size: 0.7 }, trail: { geo: new T.BoxGeometry(1, 1, 1), n: 30, size: 0.14 }, earth: { tube: 0.05, scale: 0.28, mat: new T.MeshLambertMaterial({ map: R3.earthTex({ sea: '#3d5a9e', land: '#9fd46a', ice: '#f2f5e6', shade: '#3f8f5a', pixel: true, w: 256 }) }) },
+        light: (s) => { R3.sun(s, { power: 3, pos: [-11, 14, 12], size: 14, soft: 0, map: 1024 }); s.add(new T.HemisphereLight('#9fb8ff', '#3a3050', 1.1)); },
+        pad: (g) => { const t = R3.cyl(4.2, 4.5, 0.9, 32, m('#55566e'), 0, 0.45, 0); g.add(t, R3.cyl(3.2, 3.2, 0.2, 32, m('#8d8a94'), 0, 1.0, 0)); for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU, q = R3.box(0.2, 0.3, 0.5, m(i % 2 ? '#ffd35a' : '#1a1c3a'), Math.cos(a) * 4.35, 0.5, Math.sin(a) * 4.35); q.rotation.y = -a; g.add(q); } },
+        cam: [(k) => [0, 8, 33, 0.9, 4.5, 0, 34], (k) => { const q = seg(k.u, 0, 0.9, 'io'); return [0, lerp(8, 6, q), lerp(33, 25, q), lerp(0.9, 1.7, q), lerp(4.5, 4.1, q), 0, 34]; }, (k) => [0, 5 + k.rise * 5, 33 + k.rise * 2, 1, 4.5 + k.rise * 9.6, 0, 36], null, null, () => [0, 4, 28, 0, -0.9, 0, 32]],
+        update: (w, k) => { const h = w.hero, y = k.t * 0.8; if (k.i === 0) { h.body.rotation.y = y; w.sets.ground.rotation.y = y; } else if (k.i === 1) { const q = seg(k.u, 0, 0.6, 'io'); h.body.rotation.y = lerp(4 * 0.8, TAU * 0.5 + 0.35 * Math.sin(k.u * 0.9) + Math.PI, q) % 100; w.sets.ground.rotation.y = h.body.rotation.y; h.front.visible = seg(k.u, 0.3, 0.8) < 1 && h.front.visible; } else { h.body.rotation.y = y; w.sets.ground.rotation.y = 0; } },
+        back: (g, k) => { g.fillStyle = k.i > 3 ? PAL[0] : PAL[1]; g.fillRect(0, 0, 720, 1280); if (k.i > 3) for (const s of RS.stars(60, 5)) { g.fillStyle = s.r > 1.6 ? W2 : PAL[9]; g.fillRect(Math.round(s.x / 4) * 4, Math.round(s.y / 4) * 4, 4, 4); } else { g.fillStyle = PAL[2]; for (let y = 16; y < 860; y += 40) for (let x = 20; x < 720; x += 40) g.fillRect(x, y, 4, 4); } },
+        front: (g, k, w) => {
+          const i = k.i; box(g, 40, 184, 640, 52); tx(g, `STEP ${i + 1}/6`, 60, 196, YE); tx(g, ['THE QUESTION', 'WHAT IS INSIDE', 'PUSH', 'TIP OVER', 'LET GO', 'KEEP FALLING'][i], 660, 196, W2, { align: 'right' });
+          if (i === 0 && k.u > 1.9) { const q = seg(k.u, 1.9, 2.4); tx(g, 'ORBIT?', 552, 320, YE, { px: 8, align: 'center' }); for (let j = 0; j < 12 * q; j++) { const p = w.onHero(0, 10.4); g.fillStyle = YE; g.fillRect(Math.round((lerp(p[0], 480, j / 12)) / 4) * 4, Math.round((lerp(p[1], 346, j / 12)) / 4) * 4, 4, 4); } }
+          if (i === 1) { gauge(g, 'OXYGEN', k.fill * 0.9, 478, 452, 264, BL); gauge(g, 'FUEL', k.fill * 0.9, 612, 452, 264, PAL[12]); tx(g, k.pct + '%', 572, 292, W2, { px: 12, align: 'center' }); tx(g, 'OF WEIGHT', 572, 404, G2, { align: 'center' }); }
+          if (i === 2) { for (let j = 0; j < 70; j++) { const q = (hash(j) + k.t * 1.6) % 1, p = w.onHero((hash(j + 4) - 0.5) * (0.8 + q * 2.4), -1 - q * 7); if (k.ign > hash(j + 8) && p[1] < 850) { g.fillStyle = PAL[[13, 12, 11, 6][j % 4]]; g.fillRect(Math.round(p[0] / 4) * 4, Math.round(p[1] / 4) * 4, 8, 8); } } const b = Math.floor(k.t * 6) % 3 * 8; if (k.u > 0.6) { tx(g, 'GAS', 590, 640, PAL[12], { px: 8, align: 'center' }); PXarrow(g, 590, 720 + b, 1, PAL[12]); } if (k.u > 1.7) { tx(g, 'ROCKET', 548, 400, BL, { px: 8, align: 'center' }); PXarrow(g, 548, 370 - b, -1, BL); } }
+          if (i === 3) { needle(g, 'TILT', k.tilt * 1.4, 576, 660, YE); tx(g, Math.round(k.tilt * 80) + ' DEG', 548, 764, W2, { px: 8, align: 'center' }); }
+          if (i === 4) { if (k.u > 1.4) { const p = w.onHero(0, 2.5, 0, 'lower'); tx(g, 'EMPTY', clamp(p[0] - 10, 110, 600), Math.min(800, p[1] + 110), PAL[12], { px: 8, align: 'center' }); } needle(g, 'SPEED', -1.1 + seg(k.u, 2, 4, 'in2') * 1.9, 576, 700, BL); }
+          if (i === 5) tx(g, k.kms + ' KM/S', 360, 268, YE, { px: 8, align: 'center' });
+        },
+      });
+      RS.def.scenes.splice(0, 6, ...w.scenes);
+    },
+    small: (c, k) => RS.palettize(c, PAL, 30),
+    caption: (g, k) => { // typed subtitle in a black bar, one letter at a time
+      const s = k.beat.words.map((q) => q.word), lines = [[]]; let n = 0; for (const x of s) { if (n + x.length > 25 && lines[lines.length - 1].length) { lines.push([]); n = 0; } lines[lines.length - 1].push(x); n += x.length + 1; } const all = lines.map((l) => l.join(' ')), tot = all.join('').length, up = Math.floor(clamp((k.u - 0.1) / 2.4) * tot), key = k.beat.words.filter((q) => q.key).map((q) => q.word); let left = up; g.fillStyle = PAL[0]; g.fillRect(24, 928, 672, 48 + all.length * 48); g.fillStyle = PAL[3]; g.fillRect(24, 928, 672, 4); g.fillRect(24, 972 + all.length * 48, 672, 4); lines.forEach((l, li) => { let x = 48; const y = 956 + li * 48; for (const q of l) { const cut = q.slice(0, Math.max(0, left)); left -= q.length + 1; if (cut) PX.draw(g, cut, x, y, 4, key.includes(q) ? YE : W2, { keep: true }); if (cut.length && cut.length < q.length) { g.fillStyle = W2; g.fillRect(x + PX.width(cut, 4, true) + 4, y, 16, 28); } x += PX.width(q, 4, true) + 20; } });
+    },
+    sound: { music: 'chip', bpm: 100, bed: 0.16, ui: 'blip', cut: 'blip', hit: 'coin', open: 'blip', wave: 'square', extra: Array.from({ length: 6 }, (_, b) => Array.from({ length: 12 }, (_, j) => ({ t: b * 4 + 0.15 + j * 0.2, k: 'tick', vol: 0.22 }))).flat() },
+  });
+  const PXarrow = (g, x, y, d, c) => { g.fillStyle = c; for (let i = 0; i < 5; i++) g.fillRect(x - 4 - (4 - i) * 8 + 0, y + d * i * 8, 8 + (4 - i) * 16, 8); };
+})();
