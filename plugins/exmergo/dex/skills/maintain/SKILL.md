@@ -464,8 +464,9 @@ tests", "would our tests catch a bug", "did they pass"), run `maintain coverage`
 It is free and needs no baseline. Report its answers apart, each with the
 denominator it states: which resources and columns have tests, each test's
 status in the last run (with that run's age), each model's recorded mutation
-score (`fresh` or `stale`, never quoted as current when stale), and what checks
-each declared fact. Never combine them into one coverage number. A column only
+score (`fresh` or `stale`, never quoted as current when stale), what checks
+each declared fact, and, where orchestration is on, which models no schedule
+reaches (`data.schedule`, orphans first, with `summary.models.scheduled`). Never combine them into one coverage number. A column only
 a singular test reads is `referenced`, with the role it is read in, and never
 counts as asserted: a `join` read asserts nothing about the key. A model with
 no score is measured with `transform test --mutate <model>`; to refresh every

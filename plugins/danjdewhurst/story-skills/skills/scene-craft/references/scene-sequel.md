@@ -2,7 +2,7 @@
 
 In Dwight Swain's *Techniques of the Selling Writer*, a scene pursues a goal through conflict to an outcome. A sequel processes the outcome and sets the next goal.
 
-Read the prior outcome in outline or scene record. Use a sequel after setbacks, revelations that challenge a character's lie, before costly decisions or between action beats (`try-fail.md`). Skip after a clean win with an obvious next step or let reaction unfold during action.
+Read the prior outcome in outline or scene record. Preserve specific object names, actions and consequences. Trace every constraint to the record. Never turn a chosen option into the only possibility or invent a past routine. Use a sequel after setbacks, revelations that challenge a character's lie, before costly decisions or between action beats (`try-fail.md`). Skip after a clean win with an obvious next step or let reaction unfold during action.
 
 For `chapter-writing/references/scene-template.md` set `sequel: true` and put the question in `dilemma`. Record three beats under `## Sequel`:
 

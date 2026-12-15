@@ -330,16 +330,6 @@
       "install_url": "https://raw.githubusercontent.com/Katta041/asitis-agent-tools/HEAD/plugins/asitis/.codex-plugin/plugin.json"
     },
     {
-      "name": "assay",
-      "url": "https://github.com/awss1i/assay",
-      "owner": "awss1i",
-      "repo": "assay",
-      "description": "Opens a web page you changed, drives every control on it, and reports what it did and what happened in one line, clean or broken.",
-      "category": "Development & Workflow",
-      "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/awss1i/assay/HEAD/plugins/assay/.codex-plugin/plugin.json"
-    },
-    {
       "name": "AtomLane",
       "url": "https://github.com/cloudguo123/atomlane",
       "owner": "cloudguo123",
@@ -1451,6 +1441,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/epicsagas/llm-transpile/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Look First",
+      "url": "https://github.com/Moaz-Khur/look-first",
+      "owner": "Moaz-Khur",
+      "repo": "look-first",
+      "description": "Working habits as a skill that shows a short brief before costly work, never invents facts and tags which claims were checked.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/Moaz-Khur/look-first/HEAD/plugin.json"
     },
     {
       "name": "Loom",

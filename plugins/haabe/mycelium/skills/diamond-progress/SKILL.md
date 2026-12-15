@@ -684,6 +684,12 @@ Use when the diamond cannot progress right now but may be revisitable later. Exa
 3. Update `.claude/diamonds/active.yml`:
    - State → `parked`
    - Add `parked_reason`, `parked_at`, `resume_conditions` fields
+   - **If it carries an `exposures` record with no `ended`, ask whether the work itself is being
+     taken down.** Parking pauses the question; it does not withdraw what is live. If it stays up,
+     leave the record as it is: a record with `started` or `reconstructed: true` goes on covering
+     the live work, and its end date is still reported when it passes. If it comes down, record
+     `ended: {how: withdrawn, on, note}`. A record of something that never started covers nothing
+     while the diamond is parked (v0.338.1).
 4. Parked diamonds remain in `.claude/diamonds/active.yml` but do not count against WIP limits
 5. `/mycelium:feedback-review` and `/mycelium:diamond-assess` surface parked diamonds with their resume conditions at session start
 

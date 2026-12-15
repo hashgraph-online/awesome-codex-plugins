@@ -1,5 +1,7 @@
 # Reconcile each discovered chapter before the next
 
+For a short report give each fact once, with its evidence and proposed action together. Count headings and questions toward the limit. Cut repeated explanations before evidence.
+
 ## The loop
 
 ### 1. Extract entities and promises

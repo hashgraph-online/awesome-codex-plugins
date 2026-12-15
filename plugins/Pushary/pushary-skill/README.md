@@ -246,7 +246,7 @@ Lovable gets notifications and questions only (no enforced gate, since it has no
 
 For Claude Chat or Claude Code, use [Pushary for Claude](https://github.com/Pushary/claude-plugin). In Chat, open **Customize > Plugins > Add > Add marketplace**, add `https://github.com/Pushary/claude-plugin`, and install **Pushary for Claude**. In Claude Code, run `/plugin marketplace add Pushary/claude-plugin`, then `/plugin install pushary@pushary-claude-plugin`.
 
-For Cowork, the existing [Pushary for Cowork plugin](https://github.com/Pushary/cowork-plugin) remains available. Add `https://github.com/Pushary/cowork-plugin` as the marketplace and install **Pushary for Cowork**. Cowork also supports standing instructions under **Settings > Cowork**. Its existing plugin, marketplace, and [`pushary-cowork`](skills/pushary-cowork) skill identifiers are preserved.
+For Cowork, the existing [Pushary for Cowork plugin](https://github.com/Pushary/cowork-plugin) remains available. Add `https://github.com/Pushary/cowork-plugin` as the marketplace and install **Pushary for Cowork**. Cowork also supports standing instructions under **Settings > Your Claude > Instructions** (**Settings > Cowork > Global instructions** in older Claude apps). Its existing plugin, marketplace, and [`pushary-cowork`](skills/pushary-cowork) skill identifiers are preserved.
 
 Both bundles use the public OAuth connector and the same shared skill. Connect Pushary from the plugin's **Connectors** tab in Chat or Cowork, or `/mcp` in Claude Code, and sign in with the same Pushary account used by your phone or Mac. No CLI or API key is needed for either bundle.
 

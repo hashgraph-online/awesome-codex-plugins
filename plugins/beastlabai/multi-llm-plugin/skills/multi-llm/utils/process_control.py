@@ -75,7 +75,6 @@ import time
 import weakref
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import (
     Any, Awaitable, Callable, Dict, Iterator, List, NamedTuple, Optional, Sequence,
     Set, Tuple, TypeVar,
@@ -512,13 +511,12 @@ class PhaseLock:
             flags |= os.O_BINARY
         folder = None
         try:
-            root = held_folder.plan_dir_of(self.path)
-            if dir_fd is None and root:
+            anchored = held_folder.anchored_lock_target(self.path) if dir_fd is None else None
+            if anchored is not None:
+                root, target = anchored
                 if held_folder.OPENS_WITHOUT_FOLLOWING:
-                    folder = held_folder._HeldFolder.open(root, Path(self.path), resolve_root=False)
+                    folder = held_folder._HeldFolder.open(root, target, resolve_root=False)
                     dir_fd = folder.fd
-                else:
-                    held_folder._checked(self.path, root, what="lock")
             if dir_fd is None:
                 if os.path.islink(self.path):
                     raise OSError(errno.ELOOP, "refusing a linked phase lock", self.path)

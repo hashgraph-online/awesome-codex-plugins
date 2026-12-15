@@ -692,6 +692,25 @@ one coverage number.
   (`no_mutable_sql`) is a model a run refused for its SQL alone: no comparison,
   filter, join, CASE, division, window frame or aggregate to plant a defect in.
   It reads `missing` again once its SQL or tests change.
+- **Schedule.** Where `orchestration.vendor` is set, `data.schedule` says which
+  selected models `dex_schedule.yml` reaches (#1755), read from the repository
+  alone as `maintain verify`'s orchestration contract reads it. Each record
+  names the `model`, its own entry's `trigger` (`null` with no entry), `cron`,
+  `tz`, `evidence` and `line`, `reached`, and `reached_by`, the `on_cron`
+  entries whose runs build it (its own, or those below a `downstream` entry;
+  10 at most, the rest in `reached_by_elided`). Orphans come first, each with
+  a `reason` (`no_entry`, `trigger_none`, `no_scheduled_model_below`) and the
+  `declaration` that would schedule it; 25 records at most, the rest counted
+  in `data.elided.schedule`, and `--full` lists them all. `by_trigger` counts
+  the entries, and `summary.models.scheduled` is the models reached over the
+  models the schedule can name, `complete` when every one is reached. An
+  ephemeral model builds no asset and is listed under `not_assets`, outside
+  the ratio. Where the file was not read, `status` is `not_read` with a
+  `reason_code` (`orchestration_unconfigured`, `no_dbt_project`,
+  `no_schedule_file`, `schedule_unreadable`, `schedule_does_not_load`,
+  `graph_unreadable`, or `no_inventory` where coverage stopped before its
+  inventory) and no ratio is given: never a project with nothing to
+  schedule.
 - **Refresh (`--mutate`).** Runs `transform test --mutate` for each `stale` and
   `missing` model, then reports the sections as they now stand. Models run in
   the order the selector names them; with no selector, `missing` before

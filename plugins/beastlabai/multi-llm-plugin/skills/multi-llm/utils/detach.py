@@ -2743,14 +2743,13 @@ class PhaseRun:
             payload = {"holder": f"{mode} (foreground)", "mode": mode, **identity}
         try:
             if dir_fd is None:
-                root = held_folder.plan_dir_of(path)
-                if root and held_folder._WRITES_HELD:
-                    folder = held_folder._HeldFolder.open(root, Path(path), make=True, resolve_root=False)
+                anchored = held_folder.anchored_lock_target(path)
+                if anchored is not None and held_folder._WRITES_HELD:
+                    root, target = anchored
+                    folder = held_folder._HeldFolder.open(root, target, make=True, resolve_root=False)
                     self._stack.callback(os.close, folder.fd)
                     dir_fd = folder.fd
                 else:
-                    if root:
-                        held_folder._checked(path, root, what="lock")
                     os.makedirs(phase_dir, exist_ok=True)
             if launcher:
                 taken = take_for_launch(phase_dir, mode=mode, plan_file=plan_file,

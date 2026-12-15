@@ -482,21 +482,6 @@
       "icon": "./plugins/Katta041/asitis-agent-tools/assets/icon.png"
     },
     {
-      "name": "assay",
-      "displayName": "assay",
-      "source": {
-        "source": "local",
-        "path": "./plugins/awss1i/assay"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "category": "Development & Workflow",
-      "description": "Opens a web page you changed, drives every control on it, and reports what it did and what happened in one line, clean or broken.",
-      "icon": "./plugins/awss1i/assay/assets/icon.svg"
-    },
-    {
       "name": "atomlane",
       "displayName": "AtomLane",
       "source": {
@@ -2144,6 +2129,21 @@
       "category": "Development & Workflow",
       "description": "Auto-compress .md, .html, and .txt files via PostToolUse hook, cutting context usage by up to 40% with zero workflow change.",
       "icon": "./plugins/epicsagas/llm-transpile/assets/icon.png"
+    },
+    {
+      "name": "look-first",
+      "displayName": "Look First",
+      "source": {
+        "source": "local",
+        "path": "./plugins/Moaz-Khur/look-first"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Working habits as a skill that shows a short brief before costly work, never invents facts and tags which claims were checked.",
+      "icon": "./plugins/Moaz-Khur/look-first/assets/logo.svg"
     },
     {
       "name": "loom",

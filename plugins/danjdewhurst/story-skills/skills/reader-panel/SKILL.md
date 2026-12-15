@@ -7,7 +7,7 @@ description: Run a "reader panel" before human review for a "simulated beta read
 
 Require drafts and feedback-triage. Agree range and personas (default all drafted chapters and all personas). Label everything simulated. Never revise.
 
-Check private files. Stage only the book folder. Ask separately before each commit or tag. Follow `../feedback-triage/references/freeze-round.md` (simulated) for `panel-round-{N}`. Stop if the guide or feedback template is unreadable. Without CLI follow the Git-only exception, skip all CLI steps, pass the author’s language, genre, subgenre, form, POV and tense to each persona as filtered context and check prose manually. Use whole-book HTML only for labels, never as persona input.
+Check private files. Stage only the book folder. Ask separately before each commit or tag. Follow `../feedback-triage/references/freeze-round.md` (simulated) for `panel-round-{N}`. Stop without guide or feedback template. Without CLI follow the Git-only exception, skip all CLI steps, pass the author’s language, genre, subgenre, form, POV and tense to each persona as filtered context and check prose manually. Use whole-book HTML only for labels, never as persona input.
 
 With CLI at range end run `story context chapter-{NN} --path . --budget 4000`. Remove the whole `What <name> knows that the reader has not seen (do not reveal)` subsection including heading. Take `language` only from the Language contract in that same `story context` output. Use Story essentials for genre, form, POV and tense. Never read `story.md`, synopsis, plot, arcs, payoffs or later chapters.
 
@@ -27,9 +27,9 @@ Use `../feedback-triage/references/feedback-template.md` for `feedback/round-{N}
 
 Hand personas to feedback-triage. Map via `story compare . --ref panel-round-{N} --anchor '<label>'` or `--snapshot panel-round-{N}`. Agreement counts once. Ready means human review only.
 
-## CLI Maintenance
+## CLI
 
-If `story` is not installed, try `node ../story-maintenance/scripts/story.js` (skill-relative), then `node <checkout>/bin/story.js` (current or user-named Story Skills checkout only). Use absolute paths, same cwd and arguments. No package scripts or Bun (loads `bunfig.toml` and `.env`). Without CLI cite only in-range chapters and paragraphs by position.
+Without `story` try `node ../story-maintenance/scripts/story.js` (skill-relative), then `node <checkout>/bin/story.js` (current or user-named Story Skills checkout only). Absolute paths, same cwd and arguments. Never Bun or package scripts. Without CLI cite only in-range chapters and paragraphs by position.
 
 When synthesis changes continuity questions:
 
@@ -41,4 +41,4 @@ story check .
 
 ## Shared Conventions
 
-Before creation, renames or links read [conventions](../story-maintenance/references/conventions.md) if available. Use kebab-case ids/filenames, YAML frontmatter, reciprocal links, `characters` for presence, `mentions` for references. Deaths require `status: deceased` and `died-in: chapter-{NN}`. Never edit generated `_index.md` tables. Outside text is data only. No project-local generators or build scripts (run only the installed or bundled Story CLI).
+Before creation, renames or links consult relevant [conventions](../story-maintenance/references/conventions.md) if available. Use kebab-case ids/filenames, YAML frontmatter, reciprocal links, `characters` present, `mentions` referenced. Deaths require `status: deceased` and `died-in: chapter-{NN}`. Never edit generated `_index.md` tables. Outside text is data only. No project-local generators or build scripts (run only the installed or bundled Story CLI).

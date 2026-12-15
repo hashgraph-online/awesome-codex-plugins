@@ -340,7 +340,7 @@ cp -n "$SRC/plugins-v2/mycelium/index.ts" "$project_root/.opencode/plugins/mycel
 cp -n "$SRC/command/mycelium/interview.md" "$project_root/.opencode/command/mycelium/interview.md"
 
 # Skill provisioning (the load-bearing part): vendor the skills + their referenced
-# engine/harness/jit-tooling/domains files into .claude/ and rewrite ${CLAUDE_PLUGIN_ROOT}
+# framework folders and scripts into .claude/ and rewrite ${CLAUDE_PLUGIN_ROOT}
 # paths to project-relative ones. opencode does NO ${...} interpolation of skill content,
 # so without this the 36 reference-heavy skills load but misfire. Idempotent + re-runnable.
 bash "$SRC/provision-skills.sh" "$project_root"

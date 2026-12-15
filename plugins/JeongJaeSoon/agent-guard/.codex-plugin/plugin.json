@@ -6,8 +6,8 @@
     "name": "Agent Guard contributors",
     "url": "https://github.com/JeongJaeSoon"
   },
-  "homepage": "https://github.com/JeongJaeSoon/agent-guard",
-  "repository": "https://github.com/JeongJaeSoon/agent-guard",
+  "homepage": "https://github.com/94soon/agent-guard",
+  "repository": "https://github.com/94soon/agent-guard",
   "license": "MIT",
   "keywords": [
     "agent",
@@ -27,7 +27,7 @@
     "capabilities": [
       "Read"
     ],
-    "websiteURL": "https://github.com/JeongJaeSoon/agent-guard",
+    "websiteURL": "https://github.com/94soon/agent-guard",
     "brandColor": "#183567",
     "composerIcon": "./assets/icon.png",
     "screenshots": []

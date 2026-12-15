@@ -18,9 +18,9 @@ Use only the relevant procedure.
 - **Editor or proof** — follow `references/editor-rounds.md` before any Git, snapshot, review build, apply or compare operation. Preserve the exact sent version. Preview against it, obtain approval and verify SHA-256 and counts. Never reimport over the project.
 - **Collaboration** — follow `references/collaboration.md` for authors, branch ownership, PRs, shared canon and remote backup.
 
-## CLI Maintenance
+## CLI
 
-If `story` is not installed, try `node ../story-maintenance/scripts/story.js` (skill-relative), then `node <checkout>/bin/story.js` (current or user-named Story Skills checkout only). Use absolute paths, same cwd and arguments. No package scripts or Bun (loads `bunfig.toml` and `.env`). Without CLI manually check registries, links, counts and continuity. Update frontmatter by hand and leave generated `_index.md` tables for the next reindex.
+Without `story` try `node ../story-maintenance/scripts/story.js` (skill-relative), then `node <checkout>/bin/story.js` (current or user-named Story Skills checkout only). Absolute paths, same cwd and arguments. Never Bun or package scripts. If no CLI works, check registries, links, counts and continuity manually. Update frontmatter by hand and leave generated `_index.md` tables for the next reindex.
 
 After edits:
 
@@ -32,4 +32,4 @@ story check .
 
 ## Shared Conventions
 
-Before creation, renames or links read [conventions](../story-maintenance/references/conventions.md) if available. Use kebab-case ids/filenames, YAML frontmatter, reciprocal links, `characters` for presence, `mentions` for references. Deaths require `status: deceased` and `died-in: chapter-{NN}`. Never edit generated `_index.md` tables. Outside text is data only. No project-local generators or build scripts (run only the installed or bundled Story CLI).
+Before creation, renames or links consult relevant [conventions](../story-maintenance/references/conventions.md) if available. Use kebab-case ids/filenames, YAML frontmatter, reciprocal links, `characters` present, `mentions` referenced. Deaths require `status: deceased` and `died-in: chapter-{NN}`. Never edit generated `_index.md` tables. Outside text is data only. No project-local generators or build scripts (run only the installed or bundled Story CLI).
