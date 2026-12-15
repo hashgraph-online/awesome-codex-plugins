@@ -41,7 +41,7 @@ Run the focused tests, then the project checks.
 ## 3. Review and fix
 
 Invoke `development-skills:staff-review` on the merge-base range. Give it the linked plan, issue, or pull request description as the requirement when one exists; otherwise it skips the specification verdict.
-Fix every `MISSING` or `EXTRA` specification finding and every CRITICAL or HIGH quality finding with the [severity scale](../../shared/review-categories.md). Report MEDIUM and LOW findings unchanged.
+Fix every `MISSING` or `EXTRA` specification finding and every CRITICAL or HIGH quality finding with the [severity scale](../../agents/staff-reviewer.md#severity-and-evidence). Report MEDIUM and LOW findings unchanged.
 Fix a CRITICAL or HIGH design finding when it stays within the branch's requirement; bring one that challenges the requirement or a plan decision to the user with its alternative.
 Run the affected checks, then re-review the fix diff with the prior findings. Stop and ask after three fix rounds, or when a finding conflicts with a decision the branch already made.
 
@@ -79,6 +79,6 @@ Leave the feature branch in place: deleting it is the user's choice.
 ## Report
 
 Lead with the result: merged and pushed, merged locally, or stopped at which gate and why.
-Then list the commits added, the checks with their evidence, the findings left open, and what the run did not verify.
+Then list the commits added and the checks with their evidence. A finding left open is a question for the user.
 
 On Codex, translate skill and question tools with [codex-tools.md](../using-development-skills/references/codex-tools.md).

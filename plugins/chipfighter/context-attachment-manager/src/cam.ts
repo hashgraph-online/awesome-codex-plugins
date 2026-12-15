@@ -168,7 +168,7 @@ function migrateSelections(): number {
 async function activateEngine(port: number, options: { dir?: string; force?: boolean } = {}) {
   const secondPort = routingPort(port);
   try { planEngine(port); } catch (error) { throw localized(error); }
-  const engine = await ensureEngine({ port, ...options });
+  const engine = await ensureEngine({ port, client: "codex", ...options });
   if (!engine.health) {
     const detail = engine.bindFailure
       ? t("cli.engineBindFailed", engine.bindFailure)

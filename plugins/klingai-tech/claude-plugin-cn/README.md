@@ -62,6 +62,7 @@ gemini extensions install https://github.com/klingai-dev/antigravity-plugin --re
 
 - **检查连接** · “帮我查看当前可灵账号、可用模型和灵感值余额。”
 - **生成图片** · “用可灵生成一张午后咖啡馆的照片，窗边坐着一只柴犬，光线柔和。”
+- **可灵 4.5 Preview 长视频（会员）** · “使用可灵 4.5 Preview 生成一段 30 秒、1080p 电影感视频：机甲战士从高空重砸地面，冲击波瞬间震开碎石与尘雾，镜头快速推近。”（仅有效会员可用；若当前账号不支持，会按策略提供开通会员或降级至可灵 4.0 / Flash 两种方案。）
 - **图片转视频** · 附上一张图，发送“用可灵把这张图作为首帧，做成一段 5 秒短片，镜头缓慢推近。”
 - **音频创作** · “用可灵 Audio 1.0 专业模式制作一段中文旁白，背景保留雨声和轻钢琴。先给我确认台词和音色。”实际支持的模式、编辑与下载格式以当前账号为准。
 - **HDR 视频** · 用可灵 4.0 生成一段 5 秒、1080p 的 HDR 视频。雨后的街道映着霓虹灯，镜头沿路面缓慢向前移动。
@@ -150,7 +151,7 @@ native MCP OAuth flow. The client needs to support Streamable HTTP and OAuth.
 Try one of these prompts in Claude.
 
 - Use Kling Image 4.0 to generate three separate, coherent images in one request. Keep the same red panda, vintage spacesuit, and lighting throughout. In image 1, the red panda exits the space station. In image 2, it drifts past a porthole. In image 3, it turns to look at the blue Earth.
-- Use Kling 4.0 to generate a 20-second cinematic video. A mech warrior falls from high above and slams into the ground. A shockwave sends rubble and dust outward on impact as the camera rapidly pushes in on the mech.
+- Use Kling 4.5 Preview to generate a 30-second, 1080p cinematic video. A mech warrior falls from high above and slams into the ground. A shockwave sends rubble and dust outward on impact as the camera rapidly pushes in on the mech.
 - Use Kling 4.0 Flash to generate a 20-second, 720p video with my sneaker product photo as the first frame. Slowly orbit the shoe, keeping its shape, color, and logo consistent, and end on a close-up of the upper.
 - Use Kling AI to browse the motion library and preview saved motions. After I select one, apply it to my subject image with an available motion-control model to generate a video.
 - Use Kling AI to save the front and side views of my character as my first reusable Element, named “Xiaobai”, to help keep the character consistent in later creations.

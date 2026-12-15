@@ -10,6 +10,7 @@ description: "Generate video two ways: HTML rendered to MP4 for motion graphics,
 - **Evidence before completion.** A claim counts only with proof you can check: tests, builds, logs, screenshots, workflow runs, or citations.
 - **Smallest viable path.** Do the minimum that meets the goal. No speculative architecture.
 - **Durable handoff.** Useful work leaves a readable artifact: a report, a release note, a decision, a PR, an issue, a doc, or a reusable skill.
+- **Workdir layout.** Generated videos land in `videos/` in the Forge workdir (`~/forge-anything/videos/`); a render project lives under `projects/` with output inside the project. Never scatter files in the workdir root or the user's home; logs go to `logs/`, scripts to `scripts/`.
 
 ---
 

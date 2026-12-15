@@ -311,7 +311,7 @@ hosts:
     # one), so this rule buys consistency, not correctness: after it, the pin is
     # wrong only when the roster is. Whoever finds a dead id edits
     # `providers.yaml` and lets this line follow.
-    default_subagent_runner: "codex:gpt-6.2-astra"
+    default_subagent_runner: "codex:gpt-6.3-astra"
     subagent_tiers: null             # forbidden to carry a map: subagents != native
     runners:
       codex: {bundled: true, needs_auth: false, login_cmd: "",
@@ -531,7 +531,7 @@ hosts:
     package:
       registry: npm
       name: opencode-multi-llm
-      version: "0.1.12"
+      version: "0.1.14"
       public_version: "0.1.9"
       config_key: plugin
       provides: [command, tool]

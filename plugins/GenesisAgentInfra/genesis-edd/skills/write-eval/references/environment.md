@@ -12,6 +12,45 @@ show what the journey touches.
 Each outside HTTP service the program calls is a stand-in run by the shipped
 `standin.py`.
 
+**Prepared services.** When `runtime.services` lists mocks, use the pinned
+configs, image and variable names from [prepare](../../agent-spec/references/prepare.md#select-local-mock-services).
+`eval plan` renders the selected services, including startup-only dependencies.
+Keep their Compose file and provider code intact. The generated seed file
+contains the initial collections and any supported scheduled events.
+Never change routes, headers or protocols in a seed. Return missing capabilities
+to the coordinator. A local probe uses the same providers without these seeds.
+PostgreSQL, Redis, a fixed chat stub and named host inputs use
+[`runtime.dependencies`](../../agent-spec/references/prepare.md#declare-other-runtime-dependencies),
+not stand-in configurations or service ledgers. Do not create seeds for them.
+
+#### Scheduled Slack replies
+
+In a local Docker journey with a recorder and Slack, the world author can add
+human replies to a thread created during the run. Use `parts/world.json`.
+
+```json
+{
+  "seed": {"slack": {"channels": [{"id":"C1"}], "users": [{"id":"U1"}], "messages": []}},
+  "events": {"slack": [
+    {"type":"thread_reply", "parentRecord":1, "afterRecord":1,
+     "channel":"C1", "user":"U1", "text":"approved", "ts":"1800000000.000001"}
+  ]}
+}
+```
+
+Use an active human user and a seeded channel. Set `ts` to the logical time of
+the reply, in increasing `seconds.microseconds` order. Order events by
+`1 <= parentRecord <= afterRecord < number of calls`. The recorder releases the
+reply after `afterRecord` completes, even if the client never reads the thread.
+The mock takes the parent timestamp from the sole successful top-level
+`chat.postMessage` in that channel during `parentRecord`. A missing, deleted
+or ambiguous parent receives no reply. `behavior.json` records the outcome
+under `external_events.slack`. Check the actual thread read separately in the
+request ledger. External replies never count as application requests.
+These events are available only with the local recorder and Slack mock.
+
+**Legacy and custom kits without prepared services:**
+
 - Config: `.genesis/edd/harness/standins/<svc>.json`, exactly one per real
   service; the file name is the Compose service name. `eval plan` copies it
   from the shipped library when the library has the service. The format

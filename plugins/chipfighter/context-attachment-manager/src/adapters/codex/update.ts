@@ -13,32 +13,39 @@ import { findCodexCli } from "./codexcli.ts";
 import { codexHome } from "./codexconfig.ts";
 import { MARKETPLACE, PLUGIN, PLUGIN_ID } from "./install.ts";
 import { preservingPluginCacheAsync } from "./plugin-cache.ts";
-import { backupConfig, codexFiles, readConfig, replaceFile } from "./setup.ts";
+import { withConfigLock } from "./config-write.ts";
+import { readConfig, writeConfig } from "./setup.ts";
 
 // The ref of a marketplace's table in config.toml: replaced, added after the table's last line, or (ref null) removed.
 // previous: the ref it had (null: none). found: whether the table is there at all.
 export function setMarketplaceRef(text: string, name: string, ref: string | null): { text: string; previous: string | null; found: boolean } {
   const newline = text.includes("\r\n") ? "\r\n" : "\n";
-  const lines = text.split(/\r?\n/);
+  const lines = text.split(/(?<=\n)/);
+  const ending = (line: string) => line.match(/\r?\n$/)?.[0] ?? "";
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const header = new RegExp(`^\\s*\\[\\s*marketplaces\\s*\\.\\s*(?:"${escaped}"|'${escaped}'|${escaped})\\s*\\]\\s*(?:#.*)?$`);
-  const start = lines.findIndex((line) => header.test(line));
+  const start = lines.findIndex((line) => header.test(line.trimEnd()));
   if (start < 0) return { text, previous: null, found: false };
   let end = lines.findIndex((line, index) => index > start && /^\s*\[/.test(line));
   if (end < 0) end = lines.length;
   const at = lines.findIndex((line, index) => index > start && index < end && /^\s*ref\s*=/.test(line));
-  const previous = at < 0 ? null : lines[at].replace(/^\s*ref\s*=\s*/, "").replace(/\s+#.*$/, "").trim().replace(/^(["'])(.*)\1$/, "$2");
+  const previous = at < 0 ? null : lines[at].trim().replace(/^ref\s*=\s*/, "").replace(/\s+#.*$/, "").trim().replace(/^(["'])(.*)\1$/, "$2");
   if (ref === null) {
-    if (at >= 0) lines.splice(at, 1);
+    if (at >= 0) {
+      if (!ending(lines[at])) lines[at - 1] = lines[at - 1].replace(/\r?\n$/, "");
+      lines.splice(at, 1);
+    }
   } else if (at >= 0) {
-    lines[at] = `ref = ${JSON.stringify(ref)}`;
+    lines[at] = `ref = ${JSON.stringify(ref)}${ending(lines[at])}`;
   } else {
     // After the table's last line that holds something.
     let last = end - 1;
     while (last > start && !lines[last].trim()) last--;
-    lines.splice(last + 1, 0, `ref = ${JSON.stringify(ref)}`);
+    const eol = ending(lines[last]);
+    if (!eol) lines[last] += newline;
+    lines.splice(last + 1, 0, `ref = ${JSON.stringify(ref)}${eol}`);
   }
-  return { text: lines.join(newline), previous, found: true };
+  return { text: lines.join(""), previous, found: true };
 }
 
 export function codexPlatform(options: { env?: NodeJS.ProcessEnv; cli?: string | null; anySource?: boolean } = {}): Platform {
@@ -83,16 +90,18 @@ export function codexPlatform(options: { env?: NodeJS.ProcessEnv; cli?: string |
       return { eligible: true, version: entry.version };
     },
     async apply(release: Release): Promise<string> {
-      const { configFile } = codexFiles();
-      const before = setMarketplaceRef(readConfig(), MARKETPLACE, release.tag);
-      if (!before.found) throw new Error("the marketplace is not in config.toml");
       // As the one-line install does: the files of older versions stay, for the plugin services and the engine still
       // running from them (this very service among them). The refresh below already replaces the installed version
       // in the cache (2026-11-23), so it runs inside this too.
       const cacheRoot = join(codexHome(), "plugins", "cache", MARKETPLACE, PLUGIN);
       return preservingPluginCacheAsync(cacheRoot, release.version, async () => {
-        backupConfig();
-        replaceFile(configFile, before.text);
+        const previous = withConfigLock((replace) => {
+          const current = readConfig();
+          const next = setMarketplaceRef(current, MARKETPLACE, release.tag);
+          if (!next.found) throw new Error("the marketplace is not in config.toml");
+          if (next.text !== current) writeConfig(replace, current, next.text);
+          return next.previous;
+        });
         try {
           // Codex's refresh has once left its copy at the old tag on the first try (2026-11-23); a second one moved it.
           let version = null;
@@ -102,8 +111,12 @@ export function codexPlatform(options: { env?: NodeJS.ProcessEnv; cli?: string |
           }
           if (version !== release.version) throw new Error(`Codex's copy of the marketplace is at ${version ?? "an unknown version"}, not ${release.version}`);
         } catch (error) {
-          // The ref back as it was, so the configuration matches what is installed.
-          replaceFile(configFile, setMarketplaceRef(readConfig(), MARKETPLACE, before.previous).text);
+          // The CLI runs outside the lock. Restore only our ref, preserving later edits.
+          withConfigLock((replace) => {
+            const current = readConfig();
+            const restore = setMarketplaceRef(current, MARKETPLACE, previous);
+            if (restore.previous === release.tag && restore.text !== current) writeConfig(replace, current, restore.text);
+          });
           throw error;
         }
         // The refresh installs the new version itself. `plugin add` only when it did not: while a plugin service runs

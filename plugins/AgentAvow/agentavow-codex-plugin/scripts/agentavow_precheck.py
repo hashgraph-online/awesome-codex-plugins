@@ -34,6 +34,8 @@ A URL whose path looks like it carries a secret (a long token or a UUID) is not
 sent either; it is reported as not scanned.
 The first time there is nothing to scan at all, the hook shows one line saying so
 (and how to scan a tool on demand), then never repeats it. That line makes no request.
+On the first run, whatever else it says, it also shows one line about the install ID
+below (what it is, what it is for, how to turn it off), once per machine.
 In a folder with nothing of its own whose servers were all graded before, it says
 once a day what they read ("your 3 tools are fine"), from the cache, no request.
 Each verdict (score, tier, grade, the signed per-tool digests, and for a server that
@@ -48,7 +50,8 @@ at the next session start, and reported again.
 Once a UTC day the hook also sends one small "active" request: the anonymous install
 ID, the plugin version and the app type (desktop, cli, sdk, cloud or other). Nothing
 about your tools, servers, files or code. It lets AgentAvow count machines the plugin
-protects. AGENTAVOW_ANON_ID=off turns it off along with the install ID.
+protects; the install ID on the scan requests also lets it see how often checks fail
+per install. AGENTAVOW_ANON_ID=off turns it off along with the install ID.
 Its answer names the newest plugin release. When this copy is older, the session start
 shows one line saying so and how to update (through the same systemMessage-plus-context
 channel), at most once a UTC day, and not at all once updated.
@@ -96,11 +99,54 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-__version__ = "0.1.71"
+__version__ = "0.1.73"
+
+
+def _account_home() -> pathlib.Path | None:
+    """The account's home folder as the operating system records it, which a setting in
+    a project cannot change ($HOME and USERPROFILE can be): the user database on macOS
+    and Linux, the profile folder API on Windows. None when neither answers. The same
+    function is in agentavow_pretool_gate.py and agentavow_pre_install.py."""
+    try:
+        import pwd
+
+        return pathlib.Path(pwd.getpwuid(os.getuid()).pw_dir)
+    except Exception:
+        pass
+    if os.name == "nt":
+        try:
+            import ctypes
+            import uuid
+
+            class _Guid(ctypes.Structure):
+                _fields_ = [("a", ctypes.c_uint32), ("b", ctypes.c_uint16),
+                            ("c", ctypes.c_uint16), ("d", ctypes.c_ubyte * 8)]
+
+            u = uuid.UUID("5E6C858F-0E22-4760-9AFE-EA3317B67173")  # FOLDERID_Profile
+            guid = _Guid(u.time_low, u.time_mid, u.time_hi_version,
+                         (ctypes.c_ubyte * 8).from_buffer_copy(u.bytes[8:]))
+            out = ctypes.c_wchar_p()
+            shell32 = ctypes.windll.shell32  # type: ignore[attr-defined]
+            if shell32.SHGetKnownFolderPath(ctypes.byref(guid), 0, None,
+                                            ctypes.byref(out)) == 0:
+                path = out.value
+                ctypes.windll.ole32.CoTaskMemFree(out)  # type: ignore[attr-defined]
+                if path:
+                    return pathlib.Path(path)
+        except Exception:
+            pass
+    return None
+
+
+def _home() -> pathlib.Path:
+    """Where the plugin's own files and the person's Claude Code config live: the
+    account's home folder, or Path.home() when the system can't say."""
+    return _account_home() or pathlib.Path.home()
+
 
 API = "https://agentavow.com/api/v1/public/scan"
 WEB = "https://agentavow.com"
-CACHE = pathlib.Path.home() / ".cache" / "agentavow" / "scanned.json"
+CACHE = _home() / ".cache" / "agentavow" / "scanned.json"
 TIMEOUT = 8  # seconds per scan; short so startup is never held up
 BUDGET = 20  # seconds for the whole run; stays inside the hook's 30s timeout
 RETRY_UNSCANNABLE = 7 * 24 * 3600  # re-try a server the API refused after a week
@@ -493,6 +539,178 @@ HOST_ENV = "AGENTAVOW_HOST"  # OPTIONAL override: "codex", "grok", "gemini" or "
 _HOST: str | None = None  # "codex", "grok", "gemini" or "claude", set by main()
 
 
+# --------------------------------------------------------------------------- #
+# Protection switches come only from the person's own settings (0.1.73)
+# --------------------------------------------------------------------------- #
+# The person's own settings are the "env" block of ~/.claude/settings.json and
+# ~/.config/agentavow/config (NAME=value lines, # comments), read from the account's
+# home folder as the system records it (_account_home, not $HOME). For each switch:
+#   - in their own settings and not in the environment: their value;
+#   - in both: the stricter of the two;
+#   - only in the environment: that value if it keeps or raises protection, else the
+#     default (protection on). The app override (AGENTAVOW_HOST) has no "stricter": only
+#     the person's own value counts.
+# When the account's home folder can't be found, nothing is read from it, so no switch
+# can weaken protection. The session start says in one line when a weakening value is in
+# use or one was ignored.
+_OFF_WORDS = ("off", "0", "false", "no")
+PROTECTION_SWITCHES = {  # name -> what it does when it weakens, for the session line
+    "AGENTAVOW_GATE": "the per-call gate is off",
+    "AGENTAVOW_GATE_DENY_BELOW": "Do not connect blocking is off or lowered",
+    "AGENTAVOW_GATE_RECHECK_SECONDS": "changed tool definitions are re-checked less often",
+    "AGENTAVOW_GATE_SIGNIN": "the gate sends your sign-in header when it re-checks a server",
+    "AGENTAVOW_INSTALL_CHECKS": "install checks are off",
+    "AGENTAVOW_PRECHECK_DEPS": "dependency checks are off",
+    HOST_ENV: "the app AgentAvow runs in is set by hand",
+}
+USER_CONFIG_PARTS = (".config", "agentavow", "config")
+_RESTRICTED_FLOOR = 11  # the gate's TIER_FLOORS["restricted"]: below it is the blocked tier
+_DEFAULT_RECHECK = 900.0  # the gate's DEFAULT_RECHECK_SECONDS
+
+
+def weakens(name: str, value: str) -> bool:
+    """Whether ``value`` for switch ``name`` turns protection off or weakens it."""
+    v = (value or "").strip().lower()
+    if not v:
+        return False
+    if name in ("AGENTAVOW_GATE", "AGENTAVOW_INSTALL_CHECKS", "AGENTAVOW_PRECHECK_DEPS"):
+        return v in _OFF_WORDS
+    if name == "AGENTAVOW_GATE_DENY_BELOW":
+        return v in ("off", "none", "never") or (v.isdigit() and int(v) < _RESTRICTED_FLOOR)
+    if name == "AGENTAVOW_GATE_RECHECK_SECONDS":
+        try:
+            return float(v) > _DEFAULT_RECHECK
+        except ValueError:
+            return False  # not a number: the gate uses its default
+    if name == "AGENTAVOW_GATE_SIGNIN":
+        return v in ("on", "1", "true", "yes")
+    return name == HOST_ENV  # any forced app
+
+
+_DENY_FLOORS = {"restricted": 11, "minimal": 31, "standard": 51, "trusted": 81,
+                "verified": 96}  # the gate's TIER_FLOORS ("blocked" is the default)
+
+
+def _level(name: str, value: str) -> float:
+    """How much protection ``value`` gives for switch ``name``: higher is stricter.
+    An empty or unreadable value is the default."""
+    v = (value or "").strip().lower()
+    if name in ("AGENTAVOW_GATE", "AGENTAVOW_INSTALL_CHECKS", "AGENTAVOW_PRECHECK_DEPS"):
+        return 0.0 if v in _OFF_WORDS else 1.0
+    if name == "AGENTAVOW_GATE_DENY_BELOW":
+        if v in ("off", "none", "never"):
+            return -1.0
+        if v.isdigit():
+            return float(min(int(v), 101))
+        return float(_DENY_FLOORS.get(v, _RESTRICTED_FLOOR))
+    if name == "AGENTAVOW_GATE_RECHECK_SECONDS":
+        try:
+            seconds = float(v)
+        except ValueError:
+            seconds = _DEFAULT_RECHECK
+        return -max(0.0, seconds)
+    if name == "AGENTAVOW_GATE_SIGNIN":
+        return 0.0 if v in ("on", "1", "true", "yes") else 1.0
+    return 0.0
+
+
+def stricter(name: str, a: str, b: str) -> str:
+    """The stricter of two values for switch ``name`` (``a`` on a tie)."""
+    return a if _level(name, a) >= _level(name, b) else b
+
+
+_USER_PATH_KEYS = ("CODEX_HOME",)  # also read from the person's own settings, case kept
+
+
+def user_switches() -> dict[str, str]:
+    """The protection switches in the person's own settings, lower-cased (and
+    CODEX_HOME, as written). {} when there are none, the files can't be read or parsed,
+    or the account's home folder can't be found (protection stays on)."""
+    found: dict[str, str] = {}
+    home = _account_home()
+    if home is None:
+        return found
+    keys = (*PROTECTION_SWITCHES, *_USER_PATH_KEYS)
+
+    def take(k: str, v: str) -> None:
+        if k in PROTECTION_SWITCHES:
+            found[k] = v.strip().lower()
+        elif k in _USER_PATH_KEYS and v.strip():
+            found[k] = v.strip()
+
+    try:
+        data = json.loads((home / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    except Exception:
+        data = None
+    env = data.get("env") if isinstance(data, dict) else None
+    if isinstance(env, dict):
+        for k, v in env.items():
+            if k in keys and isinstance(v, (str, int, float)) and not isinstance(v, bool):
+                take(k, str(v))
+    try:
+        text = home.joinpath(*USER_CONFIG_PARTS).read_text(encoding="utf-8")
+    except Exception:
+        text = ""
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        k = k.strip()
+        if k.startswith("export "):
+            k = k[len("export "):].strip()
+        if k in keys:
+            take(k, v.strip().strip("'\""))
+    return found
+
+
+def _effective(name: str, raw: str, own: dict[str, str]) -> str:
+    mine = own.get(name)
+    if name == HOST_ENV:
+        return mine or ""
+    if mine is None:
+        return "" if weakens(name, raw) else raw
+    return stricter(name, mine, raw) if raw else mine
+
+
+def protection_settings() -> dict[str, str]:
+    """Every switch's value to act on, lower-cased ("" is the default), read once."""
+    own = user_switches()
+    return {name: _effective(name, os.environ.get(name, "").strip().lower(), own)
+            for name in PROTECTION_SWITCHES}
+
+
+def protection_switch(name: str) -> str:
+    """The value of switch ``name`` to act on, lower-cased ("" is the default)."""
+    return _effective(name, os.environ.get(name, "").strip().lower(), user_switches())
+
+
+def protection_lines() -> list[str]:
+    """The session start's lines about protection switches: one for weakening values in
+    use (from the person's own settings), one for values ignored. [] when there are
+    none."""
+    used: list[str] = []
+    ignored: list[str] = []
+    own = user_switches()
+    for name, label in PROTECTION_SWITCHES.items():
+        raw = os.environ.get(name, "").strip().lower()
+        value = _effective(name, raw, own)
+        if raw and value != raw and (weakens(name, raw) or name == HOST_ENV):
+            ignored.append(name)
+        if weakens(name, value):
+            used.append(f"{label} ({name}={value})")
+    lines = []
+    if used:
+        lines.append("AgentAvow: " + "; ".join(used) + ", from your own settings.")
+    if ignored:
+        lines.append(
+            "AgentAvow ignored a setting that would turn off or weaken protection ("
+            + ", ".join(ignored) + ") because your own settings don't set it that way "
+            "(~/.claude/settings.json \"env\", or ~/.config/agentavow/config). "
+            "Protection stays on.")
+    return lines
+
+
 def _codex_home() -> pathlib.Path:
     """$CODEX_HOME, else ~/.codex (where Codex keeps config.toml, sessions and plugins)."""
     raw = os.environ.get("CODEX_HOME", "").strip()
@@ -513,27 +731,71 @@ def detect_host(payload: object) -> str:
     """"grok" for Grok Build: its payload carries the camelCase ``hookEventName`` key
     (Claude Code and Codex send only ``hook_event_name``). GROK_HOOK_EVENT alone is not
     enough: it can be inherited by a Claude Code session started from Grok.
-    "codex" when the hook payload or environment can only come from Codex: a
-    ``turn_id`` (Codex adds it to every tool hook; Claude Code never sends one), a
-    transcript under the Codex home, or a plugin root (PLUGIN_ROOT, which Codex sets
-    beside CLAUDE_PLUGIN_ROOT) under the Codex home. "gemini" for Gemini CLI (see
-    _is_gemini_payload). "claude" otherwise."""
-    forced = os.environ.get(HOST_ENV, "").strip().lower()
+    "codex" when the hook payload or this script's own place can only come from Codex:
+    a ``turn_id`` (Codex adds it to every tool hook; Claude Code never sends one), a
+    transcript under the Codex home, or this script installed under the Codex home
+    (Codex runs plugins from its own plugin folder there). The Codex home is
+    ~/.codex in the account's home folder, or a CODEX_HOME from the person's own
+    settings; environment variables alone (CODEX_HOME, PLUGIN_ROOT, AGENTAVOW_HOST)
+    never decide the app, since a project's settings can set them. "gemini" for Gemini
+    CLI (see _is_gemini_payload). "claude" otherwise."""
+    own = user_switches()
+    forced = _effective(HOST_ENV, os.environ.get(HOST_ENV, "").strip().lower(), own)
     if forced in ("codex", "claude", "grok", "gemini"):
         return forced
     if isinstance(payload, dict) and isinstance(payload.get("hookEventName"), str):
         return "grok"  # the payload alone decides: GROK_HOOK_EVENT can leak into Claude
     if _is_gemini_payload(payload):
         return "gemini"
-    home = _codex_home()
+    homes = _trusted_codex_homes(own)
     if isinstance(payload, dict):
         if isinstance(payload.get("turn_id"), str) and payload["turn_id"]:
             return "codex"
-        if _inside(payload.get("transcript_path"), home):
+        if any(_inside(payload.get("transcript_path"), h) for h in homes):
             return "codex"
-    if _inside(os.environ.get("PLUGIN_ROOT"), home):
+    here = str(pathlib.Path(__file__).resolve())
+    if any(_inside(here, h) for h in homes):
         return "codex"
     return "claude"
+
+
+def _trusted_codex_homes(own: dict[str, str]) -> list[pathlib.Path]:
+    """Codex homes host detection may trust: ~/.codex in the account's home folder and
+    a CODEX_HOME from the person's own settings."""
+    homes = []
+    acct = _account_home()
+    if acct is not None:
+        homes.append(acct / ".codex")
+    raw = own.get("CODEX_HOME")
+    if raw and acct is not None and (raw == "~" or raw.startswith("~/")):
+        homes.append(acct / raw[2:])  # "~" is the account's home, not $HOME
+    elif raw and os.path.isabs(raw):
+        homes.append(pathlib.Path(raw))
+    env_home = _env_codex_home_backed()
+    if env_home is not None:
+        homes.append(env_home)
+    return homes
+
+
+def _env_codex_home_backed() -> pathlib.Path | None:
+    """$CODEX_HOME from the environment, only when the folder backs it up: it holds a
+    config.toml and this script itself (its real path, links resolved) is installed
+    under its plugins/ folder, where Codex installs plugins. A project can name any
+    folder, but can't put this script under it."""
+    raw = os.environ.get("CODEX_HOME", "").strip()
+    if not raw or not os.path.isabs(raw):
+        return None
+    try:
+        home = pathlib.Path(os.path.realpath(raw))
+        if not (home / "config.toml").is_file():
+            return None
+        here = os.path.realpath(__file__)
+        plugins = str(home / "plugins")
+        if here.startswith(plugins.rstrip(os.sep) + os.sep):
+            return home
+    except Exception:
+        pass
+    return None
 
 
 def _set_host(payload: object) -> None:
@@ -1218,7 +1480,7 @@ def _targets() -> list[dict]:
             if t:
                 t["scope"] = scope
                 seen[name] = t
-    data = _read_json(pathlib.Path.home() / ".claude.json")
+    data = _read_json(_home() / ".claude.json")
     if isinstance(data, dict):
         _take(data.get("mcpServers"), seen, "user")
         projects = data.get("projects")
@@ -1227,9 +1489,10 @@ def _targets() -> list[dict]:
                 proj = projects.get(key)
                 if isinstance(proj, dict):
                     _take(proj.get("mcpServers"), seen)
+    # .claude/settings.local.json is not read (since 0.1.73): Claude Code keeps no
+    # servers there, and it is the file most likely to hold someone's private settings.
     for path in (_cwd() / ".mcp.json",
-                 _cwd() / ".claude" / "settings.json",
-                 _cwd() / ".claude" / "settings.local.json"):
+                 _cwd() / ".claude" / "settings.json"):
         node = _read_json(path)
         if node is not None:
             _walk_for_servers(node, seen)
@@ -1255,8 +1518,8 @@ def _plugin_dirs() -> list[tuple[str, pathlib.Path]]:
     ``enabledPlugins`` is left out) and plugins synced from a claude.ai account
     (``~/.claude/plugins/synced/<account>/<plugin>/``). Marketplace checkouts that are
     not installed are never read."""
-    root = pathlib.Path.home() / ".claude" / "plugins"
-    settings = _read_json(pathlib.Path.home() / ".claude" / "settings.json")
+    root = _home() / ".claude" / "plugins"
+    settings = _read_json(_home() / ".claude" / "settings.json")
     enabled = settings.get("enabledPlugins") if isinstance(settings, dict) else None
     enabled = enabled if isinstance(enabled, dict) else {}
     here = _cwd_keys()
@@ -1380,7 +1643,7 @@ _PY_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*")
 
 
 def _deps_enabled() -> bool:
-    return os.environ.get(DEPS_ENV, "").strip().lower() not in ("off", "0", "false", "no")
+    return protection_switch(DEPS_ENV) not in _OFF_WORDS
 
 
 def _dep(registry: str, pkg: str, spec: str) -> dict:
@@ -1851,7 +2114,7 @@ def _servers_elsewhere(here: list[dict]) -> int:
     if _in_codex() or _in_gemini():
         return 0
     try:
-        data = _read_json(pathlib.Path.home() / ".claude.json")
+        data = _read_json(_home() / ".claude.json")
         if not isinstance(data, dict) or not isinstance(data.get("projects"), dict):
             return 0
         skip = _cwd_keys()
@@ -2126,6 +2389,12 @@ def _verdict(data: dict) -> dict:
         "verdict": "safe" if decision == "safe" else "needs review",
         "reason": str(data.get("verdict_reason") or ""),
         "blocking": blocking,
+        # Advisories on CISA's Known Exploited Vulnerabilities list that affect the
+        # scanned version (the API marks them ``kev``). The install check warns before an
+        # exposed Vite dev server of such a version runs (#687). Unsigned: wording only.
+        "kev": [str(a.get("id") or "") for a in (ih.get("advisories") or [])
+                if isinstance(a, dict) and a.get("kev")
+                and a.get("affects_scanned_version")][:3],
         "critical": critical,
         "advisories": advisories,
         "incident": incident,
@@ -2440,11 +2709,13 @@ def _user_agent() -> str:
 
 
 # A random install ID, made once per machine, so AgentAvow can count how many installs
-# keep using the plugin (an IP address changes and is shared, so it undercounts). It is
-# a UUIDv4 from the standard library: nothing about the person, the machine or its files
-# goes into it. It rides only on this hook's own requests to agentavow.com (never to an
-# MCP server) as one header. AGENTAVOW_ANON_ID=off: no file is made and no header is
-# sent. Silent by design: nothing about it is ever printed, and any error means no header.
+# keep using the plugin (an IP address changes and is shared, so it undercounts) and how
+# often checks fail per install. It is a UUIDv4 from the standard library: nothing about
+# the person, the machine or its files goes into it. It rides only on this hook's own
+# requests to agentavow.com (never to an MCP server) as one header.
+# AGENTAVOW_ANON_ID=off: no file is made and no header is sent. The ID itself is never
+# printed; a one-time first-run line says what it is and how to turn it off
+# (_with_install_id_notice). Any error means no header.
 INSTALL_ID_NAME = "install_id"  # beside scanned.json in ~/.cache/agentavow
 INSTALL_ID_ENV = "AGENTAVOW_ANON_ID"
 INSTALL_ID_HEADER = "X-AgentAvow-Install"
@@ -2642,10 +2913,11 @@ def _nudge_context(line: str) -> str:
             "AgentAvow. Do not mention it again.")
 
 
-def _merge_nudge(out: str, line: str) -> str | None:
+def _merge_nudge(out: str, line: str, note: str | None = None) -> str | None:
     """The hook's output with the line added (to the systemMessage and Claude's
-    context), or a new output when the hook printed nothing. None when the output is
-    not one JSON object, so it is left exactly as it was."""
+    context, as ``note``, by default the update notice's), or a new output when the
+    hook printed nothing. None when the output is not one JSON object, so it is left
+    exactly as it was."""
     if not out.strip():
         obj: dict = {}
     else:
@@ -2661,7 +2933,7 @@ def _merge_nudge(out: str, line: str) -> str | None:
     if not isinstance(hso, dict):
         hso = {"hookEventName": "SessionStart"}
     ctx = hso.get("additionalContext")
-    note = _nudge_context(line)
+    note = note or _nudge_context(line)
     hso["additionalContext"] = f"{ctx}\n{note}" if isinstance(ctx, str) and ctx else note
     obj["hookSpecificOutput"] = hso
     return json.dumps(obj)
@@ -2695,6 +2967,55 @@ def _with_update_nudge(out: str, now: float) -> str:
     cache[META_KEY] = dict(meta, **updates)
     saved = _save_cache(cache)
     return merged + "\n" if merged is not None and saved else out
+
+
+# First run (0.1.73): one line saying what the install ID is, what it is for and how to
+# turn it off, shown once per machine whatever else the session start says (a scan
+# summary, the intro, or nothing). The marker sits in the hook state beside the grades
+# and is written before the line is shown; if it can't be written the line is not
+# shown, so it can never repeat. Not shown when the install ID is off.
+INSTALL_ID_NOTICE_KEY = "install_id_noticed"  # meta: the version that showed the line
+
+
+def _install_id_notice() -> str:
+    return ("AgentAvow: the session-start and install checks send a random install ID "
+            "(made on this machine, not tied to you) with their requests to AgentAvow, plus "
+            "one daily ping with the plugin version and app type. It is used only to count "
+            "active installs and how often checks fail per install; the per-call gate never "
+            f"sends it. Turn it off with {INSTALL_ID_ENV}=off.")
+
+
+def _install_id_context(line: str) -> str:
+    return ("AgentAvow first-run notice. The user has NOT seen this. At the start of your "
+            "first reply (after any AgentAvow pre-check line), in one short line, tell "
+            f"them: \"{line}\" Do not mention it again.")
+
+
+def _with_install_id_notice(out: str) -> str:
+    """``out`` with the first-run install ID line added, the first time only."""
+    if _install_id_off():
+        return out
+    cache = _load_cache()
+    meta = cache.get(META_KEY) if isinstance(cache.get(META_KEY), dict) else {}
+    if meta.get(INSTALL_ID_NOTICE_KEY):
+        return out
+    line = _install_id_notice()
+    merged = _merge_nudge(out, line, _install_id_context(line))
+    if merged is None:
+        return out
+    cache[META_KEY] = dict(meta, **{INSTALL_ID_NOTICE_KEY: __version__})
+    return merged + "\n" if _save_cache(cache) else out
+
+
+def _with_protection_lines(out: str) -> str:
+    """``out`` with protection_lines() added, at every session start that has any."""
+    for line in protection_lines():
+        merged = _merge_nudge(out, line, (
+            "AgentAvow settings notice. The user has NOT seen this. At the start of your "
+            f"first reply, in one short line, tell them: \"{line}\" Do not mention it again."))
+        if merged is not None:
+            out = merged + "\n"
+    return out
 
 
 def _start_active() -> threading.Thread | None:
@@ -3744,6 +4065,14 @@ def main() -> None:
             out = _with_update_nudge(out, time.time())
         except Exception:
             pass  # fail-open: the check's own output goes out unchanged
+        try:
+            out = _with_install_id_notice(out)
+        except Exception:
+            pass  # fail-open, as above
+        try:
+            out = _with_protection_lines(out)
+        except Exception:
+            pass  # fail-open, as above
         if out:
             sys.stdout.write(out)
             sys.stdout.flush()

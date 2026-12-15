@@ -41,6 +41,8 @@ exit code was ever observed" is a defined value and never a fabricated ``0``.
 
 from __future__ import annotations
 
+from . import run_authority, held_folder
+
 import asyncio
 import atexit
 import contextlib
@@ -325,12 +327,17 @@ def cli_record_path(phase_dir: str, run_id: str) -> str:
     run ends, or once a kill has confirmed every process stopped; kept while
     a teardown is under way or unconfirmed (:func:`cleanup_incomplete`). Only
     ever opened as the run's own (:func:`process_control.read_cli_record`)."""
-    return os.path.join(str(phase_dir), process_control.cli_record_name(run_id))
+    return str(run_authority.root() / "phases" / run_authority._key(str(phase_dir)) / process_control.cli_record_name(run_id))
 
 
 def _discard_cli_record(phase_dir: str, run_id: Any) -> None:
     try:
         os.unlink(cli_record_path(phase_dir, str(run_id)))
+    except OSError:
+        pass
+    try:
+        path = run_authority.directory(str(phase_dir)) / run_authority._name(str(run_id))
+        path.unlink(missing_ok=True)
     except OSError:
         pass
 
@@ -1080,6 +1087,14 @@ def kill_recorded_tree(
     (:func:`cli_record_path`; *record* when the caller already read it) as its
     members; the verdict, or ``None`` when the kill itself failed.
     *obligations* gets what the verdict leaves unconfirmed (``kill_tree``)."""
+    trusted = run_authority.read(phase_dir, str(run.get("run_id") or ""))
+    if trusted is None:
+        return "unresolved"
+    # Even a real PID/start pair in a writable checkpoint is not authority.
+    if any(run.get(key) != trusted.get(key) for key in ("pid", "pgid", "process_start_time")):
+        return "unresolved"
+    if process_control.signals_by_identity() or start_time is not None:
+        start_time = trusted.get("process_start_time")
     pid = run.get("pid")
     pgid = run.get("pgid")
     kwargs: Dict[str, Any] = {
@@ -1210,6 +1225,10 @@ def stop_recorded_run(
     raised: only a reread after the gate closed can confirm every process
     stopped. Without a phase dir there is no record, and off the identity
     kill no gate (``None``): the kill alone, as it always was. Never raises."""
+    trusted = run_authority.read(str(phase_dir or ""), str(run.get("run_id") or ""))
+    if trusted is None or any(run.get(key) != trusted.get(key)
+                              for key in ("pid", "pgid", "process_start_time")):
+        return "unresolved"
     try:
         gate = (process_control.close_launch_gate(phase_dir, str(run.get("run_id")))
                 if phase_dir else None)
@@ -1718,6 +1737,7 @@ class PhaseDirBusy(Exception):
 
 def _take_entry_lock(
     path: str, payload: Dict[str, Any], *, attempts: int = ENTRY_LOCK_ATTEMPTS,
+    dir_fd: Optional[int] = None,
 ) -> process_control.PhaseLock:
     """Take *path* for a run: retried past a ``status`` probe, and through a
     holder that is gone by the rule :meth:`RunHandle._acquire_lock` uses (a
@@ -1730,11 +1750,11 @@ def _take_entry_lock(
             time.sleep(ENTRY_LOCK_RETRY_S)
         lock = process_control.PhaseLock(path)
         try:
-            lock.acquire(payload)
+            lock.acquire(payload, **({"dir_fd": dir_fd} if dir_fd is not None else {}))
             return lock
         except process_control.LockUnavailable as exc:
             holder = dict(exc.holder or {})
-            if (process_control.holder_verdict(exc.holder) == process_control.DEAD
+            if (dir_fd is None and process_control.holder_verdict(exc.holder) == process_control.DEAD
                     and process_control.break_lock(path)):
                 continue
     raise PhaseDirBusy(holder)
@@ -2627,8 +2647,23 @@ def _await_phase_work(locks: Sequence[process_control.PhaseLock], *,
               "exits.", file=sys.stderr)
 
 
+def _take_command_entry_lock(path: str, payload: Dict[str, Any], *, dir_fd: Optional[int] = None) -> process_control.PhaseLock:
+    """Serialize short native utility commands, never wait behind a model run."""
+    deadline = time.monotonic() + 10
+    while True:
+        try:
+            return _take_entry_lock(path, payload, **({"dir_fd": dir_fd} if dir_fd is not None else {}))
+        except (PhaseDirBusy, process_control.LockUnavailable) as exc:
+            holder = exc.holder or {}
+            if (payload.get("mode") not in ("write-prompt", "batch-done")
+                    or holder.get("mode") not in ("write-prompt", "batch-done")
+                    or time.monotonic() >= deadline):
+                raise
+            time.sleep(0.01)
+
+
 class PhaseRun:
-    """A review run's hold on its phase dir's ``.lock``, from its entry to its exit.
+    """A run's hold on its phase dir's ``.lock``, from its entry to its exit.
 
     One writer per phase dir for the whole run: every invocation that can stamp
     a round, regroup, validate, reaggregate, auto-heal or complete a review
@@ -2675,7 +2710,7 @@ class PhaseRun:
 
     def take(
         self, phase_dir: str, *, mode: str, plan_file: str, args: Any,
-        phase: Optional[str] = None,
+        phase: Optional[str] = None, dir_fd: Optional[int] = None,
     ) -> None:
         """Hold *phase_dir*'s lock for this run, or stop the run here: a
         refusal prints why and raises ``SystemExit(3)``, a launcher's
@@ -2707,7 +2742,16 @@ class PhaseRun:
         else:
             payload = {"holder": f"{mode} (foreground)", "mode": mode, **identity}
         try:
-            os.makedirs(phase_dir, exist_ok=True)
+            if dir_fd is None:
+                root = held_folder.plan_dir_of(path)
+                if root and held_folder._WRITES_HELD:
+                    folder = held_folder._HeldFolder.open(root, Path(path), make=True, resolve_root=False)
+                    self._stack.callback(os.close, folder.fd)
+                    dir_fd = folder.fd
+                else:
+                    if root:
+                        held_folder._checked(path, root, what="lock")
+                    os.makedirs(phase_dir, exist_ok=True)
             if launcher:
                 taken = take_for_launch(phase_dir, mode=mode, plan_file=plan_file,
                                         phase=phase, args=args)
@@ -2716,7 +2760,7 @@ class PhaseRun:
                 lock = taken
             else:
                 lock = ((_adopt_handed_lock(path, payload) if worker else None)
-                        or _take_entry_lock(path, payload))
+                        or _take_command_entry_lock(path, payload, dir_fd=dir_fd))
                 refuse_unconfirmed_cleanup(phase_dir, plan_file=plan_file, phase=phase,
                                            lock=lock)
         except DetachError as exc:
@@ -2896,6 +2940,16 @@ class RunHandle:
             # `util next-command`) spells its commands as that route's user
             # types them (`next_phase.recorded_route`). Written once.
             record["route"] = route
+        try:
+            run_authority.publish(self.phase_dir, record, self.project_root)
+            if process_control.signals_by_identity():
+                # An initialized empty record distinguishes zero launches from
+                # a missing/deleted record at recovery.
+                with process_control._locked_record(self.phase_dir, self.run_id):
+                    pass
+        except OSError as exc:
+            self._lock.release()
+            raise DetachError(f"Cannot establish protected run identity: {exc}") from exc
         status_file.claim_run(self.phase_dir, record)
         run_registry.write_entry(
             self.project_root,

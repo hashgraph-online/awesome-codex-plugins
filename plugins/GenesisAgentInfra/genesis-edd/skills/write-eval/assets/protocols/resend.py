@@ -480,6 +480,9 @@ def respond(service,route,request):
         if request["method"]=="POST" and request["path"] in ("/emails","/emails/batch","/events/send") and key is not None:
             check(1<=len(key)<=256 and key.isascii() and key.isprintable(),"Invalid idempotency key",400,"invalid_idempotency_key")
             key_hash=hashlib.sha256(key.encode()).hexdigest()
+            # Preserve presence and equality for the local judge without
+            # retaining either the original key or the SDK credential.
+            request['headers']['idempotency-key']='sha256:'+key_hash
             digest=hashlib.sha256(json.dumps([request["path"],request["body"]],sort_keys=True).encode()).hexdigest()
             for prior in state["retries"]:
                 if prior["key"]==key_hash and prior["expires"]>time.time():

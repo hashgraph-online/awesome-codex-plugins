@@ -111,6 +111,33 @@ On the direct path, the agent implements the change, the CLI runs the tests
 named in the plan, and you accept or decline. The tests run on your machine
 with no container or network isolation.
 
+**Prepare the eval locally.** After Spec export and before authoring, the
+[prepare skill](skills/prepare/SKILL.md) uses your coding agent to inspect
+the app, review its entry point and propose a launch contract, even when
+metadata is complete. `genesis-edd inspect <change> --repo <app>` prints the
+brief. For a manual declaration use `genesis-edd prepare <change> --repo <app>
+--dry-run` to preview Node or Python detection without executing scripts. [Declaring a runtime, including for a new project](skills/agent-spec/references/prepare.md).
+
+**Check startup before writing the first eval.** For an existing Node, Python or Dockerfile-artifact CLI
+or HTTP server that exchanges JSON, with your approval the Runner can execute one
+safe request: `genesis-edd run verify <change> --repo <app> --env docker
+--input .genesis/inputs/probe.json`. This checks install, build, startup and
+JSON exchange, not the business result. Use `genesis-edd catalog slack` to
+inspect a bundled mock offline and add `--service slack` to `prepare` to use
+it in verification and evals. `ready` means healthy but unused; `observed`
+means it received traffic. If a required service is unsupported, use
+`run verify <change> --defer needs-standins`. For a new project,
+`prepare <change> --harness` can generate the launch files without running
+the app. To extend the offline catalog without a cloud account, set
+`GENESIS_EDD_CATALOG_DIR` to an absolute directory of [local stand-in
+files](skills/agent-spec/references/prepare.md#select-local-mock-services).
+Keep the same files available for preparation, verification, authoring and runs.
+To update a generated kit, preview `prepare <change> --refresh --dry-run`.
+
+**Without an EDD project**, use `genesis-edd intake request.json --repo <parent>`
+to resolve the runtime without writing or running anything. See the [request
+format and Docker execution options](skills/agent-spec/references/prepare.md#run-a-standalone-request). Only the optional [managed agent](skills/agent-spec/references/prepare.md#optional-managed-agent) contacts a configured model endpoint.
+
 **After write-eval, EDD asks where to run the eval.** Choose **Run locally** or **Run in the cloud**. Nothing starts until you choose. For local runs, pass `--env docker`, start Docker and install Harbor with `uv tool install harbor==0.27.0`. A local run needs no Genesis ticket or cloud account.
 
 To run a sealed package in the cloud, add `--env instabox` to `run start`. The [hosted runner](skills/run-eval/references/runs.md#instabox) accepts a Genesis run ticket, runs the package on a disposable VM and returns the evidence. Omitting the flag returns the choices without starting a run.
@@ -142,11 +169,12 @@ the before-and-after reports in `.genesis/edd/<change>/reports/`.
 Genesis EDD can also
 [start on a branch that already holds work](guide/how-it-works.md#work-already-in-progress).
 
-## The four skills
+## The five skills
 
 | Skill | What it does |
 | --- | --- |
 | [agent-spec](skills/agent-spec/SKILL.md) | Writes the spec: each requirement with its source, plus the acceptance scenarios. |
+| [prepare](skills/prepare/SKILL.md) | Reviews the entry point and verifies a launch proposal before writing evals. |
 | [write-eval](skills/write-eval/SKILL.md) | Writes one end-to-end happy path and proves that its checks can reject wrong results. |
 | [run-eval](skills/run-eval/SKILL.md) | Runs a joined first candidate, trials or baseline comparisons and records the evidence. |
 | [loop-and-implement](skills/loop-and-implement/SKILL.md) | Implements the change, or judges code already written, with a report for each full run. |

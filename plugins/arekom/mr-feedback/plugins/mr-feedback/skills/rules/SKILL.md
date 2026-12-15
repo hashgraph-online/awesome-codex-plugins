@@ -1,6 +1,6 @@
 ---
 name: rules
-description: Show the review rules Mr. Feedback has saved for the current repo, split into project rules, team rules and rules shared in the repo, with how often each one has come up. When asked, it points out rules that repeat across the team's repos and could be one team rule. Also edits, approves, locks, moves between project and team, shares with the team, mutes, retires or brings back a rule when the user asks, and saves nothing without their OK. Use when the user wants to see, list, find, change, move, share or remove their saved Mr. Feedback rules, asks what their team's rules are, or asks which rules repeat across their projects. It doesn't check code against the rules and doesn't learn new ones from a review.
+description: See, change and share the review rules Mr. Feedback has saved. Shows the rules for the current repo, split into project rules, team rules and rules shared in the repo, with how often each one has come up. When asked, it points out rules that repeat across the team's repos and could be one team rule. Also edits, approves, locks, moves between project and team, shares with the team, mutes, retires or brings back a rule when the user asks, and saves nothing without their OK. Use when the user wants to see, list, find, change, move, share or remove their saved Mr. Feedback rules, asks what their team's rules are, or asks which rules repeat across their projects. It doesn't check code against the rules and doesn't learn new ones from a review.
 ---
 
 # Mr. Feedback: rules

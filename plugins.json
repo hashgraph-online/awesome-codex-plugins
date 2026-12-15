@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-12-15",
-  "total": 595,
+  "total": 596,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -660,6 +660,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/songyb111-gachon/codex-auto-resume-windows/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Codex Claude Orchestrator",
+      "url": "https://github.com/coredo-eu/codex-claude-orchestrator",
+      "owner": "coredo-eu",
+      "repo": "codex-claude-orchestrator",
+      "description": "Delegates one bounded local coding task from Codex to a persistent Claude Code worker, then returns the changes and evidence to Codex for verification, with one edit owner per worktree.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/coredo-eu/codex-claude-orchestrator/HEAD/plugins/codex-claude-orchestrator/.codex-plugin/plugin.json"
     },
     {
       "name": "Codex Design",

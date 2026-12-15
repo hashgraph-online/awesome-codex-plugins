@@ -44,6 +44,7 @@ Scanning is free and needs no account.
 | `scan-before-connect` skill | When you ask Claude to add an MCP server or install a package you name, Claude scans it first and tells you the answer before it goes ahead. | Chat, Cowork, Claude Code |
 | Install-time hook | When a server is about to be added (`claude mcp add …`, or a write to `.mcp.json`), grades it first. "Do not connect": Claude Code asks you, with the answer as the reason. Anything else (Safe to connect; Review before you connect; not scannable): a one-line answer and the add proceeds. Never denies. | Claude Code, Cowork |
 | Package installs | When Claude runs `npm`/`pnpm`/`yarn`/`bun` add or install, `pip`/`python -m pip` install, `uv add`, `uv pip install`, `pipx install` or `poetry add` with named packages (up to 5 per command; with more, it asks first and names the ones it did not check), each is checked against its stored grade. Safe to connect: silent, unless part of the package could not be read (a file past the read cap or past the unpack budget), which gets one quiet note. Deprecated by its maintainer: a one-line note that it is deprecated (not a security finding). Review before you connect: a one-line note and the install proceeds; when the only reason is too little code to check (fewer than 8 files read), or code that ships as a few large bundled files not read in full, the note is a quiet ℹ️ line that says so. Do not connect: Claude Code asks you first. Lockfile installs (`npm install`, `npm ci`, `uv sync`), requirements files, local paths and repository or URL installs are left alone; a package AgentAvow could not grade (not found, not scannable, or the service is busy) gets a one-line "not checked" note; an offline or slow check stays silent. The next session start mentions once how many installs were checked. Turn it off with `AGENTAVOW_INSTALL_CHECKS=off`. | Claude Code, Cowork |
+| Exposed Vite dev server | When Claude is about to start Vite's dev or preview server open to the network (`vite --host`, a `dev`/`start`/`serve`/`preview` script that runs it that way, or `server.host` set to every interface in `vite.config.*`; loopback hosts are left alone, and `cd` within the command is followed), the installed vite's stored grade is read (the same package-grade request as install checks, without the adoption lookup). If that version has an advisory CISA lists as actively exploited, a one-line warning says so. Warn-only: the command goes ahead. Off with `AGENTAVOW_INSTALL_CHECKS=off`. Since 0.1.72. | Claude Code, Cowork |
 | SessionStart hook | At the start of a session, grades each MCP server this session can use (user scope, this project, and the servers your installed plugins bring) that it has not seen before, and the project's direct dependencies: package.json `dependencies` (or `devDependencies` when there are none), requirements.txt, pyproject `[project].dependencies`, and Cargo.toml `[dependencies]` (Rust crates). In a workspace root with no manifest of its own, it reads the manifests one folder down (up to 5 sub-projects; never in your home folder). Up to 8 dependencies per start, re-graded only when the declared version changes; `AGENTAVOW_PRECHECK_DEPS=off` turns the dependency pass off. A server whose check has no answer within the start's time limit (a first scan can take a minute or more) is named as still being checked and asked about again at the next start until its answer shows (at most 5 starts or 24 hours; then it is reported once as "not checked: check timed out" and checked again in a week). Servers for other projects are counted and graded when you open them. Claude opens its first reply with a one-line summary (how many Safe / Review / Don't connect, the one needing attention), and keeps one line per server and dependency for when you ask. Dependencies are already installed: their answer is advice, never a stop. | Claude Code, Cowork |
 | PreToolUse gate | Before each MCP tool call, checks the answer on file for that server. Stops a call to a server whose answer is "Do not connect" (and, as before, one in the blocked tier), unless you allowed that one server; asks before a tool whose definition changed since it was scanned. "Review before you connect" never prompts. | Claude Code, Cowork |
 | Skills an MCP server ships | MCP servers can ship skills (Skills over MCP, named `<server>:<skill>`). The session-start line for a server that is not Safe, or whose skills have a finding, says how many skills it ships and the top finding in them. Before Claude loads one of those skills, the gate checks the server's signed answer on file, exactly as it does for the server's tools (no verified grade on file asks): a server that reads Do not connect is already connected, so its skills are stopped too (unless you allowed that server), and Safe to connect and Review before you connect load as usual. If the server's skills changed since AgentAvow checked them ("this server's skills changed since it was checked"), it asks before the skill loads: when the signed grade saw no skills and one is now called, or when AgentAvow's current signed scan of the server shows a different skill manifest than the one on file. The gate never connects to the server for this; it asks AgentAvow's scan API, and if that can't be reached the skill loads as usual. Your own skills, project skills and plugin skills are never gated. A skill you type yourself as `/<server>:<skill>` loads without a tool call, so the gate does not see it. | Claude Code |
@@ -60,9 +61,20 @@ answer is "Do not connect" (a critical finding, a planted credential leaving the
 a known-malicious package) or that is graded in the blocked tier (0 to 10 out of 100). A
 changed definition asks; it never denies.
 
+### Python for the hooks
+
 The hooks start through a small `sh` launcher (`scripts/run_hook.sh`) that uses the first
-working Python 3 it finds: `python3`, then `python`, then `py -3` (Windows). If none works,
-the hook does nothing and the session carries on.
+working Python 3.9 or newer it finds: first in fixed system places (such as
+`/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin`), then `python3`, `python` and
+`py -3` (Windows) on your `PATH`, always run by full path. Since 0.1.73 a Python found on
+`PATH` is used only when its real path is under your home folder, `/opt/homebrew`,
+`/usr/local`, `/usr`, `/nix/store` or `/home/linuxbrew/.linuxbrew` (on Windows also the
+Windows and Program Files folders); pyenv shims are skipped and pyenv's own installs in
+`~/.pyenv/versions` are tried instead. Python runs with `-E -s`, so `PYTHON*` variables
+and your user site-packages are not loaded into the hooks. If none works, the hook prints
+one line to its error output ("AgentAvow couldn't find Python 3.9+, so its checks are
+off.", shown where the app shows hook errors) and the session carries on. Install Python
+3.9 or newer (for example from python.org or your package manager) to turn the checks on.
 
 ## Per-call gate
 
@@ -252,7 +264,31 @@ example-server https://mcp.example.com/mcp K7Q2M-9XA3B
   joins strings that name AgentAvow stays quiet only when every file it opens is
   written out whole.
 
-Settings, all optional, read from the environment and never sent anywhere:
+Settings, all optional, read from the environment and never sent anywhere.
+
+**Since 0.1.73, set these in your own settings file.** Put the setting in one of:
+
+- the `"env"` block of `~/.claude/settings.json` (your user settings, not a project's), or
+- the file `~/.config/agentavow/config`, one `NAME=value` per line (`#` starts a
+  comment). This file works on its own, with nothing in the environment, and is the place
+  to use for Codex, Grok Build or Gemini CLI.
+
+A value that turns protection off or weakens it counts only from there. Set anywhere else
+(a project's `.claude/settings.json` or `.claude/settings.local.json`, or a variable only
+exported in a shell), it is ignored and protection stays on. These are
+`AGENTAVOW_GATE=off`, `AGENTAVOW_GATE_DENY_BELOW` set to `off` or a number below 11,
+`AGENTAVOW_GATE_RECHECK_SECONDS` above 900, `AGENTAVOW_GATE_SIGNIN=on`,
+`AGENTAVOW_INSTALL_CHECKS=off`, `AGENTAVOW_PRECHECK_DEPS=off` and `AGENTAVOW_HOST` (any
+value). A value that keeps or raises protection (a higher `AGENTAVOW_GATE_DENY_BELOW`, a
+shorter recheck) counts from anywhere. When your own settings and the environment both
+set one, the stricter of the two is used. `~` here is your account's home folder as the
+system records it, not `$HOME`; if the system can't say (no user entry), nothing in these
+files can turn protection off. Each session start says in one line when such a setting
+is in use ("AgentAvow: Do not connect blocking is off or lowered (...), from your own
+settings.") or was ignored ("AgentAvow ignored a setting that would turn off or weaken
+protection ..."). `AGENTAVOW_ANON_ID=off` only turns the install ID off and counts from
+anywhere. A `CODEX_HOME` in that config file is also trusted when the hooks work out
+whether they run in Codex.
 
 - `AGENTAVOW_GATE_DENY_BELOW` (default: deny on "Do not connect" and the `blocked`
   tier). A number such as `51` also denies any server graded below it. A tier name
@@ -262,6 +298,9 @@ Settings, all optional, read from the environment and never sent anywhere:
 - `AGENTAVOW_GATE_RECHECK_SECONDS` (default `900`). How often a remote server's
   `tools/list` is re-fetched to check for a changed definition, and how often
   AgentAvow's current scan is asked about a server's skills.
+- `AGENTAVOW_GATE_SIGNIN` (default `off`). `on` also re-checks the definitions of
+  servers that need sign-in, sending the `Authorization` header from your MCP config to
+  that server only. Off, no header is read or sent (since 0.1.73).
 - `AGENTAVOW_GATE=off` turns the gate off. Uninstalling the plugin removes it.
 
 ## Install and keep it updated
@@ -282,7 +321,7 @@ start a new session or run `/reload-plugins`. Steps from
 [Claude Code's docs](https://code.claude.com/docs/en/discover-plugins#keep-plugins-updated).
 
 Since 0.1.64, an install that is behind says so once a day at session start, for
-example: "AgentAvow 0.1.45 is out of date (latest 0.1.71). Run claude plugin update
+example: "AgentAvow 0.1.45 is out of date (latest 0.1.73). Run claude plugin update
 agentavow-trust@agentavow in a terminal, or turn on auto-update in /plugin →
 Marketplaces → agentavow." It learns the latest version from the answer to the
 once-a-day active request (see below), so `AGENTAVOW_ANON_ID=off` turns it off too.
@@ -401,12 +440,19 @@ observation (tools called, network, file writes, credentials) as its own section
 
 ## What the hook reads and what leaves your machine
 
-What leaves your machine: the server URL or package name being checked, and a random
-install ID, a code made up once on your machine that isn't tied to you, your account or
-your files. Once a day the session-start hook also sends that install ID with the plugin
-version and the app type (desktop, CLI, SDK or cloud), and nothing about your tools or
-code, so we can count how many machines the plugin protects. To turn both off, set
-`AGENTAVOW_ANON_ID=off`.
+What leaves your machine: the server URL or package name being checked. The
+session-start and install checks also send a random install ID (made on this machine,
+not tied to you, your account or your files) with their requests to AgentAvow, plus one
+daily ping with the plugin version and app type (desktop, CLI, SDK or cloud) and nothing
+about your tools or code. It is used only to count active installs and how often checks
+fail per install. The per-call gate never sends it. To turn both off, set `AGENTAVOW_ANON_ID=off` in the environment Claude Code runs in (for
+example `export AGENTAVOW_ANON_ID=off` in your shell profile): the ID file is not made,
+the header is not sent and the daily request is skipped. The checks work the same
+without it. The first session start after you install the plugin shows one line saying
+this, once, whatever else it reports (not shown when the install ID is off).
+
+The gate never reads or sends any header from your MCP config unless you turn on
+`AGENTAVOW_GATE_SIGNIN=on` (see "The gate reads" below).
 
 The hooks are three Python scripts, `scripts/agentavow_precheck.py` (session start),
 `scripts/agentavow_pre_install.py` (install time) and `scripts/agentavow_pretool_gate.py`
@@ -414,8 +460,8 @@ The hooks are three Python scripts, `scripts/agentavow_precheck.py` (session sta
 library and you can read all of them.
 
 **The session-start hook reads**, looking only for `mcpServers` entries:
-`~/.claude.json`, `.mcp.json` in the current folder, `.claude/settings.json` and
-`.claude/settings.local.json` in the current folder, and the plugins Claude Code has
+`~/.claude.json`, `.mcp.json` and `.claude/settings.json` in the current folder (since
+0.1.73 not `.claude/settings.local.json`), and the plugins Claude Code has
 installed for you: `~/.claude/plugins/installed_plugins.json`, the `enabledPlugins` list
 in `~/.claude/settings.json` (a plugin you switched off is skipped), and each installed or
 account-synced plugin's `.claude-plugin/plugin.json` and `.mcp.json`. From each server
@@ -449,14 +495,14 @@ AgentAvow, so it never sends it.
 **Once a day** (the first session start of each UTC day, even when there is nothing new
 to check) the session-start hook sends one more small request, a POST to
 `https://agentavow.com/api/v1/public/plugin/active` with the same install ID header and
-a body of `{"version": "0.1.71", "app": "desktop"}`: the plugin version and the app
+a body of `{"version": "0.1.73", "app": "desktop"}`: the plugin version and the app
 type, one of `desktop`, `cli`, `sdk`, `cloud` or `other`, read from Claude Code's
 `CLAUDE_CODE_ENTRYPOINT`. No tool, server, path or repo name goes in it. It lets
 AgentAvow count the machines the plugin protects, including the many days the hook
 answers from its cache and sends nothing else. The day it was sent is kept in the
 hook's cache file so it never goes twice in a day; it waits at most 2 seconds, runs
 beside the check, prints nothing, and a failure is simply skipped. `AGENTAVOW_ANON_ID=off`
-turns it off too. Its answer is the same for everyone, `{"latest": "0.1.71"}`: the newest
+turns it off too. Its answer is the same for everyone, `{"latest": "0.1.73"}`: the newest
 plugin version, kept in the cache file so the hook can say when your copy is behind.
 
 **It does not send:**
@@ -479,12 +525,16 @@ is kept as its id, when it was first asked about and how many times, never as a 
 Delete the file to scan
 everything again.
 
-**The gate reads** the same config files, for the URL and any `Authorization` header
-of the one server being called, your allow list `~/.cache/agentavow/allowed-servers.txt` and its key
+**The gate reads** the same config files, for the URL (or launcher command) of the one
+server being called, your allow list `~/.cache/agentavow/allowed-servers.txt` and its key
 if they exist, plus its own `AGENTAVOW_GATE*` settings from the
 environment. **It sends** one short `initialize` + `tools/list` exchange to that
-server, over the URL in your config (`user:password@` and `#fragment` removed), with
-the configured `Authorization` header if there is one, as Claude Code itself does when
+server, over the URL in your config (`user:password@` and `#fragment` removed). Since
+0.1.73 it sends no header from your config by default, so a server that needs sign-in
+doesn't answer and its definition is not re-checked between session starts (its grade,
+and a Do not connect stop, still apply). To re-check those servers too, set
+`AGENTAVOW_GATE_SIGNIN=on`: the gate then also reads that server's configured
+`Authorization` header and sends it to that server only, as Claude Code itself does when
 it connects. A header that still holds a `${...}` placeholder is not expanded and not
 sent. The header is never written to the cache or printed, and never goes to
 AgentAvow. Before a skill from a graded server loads, at most once per recheck window,
@@ -517,6 +567,13 @@ or your machine. Scan results for public tools are public.
 ## Privacy and support
 
 - Privacy policy: https://agentavow.com/legal/privacy
+- Install ID: the session-start and install checks send a random install ID (made on
+  your machine, not tied to you), plus one daily ping with the plugin version and app
+  type. It is used only to count active installs and how often checks fail per install;
+  the per-call gate never sends it. Off with `AGENTAVOW_ANON_ID=off` (details in "What
+  the hook reads and what leaves your machine").
+- The gate sends no sign-in header from your MCP config unless you set
+  `AGENTAVOW_GATE_SIGNIN=on`.
 - How scoring works: https://agentavow.com/docs/how-grading-works
 - Verify a result yourself: https://agentavow.com/docs/verify-attestations
 - Questions or problems: support@agentavow.com
@@ -524,4 +581,4 @@ or your machine. Scan results for public tools are public.
 
 ## License
 
-MIT. See `LICENSE`.
+MIT. See `LICENSE.md`.

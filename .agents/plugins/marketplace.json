@@ -974,6 +974,21 @@
       "icon": "./plugins/songyb111-gachon/codex-auto-resume-windows/assets/icon.png"
     },
     {
+      "name": "codex-claude-orchestrator",
+      "displayName": "Codex Claude Orchestrator",
+      "source": {
+        "source": "local",
+        "path": "./plugins/coredo-eu/codex-claude-orchestrator"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Delegates one bounded local coding task from Codex to a persistent Claude Code worker, then returns the changes and evidence to Codex for verification, with one edit owner per worktree.",
+      "icon": "./plugins/coredo-eu/codex-claude-orchestrator/assets/icon.svg"
+    },
+    {
       "name": "codexdesign",
       "displayName": "Codex Design",
       "source": {

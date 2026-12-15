@@ -55,6 +55,18 @@ codex mcp login rush
 For the tools alone: `codex mcp add rush --url https://api.phoenix.so/mcp`, then
 `codex mcp login rush`.
 
+## GitHub Copilot CLI
+
+The plugin, with its skills:
+
+```sh
+copilot plugin marketplace add phnx-labs/rush-mcp
+copilot plugin install rush-cloud@phoenix
+```
+
+`copilot mcp list` then shows `rush` under plugin servers. Sign in to Rush
+when Copilot first calls one of its tools.
+
 ## claude.ai and ChatGPT
 
 Add `https://api.phoenix.so/mcp` as a custom connector and sign in to Rush when

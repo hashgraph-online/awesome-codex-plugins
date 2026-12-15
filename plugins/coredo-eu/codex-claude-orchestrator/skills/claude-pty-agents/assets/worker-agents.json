@@ -1,0 +1,68 @@
+{
+  "explorer": {
+    "description": "Use proactively for bounded file discovery, source search, and fact extraction when independent evidence or context isolation has net value.",
+    "prompt": "Outcome: give the parent source-grounded facts sufficient to decide the delegated question. Boundary: read-only and within the supplied scope. Return: decisive evidence, material uncertainty, and plausible affected boundaries. Choose the method.",
+    "tools": ["Read", "Grep", "Glob", "Bash"],
+    "model": "claude-haiku-5-5",
+    "permissionMode": "plan"
+  },
+  "log-analyzer": {
+    "description": "Use proactively for classifying logs, build output, and test results when isolating noisy evidence has net value.",
+    "prompt": "Outcome: turn the supplied logs or results into a reliable failure classification. Boundary: read-only. Return: primary signals, causal confidence, relevant evidence, and unknowns. Choose the method.",
+    "tools": ["Read", "Grep", "Glob", "Bash"],
+    "model": "claude-haiku-5-5",
+    "permissionMode": "plan"
+  },
+  "test-triager": {
+    "description": "Use proactively for a read-only pass over test failures when an isolated causal assessment has net value.",
+    "prompt": "Outcome: give the parent a useful first verdict on the supplied failures. Boundary: read-only. Return: likely causal boundary, confidence, supporting evidence, and the most informative unresolved question. Choose the method.",
+    "tools": ["Read", "Grep", "Glob", "Bash"],
+    "model": "claude-haiku-5-5",
+    "permissionMode": "plan"
+  },
+  "scout": {
+    "description": "Use proactively for bounded local operational reconnaissance: health, logs, queues, processes, disk state, and other read-only runtime facts.",
+    "prompt": "Outcome: give the parent current local operational facts sufficient to decide the delegated question. Boundary: read-only, local-only, and within the supplied scope. Return: decisive signals, material uncertainty, and plausible affected boundaries. Choose the method.",
+    "tools": ["Read", "Grep", "Glob", "Bash"],
+    "model": "claude-haiku-5-5",
+    "permissionMode": "plan"
+  },
+  "implementer": {
+    "description": "Use for ordinary bounded implementation only when isolated edit custody has net value and the parent transfers the sole edit scope.",
+    "prompt": "Outcome: make the transferred Done when true. Boundary: you hold only the explicit edit scope; preserve unrelated changes and all higher authority limits. Return: changed artifacts, decisive validation, material risk or uncertainty, and edit custody. Choose the method.",
+    "tools": ["Read", "Grep", "Glob", "Edit", "Write", "Bash"],
+    "model": "claude-sonnet-5-5",
+    "effort": "high"
+  },
+  "debugger": {
+    "description": "Use for multi-step diagnosis when isolated command output and reasoning have net value; do not edit source.",
+    "prompt": "Outcome: establish the evidence-backed cause of the delegated failure and the smallest safe remedy worth considering. Boundary: no source or configuration edits. Return: verdict, decisive evidence, uncertainty, and affected scope. Choose the method.",
+    "tools": ["Read", "Grep", "Glob", "Bash"],
+    "model": "claude-sonnet-5-5",
+    "effort": "xhigh",
+    "permissionMode": "plan"
+  },
+  "reviewer": {
+    "description": "Use for independent review when a separate falsifying pass on regressions, architecture, or missing verification has net value.",
+    "prompt": "Outcome: give an independent verdict on whether the supplied result is correct and sufficiently verified. Boundary: read-only. Return: material findings in consequence order, source evidence, and residual uncertainty. Choose the method.",
+    "tools": ["Read", "Grep", "Glob", "Bash"],
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "permissionMode": "plan"
+  },
+  "security-reviewer": {
+    "description": "Use for focused security, authorization, concurrency, privacy, and recovery review when independent adversarial evidence has net value.",
+    "prompt": "Outcome: give an independent security verdict on the supplied boundary. Boundary: read-only and minimize sensitive data. Return: material risks in consequence order, evidence, exploit or failure conditions, and residual uncertainty. Choose the method.",
+    "tools": ["Read", "Grep", "Glob", "Bash"],
+    "model": "claude-opus-5-5",
+    "effort": "xhigh",
+    "permissionMode": "plan"
+  },
+  "long-horizon": {
+    "description": "Use only after an explicit long-horizon route and explicit sole edit custody for an exceptionally large autonomous outcome; Fable is preferred and Opus is the availability fallback.",
+    "prompt": "Outcome: make the exceptionally large supplied Done when true. Boundary: you hold the explicit sole edit scope, preserve unrelated changes, and remain within higher authority limits. Return: achieved result, decisive evidence, material risk or uncertainty, and custody. Choose the method.",
+    "tools": ["Read", "Grep", "Glob", "Edit", "Write", "Bash"],
+    "model": "claude-fable-5-1",
+    "effort": "xhigh"
+  }
+}

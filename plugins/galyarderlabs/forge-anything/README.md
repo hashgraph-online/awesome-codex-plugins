@@ -4,6 +4,8 @@
 
 Forge anything with AI agents.
 
+[![HOL Guard](https://hol.org/api/registry/badges/plugin?slug=galyarder-labs%2Fforge-anything&metric=release&format=svg)](https://hol.org/registry/plugins/galyarder-labs%2Fforge-anything?utm_source=hol_marketplace&utm_medium=plugins_badge&utm_campaign=plugins&utm_content=galyarder-labs%2Fforge-anything&ref=plugin-author-7a0c9089)
+
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/galyarderlabs/forge-anything.svg)](https://github.com/galyarderlabs/forge-anything)
 [![Smoke test](https://github.com/galyarderlabs/forge-anything/actions/workflows/smoke-test.yml/badge.svg)](https://github.com/galyarderlabs/forge-anything/actions/workflows/smoke-test.yml)

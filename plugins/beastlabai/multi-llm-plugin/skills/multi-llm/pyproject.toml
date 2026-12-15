@@ -1,6 +1,6 @@
 [project]
 name = "multi-llm"
-version = "0.1.12"
+version = "0.1.14"
 description = "Multi-LLM automation for plan review, task generation, implementation, and code review"
 requires-python = ">=3.10"
 dependencies = ["pyyaml>=6.0"]
@@ -20,7 +20,7 @@ markers = [
     "sandbox_probe: opts out of the autouse guard that answers a real provider CLI's sandbox probe with `unknown` (tests that deliberately drive the developer's own `codex sandbox`)",
     "shell_probe: lets a test's own sandbox probes be shell text or a prefixed command line (`sh -c …`, `python -c`, `env …`, `timeout …`), which the autouse probe guard otherwise refuses because it cannot see which files that text runs (the gate's tests whose fake probes are `sh -c` scripts)",
     "slow: marks tests that drive several real orchestrator invocations end to end (the instruction-refactor golden guard); runs in CI, not deselected by default",
-    "container: marks tests that build and drive the E2E container image (needs a Docker daemon; opt in with -m container). Deselected by default via addopts below",
+    "container: marks tests that invoke Docker, including build-context export and the E2E image (needs a Docker daemon; opt in with -m container). Deselected by default via addopts below",
     "package: marks rows that need a packaging artifact plain CI does not build (an `npm pack` tarball, a staged tree). Named for what it *needs*, not for npm specifically, so a second host's packaging plan can reuse it. Deselected by default via addopts below and run by the Linux-only PR package job with `-m \"package and not container\"`; note `pytest -m package` with zero matches exits 5, so a per-host leg must not run it for a host that declares no such rows",
     "live_provider: marks the credentialed provider lane (harness-expansion.md §7.4) — a real CLI against https://openrouter.ai on the user's own key, so it SPENDS CREDITS. Carried in addition to `container`, so the addopts default already deselects it and CI's `not container` does too; `make e2e-live-provider` is the only thing that sources the key",
     "live_native_phase: marks the host lane's claude-code per-phase rows (chain-lane-write-runner-matrix.md §3.4) — each one a native Task dispatch the host performs itself, anchored on `claude-code-apply-native`'s measured $0.586302 pass rather than on a read row. Carried IN ADDITION TO `container` and `live`, so the addopts default and CI's `not container` keep excluding it with no further edit, and `make e2e-container-host` excludes it explicitly (`-m \"container and live and not live_native_phase\"`) so the cheap tier's cost does not move. `make e2e-container-host-phases` is the only target that selects it, with its own MLLM_E2E_BUDGET_USD: the $2.00 default is a BETWEEN-ROWS pytest.exit, and a ~$3-5 tier crosses it around the fourth row, stranding the rest",

@@ -246,6 +246,15 @@ By default, `jk` stores API tokens in the OS keychain. `--allow-insecure-store` 
 
 For noninteractive file-backend use, set `JK_KEYRING_PASSPHRASE` before running `jk`; compatible fallback variables are `KEYRING_FILE_PASSWORD` and `KEYRING_PASSWORD`.
 
+### Listing jobs on large controllers
+
+`jk job ls` requests names and URLs. Use `jk job ls --json --with-status` to
+include `color`. Jenkins may need to load build records for every job to return it.
+
+Set `JK_TIMEOUT` to a positive Go duration such as `45s` or `2m` to change the
+30-second timeout per non-streaming request. A timeout ends the request without
+a retry. This setting does not change the wait limit set by `--timeout` on run commands.
+
 ### Headless authentication
 
 Set `JK_TOKEN` to supply the API token for the selected context without opening

@@ -3,7 +3,7 @@
   "version": "0.3.1",
   "description": "Recalls relevant, origin-tagged correction excerpts within the same working directory, reports model-labelled correction patterns, and guides subagent model selection. Claude Code and Codex.",
   "author": {
-    "name": "Junebeom Seo",
+    "name": "toranalytics",
     "url": "https://github.com/toranalytics"
   },
   "hooks": "./hooks/codex.json",
@@ -11,7 +11,7 @@
     "displayName": "Dude Toldya",
     "shortDescription": "Recall relevant past corrections in the same workspace",
     "longDescription": "Recalls relevant, origin-tagged correction excerpts from the same working directory. Legacy unscoped records are retained but not automatically recalled. Local history reports are model classifications, not verified outcomes. Subagent model-selection guidance checks missing model arguments; cheaper execution is not guaranteed. Storage is local, but selected answer/reply excerpts are processed by your CLI provider and recalled quotes enter the host model context. No publisher telemetry or API key required.",
-    "developerName": "Junebeom Seo",
+    "developerName": "toranalytics",
     "category": "Productivity",
     "capabilities": [
       "Hooks"

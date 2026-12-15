@@ -10,6 +10,7 @@ description: "Make a complete motion video from one story.json: kinetic type, dr
 - **Evidence before completion.** A claim counts only with proof you can check: tests, builds, logs, screenshots, workflow runs, or citations.
 - **Smallest viable path.** Do the minimum that meets the goal. No speculative architecture.
 - **Durable handoff.** Useful work leaves a readable artifact: a report, a release note, a decision, a PR, an issue, a doc, or a reusable skill.
+- **Workdir layout.** The render project lives under `projects/` in the Forge workdir (`~/forge-anything/projects/<name>/`), never the workdir root or the user's home, and the rendered output stays inside the project (`out/video.mp4`). Logs go to `logs/`, helper scripts to `scripts/`.
 
 ---
 

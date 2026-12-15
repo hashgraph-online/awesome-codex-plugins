@@ -1,6 +1,6 @@
 ---
 name: align-docs
-description: "Use at the end of every task, or when the user asks to align or clean repository docs, task records, or the project's local agent memory; --clean runs a full cleanup."
+description: "Use after a non-trivial task changes project files, or when the user asks to align or clean repository docs, task records, or the project's local agent memory; --clean runs a full cleanup."
 user-invocable: true
 allowed-tools: Read, Edit, Write, Bash, Glob, Grep, AskUserQuestion
 ---
@@ -9,6 +9,7 @@ allowed-tools: Read, Edit, Write, Bash, Glob, Grep, AskUserQuestion
 
 Keep the repository's knowledge correct, easy to find, and shared by the whole team.
 A normal run checks the entry files and the documents the current task affects.
+Update affected user guides and flag screenshots that no longer match the interface.
 It also empties the project's agent memory, archives finished task records, and runs the checker.
 `--clean` applies the same work to every document: read [clean mode](references/clean-mode.md).
 When a caller asks for inspection only, as `align-standards` does, report what you find and change nothing.
@@ -19,7 +20,7 @@ Skip dependencies, caches, build output, and vendored content.
 
 ## Entry files
 
-Every repository has this shared entry layer. Create missing parts and keep existing ones:
+Every repository has this shared entry layer. Report missing parts in normal mode. Create them only in `--clean` mode.
 
 ```text
 README.md                 # Human entry point.
@@ -35,7 +36,7 @@ A normal run never merges or deletes first-party documents and does not scan unr
 
 Keep the rules of an existing AGENTS file, and edit them only within the task's authorization.
 Use [agents-template.md](references/agents-template.md) only to create the file or for a requested migration.
-Ensure `.gitignore` ignores `.claude/CLAUDE.md` and `AGENTS.override.md`.
+Report missing ignore rules in normal mode. In `--clean` mode, ensure `.gitignore` ignores `.claude/CLAUDE.md` and `AGENTS.override.md`.
 Remove a leftover `align-docs:principles-customized` marker.
 
 ## Where facts live

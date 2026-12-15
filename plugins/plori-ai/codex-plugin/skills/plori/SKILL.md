@@ -139,19 +139,12 @@ REST: `https://api.plori.ai/v1` with the same bearer token. Detail: https://plor
 
 ## Tools
 
-The MCP server has 24 tools. Invitees use their own login, API keys and OAuth
-sessions. Workspace calls resolve access to the owning account from the resource.
-
 ### Workspaces
 
-- `list_workspaces` lists your own and shared Workspaces with `account`
-  (`user_id`, `email`) and your `role` (`owner`, `member` or `viewer`).
-  Pass `workspace_id` for one. `storage_readiness` is present while its storage starts.
+- `list_workspaces` lists your Workspaces. Pass `workspace_id` for one. `storage_readiness` is present while its storage starts.
 - `create_workspace` (`name`, `idempotency_key`) returns `id` and `default_agent_id`,
   the Workspace's agent. Without `default_manager_agent_id` it creates that agent.
-  Optional `account` selects a shared account by user id.
-  Omit it for your own account. Members can create there. Viewers cannot. The result
-  includes `account` and `role`. Names are not unique: reuse a Workspace.
+  Workspace names can repeat. Use the ID to refer to an existing Workspace.
 - `delete_workspace` permanently deletes its files, saved versions, copies and
   conversations.
 - `get_credits` returns the balance. Check it before long work.
@@ -159,9 +152,8 @@ sessions. Workspace calls resolve access to the owning account from the resource
 ### Send a task
 
 `send_workspace_message` (`workspace_id`, `message`) runs a task in the Workspace's default
-conversation, or in the one named by `session_id`. A member sends to their own
-conversation. Each conversation runs on its own working copy and can split work between agents. Plori merges their saved changes. The
-Workspace conflict resolver handles conflicts.
+conversation, or in the one named by `session_id`. Each conversation runs on its own working copy and
+can split work between agents. Plori merges saved changes and resolves conflicts.
 
 - For a new or continued run, the call holds until the run ends, pauses for input,
   or the hold ends. The server picks a hold that fits your client. Use that default.
@@ -171,8 +163,8 @@ Workspace conflict resolver handles conflicts.
   `schedule_run` take the `workspace_id`.
 - Reuse `session_id` to keep context. An idle conversation starts a run. While running,
   plain text returns `status: "steering"` or `"queued"` with `steer_id`.
-- If the paused run has exactly one ordinary question assigned to you, your message
-  answers it. Otherwise it queues, and `pending_inputs` names the request and assignee.
+- If the paused run has exactly one ordinary question you can answer, your message
+  answers it. Otherwise it queues, and `pending_inputs` lists the requests.
   A message never cancels a pending request. If the result has `status: "answered"`
   and `continuation_pending: true`, read the paused run until it reports
   `continuation_run_id`. Do not submit the answer again.
@@ -218,14 +210,7 @@ Workspace conflict resolver handles conflicts.
   then poll the paused run until `continuation_run_id` is set.
 - `list_pending_inputs` is the current queue; an old run can keep `awaiting_input`. A
   `consent_tool` row is an outward write: only the human approves it or grants standing
-  consent, in the web app.
-- A request is answered by its conversation's person, and a request only the account owner
-  may answer (grants, secrets, connections, workflow approvals) goes to the owner. Viewers
-  never answer. `list_pending_inputs` includes `assigned_to` and
-  `can_act` for the caller. Credential restrictions still apply.
-- A member's monthly spend cap can refuse a new run with 402. Schedules, previews,
-  Workspace settings and deletion are owner-only in M1. Only the account owner can
-  approve a program's activation.
+  consent, in the web app. Check `can_act` before answering. Credential restrictions still apply.
 - Clients with the MCP Tasks extension get a task handle instead. A returned call does not
   report later changes: poll, or keep a subscription.
 
@@ -313,7 +298,7 @@ awaiting human input, 20 run error, 30 cancelled, 40 wait ran out with the run s
 
 ## Costs and limits
 
-Your plan sets the included credits, disk space, and run duration.
+Plori uses prepaid credits. At the regular price, $1 buys 100 credits. Each account includes 1 GB of disk.
 
 Plori charges for a program's compute time and any model use at normal rates. There is no
 per-execution fee.

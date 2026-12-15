@@ -61,7 +61,10 @@ server in ~/.cache/agentavow/scanned.json and decides:
             user, project and plugin skills (AgentAvow's own included) are never
             gated.
 
-Settings (environment, all OPTIONAL, read only, never sent anywhere):
+Settings (environment, all OPTIONAL, read only, never sent anywhere). A value that
+turns protection off or weakens it counts only when it is also in your own settings
+(~/.claude/settings.json "env", or ~/.config/agentavow/config); see
+agentavow_precheck.protection_switch:
   AGENTAVOW_GATE=off                   turn the gate off entirely (default: on)
   AGENTAVOW_GATE_DENY_BELOW            deny when the server's score is below this:
                                        a number 0-100, or a tier name (restricted,
@@ -72,20 +75,26 @@ Settings (environment, all OPTIONAL, read only, never sent anywhere):
                                        "blocked" tier.
   AGENTAVOW_GATE_RECHECK_SECONDS       how often a remote server's tools/list is
                                        re-fetched for drift (default 900).
+  AGENTAVOW_GATE_SIGNIN=on             also re-fetch tools/list from servers that need
+                                       sign-in, with the Authorization header in your
+                                       config (default: off; the header is not read).
 
 What leaves your machine: for a remote server with a grade on file, one short
 `initialize` + `tools/list` exchange with THAT server, over the URL in your config
-(user:password@ and #fragment removed). If the config has an Authorization header
-for that server, it is sent to that server only, as Claude Code itself would; it is
-never written to the cache or printed. Before a skill from a server whose grade has a
-skill manifest digest loads, at most once per recheck window, one GET to AgentAvow's
-public scan API with that server's URL (the URL the pre-check already sends) asks for
-AgentAvow's current signed scan of it; the gate never connects to the server for a
-skill. The install ID the other two hooks send (see agentavow_precheck.py) is never
-sent from here.
+(user:password@ and #fragment removed). By default no header from your config is read
+or sent, so a server that needs sign-in simply doesn't answer and its definition is
+not re-checked (its grade still applies). Only with AGENTAVOW_GATE_SIGNIN=on is the
+configured Authorization header read and sent, to that server only, as Claude Code
+itself would; it is never written to the cache or printed. Before a skill from a
+server whose grade has a skill manifest digest loads, at most once per recheck
+window, one GET to AgentAvow's public scan API with that server's URL (the URL the
+pre-check already sends) asks for AgentAvow's current signed scan of it; the gate
+never connects to the server for a skill. The install ID the other two hooks send
+(see agentavow_precheck.py) is never sent from here.
 
 Design guarantees (deliberate):
-  • FAIL-OPEN — any error, timeout, or unexpected shape means allow, silently.
+  • FAIL-OPEN — any error, timeout, or unexpected shape stays silent; Claude Code's
+    normal permission check applies.
   • NEVER BLOCKS ON DRIFT — drift asks; only "Do not connect" or a blocked-tier grade
     denies, unless you allowed that server. "Review before you connect" never prompts here.
   • ONE SHORT BUDGET — the whole run stays under the hook's 8-second timeout.
@@ -120,7 +129,6 @@ import contextlib
 import datetime
 import hashlib
 import hmac
-import importlib.util
 import io
 import ipaddress
 import json
@@ -135,9 +143,52 @@ import time
 import urllib.parse
 import urllib.request
 
-__version__ = "0.1.71"
+__version__ = "0.1.73"
 
-CACHE = pathlib.Path.home() / ".cache" / "agentavow" / "scanned.json"
+
+def _account_home() -> pathlib.Path | None:
+    """The account's home folder as the operating system records it, which a setting in
+    a project cannot change ($HOME and USERPROFILE can be): the user database on macOS
+    and Linux, the profile folder API on Windows. None when neither answers. The same
+    function is in agentavow_precheck.py and agentavow_pre_install.py."""
+    try:
+        import pwd
+
+        return pathlib.Path(pwd.getpwuid(os.getuid()).pw_dir)
+    except Exception:
+        pass
+    if os.name == "nt":
+        try:
+            import ctypes
+            import uuid
+
+            class _Guid(ctypes.Structure):
+                _fields_ = [("a", ctypes.c_uint32), ("b", ctypes.c_uint16),
+                            ("c", ctypes.c_uint16), ("d", ctypes.c_ubyte * 8)]
+
+            u = uuid.UUID("5E6C858F-0E22-4760-9AFE-EA3317B67173")  # FOLDERID_Profile
+            guid = _Guid(u.time_low, u.time_mid, u.time_hi_version,
+                         (ctypes.c_ubyte * 8).from_buffer_copy(u.bytes[8:]))
+            out = ctypes.c_wchar_p()
+            shell32 = ctypes.windll.shell32  # type: ignore[attr-defined]
+            if shell32.SHGetKnownFolderPath(ctypes.byref(guid), 0, None,
+                                            ctypes.byref(out)) == 0:
+                path = out.value
+                ctypes.windll.ole32.CoTaskMemFree(out)  # type: ignore[attr-defined]
+                if path:
+                    return pathlib.Path(path)
+        except Exception:
+            pass
+    return None
+
+
+def _home() -> pathlib.Path:
+    """Where the plugin's own files and the person's Claude Code config live: the
+    account's home folder, or Path.home() when the system can't say."""
+    return _account_home() or pathlib.Path.home()
+
+
+CACHE = _home() / ".cache" / "agentavow" / "scanned.json"
 META_KEY = "_agentavow"  # cache entry holding hook state; never a server name
 # The person's own "I've reviewed this, allow it" list, beside the cache: one server per
 # line, "<server name> <graded URL or package>", exactly as the refusal message gives it.
@@ -382,9 +433,29 @@ def find_record(cache: dict, server: str) -> tuple[str, dict] | None:
     return None
 
 
+# The parts of a server entry the gate uses. Everything else (env values above all) is
+# dropped as soon as the entry is found; `headers` is kept only with the sign-in opt-in.
+_CONFIG_KEYS = ("type", "url", "endpoint", "httpUrl", "command", "args")
+
+
+def _narrow_config(entry: object) -> dict | None:
+    """Only the keys in _CONFIG_KEYS, plus `headers` when AGENTAVOW_GATE_SIGNIN=on."""
+    if not isinstance(entry, dict):
+        return None
+    out = {k: entry[k] for k in _CONFIG_KEYS if k in entry}
+    if _signin_on() and isinstance(entry.get("headers"), dict):
+        out["headers"] = dict(entry["headers"])
+    return out
+
+
 def _server_config(name: str) -> dict | None:
-    """The `mcpServers[name]` entry from the same files the pre-check reads. Only
-    the URL and an Authorization header are ever used from it."""
+    """The `mcpServers[name]` entry from the same files the pre-check reads, narrowed
+    to its URL and launcher (_narrow_config). An Authorization header is kept only with
+    AGENTAVOW_GATE_SIGNIN=on."""
+    return _narrow_config(_server_config_entry(name))
+
+
+def _server_config_entry(name: str) -> dict | None:
     if _in_codex():
         return _codex_server_config(name)
     if _in_gemini():  # Gemini CLI's own config; it does not load Claude's files
@@ -395,7 +466,7 @@ def _server_config(name: str) -> dict | None:
         if found is not None:
             return found
     candidates = [
-        pathlib.Path.home() / ".claude.json",
+        _home() / ".claude.json",
         pathlib.Path.cwd() / ".mcp.json",
         pathlib.Path.cwd() / ".claude" / "settings.json",
     ]
@@ -421,7 +492,7 @@ def _server_config(name: str) -> dict | None:
 # The plugin's bundled server arrives as `plugin_agentavow-trust_agentavow`, and the
 # lookup above also tries the bare name `agentavow`, which may hold the grade of another
 # server the person named that way. The pre-check never grades the bundled server, so
-# its calls are never gated by such a borrowed grade (plugin 0.1.71). Only that exact
+# its calls are never gated by such a borrowed grade (plugin 0.1.72). Only that exact
 # name, and only while the plugin's own .mcp.json beside these scripts still points
 # `agentavow` at AgentAvow's own host.
 
@@ -581,13 +652,16 @@ def _grok_server_config(name: str) -> dict | None:
 
 def _precheck_module():
     """The session-start hook's module (same folder), for Codex host detection and
-    config.toml reading, so the two hooks always agree."""
-    spec = importlib.util.spec_from_file_location(
-        "agentavow_precheck", pathlib.Path(__file__).resolve().parent / "agentavow_precheck.py")
-    mod = importlib.util.module_from_spec(spec)
-    assert spec.loader is not None
-    spec.loader.exec_module(mod)
-    return mod
+    config.toml reading, so the two hooks always agree. A plain import of the sibling
+    file, fresh on each call as before."""
+    here = str(pathlib.Path(__file__).resolve().parent)
+    if here in sys.path:
+        sys.path.remove(here)
+    sys.path.insert(0, here)  # this folder first: the copy beside this file is used
+    sys.modules.pop("agentavow_precheck", None)
+    import agentavow_precheck
+
+    return agentavow_precheck
 
 
 def detect_host(payload: object) -> str:
@@ -680,10 +754,22 @@ def _gradable(cfg: dict | None) -> bool:
     return isinstance(cmd, str) and os.path.basename(cmd) in _PACKAGE_RUNNERS
 
 
+SIGNIN_SETTING = "AGENTAVOW_GATE_SIGNIN"  # "on": drift-check sign-in servers too
+
+
+def _signin_on() -> bool:
+    """Whether the person opted in to drift checks on servers that need sign-in. Off
+    by default: then no header from the config is read or sent."""
+    return _setting(SIGNIN_SETTING) in ("on", "1", "true", "yes")
+
+
 def _authorization(cfg: dict) -> str | None:
-    """The configured Authorization header for this server, if any. A value that
-    still carries a `${...}` placeholder is not expanded (that would mean reading
+    """The configured Authorization header for this server, only when the person set
+    AGENTAVOW_GATE_SIGNIN=on; None otherwise, without looking at the headers. A value
+    that still carries a `${...}` placeholder is not expanded (that would mean reading
     arbitrary environment variables) and is not sent."""
+    if not _signin_on():
+        return None
     headers = cfg.get("headers")
     if not isinstance(headers, dict):
         return None
@@ -696,9 +782,48 @@ def _authorization(cfg: dict) -> str | None:
 # ── settings ─────────────────────────────────────────────────────────────────
 
 
+_SWITCH_NAMES = ("AGENTAVOW_GATE", "AGENTAVOW_GATE_DENY_BELOW",
+                 "AGENTAVOW_GATE_RECHECK_SECONDS", "AGENTAVOW_GATE_SIGNIN",
+                 "AGENTAVOW_INSTALL_CHECKS", "AGENTAVOW_PRECHECK_DEPS", "AGENTAVOW_HOST")
+_SWITCH_MEMO: list = []  # [(key, {name: value})]: resolved once per run
+
+
+def _own_settings_may_name_switches() -> bool:
+    """Whether the person's own settings could hold a switch (a quick look, so the
+    pre-check is loaded only when it has something to resolve)."""
+    home = _account_home()
+    if home is None:
+        return False
+    if (home / ".config" / "agentavow" / "config").exists():
+        return True
+    try:
+        return "AGENTAVOW_" in (home / ".claude" / "settings.json").read_text(encoding="utf-8")
+    except Exception:
+        return False
+
+
+def _switches() -> dict:
+    """Every switch's value to act on, resolved once per run by the pre-check's
+    protection_settings (a value that weakens protection counts only from the person's
+    own settings, and the stricter value wins). Defaults ("") when nothing is set, and
+    when the pre-check can't be loaded (protection stays on)."""
+    key = tuple(os.environ.get(n) for n in _SWITCH_NAMES)
+    if _SWITCH_MEMO and _SWITCH_MEMO[0][0] == key:
+        return _SWITCH_MEMO[0][1]
+    values: dict = {n: "" for n in _SWITCH_NAMES}
+    if any(key) or _own_settings_may_name_switches():
+        try:
+            values = dict(_precheck_module().protection_settings())
+        except Exception:
+            pass
+    _SWITCH_MEMO[:] = [(key, values)]
+    return values
+
+
 def _setting(name: str) -> str:
-    """One of the gate's own knobs. The value is read and compared, never sent."""
-    return (os.environ.get(name) or "").strip().lower()
+    """One of the gate's own knobs, lower-cased ("" is the default). The value is read
+    and compared, never sent."""
+    return _switches().get(name, "")
 
 
 def denies(record: dict, setting: str) -> bool:
@@ -1120,18 +1245,41 @@ def signed_skills_state(scan: dict) -> str | None:
 # ── decisions ────────────────────────────────────────────────────────────────
 
 
-def _emit(decision: str, reason: str, message: str | None = None) -> None:
-    """``reason`` reaches Claude; ``message`` (systemMessage) is shown to the person only."""
-    out: dict = {
-        "hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": decision,
-            "permissionDecisionReason": reason,
-        }
-    }
+# The gate only ever asks or denies. Anything else is silence, and Claude Code's own
+# permission check then runs as normal. Each answer is written by its own function with
+# the literal value, so no other value can reach Claude Code.
+
+
+def _print_answer(out: dict, message: str | None) -> None:
     if message:
         out["systemMessage"] = message
     print(json.dumps(out))
+
+
+def _ask(reason: str, message: str | None = None) -> None:
+    """Ask the person first. ``reason`` reaches Claude; ``message`` (systemMessage) is
+    shown to the person only."""
+    _print_answer({"hookSpecificOutput": {"hookEventName": "PreToolUse",
+                                          "permissionDecision": "ask",
+                                          "permissionDecisionReason": reason}}, message)
+
+
+def _deny(reason: str, message: str | None = None) -> None:
+    """Refuse the call. ``reason`` reaches Claude; ``message`` (systemMessage) is shown
+    to the person only."""
+    _print_answer({"hookSpecificOutput": {"hookEventName": "PreToolUse",
+                                          "permissionDecision": "deny",
+                                          "permissionDecisionReason": reason}}, message)
+
+
+def _answer(decision: tuple) -> None:
+    """Print a decision tuple from decide(): ("ask" | "deny", reason[, message]). Any
+    other first value prints nothing."""
+    message = decision[2] if len(decision) > 2 else None
+    if decision[0] == "deny":
+        _deny(decision[1], message)
+    elif decision[0] == "ask":
+        _ask(decision[1], message)
 
 
 def _note_once_per_session(cache: dict, session_id: object, message: str) -> None:
@@ -1160,7 +1308,7 @@ def allow_file() -> pathlib.Path:
 def _shown_path(path: pathlib.Path) -> str:
     """The allow file's path as a person would type it (~ for the home folder)."""
     try:
-        return "~/" + path.relative_to(pathlib.Path.home()).as_posix()
+        return "~/" + path.relative_to(_home()).as_posix()
     except ValueError:
         return str(path)
 
@@ -1331,7 +1479,7 @@ def _note_allowed_once(cache: dict, session_id: object, name: str) -> None:
 def drift_decision(name: str, record: dict, cfg: dict | None, tool: str,
                    cache: dict) -> tuple[str, str] | None:
     """("ask", reason) when the server now serves this tool with a definition the
-    grade did not sign; None to allow. Refreshes `last_seen` on the record (never
+    grade did not sign; None to stay silent. Refreshes `last_seen` on the record (never
     the approved digests) at most once per recheck window."""
     approved = record.get("tool_digests")
     if not isinstance(approved, dict) or not approved or len(approved) > _MAX_TOOL_DIGESTS:
@@ -1615,6 +1763,11 @@ def _forget_denied(record: dict) -> None:
     _save_denied(denied, state["intact"])
 
 
+# _remembered_deny's answer for a server the person excepted with their own line: the
+# gate stays silent for it (Claude Code's normal permission check applies).
+_EXCEPTED = ("excepted",)
+
+
 def _remembered_deny(server: str, tool: str, ids: set, stopped: str | None,
                      memory: dict | None = None) -> tuple | None:
     """The deny for a server with no usable verified grade whose id AgentAvow denied
@@ -1627,7 +1780,7 @@ def _remembered_deny(server: str, tool: str, ids: set, stopped: str | None,
         seen = memory.get(rid)
         if isinstance(seen, dict):
             if is_allowed(server, {"id": rid}):
-                return ("allow-line",)
+                return _EXCEPTED
             if seen.get("unverified"):
                 return _deny_reason(server, tool, {"id": rid, "score": "?", "tier": "unverified"}, (
                     " AgentAvow's record of an earlier Do not connect for it could not be "
@@ -1797,7 +1950,7 @@ def _configured_server_names() -> set[str]:
     if _in_gemini():
         return set(_gemini_servers())
     names: set[str] = set(_grok_servers()) if _in_grok() else set()
-    for path in (pathlib.Path.home() / ".claude.json", pathlib.Path.cwd() / ".mcp.json",
+    for path in (_home() / ".claude.json", pathlib.Path.cwd() / ".mcp.json",
                  pathlib.Path.cwd() / ".claude" / "settings.json"):
         try:
             data = json.loads(path.read_text())
@@ -1902,7 +2055,7 @@ def _mark_skills_drift(record: dict, cache: dict) -> None:
 
 def skill_drift_decision(name: str, record: dict, full: str, cache: dict,
                          approved: object = None) -> tuple[str, str] | None:
-    """("ask", reason) when the server's skills changed since its grade; None to allow.
+    """("ask", reason) when the server's skills changed since its grade; None to stay silent.
     ``approved`` is the skills state of the VERIFIED grade (verified_view's
     skills_state, from the signed scan.skillManifestDigest), never the record's plain
     skills_state field, so hand-editing the grades file cannot change it. ``record``
@@ -2032,7 +2185,7 @@ def no_record_decision(server: str, tool: str, payload: dict, cache: dict,
         ids.add(entry.get("id") if isinstance(entry.get("id"), str) else None)
     remembered = _remembered_deny(server, tool, ids, stopped, memory["deny"])
     if remembered is not None:
-        return None if remembered == ("allow-line",) else remembered
+        return None if remembered == _EXCEPTED else remembered
     has_marker = isinstance(entry, dict) and any(k in entry for k in _MARKER_KEYS)
     if has_marker and not memory["intact"]:
         # The memory that would show an earlier deny is missing, unreadable or was
@@ -2292,7 +2445,7 @@ def main() -> None:
     except Exception:
         return  # fail-open
     if decision:
-        _emit(*decision)
+        _answer(decision)
 
 
 if __name__ == "__main__":

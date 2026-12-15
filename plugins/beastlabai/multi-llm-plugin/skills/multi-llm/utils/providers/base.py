@@ -1520,8 +1520,12 @@ class LLMProvider(ABC):
         binary = self.gate_binary(runnable=runnable)
         if not binary:
             return frozenset()
+        try:
+            environment = self.gate_probe_env()
+        except OSError:
+            return frozenset()
         return version_gate.read_help_tokens(
-            binary, help_argv=tuple(self.help_argv), env=self.gate_probe_env()
+            binary, help_argv=tuple(self.help_argv), env=environment
         )
 
     def gate_version(self) -> str:
@@ -1538,9 +1542,13 @@ class LLMProvider(ABC):
         argv = tuple(self.version_cmd or ())
         if not binary or not argv:
             return ""
+        try:
+            environment = self.gate_probe_env()
+        except OSError:
+            return ""
         return version_gate.read_cli_version(
             binary, version_argv=argv[1:], parse=self.parse_version,
-            env=self.gate_probe_env(),
+            env=environment,
         )
 
     def supports_flag(self, flag: str) -> bool:
@@ -1575,8 +1583,13 @@ class LLMProvider(ABC):
         binary = self.gate_binary(runnable=True)
         if not binary:
             return ()
+        try:
+            environment = self.gate_probe_env()
+        except OSError:
+            # An isolated probe that cannot be prepared confirms no required flag.
+            return tuple(flags)
         tokens = version_gate.read_help_tokens(
-            binary, help_argv=tuple(self.help_argv), env=self.gate_probe_env()
+            binary, help_argv=tuple(self.help_argv), env=environment
         )
         exempt = tuple(self.flags_verified_at_floor)
         return tuple(

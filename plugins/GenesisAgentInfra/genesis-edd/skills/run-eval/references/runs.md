@@ -118,7 +118,7 @@ Offer the following options, use an existing configuration, or defer.
 The last two choices use a hidden prompt on the user's terminal. A private pipe
 from a password manager can supply `--stdin`. Never paste a key into chat,
 an argument, a redirect from a plaintext file, or a project file. Replace
-`openai` with `anthropic` for Claude. Saved entries are scoped by canonical
+`openai` with `anthropic` for Claude. By default, entries are scoped by canonical
 project directory and provider in macOS Keychain or Linux Secret Service
 with secret-tool. EDD refuses expired keys immediately and attempts deletion
 on next use or status check. The OS may retain the item until that check.
@@ -136,8 +136,27 @@ edd run start <change> --trial --result --env instabox --repo <app> \
 edd model forget --provider openai --repo <app>
 ```
 
-The last command removes a saved entry when the user requests removal. A saved
-entry alone never authorizes cloud use. Keep the provider, trusted Genesis HTTPS
+The last command removes a saved entry when the user requests removal.
+
+If the user requests reuse across test projects, save one separate entry per
+provider in the current OS user's keychain. Run the following only after the
+user has selected this scope and retention. Any project can use this entry
+when explicitly selected by the operator. Project sources and configuration
+cannot opt in. The shared entry supports `1h`, `24h` and `forever`.
+
+```sh
+edd model set --provider openai --shared --ttl forever --repo <app>
+edd model status --provider openai --shared --repo <app>
+```
+
+Use `--model-provider openai --model-source shared-keychain` on the approved
+InstaBox run. Omit `--shared` on project-specific model commands. Neither
+scope searches the other or falls back to an environment variable. Remove
+the shared entry only on request with
+`edd model forget --provider openai --shared --repo <app>`. Removal affects
+future use from all projects for this OS user and provider.
+
+A saved entry alone never authorizes cloud use. Keep the provider, trusted Genesis HTTPS
 runner, project, attempts and cost within the user's approval. The runner and VM
 operator must be trusted. The CLI checks a job and package digest, then encrypts
 the key to the ephemeral VM via the runner. There is no independent VM attestation.

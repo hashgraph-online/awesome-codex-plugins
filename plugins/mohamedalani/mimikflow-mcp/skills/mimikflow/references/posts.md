@@ -15,21 +15,37 @@ replies.
 ## Before writing
 
 - `get_content_setup`: the voice, the strategy, the campaigns the posts may
-  talk about, the photos. `get_content_results`: what worked for this user and
-  "the posts that work" on LinkedIn this week.
+  talk about, the photos, and `writing`: the guide MimikFlow's own writer
+  follows, the author's measured rhythm, and `already_said`.
+  `get_content_results`: what worked for this user and "the posts that work"
+  on LinkedIn this week.
+- `writing.already_said` lists the subjects this account's posts told in the
+  last weeks, the ones the user set aside, and the ones their other accounts
+  told. Never write one of them again: the same event, story, client proof or
+  thesis in other words is the same subject. A subject only comes back with a
+  new fact.
 - The user's identity and proofs (`who_am_i`, `social_proof_stories`) are the
   raw material: true stories, real figures, real clients. Never invent an
   anecdote or a result; ask for one.
 
 ## Writing
 
-- The hook (first one or two short lines, read before "see more") decides
-  everything: a concrete fact, a number, a tension, a short story start.
-  Never a question to the void, never "In today's world".
+- The hook (read before "see more") decides everything: one sentence that
+  holds a true, precise fact (a date, a named person or brand, a move, a
+  figure) and what unexpectedly followed, tied together. It states, and holds
+  back one precise fact that only the post gives; a line in brackets may open
+  the body with a detail of the same story, never an announcement of what
+  the post will say. Never a question to the reader, never "In today's world".
 - One idea per post, short sentences, the user's way of speaking. Small
   imperfections and a plain "Bon." are part of a human voice; keep them.
-- By default each post ends with one action: the natural next step of the
-  post, or a P.S. when it does not follow from it (a resource, a call).
+- Never name a competitor of the user (a company or a tool their clients
+  could buy instead of their offer), and never build a post on a competitor's
+  news: its funding round, its launch, its acquisition.
+- By default each post ends with one action, written for that post: who it
+  is for, what the offer changes for them, then the one thing to do (the
+  user's link and keyword exactly as declared). It comes as a P.S. when it
+  does not follow from the post (after a story, a news item), and the body
+  then does not talk about the offer.
 - `write_content_post` returns `ai_turns`: passages that read as written by
   an AI. Rewrite them, do not just delete words (the next AI phrasing comes
   back otherwise).

@@ -1,6 +1,6 @@
 ---
 name: jk
-version: 0.0.50
+version: 0.0.51
 description: Manage Jenkins controllers with jk, including jobs, runs, logs, artifacts, credentials, nodes, queues, and plugins.
 metadata:
   short-description: Jenkins CLI for jobs, config, pipelines, and runs
@@ -54,7 +54,9 @@ jk job ls
 jk job view team/app
 jk run ls team/app
 jk run view team/app 128
+jk run view team/app        # lastBuild
 jk log team/app 128 --follow
+jk log team/app             # lastBuild
 jk artifact ls team/app 128
 jk test report team/app 128
 jk queue ls
