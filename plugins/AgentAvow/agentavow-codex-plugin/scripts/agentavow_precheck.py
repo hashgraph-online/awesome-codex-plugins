@@ -99,7 +99,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-__version__ = "0.1.73"
+__version__ = "0.1.74"
 
 
 def _account_home() -> pathlib.Path | None:
@@ -781,12 +781,19 @@ def _env_codex_home_backed() -> pathlib.Path | None:
     """$CODEX_HOME from the environment, only when the folder backs it up: it holds a
     config.toml and this script itself (its real path, links resolved) is installed
     under its plugins/ folder, where Codex installs plugins. A project can name any
-    folder, but can't put this script under it."""
+    folder, but can't put this script under it. Never Claude Code's own folder
+    (~/.claude in the account's home) or a folder inside it: Claude Code installs the
+    plugin under ~/.claude/plugins, and Codex never keeps its home there (0.1.74)."""
     raw = os.environ.get("CODEX_HOME", "").strip()
     if not raw or not os.path.isabs(raw):
         return None
     try:
         home = pathlib.Path(os.path.realpath(raw))
+        acct = _account_home()
+        if acct is not None:
+            claude = os.path.realpath(acct / ".claude")
+            if str(home) == claude or str(home).startswith(claude.rstrip(os.sep) + os.sep):
+                return None
         if not (home / "config.toml").is_file():
             return None
         here = os.path.realpath(__file__)

@@ -211,6 +211,7 @@ Each rule is its own section, added after the last active rule and above `## Mut
 - from: PR 42 (Reviewer A), PR 57 (Reviewer B)
 - ignored: 0
 - last_seen: 2026-12-10
+- last_caught: 2026-12-14, only once Mr. Feedback's `check` command has caught it
 - check: buttons with an icon, no text and no aria-label
 - why: screen readers announce them as just "button"
 - shared: a11y/label-icon-buttons, only on a rule linked to a shared rule

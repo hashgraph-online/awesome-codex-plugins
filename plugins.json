@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-12-15",
-  "total": 597,
+  "total": 598,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -610,6 +610,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/yujiachen-y/codebase-recon-skill/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "CodeNib",
+      "url": "https://github.com/sysevol-ai/CodeNib",
+      "owner": "sysevol-ai",
+      "repo": "CodeNib",
+      "description": "Source-linked code search and a compiler-indexed call graph for the checkout Codex opens, with a skill that reads a GitHub issue or pull request in one step.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/sysevol-ai/CodeNib/HEAD/plugins/codenib/.codex-plugin/plugin.json"
     },
     {
       "name": "CodeTruss",
