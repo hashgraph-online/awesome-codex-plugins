@@ -552,7 +552,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [DomainSense](https://github.com/FlicLabs/domainsense-mcp) - Zero-auth live IANA RDAP and Cloudflare DNS-over-HTTPS (NS, A, AAAA, MX, TXT, CAA) domain intelligence, 1,435+ IANA delegated TLD Atlas, 4-domain comparison, Verisign DNIB market pulse, and optional Stripe Checkout concierge acquisition over Streamable HTTP MCP.
 - [Droplinked](https://github.com/droplinked/droplinked-codex-plugin) - Verified-inventory agentic commerce over a hosted MCP server, with merchant and product discovery, agent-initiated checkout, and onchain brand, credit-risk, and repayment attestations.
 - [DropTheHassle](https://github.com/bosmdavid-gif/dropthehassle-skill) - Your AI publishes a site to a free HTTPS link or your own .com, and it never pays.
-- [easybrandkit](https://github.com/EminBudak/easybrandkit) - Saves a website's real logo files, colors, fonts and first screen as a brand kit your agent can read.
+- [easybrandkit](https://github.com/MakersMCP/easybrandkit) - Saves a website's real logo files, colors, fonts and first screen as a brand kit your agent can read.
 - [edeka-shopping](https://github.com/StardawnAI/german-grocery-plugins) - Shop EDEKA, E center and Marktkauf online markets in Germany for pickup: offers, basket from plain words, earliest slot, order after confirmation.
 - [Education Agent Skills](https://github.com/GarethManning/education-agent-skills) - 131 evidence-based education skills for curriculum design, lesson planning, and assessment, with transparent evidence ratings and MCP server.
 - [Eigenheim Berlin Market Data](https://github.com/magicSEO/eigenheim-mcp) - Read-only remote MCP server and skill for daily Berlin real estate data: price per m² by locality, rental yields, land values and active listings.
@@ -604,7 +604,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [Lacuna Music](https://github.com/JOYLINK-LTD/lacuna-plugin) - Generate original instrumental music and vocal songs from Codex through the Lacuna MCP server.
 - [Langfuse Observability](https://github.com/avivsinai/langfuse-mcp) - Query traces, debug exceptions, analyze sessions, and manage prompts via MCP tools.
 - [Launch Fast](https://github.com/BlockchainHB/launchfast_codex_plugin) - Official Launch Fast plugin adapter for rapid SaaS deployment.
-- [launch-film](https://github.com/EminBudak/launch-film) - Makes a launch film with music from a website or an App Store page, using its real logo, colors, fonts and screens.
+- [launch-film](https://github.com/MakersMCP/launch-film) - Makes a launch film with music from a website or an App Store page, using its real logo, colors, fonts and screens.
 - [Leeway](https://github.com/supersethvos/leeway-codex) - Connects Codex to a Leeway drive your team and its agents share, with skills to save without overwriting, find, undo from history, publish from a workspace and leave a hand-off note.
 - [lemlist](https://github.com/l3mpire/lemlist-plugin) - Official lemlist plugin: connects Codex to the hosted lemlist MCP server (OAuth) to find leads in the lemlist B2B people database, launch email and LinkedIn campaigns, read campaign stats and check sending-domain deliverability, with four workflow skills.
 - [LienDeadline](https://github.com/LienDeadline/skills) - US mechanics lien and preliminary notice deadlines for construction material suppliers, with statute citations, plus lien guides for all 50 states and DC; read-only.
