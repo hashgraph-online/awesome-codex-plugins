@@ -18,6 +18,7 @@ The [template permission](https://github.com/pallgeuer/la-dev-codex-plugins/blob
 | [Instructions](instructions.md)                          | AGENTS.md                                                                 |
 | [Navigation](navigation.md)                              | root README.md                                                            |
 | [Paths inventory](paths.md)                              | paths/README.md, workspace locations and populated topic inventories      |
+| [Workspace checks](checks.md)                            | optional local hooks, table and language checks, and hosted CI            |
 | [Human overview](../computer_workspace_overview.md)      | overview.md, copied verbatim for a new workspace                          |
 | [System](system.md)                                      | system overview, workspace and index                                      |
 | [Software](software.md)                                  | software index and actual application topics                              |
@@ -27,8 +28,9 @@ The [template permission](https://github.com/pallgeuer/la-dev-codex-plugins/blob
 | [Artifacts](artifacts.md)                                | local/README.md, .gitignore and task-bundle README when needed            |
 | [Installation](installation.md)                          | maintenance guidance and a starter installation document                  |
 | [Configuration](configuration.md)                        | config/README.md and canonical config/agents.json; independent of Toolkit |
+| [Project Codex configuration](codex.md)                  | `.codex/config.toml` and optional `.codex/rules/git.rules`                |
 | [Software maintenance](tasks.md#taskssoftware-updatesmd) | permanent task, optional local inventory and read-only checker            |
-| [Workspace actions](maintenance.md)                      | repo Perform actions.json/config when Toolkit is installed and available  |
+| [Workspace actions](maintenance.md)                      | repo Perform `actions.json` when Toolkit is installed and available       |
 
 For an external installation document, use a tracked absolute symlink and merge the installation maintenance guidance into the selected note. Unavailable targets stay explicitly pending; preserve existing links and follow the recipe's limited temporary-document handoff without creating a competing canonical record. Include the five workspace actions by default when Toolkit is available; if absent, the recipe asks whether to install it. Preserve existing repository config/action definitions and resolve conflicts instead of overwriting them. The general `loupe-fixes` action comes from Toolkit, while the five administration workflows, including `spring-clean`, belong in the generated workspace's single `actions.json`.
 

@@ -754,7 +754,7 @@ failed-build envelope carries it too, and Python callers get the same typed
 | `impact` | with `--verify` and a plan named, what the plan did to the models it rewrote and the unedited models below them (#1231): `ran` (and `reason_code` when nothing could be measured), `measured`, `changed` and `unchecked` counts, `top`, the changed models largest first (`model`, `role`, `rows` as `before -> after`, `keys_removed`, `keys_added`, `columns_changed` on a mart, `upstream`, `finding`, `settled`), and `unchecked_reasons` counted by code. The records are under `data.verification.impact` |
 | `obligations` | the declared contracts the sweep held the build to (`join_coverage`, `parent_population`, `temporal_contracts`, `population_delta`, and the column contract's unchecked models), counted `by_status`, with the `contradicted` ones named with their `finding`, the `unchecked` ones with their `reason_code`, and a drafted population that asks which rows belong under `needs_decision` (#1228), and the models that declare no columns under `no_declared_columns`. `checked: false` when the sweep did not run. An empty `by_status` from a sweep that ran means nothing declared a contract it could hold the build to, which is not the same as every contract holding |
 | `obligations.identifier_conversions`, `obligations.change_scope` | the plan's identifier conversions and change-scope entries that are not settled, on the required models (#861, #1115). A population change `transform apply --accept-population-change` accepted is listed as `accepted` (#1230) |
-| `obligations.incremental_replay` | each required incremental model the plan edited: `satisfied` when a unit test overriding `is_incremental` to true passed in this build, `contradicted` (`incremental_test_failed`) when one failed, otherwise `unchecked` with `full_refresh_only` (the build only full-refreshed it, which never runs the next incremental run) or `no_incremental_test`. Absent when the plan edits no incremental model (#1130) |
+| `obligations.incremental_replay` | each required incremental model the plan edited: `satisfied` when a unit test overriding `is_incremental` to true passed in this build, `contradicted` (`incremental_test_failed`) when one failed, otherwise `unchecked` with `full_refresh_only` (the build only full-refreshed it, which never runs the next incremental run) or `no_incremental_test`. A model declaring `partitions` is `satisfied` only where a window test (both `min_date` and `max_date` in its `overrides.vars`) and a watermark test (neither) both passed, otherwise `unchecked` with `no_window_test` or `no_watermark_test` (#1739). Absent when the plan edits no incremental model (#1130) |
 | `obligations.comparison` | with `--for-plan`, each required model the plan rewrote, held to its recorded `transform compare` verdict: `equivalent` or `as_expected` is `satisfied`, `different` or `unexpected` is `contradicted`, and no verdict is `unchecked` with `not_compared` (or `compared_elsewhere` where another rewrite in the plan was compared), as is a `not_checked` verdict with its own code. A `--for-plan-file` build carries none, since verdicts are recorded on the stored plan (#1157) |
 | `obligations.repair` | with `--for-plan` on a plan `transform repair` drafted, per override: one `repair: satisfied` entry when every check holds, otherwise each open one of `repair_built`, `repair_tests`, `repair_cold_deps`, `repair_row_count` and `repair_conversion`, `contradicted` (with its `finding`) or `unchecked` (with its `reason_code`) (#1229) |
 | `refactor_comparison` | with `--for-plan`, each model the plan rewrote and any model compared on it (a downstream mart included), with its recorded `transform compare` verdict, or `not_compared` |
@@ -1242,6 +1242,16 @@ what it probes. Where it is not, or where Dex cannot place the boundary (more
 than one input reads the watermark column, or the column is text or boolean),
 the input gets the single example row the full test has: read the fixture, and
 add the boundary rows yourself. Recipe: [incremental-repairs.md](incremental-repairs.md).
+
+On a model whose branch holds the partition window (#1739; the shape the plan
+that declares `partitions` writes), the branch is two runs, and the scaffold
+plans three tests: the two above, the watermark one passing no vars, and
+`test_<model>_window`, with `overrides: vars:` passing a window at the grain
+the model's `partitions` declares and, on the window column's input, a row just
+before `min_date`, on it, just before `max_date` and on it, plus a NULL. It
+carries a `this` input, which dbt requires on an incremental test.
+`data.incremental` adds `window`: `{column, input, vars, edges}`, `edges`
+`placed` or `not_placed`. Any other nesting in the branch is refused as before.
 
 ## `transform test --mutate <model> [--max-mutants <n>] [--check-equivalence|--no-check-equivalence] [--downstream|--no-downstream]`
 

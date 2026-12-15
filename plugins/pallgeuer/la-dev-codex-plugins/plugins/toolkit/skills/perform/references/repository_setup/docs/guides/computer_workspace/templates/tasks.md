@@ -69,13 +69,14 @@ Verified setup starts tracking without claiming completed cleanup. The original 
 
 Keep the original lookup paths as historical Git provenance across later consolidation; repair human-facing links separately. Existing two-field completed-cleanup state remains valid. Missing/shallow history is unknown, not zero change or a substitute baseline. Follow the [checker guide](../automation/scripts/spring-clean/README.md) for units, exclusions and limitations.
 
-## Git branch housekeeping
+## Git branch and worktree housekeeping
 
-Include this workspace's local branches in every spring-clean review, whether using Toolkit or requesting a plan directly.
+Include this workspace's local branches and registered worktrees in every spring-clean review, whether using Toolkit or requesting a plan directly.
 
 - When an explicitly enabled maintainer configuration identifies an agreed editable upstream checkout, ask whether to include that repository for this run before dependent review. Read its destination instructions after scope is accepted. Ordinary workspaces acquire no maintainer duties; do not infer additional repositories, search unrelated checkouts or edit managed marketplace copies.
 - Ask separately for each selected repository whether merged remote branches should be included. Previous one-off approvals do not establish persistent consent. Unanswered scope questions leave dependent work pending while independent local review may continue.
 - Keep planning read-only: inventory branch tips, retained/default branches, worktrees, pull requests and documented work/recovery dependencies using local and remote observations. Stale, unavailable or shallow merge evidence remains uncertainty. Do not fetch, prune or update/delete refs during planning.
+- Run `git worktree list --porcelain` in each selected repository. For each retirement candidate, record its exact path, branch or detached commit, owner or task if known, and any staged, unstaged, untracked or ignored material, active use, unique commits or remaining dependency. Give retained worktrees a review checkpoint. For approved removals use `git worktree remove`; review a dirty or locked worktree separately and obtain explicit approval for any forced removal. A branch deletion approval covers only the ref.
 - Identify fully merged local candidates through ancestry against the retained published branch. Describe squash/rebase equivalence separately rather than assuming it proves ancestry. A merged tip alone does not make an active or protected branch disposable.
 - Assess potentially unused local branches individually, showing unique commits, useful material retained elsewhere, remaining dependencies and the reason for recommending retirement. Age or a closed pull request alone is insufficient. Retain uncertain or needed branches; discarding unmerged local work requires explicit branch-specific approval identifying what is intentionally discarded or already retained elsewhere. Remote cleanup candidates require the same proven ancestry into the retained published branch.
 - Preserve current/default/protected branches, active worktrees, indexes, staged/uncommitted changes, unrelated unpublished work and tags. Check all worktrees and relevant PR/job/recovery dependencies. A detached worktree is still active work; branch housekeeping does not authorize removing it or its files.

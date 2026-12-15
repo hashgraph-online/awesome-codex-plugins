@@ -282,10 +282,10 @@ Create `.gitattributes`:
 
 Preserve deliberate binary attributes. Keep credentials, environments, and generated output out of Git. Private-key detection catches some secrets, not all of them.
 
-Install [pre-commit](https://pre-commit.com/) using the project environment or an isolated tool runner. Create `.pre-commit-config.yaml`, replacing `vX.Y.Z` with a released tag of this repository:
+Install [pre-commit](https://pre-commit.com/) with Python 3.11 or newer. Use the project environment when it meets that minimum, or use a durable isolated tool environment with a compatible interpreter. Create `.pre-commit-config.yaml`, replacing `vX.Y.Z` with a released tag of this repository:
 
 ```yaml
-minimum_pre_commit_version: "4.6.0"
+minimum_pre_commit_version: "4.7.0"
 default_install_hook_types: [pre-commit, pre-push]
 
 repos:
@@ -293,30 +293,38 @@ repos:
     rev: v6.0.0
     hooks:
       - id: check-json
+        args: [--]
         stages: [pre-commit, pre-push, manual]
       - id: check-toml
+        args: [--]
         stages: [pre-commit, pre-push, manual]
       - id: check-yaml
+        args: [--]
         stages: [pre-commit, pre-push, manual]
       - id: check-merge-conflict
+        args: [--]
         stages: [pre-commit, pre-push, manual]
       - id: detect-private-key
+        args: [--]
         stages: [pre-commit, pre-push, manual]
       - id: check-added-large-files
-        args: [--maxkb=5120, --enforce-all]
+        args: [--maxkb=5120, --enforce-all, --]
         stages: [pre-commit, pre-push, manual]
       - id: end-of-file-fixer
+        args: [--]
         stages: [pre-commit]
       - id: trailing-whitespace
-        args: [--markdown-linebreak-ext=md]
+        args: [--markdown-linebreak-ext=md, --]
         stages: [pre-commit]
 
   - repo: https://github.com/pallgeuer/la-dev-codex-plugins
     rev: vX.Y.Z
     hooks:
       - id: markdown-tables-fix
+        args: [--]
         stages: [pre-commit]
       - id: markdown-tables-check
+        args: [--]
         stages: [pre-push, manual]
 ```
 
@@ -417,8 +425,11 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
       - name: Install pre-commit
-        run: python3 -m pip install pre-commit==4.6.0
+        run: python -m pip install pre-commit==4.7.0
       - name: Run non-mutating checks
         run: pre-commit run --all-files --hook-stage manual --show-diff-on-failure
 ```

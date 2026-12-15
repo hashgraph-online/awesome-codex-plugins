@@ -42,7 +42,7 @@ codex plugin marketplace add s977043/river-review
 
 <!-- x-release-please-start-version -->
 
-最新リリース: [v1.143.0](https://github.com/s977043/river-review/releases/latest)
+最新リリース: [v1.144.0](https://github.com/s977043/river-review/releases/latest)
 
 <!-- x-release-please-end -->
 
@@ -50,7 +50,7 @@ codex plugin marketplace add s977043/river-review
 
 得られるもの（プラグイン名で名前空間化されます）:
 
-- コマンド: `/river-review:setup-team` / `/river-review:review-local` / `/river-review:review-team` / `/river-review:challenge` が含まれる。加えて `/river-review:skill` / `/river-review:check` / `/river-review:pr` も使える。
+- コマンド: `/river-review:setup-team` / `/river-review:review-local` / `/river-review:review-team` / `/river-review:challenge` が含まれる。加えて `/river-review:skill` / `/river-review:check` / `/river-review:pr` も使える。QA の証拠の監査を試す `/river-review:qa`（Experimental）もある。
 
 - スキル: オーケストレーターの `river-review` に加えて `river-review-code` / `river-review-security` / `river-review-security-audit` / `river-review-performance` の各スキルが含まれる。さらに `river-review-architecture` / `river-review-testing` / `river-review-frontend` も含まれる。加えて `river-review-docs` / `adversarial-review` / `review-team` / `unknown-coverage-review` も含まれる。いずれも `/river-review:<skill-name>` で呼び出せる
 

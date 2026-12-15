@@ -1848,6 +1848,13 @@ time partitions:
 - **Cut on the time column.** The model needs a column with role `time`, in
   this declaration or its YAML. With several, `column` names the one; a named
   column whose role is not `time` is refused.
+- **An hour grain needs a timestamp** (#1739). An hour's window
+  (`YYYY-MM-DD HH:MM:SS`) compared with a date reads as that date, so every
+  hour's window would select no row. `grain: hour` is refused where the time
+  column is known to be a date: its YAML `data_type`, a cast the model's SQL
+  writes for it, or the exploration cache's profile of the model (or of the
+  one input a bare column passes through from). Where none of them types it,
+  the plan warns.
 - **UTC, from `start`.** A partition is a UTC day or hour; the first begins at
   `start`'s midnight.
 - **What a run receives.** The orchestrator passes each run's window to dbt as
@@ -1859,9 +1866,82 @@ time partitions:
   invocation, passed the whole range.
 - **Where it lands.** The plan writes it to `config.meta.dex.partitions`, and,
   with orchestration on, to the model's `dex_schedule.yml` entry, which the
-  Dex component builds as its own partitioned assets. Declaring it does not
-  rewrite the model's SQL: a model that does not read the two vars still runs
-  its own incremental filter on every partition.
+  Dex component builds as its own partitioned assets.
+- **The window in the model's SQL** (#1739). The same plan writes the window
+  into the model's one `{% if is_incremental() %}` branch, with the branch
+  kept, verbatim, as the fallback a run with no partition takes:
+
+  ```sql
+  {% if is_incremental() %}{% if var('min_date', none) is not none and var('max_date', none) is not none %}
+  where (loaded_at >= '{{ var("min_date") }}' and loaded_at < '{{ var("max_date") }}')
+  {% else %}
+  where loaded_at > (select max(loaded_at) from {{ this }})
+  {% endif %}{% endif %}
+  ```
+
+  The window arm is the branch with its one watermark comparison (a column
+  compared with a subquery over `{{ this }}`) replaced where it sits, so every
+  other predicate of the branch stays in both arms, on the comparison's own
+  column as the branch spells it. It is never one `OR` of a test of the vars
+  with the watermark, which a warehouse may not prune partitions through.
+  `transform compare` compiles the model with `is_incremental()` false and
+  never sees this branch, so the plan holds the rewrite instead, whoever wrote
+  it: the fallback arm is the original branch verbatim, and the full build
+  (every byte outside the branch, its tags and any `{% else %}`) is
+  unchanged. CRLF and LF read as one line ending. A rewrite that fails either
+  check, Dex's or one in the payload's own `model_sql` edit, is refused,
+  naming the model; make any other change to the model in a plan of its own.
+  The window's own tags carry no whitespace control (`{%-`, `-%}`), which
+  would change the fallback as dbt renders it.
+- **Where the window cannot be written,** `partitions` is refused, naming why:
+  no `{% if is_incremental() %}` branch, more than one, any other jinja
+  statement beside it (a `{% set %}`, a `for`, another or a nested `if`), a
+  `{{ this }}` outside it, no single watermark comparison in it (two, or one
+  on an expression such as `coalesce(loaded_at, ...)`), a watermark under an
+  `OR`, a `NOT` or a `CASE` (the window in its place would not select one
+  partition's rows: it has to be a condition the `WHERE` ANDs), a watermark
+  on another clock than the partitions' column (the model's column has to
+  pass the compared column through, as it is, renamed, cast or under a bare
+  `select *` that does not replace, rename or exclude it, and both have to
+  trace to one input relation; a computed one is refused), or a watermark that
+  reads another column from `{{ this }}` than the one the partitions are cut
+  on. A model whose SQL already reads both vars is accepted as written, with
+  no rewrite. One that reads only one of them for its own purpose is
+  rewritten, with a warning that a partitioned run sets it too. A
+  `partitions` the model's YAML already holds, which this declaration does
+  not state, writes nothing. The rewrite carries jinja control flow, so a
+  `--no-parse` plan refuses it (only dbt's compile checks a model's control
+  flow).
+- **Replaying a window.** The window selects its whole range on every run, so
+  a partition run again loads it again. The rewrite is refused, naming
+  `incremental_strategy` and `unique_key`, where that would add its rows
+  twice: an effective strategy of `append`, or `merge` or `delete+insert`
+  (ClickHouse's `delete_insert`) with no `unique_key` (an empty list is
+  none; an explicit `incremental_strategy: default` is the adapter's
+  default). Both are read as dbt reads them: the model's `config()`, its YAML
+  `config`, then `dbt_project.yml`'s folder config. Unset, the strategy is the
+  connector's adapter default at the version Dex pins:
+
+  | Adapter | Default with a `unique_key` | Without one |
+  |---|---|---|
+  | DuckDB (and MotherDuck) | `delete+insert` | `delete+insert` (refused) |
+  | Postgres, Redshift | `delete+insert` | `append` (refused) |
+  | ClickHouse | `delete_insert` or `legacy` (both by key) | `append` (refused) |
+  | Snowflake, BigQuery, Databricks | `merge` | `merge` (refused) |
+  | Trino | `append` (refused) | `append` (refused) |
+
+  A strategy or a key jinja decides (an `{% if target.name %}`, a `var()`, a
+  `{{ }}` in YAML) is a warning, never a refusal, and so is `insert_overwrite`
+  where it overwrites the whole table (Snowflake, and Databricks with no
+  `partition_by`), so each partition run would leave only its window. The
+  refusal names where the strategy is set. Rows deleted upstream inside a
+  window stay: replacing by key removes nothing.
+- **The window's literals carry no time zone.** `min_date` and `max_date` are
+  UTC text, compared as written: on a timestamp with a time zone (Postgres or
+  DuckDB `timestamptz`, Snowflake `TIMESTAMP_LTZ` or `_TZ`) the warehouse reads
+  them in the session's zone, so a window shifts by that zone's offset. The
+  partitions still tile, but one partition's run reads its window shifted; set
+  the session to UTC, or cast the column in the model.
 
 `maintain semantic` reports a changed `partitions` as high-severity declaration
 drift. Nothing in `maintain verify` checks it.

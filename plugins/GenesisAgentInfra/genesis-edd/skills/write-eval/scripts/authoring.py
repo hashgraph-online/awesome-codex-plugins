@@ -64,11 +64,16 @@ def lookup(record, service, route, query=None, *, body=None, returns=None):
 
 
 def case(records, world, expected, stages, *, services=(), lookups=(), **options):
-    """Build a JSON-lines journey. Preserve caller-supplied lines and explicitly named services."""
+    """Build one JSON-lines journey. Keep simulated reactions separate from caller records."""
     if not isinstance(records, (list, tuple)) or not records or isinstance(services, str):
         raise ValueError("give caller records and services as lists")
-    if set(options) - {"receipts", "desktop"} or not all(isinstance(v, str) and v.strip() for v in (world, expected)):
-        raise ValueError("a case needs world and expected strings, optionally receipts and desktop")
+    if set(options) - {"receipts", "desktop", "external_events"} or not all(
+            isinstance(v, str) and v.strip() for v in (world, expected)):
+        raise ValueError("a case needs world and expected strings, optionally receipts, desktop and external_events")
+    if "external_events" in options:
+        events = options["external_events"]
+        if not isinstance(events, list) or not 1 <= len(events) <= 32:
+            raise ValueError("external_events must be a list of 1–32 rules")
     lines = [r if isinstance(r, str) else json.dumps(r, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
              for r in records]
     if any(not line.strip() or "\n" in line or "\r" in line for line in lines):

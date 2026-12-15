@@ -2686,6 +2686,19 @@ def _quantity_warnings(old: str, new: str) -> list:
     return warnings
 
 
+# Expand only unambiguous forms in the comparison key. "Ain't", for
+# example, can stand for several different auxiliaries.
+_NEGATIVE_AUX = {
+    "isn't": "is", "aren't": "are", "wasn't": "was", "weren't": "were",
+    "don't": "do", "doesn't": "does", "didn't": "did",
+    "haven't": "have", "hasn't": "has", "hadn't": "had",
+    "can't": "can", "cannot": "can", "couldn't": "could", "mightn't": "might",
+    "mustn't": "must", "shan't": "shall", "shouldn't": "should",
+    "won't": "will", "wouldn't": "would",
+}
+# Require a following word as _AUX_NOT_RE does. A quoted word like
+# “can't” alone would otherwise add a stray "not" and suppress the clause.
+_NEGATIVE_AUX_RE = re.compile(r"\b(?:" + "|".join(_NEGATIVE_AUX) + r")(?= \w)")
 _AUX_NOT_RE = re.compile(
     r"\b(am|is|are|was|were|be|been|being|do|does|did|have|has|had|can|could|"
     r"may|might|must|shall|should|will|would) not (?!(?:only|just|merely|even)\b)(?=\w)",
@@ -2709,8 +2722,8 @@ def _claim_index(text: str) -> dict:
                 continue
             visible = "".join(c for c in clause if unicodedata.category(c) != "Cf")
             key = unicodedata.normalize("NFC", _norm_quotes(visible)).casefold()
-            key = re.sub(r"(?<!\w)(\*{1,3}|_{1,3})(\w+)\1(?!\w)", r"\2", key)
-            key = re.sub(r"\bcannot\b", "can not", key)
+            key = re.sub(r"(?<!\w)(\*{1,3}|_{1,3})(\w+(?:'\w+)?)\1(?!\w)", r"\2", key)
+            key = _NEGATIVE_AUX_RE.sub(lambda m: _NEGATIVE_AUX[m.group()] + " not", key)
             key, count = _AUX_NOT_RE.subn(r"\1 ", key)
             if count > 1 or re.search(r"\bnot\b", key):
                 continue

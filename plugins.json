@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
-  "last_updated": "2026-12-14",
-  "total": 594,
+  "last_updated": "2026-12-15",
+  "total": 595,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -1781,6 +1781,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/ordewell/ordewell-codex-plugin/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Pennies for your prompt",
+      "url": "https://github.com/elMestre/pennies-for-your-prompt",
+      "owner": "elMestre",
+      "repo": "pennies-for-your-prompt",
+      "description": "Shows what each Codex response cost at API prices, right under it.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/elMestre/pennies-for-your-prompt/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "Perform Action Toolkit",

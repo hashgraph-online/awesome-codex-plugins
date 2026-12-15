@@ -1,7 +1,7 @@
 {
   "name": "slatebox",
-  "version": "0.2.8",
-  "description": "Free, open-source team canvas where Claude draws mind maps, flowcharts, plans, boards and presentations your team edits live. To set it up, add the Slatebox connector in Claude (Settings, then Connectors). If it isn't listed there yet, choose \"Add custom connector\" and use the Slatebox server address shown on the Slatebox home page, then sign in (free).",
+  "version": "0.2.9",
+  "description": "Open-source team canvas where your agent draws mind maps, flowcharts, plans, boards and presentations your team edits live. When you connect Slatebox, you sign in with your Slatebox account, and every call acts as you and reaches only the slates you can open.",
   "author": {
     "name": "Slatebox LLC"
   },

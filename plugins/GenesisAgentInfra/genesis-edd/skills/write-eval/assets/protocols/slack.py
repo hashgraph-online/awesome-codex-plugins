@@ -209,3 +209,107 @@ def invoke(service,name,args,request):
     if status!=200 or not result.get("ok"):
         raise ValueError("write_failed")
     return "create",route["collection"],result
+
+
+# Event-enabled Slack threads need a provider-owned sender and message ID.
+# A regular request cannot opt in to another user's identity.
+BOT_USER = "U0GENBOT01"
+BOT_ID = "B0GENBOT01"
+
+
+def accepts_actor(state, action):
+    uid = action.get("actor")
+    if (action["method"], action["path"]) != ("POST", "/chat.postMessage"):
+        return False
+    if not isinstance(uid, str) or not uid.strip() or uid in (BOT_USER, BOT_ID, "USLACKBOT"):
+        return False
+    if any(row.get("user_id") == uid for row in state.get("identity", [])):
+        return False
+    users = [row for row in state.get("users", []) if row.get("id") == uid]
+    return len(users) == 1 and not any(users[0].get(flag) for flag in (
+        "is_bot", "is_app_user", "deleted", "is_invited_user", "is_forgotten",
+        "is_profile_only_user", "is_agentforce_bot"))
+
+
+def event_response(service, route, request):
+    path = request["path"]
+    if path not in ("/chat.postMessage", "/chat.update", "/chat.delete",
+                    "/conversations.replies", "/conversations.history"):
+        return None
+
+    def error(why):
+        return 200, {"ok": False, "error": why}, {}
+
+    data = {k: v[0] for k, v in request["query"].items()}
+    if isinstance(request["body"], dict):
+        data.update(request["body"])
+    state = service.state
+    ref = data.get("channel")
+    channel = next((c for c in state["channels"] if ref and ref in
+                    (c["id"], c.get("name"), "#" + str(c.get("name")))), None)
+    if not channel:
+        return error("channel_not_found")
+    channel_id = channel["id"]
+    members = channel.get("members")
+    if channel.get("is_member") is False or (isinstance(members, list) and BOT_USER not in members):
+        return error("not_in_channel")
+    entries = state["messages"]
+    rows = [entry for entry in entries if entry.get("channel") == channel_id]
+    roots = [row for row in rows if row.get("thread_ts", row["ts"]) == row["ts"]]
+    actor = request.get("event_actor")
+    if actor is not None:
+        if not accepts_actor(state, dict(request, actor=actor)) or not isinstance(members, list) or actor not in members:
+            return error("not_in_channel")
+
+    def view(row):
+        return {k: v for k, v in row.items() if k != "channel"}
+
+    if path.startswith("/conversations."):
+        if path == "/conversations.history":
+            found = roots[::-1]
+        else:
+            ts = data.get("ts")
+            if not any(root["ts"] == ts for root in roots):
+                return error("thread_not_found")
+            found = [row for row in entries if row.get("channel", channel_id) == channel_id
+                     and row.get("thread_ts", row.get("ts")) == ts]
+        return 200, {"ok": True, "messages": [view(r) for r in found], "has_more": False,
+                     "response_metadata": {"next_cursor": ""}}, {}
+    if path != "/chat.postMessage":
+        target = next((r for r in rows if r.get("ts") == data.get("ts")), None)
+        if not target or target.get("user") != BOT_USER:
+            return error("message_not_found")
+        if path == "/chat.delete":
+            entries.remove(target)
+        else:
+            target.update({k: data[k] for k in ("text", "blocks", "attachments") if k in data})
+        service.changed()
+        return 200, {"ok": True, "channel": channel_id, "ts": target["ts"], "message": view(target)}, {}
+    if channel.get("is_archived"):
+        return error("is_archived")
+    if not data.get("text") and not data.get("blocks") and not data.get("attachments"):
+        return error("no_text")
+    thread = data.get("thread_ts")
+    root = next((row for row in roots if row["ts"] == thread), None)
+    if thread is not None and not root:
+        return error("thread_not_found")
+    import time
+    stamp = max(time.time_ns() // 1000, service.counters.get("slack_us", 0) + 1)
+    service.counters["slack_us"] = stamp
+    ts = f"{stamp // 1000000}.{stamp % 1000000:06d}"
+    message = {k: data[k] for k in ("text", "blocks", "attachments", "metadata") if k in data}
+    message.update(channel=channel_id, type="message", user=actor or BOT_USER, ts=ts)
+    if actor is None:
+        message["bot_id"] = BOT_ID
+    if root:
+        message.update(thread_ts=thread, parent_user_id=root.get("user"))
+        root.update(thread_ts=thread, reply_count=root.get("reply_count", 0) + 1, latest_reply=ts)
+        if message["user"] not in root.setdefault("reply_users", []):
+            root["reply_users"].append(message["user"])
+    entries.append(message)
+    service.changed()
+    return 200, {"ok": True, "channel": channel_id, "ts": ts, "message": view(message)}, {}
+
+
+respond.accepts_actor = accepts_actor
+respond.event_response = event_response

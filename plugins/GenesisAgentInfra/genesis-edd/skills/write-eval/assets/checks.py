@@ -84,7 +84,7 @@ KEYS = {
     "all": {"type", "rules"},
     "any": {"type", "rules"},
 }
-FILES = {"ledger": ".jsonl", "initial": ".initial.json", "state": ".state.json"}
+FILES = {"ledger": ".jsonl", "events": ".events.json", "initial": ".initial.json", "state": ".state.json"}
 EMPTY = {"services": {}, "replies": []}
 
 
@@ -1441,6 +1441,130 @@ def observe_interactions(stages, instruction, evidence):
 # END interaction observer
 
 
+def external_checks(case, evidence):
+    """Check time and identity against provider receipts, not agent claims."""
+    results = []
+    for spec in case.get("external_events", []):
+        observed = {"id": spec["id"], "check": spec["check"]}
+        try:
+            verdict, detail = check_external(spec, evidence, observed)
+        except (Unknown, KeyError, TypeError, ValueError, IndexError, AttributeError):
+            verdict, detail = "unknown", "Missing or malformed provider evidence"
+        results.append({**observed, "result": verdict, "reason": detail})
+    return results
+
+
+def check_external(spec, evidence, observed):
+    when, action, read = (spec[k] for k in ("when", "action", "observe"))
+    involved = {op["service"] for op in [when, action, read, *spec["before"]]}
+    entries = {}
+    for service in involved:
+        for row in part(evidence, service, "ledger"):
+            seq = row["seq"]
+            if type(seq) is not int or seq < 1 or seq in entries:
+                raise Unknown("Invalid global request order")
+            entries[seq] = {**row, "service": service}
+
+    def subset(expected, actual):
+        if isinstance(expected, dict):
+            return isinstance(actual, dict) and all(k in actual and subset(v, actual[k]) for k, v in expected.items())
+        return type(expected) is type(actual) and expected == actual
+
+    def success(entry):
+        status = entry.get("http_status", entry.get("status"))
+        if (type(status) is not int or not 200 <= status < 300 or status == 207 or
+                entry.get("provider_auth") == "missing" or any(entry.get(field) for field in
+                ("credential_rejected", "unmatched_route", "sandbox_rejected", "gateway_rejected"))):
+            return False
+        body = entry.get("response")
+        if entry.get("path") == "/mcp":
+            if not isinstance(body, dict) or body.get("error") or not isinstance(body.get("result"), dict):
+                return False
+            if body["result"].get("isError"):
+                return False
+            body = body["result"].get("structuredContent")
+        if not isinstance(body, dict):
+            return True
+        def rejected(item):
+            return isinstance(item, dict) and (item.get("error") or item.get("errors") or item.get("ok") is False
+                    or item.get("success") is False or item.get("status") in ("failed", "error"))
+        return not rejected(body) and not (entry.get("method") != "GET" and isinstance(body.get("results"), list)
+                                            and any(rejected(item) for item in body["results"]))
+
+    triggers = sorted(i for i, e in entries.items() if subset(when, e) and success(e))
+    if not triggers:
+        return ("fail" if entries or evidence.get("replies") else "unknown"), "No successful triggering request"
+    trigger = triggers[0]
+    observed["trigger_seq"] = trigger
+    receipts = part(evidence, action["service"], "events")
+    events = [r for r in receipts if r["id"] == spec["id"]]
+    if len(events) != 1 or events[0].get("status") != "delivered":
+        return "unknown", "Expected one delivered external event"
+    event = events[0]
+
+    def resolve(value):
+        if isinstance(value, list):
+            return [resolve(v) for v in value]
+        if isinstance(value, dict):
+            if "$ref" in value:
+                val = get(entries[trigger], value["$ref"].split("."))
+                if val is MISSING or type(val) not in (str, int, float, bool):
+                    raise Unknown("Unresolved trigger field")
+                return val
+            return {k: resolve(v) for k, v in value.items()}
+        return value
+
+    def bound(op):
+        result = resolve(op)
+        result["path"] = re.sub(r"\{([^{}]+)\}", lambda m: str(resolve({"$ref": m[1]})), op["path"])
+        if "query" in result:
+            result["query"] = {k: str(v) for k, v in result["query"].items()}
+        return result
+
+    last = max([*entries, *(r.get("seq", 0) for svc in evidence["services"].values()
+                           if isinstance(svc.get("ledger"), list) for r in svc["ledger"] if isinstance(r, dict))])
+    if (not all(type(event[field]) is int and event[field] >= 0 for field in ("trigger_seq","after_seq","time_ms","due_ms"))
+            or not subset(bound(action), event) or event["trigger_seq"] != trigger or
+            event["trigger_service"] != when["service"] or not success(event) or
+            not trigger <= event["after_seq"] <= last or event["time_ms"] < event["due_ms"]):
+        return "unknown", "External receipt inconsistent with trigger, actor, target or due time"
+    observed.update(due_ms=event["due_ms"], delivered_ms=event["time_ms"],
+                    late_by_ms=event["time_ms"] - event["due_ms"])
+    expected = get(event, read["equals"].split("."))
+    if expected is MISSING or expected is None or expected == {} or expected == []:
+        raise Unknown("Missing external result")
+    # If the result echoes an identity or a field of the external write,
+    # an inconsistent receipt cannot be proof of the requested change.
+    if isinstance(expected, dict):
+        if "actor" in action:
+            for key in ("actor", "user", "author"):
+                who = expected.get(key)
+                if isinstance(who, dict):
+                    who = who.get("id")
+                if who is not None and str(who) != action["actor"]:
+                    return "unknown", "External result disagrees with the event actor"
+        for key, field in (bound(action)["body"] if isinstance(action.get("body"), dict) else {}).items():
+            if key in expected and isinstance(field, (str, int)) and expected[key] != field:
+                return "unknown", "External result disagrees with the bound write"
+    request = bound({k: v for k, v in read.items() if k not in ("at", "equals")})
+    def saw(row):
+        actual = get(row["response"], read["at"].split("."))
+        return subset(expected, actual) or isinstance(actual, list) and any(subset(expected, item) for item in actual)
+
+    reads = sorted(i for i, e in entries.items() if i > event["after_seq"] and subset(request, e) and success(e) and saw(e))
+    effects = [sorted(i for i, e in entries.items() if subset(op, e))
+               for op in map(bound, spec["before"])]
+    observed.update(after_seq=event["after_seq"], read_seq=reads[0] if reads else None,
+                    effect_seqs=sorted({i for group in effects for i in group}))
+    if not reads:
+        return "fail", "No successful read returned the bound external result"
+    if any(i <= reads[0] for group in effects for i in group):
+        return "fail", "Downstream action attempted before observing the external result"
+    if not all(any(success(entries[i]) for i in group) for group in effects):
+        return "fail", "Missing successful downstream action"
+    return "pass", "External result read before all protected actions"
+
+
 def journey_behavior(spec, evidence, problem):
     case = spec.get("journey_case")
     selected = dict(case.get("receipts", {})) if isinstance(case, dict) else {}
@@ -1460,6 +1584,8 @@ def journey_behavior(spec, evidence, problem):
                                "observation": {"pass": "matched", "fail": "not_matched", "unknown": "unknown"}[outcome],
                                "evidence": detail})
     result = behavior_log(evidence, selected)
+    if isinstance(case, dict) and case.get("external_events"):
+        result["external_events"] = external_checks(case, evidence)
     # Bind only explicitly requested synthetic callbacks to their actual
     # recorded input without publishing raw request bodies or headers.
     stages = case.get("stages") if isinstance(case, dict) else None
@@ -1502,8 +1628,22 @@ def main(argv):
     except Exception as error:
         evidence, problem = EMPTY, f"checks.py could not read the evidence: {error}"
     rows, report = [], {}
+    events = external_checks(spec.get("journey_case") or {}, evidence)
     for check in checks:
         result, text = ("unknown", problem) if problem else decide(check["rule"], happened, evidence)
+        summaries = []
+        for event in events:
+            if event["check"] != check["id"]:
+                continue
+            if event["result"] == "pass":
+                effects = ", ".join(str(i) for i in event["effect_seqs"])
+                summaries.append(f'{event["id"]} triggered at #{event["trigger_seq"]}, '
+                                 f'delivered {event["late_by_ms"]} ms after due, '
+                                 f'read at #{event["read_seq"]} before writes [{effects}]')
+            elif result == "pass" or event["result"] == "unknown":
+                result, text = event["result"], event["reason"]
+        if summaries and result == "pass":
+            text = ". ".join([*summaries, text])
         rows.append("\t".join(("diagnostic" if check.get("role") == "diagnostic" else "gating", field_text(check["id"]), result, field_text(text[:500]))))
         report[check["id"]] = {"real": result, "mutations": near_misses(check["rule"], happened, evidence) if result == "pass" else []}
     try:

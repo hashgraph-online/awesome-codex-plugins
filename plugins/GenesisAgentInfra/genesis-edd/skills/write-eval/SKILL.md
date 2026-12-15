@@ -26,6 +26,28 @@ One package, `evals/journey`, exercises one caller goal from discovery through i
 
 For each bound expectation, record what establishes success, what contradicts it, and when evidence is insufficient to judge it.
 
+## Before writing the eval
+
+Run `edd model inspect --repo <app>` before `eval design`. Check the selected
+entry point and Spec as well. Detection is a hint. Ignore unrelated SDK imports
+and never inspect .env contents. Skip the key question for paths without a model.
+If the application calls a model, ask in the user's language **before writing**
+which provider and route it uses and how long to retain the key locally.
+Use the host's choice control and wait. Offer **this run only**, **1 hour**,
+**24 hours**, **until I remove it**, an existing setup, or defer. Reuse a clear
+answer for this project. The same advisory in the initial design brief is a
+reminder, so ask only once. Explain that only an approved cloud attempt receives
+temporary model access. Saving a key does not choose the backend or approve billing.
+
+Use the [local setup instructions](../run-eval/references/runs.md#model-access).
+Have the user enter secrets in their own terminal or secret manager. Never ask
+for a raw key in chat. Keep keys out of fixtures, Compose, prompts, the kit and
+reviewer briefs. Carry only provider and source into the handoff. The hosted
+gateway sets standard SDK variables on the staged copy. Preserve the real model,
+route and entry point. Never switch a custom endpoint to an official provider.
+When deferred or unsupported, keep authoring and flag live access as pending.
+Run no model during fixture proof.
+
 ## Roles
 
 - Lead, you: the host's main model. Read only this file, command output and a reference a step links.
@@ -50,6 +72,13 @@ earlier step into later uses and check that identity using independent
 observations. The last scenario also lists constraints for the entire run.
 Check the full history for those lines. Keep expected answers and future
 events out of the instruction and initial world.
+
+For each success-path prerequisite, identify who supplies it and when it
+becomes available. If another actor changes a simulated service during the
+same invocation, bind [external_events](references/external-events.md) on
+the shared case. Use the actual trigger's returned ID, require evidence
+that the candidate saw the change before acting, and leave its decisions
+and timing open. Keep the original caller input.
 
 1. **Lead: choose and bind the case.** Start with `edd eval design <change>` for the frozen success path, launch contract, kit and compact local catalog. Use `--draft` on design, environment and package commands for an unexported Spec. Write one complete journey even when browser access is pending. Keep the actual requirements and record what must be observed. An unresolved login or missing page delays execution. Read only relevant details via `edd eval catalog --service <name>` (repeat the flag for other services, use `--cloud` for hosted metadata). This GET does not start a run. Cloud-only handlers are marked `hosted_only`. If a catalog is unavailable, report it separately and keep local authoring available. Open the named adapter only for a missing launch detail. Bind a compact case.json. For JSON-lines kits use the case brief's authoring helper in one short Python script. Reuse identifiers, service routes and URL parameters across records, lookups and rules. Store reusable values as data, never import application code. Bind first. Start both workers as soon as a package is available. Avoid writing long escaped payloads or copying them twice. Include `stages` in execution order. Each entry has `covers` (success_path IDs, each exactly once across stages, including human judgments), `record` (one-based caller input, shared for simultaneous outcomes) and `needs` (required service capabilities, e.g. `[{"service":"library","route":"GET /books","evidence":"requests"}]`, empty for output-only). Map each WHEN to what really triggers it. For an installed callback in `adapter_events`, follow [callbacks.md](references/callbacks.md). Bind `record` and `event` on its actual input. If processing is asynchronous, include the normal worker trigger. For an unavailable inbound event, replace record with `"after":1,"event":{"service":"library","name":"reservation_ready"}`. Use this binding even if the event is missing. A service accepting an outbound request cannot establish an inbound event. Never substitute a static instruction, seeded result or manual judgment for a missing trigger. Verify all stages before authoring checks. When the Spec requires the selected content to be sent once to a specified destination on a dedicated route, put `"required":true` in the event stage’s `handoff`. Bind the actual recipient and the fields that must match the card. Keep protocol acceptance and resulting state as checks. Omit this requirement for routes shared by unrelated writes. Reuse the caller record numbers in effect, no_effect and both order endpoints. Verify the prerequisite action and the resulting change together. A state assertion alone cannot prove an earlier handoff. [Binding rules](references/commands.md#service-capabilities). For each simulated source the agent must discover, read the public request contract or its client call site. Include actual filters, joins and projections in `lookups`, e.g. `[{"service":"catalog","record":1,"method":"GET","target":"/search?q=fiction&expand=author","returns":[{"id":"B4"}]}]`. Use a relative path, optional JSON body for POST searches and flat partial rows in `returns` only for additional prerequisites. Skip response envelopes. For a read rule, the CLI already derives required rows and verifies each against the exact response. Include comparison records. Keep secrets out. The CLI replays these requests against isolated seed data and checks that each required read can actually return its item. A lookup never counts as a candidate action. For hosted_conflicts keep the standard hosted interface and give a project-specific service its own name and adapter address. Preserve real service operations and their evidence. Do not mark a package cloud-ready with unresolved conflicts. Map each GIVEN to a concrete input, record or later event. Only reuse a subject when it satisfies every assigned condition. Keep comparison subjects separate from eligible subjects if their qualifications conflict. Use identifiers in the format the service actually accepts. Put long prose and detailed payloads only in their owning world or assertions. In case.json, `instruction` is the actual end-to-end caller input in the adapter's format, `world` names the shared identities and records, and `expected` states the observable result (all strings). One parallel environment author owns the initial seed for the entire journey. Check authors use these shared identities. Use globally distinct lookup keys for different entities. When the Spec requires identical display labels, collide only the labels. For every declared result field check that it identifies the intended entity without relying on hidden context. If a collision is itself required, preserve its composite key throughout the test. Resolve ambiguous selections through caller-provided criteria supported by the public contract. Keep each shared identity to a short phrase. The initial-world author writes the detailed records. Use the normal full-cycle entry point. Preserve a frozen harness, including its input grammar. If the public binding cannot express the caller request, report that gap. For separate events affecting the same resource, supply each trigger in order and retain an observation for each transition. A final snapshot cannot establish an intermediate update. When the Spec describes a subsequent user request and the public contract exposes a separate action for it, include that native action in the same persistent journey. Supply only the starting resource available to the user at that point. Leave the choices, navigation and result to the candidate. Display-capable kits record by default. Respect opt-outs and report conflicts. For `human browser`, bind each site on its covering stage with `"desktop":true` on the journey, `interface:"browser"` and a concrete GET page. Include simulated sites in `services`. For `live_browser_pages`, follow [live browser bindings](references/harbor-live.md#live-browser-pages) and use the exact authorized origin. Keep human review of visible navigation and the resulting actions on the discovered subject. When human review needs actual submitted content, select its non-secret fields in `receipts`, e.g. `{"messaging":["body.channel","body.text"]}`. The verifier retains them from the independent service. Record the private browser when connected or the program's own display otherwise. Open [environment.md](references/environment.md#recording-the-candidate-display) if the kit needs setup.
 
@@ -80,7 +109,7 @@ Without `parallel start`, follow `edd workflow status <change>` after step 3: [p
 - Never change the Spec, a `then`, a fixture's `expect` or a verdict to get a result. An expectation the Spec does not state stays `draft` for its owner; never settle a business decision, choose a tier or clear a user's gap by editing files.
 - What free text means is a `judge` line or manual, never a rule.
 - A fixture never writes `/evidence`. Never stand in for what the change modifies. The adapter only starts the program; a crash is a result.
-- Nothing of `tests/`, an expected result or the application enters the program's image. A secret is a host variable with a default (`${NAME:-}`). Never log in for the user or bypass a CAPTCHA.
+- Nothing of `tests/`, an expected result or the application enters the program's image. For local Docker, a secret is a host variable with a default (`${NAME:-}`). Never log in for the user or bypass a CAPTCHA.
 - Never pass `--yes`, `--allow-env` or `--without-env` without the user's consent.
 - B writes only evaluation artifacts and runs nothing against the application outside the CLI. Never mark a self-review `review`, or report a run that did not happen.
 - Do not stop a running `eval check` or retry a refused command unchanged.

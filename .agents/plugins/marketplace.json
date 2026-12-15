@@ -2632,6 +2632,21 @@
       "icon": "./plugins/ordewell/ordewell-codex-plugin/assets/icon.png"
     },
     {
+      "name": "pennies",
+      "displayName": "Pennies for your prompt",
+      "source": {
+        "source": "local",
+        "path": "./plugins/elMestre/pennies-for-your-prompt"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Shows what each Codex response cost at API prices, right under it.",
+      "icon": "./plugins/elMestre/pennies-for-your-prompt/assets/icon.svg"
+    },
+    {
       "name": "toolkit",
       "displayName": "Perform Action Toolkit",
       "source": {

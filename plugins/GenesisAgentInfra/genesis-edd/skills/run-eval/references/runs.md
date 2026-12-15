@@ -101,6 +101,59 @@ Older deployments can limit the transfer to 32 MiB. Check
 states. A runner error or missing evidence is an infrastructure failure.
 Use local Docker for build-identity selection with `--affected`.
 
+### Model access
+
+Run `edd model inspect --repo <app>` before authoring. It checks bounded source
+hints without reading environment files or fetching saved credentials.
+Ask the user about the application path and route. A suitable question is
+“Your app uses OpenAI. How long may EDD keep this project’s key on this computer?”
+Offer the following options, use an existing configuration, or defer.
+
+| Local choice | Setup | Explicit cloud source |
+| --- | --- | --- |
+| Only this run | Provide `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` to the CLI process from the user's secret manager. `model set --provider openai --ttl run` checks readiness without saving. | `environment` |
+| 1 hour or 24 hours | `model set --provider openai --ttl 1h` or `24h` | `keychain` |
+| Until removed | `model set --provider openai --ttl forever` | `keychain` |
+
+The last two choices use a hidden prompt on the user's terminal. A private pipe
+from a password manager can supply `--stdin`. Never paste a key into chat,
+an argument, a redirect from a plaintext file, or a project file. Replace
+`openai` with `anthropic` for Claude. Saved entries are scoped by canonical
+project directory and provider in macOS Keychain or Linux Secret Service
+with secret-tool. EDD refuses expired keys immediately and attempts deletion
+on next use or status check. The OS may retain the item until that check.
+Replacing or forgetting a key affects future attempts. The user controls the
+lifetime of their original environment variable and provider token.
+
+Run the setup commands locally from the trusted skill launcher. Example for
+a user who chose OpenAI and 1 hour, then explicitly approved a cloud trial:
+
+```sh
+edd model set --provider openai --ttl 1h --repo <app>
+edd model status --provider openai --repo <app>
+edd run start <change> --trial --result --env instabox --repo <app> \
+  --model-provider openai --model-source keychain --approved-by <name> --ref <approval-reference>
+edd model forget --provider openai --repo <app>
+```
+
+The last command removes a saved entry when the user requests removal. A saved
+entry alone never authorizes cloud use. Keep the provider, trusted Genesis HTTPS
+runner, project, attempts and cost within the user's approval. The runner and VM
+operator must be trusted. The CLI checks a job and package digest, then encrypts
+the key to the ephemeral VM via the runner. There is no independent VM attestation.
+Only the encrypted envelope travels through the broker. The per-attempt VM gateway
+holds the key in memory while Harbor executes. The sealed main container gets a
+loopback base URL and a placeholder. The actual model request goes from the VM
+to the selected provider, which sees the model inputs. Check the VM deletion
+receipt after the run. Status and storage choices do not change a live attempt.
+
+Use this with an application in the Python-enabled main container that honors
+standard SDK base URL and API key environment variables. Supported JSON POSTs
+are OpenAI Responses and Chat Completions and Anthropic Messages. No arbitrary
+hosts or private browser sessions. Keep the sealed task free of host declarations.
+For unsupported routes, report the gap and keep the user's choice of local
+Docker available. Local runs still use normal explicit host-variable consent.
+
 ### Private browser authorization
 
 The runner operator must enable the private browser for the owner and site.

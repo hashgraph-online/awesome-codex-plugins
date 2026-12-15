@@ -156,7 +156,11 @@ yourself, use `/genesis-edd:agent-spec` in Claude Code, or type `$` in Codex
 and choose `agent-spec`.
 
 Genesis uses your coding agent for reasoning, so you don't need a separate
-Genesis service or model key.
+Genesis service or model key for authoring. If the application under test
+needs its own model, write-eval asks how long to keep its key locally.
+Choose this run only, 1 hour, 24 hours or until removal.
+[Hosted model access](skills/run-eval/references/runs.md#model-access)
+requires approval for the run and uses a temporary VM gateway.
 
 ## Your decisions
 

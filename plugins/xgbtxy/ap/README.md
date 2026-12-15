@@ -1,12 +1,65 @@
-# ap · Short test logs for coding agents
+# ap · Agent Primitives
 
-[简体中文](README.zh-CN.md) · [Codex](docs/PLAYBOOK.md#codex) · [Antigravity](docs/PLAYBOOK.md#antigravity) · [Pi&nbsp;+&nbsp;DeepSeek](docs/PLAYBOOK.md#pi--deepseek)
+[简体中文](README.zh-CN.md) · [Windows demo](#try-it-offline) · [Roadmap](#one-pc-many-agents) · [Codex](docs/PLAYBOOK.md#codex) · [Antigravity](docs/PLAYBOOK.md#antigravity) · [Pi&nbsp;+&nbsp;DeepSeek](docs/PLAYBOOK.md#pi--deepseek)
 
-**Run your tests once.** ap is a local CLI and MCP server. It gives your agent the errors first and saves the full log. The agent can fetch nearby lines without rerunning the suite.
+**Turn any Windows PC into a better computer for AI agents.**
 
-**[Download v3.0.1](#try-it-with-my-agent)** and unpack it. Try the demo offline without an API key or agent setup.<br>
-PowerShell · `.\ap.exe demo`<br>
-macOS / Linux · `./ap demo`
+Yesterday you helped Codex get Chinese text through a Windows terminal intact. Today Pi hits the same problem in another project. Why should you have to explain the fix twice?
+
+ap is open-source software for the PC you already own. Our idea of an **Agent PC** is a Windows machine where a fix you verify with one agent can help the next one, even when you switch models.
+
+| Stage | What to expect |
+|---|---|
+| **Available in v3.0.1** | A local CLI and MCP server. Run commands with UTF-8 output, recover exact lines from a test log, query spreadsheets and hand off a task to another agent. |
+| **On the roadmap** | Verify a fix on another project, reuse it across agents when the conditions match, and retire it when it stops helping. Measure the difference across Windows apps. |
+
+## Try it offline
+
+[Download for Windows x64](https://github.com/xgbtxy/ap/releases/download/v3.0.1/ap-x86_64-pc-windows-msvc.zip) · [Checksums and other builds](#try-it-with-my-agent)
+
+Unzip the file and open PowerShell in that folder. No API key, agent setup or real project needed.
+
+```powershell
+.\ap.exe demo
+```
+
+**Have Python on your PATH?** Run `.\ap.exe demo --python`. The demo deliberately sets the child process to `cp1252` and asks Python to print `交付成功`. The direct run fails. With `ap exec`, the demo checks both the exit code and the exact Chinese text. Your system encoding stays the same.
+
+## One PC, many agents
+
+*A workflow we want to support.* Imagine asking an agent to check a browser export against an Excel workbook. Both totals are 26. Two rows have swapped quantities, so a report that says “everything matches” is wrong.
+
+1. **Check what this task can use.** Within the permissions you grant, find out which apps, file formats and interfaces (CLI, API or MCP) are available. A browser, Office, an IDE and the terminal can all be part of one job. Check CPU, GPU, memory or local model availability only when it affects the choice.
+2. **Reuse the best tool for each step.** We could use Playwright to download the file, DuckDB to compare rows by ID and the model to explain the differences. Try existing open-source and Windows tools before writing new code.
+3. **Check the result independently.** Use a known answer to catch the swapped rows. Test a second file where only the order changed. It should pass. Start with read-only access, preview edits and ask before irreversible actions.
+4. **Keep the method on this PC.** If Codex missed the swap, save the improved check and its limits. Try it on a fresh project before suggesting it to Pi. Files, conversations, credentials and permissions stay with the original task.
+5. **Retest after upgrades.** If a new model or the native tool does just as well on its own, retire the rule. Keep the test.
+
+We call this **process RSI** (recursive self-improvement). A missed error becomes a test. The test changes how ap chooses a method next time. Model weights stay unchanged.
+
+The same principle applies to ap's own tools. If RTK preserves the evidence an agent needs at a lower cost on a particular task, we'd want ap to recommend RTK.
+
+## What you can verify today
+
+<details>
+<summary>Find the swapped quantities with v3.0.1, using just two CSV files</summary>
+
+Open PowerShell in a fresh folder with only `ap.exe`. This creates two small files and compares the quantities for each ID. You supply the reference and choose the check yourself.
+
+```powershell
+& {
+    New-Item ap-ref.csv -ItemType File -Value "id,qty`nA,12`nB,14" -ErrorAction Stop | Out-Null
+    New-Item ap-out.csv -ItemType File -Value "id,qty`nA,14`nB,12" -ErrorAction Stop | Out-Null
+    $sql = 'SELECT e.id, e.qty AS expected, x.qty AS actual FROM e JOIN x ON e.id=x.id WHERE e.qty <> x.qty'
+    .\ap.exe query -f e=ap-ref.csv -f x=ap-out.csv $sql
+}
+```
+
+Expect two differences, A (12 vs 14) and B (14 vs 12). For the control, rerun in a fresh folder with `ap.exe`, changing `A,14` and `B,12` in the second file to `B,14` and `A,12`. Expect zero differences. This query assumes both files contain the same unique IDs. It does not check for missing or duplicate rows.
+
+</details>
+
+**Run your tests once.** ap gives your agent the errors first and saves the full log locally. The agent can fetch nearby lines without rerunning the suite.
 
 The [sample log](mods/tools/cargo-pytest-sieve/fixtures/before.txt) has two failures. Its last 655 bytes show the Python assertion but miss the Rust error. The built-in Cargo/pytest rule fits **both failures in 655 bytes**.
 
@@ -50,6 +103,18 @@ Start with the same task, model and acceptance checks in two clean copies. Compa
 
 [Inspect recorded calls](docs/REPLAY.md#inspect-actual-use) with `ap gain --observed --since-hours 24`. v3.0.1 also [separates time waiting for a command from processing its output](docs/REPLAY.md#where-did-the-time-go).
 
+### How we plan to test an Agent PC
+
+On the same Windows PC, hold the agent, model, permissions and budget fixed. Run unseen coding, file and browser tasks three ways, resetting the workspace and starting a fresh session each time.
+
+| Run | What it tells us |
+|---|---|
+| Without ap | What can the agent already do with the tools on this PC? |
+| With a fresh copy of ap | What does installing ap add on day one? |
+| With ap and verified methods from other projects | Does experience transfer to a task the agent has never seen? |
+
+The main score is the **share of tasks that pass independent checks without human help**. Count incorrect work marked complete, interventions, retries and elapsed time separately. Repeat after a model or software update. Publish versions and reproducible cases, including wins for native tools and rules we retired.
+
 <details>
 <summary>Historical agent comparisons · 15 Windows tasks with paired times</summary>
 
@@ -83,9 +148,9 @@ Use `--keep` to require specific text in the shorter candidate. Windows PowerShe
 
 ## Make the improvement reusable
 
-Model builders improve the model. We improve the environment it works in and the steps it takes. We call this **process RSI** (recursive self-improvement).
+**Where do you still have to take over on Windows?** [Tell us which step](https://github.com/xgbtxy/ap/issues/new?template=windows-feedback.yml) and how you would check the result. A suggestion is enough. If you can reproduce it, use invented data and include the tool versions. Leave out private logs, conversations and machine details.
 
-**Did the report miss an error?** [Share a small reproducer](https://github.com/xgbtxy/ap/issues/new/choose) with synthetic input, the missing line and the ap version. Leave out private logs, session text and machine details. We welcome [pull requests](CONTRIBUTING.md) that keep the failure visible and test a similar case where the rule should stay inactive.
+[Pull requests](CONTRIBUTING.md) are welcome. A small failing example, an independent check or an adapter for an existing open-source tool all help. For a new rule, include a similar case where it should stay out of the way.
 
 <details>
 <summary>Build and test a rule for a tool you use</summary>

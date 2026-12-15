@@ -87,6 +87,16 @@ Never resend unchanged text to force a write. `knowledge.delete` takes
 write anyway: read the document back and compare its `revision` and text with
 what you meant to write.
 
+Send `change_note` with every document write: what it changes and why, in up to
+500 characters, for the people who read or review it.
+
+`outcome: draft` means the namespace holds agents' edits for review: your edit
+waits for a person and readers still get the live revision. Tell the user, and
+build your next edit of that document on your draft: `expected_draft_sha256`
+set to the answer's `content_sha256`. Never publish, reject or work around a
+draft yourself. A held edit carries text only: one that sends `derived_from`,
+`replaces` or an original is refused there with a 403.
+
 ## A page built from other documents
 
 A page you write from other documents (a summary, an FAQ) names them, so

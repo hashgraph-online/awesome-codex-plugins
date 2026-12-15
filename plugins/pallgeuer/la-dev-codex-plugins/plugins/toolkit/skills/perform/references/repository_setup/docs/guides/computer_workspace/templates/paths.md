@@ -25,6 +25,23 @@ Use this inventory to find important locations, their purpose, and how they are 
 - Within each table, order rows by the first displayed path, case-insensitively. Keep the paths within each row in their intended order. When available, use `la-dev-markdown-tables --check --sort-by 'Path=workspace-path'` with explicit topic files, or `--write` to apply the sort. Omit this index from the file list.
 ```
 
+If repository checks are enabled, append the following section to the paths index. Link the CI workflow only if present and use its actual name. See [workspace checks](checks.md) for the corresponding configuration.
+
+````markdown
+## Check and repair tables
+
+The [hook configuration](../.pre-commit-config.yaml) checks formatting and row order in every top-level topic file under `paths/`. The index is outside the inventory check. Run `pre-commit run --all-files --hook-stage pre-push` for the full read-only check.
+
+To repair a topic, substitute its path and run the format and sort hooks in this order.
+
+```bash
+pre-commit run paths-format-fix --hook-stage manual --files paths/workspace.md
+pre-commit run paths-sort-fix --hook-stage manual --files paths/workspace.md
+```
+
+Review and stage the repaired file.
+````
+
 ## paths/workspace.md
 
 ```markdown
@@ -35,6 +52,8 @@ Use this inventory to find important locations, their purpose, and how they are 
 | `./installation.md` | Installation document entry | <<State whether it is a regular file or a link. For a link, identify the absolute target and its separate management, restoration and backup boundaries.>> | [Local installation entry](../installation.md) |
 | `{{WORKSPACE_PATH}}/` | Administration workspace | <<State Git publication and sync coverage.>> | [Workspace](../system/workspace.md) |
 ```
+
+After rendering the topic, format and check it with the commands in the paths index if repository checks are enabled. Otherwise use `la-dev-markdown-tables PATH` and the manual row-order guidance above when the command is available. Column widths depend on the actual values.
 
 Group root files and ordinary topics under the workspace row unless a distinct rule warrants a separate entry. Add workspace-owned locations such as the scratchpad, ignored evidence, repository configuration or deployed helper destinations only when applicable. When installation.md links outside the repository, add a portable reference to the document if one is available and appropriate for the workspace's readers.
 

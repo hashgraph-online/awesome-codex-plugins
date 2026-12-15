@@ -170,7 +170,9 @@ Add `--context BRIEF` to `compare` if the edit draws on a second source.
 
 If “We do not store logs” becomes “We do store logs”, `compare` shows both clauses. JSON puts them in `before` and `after` fields in `negation_warnings`. Check that the clauses refer to the same subject. The check can pair unrelated passages. It splits clauses at commas, semicolons, vertical bars, “and”, “but” and “while”, so a warning can omit a condition such as “On weekdays,”. These warnings do not change the exit code.
 
-The check looks for an added or lost “not” after an auxiliary verb in otherwise matching, unique clauses. It includes block quotes and recognises “cannot” and emphasis such as “**not**”. It ignores case and normalises whitespace. It skips “not only”, “not just”, “not merely” and “not even”. It can miss headings, contractions, repeated clauses, inline code, links and paraphrases. If the edit also drops the auxiliary, as in “Do not share” to “Share” or “We do not store logs” to “We store logs”, the check misses it.
+The check looks for an added or lost “not” after an auxiliary verb in otherwise matching, unique clauses. It treats “can’t” and “cannot” alike, so “We can’t export” to “We can export” triggers a warning. It recognises common negative contractions with straight or curly apostrophes and shows the original words in each warning. It skips ambiguous forms such as “ain’t”.
+
+The check includes block quotes and recognises emphasis such as “**not**”. It ignores case and normalises whitespace. It skips “not only”, “not just”, “not merely” and “not even”. It can miss headings, repeated clauses, inline code, links and paraphrases. It misses “We can’t” to “We can” because no word follows the verb. If the edit also drops the auxiliary, as in “Do not share” to “Share” or “We don’t store logs” to “We store logs”, the check misses it.
 
 </details>
 

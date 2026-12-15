@@ -153,6 +153,11 @@ ledger as a JSON list, and GET /__standin/state the collections as they are
 (the healthcheck). The verifier reads what the program did from the ledger
 and the state, never from the program's own account of it.
 
+A seed may include an `events` array alongside `collections`. The first
+successful matching request triggers each rule once. A local action must
+use the same service. External actions change the provider's state but only
+appear in <svc>.events.json, never in the program's request ledger.
+
 Only the standard library is used, so any image with python3 runs it.
 """
 
@@ -164,6 +169,7 @@ import os
 import re
 import sys
 import threading
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -535,6 +541,10 @@ def merge(configs):
     """Configs in order: later collections replace by name, later routes are tried first, headers merge."""
     merged = {"collections": {}, "headers": {}, "routes": []}
     for config in configs:
+        if "events" in config:
+            if not isinstance(config["events"], list):
+                raise ValueError("Expected an events array")
+            merged.setdefault("events", []).extend(config["events"])
         if "seed_protocol" in config:
             merged["seed_protocol"] = config["seed_protocol"]
         if "mcp" in config:
@@ -575,6 +585,15 @@ def _protocols():
     return handlers
 
 
+def local_events(*args):
+    import importlib.util
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location("edd_local_events", Path(__file__).with_name("local_events.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.LocalEvents(*args)
+
+
 PROTOCOLS = _protocols()
 # END protocol loader
 
@@ -611,8 +630,17 @@ def initial_state(config, start):
     return state
 
 
+def scenario(configs, directory):
+    """The fixture probe shares the provider behavior but owns a virtual clock."""
+    services = {}
+    for name, files in configs.items():
+        base = os.path.join(directory, name)
+        services[name] = Service(merge(files), base + ".jsonl", base + ".state.json", realtime=False)
+    return services
+
+
 class Service:
-    def __init__(self, config, ledger_path=None, state_path=None):
+    def __init__(self, config, ledger_path=None, state_path=None, *, realtime=True, name=None):
         self.config = config
         self.routes = [(route, pattern(route["path"])) for route in config.get("routes", [])]
         self.frozen_html = next((route for route, _ in self.routes if route.get("frozen_html")), None)
@@ -623,6 +651,10 @@ class Service:
         self.served = {}
         self.counters = {}
         self.lock = threading.Lock()
+        self.seq = 0
+        self.events = None
+        self.name = name or (os.path.basename(state_path)[:-len(".state.json")] if state_path else config.get("mcp"))
+        self.counter = os.path.join(os.path.dirname(ledger_path), ".agent-seq") if ledger_path else None
         if ledger_path:
             prepare(ledger_path)
             open(ledger_path, "a", encoding="utf-8").close()
@@ -630,6 +662,50 @@ class Service:
             prepare(state_path)
             write_json(state_path[:-len(".state.json")] + ".initial.json", self.state)
             write_json(state_path, self.state)
+        if config.get("events"):
+            self.events = local_events(self, self.name, config["events"], realtime)
+            # All providers start before the agent. Activate global ordering
+            # for this trial only, including providers without event rules.
+            if self.counter:
+                open(self.counter, "a", encoding="ascii").close()
+
+    @contextmanager
+    def transaction(self):
+        """Each Docker provider shares the trial volume. Number only agent calls."""
+        with self.lock:
+            if not self.counter or not os.path.exists(self.counter):
+                yield
+                return
+            import fcntl
+            with open(self.counter, "r+", encoding="ascii") as file:
+                fcntl.flock(file, fcntl.LOCK_EX)
+                self.seq = int(file.read() or 0)
+                previous = self.seq
+                yield
+                if previous != self.seq:
+                    file.seek(0)
+                    file.write(str(self.seq))
+
+    def save_events(self, receipts):
+        if self.state_path:
+            write_json(self.state_path[:-len(".state.json")] + ".events.json", receipts)
+
+    def accepts_actor(self, spec):
+        handler = PROTOCOLS.get(self.name)
+        return (hasattr(handler, "accepts_actor") and self.config.get("mcp") == self.name
+                and handler.accepts_actor(self.state, spec))
+
+    def external(self, receipt, body):
+        # The operator's synthetic headers belong to the local descriptor. No
+        # header, actor or callback URL is accepted from the triggering client.
+        headers = {k.lower(): v[0] if isinstance(v, list) else v for k, v in self.config.get("headers", {}).items()}
+        headers["content-type"] = "application/json"
+        request = dict(method=receipt["method"], path=receipt["path"], body=body,
+                       headers=headers, query={}, event_actor=receipt.get("actor"))
+        index, route = self.route_for(request)
+        if not route or route.get("binary_in"):
+            return 404, {"error": "no JSON route"}, {}
+        return self.answer(index, dict(route), request)
 
     def route_for(self, request):
         for index, (route, regex) in enumerate(self.routes):
@@ -661,6 +737,12 @@ class Service:
         for name, want in required.items():
             if request["headers"].get(name.lower()) not in (want if isinstance(want, list) else [want]):
                 return 401, {"error": f"missing or wrong header {name}"}, {}
+        if self.events and self.config.get("mcp") == self.name:
+            adapter = PROTOCOLS.get(self.name)
+            if hasattr(adapter, "event_response"):
+                handled = adapter.event_response(self, route, request)
+                if handled is not None:
+                    return handled
         if route.get("frozen_html"):
             # Never expand templates from a snapshot or normalize its URL.
             page = next((row for row in self.state.get("pages", []) if row["path"] == request["target"]), None)
@@ -807,7 +889,9 @@ class Service:
                    "headers": {k.lower(): v for k, v in headers.items()}, "body": body}
         if self.frozen_html:
             request["target"] = target
-        with self.lock:
+        with self.transaction():
+            if self.events:
+                self.events.advance()
             if path == "/mcp" and self.config.get("mcp"):
                 # Individual tools select their evidence collection at runtime.
                 # Each call gets an independent route descriptor.
@@ -820,7 +904,8 @@ class Service:
                     # Keep their evidence metadata private to this call.
                     route = dict(route)
             status, answer, extra = (404, {"error": "no stand-in route"}, {}) if route is None else self.answer(index, route, request)
-            entry = {"seq": len(self.ledger) + 1, "time": now(), "method": method, "path": path,
+            self.seq += 1
+            entry = {"seq": self.seq, "time": now(), "method": method, "path": path,
                      "query": {k: v if len(v) > 1 else v[0] for k, v in request["query"].items()}, "headers": request["headers"],
                      "body": body, "route": index, "status": status, "response": answer,
                      "operation": route.get("action") if route and "sequence" not in route else None,
@@ -846,6 +931,8 @@ class Service:
             if self.ledger_path:
                 with open(self.ledger_path, "a", encoding="utf-8") as out:
                     out.write(json.dumps(entry, ensure_ascii=False) + "\n")
+            if self.events:
+                self.events.observe(self.ledger[-1])
         return status, answer, extra
 
 
@@ -894,7 +981,8 @@ def main(argv):
     for path in options.config:
         with open(path, encoding="utf-8") as source:
             configs.append(json.load(source))
-    server(Service(merge(configs), options.ledger, options.state), options.port).serve_forever()
+    name = None if options.state else os.path.splitext(os.path.basename(options.config[0]))[0]
+    server(Service(merge(configs), options.ledger, options.state, name=name), options.port).serve_forever()
 
 
 if __name__ == "__main__":

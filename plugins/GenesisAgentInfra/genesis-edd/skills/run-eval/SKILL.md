@@ -25,6 +25,16 @@ to diagnose a mismatch. Retain the original trial evidence and verdict.
 
 At the handoff from write-eval, offer **Run locally (Docker)** and **Run in the cloud (InstaBox)** in the user's language. Use the host's choice control when available, or ask in chat, and wait for the answer. Reuse an explicit selection already made for this run or comparison. Credentials, a running Docker daemon, a previous unrelated run or a generic “go ahead” do not select a backend. A missing cloud ticket does not authorize a switch to local.
 
+If the app needs a model, use the [model access handoff](references/runs.md#model-access).
+For a direct run with no handoff, inspect the model route and ask for the
+provider, credential source and retention as in write-eval. Offer saved access
+only for that project and provider. For InstaBox, confirm permission for this
+run's cloud transfer, number of attempts and spend before adding
+`--model-provider openai|anthropic --model-source environment|keychain`
+and recording the user's own `--approved-by` and `--ref`. Reuse an explicit
+choice covering this run. Never put a secret in a flag or message.
+For local runs keep the existing Docker host-variable approval flow.
+
 Once the user has selected the environment and requested the run, pass `--env docker` or `--env instabox` to `run start`. Start the requested run unless an existing host task for it is pending. After an interruption,
 inspect that task before starting another run; read a finished result instead
 of repeating it. Use the installed skill directory given at invocation.

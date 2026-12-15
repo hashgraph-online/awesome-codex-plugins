@@ -9,6 +9,8 @@ Use this skill when explicitly invoked by the user. The skill runs multiple para
 
 Do not modify repository files, stage changes, commit, install dependencies, or use external network access except normal web search. As part of the finding verification process, you may inspect files and run local manual tests to confirm code behavior; incidental temp/cache artifacts are okay.
 
+Keep manual validation scratch in one private, review-named temporary directory outside the checkout. Remove disposables after the checks finish and report any retained scratch path and its purpose separately from the review artifacts below.
+
 ## Workflow
 
 1. Based on the user's specific request, resolve what string you need to pass to `scripts/run_reviewers.py` in order to precisely specify the target review scope:
