@@ -3748,13 +3748,13 @@
     },
     {
       "name": "easybrandkit",
-      "url": "https://github.com/EminBudak/easybrandkit",
-      "owner": "EminBudak",
+      "url": "https://github.com/MakersMCP/easybrandkit",
+      "owner": "MakersMCP",
       "repo": "easybrandkit",
       "description": "Saves a website's real logo files, colors, fonts and first screen as a brand kit your agent can read.",
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/EminBudak/easybrandkit/HEAD/plugin.json"
+      "install_url": "https://raw.githubusercontent.com/MakersMCP/easybrandkit/HEAD/plugin.json"
     },
     {
       "name": "edeka-shopping",
@@ -4228,13 +4228,13 @@
     },
     {
       "name": "launch-film",
-      "url": "https://github.com/EminBudak/launch-film",
-      "owner": "EminBudak",
+      "url": "https://github.com/MakersMCP/launch-film",
+      "owner": "MakersMCP",
       "repo": "launch-film",
       "description": "Makes a launch film with music from a website or an App Store page, using its real logo, colors, fonts and screens.",
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/EminBudak/launch-film/HEAD/plugin.json"
+      "install_url": "https://raw.githubusercontent.com/MakersMCP/launch-film/HEAD/plugin.json"
     },
     {
       "name": "Leeway",

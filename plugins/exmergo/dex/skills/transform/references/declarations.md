@@ -1942,6 +1942,19 @@ time partitions:
   them in the session's zone, so a window shifts by that zone's offset. The
   partitions still tile, but one partition's run reads its window shifted; set
   the session to UTC, or cast the column in the model.
+- **The first run.** dbt's first run of an incremental model loads its whole
+  history while the orchestrator records only the partitions selected, so a
+  partitioned Dagster run of a model never built fails before dbt, naming the
+  run config `full_refresh: true` and the range to select: the definition's
+  first through latest partition, the only range the flag is honoured on
+  (#1740). The run reads whether the model's relation exists with the shipped
+  macro `dex_relations_exist` (catalog metadata only), which the plan writing
+  the `partitions` entry into `dex_schedule.yml` adds to the project's macro
+  paths where the project defines none. A plan that also edits model SQL
+  other than a window rewrite leaves it out, with a warning naming
+  `dex transform macro dex_relations_exist`, so the downstream impact check still measures that
+  edit. A run with no partition, a job of
+  checks, reads no relation and takes no flag.
 
 `maintain semantic` reports a changed `partitions` as high-severity declaration
 drift. Nothing in `maintain verify` checks it.

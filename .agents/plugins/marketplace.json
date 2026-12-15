@@ -5540,7 +5540,7 @@
       "displayName": "easybrandkit",
       "source": {
         "source": "local",
-        "path": "./plugins/EminBudak/easybrandkit"
+        "path": "./plugins/MakersMCP/easybrandkit"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -5548,7 +5548,7 @@
       },
       "category": "Tools & Integrations",
       "description": "Saves a website's real logo files, colors, fonts and first screen as a brand kit your agent can read.",
-      "icon": "./plugins/EminBudak/easybrandkit/assets/icon.svg"
+      "icon": "./plugins/MakersMCP/easybrandkit/assets/icon.svg"
     },
     {
       "name": "edeka-shopping",
@@ -6252,7 +6252,7 @@
       "displayName": "launch-film",
       "source": {
         "source": "local",
-        "path": "./plugins/EminBudak/launch-film"
+        "path": "./plugins/MakersMCP/launch-film"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -6260,7 +6260,7 @@
       },
       "category": "Tools & Integrations",
       "description": "Makes a launch film with music from a website or an App Store page, using its real logo, colors, fonts and screens.",
-      "icon": "./plugins/EminBudak/launch-film/assets/icon.svg"
+      "icon": "./plugins/MakersMCP/launch-film/assets/icon.svg"
     },
     {
       "name": "leeway",
