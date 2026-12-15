@@ -8563,6 +8563,21 @@
       "icon": "./plugins/prateeks367/voicemoat-skills/assets/icon.png"
     },
     {
+      "name": "vomo",
+      "displayName": "VOMO",
+      "source": {
+        "source": "local",
+        "path": "./plugins/Vomo-ai/vomo-connector"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Hosted read-only MCP connector for searching and reading your VOMO meeting notes, Smart Notes, and timestamped transcripts.",
+      "icon": "./plugins/Vomo-ai/vomo-connector/assets/icon.png"
+    },
+    {
       "name": "waiting-gaming",
       "displayName": "Waiting Gaming",
       "source": {

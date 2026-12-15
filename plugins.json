@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-12-15",
-  "total": 596,
+  "total": 597,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -5786,6 +5786,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/prateeks367/voicemoat-skills/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "VOMO",
+      "url": "https://github.com/Vomo-ai/vomo-connector",
+      "owner": "Vomo-ai",
+      "repo": "vomo-connector",
+      "description": "Hosted read-only MCP connector for searching and reading your VOMO meeting notes, Smart Notes, and timestamped transcripts.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/Vomo-ai/vomo-connector/HEAD/plugin.json"
     },
     {
       "name": "Waiting Gaming",
