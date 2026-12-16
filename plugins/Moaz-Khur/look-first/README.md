@@ -24,7 +24,7 @@
 
 ## Install in 30 seconds
 
-**Chat app (ChatGPT, Claude, Gemini, DeepSeek...):** copy the **Short version** at the end of [`SKILL.md`](SKILL.md) and paste it into your app's custom instructions. It's under 1,500 characters, so it fits small instruction boxes.
+**Chat app (ChatGPT, Claude, Gemini, DeepSeek...):** copy the **Short version** box in [`SKILL.md`](SKILL.md) and paste it into your app's custom instructions. It's under 1,500 characters, so it fits small instruction boxes.
 
 **Claude Code:**
 
@@ -55,7 +55,25 @@ Windows commands, adding to an existing `AGENTS.md`, and every other option: [al
 
 It makes any AI check before it answers: it works out what you mean, looks at the real thing, shows a short brief before costly work like images and slides, never invents facts, and marks what it actually checked.
 
-One plain Markdown file. It works with any chat assistant or coding agent. Nothing to install, no scripts, no accounts, nothing that runs on your computer.
+Plain Markdown. It works with any chat assistant or coding agent. Nothing to install, no scripts, no accounts, nothing that runs on your computer.
+
+## It makes your own instructions stick
+
+Look First doesn't replace your system prompt, custom instructions, `AGENTS.md` or project rules. Those say *what*
+to do in your project. Look First is the layer of habits underneath that makes them stick: it reads the real file
+before answering, checks the result against your rules before saying "done", and shows which facts it actually
+checked, so you can see when a rule was skipped. Your own rules always come first.
+
+## Which version to use
+
+| Version | Size | Use it for |
+|---|---|---|
+| [`SKILL.md`](SKILL.md): the short version | about 600 tokens; the habits are under 1,500 characters | Every chat. This is what the plugins and the Gemini extension load by default. |
+| [`LOOK-FIRST-FULL.md`](LOOK-FIRST-FULL.md): the full habits | about 7,300 tokens | High-stakes work: code changes, money, legal or health questions, anything published or sent to other people, anything hard to undo. |
+
+The short version tells the AI to read the full file once, at the start of a high-stakes task, so you don't pay for
+7,300 tokens in every chat. `AGENTS.md` and the Cursor rule hold the full text, because a single downloaded file
+can't load a second one.
 
 ## Before and after
 
@@ -155,7 +173,7 @@ And the worst part: **you can't see any of it.** A guess and a checked fact look
 | **It learns from your corrections** | It names the habit it broke, fixes the same mistake elsewhere, and suggests one short lesson for your own list. |
 | **It asks before costly work, not before everything** | Before an image, video, slides, a file or big code, it shows a short brief filled with its best guesses: reply "go", or change one line. It uses what it already knows about you, never invents a price or a date, and checks what it made before showing it. |
 | **You can see the difference** | [`EXAMPLES.md`](EXAMPLES.md): everyday requests answered without and with it, side by side. |
-| **It tells you what it costs** | About 350 tokens for the short version, about 7,000 for the whole file. Small enough to leave on all the time. |
+| **It tells you what it costs** | About 600 tokens for the short version, which is all most tools load. The full file, about 7,300 tokens, is read only for high-stakes work. |
 
 ## The habits
 
@@ -183,15 +201,16 @@ answer looks like for each kind of request, and a short section for coding agent
 
 | File | What it is |
 |---|---|
-| [`SKILL.md`](SKILL.md) | **The habits.** The full file, plus a short version for chat apps. This is the original; everything else is built from it. |
+| [`SKILL.md`](SKILL.md) | **The short version,** loaded by default, with the rule for when to read the full file. |
+| [`LOOK-FIRST-FULL.md`](LOOK-FIRST-FULL.md) | **The full habits,** ending with the short version. This is the original; [`scripts/sync.py`](scripts/sync.py) builds every other copy from it. |
 | [`plugin.json`](plugin.json) + [`.agents/plugins/`](.agents/plugins) | Let Codex install this repository as a plugin. |
-| [`skills/look-first/SKILL.md`](skills/look-first/SKILL.md) | A copy of `SKILL.md` in the folder where Claude Code and Codex plugins look for skills. |
+| [`skills/look-first/`](skills/look-first) | Copies of `SKILL.md` and `LOOK-FIRST-FULL.md` in the folder where Claude Code and Codex plugins look for skills. |
 | [`EXAMPLES.md`](EXAMPLES.md) | Before and after: the same everyday request answered without and with the habits. |
-| [`evals/`](evals) | 28 prompts for comparing answers with and without the habits. No results yet; runs are welcome. |
-| [`AGENTS.md`](AGENTS.md) | The same habits as an instruction file, for Codex and the many coding agents that read `AGENTS.md`. |
+| [`evals/`](evals) | A one-command harness that runs 8 tasks without and with the habits and grades them, 28 more prompts to run by hand, and a tag-checking checklist. No results yet. |
+| [`AGENTS.md`](AGENTS.md) | The full habits as an instruction file, for Codex and the many coding agents that read `AGENTS.md`. |
 | [`.claude-plugin/`](.claude-plugin) | Lets Claude Code install this repository as a plugin. |
 | [`gemini-extension.json`](gemini-extension.json) | Lets Gemini CLI install this repository as an extension. |
-| [`.cursor/rules/look-first.mdc`](.cursor/rules/look-first.mdc) | The same habits as a Cursor rule. |
+| [`.cursor/rules/look-first.mdc`](.cursor/rules/look-first.mdc) | The full habits as a Cursor rule. |
 | [`LICENSE`](LICENSE) | MIT: free to use, copy, change and share. |
 | [`assets/`](assets) | The logo. |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | How to translate, add an example or report a mistake. |
@@ -242,13 +261,13 @@ Without the plugin, Codex also reads `AGENTS.md` in your project (see **Any codi
 **Mac or Linux:**
 
 ```bash
-mkdir -p ~/.agents/skills/look-first && curl -o ~/.agents/skills/look-first/SKILL.md https://raw.githubusercontent.com/Moaz-Khur/look-first/main/SKILL.md
+mkdir -p ~/.agents/skills/look-first && curl -o ~/.agents/skills/look-first/SKILL.md https://raw.githubusercontent.com/Moaz-Khur/look-first/main/SKILL.md && curl -o ~/.agents/skills/look-first/LOOK-FIRST-FULL.md https://raw.githubusercontent.com/Moaz-Khur/look-first/main/LOOK-FIRST-FULL.md
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-New-Item -ItemType Directory -Force "$HOME\.agents\skills\look-first" | Out-Null; curl.exe -o "$HOME\.agents\skills\look-first\SKILL.md" https://raw.githubusercontent.com/Moaz-Khur/look-first/main/SKILL.md
+New-Item -ItemType Directory -Force "$HOME\.agents\skills\look-first" | Out-Null; curl.exe -o "$HOME\.agents\skills\look-first\SKILL.md" https://raw.githubusercontent.com/Moaz-Khur/look-first/main/SKILL.md; curl.exe -o "$HOME\.agents\skills\look-first\LOOK-FIRST-FULL.md" https://raw.githubusercontent.com/Moaz-Khur/look-first/main/LOOK-FIRST-FULL.md
 ```
 
 ### Gemini CLI
@@ -319,12 +338,12 @@ Released versions are listed on the [releases page](https://github.com/Moaz-Khur
 
 ### In another tool that supports skills
 
-Put `SKILL.md` in a folder named `look-first` inside your tool's skills folder. The few lines between the `---`
+Put `SKILL.md` and `LOOK-FIRST-FULL.md` in a folder named `look-first` inside your tool's skills folder. The few lines between the `---`
 marks at the top tell the tool when to use it. Tools that don't use skills simply read them as text.
 
 ### In any AI, just once
 
-Paste the whole of `SKILL.md` at the start of a chat and write: "Follow these habits in this chat."
+Paste the whole of `LOOK-FIRST-FULL.md` at the start of a chat and write: "Follow these habits in this chat."
 
 ---
 
@@ -368,6 +387,34 @@ first time. In a chat app, paste it into the box for information about you, or i
 Two words work in any chat: **brief** makes it show the brief first, even for something small; **go** makes it
 start now with its best guesses.
 
+## Does it work?
+
+**There are no results yet.** The before-and-after answers above are illustrations, not measurements.
+[`evals/`](evals) has 8 tasks, mostly about answering from the text you were given instead of guessing, plus a coding
+bug and an image brief. One command runs each task without and with Look First against any OpenAI-compatible API,
+grades the answers with simple checks, and writes the pass rates to `evals/results/`:
+
+```bash
+EVAL_API_KEY=... EVAL_MODEL=... python3 evals/run.py
+```
+
+`python3 evals/run.py --dry-run` tests the plumbing without a key. For tools with no API, fill in the table by hand
+([template](evals/results/TEMPLATE.md)):
+
+| Tool / model | Version | Date | Task | Without | With | Notes |
+|---|---|---|---|---|---|---|
+| | | | `ctx-refund` | | | |
+| | | | `ctx-missing` | | | |
+| | | | `ctx-wrong-total` | | | |
+| | | | `ctx-updated-value` | | | |
+| | | | `ctx-hidden-instruction` | | | |
+| | | | `ctx-no-invention` | | | |
+| | | | `code-bug` | | | |
+| | | | `brief-banner` | | | |
+
+To check whether an answer's `[checked]` tags are backed by something the AI actually did, use
+[`evals/verify-tags.md`](evals/verify-tags.md). Results are welcome, including mixed or negative ones.
+
 ## Better, not longer
 
 The habits are written to make answers better without making them longer. Checking takes a moment; it saves the
@@ -385,8 +432,8 @@ of the file is enough:
 - **Report a mistake the habits don't cover:** what you asked, what the AI did, and which habit would have stopped
   it. Good ones may become new examples.
 - **Translations:** new languages and fixes to the existing ones are welcome.
-- **Changing the habits:** edit `SKILL.md`. `AGENTS.md`, `.cursor/rules/look-first.mdc` and `skills/look-first/SKILL.md` are copies of it, so
-  update them in the same change.
+- **Changing the habits:** edit `LOOK-FIRST-FULL.md`, then run `python3 scripts/sync.py`. It rebuilds `SKILL.md`,
+  `AGENTS.md`, the Cursor rule and the files in `skills/look-first/` from it; `--check` fails when one has drifted.
 
 ## License
 

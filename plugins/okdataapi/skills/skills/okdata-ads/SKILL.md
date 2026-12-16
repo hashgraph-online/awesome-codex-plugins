@@ -1,6 +1,6 @@
 ---
 name: okdata-ads
-description: "What ads are competitors running? Searches each ad library you pick for a brand or keyword, as one table with a platform column: advertiser, headline, copy, format, first and last shown, link. Use when the user asks this about TikTok, Meta Ad Library. 对手在投什么广告？在你选的每个广告库里按品牌或关键词搜广告，排成一张带平台列的表：广告主、标题、文案、形式、首次和最近投放时间、链接。"
+description: "What ads are competitors running? Searches each ad library you pick for a brand or keyword, as one table with a platform column: advertiser, headline, copy, format, first and last shown, link. Use when the user asks this about TikTok, Meta Ad Library, LinkedIn. 对手在投什么广告？在你选的每个广告库里按品牌或关键词搜广告，排成一张带平台列的表：广告主、标题、文案、形式、首次和最近投放时间、链接。"
 license: MIT
 ---
 
@@ -10,7 +10,7 @@ license: MIT
 
 Searches each ad library you pick for a brand or keyword, as one table with a platform column: advertiser, headline, copy, format, first and last shown, link.
 
-Runs on 2 platforms: TikTok, Meta Ad Library. Example: 2 calls on Meta Ad Library, TikTok, at most $0.008.
+Runs on 3 platforms: TikTok, Meta Ad Library, LinkedIn. Example: 2 calls on Meta Ad Library, TikTok, at most $0.01.
 
 ## Inputs
 
@@ -30,8 +30,9 @@ Runs on 2 platforms: TikTok, Meta Ad Library. Example: 2 calls on Meta Ad Librar
 
 | Platform | Step | Endpoint | Price | Needs |
 |---|---|---|---|---|
-| TikTok | adSearch | `tiktok.ads.search` | $0.004 per call · about 12 ads per page | nothing |
-| Meta Ad Library | adSearch | `meta.ads.search` | $0.004 per call · about 30 ads per page | `query` |
+| TikTok | adSearch | `tiktok.search.ads` | $0.005 per call · about 12 ads per page | nothing |
+| Meta Ad Library | adSearch | `meta.search.ads` | $0.005 per call · about 30 ads per page | `query` |
+| LinkedIn | adSearch | `linkedin.search.ads` | $0.005 per call · about 24 ads per page | nothing |
 
 ## How to call it
 
@@ -39,17 +40,18 @@ Runs on 2 platforms: TikTok, Meta Ad Library. Example: 2 calls on Meta Ad Librar
 
 - `find` (free, no key): Describe the data you need in words; get up to five capabilities with what they need, the price and a ready call. It never offers another platform in place of the one asked for.
 - `describe` (free, no key): Read the full contract of one to five capabilities: parameters, links taken, price and the most a call can cost, paging, fields and an example item.
-- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page. max_price caps a call.
+- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page.
+- `collect_items` (each page at the capability’s price, needs the key): Page a list for you in one job: each item once, stopped at the number of items or the money you set; download the result as CSV or JSON lines.
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`meta.ads.search`, $0.004 per call · about 30 ads per page):
+Use `describe` when unsure of a parameter. A `call` looks like this (`meta.search.ads`, $0.005 per call · about 30 ads per page):
 
 ```json
 {
   "name": "call",
   "arguments": {
-    "capability": "meta.ads.search",
+    "capability": "meta.search.ads",
     "query": "portable espresso"
   }
 }
@@ -58,7 +60,7 @@ Use `describe` when unsure of a parameter. A `call` looks like this (`meta.ads.s
 **Over HTTP** (no MCP): the path is the endpoint id with dots as slashes under `https://api.okdata.online/v1`, parameters go in the query string and the key comes from `OKDATA_API_KEY`, never from the chat:
 
 ```bash
-curl -G "https://api.okdata.online/v1/meta/ads/search" \
+curl -G "https://api.okdata.online/v1/meta/search/ads" \
   -H "Authorization: Bearer $OKDATA_API_KEY" \
   --data-urlencode 'query=portable espresso'
 ```
@@ -77,4 +79,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 More: https://okdata.online/skills/ads/?src=skill-okdata-ads · 中文：https://okdata.online/zh/skills/ads/?src=skill-okdata-ads
 
-Generated from okdata catalog f5d16931041d51aa, price book e49cd4acc780f8c6.
+Generated from okdata catalog 9e1b277a4a819228, price book 20a821bb92d49e54.

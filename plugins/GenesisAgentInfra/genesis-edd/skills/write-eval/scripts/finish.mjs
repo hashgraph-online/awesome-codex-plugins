@@ -3,13 +3,19 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
-const [change, flag, directory] = process.argv.slice(2);
-if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(change ?? '') || flag !== '--repo' || !directory) {
-  throw new Error('Usage: node finish.mjs <change> --repo <project>');
+const { positionals, values } = parseArgs({ allowPositionals: true, options: {
+  repo: { type: 'string' }, env: { type: 'string' }, 'authorize-upload': { type: 'boolean' },
+} });
+const [change] = positionals;
+if (positionals.length !== 1 || !/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(change) || !values.repo
+    || (values.env !== undefined && !['docker', 'instabox', 'cloud'].includes(values.env))) {
+  throw new Error('Usage: node finish.mjs <change> --repo <project> [--env docker|instabox|cloud] [--authorize-upload]');
 }
-const repo = path.resolve(directory);
+const repo = path.resolve(values.repo);
+const proofFlags = [...(values.env ? ['--env', values.env] : []), ...(values['authorize-upload'] ? ['--authorize-upload'] : [])];
 const run = fileURLToPath(new URL('./run.mjs', import.meta.url));
 const root = path.join(repo, '.genesis/edd', change);
 const review = path.join(root, 'review/1.json');
@@ -42,7 +48,7 @@ function prove() {
   command('sync', ['sync', change], (r) => !r.problems?.length && !conflicts(r).length && !(r.generated ?? []).some(
     (fixture) => fixture.unverified || fixture.unsatisfied?.length || fixture.waiting?.length));
   command('validate', ['validate', change], (r) => r.valid === true);
-  return command('check', ['check', change], (r) => r.passed === true);
+  return command('check', ['check', change, ...proofFlags], (r) => r.passed === true);
 }
 
 function decisions() {
@@ -98,6 +104,7 @@ async function finish() {
   };
   const reproved = reviewed() !== initial;
   if (reproved) {
+    if (values['authorize-upload']) throw new Error('The reviewed assertions changed. Obtain fresh upload authorization before proving them.');
     proof = prove();
     reviewed();
   }

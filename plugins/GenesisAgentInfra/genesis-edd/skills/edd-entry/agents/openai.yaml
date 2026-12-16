@@ -1,0 +1,4 @@
+interface:
+  display_name: "Genesis EDD Entry"
+  short_description: "Route Develop, Evaluate and Twin requests using recorded state"
+  default_prompt: "Use $edd-entry to route this request through the matching Genesis EDD workflow."

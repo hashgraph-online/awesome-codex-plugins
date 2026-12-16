@@ -46,9 +46,9 @@ writes it.
   the value from independent evidence and repeat validation. The CLI never
   expands such strings into commands. See [input bindings](#input-bindings)
   for later JSON records. Keep ordinary examples in `world` or `expected`.
-- `edd eval environment <change> [--draft] [--env docker|instabox]` checks the
-  saved design against the current Spec and kit. Omit the backend to show
-  the two choices. The cloud check reads catalog metadata only. Unresolved
+- `edd eval environment <change> [--draft] [--env docker|instabox|cloud]` checks the
+  saved design against the current Spec and kit. Omit the backend to reuse this change’s selection
+  or see the two choices when unset. The cloud check reads catalog metadata only. Unresolved
   prerequisites return `environment_pending` and exit 1. A result of
   `bindings_checked` leaves sign-in, initial data, proof and user decisions
   outstanding. For a compatible private browser, explicit `--env instabox`
@@ -194,8 +194,8 @@ writes it.
   field name. A warning also names a check whose rule reads other services
   than its `evidence`. It returns `cases[]`, `coverage`, `then_lines`,
   `tier`, `gaps` and `warnings`.
-- `edd eval check <change> [--case <id>]... [--timeout <minutes>] [--jobs <n>] [--keep-logs]`
-  proves each package through Harbor in local Docker: each fixture in the
+- `edd eval check <change> [--env instabox|cloud|docker] [--authorize-upload] [--case <id>]... [--timeout <minutes>] [--jobs <n>] [--keep-logs]`
+  proves each package through Harbor on the selected backend: each fixture in the
   agent's place, then the verifier; the probe with Harbor's nop agent, which
   must leave every gating check but a code test `unknown`; and, for each
   rule that passed on a fixture, the generated near misses, which must get
@@ -205,8 +205,11 @@ writes it.
   (`probe_judged`, `probe_errored`, `fixture_failed`,
   `package_changed_during_check`) and keeps Harbor's logs only for those.
   `live_not_contacted` says the program did not run, so it called no live
-  dependency. It needs Docker and Harbor (`docker_unavailable`,
-  `harbor_missing`). Host variables pass only with `--yes` or
+  dependency. Cloud requires separate upload approval and `--authorize-upload`
+  on every invocation. It never falls back to local Docker. Reuse only proofs
+  for the selected provider. Legacy untagged records are local. Local proof
+  needs Docker and Harbor (`docker_unavailable`, `harbor_missing`). On Docker,
+  host variables pass only with `--yes` or
   `--allow-env NAME[,NAME]`; one not passed takes its default
   ([harbor-live.md](harbor-live.md#host-variables) has the refusals).
 - `edd eval rebind <change>` binds packages written for an earlier export or

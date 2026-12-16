@@ -23,7 +23,7 @@ Use an already-connected Magic Hour creation MCP if available. Its hosted endpoi
 
 If creation tools are unavailable, read `references/setup.md` in this skill for setup and the API fallback. Do not silently replace an existing client configuration. Never request an API key in chat or put it in source code; use the client's credential flow or `MAGIC_HOUR_API_KEY` in the local environment.
 
-Use live tool schemas, or the [API documentation index](https://docs.magichour.ai/llms.txt), for current models, allowed durations, resolutions, and prices. Web-app features and plans do not imply identical API support. Do not copy a remembered model catalog or price table.
+Use live tool schemas, or the [API documentation index](https://docs.magichour.ai/llms.txt), for current models, allowed durations, resolutions, and prices. A qualifying credit pack purchase or successful Auto Reload unlocks premium models and resolutions in the web editor. Each generation still uses credits. API and MCP requests still follow your plan’s model and resolution limits. Never suggest a pack to resolve an API plan restriction. Do not copy a remembered model catalog or price table.
 
 ## Choose the workflow
 

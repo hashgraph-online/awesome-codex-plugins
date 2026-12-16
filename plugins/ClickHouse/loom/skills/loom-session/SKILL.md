@@ -30,8 +30,9 @@ call: it prints the brief and what changed in the checkout since.
 
 - The user named it (a branch, a key, a number, a session id): use it.
   `get 2`, `get auto/loom/feat-x`, `get --session <id>`.
-- They said "this branch" or "where I left off" here: plain `get` loads this
-  checkout's `auto/<project>/<branch>`.
+- They said "this branch" or "where I left off" here: plain `get` loads the
+  brief the hooks save to (this checkout's `auto/<project>/<branch>` unless
+  `LOOM_SESSION_BRIEF_KEY` names another).
 - Otherwise run `list` (or `list --all` for every project), show the
   numbered list, and ask which one. Do not guess between several.
 
@@ -79,6 +80,7 @@ sh "$LN" "$LB" save [KEY] <<'JSON'
 JSON
 ```
 
-KEY defaults to this branch's brief; use a name such as `handoff/<topic>` for
-someone else. Report the key and revision printed. In the Conversations
-dashboard, open that brief and use **Copy handoff link** to share a revision.
+KEY defaults to the brief plain `get` loads; use a name such as
+`handoff/<topic>` for someone else. Report the key and revision printed. In
+the Conversations dashboard, open that brief and use **Copy handoff link** to
+share a revision.

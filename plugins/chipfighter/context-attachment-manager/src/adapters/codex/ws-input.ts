@@ -27,14 +27,20 @@ export type WsContext = {
 };
 export type WsPrefix = {
   threadId: string; turnId: string; selection: string; features: boolean;
-  through: number; attemptedImage: boolean; screenshots: string[][]; retired: number;
+  through: number; attemptedImage: boolean; screenshots: string[][]; retired: number; imageChain: string;
   pages: { at: number; record: WeakRef<Parsed> }[];
 };
 export type WsResult = { ok: true; text: string; report: Json; prefix: WsPrefix } | { ok: false; reason: string };
-type Payload = { ok: true; changed: boolean; json: Json; report: Json; prefix: WsPrefix } | { ok: false; reason: string };
+type Payload = { ok: true; changed: boolean; json: Json; report: Json; prefix: WsPrefix } | { ok: false; reason: string; batch?: string };
 const reject = (reason: string) => ({ ok: false as const, reason });
 const pending = () => reject("rollout pending");
-const fingerprint = (saved: Selection) => createHash("sha256").update(JSON.stringify(saved)).digest("hex");
+const fingerprint = (value: Selection | unknown[]) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+// A full request may legitimately match an older rollout snapshot. For this
+// retry, require the exact boundary and ordered groups of the rejected delta.
+export function batchFingerprint({ threadId, turnId, selection, through, screenshots, retired, imageChain }:
+    Pick<WsPrefix, "threadId" | "turnId" | "selection" | "through" | "screenshots" | "retired" | "imageChain">) {
+  return fingerprint([threadId, turnId, selection, through, screenshots, retired, imageChain]);
+}
 export function stillSelected(ctx: Pick<WsContext, "threadId" | "sessionsDir" | "dir">, prefix: WsPrefix) {
   return prefix.selection === fingerprint(effectiveSelection(ctx.threadId, ctx.sessionsDir, ctx.dir));
 }
@@ -66,8 +72,12 @@ function imageCount(input: Json[]) {
 // cannot be edited when the next batch of screenshots is due for omission.
 function screens(index: ThreadIndex, input: Json[], pinned: Record<string, unknown>, prior?: WsPrefix) {
   const screenshots = prior?.screenshots.slice() ?? [];
+  let imageChain = prior?.imageChain ?? "";
   let group: string[] = [], from = 0;
   for (const ref of findImages(input)) {
+    // Hash each occurrence before filtering. Pinned and non-screenshot
+    // companions must match too, regardless of how the client split frames.
+    imageChain = fingerprint([imageChain, ref.key, ref.contentId, ref.mime, ref.fetchedId]);
     const image = index.byKey.get(ref.key);
     if (image?.kind !== "tool" || image.turn !== index.turns || !image.replaceable || pinned[ref.key]) continue;
     while (from <= ref.item) if (action(input[from++])) group = [];
@@ -79,7 +89,7 @@ function screens(index: ThreadIndex, input: Json[], pinned: Record<string, unkno
     compacted: index.compaction && { actions: index.items!.slice(0, index.compaction.before).map(action),
       images: index.images.filter(image => image.compacted) },
   })).length;
-  return { screenshots, retired };
+  return { screenshots, retired, imageChain };
 }
 
 // The request index ends at the last message or call. Codex may also send a
@@ -223,7 +233,7 @@ export function rewriteWsInput(text: string, ctx: WsContext, previous?: WsPrefix
   try { json = JSON.parse(text); } catch { return reject("invalid JSON"); }
   if (hasUnsafeInteger(text)) return reject("unsupported request");
   const result = rewriteWsPayload(json, ctx, previous);
-  if (!result.ok) return result;
+  if (!result.ok) return reject(result.reason);
   return { ok: true, text: result.changed ? JSON.stringify(result.json) : text, report: result.report, prefix: result.prefix };
 }
 
@@ -291,9 +301,11 @@ export function rewriteWsPayload(json: Json, ctx: WsContext, previous?: WsPrefix
     const index = buildIndex(threadId, history.slice(0, through), { strict: true, chronologicalNames: true });
     if (index.turnNumbers.get(turnId) !== index.turns) return reject("turn changed");
     const pinned = canonicalSelection(index, saved).pinned ?? {};
-    const batch = screens(index, input, pinned, prior);
-    if (batch.retired !== prior.retired) return reject("screenshot batch due");
     if (refs.some(ref => (index.byKey.get(ref.key) ?? index.copies.get(ref.key))?.turn !== index.turns)) return reject("image mismatch");
+    const batch = screens(index, input, pinned, prior);
+    if (batch.retired !== prior.retired) {
+      return { ...reject("screenshot batch due"), batch: batchFingerprint({ ...prefix, through, ...batch }) };
+    }
     if (ctx.generated && previewEnabled(history, through, turnId)) markGenerated(ctx.generated, index, input, pinned, true);
     const { items, report } = rewriteItems(input, ref => index.byKey.get(ref.key) ?? currentAlias(index, ref, index.turns),
       new Set(), () => null, { features: true, featureAfterTools: true, lang: currentLang(), auto: { currentTurn: index.turns } });

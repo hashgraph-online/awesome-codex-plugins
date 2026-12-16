@@ -40,6 +40,7 @@
   }
   async function tool(name, args = {}) {
     if (name === "cam_panel") return { content: [], structuredContent: await panel() };
+    if (name === "cam_stats") return { content: [], _meta: { stats: await api(`/__cam/claude/stats?${query({})}`) } };
     if (name === "cam_set_selection") {
       return { content: [], structuredContent: await api(`/__cam/claude/select?${query({})}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(args) }) };
     }

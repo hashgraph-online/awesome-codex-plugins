@@ -1,6 +1,6 @@
 ---
 name: okdata-trends
-description: "What is trending right now? Reads the trending board of every platform you pick, one call each, as one table with a platform column: rank, topic and heat. Use when the user asks this about Douyin, Xiaohongshu (RedNote), Bilibili, Weibo, X (Twitter), Reddit, Kuaishou, Zhihu, Toutiao, Baidu, All platforms. 此刻各平台在热什么？读你选的每个平台的热榜，每个平台一次调用，排成一张带平台列的表：排名、话题和热度。"
+description: "What is trending right now? Reads the trending board of every platform you pick, one call each, as one table with a platform column: rank, topic and heat. Use when the user asks this about Douyin, Xiaohongshu (RedNote), Bilibili, Weibo, TikTok, X (Twitter), YouTube, Google, Reddit, Kuaishou, Zhihu, Threads, Toutiao, Baidu, Lemon8, Shopee, All platforms. 此刻各平台在热什么？读你选的每个平台的热榜，每个平台一次调用，排成一张带平台列的表：排名、话题和热度。"
 license: MIT
 ---
 
@@ -10,7 +10,7 @@ license: MIT
 
 Reads the trending board of every platform you pick, one call each, as one table with a platform column: rank, topic and heat.
 
-Runs on 11 platforms: Douyin, Xiaohongshu (RedNote), Bilibili, Weibo, X (Twitter), Reddit, Kuaishou, Zhihu, Toutiao, Baidu, All platforms. Example: 3 calls on Douyin, Weibo, Bilibili, at most $0.006.
+Runs on 17 platforms: Douyin, Xiaohongshu (RedNote), Bilibili, Weibo, TikTok, X (Twitter), YouTube, Google, Reddit, Kuaishou, Zhihu, Threads, Toutiao, Baidu, Lemon8, Shopee, All platforms. Example: 3 calls on Douyin, Weibo, Bilibili, at most $0.0075.
 
 ## Inputs
 
@@ -30,17 +30,23 @@ Runs on 11 platforms: Douyin, Xiaohongshu (RedNote), Bilibili, Weibo, X (Twitter
 
 | Platform | Step | Endpoint | Price | Needs |
 |---|---|---|---|---|
-| Douyin | trends | `douyin.trends.list` | $0.002 per call · about 50 board entries per page | nothing |
-| Xiaohongshu (RedNote) | trends | `xiaohongshu.trends.list` | $0.02 per call · about 20 board entries per page | nothing |
-| Bilibili | trends | `bilibili.trends.list` | $0.002 per call · about 50 board entries per page | nothing |
-| Weibo | trends | `weibo.trends.list` | $0.002 per call · about 50 board entries per page | nothing |
-| X (Twitter) | trends | `x.trends.list` | $0.009 per call · about 30 board entries per page | nothing |
-| Reddit | trends | `reddit.trends.list` | $0.002 per call · about 6 board entries per page | nothing |
-| Kuaishou | trends | `kuaishou.trends.list` | $0.002 per call · about 51 board entries per page | nothing |
-| Zhihu | trends | `zhihu.trends.list` | $0.002 per call · about 30 board entries per page | nothing |
-| Toutiao | trends | `toutiao.trends.list` | $0.002 per call · about 50 board entries per page | nothing |
-| Baidu | trends | `baidu.trends.list` | $0.002 per call · about 50 board entries per page | nothing |
-| All platforms | trends | `all.trends.list` | $0.03 per call · about 400 board entries per page | nothing |
+| Douyin | trends | `douyin.list.trends` | $0.0025 per call · about 50 board entries per page | nothing |
+| Xiaohongshu (RedNote) | trends | `xiaohongshu.list.trends` | $0.035 per call · about 20 board entries per page | nothing |
+| Bilibili | trends | `bilibili.list.trends` | $0.0025 per call · about 50 board entries per page | nothing |
+| Weibo | trends | `weibo.list.trends` | $0.0025 per call · about 50 board entries per page | nothing |
+| TikTok | trends | `tiktok.trends.hashtags.list` | $0.0025 per call · about 50 board entries per page | nothing |
+| X (Twitter) | trends | `x.list.trends` | $0.012 per call · about 30 board entries per page | nothing |
+| YouTube | trends | `youtube.suggestions.list` | $0.0025 per call · about 14 board entries per page | `query` |
+| Google | trends | `google.trends.trending.list` | $0.012 per call · about 100 board entries per page | `country` |
+| Reddit | trends | `reddit.list.trends` | $0.0025 per call · about 6 board entries per page | nothing |
+| Kuaishou | trends | `kuaishou.list.trends` | $0.0025 per call · about 51 board entries per page | nothing |
+| Zhihu | trends | `zhihu.list.trends` | $0.0025 per call · about 30 board entries per page | nothing |
+| Threads | trends | `threads.trends.list` | $0.0025 per call · about 15 board entries per page | nothing |
+| Toutiao | trends | `toutiao.trends.list` | $0.0025 per call · about 50 board entries per page | nothing |
+| Baidu | trends | `baidu.tieba.trends.list` | $0.035 per call · about 30 board entries per page | nothing |
+| Lemon8 | trends | `lemon8.trends.list` | $0.0025 per call · about 10 board entries per page | nothing |
+| Shopee | trends | `shopee.trends.list` | $0.0025 per call · about 35 board entries per page | nothing |
+| All platforms | trends | `all.trends.list` | $0.035 per call · about 400 board entries per page | nothing |
 
 ## How to call it
 
@@ -48,17 +54,18 @@ Runs on 11 platforms: Douyin, Xiaohongshu (RedNote), Bilibili, Weibo, X (Twitter
 
 - `find` (free, no key): Describe the data you need in words; get up to five capabilities with what they need, the price and a ready call. It never offers another platform in place of the one asked for.
 - `describe` (free, no key): Read the full contract of one to five capabilities: parameters, links taken, price and the most a call can cost, paging, fields and an example item.
-- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page. max_price caps a call.
+- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page.
+- `collect_items` (each page at the capability’s price, needs the key): Page a list for you in one job: each item once, stopped at the number of items or the money you set; download the result as CSV or JSON lines.
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`douyin.trends.list`, $0.002 per call · about 50 board entries per page):
+Use `describe` when unsure of a parameter. A `call` looks like this (`douyin.list.trends`, $0.0025 per call · about 50 board entries per page):
 
 ```json
 {
   "name": "call",
   "arguments": {
-    "capability": "douyin.trends.list"
+    "capability": "douyin.list.trends"
   }
 }
 ```
@@ -66,7 +73,7 @@ Use `describe` when unsure of a parameter. A `call` looks like this (`douyin.tre
 **Over HTTP** (no MCP): the path is the endpoint id with dots as slashes under `https://api.okdata.online/v1`, parameters go in the query string and the key comes from `OKDATA_API_KEY`, never from the chat:
 
 ```bash
-curl "https://api.okdata.online/v1/douyin/trends/list" \
+curl "https://api.okdata.online/v1/douyin/list/trends" \
   -H "Authorization: Bearer $OKDATA_API_KEY"
 ```
 
@@ -84,4 +91,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 More: https://okdata.online/skills/trends/?src=skill-okdata-trends · 中文：https://okdata.online/zh/skills/trends/?src=skill-okdata-trends
 
-Generated from okdata catalog f5d16931041d51aa, price book e49cd4acc780f8c6.
+Generated from okdata catalog 9e1b277a4a819228, price book 20a821bb92d49e54.

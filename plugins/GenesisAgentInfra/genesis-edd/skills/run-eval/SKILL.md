@@ -19,16 +19,18 @@ For a runtime proposal, follow [Prepare Runtime](../prepare/SKILL.md) for
 review, `--proposal FILE` and bounded repairs. Do not switch to `--input`
 after a failed proposal. For an already prepared declaration, use `--input`:
 
-`edd run verify <change> --env docker --input FILE --repo <app>` uses the
+With approval for the application files and synthetic input, use
+`edd run verify <change> --env instabox --authorize-upload --input FILE --repo <app>`.
+For approved local execution replace both Cloud flags with `--env docker`. This uses the
 Runner with one temporary technical task. Follow the [probe instructions](../agent-spec/references/prepare.md#verify-an-existing-application-before-writing-the-first-package)
 for consent, safe inputs, supported interfaces and deferral. No eval package
 or business assertion is needed. Report `verified`, `blocked` or `deferred`
 to the lead, never a business pass or failure. Do not substitute `eval check`
-or `run start --trial`. Do not infer a later backend choice from this probe.
+or `run start --trial`. Reuse the selected backend, never the upload permission.
 Report each prepared service as `ready` (healthy, not exercised) or `observed`
 (received traffic). For `stage: services` return the specific technical gaps
 to the lead. Do not use real tokens or edit the pinned provider to pass.
-Use `--allow-env NAME[,NAME]` only with permission for the declared test inputs.
+On Docker only, use `--allow-env NAME[,NAME]` with permission for the declared test inputs.
 An HTTP readiness check must be followed by a successful JSON exchange.
 For an explicit external JSON request without an EDD project, follow the
 [standalone intake instructions](../agent-spec/references/prepare.md#run-a-standalone-request).
@@ -49,7 +51,7 @@ For a result involving a dynamic choice, trace the observed subject through
 the approvals and effects. Use [receipt inspection](references/observed-subject.md)
 to diagnose a mismatch. Retain the original trial evidence and verdict.
 
-At the handoff from write-eval, offer **Run locally (Docker)** and **Run in the cloud (InstaBox)** in the user's language. Use the host's choice control when available, or ask in chat, and wait for the answer. Reuse an explicit selection already made for this run or comparison. Credentials, a running Docker daemon, a previous unrelated run or a generic “go ahead” do not select a backend. A missing cloud ticket does not authorize a switch to local.
+Only when this change has no selected environment, offer **Run locally (Docker)** and **Run in the cloud (InstaBox)** in the user's language. Use the host's choice control when available, or ask in chat, and wait for the answer. Reuse an explicit selection already made for this change. Credentials, a running Docker daemon, a previous unrelated run or a generic “go ahead” do not select a backend. A missing cloud ticket does not authorize a switch to local.
 
 If the app needs a model, use the [model access handoff](references/runs.md#model-access).
 For a direct run with no handoff, inspect the model route and ask for the
@@ -63,7 +65,7 @@ and recording the user's own `--approved-by` and `--ref`. Reuse an explicit
 choice covering this run. Never put a secret in a flag or message.
 For local runs keep the existing Docker host-variable approval flow.
 
-Once the user has selected the environment and requested the run, pass `--env docker` or `--env instabox` to `run start`. Start the requested run unless an existing host task for it is pending. After an interruption,
+A saved choice is not consent to execute. With fresh approval, use `run start --authorize-upload` for inherited Cloud or `run start --env docker` for local execution. Start the requested run unless an existing host task for it is pending. After an interruption,
 inspect that task before starting another run; read a finished result instead
 of repeating it. Use the installed skill directory given at invocation.
 For a trial the user selected to run locally:
@@ -72,8 +74,9 @@ For a trial the user selected to run locally:
 node "<absolute skill directory>/scripts/run.mjs" run start <change> --trial --result --env docker --repo .
 ```
 
-For a requested cloud run use `--env instabox` on both `workflow status` and
-`run start`. Keep that selection for comparisons and retries. The hosted
+Explicit `run start --env instabox` itself authorizes that upload. Never add
+it just because status reports Cloud. Status `--env` is a read-only preview;
+comparisons and retries inherit the target but require their own approval. The hosted
 runner receives the selected task, its Python adapter and portable build
 inputs. It provisions one isolated VM per attempt and collects the actual
 service records before grading. Use [hosted setup](references/runs.md#instabox)

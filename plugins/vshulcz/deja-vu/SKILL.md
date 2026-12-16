@@ -31,7 +31,7 @@ When the MCP server is wired, expose one tool, `deja`, with a `mode` matched to 
 
 ## CLI fallback
 
-When the MCP tool is not wired in this session, call the `deja` binary directly (or `npx -y @vshulcz/deja-vu ...` if `deja` is not on `PATH`):
+When the MCP tool is not wired in this session, call the `deja` binary directly. If `deja` is not on `PATH`, tell the user it is not installed and point them to the install commands below rather than downloading it automatically:
 
 ```sh
 deja recall "<query>"                  # short ranked session summary, this project first
@@ -48,7 +48,7 @@ Install if missing:
 ```sh
 brew install deja-vu
 # or
-npx -y @vshulcz/deja-vu install
+npm install -g @vshulcz/deja-vu && deja install
 ```
 
 ## Handling results and provenance

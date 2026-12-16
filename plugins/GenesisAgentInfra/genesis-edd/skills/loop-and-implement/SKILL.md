@@ -82,7 +82,7 @@ For a baseline-based loop:
 2. **Change the code.** Read the failing cases' evidence, classify each
    check that does not hold, and make the smallest change that meets the
    requirement as written (Judgment, below). Try it locally first.
-3. **Run.** For a real eval, carry the user’s local or cloud choice into `--env`. If they have not chosen, show both options and wait. `edd run start <change> --repo <app>` makes a full head run of
+3. **Run.** Reuse the change’s local or Cloud choice. If unset, show both options and wait. For inherited Cloud obtain fresh upload approval and add `--authorize-upload` for each run. Do not silently switch to Docker. `edd run start <change> --repo <app>` makes a full head run of
    the loop with the loop's plan. In the light tier each package runs once.
    With more than one attempt of a live package, each iteration's full run
    is a screen run, and once one passes on the code as it is, the next full

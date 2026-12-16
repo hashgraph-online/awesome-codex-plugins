@@ -67,6 +67,9 @@ editing what it inspects, recording its result or finishing. Never record review
 `pass` while that review is pending; its findings decide `pass` or `fixed`. An
 agent that fails, times out or is stopped returned no result: run it again, or
 note the missing review where its result would go. Silence is never a pass.
+Limit a failed delegation to one approved retry for that task. Show the
+failure and proposed model first, stop after a second failure, and keep both
+results. An unavailable model needs an explicit new choice before switching.
 
 In Claude Code, run delegated agents in the foreground when `Agent` offers
 `run_in_background`: pass `run_in_background: false` and use the agent's result
@@ -85,6 +88,21 @@ keeps the model the user chose, and so do roles the table does not name.
 | Locating code and bounded research questions | Fast |
 | Section review, unless the plan has one section | Mid |
 | The whole-change review and its re-review; the section review of a one-section plan, which replaces it; Debug's `model` escalation; a Debug fix attempt after a failed one; the sealed acceptance-test author | Most capable |
+
+Use [model routing](../../../docs/routing.md) before delegating. Start with
+the table, then consider the scope and consequence of a mistake. Give
+`route-model` the role, task label, complexity, risk, known choices and user
+preference. Use `whole-review` for a one-section plan. A high-risk contract
+change needs a capable reviewer even under a cost preference. A policy must
+be one the user selected. Keep the primary writer on the active host.
+
+Show the selected model and reason. Launch only an available model the host
+and user allow. For a host delegation record the result with `--outcome`.
+For a read-only cross-provider lookup, research task or review, send only an
+approved packet via `--allow-provider`, `--input` and `--output`. A selection
+alone starts no work. Report the actual model separately, elapsed seconds,
+input and output tokens, and cost. Preserve unknowns and label estimates.
+Never claim a requested model was observed without a reported identifier.
 
 When a Debug fix fails, give the next attempt, with its check and what was
 tried, to a fresh subagent on the most capable tier, unless this session already

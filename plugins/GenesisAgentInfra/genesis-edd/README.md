@@ -120,8 +120,9 @@ brief. For a manual declaration use `genesis-edd prepare <change> --repo <app>
 
 **Check startup before writing the first eval.** For an existing Node, Python or Dockerfile-artifact CLI
 or HTTP server that exchanges JSON, with your approval the Runner can execute one
-safe request: `genesis-edd run verify <change> --repo <app> --env docker
---input .genesis/inputs/probe.json`. This checks install, build, startup and
+safe request: `genesis-edd run verify <change> --repo <app> --env instabox
+--authorize-upload --input .genesis/inputs/probe.json`. For local execution
+replace both Cloud flags with `--env docker`. This checks install, build, startup and
 JSON exchange, not the business result. Use `genesis-edd catalog slack` to
 inspect a bundled mock offline and add `--service slack` to `prepare` to use
 it in verification and evals. `ready` means healthy but unused; `observed`
@@ -138,9 +139,19 @@ To update a generated kit, preview `prepare <change> --refresh --dry-run`.
 to resolve the runtime without writing or running anything. See the [request
 format and Docker execution options](skills/agent-spec/references/prepare.md#run-a-standalone-request). Only the optional [managed agent](skills/agent-spec/references/prepare.md#optional-managed-agent) contacts a configured model endpoint.
 
-**After write-eval, EDD asks where to run the eval.** Choose **Run locally** or **Run in the cloud**. Nothing starts until you choose. For local runs, pass `--env docker`, start Docker and install Harbor with `uv tool install harbor==0.27.0`. A local run needs no Genesis ticket or cloud account.
+**Choose once for the change.** `--env instabox` (alias `cloud`) selects the
+[hosted runner](skills/run-eval/references/runs.md#instabox) with a Genesis ticket.
+`--env docker` selects local execution with Docker and Harbor (`uv tool install harbor==0.27.0`).
+`prepare <change>`, `eval environment`, `run verify`, `eval check` and `run start`
+can save the selection. `workflow status --env` only previews it. Cloud failures
+never trigger a local run.
 
-To run a sealed package in the cloud, add `--env instabox` to `run start`. The [hosted runner](skills/run-eval/references/runs.md#instabox) accepts a Genesis run ticket, runs the package on a disposable VM and returns the evidence. Omitting the flag returns the choices without starting a run.
+**Approve each upload separately.** Review the files before using `--authorize-upload`
+with Cloud `run verify` or `eval check`. For example, after Cloud verification use
+`genesis-edd eval check <change> --authorize-upload`. A local proof is not a Cloud
+proof. Inherited Cloud `run start` also requires `--authorize-upload`; explicitly
+passing `run start <change> --env instabox` still approves that one upload.
+Without a selection, `run start` offers both choices and starts nothing.
 
 **New project.** Once you confirm the Spec, your coding-agent host can start
 two separate sessions together. One implements the candidate. The other

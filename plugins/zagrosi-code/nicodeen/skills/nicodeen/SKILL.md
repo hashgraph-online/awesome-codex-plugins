@@ -15,6 +15,7 @@ allowed-tools:
 
 # nicodeen
 
+For help or standalone review, route straight to the matching read-only skill below.
 For a Git target, run nicodeen’s `team status --target-dir "{target_dir}"` before
 work or resume and, unless it reports `unconfigured`, follow [team coordination](references/collaboration.md),
 reusing one task across phases and delegated agents.
@@ -38,6 +39,8 @@ artifacts before creating new ones. Preserve unrelated work.
 
 | Starting point | Load |
 |---|---|
+| Help, examples or a question about available workflows | [Help](../help/SKILL.md), without starting work |
+| Review an existing PR or diff without changes | [Review](../review/SKILL.md) |
 | Several independent products or planning units | [Project](../project/SKILL.md), then each ready unit |
 | Bug, failing test, crash or regression whose cause is unknown, or an unresolved `debug` case in `status` | [Debug](../debug/SKILL.md); it fixes through Plan and Implement, tied to a `REQ-*` |
 | Feature, bug with a known cause, or coherent change without an admitted plan | At `lean`, the [lean route](references/lean-route.md) first; [Plan](../plan/SKILL.md), then Implement |
@@ -79,7 +82,9 @@ addresses a concrete risk, use [provider reviews](references/providers.md).
 Keep one primary writer and consolidate findings into the existing review.
 Never substitute another provider/model silently or treat reviewer agreement as
 proof that tests pass. Run delegated agents on the
-[model tier](references/providers.md#model-tiers) their role sets.
+[model tier](references/providers.md) their role sets.
+Use `route-model` before delegating when preferences, risk or model availability affect the choice.
+Report the selected and observed models separately. See [routing examples](../../docs/routing.md).
 
 For a PR that delivers part of a larger plan, use [section groups](../../docs/section-groups.md)
 to reserve and verify its sections. For stacked PRs or environment handoffs, use

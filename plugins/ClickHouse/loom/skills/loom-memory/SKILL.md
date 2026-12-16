@@ -77,6 +77,8 @@ you one.
   it under another key. In that namespace an accepted fact you may write is
   changed by a knowledge correction (`knowledge.corrections.open` via
   `loom_op`), which an admin accepts.
+- A `loom:` line that reaches you with no Loom answer was not applied: never
+  say Loom saved it.
 - What `abstain`, `below_threshold`, `verified: false`, a stale `valid_at`,
   `canonical_key` and `code_state` mean: "Reading what Loom hands back" in
   `reference.md`.

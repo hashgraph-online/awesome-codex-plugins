@@ -1,6 +1,6 @@
 ---
 name: okdata-products
-description: "What sells, and what do buyers say about it? Searches one page of products for a keyword, then reads one page of reviews for each of the first few, as one table: a row per review with the product's title, price and units sold beside it. Use when the user asks this about Xiaohongshu (RedNote), TikTok, Amazon, AliExpress, Taobao & Tmall, 1688, Douyin Shop. 什么卖得好，买家怎么评价？按关键词搜一页商品，再给排在前面的几个各读一页评价，排成一张表：每条评价一行，旁边带商品标题、价格和销量。"
+description: "What sells, and what do buyers say about it? Searches one page of products for a keyword, then reads one page of reviews for each of the first few, as one table: a row per review with the product's title, price and units sold beside it. Use when the user asks this about Xiaohongshu (RedNote), TikTok, Google, Amazon, AliExpress, Taobao & Tmall, 1688, Douyin Shop, G2, Google Play, Etsy. 什么卖得好，买家怎么评价？按关键词搜一页商品，再给排在前面的几个各读一页评价，排成一张表：每条评价一行，旁边带商品标题、价格和销量。"
 license: MIT
 ---
 
@@ -10,7 +10,7 @@ license: MIT
 
 Searches one page of products for a keyword, then reads one page of reviews for each of the first few, as one table: a row per review with the product's title, price and units sold beside it.
 
-Runs on 7 platforms: Xiaohongshu (RedNote), TikTok, Amazon, AliExpress, Taobao & Tmall, 1688, Douyin Shop. Example: 4 calls on TikTok, at most $0.01.
+Runs on 11 platforms: Xiaohongshu (RedNote), TikTok, Google, Amazon, AliExpress, Taobao & Tmall, 1688, Douyin Shop, G2, Google Play, Etsy. Example: 4 calls on TikTok, at most $0.02.
 
 ## Inputs
 
@@ -32,20 +32,28 @@ Runs on 7 platforms: Xiaohongshu (RedNote), TikTok, Amazon, AliExpress, Taobao &
 
 | Platform | Step | Endpoint | Price | Needs |
 |---|---|---|---|---|
-| Xiaohongshu (RedNote) | productSearch | `xiaohongshu.shop.products.search` | $0.02 per call · about 20 products per page | `query` |
-| Xiaohongshu (RedNote) | reviews | `xiaohongshu.shop.products.reviews.list` | $0.02 per call · about 12 reviews per page | `id` |
-| TikTok | productSearch | `tiktok.shop.products.search` | $0.004 per call · about 20 products per page | `query` |
-| TikTok | reviews | `tiktok.shop.products.reviews.list` | $0.002 per call · about 20 reviews per page | `id` |
-| Amazon | productSearch | `amazon.products.search` | $0.006 per call · about 48 products per page | `query` |
-| Amazon | reviews | `amazon.products.reviews.list` | $0.006 per call · about 10 reviews per page | `id` |
-| AliExpress | productSearch | `aliexpress.products.search` | $0.002 per call · about 20 products per page | `query` |
-| AliExpress | reviews | `aliexpress.products.reviews.list` | $0.002 per call · about 20 reviews per page | `id` |
-| Taobao & Tmall | productSearch | `taobao.products.search` | $0.043 per call · about 10 products per page | `query` |
-| Taobao & Tmall | reviews | `taobao.products.reviews.list` | $0.043 per call · about 20 reviews per page | `id` |
-| 1688 | productSearch | `alibaba_1688.products.search` | $0.022 per call · about 20 products per page | `query` |
-| 1688 | reviews | `alibaba_1688.products.reviews.list` | $0.022 per call · about 10 reviews per page | `id` |
-| Douyin Shop | productSearch | `douyin_shop.products.search` | $0.054 per call · about 30 products per page | `query` |
-| Douyin Shop | reviews | `douyin_shop.products.reviews.list` | $0.039 per call · about 20 reviews per page | `id` |
+| Xiaohongshu (RedNote) | productSearch | `xiaohongshu.search.shop_products` | $0.022 per call · about 20 products per page | `query` |
+| Xiaohongshu (RedNote) | reviews | `xiaohongshu.list.shop_product_reviews` | $0.022 per call · about 12 reviews per page | `id` |
+| TikTok | productSearch | `tiktok.search.shop_products` | $0.005 per call · about 30 products per page | `query` |
+| TikTok | reviews | `tiktok.list.shop_product_reviews` | $0.005 per call · about 20 reviews per page | `id` |
+| Google | productSearch | `google.shopping.search` | $0.012 per call · about 40 products per page | `query` |
+| Google | reviews | `google.maps.places.reviews.list` | $0.0035 per call · about 20 reviews per page | `url` |
+| Amazon | productSearch | `amazon.products.search` | $0.022 per call · about 48 products per page | `query` |
+| Amazon | reviews | `amazon.products.reviews.list` | $0.022 per call · about 10 reviews per page | `id` |
+| AliExpress | productSearch | `aliexpress.products.search` | $0.0025 per call · about 20 products per page | `query` |
+| AliExpress | reviews | `aliexpress.products.reviews.list` | $0.0025 per call · about 20 reviews per page | `id` |
+| Taobao & Tmall | productSearch | `taobao.products.search` | $0.075 per call · about 10 products per page | `query` |
+| Taobao & Tmall | reviews | `taobao.products.reviews.list` | $0.075 per call · about 20 reviews per page | `id` |
+| 1688 | productSearch | `alibaba_1688.products.search` | $0.035 per call · about 20 products per page | `query` |
+| 1688 | reviews | `alibaba_1688.products.reviews.list` | $0.035 per call · about 10 reviews per page | `id` |
+| Douyin Shop | productSearch | `douyin_shop.products.search` | $0.095 per call · about 30 products per page | `query` |
+| Douyin Shop | reviews | `douyin_shop.products.reviews.list` | $0.06 per call · about 20 reviews per page | `id` |
+| G2 | productSearch | `g2.products.search` | $0.0035 per call · about 10 products per page | `query` |
+| G2 | reviews | `g2.products.reviews.list` | $0.0035 per call · about 20 reviews per page | `url` |
+| Google Play | productSearch | `google_play.apps.search` | $0.0035 per call · about 20 products per page | `query` |
+| Google Play | reviews | `google_play.apps.reviews.list` | $0.0035 per call · about 40 reviews per page | `id` |
+| Etsy | productSearch | `etsy.products.search` | $0.0035 per call · about 20 products per page | `query` |
+| Etsy | reviews | `etsy.shops.reviews.list` | $0.0035 per call · about 20 reviews per page | `shop` |
 
 ## How to call it
 
@@ -53,17 +61,18 @@ Runs on 7 platforms: Xiaohongshu (RedNote), TikTok, Amazon, AliExpress, Taobao &
 
 - `find` (free, no key): Describe the data you need in words; get up to five capabilities with what they need, the price and a ready call. It never offers another platform in place of the one asked for.
 - `describe` (free, no key): Read the full contract of one to five capabilities: parameters, links taken, price and the most a call can cost, paging, fields and an example item.
-- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page. max_price caps a call.
+- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page.
+- `collect_items` (each page at the capability’s price, needs the key): Page a list for you in one job: each item once, stopped at the number of items or the money you set; download the result as CSV or JSON lines.
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`tiktok.shop.products.search`, $0.004 per call · about 20 products per page):
+Use `describe` when unsure of a parameter. A `call` looks like this (`tiktok.search.shop_products`, $0.005 per call · about 30 products per page):
 
 ```json
 {
   "name": "call",
   "arguments": {
-    "capability": "tiktok.shop.products.search",
+    "capability": "tiktok.search.shop_products",
     "query": "portable coffee maker"
   }
 }
@@ -72,7 +81,7 @@ Use `describe` when unsure of a parameter. A `call` looks like this (`tiktok.sho
 **Over HTTP** (no MCP): the path is the endpoint id with dots as slashes under `https://api.okdata.online/v1`, parameters go in the query string and the key comes from `OKDATA_API_KEY`, never from the chat:
 
 ```bash
-curl -G "https://api.okdata.online/v1/tiktok/shop/products/search" \
+curl -G "https://api.okdata.online/v1/tiktok/search/shop_products" \
   -H "Authorization: Bearer $OKDATA_API_KEY" \
   --data-urlencode 'query=portable coffee maker'
 ```
@@ -91,4 +100,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 More: https://okdata.online/skills/products/?src=skill-okdata-products · 中文：https://okdata.online/zh/skills/products/?src=skill-okdata-products
 
-Generated from okdata catalog f5d16931041d51aa, price book e49cd4acc780f8c6.
+Generated from okdata catalog 9e1b277a4a819228, price book 20a821bb92d49e54.

@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-12-16",
-  "total": 601,
+  "total": 602,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -4075,6 +4075,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/host0-ai/skills/HEAD/plugin.json"
+    },
+    {
+      "name": "I am human",
+      "url": "https://github.com/TimurMisharin/i-am-human",
+      "owner": "TimurMisharin",
+      "repo": "i-am-human",
+      "description": "Edit release notes, emails and documentation in 12 languages while keeping your voice, technical terms and caveats intact.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/TimurMisharin/i-am-human/HEAD/plugins/i-am-human/plugin.json"
     },
     {
       "name": "Imagera",

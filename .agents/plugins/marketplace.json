@@ -6026,6 +6026,21 @@
       "icon": "./plugins/host0-ai/skills/assets/icon.png"
     },
     {
+      "name": "i-am-human",
+      "displayName": "I am human",
+      "source": {
+        "source": "local",
+        "path": "./plugins/TimurMisharin/i-am-human"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Edit release notes, emails and documentation in 12 languages while keeping your voice, technical terms and caveats intact.",
+      "icon": "./plugins/TimurMisharin/i-am-human/assets/icon.svg"
+    },
+    {
       "name": "imagera",
       "displayName": "Imagera",
       "source": {

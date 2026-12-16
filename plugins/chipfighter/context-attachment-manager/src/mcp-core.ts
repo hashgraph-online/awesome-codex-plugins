@@ -4,23 +4,25 @@
 // Input: MCP tool calls and arguments. Output: tool definitions, cam_view_image results, plugin-server.jsonl entries.
 
 import { writeDiagnosticLog } from "./core/diagnostic-log.ts";
+import { hasRef, makeReceipt } from "./core/handoff/receipt.ts";
 import { CORE_FETCH_ID } from "./core/images.ts";
 import type { Lang } from "./core/lang.ts";
 import { currentLang as coreCurrentLang, langOf } from "./core/language.ts";
 import { say } from "./core/messages.ts";
 import { dataDir } from "./core/paths.ts";
+import { recordUsage } from "./core/usage.ts";
 import { CORE_FETCH_REF_MARKER, hasRequestIndex, namedRequestSession, openRequestIndex, referencedImage, seenImage, type RequestIndex } from "./core/request-index.ts";
 import { fetchedLabel, fetchWords } from "./core/words.ts";
 import { versionOf } from "./engine.ts";
 
 export type Json = Record<string, any>;
 
-export type McpHost = {
+export type McpHost<Result extends Json | Promise<Json> = Json> = {
   lang: () => Lang;
   tools: () => Json[];
   resources: () => Json[];
   readResource?: (uri: string) => Json;
-  callTool: (name: string, args: Json, meta: Json | undefined) => Json;
+  callTool: (name: string, args: Json, meta: Json | undefined) => Result;
   shouldLogCall?: (name: string, meta: Json | undefined) => boolean;
   fromModel?: (meta: Json | undefined) => boolean;
 };
@@ -67,6 +69,16 @@ export const platformToolsFor = (lang: Lang) => {
 // The engine's references resolve without sharing session state across clients. Bare ids require trusted binding.
 export function callPlatformTool(platform: string, name: string, args: Json, root = dataDir(), meta?: Json, env: NodeJS.ProcessEnv = process.env): Json {
   const lang = langOf(args.lang) ?? coreCurrentLang();
+  if (hasRef(args)) {
+    // The App supplies a conversation pair, but no call id. A progressToken
+    // identifies progress notifications and cannot authenticate a tool call.
+    const session = meta?.["antigravity.google/conversation_id"];
+    const text = platform === "antigravity" && name === "cam_view_image"
+      && typeof session === "string" && session === meta?.["antigravity.google/root_conversation_id"]
+      && Object.keys(args).length === 1 && Object.hasOwn(args, "ids")
+      ? makeReceipt(root, platform, session, "", args.ids, name) : null;
+    return { content: [{ type: "text", text: text ?? say(lang, "call.imageNone") }], isError: !text };
+  }
   if (name !== "cam_view_image") throw new Error(`unknown tool ${name}`);
   const words = fetchWords(lang);
   const ids: string[] = Array.isArray(args.ids) ? args.ids.map(String) : typeof args.id === "string" ? [args.id] : [];
@@ -88,6 +100,7 @@ export function callPlatformTool(platform: string, name: string, args: Json, roo
     content.push({ type: "text", text: fetchedLabel({ id: full, name: null, label: null, kind: seen.kind, turn: seen.turn, width: seen.width, height: seen.height }, lang) }, { type: "image", data: image.data, mimeType: seen.mime ?? "image/png" });
     found++;
   }
+  recordUsage({ fetched: found }, root);
   logMcp({ event: "fetch", host: platform, session: bound, asked: ids.length, found });
   return { content, isError: ids.length > 0 && !found };
 }

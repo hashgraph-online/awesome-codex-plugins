@@ -1,6 +1,6 @@
 ---
 name: rankmaxxing
-description: Entry point of the Rankmaxxing SEO + GEO pack. Picks the right skill for the request and the business type - audit, fix, questions and answers, business directories, content and blog, monitoring or a single page check. Use when the user asks to rank higher, get found or cited by Google and AI assistants, or says "rankmaxxing" without naming a task.
+description: Entry point of the Rankmaxxing SEO + GEO pack. Picks the right skill for the request and the business type - audit, fix, questions and answers, directories, content, monitoring, keywords, blog topics, rank and map checks, AI Overview, Google Business Profile and reviews. Use when the user asks to rank higher, get found or cited by Google and AI assistants, or says "rankmaxxing" without naming a task.
 ---
 
 # Rankmaxxing: where to start
@@ -20,7 +20,15 @@ Match the meaning in any language, not only these words.
 | one page checked | `seo-geo-audit` | single page mode, only that URL |
 | something fixed: indexing, robots.txt, sitemap, meta tags, JSON-LD, llms.txt, images | `seo-geo-fix` | works from the audit report, if there is none offer an audit first |
 | an FAQ, questions and answers, "what does AI say about us", answers on the offer or pricing page | `seo-geo-answers` | also when the audit finds few answers on the site |
-| directories, listings, citations, NAP, Google Business Profile, Bing Places, a business profile in ChatGPT, maps | `business-citations` | |
+| directories, listings, citations, NAP, Bing Places, a business profile in ChatGPT, getting listed on maps | `business-citations` | |
+| keywords, "what do people search for", phrases for the offer pages | `keyword-planner` | demand only from the user's own tools |
+| ideas for blog posts, a content plan, topics | `blog-topics` | writing the posts is `seo-content-blog` |
+| "where am I in Google for X", positions, rankings | `rank-check` | |
+| "where am I in Maps", local pack, positions around the city | `local-rank` | needs a browser |
+| "am I in AI Overview", who Google's AI cites, AI Mode | `ai-overview-check` | needs a browser, often signed in |
+| checking or improving the Google Business Profile itself | `gbp-audit` | |
+| an answer to a review | `review-reply` | the owner posts it |
+| removing, reporting or flagging a review | `review-removal` | |
 | a blog, articles, a content review, a page brief, a comparison page, connecting a CMS | `seo-content-blog` | |
 | monitoring, traffic, "did it work", Search Console, Core Web Vitals over time | `seo-geo-monitor` | |
 
@@ -34,7 +42,7 @@ the user wants "everything".
 
 | Type | Signs | Order | `--type` for directories |
 |---|---|---|---|
-| local service | address, opening hours, "book" or "call" | audit, directories, fix, answers, content, monitoring | `local-service` or `hospitality` |
+| local service | address, opening hours, "book" or "call" | audit, profile audit, directories, keywords, fix, answers, content, map and rank checks, monitoring | `local-service` or `hospitality` |
 | shop | products, cart, prices | audit, fix, answers, content, directories, monitoring | `ecommerce` |
 | SaaS | pricing plans, sign up, docs | audit, fix, answers, content, directories, monitoring | `saas` or `b2b` |
 | publisher | mostly dated articles | audit, fix, content, monitoring | - |
@@ -51,6 +59,11 @@ Read these files in the user's project first and continue from them:
 - `rankmaxxing/business-profile.md` - the facts about the business
 - `rankmaxxing/citations-tracker.md` - where each directory stands
 - `rankmaxxing/answers.md` - the questions and answers on the site
+- `rankmaxxing/keywords.md` and `rankmaxxing/blog-topics.md` - phrase groups and planned topics
+- `rankmaxxing/rankings.md`, `rankmaxxing/local-rank.md`, `rankmaxxing/ai-overview.md` - dated
+  checks in Google, Maps and AI Overviews
+- `rankmaxxing/gbp-audit.md`, `rankmaxxing/review-replies.md`, `rankmaxxing/review-removal.md` -
+  the Google Business Profile and its reviews
 
 ## Missing directory data
 

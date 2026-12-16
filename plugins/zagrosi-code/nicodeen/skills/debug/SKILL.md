@@ -109,7 +109,7 @@ regression check failing, fix, then capture the reproduction again unless it is
 the check. Record `--fix` with `--req` when the plan lists requirements, and the
 check after `--`; it passes only when the reproduction passes too. Record
 `--failed` instead when a fix does not hold or later breaks other checks; retry
-on the [most capable tier](../nicodeen/references/providers.md#model-tiers). Finish through
+on the [most capable tier](../nicodeen/references/providers.md). Finish through
 Implement: green `implement-verify`, the integration receipt, the
 [whole-change review](../implement/references/finish-review.md), then
 postflight.
@@ -121,16 +121,16 @@ until `--escalation` records a route:
 
 - `design`: question the design, and re-plan rather than patch.
 - `model`: give the record to a fresh
-  [most capable](../nicodeen/references/providers.md#model-tiers) subagent, or to
+  [most capable](../nicodeen/references/providers.md) subagent, or to
   another provider through [provider reviews](../nicodeen/references/providers.md).
-  Wait for [delegated agents](../nicodeen/references/providers.md#delegated-agents) before recording or editing what they inspect.
+  Wait for [delegated agents](../nicodeen/references/providers.md) before recording or editing what they inspect.
 - `user`: report the record and ask how to proceed.
 
 ## Learn
 
 Once fixed, record what would have caught the bug earlier with `--lesson` and
 `--applies-when`. A plan's Finish routes them through
-[Learn](../implement/references/finish-review.md#learn); otherwise apply
+[Learn](../implement/references/finish-review.md); otherwise apply
 them only when the user asks.
 
 ## Report

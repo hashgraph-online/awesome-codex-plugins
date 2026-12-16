@@ -64,6 +64,10 @@ ones, ask at most five costly ones per round, and log each under `## Decisions`.
 
 1. Inspect relevant callers/tests and current external contracts; reuse verified
    evidence until inputs change. Follow [research guidance](references/research.md).
+   Before editing a shared export, run `impact --target-dir "{target_dir}" --file PATH --symbol NAME`.
+   Add affected consumers and tests to compatibility checks. Resolve uncertain and reserved paths.
+   Run `mutation-plan --target-dir "{target_dir}" --file PATH` for planned implementation files,
+   repeating `--file` across packages. Surface missing tools and obtain approval before any download.
    For dependencies the change uses, establish the latest stable release and
    record the constraint if the plan selects an older version.
 2. Write [the canonical plan](references/plan-format.md) and

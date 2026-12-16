@@ -99,6 +99,8 @@ Try the [first task](examples/first-task/README.md).
 **Claude Code**
 
 ```text
+/nicodeen:help How do I check this change?
+/nicodeen:review Review this diff.
 /nicodeen:nicodeen Add this feature and finish verification.
 /nicodeen:cleanup Simplify this subsystem while preserving behavior.
 /nicodeen:usertest User-test this app.
@@ -112,7 +114,7 @@ Use $nicodeen:nicodeen to add this feature and finish verification.
 ```
 
 The router picks phases (`/nicodeen:project`, `/nicodeen:plan`, `/nicodeen:implement`);
-planning-only requests stop at the plan.
+planning-only requests stop at the plan. [Review walkthrough](docs/change-review.md).
 
 ## Multiple models
 

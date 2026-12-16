@@ -2,7 +2,7 @@
 
 [![Listed on ClaudePluginHub](https://www.claudepluginhub.com/badge/light5566-lightkeeper)](https://www.claudepluginhub.com/plugins/light5566-lightkeeper?ref=badge)
 
-**A knowledge map of your codebase that your coding agent reads before it edits and updates before it stops.** For Claude Code, Hermes Agent and Codex.
+**A knowledge map of your codebase that your coding agent reads before it edits and updates before it stops.** For Claude Code, Hermes Agent, Codex and OpenClaw.
 
 [English](README.md) · [中文](README.zh.md) · [Live gallery](https://light5566.github.io/claude-lightkeeper/) (interactive maps of Excalidraw, Mastodon, Gitea, Paperless-ngx and BookStack) · [Changelog](CHANGELOG.md)
 
@@ -18,9 +18,9 @@ A coding agent rediscovers your codebase every session, and a long session loses
 /lightkeeper:init
 ```
 
-Three lines in Claude Code, the third from inside your project. It makes a map for the repo you are in, then offers to write the first notes from your code. Nothing is written into your repo: the map lives in `~/vaults/<name>`. Using [Hermes Agent or Codex](docs/agents.md)? Their install lines are there.
+Three lines in Claude Code, the third from inside your project. It makes a map for the repo you are in, then offers to write the first notes from your code. Nothing is written into your repo: the map lives in `~/vaults/<name>`. Using [Hermes Agent, Codex or OpenClaw](docs/agents.md)? Their install lines are there.
 
-Lightkeeper is a Claude Code plugin, and runs as a Hermes Agent and a Codex plugin too. It keeps an Obsidian-compatible markdown map of how your system works (modules, flows, integrations, platform traps, decisions, releases, the words it uses in its own way) *outside* the code repo, and wires five behaviours into the agent so the map stays true:
+Lightkeeper is a Claude Code plugin, and runs as a Hermes Agent, a Codex and an OpenClaw plugin too. It keeps an Obsidian-compatible markdown map of how your system works (modules, flows, integrations, platform traps, decisions, releases, the words it uses in its own way) *outside* the code repo, and wires five behaviours into the agent so the map stays true:
 
 - a **session primer** that tells the agent the map exists and how to query it,
 - **prompt hints** that surface the notes relevant to what you just asked,
@@ -186,6 +186,7 @@ Every command takes `--vault <path>`; without it, the vault covering the current
 | Claude Code (CLI, desktop, IDE extensions) | hooks, skills, commands and the CLI |
 | Hermes Agent | hooks, skills, procedures and the CLI, through the adapter at the repo root; see [docs/agents.md](docs/agents.md) |
 | Codex | hooks, skills and the CLI, through the adapter in `codex/`; see [docs/agents.md](docs/agents.md) |
+| OpenClaw | hooks, skills, procedures and the CLI, through the adapter in `openclaw/`; see [docs/agents.md](docs/agents.md) |
 | Other agents (Cursor, Gemini CLI, …) | the `vault` CLI, the SKILL.md files, and a block for their AGENTS.md from `vault export --agents-md` |
 | macOS, Linux | tested |
 | Windows | untested; hooks call Python directly, so WSL or Git Bash should work |
@@ -196,7 +197,7 @@ Every command takes `--vault <path>`; without it, the vault covering the current
 ## Going further
 
 - **[Configuration, teams and keeping the map honest](docs/guide.md):** `vault.json`, sharing a vault with teammates, the PR comment bot, branch notes, and the checks that say which notes have gone stale.
-- **[Hermes Agent and Codex](docs/agents.md):** install lines and exactly what is wired in each.
+- **[Hermes Agent, Codex and OpenClaw](docs/agents.md):** install lines and exactly what is wired in each.
 
 ## Not included, on purpose
 

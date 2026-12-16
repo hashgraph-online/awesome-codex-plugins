@@ -1,6 +1,6 @@
 # TweetAPI Agent Skill
 
-Use TweetAPI to retrieve public Twitter/X data from Codex, Claude Code, Cursor, and other Agent Skills-compatible coding agents.
+Use TweetAPI to retrieve public Twitter/X data from Codex, Claude Code, Grok Build, and other Agent Skills-compatible coding agents.
 
 This repository contains:
 

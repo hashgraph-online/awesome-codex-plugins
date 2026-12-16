@@ -1,8 +1,9 @@
 # Harbor, as these packages use it
 
-Harbor runs one package as one trial in local Docker. The CLI starts every
+Harbor runs trials on the selected backend: local Docker or hosted InstaBox.
+Only local execution needs Harbor and Docker on this machine. The CLI starts every
 trial: `eval check` for proofs, `run start` for trials, baselines and loop
-runs. Checked with Harbor 0.27.0; `harbor run --help` on this machine is the
+runs. Checked with Harbor 0.27.0; for local execution, `harbor run --help` on this machine is the
 contract. A live dependency also needs [harbor-live.md](harbor-live.md);
 an image question, [harbor-images.md](harbor-images.md).
 

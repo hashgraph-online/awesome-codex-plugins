@@ -1,6 +1,6 @@
 ---
 name: okdata-xigua
-description: "Public Xigua Video data through okdata: videos, accounts. 6 endpoints, $0.002–$0.004 a call. Use when a task needs Xigua Video data. 通过 okdata 取西瓜视频公开数据：视频、账号。6 个接口，每次 $0.002–$0.004。"
+description: "Public Xigua Video data through okdata: videos, accounts. 6 endpoints, $0.0025–$0.06 a call. Use when a task needs Xigua Video data. 通过 okdata 取西瓜视频公开数据：视频、账号。6 个接口，每次 $0.0025–$0.06。"
 license: MIT
 ---
 
@@ -8,17 +8,18 @@ license: MIT
 
 > Longer videos from China: search, video stats, comments, creators and their uploads. (西瓜视频：西瓜视频的搜索、视频数据、评论、创作者资料和作品列表。)
 
-6 endpoints, $0.002–$0.004 a call. Nothing here needs a Xigua Video account, cookie or QR login.
+6 endpoints, $0.0025–$0.06 a call. Nothing here needs a Xigua Video account, cookie or QR login.
 
 ## Which endpoint answers which question
 
 | Question | Endpoint | Needs | Price |
 |---|---|---|---|
-| Xigua Video search (西瓜视频搜索): The top videos for keywords, up to 10 in one answer (no further pages), in Xigua's order: title, author, plays, comments, length, cover and time published. | `xigua.videos.search` | `query` | $0.002 per call · about 10 videos per page |
-| Xigua Video detail (西瓜视频详情): One Xigua video by ID or link: title, author and followers, time published, plays, likes, comments, shares, saves, length and cover. | `xigua.videos.get` | `id` or `url` | $0.004 per call |
-| Xigua Video comments (西瓜视频评论): Top-level comments on a video, 20 a page, hottest first: text, commenter, likes, reply count, time posted and the commenter's province. | `xigua.videos.comments.list` | `id` or `url` | $0.002 per call · about 20 comments per page |
-| Xigua Video creator profile (西瓜视频创作者资料): A creator by user ID or profile link: name, bio, avatar, verification, followers as Xigua shows them, video count and total likes. ext gives the Toutiao and Xigua followers apart, total shares and the province the creator posts from. | `xigua.users.get` | `id` or `url` | $0.002 per call |
-| Xigua Video creator videos (西瓜视频创作者作品): A creator's videos, newest first, about 30 a page: title, plays, likes, comments, shares, saves, length, cover and time published. | `xigua.users.videos.list` | `id` or `url` | $0.002 per call · about 30 videos per page |
+| Xigua Video search (西瓜视频搜索): The top videos for keywords, up to 10 in one answer (no further pages), in Xigua's order: title, author, plays, comments, length, cover and time published. | `xigua.videos.search` | `query` | $0.0025 per call · about 10 videos per page |
+| Xigua Video detail (西瓜视频详情): One Xigua video by ID or link: title, author and followers, time published, plays, likes, comments, shares, saves, length and cover. | `xigua.videos.get` | `id` or `url` | $0.005 per call |
+| Xigua Video comments (西瓜视频评论): Top-level comments on a video, 20 a page, hottest first: text, commenter, likes, reply count, time posted and the commenter's province. | `xigua.videos.comments.list` | `id` or `url` | $0.0025 per call · about 20 comments per page |
+| Xigua Video creator profile (西瓜视频创作者资料): A creator by user ID or profile link: name, bio, avatar, verification, followers as Xigua shows them, video count and total likes. ext gives the Toutiao and Xigua followers apart, total shares and the province the creator posts from. | `xigua.users.get` | `id` or `url` | $0.0025 per call |
+| Xigua Video creator videos (西瓜视频创作者作品): A creator's videos, newest first, about 30 a page: title, plays, likes, comments, shares, saves, length, cover and time published. | `xigua.users.videos.list` | `id` or `url` | $0.0025 per call · about 30 videos per page |
+| Xigua video transcript (西瓜视频转文字): What is said in a Xigua video, by video ID or link: the whole text and timed segments, transcribed from the video's sound by speech recognition. Videos up to 30 minutes; longer ones are refused before anything is charged for recognition. Asking again for the same video returns the transcript already made. | `xigua.videos.transcript.get` | `id` or `url` | $0.06 per call |
 
 ## How to call it
 
@@ -26,11 +27,12 @@ license: MIT
 
 - `find` (free, no key): Describe the data you need in words; get up to five capabilities with what they need, the price and a ready call. It never offers another platform in place of the one asked for.
 - `describe` (free, no key): Read the full contract of one to five capabilities: parameters, links taken, price and the most a call can cost, paging, fields and an example item.
-- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page. max_price caps a call.
+- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page.
+- `collect_items` (each page at the capability’s price, needs the key): Page a list for you in one job: each item once, stopped at the number of items or the money you set; download the result as CSV or JSON lines.
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`xigua.videos.search`, $0.002 per call · about 10 videos per page):
+Use `describe` when unsure of a parameter. A `call` looks like this (`xigua.videos.search`, $0.0025 per call · about 10 videos per page):
 
 ```json
 {
@@ -69,7 +71,8 @@ Not connected yet? Follow https://okdata.online/agents.md.
 - `okdata-mentions`: What are people saying about this brand or keyword on each platform?
 - `okdata-account-audit`: How is this account doing?
 - `okdata-viral`: Why did this post take off?
+- `okdata-transcripts`: What does this video say?
 
 Every Xigua Video endpoint with its full contract: https://okdata.online/apis/xigua/?src=skill-okdata-xigua
 
-Generated from okdata catalog f5d16931041d51aa, price book e49cd4acc780f8c6.
+Generated from okdata catalog 9e1b277a4a819228, price book 20a821bb92d49e54.

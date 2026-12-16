@@ -1,6 +1,6 @@
 ---
 name: okdata-meta
-description: "Public Meta Ad Library data through okdata: ads, advertisers. 3 endpoints, $0.004 a call. Use when a task needs Meta Ad Library data. 通过 okdata 取Meta 广告库公开数据：广告、广告主。3 个接口，每次 $0.004。"
+description: "Public Meta Ad Library data through okdata: ads, advertisers. 5 endpoints, $0.005 a call. Use when a task needs Meta Ad Library data. 通过 okdata 取Meta 广告库公开数据：广告、广告主。5 个接口，每次 $0.005。"
 license: MIT
 ---
 
@@ -8,15 +8,17 @@ license: MIT
 
 > Ads running on Facebook and Instagram, by keyword or advertiser. (Meta 广告库：Facebook 和 Instagram 上在投的广告，按关键词或广告主查。)
 
-3 endpoints, $0.004 a call. Nothing here needs a Meta Ad Library account, cookie or QR login.
+5 endpoints, $0.005 a call. Nothing here needs a Meta Ad Library account, cookie or QR login.
 
 ## Which endpoint answers which question
 
 | Question | Endpoint | Needs | Price |
 |---|---|---|---|
-| Meta Ad Library search (Meta 广告库搜索): Search the Meta Ad Library (Facebook, Instagram, Messenger) by keyword: advertiser, copy, headline, images and videos, landing page, where it runs and since when. Can be limited to one country, to image or video ads, and to ads running now or stopped. | `meta.ads.search` | `query` | $0.004 per call · about 30 ads per page |
-| Meta Ad Library ad detail (Meta 广告详情): One ad of the Meta Ad Library by its library ID or link: advertiser, copy, images and videos, landing page, platforms, first and last day shown, and whether it is still running. | `meta.ads.get` | `id` or `url` | $0.004 per call |
-| Meta advertiser ads (Meta 广告主的广告): The ads one advertiser (a Facebook page) runs in the Meta Ad Library, by the page ID or the brand's name: copy, creative, landing page, platforms and dates. The way to see what a competitor is running now. | `meta.advertisers.ads.list` | nothing | $0.004 per call · about 30 ads per page |
+| Meta Ad Library search (Meta 广告库搜索): Search the Meta Ad Library (Facebook, Instagram, Messenger) by keyword: advertiser, copy, headline, images and videos, landing page, where it runs and since when. Can be limited to one country, to image or video ads, and to ads running now or stopped. | `meta.search.ads` | `query` | $0.005 per call · about 30 ads per page |
+| Meta Ad Library ad detail (Meta 广告详情): One ad of the Meta Ad Library by its library ID or link: advertiser, copy, images and videos, landing page, platforms, first and last day shown, and whether it is still running. | `meta.get.ad` | `id` or `url` | $0.005 per call |
+| Meta advertiser ads (Meta 广告主的广告): The ads one advertiser (a Facebook page) runs in the Meta Ad Library, by the page ID or the brand's name: copy, creative, landing page, platforms and dates. The way to see what a competitor is running now. | `meta.list.advertiser_ads` | nothing | $0.005 per call · about 30 ads per page |
+| Meta advertiser search (Meta 广告主搜索): Find advertisers (Facebook pages) in the Meta Ad Library by name: page ID for meta.advertisers.ads.list, category, likes, verification and the linked Instagram account with its followers. Up to 15 in one answer. | `meta.search.advertisers` | `query` | $0.005 per call · about 15 advertisers per page |
+| Meta ad video transcript (Meta 广告视频字幕): What is said in a video ad of the Meta Ad Library, as plain text (no timestamps). An ad without speech comes back not_found and costs nothing. | `meta.get.ad_transcript` | `id` or `url` | $0.005 per call |
 
 ## How to call it
 
@@ -24,17 +26,18 @@ license: MIT
 
 - `find` (free, no key): Describe the data you need in words; get up to five capabilities with what they need, the price and a ready call. It never offers another platform in place of the one asked for.
 - `describe` (free, no key): Read the full contract of one to five capabilities: parameters, links taken, price and the most a call can cost, paging, fields and an example item.
-- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page. max_price caps a call.
+- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page.
+- `collect_items` (each page at the capability’s price, needs the key): Page a list for you in one job: each item once, stopped at the number of items or the money you set; download the result as CSV or JSON lines.
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`meta.ads.search`, $0.004 per call · about 30 ads per page):
+Use `describe` when unsure of a parameter. A `call` looks like this (`meta.search.ads`, $0.005 per call · about 30 ads per page):
 
 ```json
 {
   "name": "call",
   "arguments": {
-    "capability": "meta.ads.search",
+    "capability": "meta.search.ads",
     "query": "portable espresso"
   }
 }
@@ -43,7 +46,7 @@ Use `describe` when unsure of a parameter. A `call` looks like this (`meta.ads.s
 **Over HTTP** (no MCP): the path is the endpoint id with dots as slashes under `https://api.okdata.online/v1`, parameters go in the query string and the key comes from `OKDATA_API_KEY`, never from the chat:
 
 ```bash
-curl -G "https://api.okdata.online/v1/meta/ads/search" \
+curl -G "https://api.okdata.online/v1/meta/search/ads" \
   -H "Authorization: Bearer $OKDATA_API_KEY" \
   --data-urlencode 'query=portable espresso'
 ```
@@ -62,8 +65,9 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 ## Task skills that run here
 
+- `okdata-transcripts`: What does this video say?
 - `okdata-ads`: What ads are competitors running?
 
 Every Meta Ad Library endpoint with its full contract: https://okdata.online/apis/meta/?src=skill-okdata-meta
 
-Generated from okdata catalog f5d16931041d51aa, price book e49cd4acc780f8c6.
+Generated from okdata catalog 9e1b277a4a819228, price book 20a821bb92d49e54.

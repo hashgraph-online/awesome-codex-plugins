@@ -1,6 +1,6 @@
 ---
 name: okdata-transcripts
-description: "What does this video say? Gets the transcript of each video by its link, as one table: link, language and full text. One paid call per video. Use when the user asks this about TikTok, YouTube, Instagram, Reddit. 这条视频讲了什么？按链接取每条视频的字幕，排成一张表：链接、语言和全文。每条视频一次计费调用。"
+description: "What does this video say? Gets the transcript of each video by its link, as one table: link, language and full text. One paid call per video. Use when the user asks this about Douyin, Xiaohongshu (RedNote), Bilibili, Weibo, TikTok, X (Twitter), YouTube, Meta Ad Library, Instagram, Reddit, Kuaishou, Facebook, LinkedIn, Toutiao, Xigua Video, Xiaoyuzhou (小宇宙), Apple Podcasts. 这条视频讲了什么？按链接取每条视频的字幕，排成一张表：链接、语言和全文。每条视频一次计费调用。"
 license: MIT
 ---
 
@@ -10,7 +10,7 @@ license: MIT
 
 Gets the transcript of each video by its link, as one table: link, language and full text. One paid call per video.
 
-Runs on 4 platforms: TikTok, YouTube, Instagram, Reddit. Example: 1 call on YouTube, at most $0.004.
+Runs on 17 platforms: Douyin, Xiaohongshu (RedNote), Bilibili, Weibo, TikTok, X (Twitter), YouTube, Meta Ad Library, Instagram, Reddit, Kuaishou, Facebook, LinkedIn, Toutiao, Xigua Video, Xiaoyuzhou (小宇宙), Apple Podcasts. Example: 1 call on YouTube, at most $0.005.
 
 ## Inputs
 
@@ -30,10 +30,23 @@ Runs on 4 platforms: TikTok, YouTube, Instagram, Reddit. Example: 1 call on YouT
 
 | Platform | Step | Endpoint | Price | Needs |
 |---|---|---|---|---|
-| TikTok | transcript | `tiktok.videos.transcript.get` | $0.002 per call | `id` or `url` |
-| YouTube | transcript | `youtube.videos.transcript.get` | $0.004 per call | `id` |
-| Instagram | transcript | `instagram.posts.transcript.get` | $0.004 per call | `id` or `url` |
-| Reddit | transcript | `reddit.posts.transcript.get` | $0.004 per call | `id` or `url` |
+| Douyin | transcript | `douyin.get.video_transcript` | $0.06 per call | `id` or `url` |
+| Xiaohongshu (RedNote) | transcript | `xiaohongshu.get.video_transcript` | $0.095 per call | `id` or `url` |
+| Bilibili | transcript | `bilibili.get.video_transcript` | $0.005 per call | `id` |
+| Weibo | transcript | `weibo.videos.transcript.get` | $0.06 per call | `id` or `url` |
+| TikTok | transcript | `tiktok.get.video_transcript` | $0.0025 per call | `id` or `url` |
+| X (Twitter) | transcript | `x.get.post_transcript` | $0.06 per call | `id` or `url` |
+| YouTube | transcript | `youtube.get.video_transcript` | $0.005 per call | `id` |
+| Meta Ad Library | transcript | `meta.get.ad_transcript` | $0.005 per call | `id` or `url` |
+| Instagram | transcript | `instagram.get.post_transcript` | $0.005 per call | `id` or `url` |
+| Reddit | transcript | `reddit.get.post_transcript` | $0.005 per call | `id` or `url` |
+| Kuaishou | transcript | `kuaishou.get.video_transcript` | $0.06 per call | `id` or `url` |
+| Facebook | transcript | `facebook.videos.transcript.get` | $0.005 per call | `id` or `url` |
+| LinkedIn | transcript | `linkedin.get.post_transcript` | $0.005 per call | `id` or `url` |
+| Toutiao | transcript | `toutiao.videos.transcript.get` | $0.06 per call | `id` or `url` |
+| Xigua Video | transcript | `xigua.videos.transcript.get` | $0.06 per call | `id` or `url` |
+| Xiaoyuzhou (小宇宙) | transcript | `xiaoyuzhou.episodes.transcript.get` | $0.016 per call | `id` or `url` |
+| Apple Podcasts | transcript | `apple_podcasts.episodes.transcript.get` | $0.016 per call | `url` |
 
 ## How to call it
 
@@ -41,17 +54,18 @@ Runs on 4 platforms: TikTok, YouTube, Instagram, Reddit. Example: 1 call on YouT
 
 - `find` (free, no key): Describe the data you need in words; get up to five capabilities with what they need, the price and a ready call. It never offers another platform in place of the one asked for.
 - `describe` (free, no key): Read the full contract of one to five capabilities: parameters, links taken, price and the most a call can cost, paging, fields and an example item.
-- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page. max_price caps a call.
+- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page.
+- `collect_items` (each page at the capability’s price, needs the key): Page a list for you in one job: each item once, stopped at the number of items or the money you set; download the result as CSV or JSON lines.
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`youtube.videos.transcript.get`, $0.004 per call):
+Use `describe` when unsure of a parameter. A `call` looks like this (`youtube.get.video_transcript`, $0.005 per call):
 
 ```json
 {
   "name": "call",
   "arguments": {
-    "capability": "youtube.videos.transcript.get",
+    "capability": "youtube.get.video_transcript",
     "id": "dQw4w9WgXcQ"
   }
 }
@@ -60,7 +74,7 @@ Use `describe` when unsure of a parameter. A `call` looks like this (`youtube.vi
 **Over HTTP** (no MCP): the path is the endpoint id with dots as slashes under `https://api.okdata.online/v1`, parameters go in the query string and the key comes from `OKDATA_API_KEY`, never from the chat:
 
 ```bash
-curl -G "https://api.okdata.online/v1/youtube/videos/transcript/get" \
+curl -G "https://api.okdata.online/v1/youtube/get/video_transcript" \
   -H "Authorization: Bearer $OKDATA_API_KEY" \
   --data-urlencode 'id=dQw4w9WgXcQ'
 ```
@@ -79,4 +93,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 More: https://okdata.online/skills/transcripts/?src=skill-okdata-transcripts · 中文：https://okdata.online/zh/skills/transcripts/?src=skill-okdata-transcripts
 
-Generated from okdata catalog f5d16931041d51aa, price book e49cd4acc780f8c6.
+Generated from okdata catalog 9e1b277a4a819228, price book 20a821bb92d49e54.

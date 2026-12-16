@@ -90,6 +90,38 @@
   .icon-quiet.spinning svg { animation: spin .8s linear infinite; }
   .icon-quiet.stale { color: var(--warn); }
   @keyframes spin { to { transform: rotate(360deg); } }
+  .usage-open { display: flex; align-items: center; gap: 5px; height: 28px; border: 0; border-radius: 7px; background: transparent; color: var(--text-2); font-size: 12.5px; font-weight: 550; cursor: pointer; }
+  .usage-open:hover { background: var(--bg-soft); color: var(--text); }
+  .usage-open svg { width: 16px; height: 16px; }
+  @media (max-width: 350px) { .usage-open span { display: none; } }
+  .usage { width: min(100% - 20px, 430px); max-width: none; max-height: calc(100% - 20px); padding: 0; color: var(--text); background: var(--bg); border-radius: 18px; border: 1px solid var(--border); box-shadow: 0 8px 36px rgb(0 0 0 / 14%); font: inherit; font-variant-numeric: tabular-nums; overscroll-behavior: contain; }
+  .usage::backdrop { background: rgb(0 0 0 / 26%); }
+  .usage-top, .usage-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .usage-top { position: sticky; top: 0; z-index: 1; background: var(--bg); padding: 14px 14px 10px 18px; }
+  .usage-top h2 { margin: 0; font-size: 16px; font-weight: 620; }
+  .usage-top button { color: var(--text-2); }
+  .usage-content { padding: 0 18px 16px; }
+  .usage-line { flex-wrap: wrap; color: var(--text-2); font-size: 12px; }
+  .usage-range { display: flex; padding: 3px; border-radius: 9px; background: var(--bg-soft); }
+  .usage-range button { border: none; border-radius: 6px; background: none; cursor: pointer; padding: 4px 10px; }
+  .usage-range button[aria-pressed="true"] { background: var(--bg); box-shadow: 0 1px 3px rgb(0 0 0 / 12%); color: var(--text); font-weight: 600; }
+  .usage-summary { margin: 18px 0 4px; color: var(--text-2); font-size: 13px; }
+  .usage-summary strong { display: block; font-size: clamp(26px, 8vw, 36px); line-height: 1.25; font-weight: 620; letter-spacing: -.03em; color: var(--text); overflow-wrap: anywhere; }
+  .usage-graph { display: flex; height: 87px; margin: 8px 0 5px; background: linear-gradient(var(--border),var(--border)) 0 50% / 100% 1px no-repeat; border-block: 1px solid var(--border); }
+  .usage-graph button { flex: 1; min-width: 0; border: 0; padding: 0 1px; border-radius: 3px; background: transparent; cursor: pointer; display: flex; align-items: end; justify-content: center; }
+  .usage-graph i { width: min(100%, 22px); border-radius: 3px 3px 0 0; background: color-mix(in srgb, var(--info) 52%, var(--bg)); }
+  .usage-graph button:hover i, .usage-graph button[aria-pressed="true"] i { background: var(--info); }
+  .usage-graph button[data-zero="true"] i { background: var(--border-strong); }
+  .usage-graph button[aria-pressed="true"] { background: var(--info-bg); }
+  .usage-dates { display: flex; justify-content: space-between; align-items: baseline; gap: 5px; font-size: 11px; color: var(--text-2); }
+  .usage-dates b { font-weight: 550; font-size: 12px; text-align: center; color: var(--text); }
+  .usage dl { margin: 16px 0 8px; }
+  .usage dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--border); }
+  .usage dt { color: var(--text-2); }
+  .usage dd { font-weight: 600; text-align: right; margin: 0; overflow-wrap: anywhere; }
+  .usage-note { font-size: 12px; line-height: 1.6; color: var(--text-2); margin: 0; }
+  #usageMessage { margin: 20px 0 8px; color: var(--text-2); }
+
   .plugin { display: flex; gap: 6px; }
   .plugin:empty { display: none; }
   .plugin button { height: 28px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s, border-color .15s, transform .1s; }
@@ -285,7 +317,7 @@
 </head>
 <body>
 <header>
-  <div class="title"><h1 id="title">上下文素材</h1><div class="actions"><button class="icon-quiet" id="refresh" type="button" title="刷新" aria-label="刷新"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button><span class="plugin" id="plugin"></span></div></div>
+  <div class="title"><h1 id="title">上下文素材</h1><div class="actions"><button id="usageOpen" class="usage-open" type="button" aria-haspopup="dialog" aria-controls="usageDialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M12 20V4M20 20v-7"/></svg><span id="usageLabel"></span></button><button class="icon-quiet" id="refresh" type="button" title="刷新" aria-label="刷新"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button><span class="plugin" id="plugin"></span></div></div>
   <div class="needs" id="needs" hidden></div>
   <label class="search" id="searchBox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="search" type="search" autocomplete="off" spellcheck="false"></label>
   <div class="chips" id="views" role="group"></div>
@@ -308,6 +340,29 @@
     <label class="switch" id="auto" hidden><span class="auto-label"></span><input type="checkbox" role="switch"><span class="sw"></span></label>
   </div>
 </footer>
+<dialog id="usageDialog" class="usage" aria-labelledby="usageTitle">
+  <div class="usage-top">
+    <h2 id="usageTitle"></h2>
+    <div class="actions">
+      <button type="button" class="icon-quiet" id="usageReload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8M21 3v5h-5"/></svg></button>
+      <button type="button" class="icon-quiet" id="usageClose" autofocus><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+  </div>
+  <div class="usage-content">
+    <div class="usage-line">
+      <span id="usageScope"></span>
+      <div class="usage-range"><button id="usageWeek" type="button"></button><button id="usageMonth" type="button"></button></div>
+    </div>
+    <p id="usageMessage" role="status"></p>
+    <div id="usageBody" hidden>
+      <div class="usage-summary"><span id="usageHero"></span><strong id="usageCount"></strong></div>
+      <div id="usageGraph" class="usage-graph" role="group"></div>
+      <div class="usage-dates"><span id="usageStart"></span><b id="usageDay"></b><span id="usageEnd"></span></div>
+      <dl id="usageRows"></dl>
+      <p class="usage-note" id="usageNote"></p>
+    </div>
+  </div>
+</dialog>
 <div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="图片预览">
   <div class="viewer-top">
     <div class="viewer-title"><span class="vid" id="viewerId"></span><span class="vname" id="viewerName"></span></div>
@@ -327,6 +382,25 @@
 <script type="application/json" id="messages">
   {
     "zh": {
+      "usage.label": "统计",
+      "usage.title": "使用统计",
+      "usage.scope": "本机 · 所有会话",
+      "usage.week": "近 7 天",
+      "usage.month": "近 30 天",
+      "usage.hero": "省略图片（张次）",
+      "usage.daily": "每日省略的图片张次",
+      "usage.images": "处理图片（张次）",
+      "usage.less": "请求正文净减少",
+      "usage.more": "请求正文净增加",
+      "usage.fetched": "按需取回原图（张次）",
+      "usage.compacted": "其中压缩后取回",
+      "usage.handoff": "跨 Agent 发送原图（张次）",
+      "usage.note": "同一张图在不同请求中分别计数。正文大小按解码后的字节计算。统计只在本机保存日期和数字。",
+      "usage.empty": "这段时间暂无记录。用新版 CAM 处理图片后，统计会自动显示在这里。",
+      "usage.failed": "无法读取统计，请刷新重试。",
+      "usage.partial": "部分统计无法读取，已显示可用数据。",
+      "usage.loading": "正在读取本机统计…",
+      "usage.close": "关闭统计",
       "page.title": "上下文素材",
       "title.loading": "上下文素材",
       "title.newTask": "新任务",
@@ -477,6 +551,25 @@
       "error.call": "调用失败"
     },
     "en": {
+      "usage.label": "Stats",
+      "usage.title": "Usage",
+      "usage.scope": "All sessions on this device",
+      "usage.week": "7 days",
+      "usage.month": "30 days",
+      "usage.hero": "Image occurrences omitted",
+      "usage.daily": "Daily image omissions",
+      "usage.images": "Image occurrences processed",
+      "usage.less": "Net request body reduction",
+      "usage.more": "Net request body increase",
+      "usage.fetched": "Originals fetched on demand",
+      "usage.compacted": "Of those, after compaction",
+      "usage.handoff": "Originals sent across agents",
+      "usage.note": "Images count each time they appear. Body sizes use decoded bytes. CAM stores only dates and counts for stats on this device.",
+      "usage.empty": "No records in this period. Stats appear here once this version of CAM handles images.",
+      "usage.failed": "Could not load stats. Refresh to try again.",
+      "usage.partial": "Some counters could not be read. Showing available data.",
+      "usage.loading": "Loading local stats…",
+      "usage.close": "Close stats",
       "page.title": "Context Assets",
       "title.loading": "Context Assets",
       "title.newTask": "New task",
@@ -633,6 +726,25 @@
       "error.call": "The call failed"
     },
     "ja": {
+      "usage.label": "統計",
+      "usage.title": "利用統計",
+      "usage.scope": "この端末の全セッション",
+      "usage.week": "7 日間",
+      "usage.month": "30 日間",
+      "usage.hero": "省略した画像（延べ枚数）",
+      "usage.daily": "日別の画像省略数",
+      "usage.images": "処理した画像（延べ枚数）",
+      "usage.less": "リクエスト本文の純減量",
+      "usage.more": "リクエスト本文の純増量",
+      "usage.fetched": "取得した原画像（延べ枚数）",
+      "usage.compacted": "うち圧縮後に取得",
+      "usage.handoff": "エージェント間で送信した原画像",
+      "usage.note": "同じ画像でもリクエストごとに数えます。本文はデコード後のバイト数です。統計は日付と数値のみこの端末に保存されます。",
+      "usage.empty": "この期間の記録はありません。このバージョンの CAM で画像を処理すると統計が表示されます。",
+      "usage.failed": "統計を読み込めません。更新して再試行してください。",
+      "usage.partial": "一部の統計を読み込めませんでした。取得できたデータを表示しています。",
+      "usage.loading": "利用統計を読み込み中…",
+      "usage.close": "統計を閉じる",
       "page.title": "コンテキスト素材",
       "title.loading": "コンテキスト素材",
       "title.newTask": "新しいタスク",
@@ -823,6 +935,7 @@
   function applyLanguage() {
     document.documentElement.lang = lang === "zh" ? "zh-CN" : lang === "ja" ? "ja" : "en";
     document.title = t("page.title");
+    usageText();
     $("refresh").setAttribute("aria-label", t("refresh"));
     $("search").placeholder = t("search.placeholder");
     $("search").setAttribute("aria-label", t("search.label"));
@@ -1957,10 +2070,118 @@
   $("auto").querySelector("input").addEventListener("change", (event) => setAuto(event.target.checked));
   $("refresh").addEventListener("click", () => refresh(true));
 
+  // Usage is requested only by the user. It stays separate from the active task,
+  // its refresh loop and the selection/preview state.
+  const usageDialog = $("usageDialog");
+  let usageDays = 30, usageData = null, usageSeq = 0, usageState = "loading";
+  function usageText() {
+    for (const [id, key] of [["Label", "label"], ["Title", "title"], ["Scope", "scope"], ["Week", "week"], ["Month", "month"], ["Hero", "hero"], ["Note", "note"]]) {
+      $("usage" + id).textContent = t("usage." + key);
+    }
+    for (const [id, key] of [["Open", "usage.title"], ["Reload", "refresh"], ["Close", "usage.close"]]) {
+      const el = $("usage" + id);
+      el.title = t(key);
+      el.setAttribute("aria-label", t(key));
+    }
+    $("usageGraph").setAttribute("aria-label", t("usage.daily"));
+    if (usageDialog.open) drawUsage();
+  }
+  function drawUsage() {
+    $("usageWeek").setAttribute("aria-pressed", String(usageDays === 7));
+    $("usageMonth").setAttribute("aria-pressed", String(usageDays === 30));
+    const daily = usageData?.daily.slice(-usageDays);
+    const hasData = daily?.some(d => d.requests || d.fetched);
+    const message = usageData ? usageData.partial ? "partial" : hasData ? "" : "empty" : usageState;
+    $("usageMessage").hidden = !message;
+    $("usageMessage").textContent = message ? t("usage." + message) : "";
+    $("usageBody").hidden = !hasData;
+    if (!hasData) return;
+    const number = n => n.toLocaleString(lang);
+    const sum = key => daily.reduce((n, d) => n + d[key], 0);
+    const date = d => new Date(d.date + "T12:00:00").toLocaleDateString(lang, { month: "short", day: "numeric" });
+    $("usageCount").textContent = number(sum("omitted"));
+    $("usageStart").textContent = date(daily[0]);
+    $("usageEnd").textContent = date(daily.at(-1));
+    const max = Math.max(1, ...daily.map(d => d.omitted));
+    const select = index => {
+      bars.forEach((bar, i) => {
+        bar.setAttribute("aria-pressed", String(index === i));
+        bar.tabIndex = index === i ? 0 : -1;
+      });
+      $("usageDay").textContent = bars[index].title;
+    };
+    const bars = daily.map((d, i) => {
+      const bar = document.createElement("button");
+      bar.type = "button";
+      bar.title = date(d) + " · " + number(d.omitted);
+      bar.setAttribute("aria-label", bar.title);
+      bar.dataset.zero = String(!d.omitted);
+      const column = document.createElement("i");
+      column.style.height = d.omitted ? Math.max(5, 95 * d.omitted / max) + "%" : "2px";
+      bar.append(column);
+      bar.addEventListener("click", () => select(i));
+      bar.addEventListener("keydown", event => {
+        const next = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: daily.length - 1 }[event.key];
+        if (!bars[next]) return;
+        event.preventDefault();
+        select(next);
+        bars[next].focus();
+      });
+      return bar;
+    });
+    $("usageGraph").replaceChildren(...bars);
+    select(bars.length - 1);
+    const bytes = sum("bytesReduced");
+    const unit = Math.min(4, Math.floor(Math.log10(Math.max(1, Math.abs(bytes))) / 3));
+    const size = (Math.abs(bytes) / 1000 ** unit).toLocaleString(lang, { maximumFractionDigits: 2 }) + " " + ["B", "KB", "MB", "GB", "TB"][unit];
+    const rows = [
+      [bytes < 0 ? "more" : "less", size],
+      ["images", number(sum("images"))],
+      ["fetched", number(sum("fetched"))],
+      ["compacted", number(sum("afterCompaction"))],
+      ["handoff", number(sum("handoffImages"))],
+    ];
+    $("usageRows").replaceChildren(...rows.map(([key, value]) => {
+      const row = document.createElement("div");
+      const label = document.createElement("dt"), count = document.createElement("dd");
+      label.textContent = t("usage." + key);
+      count.textContent = value;
+      row.append(label, count);
+      return row;
+    }));
+  }
+  async function loadUsage() {
+    const seq = ++usageSeq;
+    usageState = "loading";
+    usageData = null;
+    drawUsage();
+    $("usageReload").disabled = true;
+    try {
+      const data = (await callTool("cam_stats", {}))._meta?.stats;
+      if (seq !== usageSeq || !usageDialog.open) return;
+      if (!Array.isArray(data?.daily) || data.daily.length !== 30) throw Error();
+      usageData = data;
+    } catch { if (seq === usageSeq) usageState = "failed"; }
+    finally {
+      if (seq === usageSeq) {
+        $("usageReload").disabled = false;
+        if (usageDialog.open) drawUsage();
+      }
+    }
+  }
+  $("usageOpen").addEventListener("click", () => { usageDialog.showModal(); loadUsage(); });
+  $("usageReload").addEventListener("click", loadUsage);
+  $("usageWeek").addEventListener("click", () => { usageDays = 7; drawUsage(); });
+  $("usageMonth").addEventListener("click", () => { usageDays = 30; drawUsage(); });
+  $("usageClose").addEventListener("click", () => usageDialog.close());
+  usageDialog.addEventListener("close", () => {
+    if (!usageDialog.open) { usageSeq++; usageData = null; $("usageOpen").focus(); }
+  });
+
   // ---- start: handshake, then Codex sends its own cam_panel result; poll so new images show up ----
   if (window.matchMedia?.("(prefers-color-scheme: dark)").matches) document.documentElement.dataset.theme = "dark";
   applyLanguage();
-  request("ui/initialize", { protocolVersion: "2026-01-26", appInfo: { name: "codex-attachment-manager", version: "0.17.2" }, appCapabilities: {} })
+  request("ui/initialize", { protocolVersion: "2026-01-26", appInfo: { name: "codex-attachment-manager", version: "0.19.0" }, appCapabilities: {} })
     .then((init) => { applyHost(init?.hostContext); post({ method: "ui/notifications/initialized", params: {} }); reportFrame(); })
     .catch(() => {})
     .finally(() => setTimeout(() => { if (!S.data) refresh(); }, 1200));

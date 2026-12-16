@@ -37,7 +37,8 @@ request, do not change the verdict unless the line is about them.
 | The line needs from text | Decide by |
 | --- | --- |
 | which action, status or classification happened | a structured field, never wording |
-| that a known value is there: a quote, an ID, a handle | that value in the field of the bound record that should hold it (`contains` on a structured field), ignoring line breaks and labels around it |
+| that a field includes a literal fragment | `contains` in the specified field of the bound record, only when surrounding text is allowed |
+| the exact content, recipient list or identity | compare the whole bound value, allowing only contract-defined equivalents; [check other destinations](checks.md#scoped-writes) when exclusivity matters |
 | what the text means: it answers, it gives a reason | a `judge` line or manual judgment, never a rule or pattern |
 
 When no structured field shows an outcome, the launch contract or the Spec
@@ -52,8 +53,8 @@ command leaves a record in `/evidence/replies/NNNN.json` that the program
 cannot reach: `argv`, `stdin`, `stdout`, `stderr`, `exit_status`, `signal`.
 A `reply` rule reads its structured fields; `happened` with
 `{"reply": true}` requires one. A reply never proves another effect:
-`"ok": true` does not show a row was written. "Must not crash" checks the
-documented exit status and output shape.
+`"ok": true` does not show a row was written. Gate on the exit status only
+when required. Use observed events for order, not completion of the process.
 
 A fixture drives the same recorder with a stand-in program, as root, and
 never writes a record itself:

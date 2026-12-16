@@ -13,7 +13,7 @@
 
 ## Чего проект касается, а чего нет
 
-Ни один из 51 коннектора и ни один из 122 инструментов не оформляет заказы, не
+Ни один из 51 коннектора и ни один из 123 инструментов не оформляет заказы, не
 меняет цены, не публикует отзывы и не отправляет мутирующих запросов (`PUT`,
 `PATCH`, `DELETE`). Все площадки работают без API-ключей, токенов, паролей и
 файлов `.env`, а базовые настройки задают только таймауты, паузы, регион и
@@ -54,7 +54,8 @@
 
 Из 51 площадки 30 работают чисто по анонимному HTTP и вообще не касаются Chrome
 (у Wildberries при `WB_DOM_FALLBACK=1` по умолчанию включён переход на Chrome
-при отказе API 403; `WB_DOM_FALLBACK=0` полностью отключает его). Три площадки
+при отказе API — HTTP 401, 403, 498 или HTML-заглушка; `WB_DOM_FALLBACK=0`
+полностью отключает его). Три площадки
 гибридные (`ozon`, `yandex_eda`, `lamoda`), а 18 работают только через Chrome
 CDP (`avito`, `taobao`, `megamarket`, `dns`, `citilink`, `aliexpress`, `cian`,
 `onlinetrade`, `lenta`, `pyaterochka`, `perekrestok`, `av`, `dixy`, `apteka`,
@@ -71,6 +72,15 @@ CDP даёт любому локальному процессу полный к�
 | Изолированный автоподбор порта (`.cdp-port.json`) | Если порт `9222` занят другим браузером, автозапуск выбирает свободный loopback-порт (`9223..9232`) и никогда не цепляется к чужому профилю |
 | Проверка схемы в `open_page` | Наведение браузера на `file:///` |
 | Allowlist хостов в каждом коннекторе | Превращение подставленного ввода в запрос к посторонним или личным URL |
+
+Для Ozon оператор может явно выбрать один публичный товар, уже открытый
+в этом отдельном Chrome. Задайте `OZON_API_MODE=web` и числовой
+`OZON_OPEN_CARD_SKU` в окружении процесса сервера и используйте существующий
+loopback-порт CDP. Этот снимок читают только `ozon_card` и `ozon_seller`:
+они не обновляют страницу, не нажимают элементы, не читают cookies, не
+открывают вкладки и не переходят на HTTP. Закрытая, дублирующаяся или
+несовпадающая вкладка завершает чтение ошибкой. Снимите `OZON_OPEN_CARD_SKU`,
+чтобы вернуть обычную маршрутизацию.
 
 Отдельный профиль — главный контроль. Логиньтесь там только в нужные
 маркетплейсы. Подробности: [docs/CDP_SETUP.md](docs/CDP_SETUP.md).
@@ -133,7 +143,7 @@ transport tier is involved.
 
 ## What this touches and what it does not
 
-All 51 connectors and 122 tools are strictly read-only: they never place orders,
+All 51 connectors and 123 tools are strictly read-only: they never place orders,
 modify prices, post reviews, or perform mutating requests (`PUT`, `PATCH`,
 `DELETE`). Default knobs are purely operational (timeouts, pacing, region,
 proxy); no API keys, tokens, passwords, or `.env` files are needed.
@@ -170,8 +180,8 @@ No. 363-FZ rules without fabricating FX rates (using explicit `eur_rub_rate`,
 ## The one part that carries real risk: the Chrome CDP tier
 
 Out of 51 stores, 30 run purely over anonymous HTTP and never touch Chrome
-(Wildberries defaults to `WB_DOM_FALLBACK=1` on HTTP 403; set
-`WB_DOM_FALLBACK=0` to keep it off CDP completely). Three stores are hybrid
+(Wildberries defaults to `WB_DOM_FALLBACK=1` on API refusal — HTTP 401, 403,
+498 or edge HTML wall; set `WB_DOM_FALLBACK=0` to keep it off CDP completely). Three stores are hybrid
 (`ozon`, `yandex_eda`, `lamoda`), and 18 are CDP-only (`avito`, `taobao`,
 `megamarket`, `dns`, `citilink`, `aliexpress`, `cian`, `onlinetrade`, `lenta`,
 `pyaterochka`, `perekrestok`, `av`, `dixy`, `apteka`, `petrovich`,
@@ -188,6 +198,13 @@ to, including every session logged into that profile.
 | Isolated free-port fallback (`.cdp-port.json`) | When port `9222` is held by another browser, autostart picks a free loopback port (`9223..9232`) and never hijacks an unrelated browser profile |
 | Scheme guard in `open_page` | Aiming the browser at `file:///` |
 | Per-connector host allowlists | Crafted inputs becoming requests to unrelated or private endpoints |
+
+For Ozon, an operator may explicitly select one public product already open
+in this dedicated Chrome. Set `OZON_API_MODE=web` and `OZON_OPEN_CARD_SKU` to
+the numeric SKU in the server process. Use the existing loopback CDP port.
+Only `ozon_card` and `ozon_seller` use this snapshot. They do not refresh, click,
+read cookies, open tabs or retry over HTTP. A closed, duplicate or mismatched
+tab fails the read. Unset the SKU to restore normal routing.
 
 The dedicated profile is the primary control. Log into marketplaces there and
 nothing else. Full detail: [docs/CDP_SETUP.md](docs/CDP_SETUP.md).

@@ -257,7 +257,11 @@ space, starts with `-` or `@`, repeats another label by its simple lower-case ke
 (no normalization: this is not case folding, σ and ς keys differ), or holds
 a control character (C0, DEL, C1, or the Unicode line and paragraph
 separators U+2028 and U+2029); a summary longer than 200 characters or, on a new write, holding a control character; more than 5 pros or 5 cons,
-or one longer than 120 characters; a `recommended` that is not one of the
+or one longer than 120 characters. The sole summary-length exception is the permission-learning
+settings-consent option: a summary beginning `Remember and write this
+user-wide rule: ` may contain up to 2300 characters so its exact rule, final
+settings path, and scope remain intact. Every other summary stays at 200;
+a `recommended` that is not one of the
 labels; a `why` that is empty, blank, longer than 300 characters, holds a
 control character, or is given without a `recommended`; a `blocking` that is present and not `true` or `false`; an `if_later` longer than 200
 characters; a `door` that is not `two-way` or `one-way`, an empty string, or
@@ -273,6 +277,15 @@ counts Unicode code points, not bytes. A message with no `decision` key is
 not checked. The board reads the decision by the read rule and shows a
 message whose decision breaks it as a plain question. An older summary with a
 control character stays readable; its phone post uses the plain-question form.
+
+When the queue's `meta/config.json` sets
+`owner_questions.require_guidance` to true, an owner-directed question also
+needs a decision, at least one non-empty pro and con for every option, a
+`recommended` option, and a non-empty `why`. `send` and `reply` refuse a
+question that lacks these before writing it. The default is off, questions
+to other recipients are unchanged, and the reader still accepts decisions
+without this guidance. Priority keeps its normal default and the existing
+`--priority` flag.
 
 A record (a message with `decided`) may carry `undo`: one line saying how
 the decision is reversed, which the board prints as `To undo: <undo>`. A

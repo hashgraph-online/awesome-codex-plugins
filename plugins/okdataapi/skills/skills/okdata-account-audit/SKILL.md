@@ -1,6 +1,6 @@
 ---
 name: okdata-account-audit
-description: "How is this account doing? Gets one account's profile (followers, posts) and its latest page of posts, as one table: a row per post with the account's figures beside it. Two paid calls. Use when the user asks this about Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bilibili, Weibo, TikTok, X (Twitter), Instagram, Reddit, Kuaishou, WeChat Channels, Xigua Video, Bluesky. 这个号最近表现怎么样？取一个账号的资料（粉丝、作品数）和最新一页作品，排成一张表：每条作品一行，旁边带上账号本身的数据。两次计费调用。"
+description: "How is this account doing? Gets one account's profile (followers, posts) and its latest page of posts, as one table: a row per post with the account's figures beside it. Two paid calls. Use when the user asks this about Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bilibili, Weibo, TikTok, X (Twitter), Instagram, Reddit, Kuaishou, WeChat Channels, Threads, Xigua Video, Bluesky. 这个号最近表现怎么样？取一个账号的资料（粉丝、作品数）和最新一页作品，排成一张表：每条作品一行，旁边带上账号本身的数据。两次计费调用。"
 license: MIT
 ---
 
@@ -10,7 +10,7 @@ license: MIT
 
 Gets one account's profile (followers, posts) and its latest page of posts, as one table: a row per post with the account's figures beside it. Two paid calls.
 
-Runs on 13 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bilibili, Weibo, TikTok, X (Twitter), Instagram, Reddit, Kuaishou, WeChat Channels, Xigua Video, Bluesky. Example: 2 calls on Douyin, at most $0.004.
+Runs on 14 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bilibili, Weibo, TikTok, X (Twitter), Instagram, Reddit, Kuaishou, WeChat Channels, Threads, Xigua Video, Bluesky. Example: 2 calls on Douyin, at most $0.005.
 
 ## Inputs
 
@@ -31,32 +31,34 @@ Runs on 13 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, B
 
 | Platform | Step | Endpoint | Price | Needs |
 |---|---|---|---|---|
-| Douyin | account | `douyin.users.get` | $0.002 per call | `id` or `url` |
-| Douyin | accountPosts | `douyin.users.videos.list` | $0.002 per call · about 20 videos per page | `id` |
-| Xiaohongshu (RedNote) | account | `xiaohongshu.users.get` | $0.02 per call | `id` or `url` |
-| Xiaohongshu (RedNote) | accountPosts | `xiaohongshu.users.notes.list` | $0.02 per call · about 20 notes per page | `id` |
-| WeChat Official Accounts | account | `wechat_mp.accounts.get` | $0.02 per call | `id` |
-| WeChat Official Accounts | accountPosts | `wechat_mp.accounts.articles.list` | $0.02 per call · about 10 articles per page | `id` |
-| Bilibili | account | `bilibili.users.get` | $0.002 per call | `id` |
-| Bilibili | accountPosts | `bilibili.users.videos.list` | $0.002 per call · about 30 videos per page | `id` |
-| Weibo | account | `weibo.users.get` | $0.002 per call | `id` |
-| Weibo | accountPosts | `weibo.users.posts.list` | $0.002 per call · about 20 posts per page | `id` |
-| TikTok | account | `tiktok.users.get` | $0.002 per call | `username` |
-| TikTok | accountPosts | `tiktok.users.videos.list` | $0.002 per call · about 10 videos per page | `username` |
-| X (Twitter) | account | `x.users.get` | $0.0004 per account · at most $0.04 per call | nothing |
-| X (Twitter) | accountPosts | `x.users.posts.list` | $0.002 per call · about 20 posts per page | `username` |
-| Instagram | account | `instagram.users.get` | $0.004 per call | `username` |
-| Instagram | accountPosts | `instagram.users.posts.list` | $0.004 per call · about 12 posts per page | `username` |
-| Reddit | account | `reddit.users.get` | $0.002 per call | `username` |
-| Reddit | accountPosts | `reddit.users.posts.list` | $0.002 per call · about 25 posts per page | `username` |
-| Kuaishou | account | `kuaishou.users.get` | $0.02 per call | `id` |
-| Kuaishou | accountPosts | `kuaishou.users.videos.list` | $0.02 per call · about 20 videos per page | `id` |
-| WeChat Channels | account | `wechat_channels.users.get` | $0.02 per call | `id` |
-| WeChat Channels | accountPosts | `wechat_channels.users.videos.list` | $0.02 per call · about 15 videos per page | `id` |
-| Xigua Video | account | `xigua.users.get` | $0.002 per call | `id` or `url` |
-| Xigua Video | accountPosts | `xigua.users.videos.list` | $0.002 per call · about 30 videos per page | `id` or `url` |
-| Bluesky | account | `bluesky.users.get` | $0.001 per call | `id` or `url` |
-| Bluesky | accountPosts | `bluesky.users.posts.list` | $0.001 per call · about 30 posts per page | `id` or `url` |
+| Douyin | account | `douyin.get.user` | $0.0025 per call | `id` or `url` |
+| Douyin | accountPosts | `douyin.list.user_videos` | $0.0025 per call · about 20 videos per page | `id` |
+| Xiaohongshu (RedNote) | account | `xiaohongshu.get.user` | $0.022 per call | `id` or `url` |
+| Xiaohongshu (RedNote) | accountPosts | `xiaohongshu.list.user_notes` | $0.035 per call · about 20 notes per page | `id` |
+| WeChat Official Accounts | account | `wechat_mp.get.account` | $0.022 per call | `id` |
+| WeChat Official Accounts | accountPosts | `wechat_mp.list.account_articles` | $0.022 per call · about 10 articles per page | `id` |
+| Bilibili | account | `bilibili.get.user` | $0.0025 per call | `id` |
+| Bilibili | accountPosts | `bilibili.list.user_videos` | $0.0025 per call · about 30 videos per page | `id` |
+| Weibo | account | `weibo.get.user` | $0.0025 per call | `id` |
+| Weibo | accountPosts | `weibo.list.user_posts` | $0.0025 per call · about 20 posts per page | `id` |
+| TikTok | account | `tiktok.get.user` | $0.0025 per call | `username` |
+| TikTok | accountPosts | `tiktok.list.user_videos` | $0.0025 per call · about 10 videos per page | `username` |
+| X (Twitter) | account | `x.get.user` | $0.00044 per account · at most $0.044 per call | nothing |
+| X (Twitter) | accountPosts | `x.list.user_posts` | $0.0025 per call · about 20 posts per page | `username` |
+| Instagram | account | `instagram.get.user` | $0.005 per call | `username` |
+| Instagram | accountPosts | `instagram.list.user_posts` | $0.005 per call · about 12 posts per page | `username` |
+| Reddit | account | `reddit.get.user` | $0.0025 per call | `username` |
+| Reddit | accountPosts | `reddit.list.user_posts` | $0.0025 per call · about 25 posts per page | `username` |
+| Kuaishou | account | `kuaishou.get.user` | $0.022 per call | `id` |
+| Kuaishou | accountPosts | `kuaishou.list.user_videos` | $0.022 per call · about 20 videos per page | `id` |
+| WeChat Channels | account | `wechat_channels.get.user` | $0.022 per call | `id` |
+| WeChat Channels | accountPosts | `wechat_channels.list.user_videos` | $0.045 per call · about 15 videos per page | `id` |
+| Threads | account | `threads.get.user` | $0.005 per call | `username` |
+| Threads | accountPosts | `threads.list.user_posts` | $0.005 per call · about 25 posts per page | nothing |
+| Xigua Video | account | `xigua.users.get` | $0.0025 per call | `id` or `url` |
+| Xigua Video | accountPosts | `xigua.users.videos.list` | $0.0025 per call · about 30 videos per page | `id` or `url` |
+| Bluesky | account | `bluesky.users.get` | $0.0025 per call | `id` or `url` |
+| Bluesky | accountPosts | `bluesky.users.posts.list` | $0.0025 per call · about 30 posts per page | `id` or `url` |
 
 ## How to call it
 
@@ -64,17 +66,18 @@ Runs on 13 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, B
 
 - `find` (free, no key): Describe the data you need in words; get up to five capabilities with what they need, the price and a ready call. It never offers another platform in place of the one asked for.
 - `describe` (free, no key): Read the full contract of one to five capabilities: parameters, links taken, price and the most a call can cost, paging, fields and an example item.
-- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page. max_price caps a call.
+- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page.
+- `collect_items` (each page at the capability’s price, needs the key): Page a list for you in one job: each item once, stopped at the number of items or the money you set; download the result as CSV or JSON lines.
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`douyin.users.get`, $0.002 per call):
+Use `describe` when unsure of a parameter. A `call` looks like this (`douyin.get.user`, $0.0025 per call):
 
 ```json
 {
   "name": "call",
   "arguments": {
-    "capability": "douyin.users.get",
+    "capability": "douyin.get.user",
     "id": "MS4wLjABAAAA..."
   }
 }
@@ -83,7 +86,7 @@ Use `describe` when unsure of a parameter. A `call` looks like this (`douyin.use
 **Over HTTP** (no MCP): the path is the endpoint id with dots as slashes under `https://api.okdata.online/v1`, parameters go in the query string and the key comes from `OKDATA_API_KEY`, never from the chat:
 
 ```bash
-curl -G "https://api.okdata.online/v1/douyin/users/get" \
+curl -G "https://api.okdata.online/v1/douyin/get/user" \
   -H "Authorization: Bearer $OKDATA_API_KEY" \
   --data-urlencode 'id=MS4wLjABAAAA...'
 ```
@@ -102,4 +105,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 More: https://okdata.online/skills/account-audit/?src=skill-okdata-account-audit · 中文：https://okdata.online/zh/skills/account-audit/?src=skill-okdata-account-audit
 
-Generated from okdata catalog f5d16931041d51aa, price book e49cd4acc780f8c6.
+Generated from okdata catalog 9e1b277a4a819228, price book 20a821bb92d49e54.

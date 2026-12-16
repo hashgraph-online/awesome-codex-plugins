@@ -70,9 +70,11 @@ const indexedPixels = new WeakMap<object, string | null>();
 type Source = { file: string; offset: number; length: number };
 const sources = new WeakMap<object, Source>();
 
-function parseRecord(line: Buffer, offset: number, file: string, cache: FileCache): void {
+type RowCache = Pick<FileCache, "weight" | "records" | "firstInvalid">;
+function parseRecord(line: Buffer, offset: number, file: string, cache: RowCache, parsed?: Json): void {
+  const compactAll = parsed !== undefined;
   let record: Json;
-  try { record = JSON.parse(line.toString("utf8")); } catch { cache.firstInvalid ??= offset; return; }
+  try { record = parsed ?? JSON.parse(line.toString("utf8")); } catch { cache.firstInvalid ??= offset; return; }
   // The panel may skip a damaged line. A subsequent fetch from that same cache
   // must know about the gap, but a fork ending before the damage is unaffected.
   if (!record || typeof record !== "object") { cache.firstInvalid ??= offset; return; }
@@ -81,13 +83,14 @@ function parseRecord(line: Buffer, offset: number, file: string, cache: FileCach
     cache.firstInvalid ??= offset;
   }
   let retained = line.length;
-  if (line.length >= 4096 && record.payload && typeof record.payload === "object") {
+  if (compactAll && (!record.payload || typeof record.payload !== "object")) throw new Error("missing rollout payload");
+  if ((compactAll || line.length >= 4096) && record.payload && typeof record.payload === "object") {
     const length = line.length;
     const deferred: { path: string[]; digest?: ReturnType<typeof imageDigest>; pixels?: string | null }[] = [];
     function visit(value: Json, path: string[]): void {
       for (const [key, child] of Object.entries(value)) {
         if (child && typeof child === "object") { visit(child, [...path, key]); continue; }
-        if (typeof child !== "string" || child.length < 4096) continue;
+        if (typeof child !== "string" || (!compactAll && child.length < 4096)) continue;
         const inline = key === "image_url" && (value.type === "input_image" || value.type === "output_image")
           ? /^data:([^;,]+);base64,/.exec(child) : null;
         const generated = key === "result" && value.type === "image_generation_call";
@@ -117,6 +120,15 @@ function parseRecord(line: Buffer, offset: number, file: string, cache: FileCach
   }
   cache.weight += Math.max(128, retained) * 4;
   cache.records.push({ offset, type: record.type, payload: record.payload ?? {}, timestamp: record.timestamp ?? null });
+}
+
+// Cross-host validation owns the file and byte range. Reuse the same deferred
+// image references, including for small uploads, without following parent pages.
+export function compactRolloutRecord(line: Buffer, offset: number, file: string, parsed: Json) {
+  const cache: RowCache = { weight: 0, records: [] };
+  parseRecord(line, offset, file, cache, parsed);
+  if (cache.firstInvalid !== undefined) throw new Error("invalid rollout record");
+  return { row: cache.records[0], weight: cache.weight };
 }
 
 // A multi-image fetch from one archived page can share its decompression. The weak reference lets GC reclaim it.

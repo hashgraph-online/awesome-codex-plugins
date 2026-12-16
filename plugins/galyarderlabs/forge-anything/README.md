@@ -52,8 +52,8 @@ Three pieces do the work:
 
 Three pieces deliver it to the agent:
 
-- **Scaffold**: `forge-anything scaffold` drops a tidy repo into a folder, with the docs structure, the departments, and the empty `.agents/` layout for the project's own skills, agents, and commands. Start clean, not from a blank page.
-- **CLI**: `forge-anything` is the command line tool. It scaffolds a project, imports company packages ([docs/company-import.md](docs/company-import.md)), serves the MCP, smoke-tests the repo, and upgrades itself and the harness plugins (`forge-anything upgrade`).
+- **Scaffold**: `forge-anything scaffold ~/projects/my-startup` drops a tidy repo into that folder (no argument means the current directory), with the docs structure, the departments, and the empty `.agents/` layout for the project's own skills, agents, and commands. Start clean, not from a blank page.
+- **CLI**: `forge-anything` is the command line tool. It scaffolds a project, imports company packages ([docs/company-import.md](docs/company-import.md)), serves the MCP, smoke-tests the repo, and upgrades itself (`forge-anything upgrade`, plus the harness plugins with `forge-anything upgrade --plugins`).
 - **MCP**: `forge-anything mcp` is the MCP server. It gives any agent, or even a regular chatbot, the tools to do the work plus the workflow. Install the MCP, not the skills.
 
 The tools it carries, the ones that matter most:
@@ -95,8 +95,8 @@ irm https://raw.githubusercontent.com/galyarderlabs/forge-anything/main/install.
 ```
 
 No clone is needed to use it: the binary carries the skills and agents
-inside it, so `forge-anything scaffold` and `forge-anything mcp` work
-from any directory.
+inside it, so `forge-anything scaffold` (into the current
+directory) and `forge-anything mcp` work from any directory.
 
 Or get just the skills, without the CLI:
 

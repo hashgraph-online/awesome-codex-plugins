@@ -1,11 +1,11 @@
 ---
 name: property-ad
-description: "Turn renders, photos, a brochure, a logo or a project page of one property or development into a scripted ad film: narration and music when there is information about the property, music only when there is none, Seedance sequences with bold camera moves, and a graphic closer with a call to action (phone, logo or link). Use for a property or project ad, a launch film for a development, a film from renders or photos, or a building that has both plans and renders; a floor plan of a home on its own is plan-to-film."
+description: "Turn renders, photos, a brochure, a logo or a project page of one property or development into a scripted ad film: narration and music when there is information about the property, music only when there is none, every render made photographic and filmed as one living shot, and a graphic closer with a call to action (phone, logo or link). Use for a property or project ad, a launch film for a development, a film from renders or photos, or a building that has both plans and renders; a floor plan of a home on its own is plan-to-film."
 ---
 
 # Property ad
 
-**What comes out:** an approved script, then a 30 to 90 second 16:9 ad film with narration and music or music only, captions, and a graphic closer with a call to action (phone, logo or link), labelled.
+**What comes out:** an approved script, then a 30 to 90 second 16:9 ad film with narration and music or music only, captions, and a graphic closer with a call to action (phone, logo or link).
 
 **What it needs:** any mix of renders, real photos, phone pictures, plans, brochures, the project and company logos, links or a project name; a few answers about the property.
 
