@@ -356,6 +356,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [PMC](https://github.com/DuncanMain/project-memory-core) - Give Codex lasting project context in an Obsidian vault you control.
 - [Ponder](https://github.com/Quinnod345/ponder) - Coverage-gated, multi-pass deliberative review CLI and skill for Codex and Claude Code where four perspectives argue across passes, retract unverified findings, and block stopping until every unit in scope is graded.
 - [PR Storyteller](./plugins/mturac/pr-storyteller) - PR title + body + test plan from commits and diff vs base branch.
+- [Pragmatic DevX](https://github.com/rvfvazquez/pragmatic-devx-plugin) - AI-SDLC workflows for planning, specs, implementation, pull request review, and software diagnosis.
 - [Praxis](https://github.com/ouonet/praxis) - Intent-driven workflow skills for coding agents: describe what done looks like, not the steps. Triage-first design keeps token costs low across design, TDD, debug, review, and release.
 - [Preview Lab](https://github.com/dbalas/preview-lab) - Review the screens Codex changed on screenshots and send approvals and marked areas back to the session.
 - [Prewalk](https://github.com/TardisBooo/prewalk) - Completes and verifies a first task, then hands the remaining work to a configured executor.
