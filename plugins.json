@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-12-16",
-  "total": 599,
+  "total": 600,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -1300,6 +1300,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/plastic-labs/codex-honcho/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "hopper-documentation",
+      "url": "https://github.com/jonathanpah/hopper-documentation",
+      "owner": "jonathanpah",
+      "repo": "hopper-documentation",
+      "description": "Writes 7 Markdown documents per Codex conversation, including decisions, pending items and a handoff for the next session, through `codex exec` with your signed-in account and outside the session's context.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/jonathanpah/hopper-documentation/HEAD/hopper-documentation/.codex-plugin/plugin.json"
     },
     {
       "name": "HOTL Plugin",

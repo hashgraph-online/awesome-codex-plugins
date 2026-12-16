@@ -62,6 +62,26 @@ naming the critical codes — both point at `/loom-optimize`.
   never remember a class of thing, `blacklist.add` the pattern — that is the
   in-band "refuse" verb and it also filters recall.
 
+## Recording a choice
+
+`category` and `scenario` key a decision: recording the same pair again supersedes the
+earlier record. One `decision.record` call:
+
+```json
+{
+  "namespace": "code-acme-search",
+  "category": "search-cache",
+  "scenario": "How long the query cache keeps a page of search results",
+  "outcome": "Keep each page 60 s, and clear the cache when a reindex publishes",
+  "reasoning": "Most repeat queries arrive within seconds, and results must show a reindex at once.",
+  "alternatives": [
+    "No cache, because every repeat query would scan the index again",
+    "A 24 h TTL alone, because results would lag a reindex by up to a day"
+  ],
+  "files": ["src/search/cache.py"]
+}
+```
+
 ## Changing a document someone else may change
 
 A person, another agent or a sync may write the document while you edit it.

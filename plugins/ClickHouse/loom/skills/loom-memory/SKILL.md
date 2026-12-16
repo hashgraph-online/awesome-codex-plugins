@@ -13,9 +13,8 @@ identify — a decision, a constraint, a correction — and about not poisoning
 the store with guesses.
 
 Not this skill: a code question is `loom-code`; "is this already reported?",
-a duplicate or a bisect check is a direct `loom_search` or
-`tracker.duplicate_check` call with nothing to read first; a Loom
-defect is `improve-loom-for-my-repo`.
+a duplicate or a bisect check is a direct `loom_search` call with nothing
+to read first; a Loom defect is `improve-loom-for-my-repo`.
 
 Ops are named by their dotted name (`memory.set` is the tool
 `loom_memory_set`); an op your tool list does not show runs through
@@ -25,7 +24,8 @@ Ops are named by their dotted name (`memory.set` is the tool
 
 | It is… | Write with | Not with |
 |---|---|---|
-| A fact still true next week (a decision, constraint, owner, schedule, preference) | `memory.set`, one fact per call | working memory |
+| A choice between options (we picked X over Y because Z) | `decision.record` | `memory.set` |
+| A fact still true next week (a constraint, owner, schedule, preference) | `memory.set`, one fact per call | working memory |
 | Your plan, open assumptions, a checklist for THIS task | `working_memory.set` — loaded by `context.pack`, never ranked or embedded | `memory.set` |
 | A transcript, email or thread the user pastes and says to remember | `memory.set_from_messages` — Loom extracts short-keyed facts | one giant `memory.set` |
 | A **claim** your agent established (a finding, an answer, a timeline entry) | `memory.set` — the claim, then its source line; facets in `tags` and `entities` | a JSON blob under a hash key |
@@ -44,6 +44,17 @@ them the switches to type: `loom: off-record` keeps the rest of the session
 out of Loom (`loom: on-record` resumes); `loom: no-recall` skips memory for
 one prompt. You cannot switch it yourself; it is off only when a line
 starting "Loom: off the record" says so.
+
+## Choices
+
+When you and the user settle a choice between options, record it with
+`decision.record`: `outcome`, `reasoning`, `files`, and each rejected option in
+`alternatives` as "<option>, because <why it was rejected>". A team choice about
+a repository's code goes in that repository's trunk code namespace (the session
+start names it, else `primary_namespace` on its `code.repos` entry); if that
+write is refused for your role (`AUTH_INSUFFICIENT`), record it again without
+`namespace`, in this session's. Name `run_id` only when the session start gives
+you one.
 
 ## Shape
 
@@ -93,5 +104,5 @@ starting "Loom: off the record" says so.
 - Before you report done: one pass over what should outlive the session.
 - Memories waiting for review (capture review): "Review" in reference.md.
 
-Shape rules, receipts, the end-of-task review and the verification gate:
-`reference.md` beside this file.
+Shape rules, receipts, a recorded choice, the end-of-task review and the
+verification gate: `reference.md` beside this file.
