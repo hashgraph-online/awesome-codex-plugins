@@ -9,7 +9,7 @@ Only the latest release gets fixes. Updating is free: see [Update](README.md#upd
 Mr. Feedback is a set of skills: Markdown instructions that Claude Code or Codex follows. It has no server, no code of its own that runs on install, and collects nothing. It works with the same permissions as the agent you run it in:
 
 - It reads review comments and your code, and changes files in your working tree.
-- It saves rules and your writing style as Markdown files in `~/mr-feedback` and, only when you ask, shared rules in the repo's `.mr-feedback/rules`.
+- It saves rules and your writing style as Markdown files in `~/mr-feedback` and, only when you ask, shared rules in the repo's `.mr-feedback/rules` and a folder name for the repo in that clone's local git settings.
 - It commits, pushes and posts replies only when you ask, through tools you've already set up for your code host.
 - On someone else's pull request, it posts the review comments you pick, and nothing else.
 

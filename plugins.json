@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-12-16",
-  "total": 603,
+  "total": 604,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -3525,6 +3525,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/liuyewang/computer-usage-summary-skill/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Computer Use Mini",
+      "url": "https://github.com/joenayer/computer-use-mini",
+      "owner": "joenayer",
+      "repo": "computer-use-mini",
+      "description": "Local-first single-binary Rust MCP server and Chrome extension giving Codex background control of your real signed-in Chrome browser, native desktop apps, persistent terminal PTYs, and filesystem without stealing focus (MIT).",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/joenayer/computer-use-mini/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "CONTAM Tools",

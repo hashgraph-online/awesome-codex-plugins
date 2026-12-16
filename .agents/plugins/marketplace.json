@@ -5207,6 +5207,21 @@
       "icon": "./plugins/liuyewang/computer-usage-summary-skill/assets/icon.svg"
     },
     {
+      "name": "computer-use-mini",
+      "displayName": "Computer Use Mini",
+      "source": {
+        "source": "local",
+        "path": "./plugins/joenayer/computer-use-mini"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Local-first single-binary Rust MCP server and Chrome extension giving Codex background control of your real signed-in Chrome browser, native desktop apps, persistent terminal PTYs, and filesystem without stealing focus (MIT).",
+      "icon": "./plugins/joenayer/computer-use-mini/docs/assets/icon.png"
+    },
+    {
       "name": "contam-tools",
       "displayName": "CONTAM Tools",
       "source": {

@@ -91,7 +91,7 @@ Add the review in any of these forms:
 Then:
 
 1. **Check his work.** Each comment gets a fix where it makes sense, and a reply that says what he changed. Nothing is committed yet.
-2. **Approve the rules.** He proposes general rules based on the comments and points out repeats. Each new one comes with a suggestion (Keep, Your call or Skip) and a short reason. He saves only the ones you approve.
+2. **Pick the rules to keep.** He proposes general rules based on the comments and points out repeats. Each new one comes with a suggestion (Keep, Maybe or Skip) and a short reason. He saves only the ones you agree to.
 3. **Push and send.** Say "commit, push and send all", or pick replies by number. He commits in the groups you choose, pushes, then posts each reply in its own thread, so you never leave the chat. He sends only the replies you pick, and never before the fix they talk about is pushed. You can still copy them by hand.
 
 **Joining a project midway?** Ask him to learn from past PRs, such as "learn from the last 20 merged PRs", or give him several links. He reads them without replying or changing code, groups the comments that keep coming up into rules, and saves nothing until you agree. Each PR is logged, so it's never counted twice.
@@ -102,13 +102,15 @@ Then:
 
 **Someone else's PR?** He only suggests rules from it, with no replies or fixes.
 
+**Working solo, or reviewed by an AI?** Comments from an automated code reviewer count like anyone's. Only CI and tooling bots are skipped. If the PR's branch isn't the one checked out, he drafts the replies and leaves the code alone.
+
 ### Before your next PR: check
 
 ```
 /mr-feedback:check
 ```
 
-He compares what you've changed on this branch, committed or not, with the rules you've saved for the repo and its team. For each conflict he shows the line, the rule, why your team cares and who asked for it on which PR. He checks nothing else: no bug hunting and no rules of his own. Add `--review` and he also runs Claude Code's code review on the same changes, with your rules and its bugs in one report.
+He compares what you've changed on this branch, committed or not, with the rules you've saved and the ones your team shares in the repo. For each conflict he shows the line, the rule, why your team cares and who asked for it on which PR. He checks nothing else: no bug hunting and no rules of his own. Add `--review` and he also runs Claude Code's code review on the same changes, with your rules and its bugs in one report.
 
 It's a report. He fixes only what you agree to, doesn't commit it and never blocks you. If a rule looks out of date, he says so and offers to reword or retire it.
 
@@ -120,11 +122,11 @@ It's a report. He fixes only what you agree to, doesn't commit it and never bloc
 /mr-feedback:rules
 ```
 
-He lists the rules saved for the repo you're in, project rules first, then team rules, then rules shared in the repo. Your own rules show how often each one has come up and who raised it. He also points out rules that disagree and rules with no reason saved. Tell him why one matters and he saves the reason, so `check` can explain it next time. To see only some of them, add a topic: `/mr-feedback:rules tests`.
+He lists the rules saved for the repo you're in, your rules for this repo first, then your rules for all of that owner's repos, then the rules shared with your team. Your own rules show how often each one has come up and who raised it. He also points out rules that disagree and rules with no reason saved. Tell him why one matters and he saves the reason, so `check` can explain it next time. To see only some of them, add a topic: `/mr-feedback:rules tests`.
 
-You can ask him to edit, approve, lock, retire or bring back a rule, move it between the project and the team, or share it with your team: `/mr-feedback:rules share R-001`. He shows you the change first and saves it only if you agree.
+You can ask him to add a rule of your own, such as `/mr-feedback:rules add: no default exports, they're hard to rename`, and to edit, approve, lock, retire or bring back a rule, move it between one repo and all your repos, or share it with your team: `/mr-feedback:rules share R-001`. He shows you the change first and saves it only if you agree.
 
-**Same rule in several repos?** Ask `/mr-feedback:rules which rules repeat across my projects?` He compares your rules with the other repos in the same team folder, groups the ones that mean the same thing however they're worded, and offers to make one a team rule. He shows only repo names, rule ids and counts, never another repo's reviewers, PRs or client names, and he only looks when you ask.
+**Same rule in several repos?** Ask `/mr-feedback:rules which rules repeat across my projects?` He compares your rules with the other repos in the same owner's folder, groups the ones that mean the same thing however they're worded, and offers to make one a rule for all of them. He shows only repo names, rule ids and counts, never another repo's reviewers, PRs or client names, and he only looks when you ask.
 
 ### Cost
 
@@ -141,13 +143,15 @@ The result is a short `voice.md` next to your rules. It describes habits and nev
 Rules are plain Markdown files on your machine, kept outside your repos:
 
 ```
-~/mr-feedback/<host>/<team>/rules.md          # the whole team
-~/mr-feedback/<host>/<team>/<repo>/rules.md   # one repo
+~/mr-feedback/<host>/<owner>/rules.md          # yours, for all of that owner's repos
+~/mr-feedback/<host>/<owner>/<repo>/rules.md   # yours, for one repo
 ```
 
-- A rule is saved for the repo unless you say it's for the whole team. When two of your rules conflict, the one closest to the repo wins. A shared rule beats both.
-- Both files are private to you. A team rule covers all of that team's repos, but your teammates can't see it.
-- He reads only the files for the repo you're in. The one exception is when you ask which rules repeat across your projects: then he reads the rules of the other repos in the same team folder, and nothing outside it.
+- A rule is saved for the repo unless you say it's for all your repos under that owner. When two of your rules conflict, the one closest to the repo wins. A shared rule beats both.
+- The folders follow your repo's `origin` address. New folders are all lowercase, and a folder you already have with capitals keeps working. On a fork, or after a repo is renamed or moved, tell him which key to use and he can save it in that clone's local git settings, so you're asked once.
+- These files are the only rules he uses. He never treats `CLAUDE.md`, `AGENTS.md`, the assistant's memory or another tool's rules as his own, and never writes to them. If a rule and those instructions ask for opposite things, he says so and lets you choose.
+- Both files are private to you, so teammates never see them. "Team" only ever means the shared rules below. If you ask him to move a rule "to the team", he asks which you mean: your own rules for all those repos, or sharing it.
+- He reads only the files for the repo you're in. The one exception is when you ask which rules repeat across your projects: then he reads the rules of the other repos in the same owner's folder, and nothing outside it.
 - Each rule says what to look for, why, who asked and on which PR. You can check that in the file at any time.
 - He suggests approving a rule once it has come from two reviewers or two PRs.
 - If you keep ignoring a rule, he suggests dropping it. Add `locked: true` to a rule to keep it for good.
