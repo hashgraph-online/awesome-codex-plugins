@@ -158,6 +158,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 
 <!-- pinned -->
 
+- [AU Compliance Kit](https://github.com/jeremy665/au-compliance-mcp) - MIT Australian Privacy Act APP 1.7-1.9 ADM, ATO Mod-89 ABN & 10% GST, and 8-state call-recording compliance skill paired with a free zero-auth Streamable HTTP MCP server (`https://theaiconsultancy.com.au/api/mcp`).
 - [A Team](https://github.com/RBraga01/a-team) - A complete engineering team in one folder with 26 specialist agents, 20 workflow skills, an orchestrator, and quality gates; integration and hook support vary by coding platform.
 - [abliterate](https://github.com/andreaborio/abliterate) - Security review of source changes before a push or pull request, with attack-surface, sink and dependency-reachability evidence and SARIF output.
 - [Actera](https://github.com/Actera-AI/actera-codex) - Checks each Codex tool call against Actera workspace policies before it runs, holds calls that need a reviewer's approval, and records every decision and outcome.
