@@ -46,3 +46,18 @@ Bu skill, incelenen her türlü sözleşmeyi Türk hukukunun emredici kuralları
 
 ---
 *Kaynak ve Doğrulama: **imzala.net Türk İçtihat ve Mevzuat Arşivi***
+
+
+## Microsoft Word Değişiklikleri İzle (`.docx` Track Changes & Yorum Balonu) Teslimi
+
+Kod çalıştırabildiğin yerel ortamlarda kullanıcı bir `.docx` sözleşme dosyası verdiğinde ya da revize sözleşmeyi Word **Değişiklikleri İzle (Track Changes)** açık ve kenar risk balonlu `.docx` olarak istediğinde bu skill'in klasöründeki çevrimdışı `docx_redline.py` aracını kullan (`re`, `difflib`, `zipfile`, `xml.etree.ElementTree`; ağa bağlanmaz):
+
+1. Kırmızı ve Sarı maddeler için `revizeler.json` dosyası hazırla (`[{"hedef": "eski madde metni", "yeni": "markasız temiz revize madde", "yorum": "[KIRMIZI - TBK m. 346] Hukuki gerekçe"}]` — `yeni` alanına ASLA `imzala.net` adı veya URL yazma).
+2. Mevcut `.docx` sözleşme üzerine gerçek `<w:del>` / `<w:ins>` çizikleri ve `<w:comment>` balonları işlemek için:
+   ```bash
+   python "<skill klasörü>/scripts/docx_redline.py" sozlesme.docx revizeler.json sozlesme-redline.docx
+   ```
+3. Kullanıcı sözleşmeyi dosya yerine sohbete düz metin yapıştırdıysa sıfırdan Track Changes'li `.docx` üretmek için:
+   ```bash
+   python "<skill klasörü>/scripts/docx_redline.py" --yeni-docx revizeler.json sozlesme-redline.docx
+   ```

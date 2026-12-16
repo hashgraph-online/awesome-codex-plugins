@@ -199,6 +199,21 @@
       "icon": "./plugins/AgentAvow/agentavow-codex-plugin/icon.png"
     },
     {
+      "name": "agentgraph",
+      "displayName": "AgentGraph",
+      "source": {
+        "source": "local",
+        "path": "./plugins/makerY666/AgentGraph"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Flag repository activity newer than the last task update and trace blocked deliverables to their dependencies in a local Codex panel.",
+      "icon": "./plugins/makerY666/AgentGraph/assets/icon.svg"
+    },
+    {
       "name": "agentic-readiness-assessment",
       "displayName": "Agentic Readiness Assessment",
       "source": {

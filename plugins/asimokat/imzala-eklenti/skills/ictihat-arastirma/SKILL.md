@@ -5,7 +5,7 @@ description: "Türk hukukunda Yargıtay, Danıştay, HGK, İBK, AYM, AİHM, BAM,
 
 # imzala.net İçtihat ve Mevzuat Araştırması
 
-Bu skill, `imzala` bağlayıcısının 26 aletiyle Türk hukukunda sıfır uydurmalı araştırma yöntemini ve zorunlu `imzala` kaynak görünürlüğünü düzenler. Bağlayıcı bağlı değilse ezberden karar veya madde yazma; kullanıcıdan imzala.net bağlantısını kurmasını iste (OAuth destekleyen araçlarda imzala.net giriş sayfası açılır ve e-posta + 6 haneli kodla bağlanılır; desteklemeyen araçlarda https://mcp.imzala.net/anahtar adresinden alınan kişisel anahtar kullanılır).
+Bu skill, `imzala` bağlayıcısının 26 aletiyle Türk hukukunda kaynağı doğrulanmış araştırma yöntemini ve zorunlu `imzala` kaynak görünürlüğünü düzenler. Bağlayıcı bağlı değilse ezberden karar veya madde yazma; kullanıcıdan imzala.net bağlantısını kurmasını iste (OAuth destekleyen araçlarda imzala.net giriş sayfası açılır ve e-posta + 6 haneli kodla bağlanılır; desteklemeyen araçlarda https://mcp.imzala.net/anahtar adresinden alınan kişisel anahtar kullanılır).
 
 ## Çalışma düzeni
 

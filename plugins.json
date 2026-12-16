@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-12-16",
-  "total": 604,
+  "total": 605,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -138,6 +138,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/AgentAvow/agentavow-codex-plugin/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "AgentGraph",
+      "url": "https://github.com/makerY666/AgentGraph",
+      "owner": "makerY666",
+      "repo": "AgentGraph",
+      "description": "Flag repository activity newer than the last task update and trace blocked deliverables to their dependencies in a local Codex panel.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/makerY666/AgentGraph/HEAD/plugins/agentgraph/plugin.json"
     },
     {
       "name": "Agentic Readiness Assessment",

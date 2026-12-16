@@ -17,7 +17,7 @@ imzala.net, 11,7 milyon Türk yargı ve düzenleyici kurul kararı (Yargıtay, D
 | Alan | Beceri | Ne Yapar |
 |---|---|---|
 | Büro & Kurulum | `buro-profili` | Bağlantı testi (`abonelik_karti`), temsil tarafı ve sözleşme kırmızı çizgileri (playbook) kaydı. |
-| İçtihat & Mevzuat | `ictihat-arastirma` | Kelime + anlam araması, tam karar/madde okuması ve çift yönlü atıf ağıyla sıfır uydurmalı araştırma. |
+| İçtihat & Mevzuat | `ictihat-arastirma` | Kelime + anlam araması, tam karar/madde okuması ve çift yönlü atıf ağıyla kaynağı doğrulanmış araştırma. |
 | Künye & Karşı Oy | `atif-denetimi` | Dilekçe ve mütalaalardaki tüm karar künyelerini, birebir alıntıları ve karşı oy tuzaklarını toplu denetler. |
 | Sözleşme Triyajı | `sozlesme-inceleme` | Kira, iş, SaaS, NDA ve ticari sözleşmelerde TBK/TTK emredici hüküm kontrolü, Yeşil/Sarı/Kırmızı tablo ve revize madde. |
 | Şirketler & M&A | `sirketler-ve-birlesme` | TTK A.Ş./Ltd. genel kurul-Yönetim Kurulu kararları, pay devri (SPA/SHA), M&A veri odası ve Rekabet/TTSG taraması. |

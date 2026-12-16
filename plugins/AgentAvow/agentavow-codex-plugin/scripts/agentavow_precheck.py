@@ -99,7 +99,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-__version__ = "0.1.77"
+__version__ = "0.1.79"
 
 
 def _account_home() -> pathlib.Path | None:

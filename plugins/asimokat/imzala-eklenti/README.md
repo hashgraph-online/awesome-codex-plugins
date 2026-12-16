@@ -20,7 +20,7 @@ Arşivde **11,7 milyon** Türk yargı ve düzenleyici kurul kararı, madde madde
 | `.cursor-plugin/plugin.json`, `.mcp.json`, `rules/imzala.mdc` | **Cursor Marketplace** yerel eklenti manifesti ve her zaman açık `.mdc` çalışma kuralları. |
 | `.codex-plugin/plugin.json`, `.agents/plugins/marketplace.json` | **OpenAI Codex CLI** yerel eklenti ve pazar kataloğu tanımı. |
 | `plugin.json`, `mcp.json`, `gemini-extension.json`, `smithery.yaml` | **Agent Plugins / Kiro / Copilot CLI**, **Gemini CLI / Qwen Code** ve **Smithery** tanımları (`https://mcp.imzala.net/mcp`, 26 alet). |
-| `skills/` (**16 uzmanlık becerisi**) | `get-started` + 15 Türk hukuku uzmanlık alanı (aşağıdaki tabloda tam listesi) ve `dilekce-yazimi/scripts/md2udf.py` çevrimdışı UYAP `.udf` dönüştürücüsü. |
+| `skills/` (**16 uzmanlık becerisi**) | `get-started` + 15 Türk hukuku uzmanlık alanı, `sozlesme-inceleme/scripts/docx_redline.py` çevrimdışı Word **Değişiklikleri İzle (`.docx` Track Changes + yorum balonu)** üreticisi ve `dilekce-yazimi/scripts/md2udf.py` çevrimdışı UYAP `.udf` dönüştürücüsü. |
 | `agents/` (**4 uzman alt-ajan**) | `kunye-denetcisi`, `ictihat-arastirmacisi`, `sozlesme-denetcisi` ve `hesap-ve-sure-denetcisi` (salt okunur izole araştırma ve denetim). |
 | `rules/AGENTS.md`, `rules/imzala.mdc` | Sıfır uydurma, okumadan atıf yasağı ve **4 kilitli `imzala.net` kaynak görünürlüğü** kuralları. |
 | `deepseek-harness/` | DeepSeek Harness için yama parçası, kurallar ve 16 becerinin tamamını kuran `kur.ps1` betiği. |
@@ -33,7 +33,7 @@ Arşivde **11,7 milyon** Türk yargı ve düzenleyici kurul kararı, madde madde
 | `buro-profili` | `abonelik_karti` bağlantı testi, temsil tarafı ve büro sözleşme kırmızı çizgileri (`references/varsayilan-kirmizi-cizgiler.md`). |
 | `ictihat-arastirma` | Kelime + anlam araması, tam karar/madde okuması ve çift yönlü atıf ağıyla sıfır uydurmalı araştırma. |
 | `atif-denetimi` | Dilekçe, bilirkişi raporu ve karşı yan layihalarında toplu künye, birebir alıntı ve karşı oy (`muhalefet şerhi`) denetimi. |
-| `sozlesme-inceleme` | Kira, iş, SaaS, NDA ve ticari sözleşmelerde TBK/TTK emredici hüküm kontrolü, Yeşil/Sarı/Kırmızı tablo ve temiz revize madde. |
+| `sozlesme-inceleme` | Kira, iş, SaaS, NDA ve ticari sözleşmelerde TBK/TTK emredici hüküm kontrolü, Yeşil/Sarı/Kırmızı tablo, temiz revize madde ve `docx_redline.py` ile Word **Değişiklikleri İzle (`.docx` Track Changes)** çıktısı. |
 | `sirketler-ve-birlesme` | TTK A.Ş./Ltd. genel kurul ve YK kararları, pay devri (`SPA`/`SHA`), M&A veri odası ve Rekabet/TTSG taraması. |
 | `kvkk-uyum` | 6698 s. KVKK (güncel m. 6 ve m. 9 yurt dışı aktarım), DPA, aydınlatma metni, veri ihlali süreleri ve Kurul kararları. |
 | `arabuluculuk-iscilik` | 7036/TTK 5-A/TKHK 73-A/HUAK 18-B dava şartı, kıdem/ihbar/fazla çalışma/kira/2026 AAT hesabı ve İİK m. 38 anlaşma tutanağı. |
@@ -78,7 +78,7 @@ DeepSeek Harness uzak MCP sunucusuna giriş ekranıyla bağlanamaz; kişisel ana
 ## Ne gönderir, ne saklar
 
 - Eklenti yalnız `https://mcp.imzala.net/mcp` adresine bağlanır. Kanca ve yerel sunucu içermez.
-- `md2udf.py` dönüştürücüsü Python'un kendi kütüphaneleriyle çalışır, ağa bağlanmaz ve yalnız bir dilekçe UDF'ye çevrilirken çalışır.
+- `md2udf.py` (UYAP `.udf`) ve `docx_redline.py` (Word `.docx` Değişiklikleri İzle / yorum balonu) dönüştürücüleri yalnız Python'un kendi standart kütüphaneleriyle çalışır, ağa bağlanmaz ve yalnız kullanıcı belge dönüşümü istediğinde yerel çalışır.
 - `deepseek-harness/kur.ps1` yalnız DeepSeek Harness kurulumunda elle çalıştırılır ve ağa bağlanmaz.
 - Arama aletlerinin sorgu metni sunucuda kaydedilmez. Derin araştırmada sorunun ilk 300 karakteri iş kaydına yazılır ve araştırma Google Gemini ile yürütülür.
 - Ayrıntı: [API gizlilik bildirimi](https://imzala.net/api-gizlilik) · [API kullanım koşulları](https://imzala.net/api-kosullar)

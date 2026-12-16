@@ -19,7 +19,7 @@
 
 <p align="center">
   <a href="https://claude.ai/customize/plugins/id/e767ce99-6322-4b07-89be-e37e7a02c558%40anthropic-plugin-directory?via=directory"><img src="https://img.shields.io/badge/Claude_Code-plugin_directory-D97757" alt="In Anthropic's plugin directory"></a>
-  <a href="#in-codex"><img src="https://img.shields.io/badge/Codex-plugin-1a1a1a" alt="Works in Codex"></a>
+  <a href="https://chatgpt.com/plugins/plugins_6b1ceec9bbf4819196e06c2d8ab81147"><img src="https://img.shields.io/badge/Codex-plugin_directory-1a1a1a" alt="In OpenAI's plugin directory"></a>
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Farekom%2Fmr-feedback%2Fmain%2Fplugins%2Fmr-feedback%2F.claude-plugin%2Fplugin.json&query=%24.version&label=version&color=2ea44f" alt="Current version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/arekom/mr-feedback" alt="MIT license"></a>
   <a href="https://github.com/arekom/mr-feedback/stargazers"><img src="https://img.shields.io/github/stars/arekom/mr-feedback?style=social" alt="GitHub stars"></a>
@@ -53,7 +53,11 @@ claude plugin install mr-feedback --marketplace arekom/mr-feedback --scope local
 
 ### In Codex
 
-Run these in your terminal, then start a new Codex session:
+**[Add to Codex](https://chatgpt.com/plugins/plugins_6b1ceec9bbf4819196e06c2d8ab81147)**
+
+Mr. Feedback is in OpenAI's plugin directory. Add him there, then start a new Codex session.
+
+Or run these in your terminal, then start a new Codex session:
 
 ```sh
 codex plugin marketplace add arekom/mr-feedback
@@ -68,9 +72,9 @@ The commands start with a dollar sign there: `$mr-feedback:respond`, `$mr-feedba
 - **Installed from `/plugin` in the terminal:** run `claude plugin update "mr.-feedback@anthropic-plugin-directory"`, then start a new session.
 - **Installed from GitHub:** run `claude plugin update mr-feedback@mr-feedback`, then start a new session.
 
-- **In Codex:** run `codex plugin marketplace upgrade mr-feedback`, then start a new session.
+- **In Codex, installed from GitHub:** run `codex plugin marketplace upgrade mr-feedback`, then start a new session.
 
-Your rules stay as they are. A new version can take up to an hour to reach Anthropic's directory.
+Your rules stay as they are. A new version reaches Anthropic's directory once the directory has reviewed it, usually within a day or two of the release.
 
 ## Use it
 
