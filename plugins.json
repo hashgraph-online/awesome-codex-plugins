@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-12-16",
-  "total": 600,
+  "total": 601,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -830,6 +830,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/everclear077/codex-learning-plugin/HEAD/plugins/core-learning/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "DealPortrait Sales Skills",
+      "url": "https://github.com/dealportrait/skills",
+      "owner": "dealportrait",
+      "repo": "skills",
+      "description": "Four MIT Agent Skills (`b2b-sales-proposal`, `agency-retainer-pitch`, `audit-to-offer`, `saas-roi-business-case`) with progressive-disclosure commercial playbooks and optional live interactive Buyer Room publishing via DealPortrait MCP.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/dealportrait/skills/HEAD/plugin.json"
     },
     {
       "name": "debt-ops",

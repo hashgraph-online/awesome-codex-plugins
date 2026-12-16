@@ -1226,6 +1226,21 @@
       "icon": "./plugins/everclear077/codex-learning-plugin/assets/icon.svg"
     },
     {
+      "name": "dealportrait-skills",
+      "displayName": "DealPortrait Sales Skills",
+      "source": {
+        "source": "local",
+        "path": "./plugins/dealportrait/skills"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Four MIT Agent Skills (`b2b-sales-proposal`, `agency-retainer-pitch`, `audit-to-offer`, `saas-roi-business-case`) with progressive-disclosure commercial playbooks and optional live interactive Buyer Room publishing via DealPortrait MCP.",
+      "icon": "./plugins/dealportrait/skills/assets/dealportrait-icon.svg"
+    },
+    {
       "name": "debt-ops",
       "displayName": "debt-ops",
       "source": {

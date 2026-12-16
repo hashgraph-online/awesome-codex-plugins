@@ -1,0 +1,22 @@
+# Security Policy
+
+## Scope
+
+`dealportrait/skills` contains pure Markdown `SKILL.md` instructions, reference playbooks, and static plugin manifests (`plugin.json`, `.claude-plugin/marketplace.json`, `.cursor-plugin/plugin.json`).
+
+- No runtime executables, compiled binaries, or obfuscated scripts are distributed in this repository.
+- No telemetry or remote prompt fetching is performed by any skill file.
+- Standalone mode runs entirely inside the user's local agent workspace without external network credentials.
+- Optional live publishing uses the official hosted DealPortrait MCP server (`https://mcp.dealportrait.com/mcp`) over HTTPS with OAuth 2.1 + PKCE (`S256`) or explicitly user-supplied scoped Bearer keys.
+
+## Pre-Transfer Consent & Data Minimization
+
+All skills (`v1.0.1+`) enforce an explicit consent and data-minimization gate before invoking DealPortrait MCP write tools (`upsert_prospect`, `add_prospect_note`, `add_stakeholders`, `create_deck`, `clone_deck`, `batch_render_blueprint`, `edit_deck`):
+
+- Active MCP connectivity alone does not authorize uploading confidential workspace materials, raw discovery transcripts, internal staffing/margin numbers, security vulnerabilities, or unnecessary personal PII.
+- Every skill clarifies that `auto_publish: false` disables public link access, not external transmission and storage inside the connected DealPortrait workspace.
+- Optional CRM persistence helpers (`add_prospect_note`, `add_stakeholders`) are strictly opt-in upon explicit user instruction.
+
+## Reporting a Vulnerability
+
+Please report security issues or suspicious skill behavior privately to **hello@dealportrait.com**. We acknowledge reports within one business day.
