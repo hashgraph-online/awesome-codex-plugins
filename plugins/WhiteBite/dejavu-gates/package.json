@@ -1,12 +1,13 @@
 {
   "name": "dejavu-gates",
-  "version": "2.68.0",
+  "version": "2.69.0",
   "description": "Cross-session error gates for AI coding agents: detects recurring tool-call failures and promotes them into enforced gates. Remind first, block on same-session repeat offense. Works with OpenCode, Claude Code, Codex CLI, Gemini CLI, Cursor, Copilot CLI, and Crush.",
   "type": "module",
   "main": "index.ts",
   "types": "./index.ts",
   "exports": {
     ".": "./index.ts",
+    "./engine": "./src/engine.ts",
     "./package.json": "./package.json",
     "./*": "./*"
   },

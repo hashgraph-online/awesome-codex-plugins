@@ -1,0 +1,20 @@
+{
+  "name": "imzala",
+  "interface": {
+    "displayName": "imzala: Hukuk, Karar & Kanun"
+  },
+  "plugins": [
+    {
+      "name": "imzala",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/asimokat/imzala-eklenti.git"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Education & Research"
+    }
+  ]
+}

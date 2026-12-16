@@ -1,6 +1,6 @@
 {
   "name": "@genesis-agent-infra/edd",
-  "version": "0.18.0",
+  "version": "0.18.1",
   "private": true,
   "description": "Lightweight requirements and evaluation-driven development for coding agents",
   "type": "module",

@@ -33,13 +33,15 @@ instead of raising.
 [Evaluations](examples/evals/README.md#session-break-protocol) include
 runs where it lost. Skip it for one-line fixes.
 
-[Install](#install) · [Use](#use) · [Multiple models](#multiple-models) · [Privacy](#privacy-and-data) · [Contribute](#contribute)
+[Install](#install) · [Guides](https://zagrosi-code-nicodeen.docs7.io/) · [Use](#use) · [Multiple models](#multiple-models) · [Privacy](#privacy-and-data) · [Contribute](#contribute)
 
 ## Install
 
 Requires Python 3.11+; Windows uses `python` or `py -3` for `python3`.
 Install the plugin, then restart; skill-only installs like `npx skills add`
 lack the helper the skills run.
+
+On macOS, [enable automatic updates](docs/automatic-updates.md) with one prompt.
 
 ### Claude Code
 

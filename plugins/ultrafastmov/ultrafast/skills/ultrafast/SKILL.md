@@ -6,7 +6,7 @@ compatibility: Needs the ultrafast MCP server (local `uf mcp`, or a remote one o
 metadata:
   homepage: https://ultrafast.mov
   docs: https://ultrafast.mov/docs/
-  version: "0.3.0"
+  version: "0.4.1"
 ---
 
 # ultrafast
@@ -47,7 +47,7 @@ looked at.
 | check and look | `ultrafast_look` (a frame of every shot; `shot`, `at`, `motion`, `part` for closer; `changed` after every edit) | `uf look film.json`, `--shot`, `--at`, `--motion`, `--part`, `--changed` |
 | | on a remote server: `ultrafast_check`, then `ultrafast_sheet` and `ultrafast_frame` | |
 | find | `ultrafast_inspect` (what is on screen at `t`, and which node) | `uf inspect film.json --at 2.5` |
-| change | `ultrafast_edit` (atomic edit batch; `look: true` shows what changed, before and after) | edit the file, or `uf edit film.json edits.json`, then `uf look film.json --changed` |
+| change | `ultrafast_edit` (atomic edit batch; `look: true` shows what changed, before and after) | edit the file, or `uf edit film.json edits.json` (saves film.json; uf 0.4.0 and older need `--out film.json`), then `uf look film.json --changed` |
 | review | `ultrafast_review` (`safe: "social"` for vertical video) | `uf review film.json --safe social` |
 | cost | `ultrafast_estimate` with the export settings (rendered minutes, GPU seconds) | `uf estimate film.json --size 4k` (`--memory`: GPU memory and the workers that fit) |
 | watch it whole | `ultrafast_export` with `preview: true` | `uf preview film.json` |

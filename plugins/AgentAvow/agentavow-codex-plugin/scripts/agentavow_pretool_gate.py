@@ -146,7 +146,7 @@ import time
 import urllib.parse
 import urllib.request
 
-__version__ = "0.1.75"
+__version__ = "0.1.77"
 
 
 def _account_home() -> pathlib.Path | None:
@@ -1843,8 +1843,9 @@ def _adoption_count(a: dict) -> str:
 def adoption_text(record: object) -> str:
     """The adoption score beside the trust score, worded as the pre-check words it
     (agentavow_precheck.adoption_text): 'adoption 44/100 (609.8k downloads/wk)',
-    'adoption 59/100', 'adoption: new', 'adoption n/a (hosted server)', or "" when not
-    known. Display only, never a decision input."""
+    'adoption 59/100', 'adoption 41/100 (29 stars), not enough usage data yet' (too few
+    usage signals behind the score), 'adoption: new', 'adoption n/a (hosted server)', or
+    "" when not known. Display only, never a decision input."""
     if not isinstance(record, dict):
         return ""
     a = record.get("adoption")
@@ -1853,7 +1854,8 @@ def adoption_text(record: object) -> str:
             return "adoption n/a (hosted server)"
         score = a.get("score")
         if isinstance(score, int) and not isinstance(score, bool) and 0 <= score <= 100:
-            return f"adoption {score}/100{_adoption_count(a)}"
+            thin = ", not enough usage data yet" if a.get("thin") is True else ""
+            return f"adoption {score}/100{_adoption_count(a)}{thin}"
         return "adoption: new"
     if record.get("kind") == "mcp":
         return "adoption n/a (hosted server)"

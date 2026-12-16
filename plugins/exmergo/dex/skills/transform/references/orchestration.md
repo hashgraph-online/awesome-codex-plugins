@@ -155,7 +155,7 @@ person asks for that exact schedule.
 | `schedule`, `derived`, `written` | the file's path, whether Dex derived it, and whether the derivation was written into the plan (a file Dex cannot splice is reported, not written) |
 | `reference.kind` | what the file was compared with: `last_plan` (with `plan_id`), `tree_before_plan` or `no_file` |
 | `entries` rows | one per entry, changed first, each with `status`: `added`, `changed`, `unchanged`, `hand_edit_stands`, `hand_removal_stands`, plus `carried` (the declaration the entry carries), `notes` and `warnings`. A row's fields are what the declarations give: on a `hand_edit_stands` row the file still holds the person's text, so read what it holds from the file and the matching divergence, never from the row |
-| `jobs` | the scheduled check jobs, each with its `status` and its next ticks |
+| `jobs` | the scheduled check jobs, each with its `status` (`added`, `changed`, `unchanged`, `hand_edit_stands`, `hand_removal_stands`, `hand_added`, `left_behind`, `not_compared`) and its next ticks. `not_compared` is Dex's job in a schedule file the payload writes itself while `scheduled_checks_cron` names no day that exists: read as written, with no `settings`, and the setting's error in `notes` |
 | `divergences` | `edited`, `removed`, `added`, `not_derived`, and `outside_window` (a hand-kept `on_cron` whose ticks miss its own policy on some day of the coming year, with the `day` and `detail`) |
 | `orphans` | models no trigger reaches (`no_entry`, `trigger_none`, `no_scheduled_model_below`), each with the declaration that would schedule it |
 | `probe_cost` | the daily price of observing sources in production (below) |

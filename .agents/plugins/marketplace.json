@@ -2797,6 +2797,21 @@
       "icon": "./plugins/Quinnod345/ponder/assets/icon.svg"
     },
     {
+      "name": "pragmatic-devx-plugin",
+      "displayName": "Pragmatic DevX",
+      "source": {
+        "source": "local",
+        "path": "./plugins/rvfvazquez/pragmatic-devx-plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "AI-SDLC workflows for planning, specs, implementation, pull request review, and software diagnosis.",
+      "icon": "./plugins/rvfvazquez/pragmatic-devx-plugin/assets/icon-small.svg"
+    },
+    {
       "name": "praxis",
       "displayName": "Praxis",
       "source": {
@@ -8011,8 +8026,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Tools & Integrations",
-      "description": "Find people in Korea for the parts of AI work that need a human, such as native Korean review of AI-generated text, through Sonnaru's hosted read-only MCP server (three tools, no sign-in, no orders or payments) and a Korean text self-check skill.",
-      "icon": "./plugins/angelon000/sonnaru-mcp/assets/logo.svg"
+      "description": "Find people in Korea for the parts of AI work that need a human, such as native Korean review of AI-generated text, through Sonnaru's hosted read-only MCP server (three tools, no sign-in, no orders or payments) and a Korean text self-check skill."
     },
     {
       "name": "spaicely",

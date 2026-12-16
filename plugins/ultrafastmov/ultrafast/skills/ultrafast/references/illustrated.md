@@ -107,7 +107,7 @@ One line each. `at` is the moment that counts; the body gets there by then
 
 | line | at | to |
 |---|---|---|
-| `{"do": "sit", "at": 2, "until": 6, "to": "stool.top"}` | touches the seat | the top of the seat, a thigh behind its feet (without `at`: sits from the start) |
+| `{"do": "sit", "at": 2, "until": 6, "to": "stool.top"}` | touches the seat | the top of the seat, a thigh behind its feet (without `at`: sits from the start; `at: 0` sits down at 0, settling as it lands) |
 | `{"do": "pick_up", "at": 1.1, "what": "log.grip"}` | has it | where the thing lies |
 | `{"do": "put_down", "at": 4, "to": "table.top"}` | lets go | where the hand leaves it |
 | `{"do": "throw", "at": 3, "to": [1100, 560], "lands": 3.6}` | leaves the hand | where it lands; `how: "under"` tosses it |
@@ -121,6 +121,9 @@ One line each. `at` is the moment that counts; the body gets there by then
 - The lines go with the figure into every shot. A shot may leave the thing out
   if it doesn't show the figure go to it; `check` says from when to when it does.
 - A pack person takes these lines as `items` of its node.
+- Seated, its hands rest on its legs unless its arms are posed or told to do
+  something (`pose_arms_up`, crossed arms, an arm turned or bent). On a seat
+  higher than its legs reach (a tall stool, a chair for a child) its feet hang.
 
 ## Things that touch
 
@@ -142,6 +145,10 @@ then; and the hand brings it to where the next line puts it (a place, or
 thing with numbers, and leave `before` out (it floats the thing there). A
 reach the arm is told while it holds something brings the point the thing
 hangs from.
+
+With `turn`, a thing stuck to a flipped figure's point is flipped with it:
+draw what a person holds or wears for one facing right, and it faces the way
+they do.
 
 A thing in the far hand alone goes under its figure in their `over`: the body
 hides that hand, and drawn over the body the thing floats in front of it with

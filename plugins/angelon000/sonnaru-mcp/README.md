@@ -1,7 +1,5 @@
 # Sonnaru MCP — people in Korea for the human parts of AI work
 
-<img src="assets/logo-512.png" alt="Sonnaru logo" width="96" height="96">
-
 [Sonnaru](https://sonnaru.com) connects the parts of AI work that need a person with real people in Korea: native Korean review of AI-generated or translated Korean text, human judgment, experience, creative work and checks in Korea.
 
 **Add it in one step:** add `https://sonnaru.com/mcp/public` as a custom connector or remote MCP server (no sign-in, read-only). In Claude Code: `claude mcp add --transport http sonnaru https://sonnaru.com/mcp/public`. Other clients are under [Install](#install).
@@ -32,8 +30,7 @@ Customers in Korea order on sonnaru.com; the services on sale and their prices a
 - [Native Korean review of AI-translated Korean text (USD 59)](https://sonnaru.tistory.com/9): the offer, terms and Privacy notice.
 
 ## Public MCP server
-[![Sonnaru Human Help MCP connector](https://glama.ai/mcp/connectors/com.sonnaru/human-help/badges/score.svg)](https://glama.ai/mcp/connectors/com.sonnaru/human-help)
-[![HOL owner verified](https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Dangelon000%252Fsonnaru-mcp%26metric%3Dverified&label=HOL%20owner%20verified)](https://hol.org/registry/plugins/angelon000%2Fsonnaru-mcp)
+Also listed on [Glama](https://glama.ai/mcp/connectors/com.sonnaru/human-help) and the [HOL registry](https://hol.org/registry/plugins/angelon000%2Fsonnaru-mcp).
 
 - URL: `https://sonnaru.com/mcp/public` (Streamable HTTP, no sign-in)
 - Listed in the official MCP Registry as `com.sonnaru/human-help`
@@ -42,7 +39,8 @@ Customers in Korea order on sonnaru.com; the services on sale and their prices a
 
 ## Install
 ### One-click install
-[![Add to Kiro](https://kiro.dev/images/add-to-kiro.svg)](https://kiro.dev/launch/mcp/add?name=sonnaru&config=%7B%22url%22%3A%22https%3A%2F%2Fsonnaru.com%2Fmcp%2Fpublic%22%7D)
+[Add to Kiro](https://kiro.dev/launch/mcp/add?name=sonnaru&config=%7B%22url%22%3A%22https%3A%2F%2Fsonnaru.com%2Fmcp%2Fpublic%22%7D)
+
 [Install in VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522sonnaru%2522%252C%2522type%2522%253A%2522http%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fsonnaru.com%252Fmcp%252Fpublic%2522%257D)
 
 LM Studio (open this link in a browser): `lmstudio://add_mcp?name=sonnaru&config=eyJ1cmwiOiJodHRwczovL3Nvbm5hcnUuY29tL21jcC9wdWJsaWMifQ%3D%3D` (config is `{"url":"https://sonnaru.com/mcp/public"}`)

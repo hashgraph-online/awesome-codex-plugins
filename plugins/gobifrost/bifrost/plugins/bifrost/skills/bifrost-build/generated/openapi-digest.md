@@ -122,6 +122,7 @@
 | DELETE | `/api/applications/{application_ref}` |
 | GET | `/api/applications/{application_ref}` |
 | PATCH | `/api/applications/{application_ref}` |
+| GET | `/api/applications/{application_ref}/connection-requirements` |
 | GET | `/api/audit` |
 | POST | `/api/audit/exports` |
 | GET | `/api/audit/exports/{job_id}/download` |
@@ -148,6 +149,7 @@
 | GET | `/api/chat/conversations/{conversation_id}/attachments/{attachment_id}/content` |
 | GET | `/api/chat/conversations/{conversation_id}/messages` |
 | POST | `/api/chat/conversations/{conversation_id}/messages` |
+| POST | `/api/chat/conversations/{conversation_id}/presentation` |
 | PUT | `/api/chat/conversations/{conversation_id}/space` |
 | GET | `/api/chat/conversations/{conversation_id}/state` |
 | GET | `/api/chat/model-profiles` |
@@ -342,6 +344,7 @@
 | GET | `/api/integrations` |
 | POST | `/api/integrations` |
 | GET | `/api/integrations/by-name/{name}` |
+| GET | `/api/integrations/personal-connections` |
 | GET | `/api/integrations/{definition_id}/instances` |
 | POST | `/api/integrations/{definition_id}/instances` |
 | DELETE | `/api/integrations/{definition_id}/instances/{instance_id}` |
@@ -369,6 +372,11 @@
 | GET | `/api/integrations/{integration_id}/oauth/authorize` |
 | DELETE | `/api/integrations/{integration_id}/oauth/entity_id_source` |
 | PATCH | `/api/integrations/{integration_id}/oauth/entity_id_source` |
+| DELETE | `/api/integrations/{integration_id}/personal/oauth` |
+| POST | `/api/integrations/{integration_id}/personal/oauth/authorize` |
+| POST | `/api/integrations/{integration_id}/personal/oauth/callback` |
+| GET | `/api/integrations/{integration_id}/personal/oauth/client-metadata.json` |
+| POST | `/api/integrations/{integration_id}/personal/oauth/discover` |
 | POST | `/api/integrations/{integration_id}/test` |
 | GET | `/api/jobs/{job_id}` |
 | GET | `/api/knowledge-sources` |
@@ -418,12 +426,16 @@
 | DELETE | `/api/mcp-servers/{server_id}` |
 | GET | `/api/mcp-servers/{server_id}` |
 | PATCH | `/api/mcp-servers/{server_id}` |
+| DELETE | `/api/mcp-servers/{server_id}/logo` |
+| GET | `/api/mcp-servers/{server_id}/logo` |
+| POST | `/api/mcp-servers/{server_id}/logo` |
 | DELETE | `/api/mcp/config` |
 | GET | `/api/mcp/config` |
 | PUT | `/api/mcp/config` |
 | POST | `/api/mcp/gateway/agents/{agent_id}/tools/{tool_ref}/execute` |
 | POST | `/api/mcp/gateway/capabilities/search` |
 | GET | `/api/mcp/gateway/executions/{execution_id}` |
+| GET | `/api/mcp/oauth/client-metadata.json` |
 | GET | `/api/mcp/run` |
 | GET | `/api/mcp/run/branding` |
 | PUT | `/api/mcp/run/branding` |
@@ -434,8 +446,10 @@
 | GET | `/api/mcp/status` |
 | GET | `/api/mcp/tools` |
 | GET | `/api/me/mcp-connections` |
+| GET | `/api/me/mcp-connections/available` |
 | DELETE | `/api/me/mcp-connections/{connection_id}` |
 | GET | `/api/me/mcp-connections/{connection_id}/connect` |
+| POST | `/api/me/mcp-connections/{connection_id}/connect` |
 | GET | `/api/memory` |
 | POST | `/api/memory` |
 | POST | `/api/memory/search` |
@@ -560,6 +574,10 @@
 | POST | `/api/sdk/config/get` |
 | POST | `/api/sdk/config/list` |
 | POST | `/api/sdk/config/set` |
+| POST | `/api/sdk/connection-fields/mapping/get` |
+| POST | `/api/sdk/connection-fields/mapping/update` |
+| POST | `/api/sdk/connection-fields/mcp/get` |
+| POST | `/api/sdk/connection-fields/mcp/update` |
 | GET | `/api/sdk/context` |
 | GET | `/api/sdk/download` |
 | POST | `/api/sdk/integrations/delete_mapping` |

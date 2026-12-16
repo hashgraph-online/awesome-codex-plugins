@@ -1945,8 +1945,8 @@ time partitions:
   history while the orchestrator records only the partitions selected, so a
   partitioned Dagster run of a model never built fails before dbt, naming the
   run config `full_refresh: true` and the range to select: the definition's
-  first through latest partition, the only range the flag is honoured on
-  (#1740). The run reads whether the model's relation exists with the shipped
+  first through latest partition, the only range the flag is honoured on.
+  The run reads whether the model's relation exists with the shipped
   macro `dex_relations_exist` (catalog metadata only), which the plan writing
   the `partitions` entry into `dex_schedule.yml` adds to the project's macro
   paths where the project defines none. A plan that also edits model SQL

@@ -1,43 +1,67 @@
-# imzala.net: yapay zekâ eklentisi
+# imzala.net: Türk Hukuku Çoklu Yapay Zekâ Eklentisi (`imzala: Hukuk, Karar & Kanun`)
 
 [![HOL Guard](https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Dasimokat%252Fimzala-eklenti%26metric%3Drelease)](https://hol.org/registry/plugins/asimokat%2Fimzala-eklenti?utm_source=hol_marketplace&utm_medium=plugins_badge&utm_campaign=plugins&utm_content=asimokat%2Fimzala-eklenti&ref=plugin-author-847694a3)
 [![Mentioned in Awesome Antigravity Plugins](https://img.shields.io/badge/Awesome-Antigravity%20Plugins-6366f1?logo=google&logoColor=white)](https://github.com/biTQ-m/awesome-antigravity-plugins)
+[![Featured in Awesome Codex Plugins](https://img.shields.io/badge/Awesome-Codex%20Plugins-10a37f?logo=openai&logoColor=white)](https://hol.org/plugins/best-codex-plugins)
 
 **GÜNLÜK GÜNCELLENİR, HEP TAZE:** yeni kararlar ve Resmî Gazete her gün arşive eklenir.
 
-Bu depo imzala.net hukuk, içtihat, kanun, sözleşme ve arabuluculuk arşivini Claude dışındaki yapay zekâ araçlarına bağlayan eklentidir. Aynı içerik birkaç aracın eklenti biçimiyle birlikte durur; her araç kendi dosyasını okur. Claude için ayrı hukuk deposu: [asimokat/imzala-claude-eklenti](https://github.com/asimokat/imzala-claude-eklenti). *(SMMM, YMM ve muhasebe büroları için özel Mali Müşavir & Vergi eklentileri: [asimokat/imzala-musavir-eklenti](https://github.com/asimokat/imzala-musavir-eklenti) ve [asimokat/imzala-musavir-claude](https://github.com/asimokat/imzala-musavir-claude)).*
+Bu depo, **imzala.net** Türk hukuk, içtihat, mevzuat, sözleşme denetimi ve dava arşivini **Google Antigravity, Cursor, OpenAI Codex, Gemini CLI, Qwen Code, GitHub Copilot / VS Code, Windsurf, Kiro, Cline ve DeepSeek Harness** araçlarına tam uzmanlık paketiyle bağlayan çok biçimli eklentidir. Her yapay zekâ aracı kendi yerel manifest dosyasını okur. Claude için ayrı hukuk deposu: [asimokat/imzala-claude-eklenti](https://github.com/asimokat/imzala-claude-eklenti). *(SMMM, YMM ve muhasebe büroları için özel Mali Müşavir & Vergi eklentileri: [asimokat/imzala-musavir-eklenti](https://github.com/asimokat/imzala-musavir-eklenti) ve [asimokat/imzala-musavir-claude](https://github.com/asimokat/imzala-musavir-claude)).*
 
-Arşivde 11,7 milyon Türk yargı ve düzenleyici kurul kararı, madde madde yürürlükteki mevzuat, kararlar arası çift yönlü atıf ağı, usul/icra süresi ve 19 modlu hukuk/vergi/aktüerya/infaz hesaplayıcıları, doktrin künyeleri, Resmî Gazete tam metni, TÜRKPATENT bültenleri, kanun maddesi haritası ile TCMB/TÜİK/GİB verisi ve 22 resmî rakam cetveli bulunur. Yapay zekâ cevabı kendisi yazar; kararın ve kanun maddesinin metnini, künyesini ve resmî kaynak bağlantısını arşivden alır.
+Arşivde **11,7 milyon** Türk yargı ve düzenleyici kurul kararı, madde madde yürürlükteki mevzuat, kararlar arası çift yönlü atıf ağı, usul/icra süresi ve **19 modlu** hukuk/vergi/aktüerya/infaz hesaplayıcıları, doktrin künyeleri, Resmî Gazete tam metni, TÜRKPATENT bültenleri, kanun maddesi haritası ile TCMB/TÜİK/GİB verisi ve **22 resmî rakam cetveli** bulunur.
 
 **English:** [tools, connection and sign-in for any MCP client](#english)
 
-## İçindekiler
+## Paket Bileşenleri
 
 | Parça | Ne yapar |
 |---|---|
-| `plugin.json`, `.antigravity-plugin/plugin.json` | Eklenti tanımları (Agent Plugins / OpenAI / Kiro ve Google Antigravity Marketplace biçimleri). |
-| `mcp.json`, `mcp_config.json`, `gemini-extension.json` | `https://mcp.imzala.net/mcp` adresindeki uzak MCP sunucusuna bağlanır (26 alet; girişsiz hesaplama kapısı: `https://mcp.imzala.net/hesaplama`). Arşive veri yazılmaz. |
-| `skills/get-started` | İlk bağlantıyı ve ilk soruları anlatır. |
-| `skills/ictihat-arastirma` | Arama yöntemi: kelime ve anlam araması birlikte, karar ve kanun maddesi okunmadan atıf yok, künye doğrulama, çift yönlü atıf ağı ve deterministik süre/hesaplama/infaz motoru. |
-| `skills/dilekce-yazimi` | Dilekçe biçimi ve `md2udf.py` ile UYAP'ın UDF biçimine dönüştürme. |
-| `agents/kunye-denetcisi.md`, `agents/ictihat-arastirmacisi.md` | Salt okunur künye/alıntı denetçisi ve izole içtihat araştırma alt-ajanları (Google Antigravity). |
-| `rules/AGENTS.md` | Her zaman açık kısa çalışma kuralları (Google Antigravity ve Gemini CLI tarafından kullanılır). |
-| `deepseek-harness/` | DeepSeek Harness için yama parçası, kurallar ve kurulum betiği. |
+| `.antigravity-plugin/plugin.json`, `mcp_config.json` | **Google Antigravity** yerel eklenti manifesti, 128×128 logo ve MCP bağlantısı. |
+| `.cursor-plugin/plugin.json`, `.mcp.json`, `rules/imzala.mdc` | **Cursor Marketplace** yerel eklenti manifesti ve her zaman açık `.mdc` çalışma kuralları. |
+| `.codex-plugin/plugin.json`, `.agents/plugins/marketplace.json` | **OpenAI Codex CLI** yerel eklenti ve pazar kataloğu tanımı. |
+| `plugin.json`, `mcp.json`, `gemini-extension.json`, `smithery.yaml` | **Agent Plugins / Kiro / Copilot CLI**, **Gemini CLI / Qwen Code** ve **Smithery** tanımları (`https://mcp.imzala.net/mcp`, 26 alet). |
+| `skills/` (**16 uzmanlık becerisi**) | `get-started` + 15 Türk hukuku uzmanlık alanı (aşağıdaki tabloda tam listesi) ve `dilekce-yazimi/scripts/md2udf.py` çevrimdışı UYAP `.udf` dönüştürücüsü. |
+| `agents/` (**4 uzman alt-ajan**) | `kunye-denetcisi`, `ictihat-arastirmacisi`, `sozlesme-denetcisi` ve `hesap-ve-sure-denetcisi` (salt okunur izole araştırma ve denetim). |
+| `rules/AGENTS.md`, `rules/imzala.mdc` | Sıfır uydurma, okumadan atıf yasağı ve **4 kilitli `imzala.net` kaynak görünürlüğü** kuralları. |
+| `deepseek-harness/` | DeepSeek Harness için yama parçası, kurallar ve 16 becerinin tamamını kuran `kur.ps1` betiği. |
+
+## 16 Türk Hukuku Uzmanlık Becerisi (`skills/`)
+
+| Beceri | Uzmanlık Alanı ve Kapsam |
+|---|---|
+| `get-started` | İlk bağlantı, hesap doğrulaması ve 15 uzmanlık alanına hızlı giriş. |
+| `buro-profili` | `abonelik_karti` bağlantı testi, temsil tarafı ve büro sözleşme kırmızı çizgileri (`references/varsayilan-kirmizi-cizgiler.md`). |
+| `ictihat-arastirma` | Kelime + anlam araması, tam karar/madde okuması ve çift yönlü atıf ağıyla sıfır uydurmalı araştırma. |
+| `atif-denetimi` | Dilekçe, bilirkişi raporu ve karşı yan layihalarında toplu künye, birebir alıntı ve karşı oy (`muhalefet şerhi`) denetimi. |
+| `sozlesme-inceleme` | Kira, iş, SaaS, NDA ve ticari sözleşmelerde TBK/TTK emredici hüküm kontrolü, Yeşil/Sarı/Kırmızı tablo ve temiz revize madde. |
+| `sirketler-ve-birlesme` | TTK A.Ş./Ltd. genel kurul ve YK kararları, pay devri (`SPA`/`SHA`), M&A veri odası ve Rekabet/TTSG taraması. |
+| `kvkk-uyum` | 6698 s. KVKK (güncel m. 6 ve m. 9 yurt dışı aktarım), DPA, aydınlatma metni, veri ihlali süreleri ve Kurul kararları. |
+| `arabuluculuk-iscilik` | 7036/TTK 5-A/TKHK 73-A/HUAK 18-B dava şartı, kıdem/ihbar/fazla çalışma/kira/2026 AAT hesabı ve İİK m. 38 anlaşma tutanağı. |
+| `icra-ve-iflas` | İİK süreleri, icra kapak ve TBK m. 100 kısmi ödeme hesabı, itirazın iptali, menfi tespit, haciz ve konkordato. |
+| `ceza-ve-infaz` | TCK/CMK savunma ve katılan dilekçesi, dava zamanaşımı ve 5275 s. Kanun koşullu salıverilme/denetimli serbestlik/içtima hesabı. |
+| `aile-ve-miras` | Boşanma protokolü, nafaka, TMK m. 202-241 mal rejimi (`katılma`/`DAPA`/kredili mal) ve saklı paylı miras kesir hesabı. |
+| `idare-ve-vergi-davasi` | İYUK iptal ve tam yargı, yürütmenin durdurulması, VUK m. 370 izaha davet/uzlaşma, GİB özelgesi ve Danıştay VDDK araştırması. |
+| `tuketici-ve-sigorta` | TKHK ayıplı mal/hizmet, hakem heyeti sınırı, Sigorta Tahkim ve TRH-2010 aktüeryal destekten yoksun kalma/iş göremezlik hesabı. |
+| `marka-patent-fshhm` | TÜRKPATENT bülten taraması, 6769 s. SMK itiraz süreleri, WIPO MGS Türkçe mal/hizmet listesi, iltibas ve FSEK telif. |
+| `sure-ve-hesaplama` | UETS `+5 gün`, adli/mali tatil ve bayram kaydırmalı kesin süreler ile 19 modlu faiz, harç, AAÜT ve 22 resmî cetvel. |
+| `dilekce-yazimi` | İki katmanlı Türk dilekçe/layiha/ihtarname biçimi, `metinden_atif_denetle` son kontrolü ve `md2udf.py` ile UYAP `.udf` üretimi. |
 
 ## Kurulum
 
 | Araç | Kurulum |
 |---|---|
-| Codex | `codex plugin marketplace add asimokat/imzala-eklenti` |
-| Gemini CLI | `gemini extensions install https://github.com/asimokat/imzala-eklenti` |
-| Google Antigravity | `agy plugin install https://github.com/asimokat/imzala-eklenti` ya da depoyu `~/.gemini/config/plugins/imzala` klasörüne kopyalayıp Antigravity'yi yeniden başlatın. Elle eklenmiş bir `imzala` MCP sunucusu varsa aletler iki kez görünmesin diye onu kaldırın. |
-| Qwen Code | `qwen extensions install asimokat/imzala-eklenti` |
-| GitHub Copilot CLI | `copilot plugin install asimokat/imzala-eklenti` |
-| Kiro | Powers → Add Custom Power → `https://github.com/asimokat/imzala-eklenti` |
-| Cline | Cline'a "https://github.com/asimokat/imzala-eklenti deposundaki llms-install.md'ye göre imzala MCP sunucusunu kur" deyin ya da `llms-install.md`'deki girdiyi MCP ayarlarına ekleyin. |
-| JetBrains Junie | `/extensions marketplace add asimokat/imzala-claude-eklenti` (Claude biçimindeki depo) |
-| Google Workspace (Gmail · Docs · Sheets · Takvim) | [Google Workspace Marketplace'ten kur](https://workspace.google.com/marketplace/app/imzalanet_legal_tax_tr/493099381807) (App ID: `493099381807`) |
-| Cursor, VS Code, Goose, Perplexity ve diğerleri | MCP sunucusu olarak `https://mcp.imzala.net/mcp` adresini ekleyin (Streamable HTTP). |
+| **Google Antigravity** | `agy plugin install https://github.com/asimokat/imzala-eklenti` ya da depoyu `~/.gemini/config/plugins/imzala` klasörüne kopyalayın. |
+| **Cursor** | Cursor Marketplace üzerinden ya da depoyu `~/.cursor/plugins/local/imzala` klasörüne klonlayın (`.cursor-plugin/plugin.json`, `.mcp.json`, `rules/imzala.mdc` ve 16 `skills/` otomatik yüklenir). Tek başına MCP için `~/.cursor/mcp.json` içine `https://mcp.imzala.net/mcp` ekleyin. |
+| **OpenAI Codex** | `codex plugin marketplace add asimokat/imzala-eklenti` |
+| **ChatGPT** | ChatGPT Eklenti/Uygulama dizininden **`imzala: Hukuk, Karar & Kanun`** eklentisini etkinleştirin (veya Özel Bağlayıcı olarak `https://mcp.imzala.net/mcp` ekleyin). |
+| **Gemini CLI** | `gemini extensions install https://github.com/asimokat/imzala-eklenti` |
+| **Qwen Code** | `qwen extensions install asimokat/imzala-eklenti` |
+| **GitHub Copilot CLI & VS Code** | CLI: `copilot plugin install asimokat/imzala-eklenti` · VS Code: `.vscode/mcp.json` içine `"imzala": { "type": "http", "url": "https://mcp.imzala.net/mcp" }` ekleyin (`llms-install.md`). |
+| **Windsurf** | `~/.codeium/windsurf/mcp_config.json` içine `"imzala": { "serverUrl": "https://mcp.imzala.net/mcp" }` ekleyin (`llms-install.md`). |
+| **Kiro** | Powers → Add Custom Power → `https://github.com/asimokat/imzala-eklenti` |
+| **Cline / Roo Code** | Ajanınıza `"https://github.com/asimokat/imzala-eklenti deposundaki llms-install.md'ye göre imzala MCP sunucusunu kur"` deyin. |
+| **JetBrains Junie** | `/extensions marketplace add asimokat/imzala-claude-eklenti` (Claude biçimindeki depo) |
+| **Google Workspace (Gmail · Docs · Sheets · Takvim)** | [Google Workspace Marketplace'ten kur](https://workspace.google.com/marketplace/app/imzalanet_hukuk_mali_m%C3%BC%C5%9Favirlik/493099381807) (App ID: `493099381807`) |
 
 İlk kullanımda imzala.net giriş sayfası açılır: e-postanızı yazın, gelen 6 haneli kodu girin ve izin verin. Giriş ekranını desteklemeyen araçlar için [mcp.imzala.net/anahtar](https://mcp.imzala.net/anahtar) adresinden kişisel anahtar alınır ve `Authorization: Bearer imz_…` başlığıyla kullanılır.
 
@@ -47,22 +71,15 @@ DeepSeek Harness uzak MCP sunucusuna giriş ekranıyla bağlanamaz; kişisel ana
 
 1. [mcp.imzala.net/anahtar](https://mcp.imzala.net/anahtar) adresinden anahtarınızı alın. Anahtar `imz_` ile başlar.
 2. Depoyu indirip açın ve PowerShell'de şunu çalıştırın: `powershell -ExecutionPolicy Bypass -File deepseek-harness\kur.ps1`
-   Betik `~/.dsh/profiles/desktop/cordis.patch.yml` dosyasının yedeğini alıp imzala girdisini ekler. Skill'leri `~/.dsh/skills` altına kopyalar, kısa kuralları `~/.dsh/AGENTS.md` dosyasına yazar ve anahtarı sorar.
-3. DeepSeek Harness'tan tamamen çıkıp uygulamayı yeniden açın. Pencereyi kapatmak yetmez, çünkü uygulama arka planda çalışmaya devam eder. Sistem tepsisindeki simgeye sağ tıklayıp Çıkış'ı (Quit) seçin. Aletler `mcp__imzala__ictihat_ara` gibi adlarla görünür.
+   Betik `~/.dsh/profiles/desktop/cordis.patch.yml` dosyasının yedeğini alıp imzala girdisini ekler, **16 uzmanlık becerisinin tamamını** `~/.dsh/skills` altına kopyalar, çalışma kurallarını `~/.dsh/AGENTS.md` dosyasına yazar ve anahtarı sorar.
+3. DeepSeek Harness'tan sistem tepsisindeki simgeye sağ tıklayıp **Çıkış (Quit)** ile tamamen çıkıp uygulamayı yeniden açın. Aletler `mcp__imzala__ictihat_ara` gibi adlarla görünür.
 4. Anahtarı değiştirdiğinizde betiği `-AnahtarYenile` ile yeniden çalıştırın, sonra uygulamadan yine tamamen çıkıp açın.
-
-Anahtar yalnız `IMZALA_ANAHTAR` kullanıcı ortam değişkeninde durur. Yapılandırma dosyasına ya da sohbete yazılmamalıdır.
-
-Elle kurmak isterseniz:
-- `deepseek-harness/cordis.patch.yml` içeriğini profilinizin `cordis.patch.yml` dosyasının sonuna ekleyin.
-- `skills/` altındaki klasörleri `~/.dsh/skills/` altına kopyalayın.
-- `IMZALA_ANAHTAR` adında bir kullanıcı ortam değişkeni tanımlayın.
 
 ## Ne gönderir, ne saklar
 
 - Eklenti yalnız `https://mcp.imzala.net/mcp` adresine bağlanır. Kanca ve yerel sunucu içermez.
 - `md2udf.py` dönüştürücüsü Python'un kendi kütüphaneleriyle çalışır, ağa bağlanmaz ve yalnız bir dilekçe UDF'ye çevrilirken çalışır.
-- `deepseek-harness/kur.ps1` yalnız DeepSeek Harness kurulumunda elle çalıştırılır ve ağa bağlanmaz. Önce yedek alır, sonra `~/.dsh` altındaki dosyaları değiştirir. İsterseniz `IMZALA_ANAHTAR` kullanıcı ortam değişkenini de yazar.
+- `deepseek-harness/kur.ps1` yalnız DeepSeek Harness kurulumunda elle çalıştırılır ve ağa bağlanmaz.
 - Arama aletlerinin sorgu metni sunucuda kaydedilmez. Derin araştırmada sorunun ilk 300 karakteri iş kaydına yazılır ve araştırma Google Gemini ile yürütülür.
 - Ayrıntı: [API gizlilik bildirimi](https://imzala.net/api-gizlilik) · [API kullanım koşulları](https://imzala.net/api-kosullar)
 
@@ -74,7 +91,7 @@ Sorular ve sorun bildirimi için: [imzala.net/yardim](https://imzala.net/yardim)
 
 ## English
 
-This plugin connects AI tools to the imzala.net Turkish case-law and legislation archive, updated daily, through a remote MCP server at `https://mcp.imzala.net/mcp` (26 tools; nothing is written to the archive). The same content ships in several formats side by side: Agent Plugins (`plugin.json`, `mcp.json`, `skills/`), Google Antigravity (`.antigravity-plugin/plugin.json`, `mcp_config.json`, `rules/AGENTS.md`), Gemini CLI (`gemini-extension.json`, `rules/AGENTS.md`) and DeepSeek Harness (`deepseek-harness/`: a `cordis.patch.yml` fragment that connects with a personal API key, plus an installer script). It includes a research-method skill, a Turkish petition-writing skill with a Markdown-to-UDF converter (standard-library Python, no network access) and an onboarding skill. Sign-in is by e-mail code (OAuth 2.1 with dynamic client registration and client ID metadata documents); tools without OAuth can use a personal API key as a Bearer token. The service is paid and starts with a 14-day trial. The content is in Turkish.
+This multi-format plugin connects AI coding and legal assistants to the **imzala.net** Turkish case-law, legislation, contract-review, and litigation archive, updated daily, through a remote MCP server at `https://mcp.imzala.net/mcp` (26 tools; nothing is written to the archive). The same repository ships native manifests side by side for **Google Antigravity** (`.antigravity-plugin/plugin.json`, `mcp_config.json`, `rules/AGENTS.md`, 4 `agents/`), **Cursor** (`.cursor-plugin/plugin.json`, `.mcp.json`, `rules/imzala.mdc`), **OpenAI Codex** (`.codex-plugin/plugin.json`, `.agents/plugins/marketplace.json`), **Agent Plugins / Kiro / Copilot CLI** (`plugin.json`, `mcp.json`), **Gemini CLI / Qwen Code** (`gemini-extension.json`), and **DeepSeek Harness** (`deepseek-harness/`). It bundles **16 Turkish legal practice-area skills** (including contract Red/Yellow/Green triage, M&A/corporate, KVKK privacy, mandatory mediation & labor calculations, enforcement, criminal sentence execution, family/inheritance, administrative/tax, consumer/actuarial insurance, IP/TÜRKPATENT, bulk citation & dissenting-opinion verification, and a standard-library Python UYAP `.udf` converter) plus **4 read-only specialist subagents**.
 
 <!-- Bu bölüm asimokat/imzala-claude-eklenti README'sindeki İngilizce bölümle aynıdır; ikisi birlikte güncellenir. -->
 ### Tools

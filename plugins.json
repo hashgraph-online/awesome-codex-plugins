@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-12-16",
-  "total": 602,
+  "total": 603,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -1892,6 +1892,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/Quinnod345/ponder/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Pragmatic DevX",
+      "url": "https://github.com/rvfvazquez/pragmatic-devx-plugin",
+      "owner": "rvfvazquez",
+      "repo": "pragmatic-devx-plugin",
+      "description": "AI-SDLC workflows for planning, specs, implementation, pull request review, and software diagnosis.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/rvfvazquez/pragmatic-devx-plugin/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "Praxis",

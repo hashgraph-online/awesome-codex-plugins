@@ -43,6 +43,7 @@ make it a literal-search request.
 | how does X work, in prose, with citations | `loom_code_ask` |
 | a bundle for a task (symbols, callers, tests, history) | `loom_code_context_pack` |
 | callers, a change or modules as a Mermaid diagram | `code.diagram` through `loom_op` (`kind`); paste `mermaid` unchanged |
+| a document for a module, when the user asks | `code.draft_doc` through `loom_op` (`repo`, `path`, `tree`): a cited draft a person publishes; relay its `note` |
 | rename a symbol | `loom_code_rename_plan` (`name`, `new_name`); apply it by running its `patch_command` |
 | why this line or code exists | `code.why` through `loom_op` (`path`, `start_line`, `end_line`, `at_commit`: `git merge-base HEAD origin/HEAD`); `no_readable_run`: say no run you can read is linked, not that none exists |
 | review PR N or its evidence | `code.review_brief` through `loom_op` (`pr_number`; `open: true` while open) |
@@ -83,6 +84,6 @@ Pass `namespace` when the session primer names it. The MCP code tools infer
   chain callers + impact + history as a ritual.
 - If two loom calls in a row did not move you forward, grep.
 
-Open `reference.md` beside this file only for its full substitution table (impact,
-test_gate, pr_check, trace, verify, outline, grep neighbours, repository groups, directory
-reads, why, review briefs, catch-up), applying a rename plan or the verification gate.
+Open `reference.md` beside this file only for its full substitution table (impact, test_gate,
+pr_check, trace, verify, outline, grep neighbours, repository groups, directory reads, module
+drafts, why, review briefs, catch-up), applying a rename plan or the verification gate.

@@ -80,6 +80,22 @@ Create, read, and share generated files from workflows.
 
 **`config.set(key: str, value: Any, is_secret: bool = False, scope: str | None = None) -> None`**
 
+### connections
+
+Inspect field provenance or replace non-secret overrides.
+
+**`connections.get_mapping(integration_id: UUID | str, mapping_id: UUID | str) -> ConnectionFieldInspection`**
+  Return non-secret overrides and effective-source labels for a mapping.
+
+**`connections.get_mcp(connection_id: UUID | str) -> ConnectionFieldInspection`**
+  Return non-secret overrides and effective-source labels for an MCP connection.
+
+**`connections.update_mapping(integration_id: UUID | str, mapping_id: UUID | str, connection_field_overrides: dict[str, str]) -> ConnectionFieldInspection`**
+  Replace a mapping's non-secret overrides; pass ``{}`` to clear.
+
+**`connections.update_mcp(connection_id: UUID | str, connection_field_overrides: dict[str, str]) -> ConnectionFieldInspection`**
+  Replace an MCP connection's non-secret overrides; pass ``{}`` to clear.
+
 ### events
 
 Event publishing operations (async).
@@ -142,7 +158,7 @@ Event publishing operations (async).
 
 **`integrations.find_mapping(name: str, entity_id: str, instance: str | None = None) -> IntegrationMappingFindResult | None`**
 
-**`integrations.get(name: str, scope: str | None = None, oauth_scope: str | None = None, instance: str | None = None, on_missing: Literal['fail', 'default'] = 'fail') -> IntegrationData | None`**
+**`integrations.get(name: str, scope: str | None = None, oauth_scope: str | None = None, instance: str | None = None, on_missing: Literal['fail', 'default'] = 'fail', personal: bool = False) -> IntegrationData | None`**
 
 **`integrations.get_mapping(name: str, scope: str | None = None, entity_id: str | None = None, instance: str | None = None) -> IntegrationMappingResponse | None`**
 

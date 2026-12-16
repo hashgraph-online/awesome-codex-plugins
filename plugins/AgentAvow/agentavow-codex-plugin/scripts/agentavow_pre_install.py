@@ -77,7 +77,7 @@ import sys
 import time
 import urllib.error
 
-__version__ = "0.1.75"
+__version__ = "0.1.77"
 
 TIMEOUT = 12  # seconds per scan: an install is rare, so a slower fresh scan is fine
 _HERE = pathlib.Path(__file__).resolve().parent
@@ -3913,23 +3913,63 @@ def _note_as_program(text: str, places: list[str]) -> bool:
 _NOTE_VIEWERS = {"cat", "head", "tail", "less", "more", "grep", "egrep", "fgrep", "rg",
                  "wc", "sort", "uniq", "diff", "cmp", "ls", "stat", "file", "md5",
                  "md5sum", "shasum", "sha256sum", "git", "gh", "open", "code", "echo",
-                 "printf", "touch", "mkdir", "rm"}
+                 "printf", "touch", "mkdir", "rm", "cut"}
 # Tools that read a file given to them as commands or settings, whatever the option.
 _NOTE_READERS = {"sqlite3", "sqlite", "ed", "ex", "vim", "vi", "nvim", "view", "patch",
                  "jq", "gpg", "gpg2", "gdb", "lldb", "R", "psql", "mysql", "bc", "dc",
                  "m4", "curl", "wget", "ssh", "scp", "sftp", "sed", "gsed"}
 
 
+# A sed script that only prints, deletes or quits at line-number addresses (`1,50p`,
+# `5q`, `1p;3p`, `=`): nothing in it runs, reads or writes a file.
+_SED_PRINT_CMD = r"(?:\d+(?:,\d+)?)?[pdq=]"
+_SED_PRINT_SCRIPT = re.compile(rf"^{_SED_PRINT_CMD}(?:;{_SED_PRINT_CMD})*$")
+# Options that change nothing but how sed reads and prints (no -i, -f, -z, --file ...).
+_SED_PRINT_FLAGS = {"-n", "-E", "-r", "-u", "-s", "-nE", "-En", "-nr", "-rn", "--quiet",
+                    "--silent", "--posix", "--regexp-extended", "--unbuffered",
+                    "--separate"}
+
+
+def _sed_only_prints(seg: str) -> bool:
+    """Whether one simple command is a sed that only prints lines of its files by line
+    number (`sed -n 1,50p notes.md`): its notes file is then data, not a script. Any
+    other option, a variable, a substitution or a script with anything else in it is
+    not (sed's `e`, `w`, `r`, `s///e` and `-f` stay read as before)."""
+    if re.search(r"[$`]", seg):
+        return False
+    words = _command_words(seg)
+    if not words or words[0].rsplit("/", 1)[-1] not in ("sed", "gsed"):
+        return False
+    script, i, args = False, 0, words[1:]
+    while i < len(args):
+        a = args[i]
+        if a == "-e":
+            if i + 1 >= len(args) or not _SED_PRINT_SCRIPT.match(args[i + 1]):
+                return False
+            script, i = True, i + 2
+            continue
+        if a.startswith("-"):
+            if a not in _SED_PRINT_FLAGS:
+                return False
+        elif not script:
+            if not _SED_PRINT_SCRIPT.match(a):
+                return False
+            script = True
+        i += 1
+    return script
+
+
 def _note_fed_as_config(seg: str) -> bool:
     """Whether one simple command hands a notes file to a program that may read it as
     commands or settings: on standard input (`ed x < n.txt`), as an option's value
     (`sed -f n.md`, `curl -K n.txt`, `--config=n.txt`, `vim -S n.md`), or anywhere in a
-    tool that reads such files (`sqlite3 db '.read n.txt'`). Viewers never count."""
+    tool that reads such files (`sqlite3 db '.read n.txt'`). Viewers never count, nor
+    a sed that only prints lines by number (`sed -n 1,50p n.md`)."""
     words = _command_words(seg)
     if not words:
         return False
     name = words[0].rsplit("/", 1)[-1]
-    if name in _NOTE_VIEWERS:
+    if name in _NOTE_VIEWERS or _sed_only_prints(seg):
         return False
     clean = re.sub(r"[\"'\\]", "", seg)
     if any(_is_note(f) for f in _STDIN_FROM.findall(clean)):

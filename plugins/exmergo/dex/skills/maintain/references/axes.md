@@ -71,8 +71,7 @@ radius. Read-only. `check` warns when the baseline looks stale.
 On MotherDuck, `maintain` reads the database live and priced by default: the
 schema and volume axes are free catalog reads, and the grain axis is offered
 with an estimate. A view has no catalog row count, so volume names it as not
-compared. `maintain snapshot` leaves the models dbt built in the mirror's dev
-schema out of the baseline and says how many.
+compared.
 
 On a MotherDuck source read through its local mirror (`motherduck.read_from:
 mirror`, or `duckdb.path` set to `.dex/mirror/<database>.duckdb`), refresh the
@@ -693,7 +692,7 @@ one coverage number.
   filter, join, CASE, division, window frame or aggregate to plant a defect in.
   It reads `missing` again once its SQL or tests change.
 - **Schedule.** Where `orchestration.vendor` is set, `data.schedule` says which
-  selected models `dex_schedule.yml` reaches (#1755), read from the repository
+  selected models `dex_schedule.yml` reaches, read from the repository
   alone as `maintain verify`'s orchestration contract reads it. Each record
   names the `model`, its own entry's `trigger` (`null` with no entry), `cron`,
   `tz`, `evidence` and `line`, `reached`, and `reached_by`, the `on_cron`

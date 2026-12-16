@@ -1,0 +1,20 @@
+{
+  "name": "imzala-musavir",
+  "interface": {
+    "displayName": "imzala: Mali Müşavir & Vergi"
+  },
+  "plugins": [
+    {
+      "name": "imzala-musavir",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/asimokat/imzala-musavir-eklenti.git"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Education & Research"
+    }
+  ]
+}

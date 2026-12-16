@@ -99,7 +99,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-__version__ = "0.1.75"
+__version__ = "0.1.77"
 
 
 def _account_home() -> pathlib.Path | None:
@@ -2304,6 +2304,11 @@ def _compact_count(n: int) -> str:
     return str(n)
 
 
+# Too few usage signals behind the adoption score: the note every AgentAvow surface
+# shows beside the number (src/adoption_display.py THIN_DATA_NOTE, kept equal by a test).
+ADOPTION_THIN_NOTE = "not enough usage data yet"
+
+
 def _adoption_count(a: dict) -> str:
     """' (609.8k downloads/wk)' from an adoption record's real count, or ""."""
     count, unit = a.get("count"), a.get("unit")
@@ -2316,7 +2321,9 @@ def _adoption_count(a: dict) -> str:
 def adoption_text(r: object) -> str:
     """The adoption score beside the trust score (the two always travel together):
     'adoption 44/100 (609.8k downloads/wk)' with the real count behind it when there is
-    one (since 0.1.69), 'adoption 59/100' without; 'adoption: new' only when AgentAvow
+    one (since 0.1.69), 'adoption 59/100' without; 'adoption 41/100 (29 stars), not
+    enough usage data yet' when too few usage signals back that score (since 0.1.77,
+    the same note as every AgentAvow surface); 'adoption: new' only when AgentAvow
     has no public count for it yet; 'adoption n/a (hosted server)' for a remote MCP
     server, which has no downloads or stars to count. "" when it is not known (AgentAvow
     did not answer, or an answer cached before 0.1.66). Never an input to the answer."""
@@ -2328,7 +2335,8 @@ def adoption_text(r: object) -> str:
             return "adoption n/a (hosted server)"
         score = a.get("score")
         if isinstance(score, int) and not isinstance(score, bool) and 0 <= score <= 100:
-            return f"adoption {score}/100{_adoption_count(a)}"
+            thin = f", {ADOPTION_THIN_NOTE}" if a.get("thin") is True else ""
+            return f"adoption {score}/100{_adoption_count(a)}{thin}"
         return "adoption: new"
     if r.get("kind") == "mcp":
         return "adoption n/a (hosted server)"
@@ -3157,7 +3165,8 @@ def _adoption(target: dict) -> dict | None:
     if ((data.get("insufficient_data") and not out) or isinstance(score, bool)
             or not isinstance(score, (int, float)) or not 0 <= score <= 100):
         return {"score": None}
-    return {"score": int(round(score)), **out}
+    thin = {"thin": True} if data.get("insufficient_data") is True else {}
+    return {"score": int(round(score)), **out, **thin}
 
 
 # ── the watch line ───────────────────────────────────────────────────────────
