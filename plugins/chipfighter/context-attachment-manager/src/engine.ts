@@ -23,7 +23,7 @@ export const DEFAULT_PORT = 17891;
 const here = dirname(fileURLToPath(import.meta.url));
 
 // build and version are missing on engines from before v0.1-3.
-export type Health = { ok: true; service: string; pid: number; startedAt: string; port: number; build?: string | null; version?: string | null; routingVersion?: number; routingPort?: number; dataDirId?: string };
+export type Health = { ok: true; service: string; pid: number; startedAt: string; port: number; build?: string | null; version?: string | null; routingVersion?: number; routingPort?: number; dataDirId?: string; codexMaintenance?: boolean };
 // v0.12: "busy", an engine holds the port but did not answer in time; it is left alone (see probeEngine).
 export type EngineState = "running" | "started" | "replaced" | "failed" | "busy";
 export type EngineBindFailure = { port: number; host: string; code: string };
@@ -130,14 +130,14 @@ export function portOpen(port: number, timeoutMs = 300): Promise<boolean> {
   });
 }
 
-// Which code a runtime folder holds: a hash of its .ts files, subfolders included (v0.11), line endings normalised (a
+// Which code a runtime folder holds: a hash of its .ts and .js files, subfolders included, line endings normalised (a
 // copy made from a Windows checkout has CRLF). A flat folder hashes as before. null when the folder is gone, e.g. a
 // plugin version Codex has removed.
 export function buildOf(dir = here): string | null {
   try {
     const hash = createHash("sha256");
     const names = readdirSync(dir, { recursive: true, encoding: "utf8" }).map((name) => name.replaceAll("\\", "/"));
-    for (const name of names.filter((file) => file.endsWith(".ts")).sort()) {
+    for (const name of names.filter((file) => /\.(ts|js)$/.test(file)).sort()) {
       hash.update(`${name}\0${readFileSync(join(dir, name), "utf8").replaceAll("\r\n", "\n")}\0`);
     }
     return hash.digest("hex").slice(0, 12);
@@ -207,6 +207,7 @@ async function startEngine(port: number, extraArgs: string[], dir: string, root:
   // Windows' original data migration still runs.
   const env = { ...process.env };
   if (env.CAM_DATA_DIR?.trim() || !isAbsolute(dataDir(env))) env.CAM_DATA_DIR = root;
+  if (env.CODEX_HOME?.trim()) env.CODEX_HOME = resolve(env.CODEX_HOME.trim());
   if (process.platform === "win32" && process.env.CAM_ENGINE_START !== "child" && !wmiFailed) {
     const pid = await startOutsideJob([process.execPath, ...args], tmpdir(), env);
     if (pid !== null) {
@@ -347,7 +348,34 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 // The build of each runtime folder, read again once for every different build a running engine reports.
 const knownBuilds = new Map<string, { build: string | null; against: string | null | undefined }>();
 
-export async function ensureEngine(options: { port?: number; waitMs?: number; extraArgs?: string[]; dir?: string; force?: boolean; client?: string; patienceMs?: number } = {}): Promise<{ state: EngineState; health: Health | null; replaced?: Health; bindFailure?: EngineBindFailure; start?: StartNote }> {
+// Only a Codex client sharing this engine's data directory and Codex home may turn on config maintenance.
+// The record expires with the process. A health request by itself cannot grant access.
+export function codexRegistration(root: string, home: string, port: number, pid: number, startedAt: string) {
+  return { file: join(root, "state", `codex-client-${port}.json`), record: JSON.stringify({ pid, startedAt, home: dataDirId(home) }) };
+}
+
+type EngineOptions = { port?: number; waitMs?: number; extraArgs?: string[]; dir?: string; force?: boolean; client?: string; patienceMs?: number };
+export async function ensureEngine(options: EngineOptions = {}) {
+  const result = await ensureProcess(options);
+  const health = result.health;
+  if (options.client === "codex" && health?.codexMaintenance === false) {
+    const port = options.port ?? DEFAULT_PORT;
+    const root = dataDir();
+    if (health.port !== port || health.dataDirId !== dataDirId(root)) return result;
+    const { codexHome } = await import("./adapters/codex/codexconfig.ts");
+    const { file, record } = codexRegistration(root, codexHome(), port, health.pid, health.startedAt);
+    try {
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, record);
+      // Wake the engine now. The regular supervision probe retries if this notification is lost.
+      const next = await engineHealth(port, 5000, "codex", root);
+      if (next?.pid === health.pid) result.health = next;
+    } catch { /* keep requests flowing even if the registration must wait until the next check */ }
+  }
+  return result;
+}
+
+async function ensureProcess(options: EngineOptions): Promise<{ state: EngineState; health: Health | null; replaced?: Health; bindFailure?: EngineBindFailure; start?: StartNote }> {
   const port = options.port ?? DEFAULT_PORT;
   const dir = options.dir ?? here;
   const root = canonicalDataDir(dataDir());

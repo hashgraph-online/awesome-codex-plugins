@@ -40,6 +40,9 @@ reminder, so ask only once. Explain that only an approved cloud attempt receives
 temporary model access. Saving a key does not choose the backend or approve billing.
 
 Use the [local setup instructions](../run-eval/references/runs.md#model-access).
+Keep saved keys project-specific by default. For users who explicitly want
+local reuse across test projects, offer a separate shared keychain entry.
+Never migrate a project key or select a shared key based on project files.
 Have the user enter secrets in their own terminal or secret manager. Never ask
 for a raw key in chat. Keep keys out of fixtures, Compose, prompts, the kit and
 reviewer briefs. Carry only provider and source into the handoff. The hosted
@@ -62,6 +65,33 @@ does not finish package authoring or the development task.
 Workers and reviewers read only their briefs; the CLI writes everything they need. Escalate a worker to a stronger model only after two failed fixes.
 
 ## Steps
+
+Use `runtime` in the case brief and plan as the frozen application interface.
+Check `runtime_digest` against dispatch. Do not rediscover or edit the contract
+in an isolated worker. Use its working directory and install/build argv in
+the isolated build, its start argv and interface in the adapter. Do not run
+these on the host. `requiredEnv` grants no access to credentials. If it conflicts
+with the kit, return the discrepancy to the lead. `launch` is supplementary
+public prose and remains the fallback for legacy packages. After reviewing and
+adapting an existing kit for a new runtime, use `edd eval rebind <change>
+--runtime <digest>` and renew proofs. Return the dispatch digest to the host.
+
+For `runtime_missing` or `runtime_verification_required`, return to the lead's
+[prepare skill](../prepare/SKILL.md) before writing the case.
+Reuse the generated launch files; `genesis_runtime:RuntimeAgent` expects one
+JSON request per nonempty instruction line. The CLI starts a process per line;
+HTTP reuses one server within the task. For both use `stdout.json` reply
+rules. Keep `runtime.dependencies` separate from mock evidence and never add
+host values to a seed or an instruction. `deferred` is not a successful
+probe. An isolated B never waits for a candidate. For prepared mocks, use the
+case brief's `catalog` for capabilities and `runtime.services` for the actual
+bindings. Keep the provider, image and generated Compose unchanged. Put initial
+collections under `seed` in `parts/world.json`. Schedule local Slack thread
+replies under [`events.slack`](references/environment.md#scheduled-slack-replies).
+Return missing bindings or services to
+the lead before authoring. On legacy kits, `eval plan` copies missing bundled
+configs; resolve `kit_missing` and `standin_image` locally. Local capabilities
+do not guarantee that a cloud service is available or equivalent.
 
 When the brief contains `workflow`, build one journey in its exact stage
 order. Match each stage's `requirement` to its `success_path` entry.
@@ -106,6 +136,7 @@ Without `parallel start`, follow `edd workflow status <change>` after step 3: [p
 
 ## Rules
 
+- For a multi-call journey, bind actions and prohibitions to the triggering `record`. Use `status: "any"` to include rejected attempts. Use a [chain](references/checks.md#link-events-across-invocations) to carry observed IDs, revisions and receipts across events. Check cumulative state at the required cutoff. Keep missing evidence visible. Never trigger an extra attempt to prove key stability.
 - Never change the Spec, a `then`, a fixture's `expect` or a verdict to get a result. An expectation the Spec does not state stays `draft` for its owner; never settle a business decision, choose a tier or clear a user's gap by editing files.
 - What free text means is a `judge` line or manual, never a rule.
 - A fixture never writes `/evidence`. Never stand in for what the change modifies. The adapter only starts the program; a crash is a result.

@@ -2,8 +2,6 @@
 
 Read this reference when a question needs event-level rows, exceeds the report row or quota limits, or keeps hitting thresholding or sampling. It owns the export limit, what a paused export does, the table and dataset names, the late-arriving-data window, and the rule for recommending the export instead of setting it up.
 
-> Korean version: [`bigquery-export.ko.md`](bigquery-export.ko.md)
-
 ## Contents
 
 - When to recommend it

@@ -361,7 +361,7 @@ def review_parts(part, world):
         print(label, json.dumps(data, ensure_ascii=False, separators=(",", ":")))
 
     contents = {path.name: path.read_bytes() for path in (part, world)}
-    draft, seed = json.loads(contents[part.name]), json.loads(contents[world.name])["seed"]
+    draft, scenario = json.loads(contents[part.name]), json.loads(contents[world.name])
     packet = part.parents[3] / "review" / ("." + part.stem + "-inputs.json")
     checks = part.parent.parent / "tests/checks.json"
     if checks.exists():
@@ -370,7 +370,9 @@ def review_parts(part, world):
         for check in package.get("checks", []):
             emit("manual question" if check["id"] in manual else "automatic gate",
                  [check["id"], check.get("then", check.get("then_group"))])
-    for service, collections in seed.items():
+    if scenario.get('events'):
+        emit('scheduled external events', scenario['events'])
+    for service, collections in scenario['seed'].items():
         config = Path(".genesis/edd/harness/standins") / (service + ".json")
         protocol = json.loads(config.read_text())
         emit(service + " routes", [[r.get("method", "GET"), r["path"], r.get("action"), r.get("collection")]

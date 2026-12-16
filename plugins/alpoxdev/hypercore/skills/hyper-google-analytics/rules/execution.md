@@ -96,7 +96,7 @@ Check the real output against the requirements above first. The filter checks st
 | Claim | Source |
 |---|---|
 | 24-48h standard report lag vs Realtime/`/g/collect`, permanent data filters, 48h dimension cooldown, Data API 250k row cap & quality flags, `analytics.edit` scope, MP `api_secret` & HTTP 2xx behavior, and PII ban | Official Google Analytics docs (<https://developers.google.com/analytics/devguides/collection/ga4/troubleshoot>, `10104470`, `14240153`, Data/Admin/MP v1 docs, `6004245`, `6366371`) |
-| 5 modes, approval tiers, diagnosis order, and `[Hyper]` bilingual skill contract | User instruction (2026-11-08) and `instructions/skill/SKILL_AUTHORING.md` |
+| 5 modes, approval tiers, diagnosis order, and `[Hyper]` skill contract | User instruction (2026-11-08) and `instructions/skill/SKILL_AUTHORING.md` |
 
 ### Evidence grade
 

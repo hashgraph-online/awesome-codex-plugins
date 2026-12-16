@@ -7,9 +7,9 @@
 The official [Model Context Protocol](https://modelcontextprotocol.io/) server for
 [BestPrice.gr](https://www.bestprice.gr/), Greece's price-comparison service. It gives AI
 assistants read-only access to shopping decisions, live product search, offer comparison,
-and price history. No account or API key is needed.
+price history, deal checks, and basket plans. No account or API key is needed.
 
-![BestPrice MCP: products, offers and price history for AI assistants](https://www.bestprice.gr/extra/mcpLanding/assets/bestprice-mcp-share.png)
+![BestPrice MCP: products, offers, price history, deal checks and basket plans for AI assistants](https://www.bestprice.gr/extra/mcpLanding/assets/bestprice-mcp-share.png)
 
 ## Start shopping
 
@@ -52,7 +52,7 @@ OpenAI's acceptance of the new server definitions is tracked in the
 
 | Tool | What it does | Key arguments |
 | --- | --- | --- |
-| `get_shopping_decision` | Runs the BestPrice Shopping Brain: an evidence-backed recommendation, need-based comparison, or read-only basket plan with reasons, tradeoffs, and unknowns. | `message` (the need in Greek or English, including any budget), optional `postal_code` (required for a completed basket plan), `request_state` for replies, `skip_clarification` for explicit skips, optional `evidence_detail` (`summary`, the default: only the evidence the answer cites; `full`: every claim and source) |
+| `get_shopping_decision` | Runs BestPrice's Shopping Brain: an evidence-backed recommendation, need-based comparison, or read-only basket plan with reasons, tradeoffs, and unknowns. | `message` (the need in Greek or English, including any budget), optional `postal_code` (required for a completed basket plan), `request_state` for replies, `skip_clarification` for explicit skips, optional `evidence_detail` (`summary`, the default: only the evidence the answer cites; `full`: every claim and source) |
 | `search_products` | Finds canonical products in the catalog. Returns product IDs and the catalog minimum price before shipping. | `query` (2–400 characters: a name, model, category, or a bare GTIN/EAN barcode), optional `price_min`, `price_max`, `required_features`, `sort` (`relevance`, `price_asc`, `price_desc`), `limit` (1–8) |
 | `compare_offers` | Compares current merchant offers for one exact product, separating item price, shipping, and delivered total. | `product_id` from a previous result, optional `postal_code` (a Greek postcode, 10000–85999, for delivered totals), `objective`, `in_stock_only`, `minimum_merchant_rating`, `limit` (1–10) |
 | `get_price_history` | Summarises how a product's price moved over time, against its 180-day median. | `product_id`, optional `period_days` (30, 90 or 180) |
@@ -101,7 +101,7 @@ Measured against the live endpoint on 24 September 2026.
   the server card at `mcp://server-card.json`, and the canonical
   `skill://bestprice-shopping/SKILL.md`. On MCP `2026-07-28` the server also declares the
   final `io.modelcontextprotocol/skills` extension: `skills/list` and `skills/get` return the
-  one BestPrice Shopping Skill with its SHA-256 digest and byte size, and `resources/read`
+  one BestPrice shopping skill with its SHA-256 digest and byte size, and `resources/read`
   returns the exact markdown bytes. Older clients simply see the Skill as an ordinary resource.
   There are no prompts, completions or logging; those methods answer `-32601`.
 - **Responses.** A client that accepts both `application/json` and `text/event-stream` gets a
@@ -295,6 +295,8 @@ npm registry.
 2. Or search: `Find Sony WH-1000XM5 under 300 euros.`
 3. Pass a returned `product_id` to `compare_offers` with postal code `10558`.
 4. Pass the same `product_id` to `get_price_history` for 180 days.
+5. Check a visible offer or link with `check_deal` (passing a URL, visible model/barcode, or selected `product_id`).
+6. Plan a multi-item order with `optimize_basket` using exact returned `product_id` values, quantities, and a Greek postcode.
 
 Queries work in Greek or English. Result summaries, catalog data and merchant names come back in Greek.
 
@@ -313,7 +315,7 @@ reads or acts, never both — covering search with structured results (narrowed 
 order) and opening the results page a search returned in the tab, the shopper's shopping list and
 comparisons (read everywhere, added to and removed from on a product page), a price-drop alert dialog, the visible products and loading more, filters and sorting,
 opening any product by id (read before the tab moves), product facts, offers, specifications and price
-history (with its chart), one visible-offer action, and the BestPrice Shopping Brain — on every public
+history (with its chart), one visible-offer action, and BestPrice's Shopping Brain — on every public
 page, articles and stores included — while leaving the merchant choice to the shopper. Every tool publishes an input and an output
 schema. The contracts, fail-closed runtime, deterministic evaluator, and the 47-case natural-language
 dataset are in [`webmcp/`](webmcp/).
@@ -324,7 +326,7 @@ dataset are in [`webmcp/`](webmcp/).
 - Open agent discovery: [`ard.json`](https://www.bestprice.gr/.well-known/ard.json),
   [`ai-catalog.json`](https://www.bestprice.gr/.well-known/ai-catalog.json),
   [server card](https://mcp.bestprice.gr/mcp/server-card), and the
-  provider-neutral [BestPrice Shopping skill](skills/bestprice-shopping/SKILL.md).
+  provider-neutral [BestPrice shopping skill](skills/bestprice-shopping/SKILL.md).
   The ARD examples are deliberately unbranded shopper intents so discovery can match
   “what should I buy?”, delivered-price, and price-timing requests before a user knows BestPrice.
 - [`webmcp.json`](https://www.bestprice.gr/.well-known/webmcp.json) describes the contextual

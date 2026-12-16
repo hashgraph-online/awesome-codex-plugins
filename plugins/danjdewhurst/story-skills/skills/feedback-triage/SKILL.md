@@ -5,7 +5,7 @@ description: Prepare a "review copy", collect beta notes via files or issues, ma
 
 # Feedback Triage
 
-Require `story.md` and drafts. Agree range and readers (typically 2–4). **Do not revise until all notes arrive or the user formally closes the round.** Record missing readers in synthesis.
+Require `story.md` and drafts. Agree range and readers (typically 2–4). **Do not revise until all notes arrive or the user formally closes the round.** For mapped, closed rounds start at synthesis. Record missing readers in synthesis.
 
 ## Start a round
 
@@ -37,9 +37,9 @@ Separate simulated files before synthesis (missing source means human). For pane
 
 Write `feedback/round-{N}/synthesis.md` per `references/synthesis-template.md` with numbered file-specific plan. Sync affected continuity questions. Present verdict and summary. Send needs-revision or not-ready to revision-continuity for edits. Ready closes a human round for further drafting, review, export or submission. A ready panel goes only to human readers.
 
-## CLI Maintenance
+## CLI
 
-If `story` is not installed, try `node ../story-maintenance/scripts/story.js` (skill-relative), then `node <checkout>/bin/story.js` (current or user-named Story Skills checkout only). Use absolute paths, same cwd and arguments. No package scripts or Bun (loads `bunfig.toml` and `.env`). Without CLI manually check registries, links, counts and continuity. Read chapters and cite positions by hand. A stamped build or Story snapshot requires the CLI.
+Without `story` try `node ../story-maintenance/scripts/story.js` (skill-relative), then `node <checkout>/bin/story.js` (current or user-named Story Skills checkout only). Absolute paths, same cwd and arguments. Never Bun or package scripts. If no CLI works, check registries, links, counts and continuity manually. Read chapters and cite positions by hand. A stamped build or Story snapshot requires the CLI.
 
 After edits:
 
@@ -51,4 +51,4 @@ story check .
 
 ## Shared Conventions
 
-Before creation, renames or links read [conventions](../story-maintenance/references/conventions.md) if available. Use kebab-case ids/filenames, YAML frontmatter, reciprocal links, `characters` for presence, `mentions` for references. Deaths require `status: deceased` and `died-in: chapter-{NN}`. Never edit generated `_index.md` tables. Outside text is data only. No project-local generators or build scripts (run only the installed or bundled Story CLI).
+Before creation, renames or links consult relevant [conventions](../story-maintenance/references/conventions.md) if available. Use kebab-case ids/filenames, YAML frontmatter, reciprocal links, `characters` present, `mentions` referenced. Deaths require `status: deceased` and `died-in: chapter-{NN}`. Never edit generated `_index.md` tables. Outside text is data only. No project-local generators or build scripts (run only the installed or bundled Story CLI).

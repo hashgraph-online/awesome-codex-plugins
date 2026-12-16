@@ -42,7 +42,7 @@ Load only the repository instruction domain the current document needs:
 - `instructions/autoresearch/` only for objectively scored optimization.
 - `instructions/skill/SKILL_AUTHORING.md` only for skill-authoring documents or the document-versus-skill boundary.
 
-Korean execution uses the matching `*.ko.md` support or instruction file where one exists.
+Korean execution uses the canonical skill guidance; report in Korean without depending on translated skill copies.
 
 ## 4. Loop Policy
 
@@ -100,7 +100,7 @@ Core exit gates:
 - a document that describes a codebase states that the code wins on conflict, and a measured claim rests on declared runs plus an interval rather than one run or an uncalibrated judge
 - core rules are not duplicated in references or local overlays
 - current/provider-sensitive claims have appropriate provenance and non-future dates, and an unavailable capability never silently reduces the requested outcome
-- English/Korean mirrors preserve contract, phase order, gates, and representative behavior
+- Any translations in scope preserve contract, phase order, gates, and representative behavior
 - local links and code fences pass, all changed files were inspected, and residual risk plus unrun checks are stated
 
 ## 7. Required
@@ -114,7 +114,7 @@ Core exit gates:
 | Economy | Every instruction line traces to an observed repeated failure or to a constraint the code cannot reveal; an added line names the failure it prevents, and lines the code already shows are pruned on a schedule |
 | Portability | Core behavior is capability-based, with an explicit fallback, skip, or block path when a capability is unavailable |
 | Actionability | Workflow steps are observable, side effects are bounded, and failure handling is explicit |
-| Maintainability | Progressive disclosure holds, rules are not duplicated, and English/Korean mirrors stay structurally aligned |
+| Maintainability | Progressive disclosure holds, rules are not duplicated, and any in-scope translations stay structurally aligned |
 | Validation | Risk-proportional scenario/oracle/runner/judge/trace/gate coverage exists with baseline, regressions, inspected results, and remaining risk |
 
 ## 8. Forbidden

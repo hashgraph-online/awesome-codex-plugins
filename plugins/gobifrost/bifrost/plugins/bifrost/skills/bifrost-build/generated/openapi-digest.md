@@ -288,6 +288,7 @@
 | GET | `/api/github/app/solution-sources` |
 | DELETE | `/api/github/app/solution-sources/{source_id}` |
 | DELETE | `/api/github/app/solution-sources/{source_id}/credentials` |
+| POST | `/api/github/app/webhook` |
 | GET | `/api/github/branches` |
 | POST | `/api/github/changes` |
 | POST | `/api/github/commit` |
@@ -295,6 +296,10 @@
 | GET | `/api/github/config` |
 | POST | `/api/github/connect` |
 | POST | `/api/github/connect/preview` |
+| GET | `/api/github/connections` |
+| POST | `/api/github/connections/token` |
+| PATCH | `/api/github/connections/{source_id}` |
+| POST | `/api/github/connections/{source_id}/workspace` |
 | POST | `/api/github/create-repository` |
 | POST | `/api/github/diff` |
 | POST | `/api/github/discard` |
@@ -306,6 +311,7 @@
 | GET | `/api/github/status` |
 | POST | `/api/github/sync` |
 | POST | `/api/github/validate` |
+| POST | `/api/github/webhook` |
 | GET | `/api/home` |
 | POST | `/api/home/collections` |
 | DELETE | `/api/home/collections/{collection_id}` |
@@ -614,6 +620,7 @@
 | GET | `/api/solutions/export-jobs/{job_id}` |
 | GET | `/api/solutions/export-jobs/{job_id}/download` |
 | POST | `/api/solutions/export-jobs/{job_id}/download-link` |
+| GET | `/api/solutions/git-references` |
 | GET | `/api/solutions/git-sources` |
 | POST | `/api/solutions/import-workspace` |
 | POST | `/api/solutions/import-workspace/preview` |
@@ -656,6 +663,7 @@
 | POST | `/api/tables/{table_id}/documents/batch` |
 | POST | `/api/tables/{table_id}/documents/batch-delete` |
 | GET | `/api/tables/{table_id}/documents/count` |
+| POST | `/api/tables/{table_id}/documents/count` |
 | POST | `/api/tables/{table_id}/documents/query` |
 | POST | `/api/tables/{table_id}/documents/upsert` |
 | DELETE | `/api/tables/{table_id}/documents/{doc_id}` |

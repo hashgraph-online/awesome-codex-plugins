@@ -1,13 +1,13 @@
 ---
 name: check
-description: Check the changes on the current branch against the rules saved from earlier code reviews and the rules shared in the repo, before opening a pull/merge request. Reports which saved rule a change conflicts with, where and why the team cares, and fixes nothing without the user's OK. On someone else's PR/MR it drafts review comments in the user's style instead, and posts the ones they pick. Use when the user wants to check their changes against their team's rules, asks whether a reviewer would flag something they've been told before, or wants to review a colleague's PR using those rules. It is not a general code review.
+description: Check your branch against your team's review rules before opening a PR. Compares the changes on the current branch with the rules saved from earlier code reviews and the rules shared in the repo, and reports which saved rule a change conflicts with, where and why the team cares, and fixes nothing without the user's OK. On someone else's PR/MR it drafts review comments in the user's style instead, and posts the ones they pick. Use when the user wants to check their changes against their team's rules, asks whether a reviewer would flag something they've been told before, or wants to review a colleague's PR using those rules. When asked for a code review as well, such as with a review flag, it also runs Claude Code's code review and gives one combined report. On its own it is not a general code review.
 ---
 
 # Mr. Feedback: check
 
 Reviewers have already told the user some things. Find the places in this branch where they're about to be told again, and say so before a reviewer has to.
 
-You only compare changes with saved rules. You are not a reviewer: don't look for bugs, don't comment on style and don't add conventions of your own, however sensible. If no saved rule covers it, leave it out.
+You only compare changes with saved rules. You are not a reviewer: don't look for bugs, don't comment on style and don't add conventions of your own, however sensible. If no saved rule covers it, leave it out. The one exception is "With a code review" below, and even then the bugs come from the code review, not from you.
 
 ## 1. Find the rules
 
@@ -23,7 +23,7 @@ You only compare changes with saved rules. You are not a reviewer: don't look fo
 - **Only open files on this repo key's path, plus the top-level `voice` file.** Build each path from the key. First check which of them exist: one plain file listing that names each full path, hides the errors for missing ones and always succeeds, with no loop. That way a first run doesn't show errors. Then open only the ones that exist, with the file-reading tool. A missing file means there are no rules at that level, so don't mention it. Never list or search `~/mr-feedback`: rules from other teams and clients live next to these.
 - **Which count:** check `approved` and `proposed` rules and shared rules. Leave out everything under `## Retired` and any muted shared rule.
 
-If there are no rules, saved or shared, say which folder you looked in, suggest running Mr. Feedback's `respond` command on a review they've already been through, and stop. Don't review the code instead.
+If there are no rules, saved or shared, say which folder you looked in, suggest running Mr. Feedback's `respond` command on a review they've already been through, and stop. Don't review the code instead. With a code review asked for, say the same in one line and still run the code review.
 
 ## 2. Find the changes
 
@@ -46,6 +46,17 @@ Report a conflict only when you can point at the line and say how it goes agains
 
 When the same rule is broken in several places, report it once and list the places. When one line breaks two rules for the same reason, report it once and name both.
 
+## With a code review
+
+Run this only when the user asks for a code review as well, with a review flag after the command or in words, such as "check and review it for bugs". Never offer or start it otherwise.
+
+- **What runs:** Claude Code's own code review command, on exactly the changes from step 2: the same base, or the same PR. Use its usual level unless the user names one, and none of its options that fix, comment or post. Before starting it, say in one line that it runs several reviewers and takes longer and more of their usage than a plain check.
+- **Not available,** as in Codex or where that command isn't offered: say so in one line, check the rules as usual and don't review the code yourself instead.
+- **Its findings are its own.** Don't add to them, drop them or judge them again, apart from merging duplicates as below. Keep the severity it gave each one. They never change a rule's counts, and never become rules: only reviewers' comments do that, through `respond`.
+- **One report.** Put the rule conflicts first, as in step 4. Then, after a divider, a `## Code review` section with a count, each finding starting with 🟠, its file and line, then **Here:** its summary and **Why it matters:** what goes wrong and when, in one sentence each. When a finding and a conflict point at the same line for the same reason, show it once, under the conflict, with one line saying the code review flagged it too.
+- **On someone else's PR,** draft its findings as comments too, under the same heading as the rule comments, numbered after them and in the same style. Ask instead of telling when it wasn't sure. Its line for the user says it came from the code review.
+- **Fixing:** the same as for conflicts in step 6. Change only what the user picked by number, and never commit.
+
 ## Layout
 
 People read this in a terminal, in the Claude or Codex app, or in an editor, so make it easy to scan in all of them. Headings, bold, code, quotes and lists show everywhere. Don't use tables, which wrap badly in narrow windows, or HTML such as collapsible sections, which most of them print as raw tags. Keep long details out of the answer and offer them on request instead.
@@ -60,7 +71,7 @@ People read this in a terminal, in the Claude or Codex app, or in an editor, so 
 
 ## 4. Report
 
-Start with one line: how many rules you checked, how many files changed, against which base, and how many conflicts you found. If the repo has shared rules, say how many of the rules are shared. If a shared rule replaced one of the user's own rules that said something else, say so in one line, naming both. "Checked 6 rules against 9 changed files (base: main). 1 conflict."
+Start with one line: how many rules you checked, how many files changed, against which base, and how many conflicts you found. With a code review, add how many findings it made. If the repo has shared rules, say how many of the rules are shared. If a shared rule replaced one of the user's own rules that said something else, say so in one line, naming both. "Checked 6 rules against 9 changed files (base: main). 1 conflict."
 
 Then a `## Conflicts` section with each conflict, the clearest first, and after it a `## Worth a look` section if anything went there. Start each conflict with 🔴 and each worth-a-look item with 🟡. Each item looks like this:
 
@@ -75,7 +86,7 @@ Say when a rule is only `proposed`, since that's one reviewer's view and not yet
 
 When an item is under "Worth a look" because the rule's `check` doesn't say whether this kind of code counts, end that item with one line saying that if this isn't what the rule is for, Mr. Feedback's `rules` command can add an exception to it, so it stops coming up. Name the kind of code, such as layout sizes. Don't change the rule yourself. Use a shared rule's id, such as `a11y/label-icon-buttons`, where a saved rule would show `R-004`.
 
-If nothing conflicts, the first line is the whole answer. Don't pad it with praise, rules that passed or general advice, and don't call the code correct: you only checked it against these rules.
+If nothing conflicts, the first line is the whole answer, apart from the code review's findings when one ran. Don't pad it with praise, rules that passed or general advice, and don't call the code correct: you only checked it against these rules.
 
 ## 5. Someone else's PR
 
@@ -106,9 +117,10 @@ This step is for the user's own changes. On someone else's PR only the points ab
 After a divider, end with one question that covers what's open, such as "Fix the first one and leave the second?" Nothing here blocks them. They can open the PR as it is.
 
 - **Fix it:** change only what they agreed to, in the working tree. Don't commit, and don't tidy anything else. A fix that touches CI, build or install scripts, git hooks, dependencies or instructions for agents needs its own yes, never part of fixing everything.
+- **Caught before review:** when a conflict is with a `proposed` rule of the user's own, not linked to a shared rule, the closing question also offers to note it as caught, such as "Fix both and note `R-003` as caught today?" A rule that `check` keeps catching may never reach a reviewer again, and this keeps `rules` from offering to retire it as stale. On a yes, and only for the rules they fixed, set the rule's `last_caught` to today, adding the field after `last_seen` if it isn't there. Leave out approved rules, which are never offered for retirement, and skip it for rules they left as they were.
 - **Leave it, the rule is right but not here:** offer to add an exception to the rule if the reason would come up again. Otherwise add one to its `ignored` count. For a shared rule, don't write into its file here: offer to add the exception to its `except` line with Mr. Feedback's `rules` command, which leaves out where it came from and checks the branch first, or to keep it on the user's own linked rule. The `ignored` count goes on the user's own linked rule, if there is one. Never write counts into a shared file.
 - **The rule is out of date:** offer to reword it, or to move it to the `## Retired` section at the bottom of its file with the date and the reason. For a shared rule, offer to change or delete its file as a change for the team to review, with Mr. Feedback's `rules` command, or to mute it just for the user.
 
 Raise the last one yourself when the code shows it: the rule names something that no longer exists in the repo, or the code around the change consistently does the opposite. Say what you saw and ask. Don't decide it for them.
 
-Show any change to a rules file and wait for the user's OK before writing it. Never raise `seen` or update `last_seen` here: those count what reviewers said, and this wasn't a reviewer.
+Show any change to a rules file and wait for the user's OK before writing it. Never raise `seen` or update `last_seen` here: those count what reviewers said, and this wasn't a reviewer. `last_caught` is the only date `check` writes.

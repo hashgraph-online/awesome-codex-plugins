@@ -25,12 +25,19 @@
       "Read",
       "Write"
     ],
-    "websiteUrl": "https://github.com/MakersMCP/easybrandkit",
+    "websiteURL": "https://github.com/MakersMCP/easybrandkit",
+    "privacyPolicyURL": "https://makersmcp.com/privacy/",
+    "termsOfServiceURL": "https://makersmcp.com/terms/#the-open-source-tools",
     "defaultPrompt": [
       "Get the brand kit for linear.app"
     ],
     "composerIcon": "./assets/icon.svg",
-    "logo": "./assets/icon.svg"
+    "logo": "./assets/icon.svg",
+    "screenshots": [
+      "./assets/linear-card.jpg",
+      "./assets/notion-card.jpg",
+      "./assets/airbnb-card.jpg"
+    ]
   },
   "skills": "./skills/"
 }

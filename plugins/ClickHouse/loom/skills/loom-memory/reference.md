@@ -62,6 +62,26 @@ naming the critical codes — both point at `/loom-optimize`.
   never remember a class of thing, `blacklist.add` the pattern — that is the
   in-band "refuse" verb and it also filters recall.
 
+## Recording a choice
+
+`category` and `scenario` key a decision: recording the same pair again supersedes the
+earlier record. One `decision.record` call:
+
+```json
+{
+  "namespace": "code-acme-search",
+  "category": "search-cache",
+  "scenario": "How long the query cache keeps a page of search results",
+  "outcome": "Keep each page 60 s, and clear the cache when a reindex publishes",
+  "reasoning": "Most repeat queries arrive within seconds, and results must show a reindex at once.",
+  "alternatives": [
+    "No cache, because every repeat query would scan the index again",
+    "A 24 h TTL alone, because results would lag a reindex by up to a day"
+  ],
+  "files": ["src/search/cache.py"]
+}
+```
+
 ## Changing a document someone else may change
 
 A person, another agent or a sync may write the document while you edit it.
@@ -93,9 +113,11 @@ Send `change_note` with every document write: what it changes and why, in up to
 `outcome: draft` means the namespace holds agents' edits for review: your edit
 waits for a person and readers still get the live revision. Tell the user, and
 build your next edit of that document on your draft: `expected_draft_sha256`
-set to the answer's `content_sha256`. Never publish, reject or work around a
-draft yourself. A held edit carries text only: one that sends `derived_from`,
-`replaces` or an original is refused there with a 403.
+set to the answer's `content_sha256`; leaving out `derived_from` or `replaces`
+keeps the draft's, and `replaces: []` drops the draft's while the document's
+own `replaces` field links nothing. Never publish, reject or work around a draft
+yourself. A held edit that sends an original file (`original_bytes_b64`) is
+refused there with a 403.
 
 ## A page built from other documents
 

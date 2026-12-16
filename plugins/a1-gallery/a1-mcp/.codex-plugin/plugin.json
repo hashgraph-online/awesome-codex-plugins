@@ -1,7 +1,7 @@
 {
   "name": "a1-gallery",
   "version": "1.4.1",
-  "description": "Ground design work in real websites — search 1,100+ live sites by style, font, colour and section, and read the type scale, spacing and palette measured off the page.",
+  "description": "Ground design work in real websites — search 1,500+ live sites by style, font, colour and section, and read the type scale, spacing and palette measured off the page.",
   "author": {
     "name": "Bryn Taylor",
     "email": "hello@a1.gallery",
@@ -23,7 +23,7 @@
   "interface": {
     "displayName": "A1 Gallery",
     "shortDescription": "Hand-curated web design references",
-    "longDescription": "Search a hand-curated gallery of 1,100+ real websites by style, category, technology, font and colour. Each result has the live URL, its tags and a screenshot. Search 3,000+ captured sections such as heroes, pricing tables and FAQs by what they say, and read the colours, type sizes, spacing and radius measured off the live page. Browse full-page captures by page type, find font pairings in use on real sites, and see who built each site. Save sites to your own A1 boards. Works with a free A1 account.",
+    "longDescription": "Search a hand-curated gallery of 1,500+ real websites by style, category, technology, font and colour. Each result has the live URL, its tags and a screenshot. Search 9,500+ captured sections such as heroes, pricing tables and FAQs by what they say, and read the colours, type sizes, spacing and radius measured off the live page. Browse full-page captures by page type, find font pairings in use on real sites, and see who built each site. Save sites to your own A1 boards. Works with a free A1 account.",
     "developerName": "Bryn Taylor",
     "category": "Design",
     "capabilities": [

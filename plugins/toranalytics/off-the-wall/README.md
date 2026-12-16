@@ -416,6 +416,6 @@ Community plugin directory: [Claude & Codex Plugins](https://claudecodexplugins.
 
 ## License
 
-MIT © [Junebeom Seo](https://github.com/toranalytics)
+MIT © [toranalytics](https://github.com/toranalytics)
 
 [Privacy](https://github.com/toranalytics/dude-toldya#privacy)

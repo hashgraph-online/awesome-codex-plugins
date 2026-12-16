@@ -1,6 +1,6 @@
 ---
 name: run-eval
-description: Run Genesis EDD eval packages with Harbor on managed InstaBox, local Docker or Daytona. Record baselines, run trials and comparisons, compare checks, and record the user's confirmation of the checks and run plan. Use when a change has eval packages to run before or after code changes, or when the user wants to confirm the checks.
+description: Verify a prepared Node, Python or Dockerfile-based CLI or HTTP JSON app before writing evals, or run Genesis EDD eval packages with Harbor on managed InstaBox, local Docker or Daytona. Record baselines, run trials and comparisons, compare checks, and record the user's confirmation of the checks and run plan.
 ---
 
 # Run Eval
@@ -13,7 +13,33 @@ for handoffs, background work and recovery after interruptions.
 On entry for development, read that contract and bind the task when host
 hook context is available. A standalone run does not need a task binding.
 
+## Verify before package authoring
+
+For a runtime proposal, follow [Prepare Runtime](../prepare/SKILL.md) for
+review, `--proposal FILE` and bounded repairs. Do not switch to `--input`
+after a failed proposal. For an already prepared declaration, use `--input`:
+
+`edd run verify <change> --env docker --input FILE --repo <app>` uses the
+Runner with one temporary technical task. Follow the [probe instructions](../agent-spec/references/prepare.md#verify-an-existing-application-before-writing-the-first-package)
+for consent, safe inputs, supported interfaces and deferral. No eval package
+or business assertion is needed. Report `verified`, `blocked` or `deferred`
+to the lead, never a business pass or failure. Do not substitute `eval check`
+or `run start --trial`. Do not infer a later backend choice from this probe.
+Report each prepared service as `ready` (healthy, not exercised) or `observed`
+(received traffic). For `stage: services` return the specific technical gaps
+to the lead. Do not use real tokens or edit the pinned provider to pass.
+Use `--allow-env NAME[,NAME]` only with permission for the declared test inputs.
+An HTTP readiness check must be followed by a successful JSON exchange.
+For an explicit external JSON request without an EDD project, follow the
+[standalone intake instructions](../agent-spec/references/prepare.md#run-a-standalone-request).
+It does not replace a formal run or an acceptance decision.
+
 ## Start a configured run
+
+For prepared changes, a stale application runtime or a mismatched package
+binding is a technical blocker. Return it to the lead for preparation and
+kit review. Do not change a sealed package, run install commands on the host,
+or treat a resolved runtime contract as proof the application started.
 
 If the author handed over only `design.json`, run `edd eval environment
 <change>` with the user's selected backend when known. Resolve reported
@@ -27,10 +53,12 @@ At the handoff from write-eval, offer **Run locally (Docker)** and **Run in the 
 
 If the app needs a model, use the [model access handoff](references/runs.md#model-access).
 For a direct run with no handoff, inspect the model route and ask for the
-provider, credential source and retention as in write-eval. Offer saved access
-only for that project and provider. For InstaBox, confirm permission for this
-run's cloud transfer, number of attempts and spend before adding
-`--model-provider openai|anthropic --model-source environment|keychain`
+provider, credential source and retention as in write-eval. Default to
+project-specific access. Only use a shared key when the user has chosen it
+for the current project and provider. Never try a different source if the
+chosen key is missing. For InstaBox, confirm permission for this run's cloud
+transfer, number of attempts and spend before adding
+`--model-provider openai|anthropic --model-source environment|keychain|shared-keychain`
 and recording the user's own `--approved-by` and `--ref`. Reuse an explicit
 choice covering this run. Never put a secret in a flag or message.
 For local runs keep the existing Docker host-variable approval flow.

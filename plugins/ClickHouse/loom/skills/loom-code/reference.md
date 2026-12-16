@@ -21,7 +21,8 @@ The complete substitution table, result-reading rules and the verification gate.
 Ops below are named by their dotted name. A listed one is the MCP tool
 `loom_<op>` with dots as underscores (`code.symbol` → `loom_code_symbol`);
 one your tool list does not show (`code.test_gate`, `code.trace`,
-`code.verify`, `code.history`) runs through `loom_op {op, arguments}`.
+`code.verify`, `code.history`, `code.why`, `code.review_brief`,
+`code.catch_up`) runs through `loom_op {op, arguments}`.
 
 The index answers for the indexed commit (`as_of`): merged code. Your own
 edits and commits since then are not in it — read or grep those files, and
@@ -53,6 +54,9 @@ that needs no thought. Catch these:
 | Draw **callers, a change or modules** for the user | `code.diagram` with `kind` (`calls`, `change`, `module`, or `service` for a `repo_group`) | a Mermaid diagram whose edges come only from index rows; paste `mermaid` unchanged in a mermaid code block |
 | Read **every file in a directory** | `code.read` with `prefix` and `token_budget`; `count_only=true` sizes it first | one bundle within the budget: whole files when they fit, else every file's outline plus the most-called bodies |
 | Search or find callers **across several repositories** | `code.search` with `repo_group` (in place of `namespaces`); `code.callers` or `code.impact` with `repo_group` and `namespace` set to a member | one call over the group's member repositories; `code.repos` lists the groups each repository is in |
+| Answer "**why is this line here**" or "**why does this code exist**" from `git blame` and a guess | `code.why` with `path`, `start_line` and `end_line`; the repository is the `namespace` you pass, or `repo` (the checkout's `owner/name`). For lines of your checkout, pass `at_commit`: the newest commit of HEAD that the default branch holds (`git merge-base HEAD origin/HEAD`), as `loom why` does, and the server places the lines at `as_of`. On `outside_indexed_head` call again without it: the line numbers are then read at `as_of` and may name other lines, as they may in a file your checkout changed since that commit; say so | the merged PRs that last changed the lines, the runs linked to them that you can read, with their goal, summary, checks and decisions, and the decisions linked to the file. `no_readable_run` means no run you can read is linked: none exists, or none is shared with you, and the answer does not say which; say that, never that no run made the change |
+| **Review PR N**, or gather evidence for it, from its diff alone | `code.review_brief` with `pr_number`, and `open: true` while it is open | for an open PR, the brief of its head against its merge base; for a merged one, the brief built at its merge; and `runs`: the runs linked to the PR with their checks and requirement coverage, so a failing check or an uncovered requirement is named in the review |
+| **Catch the person up** on an area by reading the log | `code.catch_up` with one of `prefix`, `path` or `symbol` | the PRs merged there since their last catch-up, oldest first and grouped by module, each with its headline, the runs linked to it and their checks. A read moves nothing; `remember: true` keeps the newest PR it lists as the person's position. Only when they ask to mark the area as read, repeat the read's call (same scope and `since`) with `until: <the read's until_at>` and `remember: true`, so a PR merged after the read stays unread |
 | Work in an **unindexed repo or branch** | plain grep/rg — loom cedes this | no index, no answer; the abstentions will tell you |
 
 ## Reading a result

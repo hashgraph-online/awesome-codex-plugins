@@ -10,6 +10,7 @@ description: Use when starting any conversation - establishes how to find and us
 - **Evidence before completion.** A claim counts only with proof you can check: tests, builds, logs, screenshots, workflow runs, or citations.
 - **Smallest viable path.** Do the minimum that meets the goal. No speculative architecture.
 - **Durable handoff.** Useful work leaves a readable artifact: a report, a release note, a decision, a PR, an issue, a doc, or a reusable skill.
+- **Workdir layout, hard rule.** Files go in their folder under `~/forge-anything`, never scattered in the root or home: logs in `logs/`, scripts in `scripts/`, projects in `projects/` (output inside, `out/`), images in `images/`, videos in `videos/`, reports in `docs/reports/`.
 
 ## The Flow
 
@@ -55,10 +56,7 @@ Skills use Claude Code tool names. Other platforms: `references/copilot-tools.md
 
 ## Recommended MCP Stack
 
-Recommended MCP servers:
-- **RTK**: https://github.com/rtk-ai/rtk
-- **Stitch**: https://stitch.withgoogle.com/docs/mcp/setup
-- **BrowserOS**: https://docs.browseros.com/features/use-with-claude-code
+RTK, Stitch, BrowserOS.
 
 # Using Skills
 
@@ -133,7 +131,7 @@ The skill itself tells you which.
 
 ## Expansion Layers
 
-Optional paths, not base workflow. Foundation: RTK, orchestration, verification, TDD, debugging, core roles. Expansion: domain stacks such as founder-facing capital work (`fundraising-operator`, `founder-context`, `pitch-deck`, `investor-research`, `fundraising-email`, `data-room`, `board-update`, `accelerator-application`, `market-research`, `founder-thought-leadership`), only when the task is genuinely about fundraising or founder-led distribution.
+Optional paths, not base workflow: foundation (RTK, orchestration, verification, TDD, debugging, core roles) plus domain stacks only when the task is genuinely about that domain.
 
 ## How Technical Output Reads
 

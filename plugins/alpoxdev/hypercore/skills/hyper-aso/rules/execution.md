@@ -56,11 +56,12 @@ Use the weights in `<scoring>` in `SKILL.md` to compute the applicable denominat
 
 - Read [rules/aso-workflow.md](../rules/aso-workflow.md) at start, [rules/apple.md](../rules/apple.md) for App Store, [rules/google-play.md](../rules/google-play.md) for Google Play, [rules/listing-assets.md](../rules/listing-assets.md) for creatives, and [rules/localization.md](../rules/localization.md) for multi-locale/Korean/ONE store.
 - Read [references/policy-limits.md](../references/policy-limits.md) before stating any field/asset limit, [references/keyword-research.md](../references/keyword-research.md) before keyword proposals, [references/metrics.md](../references/metrics.md) before console metrics, and [references/web-and-ai-surfaces.md](../references/web-and-ai-surfaces.md) when web-to-app links or AI surfaces apply.
-- Read [references/artifact-spec.md](../references/artifact-spec.md) and [assets/report.template.ko.md](../assets/report.template.ko.md) before writing `.hyper/aso/[slug]/`, [references/sources.md](../references/sources.md) for claim lineage, and [rules/validation.md](../rules/validation.md) before closing.
+- Read [references/artifact-spec.md](../references/artifact-spec.md) and [assets/report.template.md](../assets/report.template.md) before writing `.hyper/aso/[slug]/`, [references/sources.md](../references/sources.md) for claim lineage, and [rules/validation.md](../rules/validation.md) before closing.
+- Render report headings and prose in Korean by default unless another language is requested. Keep field placeholders, identifiers, and values such as status tokens unchanged.
 
 1. This `SKILL.md`, `rules/aso-workflow.md`, and store rules (`rules/apple.md`, `rules/google-play.md`).
 2. `references/policy-limits.md`, `references/keyword-research.md`, `references/metrics.md`, plus `rules/listing-assets.md`, `rules/localization.md`, and `references/web-and-ai-surfaces.md` as needed.
-3. `references/artifact-spec.md`, `assets/report.template.ko.md`, `assets/runtime/check-results.jq`, and `rules/validation.md`.
+3. `references/artifact-spec.md`, `assets/report.template.md`, `assets/runtime/check-results.jq`, and `rules/validation.md`.
 
 ## Resume and commands
 

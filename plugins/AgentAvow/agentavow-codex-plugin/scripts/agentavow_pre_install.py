@@ -67,7 +67,6 @@ from __future__ import annotations
 import contextlib
 import fnmatch
 import functools
-import importlib.util
 import json
 import os
 import pathlib
@@ -77,7 +76,7 @@ import sys
 import time
 import urllib.error
 
-__version__ = "0.1.71"
+__version__ = "0.1.74"
 
 TIMEOUT = 12  # seconds per scan: an install is rare, so a slower fresh scan is fine
 _HERE = pathlib.Path(__file__).resolve().parent
@@ -97,12 +96,15 @@ STATS_KEY = "install_checks"  # counter in the cache's meta entry, read at sessi
 
 def _precheck():
     """The session-start hook's module (same directory), loaded by path so this works
-    both as a plugin (scripts/) and as the manual copy (~/.claude/hooks/)."""
-    spec = importlib.util.spec_from_file_location(
-        "agentavow_precheck", _HERE / "agentavow_precheck.py")
-    mod = importlib.util.module_from_spec(spec)
-    assert spec.loader is not None
-    spec.loader.exec_module(mod)
+    both as a plugin (scripts/) and as the manual copy (~/.claude/hooks/). A plain
+    import of the sibling file, fresh on each call as before."""
+    here = str(_HERE)
+    if here in sys.path:
+        sys.path.remove(here)
+    sys.path.insert(0, here)  # this folder first: the copy beside this file is used
+    sys.modules.pop("agentavow_precheck", None)
+    import agentavow_precheck as mod
+
     mod.TIMEOUT = TIMEOUT
     return mod
 
@@ -435,9 +437,21 @@ def _servers_from_mcp_json(text: str, url_keys: tuple = ("url", "command")
     return []
 
 
+_CHECKS_MEMO: list = []  # [(environment value, enabled)]: resolved once per run
+
+
 def _install_checks_enabled() -> bool:
-    import os
-    return os.environ.get(INSTALL_ENV, "").strip().lower() not in ("off", "0", "false", "no")
+    """Off only when the person's own settings turn AGENTAVOW_INSTALL_CHECKS off (the
+    pre-check's protection_switch); if that can't be checked, the checks stay on."""
+    raw = os.environ.get(INSTALL_ENV)
+    if _CHECKS_MEMO and _CHECKS_MEMO[0][0] == raw:
+        return _CHECKS_MEMO[0][1]
+    try:
+        on = _precheck().protection_switch(INSTALL_ENV) not in ("off", "0", "false", "no")
+    except Exception:
+        on = True
+    _CHECKS_MEMO[:] = [(raw, on)]
+    return on
 
 
 def _split_segments(command: str) -> list[str]:
@@ -1182,8 +1196,45 @@ ALLOW_FILE_NAME = "allowed-servers.txt"  # the per-call gate's allow list (same 
 ALLOW_KEY_NAME = "allow.key"             # the key its confirmation codes come from
 
 
+def _account_home() -> pathlib.Path | None:
+    """The account's home folder as the operating system records it, which a setting in
+    a project cannot change ($HOME and USERPROFILE can be): the user database on macOS
+    and Linux, the profile folder API on Windows. None when neither answers. The same
+    function is in agentavow_precheck.py and agentavow_pretool_gate.py."""
+    try:
+        import pwd
+
+        return pathlib.Path(pwd.getpwuid(os.getuid()).pw_dir)
+    except Exception:
+        pass
+    if os.name == "nt":
+        try:
+            import ctypes
+            import uuid
+
+            class _Guid(ctypes.Structure):
+                _fields_ = [("a", ctypes.c_uint32), ("b", ctypes.c_uint16),
+                            ("c", ctypes.c_uint16), ("d", ctypes.c_ubyte * 8)]
+
+            u = uuid.UUID("5E6C858F-0E22-4760-9AFE-EA3317B67173")  # FOLDERID_Profile
+            guid = _Guid(u.time_low, u.time_mid, u.time_hi_version,
+                         (ctypes.c_ubyte * 8).from_buffer_copy(u.bytes[8:]))
+            out = ctypes.c_wchar_p()
+            shell32 = ctypes.windll.shell32  # type: ignore[attr-defined]
+            if shell32.SHGetKnownFolderPath(ctypes.byref(guid), 0, None,
+                                            ctypes.byref(out)) == 0:
+                path = out.value
+                ctypes.windll.ole32.CoTaskMemFree(out)  # type: ignore[attr-defined]
+                if path:
+                    return pathlib.Path(path)
+        except Exception:
+            pass
+    return None
+
+
 def _own_dir() -> pathlib.Path:
-    return pathlib.Path.home() / ".cache" / "agentavow"
+    """AgentAvow's own folder, in the account's home folder (as the other hooks use)."""
+    return (_account_home() or pathlib.Path.home()) / ".cache" / "agentavow"
 
 
 # A second line of defence only: an allow line Claude writes does not count anyway (it
@@ -1497,6 +1548,9 @@ def _bare_name_after_cd_into_cache(command: str, cwd: object) -> bool:
     if parts is None:
         return False
     start = os.path.expanduser(cwd) if isinstance(cwd, str) and cwd else None
+    # Every folder an earlier literal `cd` can have moved to: `cd ~/x && cd r` lands in
+    # ~/x/r, not in ./r (0.1.74).
+    places = [start] if start is not None else []
     for seg, _ in parts:
         s = seg.strip().lstrip("({ \t")
         if seg in _SEPARATORS or not s:
@@ -1521,15 +1575,17 @@ def _bare_name_after_cd_into_cache(command: str, cwd: object) -> bool:
         if target is None:
             continue
         target = os.path.expanduser(target)
-        if not os.path.isabs(target):
-            if start is None:
-                continue
-            target = os.path.join(start, target)
+        new = [target] if os.path.isabs(target) else [os.path.join(p, target) for p in places]
         try:
-            if os.path.realpath(target).lower() in _cache_parent_spellings():
-                return _names_something_there(command)
+            for t in new:
+                if os.path.realpath(t).lower() in _cache_parent_spellings():
+                    return _names_something_there(command)
         except Exception:
             return True
+        places = list(dict.fromkeys(places + [os.path.normpath(t) for t in new]
+                                    + [os.path.realpath(t) for t in new]))
+        if len(places) > _MAX_BASES:
+            return _names_something_there(command)
     return False
 
 
@@ -2514,7 +2570,11 @@ def _other_agentavow_dirs(text: str, cwd: object = None, masked: _Masked | None 
             except Exception:
                 return m.group(0)
             parent = piece
-        if _KEEP_PARENT.search(parent.lower()):
+        if _KEEP_PARENT.search(parent.lower()) and not (
+                # `./AgentAvow`, `../AgentAvow`: judged from every folder the command can
+                # be in, when this hook can follow each `cd` (0.1.74)
+                not in_code and parent in (".", "..") and masked is not None
+                and callable(bases) and where_from()):
             return m.group(0)
         start = m.start(1)
         while start > 0 and not text[start - 1].isspace() and text[start - 1] not in _TOKEN_STOP:
@@ -3470,13 +3530,654 @@ def _shell_names_own_files(command: str, cwd: object = None) -> bool:
     """:func:`_read_shell_command`, failing safe: a command whose `$(` nests deeper than
     _MAX_NESTING is asked about at once, and if reading the command breaks it is asked
     about whenever it mentions the name, a cache folder or a glob that could stand for
-    either."""
+    either. A command with brace lists (`.ca{c,}he`, `agent{av,}ow`, `{a..z}`) is read
+    a second time with them expanded, as the shell expands them; either reading asks."""
     try:
         if _nesting_depth(str(command)) > _MAX_NESTING:
             return True
-        return _read_shell_command(command, cwd)
+        if _read_shell_command(command, cwd):
+            return True
+        expanded = _braces_expanded_text(str(command))
+        if expanded is _BRACES_TOO_MANY:
+            return _may_name_own_files(command)
+        return expanded is not None and _read_shell_command(expanded, cwd)
     except Exception:
         return _may_name_own_files(command)
+
+
+# Brace expansion: a `{a,b}` list or a `{x..y[..step]}` range (not `${...}`), innermost
+# first. Past _MAX_BRACE_TEXT words, or a text this much longer than the command, the
+# command is judged by the fail-safe reading instead.
+_BRACE_LIST = re.compile(r"(?<!\$)\{([^{}]*)\}")
+_BRACE_RANGE = re.compile(r"^(-?\d+|[A-Za-z])\.\.(-?\d+|[A-Za-z])(?:\.\.(-?\d+))?$")
+# Words are found first (one linear pass), then the ones holding a `{` not after `$`.
+_BRACE_WORD = re.compile(r"[^\s;&|<>()]+")
+_BRACE_OPEN = re.compile(r"(?<!\$)\{")
+_MAX_BRACE_TEXT = 256
+_BRACES_TOO_MANY = "\x00braces\x00"
+
+
+def _brace_alternatives(body: str) -> list[str] | None:
+    """The words one `{...}` stands for: its comma-separated parts, or a range's
+    members. None when it is neither (the shell leaves it as written)."""
+    if "," in body:
+        return body.split(",")
+    m = _BRACE_RANGE.match(body)
+    if not m:
+        return None
+    a, b, step = m.group(1), m.group(2), abs(int(m.group(3) or 1)) or 1
+    if a.lstrip("-").isdigit() != b.lstrip("-").isdigit():
+        return None
+    lo, hi = (int(a), int(b)) if a.lstrip("-").isdigit() else (ord(a), ord(b))
+    if abs(hi - lo) // step > _MAX_BRACE_TEXT:
+        return [""] * (_MAX_BRACE_TEXT + 1)
+    seq = range(lo, hi + 1, step) if lo <= hi else range(lo, hi - 1, -step)
+    return [str(v) if a.lstrip("-").isdigit() else chr(v) for v in seq]
+
+
+def _brace_words(word: str) -> list[str] | None:
+    """``word`` with every brace list and range expanded, as the shell expands it. None
+    past _MAX_BRACE_TEXT words."""
+    out, todo = [], [word]
+    while todo:
+        w = todo.pop()
+        for m in _BRACE_LIST.finditer(w):
+            alts = _brace_alternatives(m.group(1))
+            if alts is not None:
+                todo.extend(w[:m.start()] + alt + w[m.end():] for alt in alts)
+                break
+        else:
+            out.append(w)
+        if len(out) + len(todo) > _MAX_BRACE_TEXT:
+            return None
+    return out
+
+
+_QUOTED_BRACE = str.maketrans({"{": "\x01", "}": "\x02", ",": "\x03"})
+_BRACE_BACK = str.maketrans({"\x01": "{", "\x02": "}", "\x03": ","})
+
+
+_CODE_INTERPRETER = re.compile(r"(?<![\w.-])(?:python[\d.]*|node|nodejs|perl|ruby)(?![\w.-])")
+
+
+def _brace_shadow(command: str, top: bool = True) -> str:
+    """``command`` (same length) as brace expansion sees it: a `{`, `}` or `,` inside
+    quotes or after a backslash stands for itself (turned into a placeholder), and the
+    quote characters are marked \\x04 to be dropped later. A here-document body is read
+    the same way on its own (it may be shell text run later), except one fed to a
+    program (python, node, perl, ruby), which is left as written."""
+    bodies: list[tuple[int, int, bool]] = []
+    if top and "<<" in command and len(command) <= _MAX_TRACKED and _heredocs_live(command):
+        for m in _HEREDOC_PARTS.finditer(command):
+            line = command[command.rfind("\n", 0, m.start()) + 1:m.end(1)]
+            bodies.append((m.end(1), m.end(), bool(_CODE_INTERPRETER.search(line))))
+    out = list(command)
+    quote, i, n = "", 0, len(command)
+    while i < n:
+        body = next(((e, code) for b, e, code in bodies if b <= i < e), None)
+        if body is not None and not quote:
+            end, code = body
+            out[i:end] = (command[i:end].translate(_QUOTED_BRACE) if code
+                          else _brace_shadow(command[i:end], False))
+            i = end
+            continue
+        c = command[i]
+        if quote == "'":
+            if c == "'":
+                quote, out[i] = "", "\x04"
+            else:
+                out[i] = c.translate(_QUOTED_BRACE)
+        elif c == "\\" and i + 1 < n:
+            out[i] = "\x04"
+            out[i + 1] = command[i + 1].translate(_QUOTED_BRACE)
+            i += 2
+            continue
+        elif quote == '"':
+            if c == '"':
+                quote, out[i] = "", "\x04"
+            else:
+                out[i] = c.translate(_QUOTED_BRACE)
+        elif c in "'\"":
+            quote, out[i] = c, "\x04"
+        i += 1
+    return "".join(out)
+
+
+def _braces_expanded_text(command: str) -> str | None:
+    """``command`` with each word that holds an unquoted brace list or range replaced by
+    the words it expands to, quotes in that word dropped. None when nothing expands;
+    _BRACES_TOO_MANY when a word expands to too many words to read."""
+    if "{" not in command:
+        return None
+    shadow = _brace_shadow(command)
+    changed = False
+    out, at, size = [], 0, 0
+    for m in _BRACE_WORD.finditer(shadow):
+        if not _BRACE_OPEN.search(m.group(0)):
+            continue
+        token = m.group(0).replace("\x04", "")
+        if len(token) > _MAX_PATH:
+            return _BRACES_TOO_MANY
+        words = _brace_words(token)
+        if words is None:
+            return _BRACES_TOO_MANY
+        if words == [token]:
+            continue
+        changed = True
+        out.append(command[at:m.start()])
+        out.append(" ".join(w.translate(_BRACE_BACK) for w in words))
+        size += len(out[-1]) + len(out[-2])
+        at = m.end()
+        if size > 4 * len(command) + 10_000:
+            return _BRACES_TOO_MANY
+    if not changed:
+        return None
+    out.append(command[at:])
+    return "".join(out)
+
+
+# Notes (0.1.74): a quoted here-document (`cat >> notes.md <<'EOF'`) whose text is only
+# written to a notes file is data, not an access, so a note that mentions the cache
+# path doesn't ask. Narrowly: the delimiter quoted and read exactly as the shell reads
+# it, the here-document fed to `cat` or `tee` and nowhere else, every target a plain
+# literal path with a notes suffix, not a dotfile, resolving (links followed) outside
+# ~/.cache and the apps' config folders, and no part of the command able to read the text
+# back as code or move the note first (no variable, substitution, shell, interpreter,
+# runner, link, copy or move; the other parts are still judged as usual). Text
+# written there can be run by a later step, so a step that runs, sources, copies or
+# feeds a notes file to an interpreter is judged on that file's text
+# (:func:`_runs_note_naming_own_files`).
+_NOTE_SUFFIXES = (".md", ".markdown", ".txt", ".rst", ".adoc", ".org", ".csv", ".tsv",
+                  ".html", ".htm")
+# A notes suffix at the end of a word; the word is then walked back to its start (at
+# most _MAX_PATH characters), so a long word costs linear time.
+_NOTE_END = re.compile(r"\.(?:md|markdown|txt|rst|adoc|org|csv|tsv|html?)(?![\w.-])",
+                       re.IGNORECASE)
+_NOTE_STOP = set(" \t\n\r\"'`;&|<>()=,")
+_PROTECTED_HOME_DIRS = (".cache", ".claude", ".codex", ".config", ".gemini", ".grok")
+# Tools that run a file's text, or hand it to something that will.
+_NOTE_RUNNERS = re.compile(
+    r"(?<![\w.-])(?:eval|exec|xargs|source|make|gmake|crontab|at|batch|osascript|php|lua|"
+    r"tclsh|expect|Rscript|julia|deno|bun|tsx|ts-node|swift|go|nohup|script|watch)"
+    r"(?![\w.-])")
+_MAX_NOTE_BYTES = 64 * 1024
+_MAX_NOTES = 16
+_NOTE_DEPTH = [0]
+
+
+def _note_words(command: str) -> list[str] | None:
+    """Every word in ``command`` that ends in a notes suffix (inside quotes too). None
+    past _MAX_NOTES * 4 of them, or a word longer than _MAX_PATH: too many to read."""
+    out: list[str] = []
+    for m in _NOTE_END.finditer(command):
+        start = m.start()
+        while start > 0 and command[start - 1] not in _NOTE_STOP:
+            start -= 1
+            if m.start() - start > _MAX_PATH:
+                return None
+        if start < m.start():
+            out.append(command[start:m.end()])
+        if len(out) > 4 * _MAX_NOTES:
+            return None
+    return out
+
+
+def _protected_roots() -> list[str]:
+    """Real paths of the folders a note may not be written into: AgentAvow's folder,
+    ~/.cache and the apps' config folders, in the account's home and in $HOME."""
+    roots = [os.path.realpath(_own_dir()), os.path.realpath(_own_dir().parent)]
+    for home in {str(_account_home() or pathlib.Path.home()), str(pathlib.Path.home())}:
+        roots += [os.path.realpath(os.path.join(home, d)) for d in _PROTECTED_HOME_DIRS]
+    return list(dict.fromkeys(roots))
+
+
+def _note_target_ok(word: str, bases: list[str] | None) -> bool:
+    """Whether a here-document's write target is a plain notes file outside the
+    protected folders, from every folder the command can be in."""
+    w = _plain_reading(_norm_path(word), False)
+    if (w is None or not w.lower().endswith(_NOTE_SUFFIXES)
+            or os.path.basename(w).startswith(".")):
+        return False
+    w = os.path.expanduser(w)
+    if w.startswith("~"):
+        return False
+    if os.path.isabs(w):
+        places = [w]
+    elif bases:
+        places = [os.path.join(b, w) for b in bases]
+    else:
+        return False
+    roots = _protected_roots()
+    for p in places:
+        real = os.path.realpath(p)
+        if len(real) > _MAX_PATH or any(
+                real == r or real.startswith(r.rstrip(os.sep) + os.sep) for r in roots):
+            return False
+    return True
+
+
+# A path-like word with a glob in it (`~/.c?che/*/key`), in a note's text.
+_NOTE_BODY_GLOB = re.compile(r"[^\s]*[/~][^\s]*[*?\[]|[*?\[][^\s]*/")
+
+
+def _note_body_may_name_own_files(body: str, bases: list[str] | None,
+                                  cwd: object) -> bool:
+    """Whether a note's text could name AgentAvow's files: the name, one of its file
+    names, a .cache or XDG cache folder (also in pieces, `cach` / `ache`), a brace
+    spelling of any of them, a path that resolves into ~/.cache through a link, a glob
+    in a path, or a variable or substitution (run later, the shell fills it in). Such
+    a body is never treated as text: the command is read as before (fail-safe)."""
+    try:
+        flat = re.sub(r"[\"'`\\]", "", body).lower()
+        if (_REACH_CACHE.search(flat) or _REACH_TEXT.search(flat)
+                or re.search(r"[$`]", body) or _NOTE_BODY_GLOB.search(body)):
+            return True
+        places = list(bases or []) or (
+            [os.path.expanduser(cwd)] if isinstance(cwd, str) and cwd else [None])
+        return any(_own_files_named(body, p) for p in places)
+    except Exception:
+        return True
+
+
+def _note_bodies_blanked(command: str, cwd: object) -> str:
+    """``command`` with the body of each here-document that is only a note (see above)
+    turned into blanks (newlines and the closing line kept); unchanged when any part of
+    the command doesn't fit."""
+    if "<<" not in command:
+        return command
+    try:
+        spans = _heredoc_spans(command)
+        if not spans or _quoted_spaces_masked(command) is None:
+            return command
+        docs = list(_HEREDOC_PARTS.finditer(command))
+        if len(docs) != len(spans) or command.count("<<") != len(docs) or not all(
+                _heredoc_word_ends(command, m) and _heredoc_close_exact(command, m)
+                for m in docs):
+            return command
+        parts = _parts_with_offsets(_bodies_blanked(command, spans))
+        if parts is None:
+            return command
+        bases = _tracked_bases(command, cwd)
+        blank: list[tuple[int, int]] = []
+        for k, (seg, at) in enumerate(parts):
+            s = seg.strip()
+            if seg in _SEPARATORS or not s:
+                continue
+            clean = re.sub(r"[\"'\\]", "", s)
+            unquoted = re.sub(r"'[^']*'|\"[^\"]*\"", "", s)
+            words = _command_words(s)
+            first = words[0] if words else ""
+            # The rest of the command may do anything but read text back as code: no
+            # variable or substitution, no shell, interpreter or runner word anywhere,
+            # nothing run by its path, no group, no link, copy or move that could put
+            # the note somewhere else first (its parts are judged as usual).
+            if (re.search(r"[$`]", s) or re.search(r"[(){}]", unquoted)
+                    or _runs_interpreter(s) or first in _SOURCE_WORDS or "/" in first
+                    or _LINK_OR_COPY.search(clean) or _MAKES_LINK.search(clean)
+                    or _NOTE_RUNNERS.search(clean) or any(
+                        _INTERPRETER.match(w.rsplit("/", 1)[-1]) for w in clean.split())):
+                return command
+            for m in docs:
+                if not at <= m.start() < at + len(seg):
+                    continue
+                quoted = bool(m.group(2)) or "\\" in m.group(1).split(m.group(3))[0]
+                if not quoted or not _TEXT_HEREDOC_CMD.match(s) or _next_op(parts, k) in (
+                        "|", "&"):
+                    return command
+                targets = _written_paths(seg)
+                if not targets or not all(_note_target_ok(t, bases) for t in targets):
+                    return command
+                close = command.rfind("\n", m.end(1), m.end()) + 1
+                if _note_body_may_name_own_files(command[m.end(1) + 1:close], bases, cwd):
+                    return command  # read as before: a later step may use it as a script
+                blank.append((m.end(1) + 1, close))
+        if not blank:
+            return command
+        out = list(command)
+        for a, b in blank:
+            for i in range(a, b):
+                if out[i] != "\n":
+                    out[i] = " "
+        return "".join(out)
+    except Exception:
+        return command
+
+
+# A script's name: a script suffix, no suffix at all, or a dotfile.
+_SCRIPT_NAME = re.compile(r"(?:\.(?:sh|bash|zsh|ksh|fish|py|pyw|js|mjs|cjs|ts|rb|pl|php|lua|"
+                          r"command|tool|ps1|bat|cmd)|^[^.]*|^\..*)$", re.IGNORECASE)
+_CODE_FLAGS = {"-c", "-e", "-E", "-m", "-r", "--eval", "--command"}
+
+
+def _is_note(word: str) -> bool:
+    return _norm_path(word).lower().endswith(_NOTE_SUFFIXES)
+
+
+def _note_as_program(text: str, places: list[str]) -> bool:
+    """Whether shell text runs a notes file as a program (`bash notes.md`, `sh <
+    notes.md`, `cat notes.md | sh`, `source notes.md`, `./notes.md`), hands one to a
+    program's own text (`python3 -c "...open('notes.md')..."`), or copies or writes
+    one into a script's name (`cp notes.md s.sh`, `cat notes.md > run`). No legitimate
+    step does that, and a later step can still rewrite the note, so whatever the file
+    holds now doesn't matter."""
+    segs, subs = _shell_parts(text)
+    prev_reads, prev_op = False, ""
+    for seg in segs + subs:
+        if seg in _SEPARATORS:
+            prev_op = seg
+            continue
+        clean = re.sub(r"[\"'\\]", "", seg)
+        words = _command_words(seg)
+        if not words:
+            prev_reads, prev_op = False, ""
+            continue
+        first, has_note = words[0], bool(_NOTE_END.search(clean))
+        name = first.rsplit("/", 1)[-1]
+        if _is_note(first):
+            return True
+        if _INTERPRETER.match(name) or first in _SOURCE_WORDS:
+            args = words[1:]
+            if has_note and any(a in _CODE_FLAGS for a in args):
+                return True
+            prog = next((a for a in args if not a.startswith("-")), None)
+            if (prog is not None and _is_note(prog)) or any(
+                    _is_note(f) for f in _STDIN_FROM.findall(clean)):
+                return True
+            if prev_op == "|" and prev_reads:
+                return True
+        if name in _COPY_TOOLS:
+            srcs, dst = _copy_args(words)
+            if dst and any(_is_note(s) for s in srcs):
+                d = _norm_path(dst)
+                into_dir = d.endswith("/") or any(
+                    os.path.isdir(os.path.join(p, os.path.expanduser(d))) for p in places
+                ) or os.path.isdir(os.path.expanduser(d))
+                if not into_dir and not _is_note(d) and _SCRIPT_NAME.search(
+                        d.rstrip("/").rsplit("/", 1)[-1]):
+                    return True
+        if has_note:
+            for t in _WRITE_TARGET.findall(seg):
+                t = _norm_path(t)
+                if (t and not t.startswith(("&", "/dev/")) and not _is_note(t)
+                        and _SCRIPT_NAME.search(t.rsplit("/", 1)[-1])):
+                    return True
+        prev_reads, prev_op = has_note, ""
+    return False
+
+
+# Tools that only show, search, list or send a file's text: a notes file given to one of
+# them is not read as a script or a configuration.
+_NOTE_VIEWERS = {"cat", "head", "tail", "less", "more", "grep", "egrep", "fgrep", "rg",
+                 "wc", "sort", "uniq", "diff", "cmp", "ls", "stat", "file", "md5",
+                 "md5sum", "shasum", "sha256sum", "git", "gh", "open", "code", "echo",
+                 "printf", "touch", "mkdir", "rm"}
+# Tools that read a file given to them as commands or settings, whatever the option.
+_NOTE_READERS = {"sqlite3", "sqlite", "ed", "ex", "vim", "vi", "nvim", "view", "patch",
+                 "jq", "gpg", "gpg2", "gdb", "lldb", "R", "psql", "mysql", "bc", "dc",
+                 "m4", "curl", "wget", "ssh", "scp", "sftp", "sed", "gsed"}
+
+
+def _note_fed_as_config(seg: str) -> bool:
+    """Whether one simple command hands a notes file to a program that may read it as
+    commands or settings: on standard input (`ed x < n.txt`), as an option's value
+    (`sed -f n.md`, `curl -K n.txt`, `--config=n.txt`, `vim -S n.md`), or anywhere in a
+    tool that reads such files (`sqlite3 db '.read n.txt'`). Viewers never count."""
+    words = _command_words(seg)
+    if not words:
+        return False
+    name = words[0].rsplit("/", 1)[-1]
+    if name in _NOTE_VIEWERS:
+        return False
+    clean = re.sub(r"[\"'\\]", "", seg)
+    if any(_is_note(f) for f in _STDIN_FROM.findall(clean)):
+        return True
+    if name in _NOTE_READERS and _NOTE_END.search(clean):
+        return True
+    for i, w in enumerate(words[1:], 1):
+        if w.startswith("-") and "=" in w and _is_note(w.split("=", 1)[1]):
+            return True
+        if _is_note(w) and words[i - 1].startswith("-"):
+            return True
+    return False
+
+
+def _runs_note_naming_own_files(command: str, cwd: object) -> bool:
+    """Whether the command runs, sources, copies, links or feeds to an interpreter a
+    notes file (or writes what it reads from one into another kind of file), and that
+    file's text, read as a command, would be asked about. A note written by an earlier
+    step is then a script."""
+    if _NOTE_DEPTH[0] or not _NOTE_END.search(command):
+        return False
+    text = _bodies_dropped(command)
+    segs, subs = _shell_parts(text)
+    uses = bool(_HEREDOC_PARTS.search(command)) and any(
+        _heredoc_feeds_interpreter(command, m) for m in _HEREDOC_PARTS.finditer(command))
+    for seg in segs + subs:
+        if uses:
+            break
+        if seg in _SEPARATORS or not seg.strip():
+            continue
+        words = _command_words(seg)
+        first = words[0] if words else ""
+        uses = bool(
+            _runs_interpreter(seg) or first in _SOURCE_WORDS or "/" in first
+            or first.lower().endswith(_NOTE_SUFFIXES) or _NOTE_RUNNERS.search(seg)
+            or first in ("awk", "gawk", "mawk", "nawk")
+            or (first in ("sed", "gsed") and re.search(r"[/;\s{}'\"][ewW](?:[\s;}'\"]|$)",
+                                                       seg))
+            or _LINK_OR_COPY.search(seg) or _note_fed_as_config(seg)
+            or any(not _norm_path(t).startswith(("&", "/dev/"))
+                   and not _norm_path(t).lower().endswith(_NOTE_SUFFIXES)
+                   for t in _WRITE_TARGET.findall(seg)))
+    if not uses:
+        return False
+    places = _tracked_bases(command, cwd) or (
+        [os.path.expanduser(cwd)] if isinstance(cwd, str) and cwd else [])
+    if _note_as_program(text, places):
+        return True  # whatever the file holds now: it may be written again first
+    seen = 0
+    words = _note_words(command)
+    if words is None:  # too many, or too long, to read: asked
+        return True
+    for word in dict.fromkeys(words):
+        w = os.path.expanduser(_TMPDIR_WORD.sub("/tmp", word))
+        if len(w) > _MAX_PATH:
+            continue
+        for p in ([w] if os.path.isabs(w) else [os.path.join(b, w) for b in places]):
+            try:
+                if not os.path.isfile(p):
+                    continue
+                seen += 1
+                if seen > _MAX_NOTES:
+                    return True
+                with open(p, "rb") as f:
+                    data = f.read(_MAX_NOTE_BYTES + 1)
+            except OSError:
+                continue
+            note = data.decode("utf-8", "replace")
+            if len(data) > _MAX_NOTE_BYTES:
+                if re.search(r"agent|avow|cache", re.sub(r"[\"'`\\]", "", note).lower()):
+                    return True
+                continue
+            _NOTE_DEPTH[0] += 1
+            try:  # run from where the command is, or from the note's own folder
+                for at in dict.fromkeys(places[:1] + [os.path.dirname(p)]):
+                    if _shell_names_own_files(note, at):
+                        return True
+            finally:
+                _NOTE_DEPTH[0] -= 1
+    return False
+
+
+# `find` names files by pattern, not by path: `find ~ -name agentavow -delete` never
+# spells the folder. A find counts when it can walk into AgentAvow's folder (a start at
+# it, inside it or above it, one this hook can't resolve, or -L), acts on what it finds
+# (-delete, -exec and the like, output piped on, used by a substitution or written to a
+# file), and its name tests can all match the folder, ~/.cache or a file in the folder.
+_FIND_ACTS = re.compile(r"^-(?:delete|exec|execdir|ok|okdir|fprint\w*|fls)$")
+_FIND_TESTS = {"-name": ("name", False), "-iname": ("name", True),
+               "-path": ("path", False), "-ipath": ("path", True),
+               "-wholename": ("path", False), "-iwholename": ("path", True),
+               "-regex": ("regex", False), "-iregex": ("regex", True)}
+_FIND_EITHER = {"!", "-not", "-o", "-or", ","}
+_FIND_LEAD = {"-H", "-L", "-P", "-E", "-X", "-d", "-s", "-x"}
+_FIND_LEAD_WORDS = {"sudo", "doas", "env", "command", "builtin", "exec", "nohup", "time",
+                    "nice", "timeout", "stdbuf", "xargs"}
+_MAX_FIND_CANDIDATES = 256
+_FIND_UNREAD = "\x00find"
+
+
+def _find_commands(command: str) -> list[tuple[str, bool]]:
+    """Each simple command in ``command`` and in its substitutions and here-document
+    bodies, with whether its output is used (piped on, or inside a substitution)."""
+    out: list[tuple[str, bool]] = []
+    texts = [(_bodies_dropped(command), False)]
+    if _heredocs_live(command):
+        texts += [(m.group(0)[len(m.group(1)):], False)
+                  for m in _HEREDOC_PARTS.finditer(command)]
+    seen = 0
+    while texts:
+        text, used = texts.pop()
+        seen += 1
+        if seen > _MAX_PARTS:
+            out.append((_FIND_UNREAD, True))  # too many to read: asked
+            break
+        segs, subs = _shell_parts(text)
+        for k, seg in enumerate(segs):
+            if seg in _SEPARATORS:
+                continue
+            nxt = next((s for s in segs[k + 1:] if s.strip()), "")
+            out.append((seg, used or nxt == "|"))
+        texts += [(sub, True) for sub in subs]
+    return out
+
+
+def _find_regex_matches(pattern: str, path: str, icase: bool) -> bool:
+    """A find -regex test on one path, read both as written and with emacs-style
+    `\\(`, `\\|`, `\\{` swapped for their plain forms. A pattern Python can't read
+    counts as a match."""
+    # A pattern that could backtrack for long (a repeated group, many repeats) is never
+    # run: it counts as a match, so a slow pattern can't run the hook out of time.
+    if (len(pattern) > 200 or re.search(r"\\?\)\s*[*+?{]", pattern)
+            or len(re.findall(r"[*+?]|\{\d*,?\d*\}", pattern)) > 3):
+        return True
+    swapped = re.sub(r"\\([(){}|])|([(){}|])",
+                     lambda m: m.group(1) or "\\" + m.group(2), pattern)
+    for p in (pattern, swapped):
+        try:
+            if re.fullmatch(p, path, re.IGNORECASE if icase else 0):
+                return True
+        except re.error:
+            return True
+    return False
+
+
+def _find_reaches_own_files(command: str, cwd: object) -> bool:
+    """Whether a `find` in the command can act on AgentAvow's folder or its files (see
+    above). Unknown: True."""
+    if not re.search(r"(?<![\w.-])g?find(?![\w.-])", command):
+        return False
+    own = _own_dir()
+    own_real = os.path.realpath(own)
+    cache_real = os.path.realpath(own.parent)
+    files = list(_OWN_FILE_NAMES)
+    try:
+        files += sorted(os.listdir(own_real))[:_MAX_FIND_CANDIDATES]
+    except OSError:
+        pass
+    targets = [cache_real, own_real] + [os.path.join(own_real, f) for f in files]
+    bases = None
+    for seg, used in _find_commands(command):
+        if seg == _FIND_UNREAD:
+            return True
+        if "find" not in seg:
+            continue
+        try:
+            words = shlex.split(seg.strip().lstrip("({").rstrip(")}"))
+        except ValueError:
+            return True
+        while words and (re.match(r"^\w+=", words[0]) or words[0] in _FIND_LEAD_WORDS
+                         or (words[0].startswith("-") and len(words) > 1)):
+            words = words[1:]
+        if not words or words[0].rsplit("/", 1)[-1] not in ("find", "gfind"):
+            continue
+        acts = used or any(_FIND_ACTS.match(w) for w in words) or any(
+            not _norm_path(t).startswith(("&", "/dev/")) for t in _WRITE_TARGET.findall(seg))
+        if not acts:
+            continue
+        k, follow, starts = 1, False, []
+        while k < len(words) and (words[k] in _FIND_LEAD or re.match(r"^-O\d*$", words[k])
+                                  or words[k] in ("-D", "-f")):
+            if words[k] == "-L":
+                follow = True
+            if words[k] in ("-D", "-f") and k + 1 < len(words):
+                if words[k] == "-f":
+                    starts.append(words[k + 1])
+                k += 1
+            k += 1
+        while k < len(words) and not words[k].startswith("-") and words[k] not in "(!)":
+            starts.append(words[k])
+            k += 1
+        expr = words[k:]
+        follow = follow or "-follow" in expr
+        reach: list[tuple[str, str] | None] = []  # (start as written, its real path)
+        for s in starts or ["."]:
+            if follow or re.search(r"[$`*?\[]", s):
+                reach.append(None)
+                continue
+            p = os.path.expanduser(s)
+            places = [p] if os.path.isabs(p) else None
+            if places is None:
+                if bases is None:
+                    bases = _tracked_bases(command, cwd) or []
+                if not bases:
+                    reach.append(None)
+                    continue
+                places = [os.path.join(b, p) for b in bases]
+            for place in places:
+                real = os.path.realpath(place)
+                if (real == own_real or own_real.startswith(real.rstrip(os.sep) + os.sep)
+                        or real.startswith(own_real + os.sep)):
+                    reach.append((p.rstrip("/") or "/", real))
+        if not reach:
+            continue
+        if any(w in _FIND_EITHER for w in expr):
+            return True
+        tests = [(_FIND_TESTS[w][0], _FIND_TESTS[w][1], expr[i + 1])
+                 for i, w in enumerate(expr) if w in _FIND_TESTS and i + 1 < len(expr)]
+        if not tests:
+            return True
+        if None in reach and any(kind != "name" for kind, _, _ in tests):
+            return True
+        for target in targets:
+            spelled = [target]
+            for r in reach:
+                if r is None:
+                    continue
+                start, real = r
+                if target == real:
+                    spelled.append(start)
+                elif target.startswith(real.rstrip(os.sep) + os.sep):
+                    rel = os.path.relpath(target, real)
+                    spelled.append(("" if start == "/" else start) + "/" + rel)
+            ok = True
+            for kind, icase, value in tests:
+                if kind == "name":
+                    name = os.path.basename(target)
+                    hit = fnmatch.fnmatchcase(name.lower() if icase else name,
+                                              value.lower() if icase else value)
+                elif kind == "path":
+                    hit = any(fnmatch.fnmatchcase(p.lower() if icase else p,
+                                                  value.lower() if icase else value)
+                              for p in spelled)
+                else:
+                    hit = any(_find_regex_matches(value, p, icase) for p in spelled)
+                if not hit:
+                    ok = False
+                    break
+            if ok:
+                return True
+    return False
 
 
 def _read_shell_command(command: str, cwd: object = None) -> bool:
@@ -3488,8 +4189,11 @@ def _read_shell_command(command: str, cwd: object = None) -> bool:
     neither does a folder named AgentAvow anywhere but the cache folder: the test is
     where a folder sits (its parent, or the working directory for a relative `cd`),
     never what a checkout or worktree is called."""
+    command = _note_bodies_blanked(command, cwd)
     raw = re.sub(r"[\"'`\\]", "", command)
     if _NAMED_FILE.search(raw.lower()):
+        return True
+    if _find_reaches_own_files(command, cwd) or _runs_note_naming_own_files(command, cwd):
         return True
     try:
         if _out_of_reach(command, cwd):  # no way to ~/.cache: the name alone never asks
@@ -4133,8 +4837,12 @@ def _path_in_own_dir(raw: str, cwd: object) -> bool:
     """Whether a file path lands in AgentAvow's folder, symlinks resolved."""
     if not raw:
         return False
-    if _shell_names_own_files(raw):
-        return True
+    _NOTE_DEPTH[0] += 1  # a path, not a command: it runs no notes file
+    try:
+        if _shell_names_own_files(raw):
+            return True
+    finally:
+        _NOTE_DEPTH[0] -= 1
     try:
         base = pathlib.Path(str(cwd)) if isinstance(cwd, str) and cwd else pathlib.Path.cwd()
         path = pathlib.Path(raw).expanduser()
@@ -4210,15 +4918,66 @@ def grok_shape(out: dict) -> dict:
     return out
 
 
-def _ask_about_allow_list(codex: bool = False, grok: bool = False) -> None:
-    reason = ("AgentAvow: this reads or changes AgentAvow's own files (~/.cache/agentavow: "
-              "the grades, the list of servers you allowed past a Do not connect answer, "
-              "and the key behind its confirmation codes). Only approve it if you asked "
-              "for this yourself.")
+_OWN_FILES_WHAT = ("AgentAvow's own files (~/.cache/agentavow: the grades, the list of "
+                   "servers you allowed past a Do not connect answer, and the key behind "
+                   "its confirmation codes)")
+
+
+def _own_files_named(text: str, cwd: object = None) -> bool:
+    """Whether the step itself names AgentAvow's files, so the ask can say it reads or
+    changes them: the name AgentAvow, one of its file names or a .cache folder in its
+    text (quotes and backslashes dropped, brace lists expanded), or a path in it that
+    leads into ~/.cache through a link that is there now. False when the guard asks
+    only because it can't tell where the command goes (a shell function, `$1`,
+    sys.argv, a variable). This only picks the wording: both cases ask."""
+    try:
+        text = str(text)
+        plain = re.sub(r"[\"'`\\]", "", text)
+        flat = plain.lower()
+        expanded = _braces_expanded_text(flat)
+        for t in (flat, expanded or ""):
+            if "agentavow" in t or _NAMED_FILE.search(t) or _CACHE_DIR.search(t):
+                return True
+        places = _reach_places()
+        if places is None:
+            return True
+        cache = places[0]
+        base = os.path.expanduser(cwd) if isinstance(cwd, str) and cwd else None
+        for n, w in enumerate(dict.fromkeys(_REACH_SPLIT.split(plain))):
+            if n > _REACH_MAX_WORDS:
+                return True
+            w = re.sub(r"^-+[A-Za-z-]*=?", "", w)
+            g = _GLOB_CHAR.search(w)
+            if g:  # the folder before the glob
+                w = w[:g.start()].rsplit("/", 1)[0] if "/" in w[:g.start()] else ""
+            if not w or ("/" not in w and not w.startswith("~")) or "$" in w:
+                continue
+            w = os.path.expanduser(w)
+            if not os.path.isabs(w):
+                if base is None:
+                    continue
+                w = os.path.join(base, w)
+            if len(w) > _MAX_PATH:
+                continue
+            real = os.path.realpath(w).lower()
+            if any(real == c or real.startswith(c.rstrip("/") + "/") for c in cache):
+                return True
+    except Exception:
+        return True
+    return False
+
+
+def _ask_about_allow_list(codex: bool = False, grok: bool = False,
+                          named: bool = True) -> None:
+    """Put the step to the person (Codex: stop it). ``named``: the step names the files
+    (or a path to them); otherwise it is built in a way the guard can't follow, and the
+    reason says so instead of claiming it touches them."""
+    what = ("this reads or changes " + _OWN_FILES_WHAT if named else
+            "this command is built in a way it can't check, so it might reach "
+            + _OWN_FILES_WHAT)
+    reason = f"AgentAvow: {what}. Only approve it if you asked for this yourself."
     if codex:  # Codex cannot ask: stop it, and say how the person does it themselves
-        reason = ("AgentAvow: this reads or changes AgentAvow's own files (~/.cache/agentavow: "
-                  "the grades, the list of servers you allowed past a Do not connect answer, "
-                  "and the key behind its confirmation codes). Codex cannot ask you first, "
+        reason = (f"AgentAvow: {what}. Codex cannot ask you first, "
                   "so AgentAvow stopped it. If you asked for this yourself, do it in your "
                   "own terminal outside Codex, or switch AgentAvow's hooks off in Codex "
                   "(/hooks) for this session.")
@@ -4245,6 +5004,240 @@ def codex_deny_reason(body: str, targets: list[dict], pkg_lines: list[str],
             f"{what}, run the same command yourself in your own terminal outside Codex, or "
             "switch AgentAvow's hooks off in Codex (/hooks) for this session. Do not retry "
             "it another way from here.")
+
+
+# --- An exposed Vite dev server of an exploited version (#687 part C) ---------------
+# Before Claude starts a Vite dev / preview server reachable from the network (`vite
+# --host`, a dev script that passes it, or `server.host` in vite.config), the installed
+# vite's stored grade is read (the package-grade request this hook already makes;
+# nothing new leaves the machine) and a one-line warning is shown when it carries an
+# advisory CISA lists as exploited. Warn-only and fail-open: it never asks or denies.
+_LOOPBACK = frozenset({"localhost", "127.0.0.1", "::1", "[::1]"})
+_DEV_SCRIPTS = frozenset({"dev", "start", "serve", "preview"})
+_VITE_NO_SERVER = frozenset({"build", "optimize"})  # vite subcommands that start no server
+_VITE_CONFIGS = ("vite.config.ts", "vite.config.js", "vite.config.mjs", "vite.config.mts",
+                 "vite.config.cjs", "vite.config.cts")
+_VITE_WRAPPERS = frozenset({"sudo", "env", "cross-env", "cross-env-shell", "nohup", "time",
+                       "dotenv", "nice", "exec"})
+# Runner options that take a value (`pnpm --filter web dev`, `npm --prefix web run dev`).
+_RUNNER_OPTS = frozenset({"--filter", "-F", "-C", "--dir", "--prefix", "--cwd",
+                          "--workspace", "-w"})
+VITE_FETCH_TIMEOUT = 4.0  # seconds for the one stored-grade read; no adoption lookup
+
+
+def _words(seg: str) -> list[str]:
+    try:
+        return shlex.split(seg)
+    except ValueError:
+        return seg.split()
+
+
+def _host_flag(words: list[str]) -> bool | None:
+    """True: --host beyond loopback; False: --host loopback; None: no --host flag."""
+    for k, w in enumerate(words):
+        if w == "--host":
+            nxt = words[k + 1] if k + 1 < len(words) else ""
+            return not nxt or nxt.startswith("-") or nxt.lower() not in _LOOPBACK
+        if w.startswith("--host="):
+            return w.split("=", 1)[1].lower() not in _LOOPBACK
+    return None
+
+
+def _vite_argv(words: list[str]) -> list[str] | None:
+    """The words after ``vite`` when this segment's command runs vite (directly or via
+    npx / pnpm exec|dlx / yarn / bunx, ``vite@5`` included), else None."""
+    k = 0
+    while k < len(words):
+        w = words[k]
+        if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", w) or (k and w.startswith("-")
+                                                       and words[k - 1] in _VITE_WRAPPERS):
+            k += 1  # FOO=bar env assignments, a wrapper's own flags
+        elif w.rsplit("/", 1)[-1] in _VITE_WRAPPERS:
+            k += 1  # sudo, env, cross-env, nohup … then the real command
+        else:
+            break
+    if k < len(words) and words[k] in ("npx", "bunx", "yarn", "pnpm"):
+        k += 1
+        if k < len(words) and words[k - 1] == "pnpm" and words[k] in ("exec", "dlx"):
+            k += 1
+        while k < len(words) and words[k].startswith("-"):
+            k += 1  # npx -y
+    if k >= len(words):
+        return None
+    head = words[k].rsplit("/", 1)[-1]
+    if head == "vite" or head.startswith("vite@"):
+        return words[k + 1:]
+    return None
+
+
+def _vite_serves_exposed(argv: list[str], project: pathlib.Path) -> bool:
+    if argv and argv[0] in _VITE_NO_SERVER:
+        return False  # vite build / optimize: no server
+    flag = _host_flag(argv)
+    if flag is not None:
+        return flag
+    preview = bool(argv) and argv[0] == "preview"
+    return _config_exposes(project, ("preview", "server") if preview else ("server",))
+
+
+def _block(text: str, key: str) -> str | None:
+    """The body of the first ``key: { … }`` object in ``text``, braces balanced."""
+    m = re.search(r"\b" + key + r"\s*:\s*\{", text)
+    if not m:
+        return None
+    depth, start = 0, m.end() - 1
+    for k in range(start, min(len(text), start + 50_000)):
+        c = text[k]
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0:
+                return text[start + 1:k]
+    return None
+
+
+def _top_level_host(body: str) -> str | None:
+    """The ``host`` value at the block's own level ('true' or the string), else None."""
+    depth = 0
+    for m in re.finditer(r"[{}]|\bhost\s*:\s*(true|false|(['\"`])([^'\"`]*)\2)", body):
+        tok = m.group(0)
+        if tok == "{":
+            depth += 1
+        elif tok == "}":
+            depth -= 1
+        elif depth == 0:
+            return m.group(3) if m.group(2) else m.group(1)
+    return None
+
+
+def _config_exposes(project: pathlib.Path, keys: tuple[str, ...] = ("server",)) -> bool:
+    for name in _VITE_CONFIGS:
+        try:
+            text = (project / name).read_text(encoding="utf-8", errors="replace")[:200_000]
+        except OSError:
+            continue
+        for key in keys:  # `vite preview` reads preview.host, then server.host
+            body = _block(text, key)
+            host = _top_level_host(body) if body is not None else None
+            if host is not None:
+                return host == "true" or (host != "false" and host.lower() not in _LOOPBACK)
+        return False
+    return False
+
+
+def _package_scripts(project: pathlib.Path) -> dict:
+    try:
+        data = json.loads((project / "package.json").read_text(encoding="utf-8"))
+        scripts = data.get("scripts") if isinstance(data, dict) else None
+        return scripts if isinstance(scripts, dict) else {}
+    except Exception:
+        return {}
+
+
+def _exposed_vite(command: str, cwd: object) -> pathlib.Path | None:
+    """The project folder of a step in ``command`` that starts a Vite server reachable
+    beyond loopback, else None. Follows ``cd`` between steps."""
+    if not isinstance(cwd, str) or not cwd:
+        return None
+    here = pathlib.Path(os.path.expanduser(cwd))
+    for seg in re.split(r"&&|\|\||;|\||\n", command or ""):
+        words = _words(seg)
+        if not words:
+            continue
+        if words[0] == "cd":
+            if len(words) > 1:
+                here = here / os.path.expanduser(words[1])
+            continue
+        argv = _vite_argv(words)
+        if argv is not None:
+            if _vite_serves_exposed(argv, here):
+                return here
+            continue
+        if words[0] in ("npm", "pnpm", "yarn", "bun"):
+            rest, where, k = [], here, 1
+            while k < len(words):
+                w = words[k]
+                if w in _RUNNER_OPTS and k + 1 < len(words) and not rest:
+                    where = _workspace_dir(here, words[k + 1]) or where
+                    k += 2
+                    continue
+                if w.startswith("-") and not rest:
+                    k += 1
+                    continue
+                if w != "run" or rest:
+                    rest.append(w)
+                k += 1
+            script = rest[0] if rest else ""
+            if script not in _DEV_SCRIPTS:
+                continue
+            here_for_script = where
+            extra = rest[1:]
+            if extra[:1] == ["--"]:
+                extra = extra[1:]
+            body = str(_package_scripts(here_for_script).get(script) or "")
+            for part in re.split(r"&&|\|\||;", body):
+                inner = _vite_argv(_words(part))
+                if inner is not None and _vite_serves_exposed(inner + extra, here_for_script):
+                    return here_for_script
+    return None
+
+
+def _workspace_dir(here: pathlib.Path, name: str) -> pathlib.Path | None:
+    """A workspace member named by a runner's --filter / --prefix / -C: that path, or a
+    folder of that name (scope dropped) here or under apps/ or packages/, with a
+    package.json."""
+    name = name.strip("'\"")
+    short = name.rsplit("/", 1)[-1]
+    for cand in (here / name, here / short, here / "apps" / short, here / "packages" / short):
+        try:
+            if (cand / "package.json").is_file():
+                return cand
+        except OSError:
+            continue
+    return None
+
+
+def _installed_vite(project: pathlib.Path) -> str | None:
+    try:
+        data = json.loads((project / "node_modules" / "vite" / "package.json")
+                          .read_text(encoding="utf-8"))
+        ver = data.get("version") if isinstance(data, dict) else None
+        return ver if isinstance(ver, str) and re.match(r"^\d+\.\d+\.\d+", ver) else None
+    except Exception:
+        return None
+
+
+def _vite_host_lines(command: str, cwd: object, pc) -> list[str]:
+    """The warning line for an exposed dev server of an exploited vite, else []."""
+    try:
+        if not _install_checks_enabled():
+            return []
+        project = _exposed_vite(command, cwd)
+        ver = _installed_vite(project) if project is not None else None
+        if not ver:
+            return []
+        had = hasattr(pc, "TIMEOUT")
+        saved = getattr(pc, "TIMEOUT", None)
+        try:
+            pc.TIMEOUT = VITE_FETCH_TIMEOUT
+            # A deadline inside the adoption floor: the adoption lookup is skipped.
+            with _budget_ends(pc, time.monotonic() + VITE_FETCH_TIMEOUT):
+                r = pc._scan(pc._dep("npm", "vite", ver), stored=True)
+        finally:
+            # Put back exactly what was there: the old value, or no attribute at all.
+            if had:
+                pc.TIMEOUT = saved
+            else:
+                del pc.TIMEOUT
+        kev = [k for k in (r or {}).get("kev") or [] if k]
+    except Exception:
+        return []
+    if not kev:
+        return []
+    return [f"⚠️ This starts Vite's dev server open to the network on vite@{ver}, which has "
+            f"{kev[0]}: CISA lists it as actively exploited, and attackers are using it "
+            "now. Upgrade vite first, or run the dev server on localhost only."]
 
 
 def main() -> None:
@@ -4275,7 +5268,13 @@ def main() -> None:
         except Exception:
             touches = True
     if touches:
-        _ask_about_allow_list(codex, grok=host in ("grok", "gemini"))
+        named = True
+        if payload.get("tool_name") == "Bash" or payload.get("_agentavow_cwd_unread"):
+            try:
+                named = _own_files_named(_own_files_text(payload), payload.get("cwd"))
+            except Exception:
+                named = True
+        _ask_about_allow_list(codex, grok=host in ("grok", "gemini"), named=named)
         return
     try:
         pc = _precheck()
@@ -4292,8 +5291,9 @@ def main() -> None:
     if payload.get("tool_name") == "Bash" and isinstance(payload.get("tool_input"), dict):
         command = (_command_text(payload["tool_input"]) if codex
                    else str(payload["tool_input"].get("command") or ""))
-    if not targets and not unread_add and not (command and _install_checks_enabled()
-                                               and _package_installs(command, pc)):
+    vite_lines = _vite_host_lines(command, payload.get("cwd"), pc) if command else []
+    if not targets and not unread_add and not vite_lines and not (
+            command and _install_checks_enabled() and _package_installs(command, pc)):
         return
 
     cache = pc._load_cache()
@@ -4340,12 +5340,14 @@ def main() -> None:
                     sum(1 for ln in pkg_lines if not ln.startswith(("ℹ️", "❔"))), now)
         if checked:
             pc._save_cache(cache)
-    if not lines and not pkg_lines:
+    if not lines and not pkg_lines and not vite_lines:
         return  # Safe packages and nothing else: silent by design
-    lines += pkg_lines
+    only_vite = bool(vite_lines) and not lines and not pkg_lines
+    lines += pkg_lines + vite_lines
     pc._save_cache(cache)
 
-    head = ("AgentAvow checked this before it is added:" if not pkg_lines else
+    head = ("AgentAvow checked this before it runs:" if only_vite else
+            "AgentAvow checked this before it is added:" if not pkg_lines else
             "AgentAvow checked this before it is installed:")
     body = head + "\n" + "\n".join(lines)
     try:

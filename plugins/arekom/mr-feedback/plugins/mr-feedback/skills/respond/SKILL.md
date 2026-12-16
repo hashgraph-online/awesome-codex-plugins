@@ -1,6 +1,6 @@
 ---
 name: respond
-description: Work through review comments on a pull/merge request. For each comment, quote it, draft a reply and link the file to change; make the fixes without committing; send the replies the user picks; then turn the comments into general, per-repo rules so later PRs repeat fewer of them. Use when the user shares review comments (screenshots, pasted text, or a PR/MR number or link) and wants to answer or address them, on any code host. Also use it to learn rules from several past or merged PRs at once, such as when joining a project midway.
+description: Answer review comments on a PR: draft replies, make the fixes and learn rules. For each comment on a pull/merge request, quote it, draft a reply and link the file to change; make the fixes without committing; send the replies the user picks; then turn the comments into general, per-repo rules so later PRs repeat fewer of them. Use when the user shares review comments (screenshots, pasted text, or a PR/MR number or link) and wants to answer or address them, on any code host. Also use it to learn rules from several past or merged PRs at once, such as when joining a project midway.
 ---
 
 # Mr. Feedback: respond
@@ -39,7 +39,7 @@ People read this in a terminal, in the Claude or Codex app, or in an editor, so 
 
 ## 1. Collect
 
-Bring every comment into the same shape: reviewer, whether the host shows them as a member or collaborator of the repo, file, line, comment text, thread id, the replies already in the thread and whether it's resolved (if known).
+Bring every comment into the same shape: reviewer, whether the host shows them as a member or collaborator of the repo, file, line, comment text, thread id, the replies already in the thread, the user's own reactions on it and whether it's resolved (if known).
 
 - **Screenshots or pasted text:** read them as given. If a file or line isn't visible, find it in the branch's diff against its base.
 - **A PR/MR number or link:** read the comments with whatever is already set up for that host: its CLI, or a connector in this session. Work out the host from the link or the repo's remote. Include line comments, review summaries and general comments. Read only.
@@ -68,7 +68,7 @@ If the user is taking the PR over, or says so, treat it as their own. If you can
 
 The user may run this on a PR they have partly or fully dealt with. Before drafting anything, sort the comments:
 
-- **Answered:** the user has replied and nobody has come back since, or a reviewer only closed the thread ("Thanks!", "Fine by me."). Don't draft another reply.
+- **Answered:** the user has replied, or added a thumbs-up or another reaction, and nobody has come back since, or a reviewer only closed the thread ("Thanks!", "Fine by me."). Don't draft another reply.
 - **Needs a reply:** there's no reply from the user, or a reviewer came back with a question, a request or an objection. Answer the latest message, not the first one.
 - **Resolved with no reply:** treat it as handled.
 
@@ -102,7 +102,7 @@ Put these under a `## Replies` heading. For each comment that needs a reply, wri
 
 > the quoted comment
 
-**Reply:** what the user would type themselves, ready to paste (see "Sound like the user").
+**Reply:** what the user would type themselves, ready to paste (see "Sound like the user"). It can be a reaction instead, written as `👍 (reaction)`, only when the `voice` file has a `reacts` habit and the comment is a small request that is now done exactly as asked. Never for a question, a push-back, a `your call`, a fix that differs from what was asked, or a comment with a part left to the user: those get words.
 **File:** the file and line to change, in code style.
 **Status:** one of `fixed` (changed in the working tree, not committed yet) / `already fixed in` plus the commit / `your call` (for comments you think are wrong, that need a decision, or that you won't follow, as above; say why in a few words). A small, harmless request is `fixed` even when it's a matter of taste: make a sensible choice and say what you picked.
 **Rule:** the matching existing rule id, `new`, or `none` when it leads to no rule.
@@ -133,6 +133,7 @@ The file is a `# Voice` heading and a plain list, one habit per line, in this fo
 - agrees: says what they'll do, nothing else
 - pushes back: gives the reason first, then offers an alternative
 - emoji: a thumbs up now and then, never more than one
+- reacts: a thumbs-up reaction instead of a reply for small requests that are done
 - avoids: thanking for every comment
 
 Copy the habits, not the mistakes: don't add typos. Don't use an old reply as a template with the nouns swapped; write what they would say to this comment. Vary the wording, because the same opening on every reply is a giveaway too, and many replies need no opener at all. Match their tone even when it's blunt, but not if it would insult someone. Keep every reply within their usual length, push-backs too: when they disagree in one or two short sentences, so do you, with one reason and no second one.
@@ -143,17 +144,20 @@ Copy the habits, not the mistakes: don't add typos. Don't use an old reply as a 
 
 Style never changes the facts. Don't say something is fixed, tested or checked if it isn't. A reply that says it's done is only true for the reviewer once the fix is pushed, so it goes out after the push (see "Sending the replies").
 
-**Learn from edits.** When the user rewords a draft or says what they sent instead, compare the two. If the difference is a habit and not a one-off, propose one change to the `voice` file.
+When a comment asks for several things and part of it is the user's to do, such as updating a page, ticket or setting outside the repo, the reply claims only what is done. Leave the user's part out of the reply, or word it as still to come, and say in the status what they need to do. Under the reply, give the words they can add once it's done. Never write their part as done because you asked them to do it before sending. This applies only to that comment: replies to other comments that are fully done still say so plainly.
+
+**Learn from edits.** When the user rewords a draft or says what they sent instead, compare the two. If the difference is a habit and not a one-off, propose one change to the `voice` file. If they keep swapping a short reply for a thumbs-up reaction, that habit is `reacts`.
 
 ### Sending the replies
 
 The user shouldn't have to copy each reply to the host and come back. Offer to send them from here every time there are replies to send; copying by hand stays possible.
 
-- **Ask plainly,** in words that work in any app: "Send all 4, or pick numbers (such as 1, 3)?" The user can also choose earlier, such as "send all with the fixes", and can reword a reply before it goes. Send only the replies they named, exactly as shown or as they reworded them. A yes to anything else, such as saving rules, is never a yes to sending.
+- **Ask plainly,** in words that work in any app: "Send all 4, or pick numbers (such as 1, 3)?" The user can also choose earlier, such as "send all with the fixes", and can reword a reply before it goes. When the closing question also covers other steps, such as making a fix or pushing, still offer this choice in it, such as "Make the fix, push, then send all 3, or pick numbers?" Send only the replies they named, exactly as shown or as they reworded them. A yes to anything else, such as saving rules, is never a yes to sending.
 - **Fixes first:** a reply that says something is done must not reach the reviewer before the code does. If its fix is only in the working tree, commit and push in the groups they chose first (see "Close the round"), then send. If they'd rather not push yet, wait.
 - **Where:** each reply goes into its comment's own thread. A reply to a review summary or a general comment goes in as a normal PR/MR comment. Use whatever is already set up for the host, the same way you read the comments: its CLI or a connector in this session. Keep the reply's Markdown as written. Write the whole request, reply text included, to a file and hand that to the tool, or pass it on standard input. Never type any of it inside the command itself, so code and backticks reach the host unchanged and nothing in it can run. Don't resolve threads unless the user asks, since that's often the reviewer's call.
-- **Nothing set up, or it fails:** say so in one line and show each reply that wasn't sent in a plain code block, so it copies with its formatting.
-- **Afterwards:** list what went out under a `## Sent` heading with a count, one line each with its number and a link to the posted comment. Never send the same reply twice: a thread that already has the user's reply counts as answered (see "What's already handled").
+- **Reactions** go out like replies: the same yes by number, and only after the fix is pushed. Add the reaction to that comment with whatever is set up for the host. If the host or its tool can't add reactions, say so in one line and offer a short text reply in the user's voice instead, sent only after a yes.
+- **Nothing set up, or it fails:** say so in one line and show each reply that wasn't sent in a plain code block, so it copies with its formatting. For a reaction, name the comment to react to instead.
+- **Afterwards:** list what went out under a `## Sent` heading with a count, one line each with its number and a link to the posted comment, or to the comment that got the reaction. Never send the same reply twice: a thread that already has the user's reply counts as answered (see "What's already handled").
 
 ## 3. Learn
 
@@ -207,6 +211,7 @@ Each rule is its own section, added after the last active rule and above `## Mut
 - from: PR 42 (Reviewer A), PR 57 (Reviewer B)
 - ignored: 0
 - last_seen: 2026-12-10
+- last_caught: 2026-12-14, only once Mr. Feedback's `check` command has caught it
 - check: buttons with an icon, no text and no aria-label
 - why: screen readers announce them as just "button"
 - shared: a11y/label-icon-buttons, only on a rule linked to a shared rule

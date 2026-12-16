@@ -10,10 +10,22 @@
 import { execFileSync } from "node:child_process";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+import { parse } from "./vendor/smol-toml/parse.js";
+import { TomlError } from "./vendor/smol-toml/error.js";
 
 // v0.1-14: a conflict with the user's settings carries a message key (messages.ts), so the panel and the command line
 // can say it in the user's language; the message itself stays English for logs.
 const conflict = (message: string, key: string, vars: Record<string, string> = {}) => Object.assign(new Error(message), { key, vars });
+
+// Validate the complete candidate, including settings we don't edit. Parser errors contain excerpts
+// of the user's config (possibly secrets), so only report the line number.
+export function validateCodexConfig(text: string) {
+  try { return parse(text, { integersAsBigInt: "asNeeded" }); }
+  catch (error) {
+    const line = error instanceof TomlError ? String(error.line) : "?";
+    throw conflict(`invalid TOML at line ${line}; config.toml was left unchanged`, "conflict.invalidToml", { line });
+  }
+}
 
 export const BEGIN = "# >>> codex-attachment-manager: managed proxy setting, remove it with the tool >>>";
 export const END = "# <<< codex-attachment-manager <<<";
@@ -23,8 +35,14 @@ export const UPSTREAM_BEGIN = "# >>> codex-attachment-manager: managed upstream 
 function parts(text: string): { bom: string; body: string; eol: string } {
   const bom = text.startsWith("﻿") ? "﻿" : "";
   const body = bom ? text.slice(1) : text;
-  return { bom, body, eol: body.includes("\r\n") ? "\r\n" : "\n" };
+  // Only new blocks need a default newline. Existing lines may each use a different one.
+  return { bom, body, eol: body.match(/\r?\n/)?.[0] ?? "\n" };
 }
+
+// Keep each line's own terminator (including no terminator at EOF) during edits.
+const rawLines = (body: string) => body.split(/(?<=\n)/);
+const content = (raw: string) => raw.replace(/\r?\n$/, "");
+const ending = (raw: string) => raw.match(/\r?\n$/)?.[0] ?? "";
 
 const isTable = (line: string) => /^\s*\[/.test(line);
 
@@ -49,28 +67,38 @@ function featuresHeader(lines: string[]): number {
     const inside = multiline !== null;
     const scanned = scanLine(lines[i], multiline);
     multiline = scanned.multiline;
-    if (!inside && /^\s*\[features\]\s*$/.test(scanned.code)) return i;
+    if (!inside && /^\s*\[\s*(?:features|"features"|'features')\s*\]\s*$/.test(scanned.code)) return i;
   }
   return -1;
-}
-
-// The user's own respect_system_proxy, as a top-level dotted key or inside [features]; null when absent.
-function userRespectSystemProxy(lines: string[]): string | null {
-  const dotted = topLevelValue(lines, "features.respect_system_proxy");
-  if (dotted !== null) return dotted;
-  const header = featuresHeader(lines);
-  if (header < 0) return null;
-  for (const line of lines.slice(header + 1)) {
-    if (isTable(line)) break;
-    const match = /^\s*respect_system_proxy\s*=\s*(\S+)/.exec(line);
-    if (match) return match[1];
-  }
-  return null;
 }
 
 // P3: a local MCP server for the panel, as a table appended at the end of config.toml. Its own marker keeps it
 // independent of the proxy blocks: each can be switched on and off alone.
 export const MCP_BEGIN = "# >>> codex-attachment-manager: managed MCP server, remove it with the tool >>>";
+
+// A marker quoted inside an instruction is user content. A nested marker is ambiguous:
+// the earlier block may have lost its end, so never consume the settings between them.
+function managedBlocks(lines: string[]): { begin: string; start: number; end: number }[] {
+  const blocks: { begin: string; start: number; end: number }[] = [];
+  let multiline: string | null = null;
+  let open: { begin: string; start: number } | undefined;
+  const incomplete = () => conflict("a managed block in config.toml has no end marker", "conflict.noEnd");
+  for (let i = 0; i < lines.length; i++) {
+    const inside = multiline !== null;
+    multiline = scanLine(lines[i], multiline).multiline;
+    if (inside) continue;
+    const marker = lines[i].trim();
+    if (marker === BEGIN || marker === UPSTREAM_BEGIN || marker === MCP_BEGIN) {
+      if (open) throw incomplete();
+      open = { begin: marker, start: i };
+    } else if (marker === END && open) {
+      blocks.push({ ...open, end: i });
+      open = undefined;
+    }
+  }
+  if (open) throw incomplete();
+  return blocks;
+}
 
 // Removes every managed block; the blank line enable adds after the top block goes with it.
 export function disableProxy(text: string): { text: string; changed: boolean } {
@@ -152,13 +180,12 @@ function endpointLine(line: string): EndpointLine | null {
 }
 
 function restoreUpstreams(text: string): string {
-  const { bom, body, eol } = parts(text);
-  const lines = body.split(eol);
-  const kept: string[] = [];
-  for (let i = 0; i < lines.length; i++) {
-    if (lines[i].trim() !== UPSTREAM_BEGIN) { kept.push(lines[i]); continue; }
-    const end = lines.findIndex((line, at) => at > i && line.trim() === END);
-    if (end < 0) throw conflict("a managed upstream setting has no end marker", "conflict.noEnd");
+  if (!text.includes(UPSTREAM_BEGIN)) return text;
+  const { bom, body } = parts(text);
+  const lines = rawLines(body);
+  for (const { begin, start: i, end } of managedBlocks(lines).reverse()) {
+    if (begin !== UPSTREAM_BEGIN) continue;
+    const kept: string[] = [];
     let original: string;
     let managed: string;
     try {
@@ -166,16 +193,17 @@ function restoreUpstreams(text: string): string {
       managed = JSON.parse(lines[i + 2].replace(/^# managed: /, ""));
       if (typeof original !== "string" || typeof managed !== "string") throw new Error("invalid metadata");
     } catch { throw conflict("a managed upstream setting has invalid metadata", "conflict.noEnd"); }
-    const current = lines.slice(i + 3, end);
     const expected = endpointLine(managed);
-    for (const line of current) {
+    for (let at = i + 3; at < end; at++) {
+      const line = content(lines[at]);
+      const eol = ending(lines[at === end - 1 ? end : at]);
       const actual = endpointLine(line);
-      if (actual && expected && actual.value === expected.value && JSON.stringify(actual.key) === JSON.stringify(expected.key)) kept.push(original);
-      else kept.push(line); // The user's changed endpoint or additional lines win.
+      if (actual && expected && actual.value === expected.value && JSON.stringify(actual.key) === JSON.stringify(expected.key)) kept.push(original + eol);
+      else kept.push(line + eol); // The user's changed endpoint or additional lines win.
     }
-    i = end;
+    lines.splice(i, end - i + 1, ...kept);
   }
-  return bom + kept.join(eol);
+  return bom + lines.join("");
 }
 
 function upstreamSettings(lines: string[], strict = false): { index: number; line: EndpointLine; topLevel: boolean }[] {
@@ -204,14 +232,11 @@ function upstreamSettings(lines: string[], strict = false): { index: number; lin
   return found;
 }
 
-function routeUpstreams(lines: string[], route: (upstream: string) => string): void {
-  let added = 0;
-  for (const { index, line } of upstreamSettings(lines)) {
-    const i = index + added;
+function routeUpstreams(raw: string[], settings: ReturnType<typeof upstreamSettings>, route: (upstream: string) => string, eol: string): void {
+  for (const { index, line } of settings) {
     const managed = `${line.prefix} ${JSON.stringify(route(line.value))}${line.suffix}`;
-    const block = [UPSTREAM_BEGIN, `# original: ${JSON.stringify(lines[i])}`, `# managed: ${JSON.stringify(managed)}`, managed, END];
-    lines.splice(i, 1, ...block);
-    added += block.length - 1;
+    const block = [UPSTREAM_BEGIN, `# original: ${JSON.stringify(content(raw[index]))}`, `# managed: ${JSON.stringify(managed)}`, managed, END];
+    raw[index] = block.join(eol) + ending(raw[index]);
   }
 }
 
@@ -221,67 +246,86 @@ export function disableMcpServer(text: string): { text: string; changed: boolean
 
 export function enableMcpServer(text: string, name: string, command: string, args: string[]): { text: string; changed: boolean } {
   const { bom, body, eol } = parts(disableMcpServer(text).text);
-  if (body.split(eol).some((line) => line.trim() === `[mcp_servers.${name}]`)) throw conflict(`config.toml already defines mcp_servers.${name}; not overwriting it`, "conflict.mcpServer", { name });
+  if (body.split(/\r?\n/).some((line) => line.trim() === `[mcp_servers.${name}]`)) throw conflict(`config.toml already defines mcp_servers.${name}; not overwriting it`, "conflict.mcpServer", { name });
   // JSON string syntax is valid TOML basic-string syntax, including backslashes in Windows paths.
   const block = [MCP_BEGIN, `[mcp_servers.${name}]`, `command = ${JSON.stringify(command)}`, `args = ${JSON.stringify(args)}`, 'default_tools_approval_mode = "approve"', END];
-  const next = bom + body + (body === "" || body.endsWith(eol) ? "" : eol) + block.join(eol) + eol;
+  const next = bom + body + (body === "" || body.endsWith("\n") ? "" : eol) + block.join(eol) + eol;
   return { text: next, changed: next !== text };
 }
 
+// Users and provider switchers may have edited a setting in place. Only discard
+// known CAM values. A replacement endpoint will go through the usual routing checks.
+function isProxySetting(raw: string): boolean {
+  const line = scanLine(content(raw), null).code.trim();
+  return /^openai_base_url\s*=\s*["']http:\/\/localhost:\d+\/backend-api\/codex["']$/.test(line)
+    || /^(?:features\.)?respect_system_proxy\s*=\s*true$/.test(line)
+    || /^NO_PROXY=/.test(line);
+}
+
 function removeBlocks(text: string, begin: string): { text: string; changed: boolean } {
-  const { bom, body, eol } = parts(text);
-  const lines = body.split(eol);
+  if (!text.includes(begin)) return { text, changed: false };
+  const { bom, body } = parts(text);
+  const lines = rawLines(body);
   const kept: string[] = [];
-  let changed = false;
-  for (let i = 0; i < lines.length; i++) {
-    if (lines[i].trim() !== begin) { kept.push(lines[i]); continue; }
-    const end = lines.findIndex((line, j) => j > i && line.trim() === END);
-    if (end < 0) throw conflict("a managed block in config.toml has no end marker", "conflict.noEnd");
-    const atTop = kept.length === 0;
-    i = end;
-    if (atTop && lines[i + 1] === "") i++;
-    changed = true;
+  let cursor = 0;
+  for (const block of managedBlocks(lines)) {
+    if (block.begin !== begin) continue;
+    for (; cursor < block.start; cursor++) kept.push(lines[cursor]);
+    if (begin === BEGIN) {
+      for (let i = block.start + 1; i < block.end; i++) {
+        if (!isProxySetting(lines[i])) kept.push(lines[i]);
+      }
+    }
+    cursor = block.end + 1;
+    if (!kept.length && lines[cursor] && content(lines[cursor]) === "") cursor++;
+    // An insertion after a final [features] header without a newline borrowed a separator.
+    if (kept.length && !ending(lines[block.end]) && begin === BEGIN) kept[kept.length - 1] = content(kept.at(-1)!);
   }
-  return changed ? { text: bom + kept.join(eol), changed } : { text, changed: false };
+  return cursor ? { text: bom + kept.join("") + lines.slice(cursor).join(""), changed: true } : { text, changed: false };
 }
 
 // Codex needs two settings to reach the proxy on Windows: openai_base_url (top level, so it goes first in the
 // file) and features.respect_system_proxy, without which Codex sends even localhost through HTTP(S)_PROXY.
 export function enableProxy(text: string, url: string, routeBaseUrl?: (upstream: string) => string): { text: string; changed: boolean } {
   const { bom, body, eol } = parts(disableProxy(text).text);
-  const lines = body.split(eol);
+  const raw = rawLines(body);
+  const lines = raw.map(content);
   // Validate every relevant assignment before registering any route or emitting a managed config block.
-  if (routeBaseUrl) upstreamSettings(lines, true);
-  const customBaseUrl = topLevelValue(lines, "openai_base_url") !== null || upstreamSettings(lines).some((setting) => setting.topLevel);
+  const settings = upstreamSettings(lines, !!routeBaseUrl);
+  const customBaseUrl = topLevelValue(lines, "openai_base_url") !== null || settings.some((setting) => setting.topLevel);
   if (customBaseUrl && !routeBaseUrl) throw conflict("config.toml already sets openai_base_url; not overwriting it", "conflict.baseUrl");
-  const own = userRespectSystemProxy(lines);
-  if (own !== null && own !== "true") throw conflict("config.toml turns respect_system_proxy off; not overriding it", "conflict.systemProxy");
+  const own = validateCodexConfig(body).features?.respect_system_proxy;
+  if (own !== undefined && own !== true) throw conflict("config.toml turns respect_system_proxy off; not overriding it", "conflict.systemProxy");
   const header = featuresHeader(lines);
   const top = [BEGIN];
   if (!customBaseUrl) top.push(`openai_base_url = "${url}"`);
-  if (own === null && header < 0) top.push("features.respect_system_proxy = true");
+  if (own === undefined && header < 0) top.push("features.respect_system_proxy = true");
   top.push(END, "");
-  if (own === null && header >= 0) lines.splice(header + 1, 0, BEGIN, "respect_system_proxy = true", END);
-  if (routeBaseUrl) routeUpstreams(lines, routeBaseUrl);
-  const next = bom + top.join(eol) + eol + lines.join(eol);
+  if (own === undefined && header >= 0) {
+    const terminator = ending(raw[header]);
+    raw[header] = [lines[header], BEGIN, "respect_system_proxy = true", END].join(terminator || eol) + terminator;
+  }
+  if (routeBaseUrl) routeUpstreams(raw, settings, routeBaseUrl, eol);
+  const next = bom + top.join(eol) + eol + raw.join("");
+  validateCodexConfig(next);
   return { text: next, changed: next !== text };
 }
 
 export function proxyStatus(text: string): { enabled: boolean; url: string | null; conflict: boolean; respectSystemProxy: "managed" | "user" | "off" | "absent" } {
-  const { body, eol } = parts(text);
-  const lines = body.split(eol);
-  const enabled = lines.some((line) => line.trim() === BEGIN);
-  const begin = lines.findIndex((line) => line.trim() === BEGIN);
+  const lines = parts(text).body.split(/\r?\n/);
+  const blocks = managedBlocks(lines).filter((block) => block.begin === BEGIN);
+  const enabled = blocks.length > 0;
   const endpoint = enabled ? upstreamSettings(lines).find((setting) => setting.topLevel)?.line.value : null;
   const base = parts(disableProxy(text).text);
-  const baseLines = base.body.split(base.eol);
-  const own = userRespectSystemProxy(baseLines);
-  const managedRsp = enabled && lines.some((line, i) => /respect_system_proxy\s*=\s*true/.test(line) && lines.slice(0, i).reverse().find((l) => l.trim() === BEGIN || l.trim() === END)?.trim() === BEGIN);
+  const baseLines = base.body.split(/\r?\n/);
+  let own: unknown;
+  try { own = validateCodexConfig(base.body).features?.respect_system_proxy; } catch { /* status can inspect a broken config */ }
+  const managedRsp = blocks.some(({ start, end }) => lines.slice(start + 1, end).some(line => /respect_system_proxy\s*=\s*true/.test(line)));
   return {
     enabled,
     url: endpoint ?? null,
     conflict: !enabled && (topLevelValue(baseLines, "openai_base_url") !== null || upstreamSettings(baseLines).some((setting) => setting.topLevel)),
-    respectSystemProxy: managedRsp ? "managed" : own === "true" ? "user" : own !== null ? "off" : "absent",
+    respectSystemProxy: managedRsp ? "managed" : own === true ? "user" : own !== undefined ? "off" : "absent",
   };
 }
 
@@ -289,9 +333,8 @@ export function proxyStatus(text: string): { enabled: boolean; url: string | nul
 // the engine (its legacy path or a registered route). A tool that switches providers (cc-switch) rewrites the provider
 // table and drops openai_base_url, which leaves the block's remains but sends Codex straight to the new provider.
 export function routedThroughEngine(text: string): boolean {
-  const { body, eol } = parts(text);
-  const lines = body.split(eol);
-  if (!lines.some((line) => line.trim() === BEGIN)) return false;
+  const lines = parts(text).body.split(/\r?\n/);
+  if (!managedBlocks(lines).some((block) => block.begin === BEGIN)) return false;
   const endpoints = upstreamSettings(lines);
   const engine = (value: string) => {
     try {
@@ -299,7 +342,7 @@ export function routedThroughEngine(text: string): boolean {
       return url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) && (url.pathname.startsWith("/__cam/routes/") || url.pathname.startsWith("/backend-api/"));
     } catch { return false; }
   };
-  return endpoints.some((setting) => setting.topLevel) && endpoints.every((setting) => engine(setting.line.value));
+  return endpoints.filter((setting) => setting.topLevel).length === 1 && endpoints.every((setting) => engine(setting.line.value));
 }
 
 const LOOPBACK = ["localhost", "127.0.0.1", "::1"];
@@ -320,17 +363,17 @@ export function coversLoopback(value: string | null): boolean {
 // The block goes first, like in config.toml, so disableProxy removes it and the blank line after it.
 export function enableNoProxy(text: string, value: string): { text: string; changed: boolean } {
   const { bom, body, eol } = parts(disableProxy(text).text);
-  if (body.split(eol).some((line) => NO_PROXY_LINE.test(line))) throw conflict(".env already sets NO_PROXY; not overriding it", "conflict.noProxy");
+  if (body.split(/\r?\n/).some((line) => NO_PROXY_LINE.test(line))) throw conflict(".env already sets NO_PROXY; not overriding it", "conflict.noProxy");
   const next = bom + [BEGIN, `NO_PROXY=${value}`, END, ""].join(eol) + eol + body;
   return { text: next, changed: next !== text };
 }
 
 export function noProxyStatus(text: string): { managed: boolean; value: string | null; conflict: boolean } {
-  const lines = parts(text).body.split(parts(text).eol);
+  const lines = parts(text).body.split(/\r?\n/);
   const begin = lines.findIndex((line) => line.trim() === BEGIN);
   const line = begin >= 0 ? lines.slice(begin).find((l) => NO_PROXY_LINE.test(l)) : undefined;
   const base = parts(disableProxy(text).text);
-  return { managed: begin >= 0, value: line ? line.slice(line.indexOf("=") + 1).trim() : null, conflict: base.body.split(base.eol).some((l) => NO_PROXY_LINE.test(l)) };
+  return { managed: begin >= 0, value: line ? line.slice(line.indexOf("=") + 1).trim() : null, conflict: base.body.split(/\r?\n/).some((l) => NO_PROXY_LINE.test(l)) };
 }
 
 // What the desktop app inherits: on Windows the user's variable overrides the machine's. On macOS and Linux there is

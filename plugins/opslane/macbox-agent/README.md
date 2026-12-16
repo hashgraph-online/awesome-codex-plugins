@@ -1,19 +1,45 @@
 <p align="center"><img src="logo.png" width="96" alt="macbox"></p>
 
-# macbox
+<h1 align="center">macbox</h1>
 
-**A real Mac for your coding agent.** macbox lets Claude Code, Codex, Cursor, or any MCP
-client build, test, run, and tap through native iOS apps on a real Mac in the cloud, from
-any machine, including Linux boxes and cloud agent sandboxes.
+<p align="center"><b>A real Mac for your coding agent.</b><br>
+Claude Code, Codex, Cursor, or any MCP client can build, test, run, and tap through native iOS
+apps from Linux, a cloud sandbox, or WSL on Windows.</p>
 
-- **Build and test:** `xcodebuild` and your XCTest and UI tests, on a Mac mini running the
-  latest Xcode. Your agent gets the results and the error lines.
-- **Run and drive the app:** launch it on the iOS simulator, read what's on screen, tap,
-  type, and swipe, so your agent can check its own work.
+<p align="center">
+<a href="https://www.npmjs.com/package/macbox"><img src="https://img.shields.io/npm/v/macbox" alt="npm"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT"></a>
+<a href="https://discord.gg/zukPCGsTnw"><img src="https://img.shields.io/badge/discord-join-5865F2" alt="Discord"></a>
+<a href="https://glama.ai/mcp/servers/opslane/macbox-agent"><img src="https://glama.ai/mcp/servers/opslane/macbox-agent/badges/score.svg" alt="macbox MCP server on Glama" height="20"></a>
+</p>
+
+Coding agents run on Linux, and Xcode doesn't. So when an agent changes an iOS app it can't
+build it, run the tests, or see whether the screen it just edited looks right. macbox sends
+the project to a Mac mini running the latest Xcode and gives the agent back what it needs to
+check its own work:
+
+```
+$ macbox test --only-testing TallyTests
+PASS TallyTests.CounterTests testIncrementAddsOne (0.00s)
+PASS TallyTests.CounterTests testIncrementUsesStep (0.00s)
+PASS TallyTests.CounterTests testResetReturnsToZero (0.00s)
+PASS TallyTests.CounterTests testStartsAtZero (0.00s)
+macbox: test succeeded in 1m7s (billed 1 minute, 4 tests passed).
+
+$ macbox run
+macbox: watch and drive it: https://…
+```
+
+https://github.com/user-attachments/assets/f097334e-2a53-4f5b-b94d-eb5517c5d4f3
+
+- **Build and test:** `xcodebuild` and your XCTest and UI tests. The agent gets one PASS/FAIL
+  line per test and the error lines, not the whole build log.
+- **Run and drive the app:** launch it in the iOS simulator, read what's on screen, tap,
+  type, and swipe, so the agent can check its own work.
 - **Watch live:** every running app gets a browser link where you can watch and use it too.
 
-Pay per Mac minute, whole minutes only: $0.05, and a job under a minute is free. Get access
-and free credit at **[macbox.ai](https://macbox.ai)**.
+$0.05 per Mac minute, whole minutes only, and a job under a minute is free. New accounts get
+$10 of credit at **[macbox.ai](https://macbox.ai)**.
 
 ## Set up
 

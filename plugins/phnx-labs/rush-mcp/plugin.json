@@ -51,7 +51,7 @@
         "logo": "./assets/logo.png",
         "logoDark": "./assets/logo-dark.png"
       },
-      "onboardingSkill": "./skills/get-started/SKILL.md",
+      "onboardingSkill": "./plugins/rush-cloud/skills/get-started/SKILL.md",
       "review": {
         "test_cases": {
           "positive": [

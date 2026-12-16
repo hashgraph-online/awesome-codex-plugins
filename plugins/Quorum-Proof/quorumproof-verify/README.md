@@ -1,0 +1,98 @@
+# quorumproof-verify
+
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/quorumproof-com-docs-390865ea/badge.svg)](https://www.tensorblock.co/mcp/servers/quorumproof-com-docs-390865ea)
+
+Offline, local CLI tools with zero network calls and zero account requirements:
+
+1. **`.NET` (`MidpointRounding.ToEven`) vs SQL Server (`ROUND()`) batch tie-out** for CSV, TSV, JSON, or stdin.
+2. **Release artifact `MANIFEST.sha256` generator and offline verifier** for arbitrary folders, using symlink-safe POSIX descriptor-relative reads (`dir_fd` + `O_NOFOLLOW`).
+3. **QuorumProof evidence bundle verifier** checking `MANIFEST.sha256` file digests, hash-chain continuity, summary parity, and optional Ed25519 signature envelopes.
+
+Core rounding and SHA-256 manifest commands use the Python 3.10+ standard library only (zero required runtime dependencies). Optional Ed25519 manifest signing (`--sign-key`) and verification (`--pubkey`) use the `cryptography` extra.
+
+## Installation
+
+```bash
+# Core CLI (stdlib-only Python >= 3.10: rounding tie-out + SHA-256 manifest + unsigned bundle verification)
+pip install quorumproof-verify
+
+# Optional Ed25519 signing and signature verification support
+pip install "quorumproof-verify[cryptography]"
+```
+
+When installing from source before a tagged PyPI release:
+
+```bash
+pip install "git+https://github.com/Quorum-Proof/quorumproof-verify.git"
+```
+
+## 1. `.NET` vs SQL Server Rounding Batch Tie-Out
+
+`.NET` defaults to banker's rounding (`MidpointRounding.ToEven`, `63.825 -> 63.82`), whereas SQL Server `ROUND(..., 2)` rounds midpoints away from zero (`63.825 -> 63.83`). Use exact decimal arithmetic (never IEEE-754 floats) to audit invoice, payroll, or tax batches in CI:
+
+```bash
+# Single pair check (exits 1 when drift != 0.00)
+quorumproof-verify rounding --amount 1110.00 --rate 0.0575 --json
+
+# Batch CSV with custom column names, percentage tax rates, and row IDs
+quorumproof-verify rounding \
+  --csv invoices.csv \
+  --id-col invoice_id \
+  --amount-col subtotal \
+  --rate-col tax_pct \
+  --rate-unit percent \
+  --only-drift \
+  --json
+
+# Read TSV or JSON from stdin
+cat batch.tsv | quorumproof-verify rounding --input - --format tsv --json
+
+# Report drift without failing the pipeline step
+quorumproof-verify rounding --json-input orders.json --id-col order_id --no-fail-on-drift --json
+```
+
+Batch `--json` output includes `rows_checked`, `matching_count`, `drift_count`, `total_exact`, `total_dotnet`, `total_sql_server`, `total_drift` (signed net drift), `abs_total_drift` (sum of `abs(drift)` so offsetting `+0.01` / `-0.01` rows are never hidden), `rows`, and `drift_rows`.
+
+## 2. Offline Release Folder `MANIFEST.sha256` Create & Verify
+
+Hash every regular file in any build or release directory and verify it offline in CI or customer environments:
+
+```bash
+# Generate MANIFEST.sha256 in ./dist-release (stdlib-only)
+quorumproof-verify manifest create ./dist-release --exclude "*.tmp" --json
+
+# Verify offline and fail if unmanifested files were added
+quorumproof-verify manifest verify ./dist-release --exclude "*.tmp" --strict --json
+```
+
+With the optional `[cryptography]` extra installed, you can sign `MANIFEST.sha256` into `MANIFEST.sig.json` with an unencrypted Ed25519 private key PEM and verify with the trusted public key:
+
+```bash
+quorumproof-verify manifest create ./dist-release --sign-key release-ed25519.pem --json
+quorumproof-verify manifest verify ./dist-release --pubkey release-ed25519.pub.pem --strict --json
+```
+
+## 3. QuorumProof Evidence Bundle Verification
+
+```bash
+# Offline SHA-256 and hash-chain verification (reports INTEGRITY_OK_UNSIGNED when unsigned)
+quorumproof-verify bundle ./evidence-dir --json
+
+# Signed integrity verification (exits 0 when crypto/chain integrity holds; gate CI on JSON verdict == PASS_READY_FOR_RELEASE)
+quorumproof-verify bundle ./evidence-dir --pubkey trusted-ed25519.pub.pem --strict --json
+```
+
+## Exit Codes
+
+- `0`: Verification passed, or rounding input has zero drift (or `--no-fail-on-drift` was set).
+- `1`: Rounding drift detected (`rounding`), hash/digest/signature mismatch, chain tamper, or unmanifested extra file (`--fail-on-extra`).
+- `3`: Invalid CLI arguments, malformed UTF-8/JSON/CSV input, missing files, symlinks/unsafe paths, missing `[cryptography]` extra when `--sign-key`/`--pubkey` is passed, or any failure under `--strict`.
+
+## Requirements & Platform Notes
+
+- Python `>= 3.10`.
+- Directory verification (`bundle` and `manifest`) requires POSIX `dir_fd` and `O_NOFOLLOW` support (Linux, macOS, BSD). `rounding` works on any Python 3.10+ platform.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

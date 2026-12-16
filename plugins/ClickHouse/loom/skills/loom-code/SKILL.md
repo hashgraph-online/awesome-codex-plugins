@@ -44,6 +44,10 @@ make it a literal-search request.
 | a bundle for a task (symbols, callers, tests, history) | `loom_code_context_pack` |
 | callers, a change or modules as a Mermaid diagram | `code.diagram` through `loom_op` (`kind`); paste `mermaid` unchanged |
 | rename a symbol | `loom_code_rename_plan` (`name`, `new_name`); apply it by running its `patch_command` |
+| why this line or code exists | `code.why` through `loom_op` (`path`, `start_line`, `end_line`, `at_commit`: `git merge-base HEAD origin/HEAD`); `no_readable_run`: say no run you can read is linked, not that none exists |
+| review PR N or its evidence | `code.review_brief` through `loom_op` (`pr_number`; `open: true` while open) |
+| catch me up on an area | `code.catch_up` through `loom_op` (`prefix`, `path` or `symbol`); `remember: true` only if the person asks to mark it read |
+| the person asks to see their runs or the questions waiting for them | no tool: point them to the Runs page of the Loom dashboard, or `loom runs` / `loom questions` in their own terminal |
 
 Pass `namespace` when the session primer names it. The MCP code tools infer
 `org` from the token. Grep UNCOMMITTED or unindexed files; abstention permits local fallback.
@@ -58,12 +62,27 @@ Pass `namespace` when the session primer names it. The MCP code tools infer
   A structural claim ("nothing calls X") needs `loom_code_callers`
   evidence, not a hunch.
 
+## Other runs on this code
+
+- Before the first edit of a change that spans two or more files (a rename, a signature
+  change), declare it once, with or without the code index:
+  `loom_op {op: "run.intent", arguments: {source: "declared", paths: [...], symbols: [...], summary: "<one line>"}}`
+  (Claude Code needs no `run_id`; under Codex pass the run id from the session's context).
+- A Loom overlap warning is advisory. Keep going unless your edit changes the named symbol's
+  signature or how this file calls it; then tell your person first, naming the other run only
+  when the warning names it. A warning marked "details hidden" names no run: never guess one.
+- With no person attending (a headless run), make only the change that keeps that signature,
+  and name the overlap in your final summary; ask with `question.ask` only if you cannot.
+- A decision you cannot make alone: when your person is in this conversation, ask them here.
+  Use `question.ask` only when no person is attending (a headless or orchestrated run) or when
+  your person asks you to queue the question, and never answer a question meant for your person.
+
 ## Stop rules
 
 - Read a returned span only to close a specific evidence gap; do not
   chain callers + impact + history as a ritual.
 - If two loom calls in a row did not move you forward, grep.
 
-The full substitution table (impact, test_gate, pr_check, trace, verify, outline, grep
-neighbours, repository groups, directory reads), applying a rename plan and the verification
-gate are in `reference.md` beside this file; open it only when one of those is what you need.
+Open `reference.md` beside this file only for its full substitution table (impact,
+test_gate, pr_check, trace, verify, outline, grep neighbours, repository groups, directory
+reads, why, review briefs, catch-up), applying a rename plan or the verification gate.

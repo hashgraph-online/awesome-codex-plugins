@@ -15,6 +15,8 @@ Save to `.hyper/research/[NN].slug.md`, with the journal in `.hyper/research/[NN
 
 Example: `.hyper/research/03.websocket-vs-sse.md` and `.hyper/research/03.websocket-vs-sse/`.
 
+Render report prose in Korean by default. Keep literal headings, metadata keys, and verdict tokens shown in the template unchanged: `scripts/validate-report.sh` checks these structural labels.
+
 ## Template
 
 ```markdown

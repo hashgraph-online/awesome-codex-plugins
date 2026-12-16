@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="256" height="256" role="img" aria-label="QuorumProof Monogram (vermilion)">
+  <g>
+    <polygon points="24,8 104,8 120,24 120,104 104,120 24,120 8,104 8,24"
+             fill="#D94E28" stroke="#0B0F14" stroke-width="3" stroke-linejoin="miter"/>
+    <line x1="64" y1="8" x2="64" y2="17" stroke="#0B0F14" stroke-width="2.5"/>
+    <line x1="64" y1="111" x2="64" y2="120" stroke="#0B0F14" stroke-width="2.5"/>
+    <line x1="8" y1="64" x2="17" y2="64" stroke="#0B0F14" stroke-width="2.5"/>
+    <line x1="111" y1="64" x2="120" y2="64" stroke="#0B0F14" stroke-width="2.5"/>
+    <line x1="19" y1="19" x2="25" y2="25" stroke="#0B0F14" stroke-width="2"/>
+    <line x1="109" y1="19" x2="103" y2="25" stroke="#0B0F14" stroke-width="2"/>
+    <line x1="19" y1="109" x2="25" y2="103" stroke="#0B0F14" stroke-width="2"/>
+    <path d="M 81.78 89.39 A 31.00 31.00 0 0 1 35.90 77.10" fill="none" stroke="#0B0F14" stroke-width="11.5" stroke-linecap="butt"/>
+    <path d="M 33.12 66.70 A 31.00 31.00 0 0 1 66.70 33.12" fill="none" stroke="#0B0F14" stroke-width="11.5" stroke-linecap="butt"/>
+    <path d="M 77.10 35.90 A 31.00 31.00 0 0 1 89.39 81.78" fill="none" stroke="#0B0F14" stroke-width="11.5" stroke-linecap="butt"/>
+    <rect x="61" y="61" width="6" height="6" fill="#0B0F14"/>
+    <polygon points="68.61,76.39 76.39,68.61 107.39,99.61 99.61,107.39" fill="#F4F2EC"/>
+  </g>
+</svg>

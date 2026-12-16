@@ -20,25 +20,26 @@ The verifier saves behavior.json next to check-results.json. It indexes service 
 - What the program does to an outside service: `effect`, `no_effect`, `order`, `state`, `unchanged` on the stand-in's records. Their field names are the service's public protocol, so they hold for any correct program.
 - What the program answers: a `reply` rule reads `exit_status`, `signal`, and `stdout.json.<path>` only for the paths the line's `EVIDENCE` names (`reply <path> ...`, the check's `reply_fields`) or paths below them; `eval validate` reports any other reply field. With no named paths, use only documented JSON output fields in the public launch contract. Check the warning against that contract in review. Leave unconfirmed fields to a judge or a person. Never use input text to prove an output.
 - Rule on the effect the line states (the write, the final state), never on how the program got there: its queries, filters, searches or content type.
-- Add an `order` rule only when the line implies a sequence: "the approved version is sent" means approval before the send.
+- Use `order` for a single pair of events. Use `chain` when the same observation must support several assertions, such as sending the version a reviewer approved and reporting the resulting receipt.
 - The kit holds exactly one stand-in config per real service; what differs between scenarios goes in the package's seed data.
 
 ## Evidence
 
 | File | Written by | Holds |
 |---|---|---|
-| `services/<svc>.jsonl` | `standin.py --ledger` | one record per request: `seq`, `time`, `method`, `path`, `query`, `headers` (lower case), `body` (JSON, or a form-encoded body as an object of its fields), `status`, `response` |
+| `services/<svc>.jsonl` | `standin.py --ledger` | one record per request with `seq`, `time`, `method`, `path`, `query`, `headers` (lower case), `body`, `status`, `response` and private `state_changes` |
 | `services/<svc>.initial.json` | `standin.py --state` | the collections at start |
 | `services/<svc>.state.json` | `standin.py --state` | the collections after the last change |
-| `replies/NNNN.json` | `record.py` | `argv`, `exit_status`, `signal`, `stdout`, `stderr`, `stdin` |
+| `replies/NNNN.json` | `record.py` | `started_at`, `finished_at`, `argv`, `exit_status`, `signal`, `stdout`, `stderr`, optional `stdin` |
 
 ## Matcher
 
 `{"service": "slack", "method": "POST", "path": "/chat.postMessage", "where": {...}, "status": "2xx"}`
 
 - `service` is required; no `method` or `path` means any.
-- `path`: `{name}` matches one segment and binds `path.name`; a final `*` matches the rest and binds nothing. To name an item however the program addresses it (an id with or without dashes, in the path or the body), match the stand-in's answer, `response.<key>`.
+- In `path`, `{name}` matches one segment and binds `path.name`. A final `*` binds the rest to `path._rest`. To name an item however the program addresses it, match `response.<key>`.
 - `status`: `"2xx"` (default, so a rejected request does not match), `"any"`, a number, or a list of numbers.
+- Optional `record` limits a matcher to one invocation, including in `order` and `happened`. Use a number from 1, `"last"`, or the last input matching a selector such as `{"where":{"stdin.json.action":"publish"}}`. Use numbers for repeated identical inputs. Without a selector a matcher sees the whole journey. For a ban on attempts use `no_effect` with `"status":"any"` and a positive observation of the triggering step in the same invocation.
 
 ## Where: fields and conditions
 
@@ -56,6 +57,10 @@ The verifier saves behavior.json next to check-results.json. It indexes service 
 | `{"in": [a, b]}` | equals one of them; takes `compare` too |
 | `{"not": v}` | absent or different |
 | `{"present": true}` | the field exists (`false`: it does not) |
+| `{"some":{"id":"p1","active":true}}` | one array object meets all conditions together. Independent wildcard fields may match different items. |
+| `{"equals":"2031-04-05T08:00:00Z","compare":"instant"}` | the timestamp denotes that instant, including `2031-04-05T09:00:00+01:00`. Both values need seconds and a time zone. Fractional digits are preserved. |
+| `{"between":["10.001","10.002"],"compare":"decimal"}` | a decimal string falls inside the inclusive bounds, without float conversion. Use `"compare":"instant"` for timezone-aware timestamps. These bounds express business time independently of the recorder clock. |
+| `{"equals":"ready","compare":"rich_text"}` | an array of text segments has exactly this concatenated `text.content` in order. A supplied `type` must be `text` and `plain_text`, when present, must agree. |
 | `{"contains": v}` | a list holding `v`, or a string holding `v`: ids and tags, never the meaning of free text |
 | `{"mentions": "t"}` | the text `t` appears in any string inside the value, at any depth (Slack `blocks`, Notion rich text, a JSON-encoded form field); `"compare": "casefold"` ignores case; `{"mentions": ["a", "b"]}`: each text appears in the same value, such as one message naming both a channel and its recipient. For ids and names, never the meaning of free text |
 
@@ -116,7 +121,9 @@ complete orders. Keep subjective decisions manual.
 | `effect` | matcher, `count`: `1`, `{"min": n}`, `{"max": n}` or both; default `{"min": 1}` | the number of matching requests satisfies `count` |
 | `no_effect` | matcher | no request matches |
 | `order` | `first`, `then`: matchers | one `first` match precedes a `then` match. Optional `every_then: true` requires it to precede every matching `then`. Use ledger order within a service and response time before dispatch across services |
-| `state` | `service`, `collection`, `key`, `key_field` (`id`), `where`, `absent` (`false`) | the item is in the final state and meets `where`; with `absent: true`, no such item |
+| `chain` | `steps` | the selected events occur in order and meet every assertion and state check |
+| `stable` | matcher, `by`, `field` | at least two comparable observations of the same snapshot carry the same nonempty string key |
+| `state` | `service`, `collection`, `key`, `key_field` (`id`), `where`, `absent` (`false`), optional `record` | the item meets `where` at the end of the selected invocation or, by default, in final state. With `absent: true`, no such item exists. |
 | `unchanged` | `service`, `except`: `[{"collection", "key", "key_field", "fields"}]` | the final state equals the initial one outside the exceptions (no `fields`: the whole item; no `key`: the whole collection) |
 | `reply` | `record`: `{"where": W}`, `"last"` (default) or N from 1; `where` | that reply record meets `where`. `{"where": W}` is the last record that meets `W`, such as `{"stdin": {"mentions": "audience"}}`: choose the invocation by its actual caller input or by position in a fixed case |
 | `all` | `rules`: a list of rules | every rule passes: a line with several conditions (one message to A, none to B) |
@@ -126,13 +133,74 @@ An empty collection counts as a missing one. `all` and `any` may hold each other
 
 The journey is one run: every scenario's requests and every group's seed share the stand-ins and the reply records. A rule names the line's own subject (its items' ids, its recipient), so what another scenario sends or seeds neither passes nor fails it.
 
+## Link events across invocations
+
+This example checks that a document starts as a draft, then a caller publishes the reviewed revision and reports the receipt returned by the service. The service creates the document ID and receipt at runtime.
+
+```json
+{"type":"chain","steps":[
+  {"type":"effect","record":1,"service":"docs","method":"POST","path":"/documents","as":"draft"},
+  {"type":"state","record":1,"service":"docs","collection":"documents",
+   "key":{"$ref":"draft.response.id"},"where":{"stage":"draft"}},
+  {"type":"effect","record":2,"service":"review","method":"GET","path":"/decisions","select":"last",
+   "assert":{"response.items":{"some":{"document":{"equals":{"$ref":"draft.response.id"}},
+     "revision":{"equals":{"$ref":"draft.body.revision"}},"approved":true}}}},
+  {"type":"effect","record":2,"service":"publisher","method":"POST","path":"/publications","as":"publication",
+   "assert":{"body.document":{"equals":{"$ref":"draft.response.id"}},"body.revision":{"equals":{"$ref":"draft.body.revision"}}}},
+  {"type":"effect","record":2,"service":"docs","method":"PATCH","path":"/documents/{id}","as":"update","select":"last",
+   "where":{"path.id":{"equals":{"$ref":"draft.response.id"}}}},
+  {"type":"state","after":"update","service":"docs","collection":"documents","key":{"$ref":"draft.response.id"},
+   "where":{"stage":"published","receipt":{"equals":{"$ref":"publication.response.id"}}}},
+  {"type":"effect","record":2,"service":"docs","method":"GET","path":"/documents/{id}","select":"last",
+   "where":{"path.id":{"equals":{"$ref":"draft.response.id"}}},
+   "assert":{"response.receipt":{"equals":{"$ref":"publication.response.id"}}}},
+  {"type":"reply","record":2,"where":{"stdout.json.receipt":{"equals":{"$ref":"publication.response.id"}}}}
+]}
+```
+
+- A chain has at least two steps including a service `effect`. Every effect and reply selects a `record`. Service events follow ledger order within a service and exact timestamp order across services. A reply marks the end of its invocation.
+- `where` filters candidates. An effect needs a unique match by default. `select` may also be `first` or `last`. `assert` checks only that selected event. The checker never switches to another event to satisfy order or content. Use a separate count rule if extra operations matter.
+- `as` names an effect or reply within this chain. `$ref` reads one field of an earlier named event in `equals`, a `between` bound or a state `key`. Wildcard references are ambiguous. For a raw response such as HTML, `{"equals":{"$ref":"page.response","extract":["cursor=","\""]}}` reads through the next closing marker after a unique opening marker. Use this only for unambiguous, contract-defined text. To test whether the program used a source, vary the source in another example.
+- `state` observes a snapshot without advancing the chain. Use `record` for the cumulative state at reply completion, `after` for state immediately after an earlier named effect on that service, or neither for final state. Historical checks replay stored row changes from the initial snapshot, including partial updates and deletions. They require the stand-in journal. The ledger endpoint omits this private data.
+- The generated fixture can carry request and response values across invocations. It leaves state assertions to the checker. If a binding or the required service behavior cannot be generated, supply an authored positive fixture and check the actual receipts. Keep the original caller inputs and never prefill an expected runtime ID.
+
+## Compare an observed retry key
+
+```json
+{"type":"stable","service":"publisher","method":"POST","path":"/publications",
+ "by":["body.document","body.revision"],"field":"headers.idempotency-key"}
+```
+
+Use this only with a controlled scenario that already supplies comparable attempts. Include all snapshot identity fields in `by`. Keep `field` independent of those fields and of `where`. The default status here is `any`. A changed key fails. A single observation, different snapshots, missing keys or ambiguous request identities yield `unknown`. The fixture generator never triggers a retry for `stable`. If replay would be unsafe, leave the evidence gap visible and use an isolated application test.
+
+`eval lint-part` and `eval validate` flag a `stable` rule when a required count
+or prohibition allows fewer than two observations in the same or a broader
+scope. For a deterministic single-send case, set `"across":"attempts"` on
+`stable` only when the same logical snapshot can be recreated in independent
+trials. Include the full snapshot identity in `by`. Keep the per-trial count
+and authorization checks in `all`. This mode requires a sealed, single-task
+package without live dependencies. Use it with the local Docker runner.
+
+The generated positive fixture and a full local model-free run use two fresh
+trials. Each must have exactly one matching request. No request is retried
+inside a trial. The verifier emits only fingerprints after all local checks
+on the line pass. A single trial stays `unknown` until the Runner combines
+the job. Missing evidence, different snapshots or incomplete attempts leave
+stability unproved. A changed field for the same snapshot fails. Checks
+never combine evidence from separate jobs. This measures repeatability for
+the declared snapshot. If the requirement concerns recovery after a specific
+error, exercise that branch separately.
+
+The local Resend mock records a SHA-256 fingerprint for a valid idempotency
+key. Use it for presence and equality only. The ledger omits the raw key.
+
 ## When the scenario happened
 
 Top-level `happened` in checks.json: a list of matchers and `{"reply": true}`; the scenario happened when each has at least one match. Without it: at least one reply record or one request exists. Name the request or command that starts the scenario, never the effect a rule checks.
 
 ## When a rule is unknown
 
-Only when the scenario did not happen (then every rule is), or its evidence is missing: the ledger or state file absent or unreadable, the reply record not there. An unknown type or field, or a bad condition, is `unknown` with the reason. Another allowed form or extra unrelated requests never make a rule `unknown`.
+Missing or ambiguous evidence yields `unknown` with a reason. Examples include a missing invocation, overlapping invocation intervals, a request at a shared boundary, indistinguishable cross-service times (except that `every_then: true` fails on a tie), missing reference values or an incomplete state journal. A complete ledger with no qualifying event fails a required effect. An invalid rule or a scenario that did not happen also yields `unknown`.
 
 ## Generated near misses
 
@@ -143,6 +211,8 @@ For each rule that passes, checks.py judges mutated copies of the evidence; a mu
 | `effect` | `drop-matches` fail (min ≥ 1); `change-<field>` on every match, fail (min ≥ 1); `duplicate-match` fail past an exact or max count, pass with min only; `add-unrelated` (other path) pass; `vary-case-<field>`, `vary-space-<field>` (casefold, trim) pass |
 | `no_effect` | `add-match` (a synthesized match) fail |
 | `order` | `swap-order` every `then` match before every `first` match, fail |
+| `chain` | move events past their invocation, change selected fields, or mutate the selected state or reply, fail |
+| `stable` | change one key, fail. Retain one observation, unknown. |
 | `state` | `remove-item` fail; `change-<field>` fail; with `absent: true`, `add-item` fail |
 | `unchanged` | `change-outside` a field outside the exceptions, fail; `change-excepted-<collection>[-<key>]` pass |
 | `reply` | `change-<field>` fail |

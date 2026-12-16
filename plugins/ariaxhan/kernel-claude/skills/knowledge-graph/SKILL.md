@@ -69,8 +69,8 @@ or the MCP tools; those are available + steered, but the baseline map arrives fo
 A stale graph is worse than none. Keep it fresh, cheaply:
 - **Code layer (free):** `graphify extract <path> --code-only` is incremental via its AST cache
   ("N cached/unchanged, 0 re-extracted"). Wire it into `post-commit` so the graph is never more
-  than one commit stale, at ~zero cost. Opt-in installer: `hooks/scripts/knowledge-graph.sh install`
-  (gated on `KERNEL_GRAPH_ON=1`, mirroring autopush — never stamps hooks by surprise).
+  than one commit stale, at ~zero cost. Hook file: `hooks/scripts/graphify-postcommit`
+  (a git post-commit script you copy into `.git/hooks/post-commit`; no env gate, no-op if graphify is absent).
 - **NEVER `graphify update`** for the code graph: it re-scans ALL files and adds docs as bare
   nodes (measured 1506 → 13156 on one tree). Always `extract --code-only`.
 - **Doc/semantic layer** (summaries, tags, prose edges) needs a model and is OPTIONAL polish.

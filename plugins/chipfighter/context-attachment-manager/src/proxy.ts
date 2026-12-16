@@ -22,7 +22,7 @@
 
 import http, { type IncomingHttpHeaders } from "node:http";
 import type net from "node:net";
-import { mkdirSync, watch, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, watch, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Duplex } from "node:stream";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -37,7 +37,7 @@ import { manageSocket, type WsPreview } from "./adapters/codex/ws.ts";
 import { managedThread } from "./adapters/codex/ws-input.ts";
 import { effectiveSelection } from "./adapters/codex/selection.ts";
 import { knownImageDigest } from "./core/images.ts";
-import { connectDirectly, keepRouted, pluginGone, usesEngine } from "./adapters/codex/setup.ts";
+import { connectDirectlyIfGone, keepRouted, pluginGone, usesEngine } from "./adapters/codex/setup.ts";
 import { setPixelCache } from "./core/pixels.ts";
 import { pruneDiskCaches, prunePlatformOrphans } from "./core/disk-cache.ts";
 import { REMEMBERED, type SentPrefix } from "./adapters/protocols/anthropic-messages/cache.ts";
@@ -51,7 +51,7 @@ import { migrateDataOnce } from "./core/migrate-data.ts";
 import { claudeRequestStatsDirOf, claudeSelectionDirOf, dataDir, pixelCacheDirOf, selectionDirOf } from "./core/paths.ts";
 import { recordRequest } from "./core/request-stats.ts";
 import { readRoute, registerRoute, routeBaseUrl, routingPort, validateBaseUrl, type Platform } from "./core/routes.ts";
-import { buildOf, dataDirId, DEFAULT_PORT, ENGINE_SERVICE, probeEngine, startFailureFile, versionOf, watchForClients, type EngineBindFailure } from "./engine.ts";
+import { buildOf, codexRegistration, dataDirId, DEFAULT_PORT, ENGINE_SERVICE, probeEngine, startFailureFile, versionOf, watchForClients, type EngineBindFailure } from "./engine.ts";
 import { currentLang } from "./adapters/codex/language.ts";
 import { say } from "./core/messages.ts";
 import { headerOf } from "./core/platform.ts";
@@ -255,6 +255,8 @@ export async function runProxy(trial?: TransportTrial, observeInput?: (json: str
   // v0.11: when a plugin service last checked in (engine.ts, watchForClients); a platform other than Codex and Claude
   // Code keeps the engine this way.
   let lastClient = 0;
+  const supervised = !process.argv.includes("--stay");
+  let checkCodexAtExit: (() => void) | undefined;
   // v0.1-3: which code this engine runs, so the plugin can tell when an update needs a new engine.
   const build = buildOf();
   const version = versionOf();
@@ -355,10 +357,17 @@ export async function runProxy(trial?: TransportTrial, observeInput?: (json: str
     if (req.url === "/__cam/health") {
       if (!ready) { res.writeHead(503).end(); return; }
       const clientRoot = req.headers["x-cam-data-dir-id"];
-      if (req.headers["x-cam-client"] && (clientRoot === undefined || clientRoot === rootId)) lastClient = Date.now();
+      const client = req.headers["x-cam-client"];
+      if (client && (clientRoot === undefined || clientRoot === rootId)) lastClient = Date.now();
+      if (supervised && !checkCodexAtExit && retiredAt === null && client === "codex" && clientRoot === rootId && ownRequest(req.headers) && req.headers.origin === undefined) {
+        const { file, record } = codexRegistration(root, codexHome(), port, process.pid, startedAt);
+        let registered = false;
+        try { registered = readFileSync(file, "utf8") === record; } catch { /* Codex has not registered yet */ }
+        if (registered) checkCodexAtExit = superviseCodex();
+      }
       res.writeHead(200, { "content-type": "application/json" });
       const now = viaSnapshot(UPSTREAM_HOST);
-      res.end(JSON.stringify({ ok: true, service: ENGINE_SERVICE, pid: process.pid, startedAt, port, build, version, dataDirId: rootId, routingVersion: 1, routingPort: providerPort, upstream: UPSTREAM_HOST, upstreams: [UPSTREAM_HOST, CLAUDE_HOST, OPENAI_API_HOST], via: now ? `${now.host}:${now.port}` : "direct" }));
+      res.end(JSON.stringify({ ok: true, service: ENGINE_SERVICE, pid: process.pid, startedAt, port, build, version, dataDirId: rootId, codexMaintenance: supervised ? !!checkCodexAtExit : undefined, routingVersion: 1, routingPort: providerPort, upstream: UPSTREAM_HOST, upstreams: [UPSTREAM_HOST, CLAUDE_HOST, OPENAI_API_HOST], via: now ? `${now.host}:${now.port}` : "direct" }));
       return;
     }
     if (req.url === "/__cam/routes") {
@@ -955,18 +964,29 @@ export async function runProxy(trial?: TransportTrial, observeInput?: (json: str
   };
   void sweepDisk();
   setInterval(sweepDisk, 60_000).unref();
-  if (!process.argv.includes("--stay")) {
+  if (supervised) {
+    watchForClients(() => {
+      if (retiredAt !== null) return;
+      checkCodexAtExit?.();
+      log({ at: new Date().toISOString(), event: "engine-exit", pid: process.pid, reason: "no Codex or Claude Code process left, and no plugin service checked in" });
+      process.exit(0);
+    }, { lastClient: () => lastClient, isActive: hasWork });
+  }
+
+  // A different platform may have started the engine first. Only Codex can register its own configuration.
+  function superviseCodex() {
     // v0.1-5: a plugin removed or turned off without 停用 leaves Codex pointed at an engine nothing will start again.
     // Seen in two checks in a row (or once more as the engine exits, when Codex is gone and cannot be mid-write), Codex
     // goes back to connecting directly from its next start; until then this engine keeps serving. On Windows the engine
     // usually ends together with the plugin's MCP server, so there the panel's 停用 or the uninstall command does it.
     let gone = 0;
     const checkPlugin = (final: boolean) => {
+      if (retiredAt !== null) return;
       try {
         const state = pluginGone();
         gone = state ? gone + 1 : 0;
         if (!state || (!final && gone < 2) || !usesEngine()) return;
-        connectDirectly();
+        if (!connectDirectlyIfGone()) return;
         log({ at: new Date().toISOString(), event: "connect-directly", pid: process.pid, reason: `plugin ${state}` });
       } catch (error) {
         log({ at: new Date().toISOString(), event: "plugin-check-failed", pid: process.pid, error: String(error) });
@@ -978,6 +998,7 @@ export async function runProxy(trial?: TransportTrial, observeInput?: (json: str
     const rerouted: number[] = [];
     let lastRerouteError = "";
     const reroute = (why: string) => {
+      if (retiredAt !== null) return;
       const result = keepRouted(port, rerouted);
       if (result.rerouted) log({ at: new Date().toISOString(), event: "codex-reroute", pid: process.pid, why });
       if (result.error && result.error !== lastRerouteError) log({ at: new Date().toISOString(), event: "codex-reroute-failed", pid: process.pid, why, error: result.error });
@@ -993,12 +1014,7 @@ export async function runProxy(trial?: TransportTrial, observeInput?: (json: str
       }).unref();
     } catch { /* no folder to watch yet: the periodic check still runs */ }
     setInterval(() => { checkPlugin(false); reroute("check"); }, 15_000).unref();
-    watchForClients(() => {
-      if (retiredAt !== null) return;
-      checkPlugin(true);
-      log({ at: new Date().toISOString(), event: "engine-exit", pid: process.pid, reason: "no Codex or Claude Code process left, and no plugin service checked in" });
-      process.exit(0);
-    }, { lastClient: () => lastClient, isActive: hasWork });
+    return () => checkPlugin(true);
   }
 }
 

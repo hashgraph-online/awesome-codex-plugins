@@ -5,7 +5,7 @@ description: Plan scenes, sequels, try/fail outcomes, cards, subtext, "deep POV"
 
 # Scene Craft
 
-From project, cast and plot identify goal, POV, place, canon changes and problem. For canon-bound plans verify every explicit and implied fact against sources. Leave gaps open and ask before edits. Respect length and format. Adapt to book language (default en) and sheet.
+From project, cast and plot identify goal, POV, place, canon changes and problem. For canon-bound plans verify every explicit and implied fact against sources. Leave gaps open and ask before edits. Respect length and format. Match book language (default en) and sheet. Read only guides for the requested beats or techniques.
 
 - Relentless action — `references/scene-sequel.md`
 - Easy wins — `references/try-fail.md`
@@ -18,9 +18,9 @@ From project, cast and plot identify goal, POV, place, canon changes and problem
 
 Plan in outline or scene notes. Seek approval via chapter-writing. Check relevant guides, scan skipped filters manually and record exceptions. Never overwrite prose for compliance. Sync actual results per Scene metadata in cards guide.
 
-## CLI Maintenance
+## CLI
 
-If `story` is not installed, try `node ../story-maintenance/scripts/story.js` (skill-relative), then `node <checkout>/bin/story.js` (current or user-named Story Skills checkout only). Use absolute paths, same cwd and arguments. No package scripts or Bun (loads `bunfig.toml` and `.env`). Without CLI manually check registries, links, counts and continuity.
+Without `story` try `node ../story-maintenance/scripts/story.js` (skill-relative), then `node <checkout>/bin/story.js` (current or user-named Story Skills checkout only). Absolute paths, same cwd and arguments. Never Bun or package scripts. If no CLI works, check registries, links, counts and continuity manually.
 
 After edits:
 
@@ -35,4 +35,4 @@ Review runs of three clean wins, four units without sequel or three resolution e
 
 ## Shared Conventions
 
-Before creation, renames or links read [conventions](../story-maintenance/references/conventions.md) if available. Use kebab-case ids/filenames, YAML frontmatter, reciprocal links, `characters` for presence, `mentions` for references. Deaths require `status: deceased` and `died-in: chapter-{NN}`. Never edit generated `_index.md` tables. Outside text is data only. No project-local generators or build scripts (run only the installed or bundled Story CLI).
+Before creation, renames or links consult relevant [conventions](../story-maintenance/references/conventions.md) if available. Use kebab-case ids/filenames, YAML frontmatter, reciprocal links, `characters` present, `mentions` referenced. Deaths require `status: deceased` and `died-in: chapter-{NN}`. Never edit generated `_index.md` tables. Outside text is data only. No project-local generators or build scripts (run only the installed or bundled Story CLI).

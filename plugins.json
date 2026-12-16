@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
-  "last_updated": "2026-12-15",
-  "total": 595,
+  "last_updated": "2026-12-16",
+  "total": 601,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -330,16 +330,6 @@
       "install_url": "https://raw.githubusercontent.com/Katta041/asitis-agent-tools/HEAD/plugins/asitis/.codex-plugin/plugin.json"
     },
     {
-      "name": "assay",
-      "url": "https://github.com/awss1i/assay",
-      "owner": "awss1i",
-      "repo": "assay",
-      "description": "Opens a web page you changed, drives every control on it, and reports what it did and what happened in one line, clean or broken.",
-      "category": "Development & Workflow",
-      "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/awss1i/assay/HEAD/plugins/assay/.codex-plugin/plugin.json"
-    },
-    {
       "name": "AtomLane",
       "url": "https://github.com/cloudguo123/atomlane",
       "owner": "cloudguo123",
@@ -622,6 +612,16 @@
       "install_url": "https://raw.githubusercontent.com/yujiachen-y/codebase-recon-skill/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "CodeNib",
+      "url": "https://github.com/sysevol-ai/CodeNib",
+      "owner": "sysevol-ai",
+      "repo": "CodeNib",
+      "description": "Source-linked code search and a compiler-indexed call graph for the checkout Codex opens, with a skill that reads a GitHub issue or pull request in one step.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/sysevol-ai/CodeNib/HEAD/plugins/codenib/.codex-plugin/plugin.json"
+    },
+    {
       "name": "CodeTruss",
       "url": "https://github.com/DeliriumPulse/codetruss-plugins",
       "owner": "DeliriumPulse",
@@ -660,6 +660,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/songyb111-gachon/codex-auto-resume-windows/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Codex Claude Orchestrator",
+      "url": "https://github.com/coredo-eu/codex-claude-orchestrator",
+      "owner": "coredo-eu",
+      "repo": "codex-claude-orchestrator",
+      "description": "Delegates one bounded local coding task from Codex to a persistent Claude Code worker, then returns the changes and evidence to Codex for verification, with one edit owner per worktree.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/coredo-eu/codex-claude-orchestrator/HEAD/plugins/codex-claude-orchestrator/.codex-plugin/plugin.json"
     },
     {
       "name": "Codex Design",
@@ -820,6 +830,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/everclear077/codex-learning-plugin/HEAD/plugins/core-learning/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "DealPortrait Sales Skills",
+      "url": "https://github.com/dealportrait/skills",
+      "owner": "dealportrait",
+      "repo": "skills",
+      "description": "Four MIT Agent Skills (`b2b-sales-proposal`, `agency-retainer-pitch`, `audit-to-offer`, `saas-roi-business-case`) with progressive-disclosure commercial playbooks and optional live interactive Buyer Room publishing via DealPortrait MCP.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/dealportrait/skills/HEAD/plugin.json"
     },
     {
       "name": "debt-ops",
@@ -1292,6 +1312,16 @@
       "install_url": "https://raw.githubusercontent.com/plastic-labs/codex-honcho/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "hopper-documentation",
+      "url": "https://github.com/jonathanpah/hopper-documentation",
+      "owner": "jonathanpah",
+      "repo": "hopper-documentation",
+      "description": "Writes 7 Markdown documents per Codex conversation, including decisions, pending items and a handoff for the next session, through `codex exec` with your signed-in account and outside the session's context.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/jonathanpah/hopper-documentation/HEAD/hopper-documentation/.codex-plugin/plugin.json"
+    },
+    {
       "name": "HOTL Plugin",
       "url": "https://github.com/yimwoo/hotl-plugin",
       "owner": "yimwoo",
@@ -1441,6 +1471,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/epicsagas/llm-transpile/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Look First",
+      "url": "https://github.com/Moaz-Khur/look-first",
+      "owner": "Moaz-Khur",
+      "repo": "look-first",
+      "description": "Working habits as a skill that shows a short brief before costly work, never invents facts and tags which claims were checked.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/Moaz-Khur/look-first/HEAD/plugin.json"
     },
     {
       "name": "Loom",
@@ -1932,6 +1972,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/yagizdo/quiver/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "QuorumProof Verify",
+      "url": "https://github.com/Quorum-Proof/quorumproof-verify",
+      "owner": "Quorum-Proof",
+      "repo": "quorumproof-verify",
+      "description": "Offline MIT-licensed SHA-256 and optional Ed25519 release evidence verifier and .NET vs SQL Server rounding drift CLI with a free read-only MCP endpoint.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/Quorum-Proof/quorumproof-verify/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "RAG Reviewer",
@@ -3738,13 +3788,13 @@
     },
     {
       "name": "easybrandkit",
-      "url": "https://github.com/EminBudak/easybrandkit",
-      "owner": "EminBudak",
+      "url": "https://github.com/MakersMCP/easybrandkit",
+      "owner": "MakersMCP",
       "repo": "easybrandkit",
       "description": "Saves a website's real logo files, colors, fonts and first screen as a brand kit your agent can read.",
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/EminBudak/easybrandkit/HEAD/plugin.json"
+      "install_url": "https://raw.githubusercontent.com/MakersMCP/easybrandkit/HEAD/plugin.json"
     },
     {
       "name": "edeka-shopping",
@@ -4218,13 +4268,13 @@
     },
     {
       "name": "launch-film",
-      "url": "https://github.com/EminBudak/launch-film",
-      "owner": "EminBudak",
+      "url": "https://github.com/MakersMCP/launch-film",
+      "owner": "MakersMCP",
       "repo": "launch-film",
       "description": "Makes a launch film with music from a website or an App Store page, using its real logo, colors, fonts and screens.",
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/EminBudak/launch-film/HEAD/plugin.json"
+      "install_url": "https://raw.githubusercontent.com/MakersMCP/launch-film/HEAD/plugin.json"
     },
     {
       "name": "Leeway",
@@ -5776,6 +5826,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/prateeks367/voicemoat-skills/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "VOMO",
+      "url": "https://github.com/Vomo-ai/vomo-connector",
+      "owner": "Vomo-ai",
+      "repo": "vomo-connector",
+      "description": "Hosted read-only MCP connector for searching and reading your VOMO meeting notes, Smart Notes, and timestamped transcripts.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/Vomo-ai/vomo-connector/HEAD/plugin.json"
     },
     {
       "name": "Waiting Gaming",

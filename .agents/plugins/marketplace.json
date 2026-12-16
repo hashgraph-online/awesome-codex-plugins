@@ -482,21 +482,6 @@
       "icon": "./plugins/Katta041/asitis-agent-tools/assets/icon.png"
     },
     {
-      "name": "assay",
-      "displayName": "assay",
-      "source": {
-        "source": "local",
-        "path": "./plugins/awss1i/assay"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "category": "Development & Workflow",
-      "description": "Opens a web page you changed, drives every control on it, and reports what it did and what happened in one line, clean or broken.",
-      "icon": "./plugins/awss1i/assay/assets/icon.svg"
-    },
-    {
       "name": "atomlane",
       "displayName": "AtomLane",
       "source": {
@@ -914,6 +899,21 @@
       "description": "Analyze git history to understand a codebase before reading any code — auto-scales by repo size and cross-references hotspots with bug magnets to surface high-risk files, bus factor, and team momentum."
     },
     {
+      "name": "codenib",
+      "displayName": "CodeNib",
+      "source": {
+        "source": "local",
+        "path": "./plugins/sysevol-ai/CodeNib"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Source-linked code search and a compiler-indexed call graph for the checkout Codex opens, with a skill that reads a GitHub issue or pull request in one step.",
+      "icon": "./plugins/sysevol-ai/CodeNib/.claude-plugin/icon.png"
+    },
+    {
       "name": "codetruss",
       "displayName": "CodeTruss",
       "source": {
@@ -972,6 +972,21 @@
       "category": "Development & Workflow",
       "description": "Unofficial Windows app and Codex plugin that waits out Codex usage limits, rate limits and temporary failures, then continues the exact interrupted conversation by itself, with a Dashboard and a tray icon.",
       "icon": "./plugins/songyb111-gachon/codex-auto-resume-windows/assets/icon.png"
+    },
+    {
+      "name": "codex-claude-orchestrator",
+      "displayName": "Codex Claude Orchestrator",
+      "source": {
+        "source": "local",
+        "path": "./plugins/coredo-eu/codex-claude-orchestrator"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Delegates one bounded local coding task from Codex to a persistent Claude Code worker, then returns the changes and evidence to Codex for verification, with one edit owner per worktree.",
+      "icon": "./plugins/coredo-eu/codex-claude-orchestrator/assets/icon.svg"
     },
     {
       "name": "codexdesign",
@@ -1209,6 +1224,21 @@
       "category": "Development & Workflow",
       "description": "Guided learning with Socratic practice, Feynman teach-back, spaced recall, evidence-based project assessment, and optional local Anki export.",
       "icon": "./plugins/everclear077/codex-learning-plugin/assets/icon.svg"
+    },
+    {
+      "name": "dealportrait-skills",
+      "displayName": "DealPortrait Sales Skills",
+      "source": {
+        "source": "local",
+        "path": "./plugins/dealportrait/skills"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Four MIT Agent Skills (`b2b-sales-proposal`, `agency-retainer-pitch`, `audit-to-offer`, `saas-roi-business-case`) with progressive-disclosure commercial playbooks and optional live interactive Buyer Room publishing via DealPortrait MCP.",
+      "icon": "./plugins/dealportrait/skills/assets/dealportrait-icon.svg"
     },
     {
       "name": "debt-ops",
@@ -1909,6 +1939,21 @@
       "icon": "./plugins/plastic-labs/codex-honcho/assets/icon.svg"
     },
     {
+      "name": "hopper-documentation",
+      "displayName": "hopper-documentation",
+      "source": {
+        "source": "local",
+        "path": "./plugins/jonathanpah/hopper-documentation"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Writes 7 Markdown documents per Codex conversation, including decisions, pending items and a handoff for the next session, through `codex exec` with your signed-in account and outside the session's context.",
+      "icon": "./plugins/jonathanpah/hopper-documentation/assets/icon.png"
+    },
+    {
       "name": "hotl",
       "displayName": "HOTL Plugin",
       "source": {
@@ -2129,6 +2174,21 @@
       "category": "Development & Workflow",
       "description": "Auto-compress .md, .html, and .txt files via PostToolUse hook, cutting context usage by up to 40% with zero workflow change.",
       "icon": "./plugins/epicsagas/llm-transpile/assets/icon.png"
+    },
+    {
+      "name": "look-first",
+      "displayName": "Look First",
+      "source": {
+        "source": "local",
+        "path": "./plugins/Moaz-Khur/look-first"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Working habits as a skill that shows a short brief before costly work, never invents facts and tags which claims were checked.",
+      "icon": "./plugins/Moaz-Khur/look-first/assets/logo.svg"
     },
     {
       "name": "loom",
@@ -2853,6 +2913,21 @@
       },
       "category": "Development & Workflow",
       "description": "21 development lifecycle skills and 20 review and debug agents for Codex, Claude Code, Cursor, and OpenCode, where every step writes its output to disk instead of leaving it in the chat."
+    },
+    {
+      "name": "quorumproof-verify",
+      "displayName": "QuorumProof Verify",
+      "source": {
+        "source": "local",
+        "path": "./plugins/Quorum-Proof/quorumproof-verify"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Offline MIT-licensed SHA-256 and optional Ed25519 release evidence verifier and .NET vs SQL Server rounding drift CLI with a free read-only MCP endpoint.",
+      "icon": "./plugins/Quorum-Proof/quorumproof-verify/assets/icon.svg"
     },
     {
       "name": "rag-reviewer",
@@ -5525,7 +5600,7 @@
       "displayName": "easybrandkit",
       "source": {
         "source": "local",
-        "path": "./plugins/EminBudak/easybrandkit"
+        "path": "./plugins/MakersMCP/easybrandkit"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -5533,7 +5608,7 @@
       },
       "category": "Tools & Integrations",
       "description": "Saves a website's real logo files, colors, fonts and first screen as a brand kit your agent can read.",
-      "icon": "./plugins/EminBudak/easybrandkit/assets/icon.svg"
+      "icon": "./plugins/MakersMCP/easybrandkit/assets/icon.svg"
     },
     {
       "name": "edeka-shopping",
@@ -6237,7 +6312,7 @@
       "displayName": "launch-film",
       "source": {
         "source": "local",
-        "path": "./plugins/EminBudak/launch-film"
+        "path": "./plugins/MakersMCP/launch-film"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -6245,7 +6320,7 @@
       },
       "category": "Tools & Integrations",
       "description": "Makes a launch film with music from a website or an App Store page, using its real logo, colors, fonts and screens.",
-      "icon": "./plugins/EminBudak/launch-film/assets/icon.svg"
+      "icon": "./plugins/MakersMCP/launch-film/assets/icon.svg"
     },
     {
       "name": "leeway",
@@ -8546,6 +8621,21 @@
       "category": "Tools & Integrations",
       "description": "Skills-only Codex plugin with 26 skills for LinkedIn and Twitter posts: draft in your own voice, audit before you publish, fix weak openings, draft comments and replies, read your numbers and plan the week, with no account or API key needed.",
       "icon": "./plugins/prateeks367/voicemoat-skills/assets/icon.png"
+    },
+    {
+      "name": "vomo",
+      "displayName": "VOMO",
+      "source": {
+        "source": "local",
+        "path": "./plugins/Vomo-ai/vomo-connector"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Hosted read-only MCP connector for searching and reading your VOMO meeting notes, Smart Notes, and timestamped transcripts.",
+      "icon": "./plugins/Vomo-ai/vomo-connector/assets/icon.png"
     },
     {
       "name": "waiting-gaming",

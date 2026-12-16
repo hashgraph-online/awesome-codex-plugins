@@ -14,7 +14,7 @@ Use [symbol-unit-convention-ledger.csv](../assets/templates/symbol-unit-conventi
 2. Define geometry, working fluid, materials, surface condition, pressure, temperature, heat/load path, flow regime, and safety envelope.
 3. Place sensors to resolve the measurement equation and dominant gradients without creating unacceptable disturbance.
 4. Set sampling rate and bandwidth from the fastest relevant physical process and sensor response.
-5. Define synchronization, trigger, clock drift, registration, and latency for multimodal measurements.
+5. Define synchronization, trigger, clock drift, registration, and latency for multimodal measurements. For acoustic emission, also record the threshold, filter band, and hit timing parameters; see [acoustic-emission-sensing.md](acoustic-emission-sensing.md).
 6. Define startup, conditioning or degassing, dwell time, steady-state/transient windows, shutdown, repeats, and failure criteria.
 7. Use randomization or blocking where order, batch, ambient condition, sample, or operator can confound the result.
 8. Prevent pseudoreplication. Distinguish frames or samples within one run from independent runs, specimens, or facilities.

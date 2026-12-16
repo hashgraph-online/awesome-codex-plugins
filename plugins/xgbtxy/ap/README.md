@@ -8,14 +8,31 @@ Yesterday you helped Codex get Chinese text through a Windows terminal intact. T
 
 ap is open-source software for the PC you already own. Our idea of an **Agent PC** is a Windows machine where a fix you verify with one agent can help the next one, even when you switch models.
 
-| Stage | What to expect |
-|---|---|
-| **Available in v3.0.1** | A local CLI and MCP server. Run commands with UTF-8 output, recover exact lines from a test log, query spreadsheets and hand off a task to another agent. |
-| **On the roadmap** | Verify a fix on another project, reuse it across agents when the conditions match, and retire it when it stops helping. Measure the difference across Windows apps. |
+## v3.1.0 · Resume a failing test in a new session
+
+Shipping is free on orders of 50 or more. A customer spends exactly 50 and still pays 5 for shipping. One agent sees the test fail. The next one needs to find the line to change.
+
+In the first session, run `ap check -- python -B -m unittest test_shipping`. Open the same project directory on the same PC in another session and look up the first failure.
+
+```powershell
+ap orient . --failure 1
+```
+
+The example shows `AssertionError: 5 != 0`, the test calling `shipping(50)` and the implementation checking `total > 50`. The comparison needs an equals sign. [Try the example with two temporary files](docs/CHECK.md#try-a-handoff).
+
+Lookup does not run tests. Failure numbers currently work with Python unittest records that identify the full test name. ap rejects expired results and changes to watched inputs. Inspect the original output locally with `ap check last --raw`. Rerun the full suite after the fix.
+
+| What the agent needs | Where to start |
+| --- | --- |
+| Find code, tests and proposed commands for a function | [`ap orient . --task "shipping" --json`](docs/PROCESS_RSI_SPEC.md#task-oriented-code-lookup) |
+| Choose a Python interpreter with the required modules | [`ap exec --py-modules`](docs/PLAYBOOK.md) |
+| Check Chinese text, nested values and arrays written by PowerShell | [`ap compat`](docs/COMPAT.md) |
+
+Which setup problem keeps slowing your agent down? [Open an issue](https://github.com/xgbtxy/ap/issues) with a small example or [send a PR](CONTRIBUTING.md). Use synthetic data in place of private logs.
 
 ## Try it offline
 
-[Download for Windows x64](https://github.com/xgbtxy/ap/releases/download/v3.0.1/ap-x86_64-pc-windows-msvc.zip) · [Checksums and other builds](#try-it-with-my-agent)
+[Download for Windows x64](https://github.com/xgbtxy/ap/releases/download/v3.1.0/ap-x86_64-pc-windows-msvc.zip) · [Checksums and other builds](#try-it-with-my-agent)
 
 Unzip the file and open PowerShell in that folder. No API key, agent setup or real project needed.
 
@@ -42,7 +59,7 @@ The same principle applies to ap's own tools. If RTK preserves the evidence an a
 ## What you can verify today
 
 <details>
-<summary>Find the swapped quantities with v3.0.1, using just two CSV files</summary>
+<summary>Find the swapped quantities with v3.1.0, using just two CSV files</summary>
 
 Open PowerShell in a fresh folder with only `ap.exe`. This creates two small files and compares the quantities for each ID. You supply the reference and choose the check yourself.
 
@@ -69,9 +86,9 @@ The [sample log](mods/tools/cargo-pytest-sieve/fixtures/before.txt) has two fail
 
 ## Try it with my agent
 
-Unpack the [v3.0.1 release](https://github.com/xgbtxy/ap/releases/tag/v3.0.1) for your platform. The single executable runs without Rust.
+Unpack the [v3.1.0 release](https://github.com/xgbtxy/ap/releases/tag/v3.1.0) for your platform. The single executable runs without Rust.
 
-[Windows x64](https://github.com/xgbtxy/ap/releases/download/v3.0.1/ap-x86_64-pc-windows-msvc.zip) · Linux [x64](https://github.com/xgbtxy/ap/releases/download/v3.0.1/ap-x86_64-unknown-linux-musl.tar.gz) / [ARM64](https://github.com/xgbtxy/ap/releases/download/v3.0.1/ap-aarch64-unknown-linux-gnu.tar.gz) · macOS [Apple Silicon](https://github.com/xgbtxy/ap/releases/download/v3.0.1/ap-aarch64-apple-darwin.tar.gz) / [Intel](https://github.com/xgbtxy/ap/releases/download/v3.0.1/ap-x86_64-apple-darwin.tar.gz) · [SHA256SUMS](https://github.com/xgbtxy/ap/releases/download/v3.0.1/SHA256SUMS)
+[Windows x64](https://github.com/xgbtxy/ap/releases/download/v3.1.0/ap-x86_64-pc-windows-msvc.zip) · Linux [x64](https://github.com/xgbtxy/ap/releases/download/v3.1.0/ap-x86_64-unknown-linux-musl.tar.gz) / [ARM64](https://github.com/xgbtxy/ap/releases/download/v3.1.0/ap-aarch64-unknown-linux-gnu.tar.gz) · macOS [Apple Silicon](https://github.com/xgbtxy/ap/releases/download/v3.1.0/ap-aarch64-apple-darwin.tar.gz) / [Intel](https://github.com/xgbtxy/ap/releases/download/v3.1.0/ap-x86_64-apple-darwin.tar.gz) · [SHA256SUMS](https://github.com/xgbtxy/ap/releases/download/v3.1.0/SHA256SUMS)
 
 The demo uses a built-in log and removes its temporary archives. To try a real project, put `ap` on your shell's PATH or use its full path. Give your agent the command for your project.
 
@@ -101,7 +118,7 @@ Replace `ID` and the range with your own. Real test commands can write files or 
 
 Start with the same task, model and acceptance checks in two clean copies. Compare correctness first, then elapsed time, tool calls and reruns. Repeat in alternating order. Fewer output bytes alone tell you little about completion time or cost.
 
-[Inspect recorded calls](docs/REPLAY.md#inspect-actual-use) with `ap gain --observed --since-hours 24`. v3.0.1 also [separates time waiting for a command from processing its output](docs/REPLAY.md#where-did-the-time-go).
+[Inspect recorded calls](docs/REPLAY.md#inspect-actual-use) with `ap gain --observed --since-hours 24`. v3.1.0 also [separates time waiting for a command from processing its output](docs/REPLAY.md#where-did-the-time-go).
 
 ### How we plan to test an Agent PC
 
@@ -118,7 +135,7 @@ The main score is the **share of tasks that pass independent checks without huma
 <details>
 <summary>Historical agent comparisons · 15 Windows tasks with paired times</summary>
 
-The median reduction in task time was **15.8%** across the [15 timed comparisons](docs/BENCHMARKS.md). They span several earlier versions and different tasks. They cannot predict a v3.0.1 speedup.
+The median reduction in task time was **15.8%** across the [15 timed comparisons](docs/BENCHMARKS.md). They span several earlier versions and different tasks. They cannot predict a v3.1.0 speedup.
 
 On one app build, Codex used **23 → 9 calls** and finished 100.7 seconds sooner. Both runs passed 6/6 checks. On a separate full-stack upgrade, Pi + DeepSeek went from 483 to 271.5 seconds. Both runs passed 8/8 checks.
 
@@ -131,7 +148,7 @@ On one app build, Codex used **23 → 9 calls** and finished 100.7 seconds soone
 
 Inspect `standard.text` and `filtered.text` in `ap demo --json`. Use `ap demo --sample` to see the original log.
 
-The default report is the starting point. To compare it with the rule on one run, use `ap sieve run --compare builtin:cargo-pytest-sieve -- cargo test`. In v3.0.1 the comparison falls back to the default report if the rule drops a recognized panic reason such as `Checking cart limit`. [Replay the fix](docs/REPLAY.md#check-the-fix-before-comparing-speed).
+The default report is the starting point. To compare it with the rule on one run, use `ap sieve run --compare builtin:cargo-pytest-sieve -- cargo test`. In v3.1.0 the comparison falls back to the default report if the rule drops a recognized panic reason such as `Checking cart limit`. [Replay the fix](docs/REPLAY.md#check-the-fix-before-comparing-speed).
 
 Use `--keep` to require specific text in the shorter candidate. Windows PowerShell 5.1 can change piped bytes. [Replay both decisions](docs/REPLAY.md#compare-two-digests-on-a-single-run) and check the original with `ap sieve peek`.
 
@@ -142,7 +159,7 @@ Use `--keep` to require specific text in the shorter candidate. Windows PowerShe
 
 - `ap atlas impact calculate_total` lists candidate callers and tests before you change a function.
 - `ap read brief.docx sales.xlsx orders.csv` reads Word, Excel and CSV in one call.
-- [Preview an edit, verify the file and hand it off](docs/REPLAY.md#preview-an-edit-and-hand-it-off) with v3.0.1.
+- [Preview an edit, verify the file and hand it off](docs/REPLAY.md#preview-an-edit-and-hand-it-off) with v3.1.0.
 
 </details>
 
@@ -181,7 +198,7 @@ The CLI needs no initialization. See [DeepSeek Harness setup](docs/PLAYBOOK.md#d
 
 - [Replay, measurement and rollback](docs/REPLAY.md) · [Historical benchmarks](docs/BENCHMARKS.md)
 - [Process RSI and Mod specification](docs/PROCESS_RSI_SPEC.md) · [Architecture](docs/ARCHITECTURE.md) · [Maintainer contract](AGENTS.md) · [Changelog](CHANGELOG.md)
-- MCP Registry `io.github.xgbtxy/ap` · [Container](https://github.com/xgbtxy/ap/pkgs/container/ap) `docker run -i --rm ghcr.io/xgbtxy/ap:3.0.1` · [Other installation options](docs/REPLAY.md#other-installation-options)
+- MCP Registry `io.github.xgbtxy/ap` · [Container](https://github.com/xgbtxy/ap/pkgs/container/ap) `docker run -i --rm ghcr.io/xgbtxy/ap:3.1.0` · [Other installation options](docs/REPLAY.md#other-installation-options)
 
 [MIT licensed](LICENSE). All features above are free to use. The optional commercial Pro Rulepack documented separately is distributed independently.
 

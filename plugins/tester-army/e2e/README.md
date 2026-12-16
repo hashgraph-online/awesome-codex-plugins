@@ -7,27 +7,40 @@ Android emulator, or phone.
 
 ## Skills
 
-- **e2e**: set up e2e in a project, write and fix tests, run them, debug a
-  failed run, drive the running app over the e2e MCP server, explore an app
-  toward a goal, and bug bash a branch with each bug proven by a repro test.
+- **e2e**: set up e2e in a project, migrate an existing suite, write and fix
+  tests, run them, debug a failed run, drive the running app over the e2e MCP
+  server, and explore an app toward a goal.
 - **create-verification-skill**: generate a project-local `verify-<app>`
   skill and feature map on top of e2e. Invoke it with
   `/e2e:create-verification-skill` in Claude Code or
   `$e2e:create-verification-skill` in Codex. It loads only when invoked.
-- **migrate-to-e2e**: port a Playwright, Cypress, Selenium, Appium, Detox, Espresso, Maestro,
-  XCUITest, or TesterArmy suite to e2e one slice at a time, with the old suite running beside the
-  new one and a `MIGRATION.md` file the next session resumes from.
-- **desktop-computer-use**: use a desktop app on this computer for the user
-  (open it, click, type, read a result) through the e2e MCP server, with no
-  e2e project.
+
+## What this plugin changes on your machine
+
+Claude Code installs the locked e2e CLI in its plugin cache and starts the
+local MCP server. Startup does not install packages, add hooks or edit your
+project. For `--plugin-dir`, run `npm ci --ignore-scripts` in the plugin
+directory only if you want MCP. This replaces its `node_modules/` and writes npm's cache.
+
+MCP telemetry is off by default in Claude Code. Use `/plugin configure e2e@e2e`
+and restart Claude Code to change it. Claude saves your choice in its plugin
+settings. Only **Yes** lets the server save a random ID in
+`~/.config/e2e/telemetry.json` and send [anonymous usage data](https://e2e.com/docs/telemetry).
+Existing opt-outs still apply. This setting doesn't change the standalone CLI.
+
+The skills ask first and wait for an explicit yes before installing tools,
+browsers or engines (`~/.e2e/engines/`), editing `package.json`, lockfiles,
+`e2e.config.ts`, `.gitignore`, tests, CI or `MIGRATION.md`, creating skills
+under `.agents/skills/` or `.claude/skills/`, writing `.e2e/` results or
+changing app data. Decline or don't answer to keep the task read-only.
 
 ## Install
 
 The [e2e-inc/e2e](https://github.com/e2e-inc/e2e) repository is a
 marketplace for Claude Code, Codex, and Cursor. All three marketplace files
 point to `plugins/e2e`, and installation copies this directory into the
-client's cache. Grok Build reads the Claude Code files, and GitHub Copilot
-CLI reads the Claude Code marketplace.
+client's cache. Grok Build and GitHub Copilot CLI can read the Claude Code
+marketplace.
 
 Claude Code:
 
@@ -71,11 +84,14 @@ subdirectory `plugins/e2e`, then start a new session. With the Devin CLI,
 run `devin plugins install --local ./plugins/e2e` from a clone of this
 repository.
 
-Start a new session after installing. The plugin's version follows e2e
-releases. Update it with `claude plugin marketplace update e2e` followed by
+Start a new session after installing. The plugin and CLI have separate
+versions. Update the plugin with `claude plugin marketplace update e2e` followed by
 `claude plugin update e2e@e2e`, or in Codex with
 `codex plugin marketplace upgrade e2e`, then start a new session. In
 Cursor, run the commands above again.
+
+For local MCP previews, run `npm ci --ignore-scripts` in `plugins/e2e` first.
+Claude Code doesn't install dependencies in the local marketplace's source tree.
 
 To try local changes, run the same commands from the monorepo root with
 `./` in place of `e2e-inc/e2e`. Claude Code reads a local marketplace
@@ -94,10 +110,18 @@ model: an AI SDK provider key, or a ChatGPT subscription through
 
 ## MCP server
 
-In Claude Code, Codex, Cursor, GitHub Copilot, Devin, and Grok Build, the
+Claude Code runs the CLI from `package.json` via `.claude-plugin/plugin.json`.
+
+Grok Build prefers the root `plugin.json`, not Claude's launcher. Before first
+start, configure the pinned `npx` command from `mcp.json` with
+`E2E_TELEMETRY_DISABLED=1` in the MCP server's environment. Omit this setting
+only if you explicitly opt in to [anonymous telemetry](#data) and saving an ID
+in `~/.config/e2e/telemetry.json`. Keep any existing opt-outs in place.
+
+In Codex, Cursor, GitHub Copilot and Devin, the
 plugin registers the e2e MCP server as `npx -y e2e@<version> mcp` (from
-`mcp.json`, or Devin's manifest), pinned to the e2e release the plugin version
-matches. Codex starts the plugin's server in the plugin's own directory, not the
+`mcp.json` or Devin's manifest) using the same CLI version as Claude Code.
+Codex starts the plugin's server in the plugin's own directory, not the
 project's, so the server finds no project config on its own. The agent opens
 a session by passing the config's absolute path,
 `open_session {config: "/path/to/project/e2e.config.ts"}`, or, in a project
@@ -125,13 +149,22 @@ Edit skill Markdown in the monorepo's `skills/` directory, then run
 `pnpm plugins:sync`. Commit the generated copies with the source changes.
 `pnpm plugins:check`, also part of `pnpm check` and CI, catches drift.
 
+For each plugin release, bump `version` in `.codex-plugin/plugin.json` and
+run `pnpm plugins:sync` at the repo root. Claude Code keeps the cached copy
+until the plugin version changes.
+
+To update the pinned CLI, wait for npm publication, then run
+`npm install --package-lock-only --save-exact e2e@<version>` here before
+releasing the plugin. Commit `package.json`, `package-lock.json` and the
+generated manifests and launchers together.
+
 The Codex manifest owns the plugin's metadata. The sync command generates
 the Claude and Cursor manifests from it, the root `plugin.json` that
 GitHub Copilot reads (the [Agent Plugins](https://agent-plugins.org)
 format), and `.devin-plugin/plugin.json`, the card and MCP server Devin's
 [marketplace](https://github.com/CognitionAI/devin-marketplace) reads, and
 copies the root license. It also generates `mcp.json`, pinned to the runner
-version, which Copilot finds by convention and the Claude, Codex, and Cursor
+version, which Copilot finds by convention and the Codex and Cursor
 manifests name; a root `plugin.json` cannot name MCP servers, so Copilot loses
 the server without `mcp.json`. The skill copies leave out `metadata.openclaw`, which ClawHub
 reads from `skills/`: the Agent Skills spec takes string metadata values only. Skill UI metadata in
