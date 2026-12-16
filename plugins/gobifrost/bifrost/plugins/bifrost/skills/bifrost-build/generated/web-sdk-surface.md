@@ -14,6 +14,8 @@
 - `BrandingSettings` (type)
 - `BrandPalette` (type)
 - `BrandPaletteTheme` (type)
+- `DocumentCountByResponse` (type)
+- `DocumentCountRequest` (type)
 - `DocumentFilter` (type)
 - `FileAccessDeniedError` (value)
 - `FileListMetadataItem` (type)

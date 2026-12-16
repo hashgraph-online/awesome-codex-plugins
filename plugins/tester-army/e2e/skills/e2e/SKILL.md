@@ -40,6 +40,20 @@ Never guess e2e APIs, config keys, or CLI flags from memory. Full, version-match
 - **Bug bashes (`e2e explore`):** read `node_modules/e2e/docs/explore.mdx`, plan short charters per area/persona, fan out `npx e2e explore`, and confirm each bug with a failing repro test tagged `bugbash`.
 - **Fast debug loop and MCP:** rerun only the failing test with `npx e2e run tests/<file>.e2e.ts:<line> --action-timeout 5000 --retries 0` (keeping the replay cache on), and read `.e2e/results/<test>/trace.md` first; never edit `.e2e/`. Once green, drop `--action-timeout` and run the full suite (plus once with `--no-cache` for `agent.*`). Over `e2e mcp`, `open_session {engine: "@e2e-dev/web", app: {url}}` works without a config and `open_session {test: "tests/x.e2e.ts:12"}` stops on a failing screen. Report e2e bugs with `npx e2e feedback --type bug -m "<summary>" --repro "<steps>" --dry-run` and drop `--dry-run` only after the user agrees.
 
+## Choose test cases
+
+Before writing tests, list the cases each requirement needs. Give each behavior its own test and setup.
+
+- **Inputs:** try each allowed limit and the first value outside it. Where relevant, try empty, whitespace-only, zero, negative and fractional values.
+- **Uniqueness:** try a duplicate of a record the test just created, even if the app also has seeded records.
+- **Row actions:** repeat each action with each filter, search or sort active. Hide or move an earlier row, act on the second visible row and check which records changed. For filters, also cover groups where all, some or no rows match.
+- **Totals:** use at least three counted items with different values and one excluded item. Check the exact result.
+- **Rejections:** check the error and that the protected state stayed unchanged. In a separate test, retry with valid input immediately after rejection and verify success.
+- **State changes:** test the reverse action from its own starting state. Reload to check persistence. After sign-out, revisit a protected page.
+- **Fixed sets:** check the full set and exercise each member that has its own behavior.
+
+Before finishing, match each planned case to an assertion that would fail if the app broke that behavior.
+
 ## Example
 
 ```ts

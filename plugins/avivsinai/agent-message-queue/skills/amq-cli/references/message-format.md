@@ -238,11 +238,21 @@ command per option:
 ```
 
 Send it with `amq send --to user --kind question --subject "..." --body @file
---context @decision.json`. `send` and `reply` refuse, as a usage error that
+--context @decision.json`. Readers accept an optional `effect: "allow"` or
+`effect: "deny"` from this release. Writers do not emit it yet; a later
+change turns the writer on after deployed readers accept it. The board uses
+a received effect, not the visible label, to decide whether hiding the page
+may flush a held answer. An allow hold flushes once with `keepalive`; a
+deny, missing, or unknown effect cancels without a POST. One-way-door holds
+always cancel. Bare Enter requires a digit unless the received effect is
+`allow`. Readers without `effect` support refuse it as an unknown
+option field.
+
+`send` and `reply` refuse, as a usage error that
 names the field, a decision that is not an object with 2 to 6 options, an option that is
 not an object, or an option or decision field whose value does not have
-the contract's JSON type (including `null`); a
-label that is empty, longer than 40 characters, starts or ends with white
+the contract's JSON type (including `null`); an `effect` key on a new write;
+a label that is empty, longer than 40 characters, starts or ends with white
 space, starts with `-` or `@`, repeats another label by its simple lower-case key
 (no normalization: this is not case folding, σ and ς keys differ), or holds
 a control character (C0, DEL, C1, or the Unicode line and paragraph

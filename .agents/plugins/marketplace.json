@@ -2885,6 +2885,21 @@
       "description": "21 development lifecycle skills and 20 review and debug agents for Codex, Claude Code, Cursor, and OpenCode, where every step writes its output to disk instead of leaving it in the chat."
     },
     {
+      "name": "quorumproof-verify",
+      "displayName": "QuorumProof Verify",
+      "source": {
+        "source": "local",
+        "path": "./plugins/Quorum-Proof/quorumproof-verify"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Offline MIT-licensed SHA-256 and optional Ed25519 release evidence verifier and .NET vs SQL Server rounding drift CLI with a free read-only MCP endpoint.",
+      "icon": "./plugins/Quorum-Proof/quorumproof-verify/assets/icon.svg"
+    },
+    {
       "name": "rag-reviewer",
       "displayName": "RAG Reviewer",
       "source": {

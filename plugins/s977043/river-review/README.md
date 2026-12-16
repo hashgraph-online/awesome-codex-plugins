@@ -42,7 +42,7 @@ codex plugin marketplace add s977043/river-review
 
 <!-- x-release-please-start-version -->
 
-最新リリース: [v1.145.0](https://github.com/s977043/river-review/releases/latest)
+最新リリース: [v1.146.0](https://github.com/s977043/river-review/releases/latest)
 
 <!-- x-release-please-end -->
 
@@ -60,16 +60,16 @@ codex plugin marketplace add s977043/river-review
 
 River Review は QA を実行しません。Host（利用者やエージェント）が実行した QA の結果を証拠 JSON として受け取り、不足・矛盾・古い revision を監査します（[ADR-017](docs/adr/017-qa-evidence-intake.md)）。Experimental の機能であり、形式は予告なく変わることがあります。
 
-レビュー対象のリポジトリで、証拠の雛形を作ってから、プラグイン同梱の CLI で監査します。雛形を作る `scripts/qa-evidence-from-junit.mjs` は River Review のリポジトリを clone した人向けで、プラグインには同梱していません（JUnit XML からは `--map` と `--junit` で作れます）。
+レビュー対象のリポジトリで、証拠の雛形を作ってから、プラグイン同梱の CLI で監査します。雛形を作る変換スクリプトは、node_modules なしで動く版をプラグインに同梱しています（JUnit XML からは `--map` と `--junit` で作れます）。
 
 ```bash
-node <River Review の clone>/scripts/qa-evidence-from-junit.mjs --skeleton --repository owner/name \
+node "<plugin root>/bundles/qa-evidence-from-junit/index.mjs" --skeleton --repository owner/name \
   --revision "$(git rev-parse HEAD)" --ac AC-1 --output ./qa-evidence.json
 node "<plugin root>/scripts/plugin-river.mjs" run . \
   --qa-evidence ./qa-evidence.json --qa-audit-output ./qa-audit.json
 ```
 
-clone した環境では、2 つ目のコマンドを `npm run river -- run <対象のパス> ...` に置き換えても実行できます。現時点では AC の母集団を渡す経路が無いため、どの AC も verified にならず、完了判定（`--entry review-qa`）は `UNVERIFIED` などになります。検出した問題は、監査 JSON の理由コード（`reasonCodes` / `globalReasonCodes`）で読みます。`<plugin root>` の求め方や出力の読み方は [プラグインから QA の証拠を監査する](https://river-review.the3396.com/guides/plugin/qa-evidence/) を参照してください。
+River Review のリポジトリを clone して `npm ci` を済ませた環境では、`scripts/qa-evidence-from-junit.mjs` を同じ引数で使え、2 つ目のコマンドを `npm run river -- run <対象のパス> ...` に置き換えても実行できます。現時点では AC の母集団を渡す経路が無いため、どの AC も verified になりません。完了判定は `--entry review-qa` と `--artifact tasks=<file>` を足すと出ますが、`UNVERIFIED` などになります。検出した問題は、監査 JSON の理由コード（`reasonCodes` / `globalReasonCodes`）で読みます。`<plugin root>` の求め方や出力の読み方は [プラグインから QA の証拠を監査する](https://river-review.the3396.com/guides/plugin/qa-evidence/) を参照してください。
 
 ## ドキュメント
 

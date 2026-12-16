@@ -4,10 +4,12 @@
 
 <h1 align="center">Look First</h1>
 
-<p align="center"><strong>Better answers from any AI, even from short, messy questions. It works out what you mean, looks before it answers, gives you the finished thing, and shows you what it checked.</strong></p>
+<p align="center"><strong>One Markdown file that makes any AI look before it answers, and show you what it checked.</strong></p>
+<p align="center">Works out what short, messy questions mean, gives you the finished thing instead of an outline, and tags the facts that matter as <code>[checked]</code>, <code>[search]</code>, <code>[memory]</code> or <code>[guess]</code>.</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/Moaz-Khur/look-first?style=flat" alt="License: MIT"></a>
+  <a href="https://github.com/Moaz-Khur/look-first/actions/workflows/check.yml"><img src="https://img.shields.io/github/actions/workflow/status/Moaz-Khur/look-first/check.yml?branch=main&label=checks&style=flat" alt="Checks status"></a>
   <a href="https://github.com/Moaz-Khur/look-first/stargazers"><img src="https://img.shields.io/github/stars/Moaz-Khur/look-first?style=flat" alt="GitHub stars"></a>
   <img src="https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Gemini%20CLI%20%C2%B7%20Cursor%20%C2%B7%20chat%20apps-0F7A5A?style=flat" alt="Works with Claude Code, Codex, Gemini CLI, Cursor and chat apps">
 </p>
@@ -20,15 +22,34 @@
   <a href="README.ja.md" title="日本語">🇯🇵</a>
 </p>
 
-## Quick install
+## Install in 30 seconds
 
-Paste this into your AI coding agent:
+**Chat app (ChatGPT, Claude, Gemini, DeepSeek...):** copy the **Short version** at the end of [`SKILL.md`](SKILL.md) and paste it into your app's custom instructions. It's under 1,500 characters, so it fits small instruction boxes.
+
+**Claude Code:**
+
+```
+/plugin marketplace add Moaz-Khur/look-first
+/plugin install look-first@look-first
+```
+
+**Codex:** `codex plugin marketplace add Moaz-Khur/look-first`, then install **Look First** from the plugins directory.
+
+**Gemini CLI:** `gemini extensions install https://github.com/Moaz-Khur/look-first`
+
+**Cursor, or any agent that reads `AGENTS.md`:** run this in your project folder:
+
+```bash
+curl -o AGENTS.md https://raw.githubusercontent.com/Moaz-Khur/look-first/main/AGENTS.md
+```
+
+**Or let your coding agent do it:** paste this into it:
 
 ```text
 Install the Look First skill from https://github.com/Moaz-Khur/look-first. Read its README and follow the install steps for the tool you are running in.
 ```
 
-Using a chat app instead? Paste the **Short version** from [`SKILL.md`](SKILL.md) into your custom instructions. [All install options](#how-to-use-it).
+Windows commands, adding to an existing `AGENTS.md`, and every other option: [all install options](#how-to-use-it).
 
 ## What it does
 
@@ -37,6 +58,8 @@ It makes any AI check before it answers: it works out what you mean, looks at th
 One plain Markdown file. It works with any chat assistant or coding agent. Nothing to install, no scripts, no accounts, nothing that runs on your computer.
 
 ## Before and after
+
+Illustrative examples of typical answers, not recordings of one particular app. [More examples](EXAMPLES.md).
 
 <table>
 <tr>
@@ -164,6 +187,7 @@ answer looks like for each kind of request, and a short section for coding agent
 | [`plugin.json`](plugin.json) + [`.agents/plugins/`](.agents/plugins) | Let Codex install this repository as a plugin. |
 | [`skills/look-first/SKILL.md`](skills/look-first/SKILL.md) | A copy of `SKILL.md` in the folder where Claude Code and Codex plugins look for skills. |
 | [`EXAMPLES.md`](EXAMPLES.md) | Before and after: the same everyday request answered without and with the habits. |
+| [`evals/`](evals) | 28 prompts for comparing answers with and without the habits. No results yet; runs are welcome. |
 | [`AGENTS.md`](AGENTS.md) | The same habits as an instruction file, for Codex and the many coding agents that read `AGENTS.md`. |
 | [`.claude-plugin/`](.claude-plugin) | Lets Claude Code install this repository as a plugin. |
 | [`gemini-extension.json`](gemini-extension.json) | Lets Gemini CLI install this repository as an extension. |
@@ -171,6 +195,7 @@ answer looks like for each kind of request, and a short section for coding agent
 | [`LICENSE`](LICENSE) | MIT: free to use, copy, change and share. |
 | [`assets/`](assets) | The logo. |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | How to translate, add an example or report a mistake. |
+| [`CHANGELOG.md`](CHANGELOG.md) | What changed in each version. |
 | `README.*.md` | This page in Chinese, Spanish, Portuguese (Brazil) and Japanese. |
 
 ---
@@ -282,6 +307,15 @@ curl.exe -s https://raw.githubusercontent.com/Moaz-Khur/look-first/main/AGENTS.m
 ```
 
 If your agent reads a different file name, save it under that name instead.
+
+**Pin a version (optional):** the commands above always download the latest `main`. To stay on a released version,
+replace `main` in the URL with its tag, for example `v1.0.0`:
+
+```bash
+curl -o AGENTS.md https://raw.githubusercontent.com/Moaz-Khur/look-first/v1.0.0/AGENTS.md
+```
+
+Released versions are listed on the [releases page](https://github.com/Moaz-Khur/look-first/releases).
 
 ### In another tool that supports skills
 

@@ -2,7 +2,7 @@
 
 The Codex build of Loom's coding-agent plugin. It is the [Claude Code
 plugin](https://github.com/ClickHouse/loom/tree/main/integrations/claude-code-plugin) with different wiring: the same
-hook scripts and ten skills, byte for byte (kept in sync by
+hook scripts and eleven skills, byte for byte (kept in sync by
 `python scripts/codegen/agent_plugin_sync.py`, checked in CI), driven by Codex's
 lifecycle hooks instead of Claude Code's.
 
@@ -148,6 +148,7 @@ prompt already carries Loom's answer; it does not change the block.
 | A hook's `systemMessage` is not shown                                                                          | The session-start notice is the first line of the primer's needs-attention section, `Tell the user once: …`, for the agent to pass on; the notice of the questions agents asked the user names only the Loom dashboard, where the user answers them.                                                                                                                                   |
 | Hooks run through `$SHELL -lc`, and through `cmd.exe` on Windows                                               | Each hook starts through `bin/loom-node`, which finds Node 18+ when PATH has none; on Windows `commandWindows` runs `node` from the system PATH; it needs Codex 0.131 or later, as an earlier build runs the `sh` command through `cmd.exe` and fails.                                                                                                                                 |
 | No install-time option                                                                                         | `LOOM_MODE=memory` or `LOOM_MODE=code` runs one plane's hooks (the Claude Code README, Modes); the bundled MCP entry lists the same tools in every mode.                                                                                                                                                                                                                               |
+| No file for the session's shell environment                                                                    | No `LOOM_RUN_ID` in the session's shell, so a commit carries no [`Loom-Run:` trailer](../../docs/features/runs.md#the-loom-run-trailer) unless the shell sets it; the commits the plugin reports still resolve to the run by the pull request it named, the branch, the pull request's head or a push to the trunk.                                                                    |
 | Run ids                                                                                                        | `cx-<session_id>` (Claude Code: `cc-<session_id>`); session memories carry `source:codex`; hook-written rows default to agent `codex`.                                                                                                                                                                                                                                                 |
 
 Everything else — the environment knobs, the safety model (fire-and-forget,
@@ -165,7 +166,7 @@ observations](../../docs/operations/monitoring.md#loom-call-observations).
 
 ## Skills
 
-`skills/` carries the same ten skills as the Claude Code plugin:
+`skills/` carries the same eleven skills as the Claude Code plugin:
 `loom-memory` (what to write and where, how to read what comes back, the
 end-of-task review), `loom-code` (route-then-read on an indexed repository),
 `loom-mentor` (which plane and op a hint points at), `loom-promote` (write
@@ -173,7 +174,8 @@ the rules a person decided into the instruction file, on request), `loom-optimiz
 a namespace from its audit with redirects), `loom-session` (save or resume a
 session brief, on request only), `loom-setup` (write the instruction block
 into the repository's `AGENTS.md`, or remove it where prompts get pointers), `loom-status` (why Loom is quiet),
-`loom-switch` (relays a `loom:` switch, on request only) and
+`loom-switch` (relays a `loom:` switch, on request only), `loom-runs` (lists
+your active runs and the questions waiting for you, read only, on request only) and
 `improve-loom-for-my-repo`. Codex loads them from the plugin; invoke one by
 name (`$loom-memory`) or let the description trigger it.
 

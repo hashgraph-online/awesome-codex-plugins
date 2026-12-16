@@ -24,7 +24,7 @@ does not necessarily install a `dex` executable.
 Dex works in one loop: explore, transform, maintain. `dex <command>` below is
 the `dex` CLI; where it is not installed, run the same command through the
 skill's `scripts/run.py` wrapper. Each command prints one JSON envelope: read
-it and decide the next step from it. Step 1 only reads. Steps 2 to 5 change the
+it and decide the next step from it. Step 1 only reads. Steps 2 to 6 change the
 project, so take them only when the task asks for a change; a question about the
 data stops after step 1 and reports what it found. Explore and maintain report
 findings and hand repair work to transform; only the transform workflow performs
@@ -110,7 +110,25 @@ the project edits, migrations and dev builds described below.
    `as_expected` is the verdict to relay; `unexpected` is a defect, as
    `different` is: its `findings` and `unexpected_keys` name the rows the
    change reached beyond its statement.
-4. **Apply.** `dex transform apply <plan-id>` writes the plan as a reviewable
+4. **Schedule what has to be ready by a time.** "Ready by 7 in Rome" or "never
+   more than six hours old" is a declaration, not a schedule you write: state it
+   as `freshness` on the model's `role: time` column (`deadline`, `timezone` and
+   optional `days`, or `max_lag`, each with its `basis`; a deadline belongs on a
+   `capture` column, when the rows landed) and plan. Where `orchestration.vendor`
+   is set, `transform plan` derives `dex_schedule.yml` from the declarations in
+   the same plan and loads the code location before storing it, so never edit
+   `dex_schedule.yml` or a `defs.yaml` by hand to schedule a model; an entry a
+   person edited stands and is reported, never overwritten. Relay from
+   `data.orchestration` each changed entry and its `status` (a
+   `hand_edit_stands` row shows what the declarations give, not the person's
+   text the file keeps), the `orphans` no trigger reaches, the `divergences`
+   (`edited`, `removed`, `outside_window`), and always `probe_cost.per_day`:
+   the price production pays each day to observe sources, which the person
+   approves with the plan (`unknown` where it is, never free). A plan whose
+   code location does not load is refused with the reason: fix the declaration
+   or file it names and plan again. With `orchestration.vendor` unset nothing
+   is derived; setting it is a config change, which is the person's.
+5. **Apply.** `dex transform apply <plan-id>` writes the plan as a reviewable
    diff. A `needs_confirmation` here means a file changed since planning:
    plan again against it. Apply refuses a plan whose `change_scope` holds an
    `undeclared` population change, naming each under
@@ -120,7 +138,7 @@ the project edits, migrations and dev builds described below.
    anyway and records the reason on the plan; use it only where the request
    settles the change. A commit carrying files Dex wrote ends with the
    `data.commit_trailer` line, after a blank line.
-5. **Build and verify on dev.**
+6. **Build and verify on dev.**
    `dex transform build --target dev --verify --for-plan <plan-id>`. Read
    `data.completion` first: it leads the payload and is bounded, so it survives
    a cut-off read, and `details` names where the rest is. A required deliverable
@@ -181,7 +199,7 @@ the project edits, migrations and dev builds described below.
    re-drive the model from the child table. A change of driving relation or
    parent is `redriven` in `data.change_scope`, settled only at `request` or
    `contract` tier.
-6. **Maintain.** When a test fails or a model is wrong, run
+7. **Maintain.** When a test fails or a model is wrong, run
    `dex maintain incidents` first, then `dex maintain diagnose` for an open
    incident's cause and `dex maintain verify` on the models whose tests they
    name. Where its `data.sources` reports Elementary `missing` or `refused`,
@@ -191,6 +209,15 @@ the project edits, migrations and dev builds described below.
    `dex maintain verify` checks the project as it stands;
    `dex maintain check` compares it with the last `dex maintain snapshot`;
    `dex maintain reconcile` proposes the fix as a plan for `transform apply`.
+   Where `orchestration.instance.url` names a Dagster instance, `maintain
+   incidents` reads its run history as a third source; `dagster: missing` or
+   `refused` is a history not read, never a clean one. With
+   `orchestration.vendor` set, `maintain verify` holds the schedule to the
+   project (`deadline_unreachable`, `root_untriggered`,
+   `schedule_entry_dangling`, `orchestration_unloadable`) and `maintain check`
+   adds `orchestration_stale` and `deadline_at_risk`. Their repairs, like a
+   diagnosis's schedule steps, are plans for the transform workflow
+   (`maintain reconcile orchestration`); Dex never starts a production run.
 
 **Decide, record, continue.** When a decision is ambiguous, do not stop to ask.
 Decide on the best evidence, record it as an `assumptions` entry with its
@@ -206,7 +233,7 @@ implementation detail. Weigh evidence in this order, and never present a
    settle.
 3. `precedent`: how sibling models decide the same thing
    (`dex transform references <model.column> --usage`).
-4. `data`: what profiling showed about the data (see step 5: counts never
+4. `data`: what profiling showed about the data (see step 6: counts never
    establish the intended population).
 5. `default`: the conventional analytics-engineering choice.
 
@@ -665,6 +692,50 @@ is not described here.
   even in a repository with no dbt project. Relay both plan ids; each applies with `transform apply`.
   On Cube, a view source whose join path walks a removed join stays advisory,
   with that join: re-routing a view is the user's decision.
+
+### Orchestration
+
+Where `.dex/config.yml` sets `orchestration.vendor`, the schedule is a third
+project layer beside the dbt project and the semantic layer, and Dagster's run
+history is evidence.
+
+- **Incidents.** With `orchestration.instance.url` set, `maintain incidents`
+  reads Dagster's run history as the `dagster` source beside Elementary and
+  dbt's run results. Each check execution of a dbt test is an observation, and
+  Elementary's row stands where both recorded a run. Read `data.sources.dagster`
+  like any source: `missing` (`instance_unconfigured`) or `refused`
+  (`unreachable`, `token_refused`, ...) is a history not read, never a clean
+  one. A commit with `commit_basis: orchestrator` came from the run's git tag.
+  `unknown` means none was read. `data.sources.dagster.schedule` holds the runs
+  to `dex_schedule.yml`: each `on_cron` model's `missed_runs` and `on_time`, as
+  counts with their denominators, or `unchecked` with the reason.
+- **Whether it can run as it says.** `maintain verify` judges the schedule with
+  no baseline and no history. `deadline_unreachable` means no trigger reaches a
+  declared deadline in its window. `root_untriggered` means a root model above a
+  freshness declaration has no trigger. `schedule_entry_dangling` means an entry
+  names a model or source the project no longer defines.
+  `orchestration_unloadable` means the code location does not load.
+  `data.suppressed.orchestration` says when the contract was not checked.
+- **Drift.** After `maintain snapshot`, `maintain check` re-derives the schedule
+  on its free `orchestration` axis. `orchestration_stale` is an entry Dex wrote
+  that the declarations now derive differently. `schedule_hand_edited` is an
+  entry a person changed, which stands. With an instance configured,
+  `deadline_at_risk` compares the 95th percentile of the runs' transit with the
+  lead, and is high where a run already ended after its deadline.
+  `deadline_unchecked` (under five runs, or no history) is not clean.
+- **Repairs go to transform.** `maintain reconcile orchestration` stores the
+  stale entries' re-derivation as a plan (`data.orchestration_plan_id`). For a
+  deadline at risk, it proposes a longer `lead` on the declaration
+  (`data.deadline_plan_id`), which the same plan derives into the trigger. A
+  hand-edited entry is never overwritten. That proposal stays advisory. A
+  diagnosis's schedule steps carry the `transform plan` command and payload.
+  Hand them to the transform workflow, and never edit `dex_schedule.yml` or a
+  `defs.yaml` yourself.
+- **Dex never runs production.** Each read here is the history Dagster
+  recorded. Rebuilding or backfilling in production is the person's, through
+  Dagster.
+
+Codes and fields: `${CLAUDE_SKILL_DIR}/references/axes.md`.
 
 ### Cost
 

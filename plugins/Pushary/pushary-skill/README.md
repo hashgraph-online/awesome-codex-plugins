@@ -115,6 +115,8 @@ Run the pairing setup in your agent's terminal:
 npx -y pushary@latest setup
 ```
 
+On a Mac or Windows PC you can skip the terminal: install the [Pushary app](https://pushary.com/download?utm_source=github&utm_medium=oss-skill&utm_campaign=pushary-skill&utm_content=readme) and it connects the agents it finds. In Claude.ai or ChatGPT, use the [Claude connector](https://claude.ai/directory/pushary) or the [ChatGPT plugin](https://pushary.com/docs/agents/guides/chatgpt?utm_source=github&utm_medium=oss-skill&utm_campaign=pushary-skill&utm_content=readme) instead.
+
 Install [Pushary on your phone](https://pushary.com/download), scan the QR or open the printed link, compare the fingerprints, and approve. Setup then configures the selected agent's tools, supported hooks and skill. You do not need to copy an API key first. Personal accounts require a [paid plan](https://pushary.com/pricing). Existing credentials are reused.
 
 Verify setup:
@@ -304,6 +306,7 @@ Read `answered`, `status` and `handoffAction` (or `nextAction`) from the tool re
 - [Pushary for Cursor](https://github.com/Pushary/cursor-plugin) and [Pushary for VS Code](https://github.com/Pushary/vscode-plugin): editor plugins with approval hooks.
 - [Pushary for Claude](https://github.com/Pushary/claude-plugin): the Claude Chat and Claude Code plugin.
 - [Pushary for Mac](https://github.com/Pushary/pushary-mac): the Mac app that answers from the notch.
+- [Pushary for Windows](https://github.com/Pushary/pushary-windows): the Windows app that answers from an island at the top of the screen.
 - [Pushary plugin for Hermes](https://github.com/Pushary/hermes-plugin-pushary): the native Hermes Agent plugin.
 
 ## Compatible Agents

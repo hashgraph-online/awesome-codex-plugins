@@ -522,7 +522,17 @@ class PhaseLock:
                     raise OSError(errno.ELOOP, "refusing a linked phase lock", self.path)
                 fd = os.open(self.path, flags, 0o644)
             else:
-                fd = os.open(os.path.basename(self.path), flags, 0o644, dir_fd=dir_fd)
+                # Darwin can report ENOENT when openat(O_CREAT) races another
+                # creator. Retry only that lookup, through the same held folder
+                # and with the same no-follow flags; never fall back to a path.
+                # docs/development/runtime.md#one-writer-per-phase-dir
+                for attempt in range(3):
+                    try:
+                        fd = os.open(os.path.basename(self.path), flags, 0o644, dir_fd=dir_fd)
+                        break
+                    except OSError as exc:
+                        if sys.platform != "darwin" or exc.errno != errno.ENOENT or attempt == 2:
+                            raise
         finally:
             if folder is not None:
                 os.close(folder.fd)

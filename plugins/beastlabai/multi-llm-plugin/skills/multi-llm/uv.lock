@@ -188,7 +188,7 @@ wheels = [
 
 [[package]]
 name = "multi-llm"
-version = "0.1.16"
+version = "0.1.17"
 source = { virtual = "." }
 dependencies = [
     { name = "pyyaml" },

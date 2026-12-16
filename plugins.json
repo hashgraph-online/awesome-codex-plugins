@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
-  "last_updated": "2026-12-15",
-  "total": 598,
+  "last_updated": "2026-12-16",
+  "total": 599,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -1952,6 +1952,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/yagizdo/quiver/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "QuorumProof Verify",
+      "url": "https://github.com/Quorum-Proof/quorumproof-verify",
+      "owner": "Quorum-Proof",
+      "repo": "quorumproof-verify",
+      "description": "Offline MIT-licensed SHA-256 and optional Ed25519 release evidence verifier and .NET vs SQL Server rounding drift CLI with a free read-only MCP endpoint.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/Quorum-Proof/quorumproof-verify/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "RAG Reviewer",

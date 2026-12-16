@@ -5,7 +5,7 @@ description: Hand work to Claude Code, or pick up work Claude Code handed over, 
 
 # Hand work to Claude Code, and back
 
-Use the tools of the `tagteam` MCP server. They run outside the sandbox; the same commands in your shell usually cannot save or reach the network. If the server is missing, tell the user to run `npm install -g tagteam-ai` and restart.
+Prefer the tagteam MCP tools when the host exposes them. If unavailable, check the checkout with git rev-parse --show-toplevel and run tagteam sync --status. Use tagteam resume, tagteam history, tagteam sessions and tagteam restore <id> in that checkout. To save, pipe structured handoff JSON to tagteam capture --json --agent codex. Keep the same --task ID when present. A queued save is available immediately in this checkout and syncs on the next writable access. Never change permissions or launch another agent to work around host restrictions. If a requested tool is unavailable, say so.
 
 ## Continue what Claude Code was doing
 
