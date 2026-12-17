@@ -452,6 +452,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [XenoCI Box](https://github.com/Xeno-CI/box-cli) - Builds, tests and screenshots iOS and Android apps on a real Mac or Android machine from Codex on any computer, with an MCP server and a skill; results come back to the project folder.
 - [YYLO](https://github.com/yylo-dev/yylo) - Command-line orchestrator for coding agents that creates a dedicated branch/worktree per task, delegates to Pi and Codex subagents, and enforces typed task, validation, merge, and release-readiness boundaries with receipt-backed repository changes.
 - [ZCode Bridge](https://github.com/Sandyzzx/codex-zcode-bridge) - Delegate development tasks from Codex to a local ZCode runtime, follow progress, and review the resulting changes.
+- [Zeroshot](https://github.com/the-open-engine/zeroshot) - Plan software changes, design workflows, and run verified work on Zeroshot Platform.
 
 ### Tools & Integrations
 
