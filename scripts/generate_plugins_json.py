@@ -87,6 +87,9 @@ EXTRA_MIRROR_PATHS = {
     # ./src/plugin-server.ts; the MCP server, engine and panel all live in src/.
     "chipfighter/codex-attachment-manager": ("scripts", "src"),
     "chipfighter/context-attachment-manager": ("scripts", "src"),
+    # Attachment Memory's .codex-plugin/mcp.json and hooks/hooks.json both start
+    # ./scripts/attachment-memory, which no manifest field references.
+    "hulagerushikesh/attachment-memory": ("hooks", "scripts"),
     # Cohesivity's .mcp.json starts its local stdio server from
     # ./mcp/project-bootstrap.mjs, which no manifest field references.
     "cohesivity-org/cohesivity-plugin": ("mcp",),
