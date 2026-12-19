@@ -444,19 +444,22 @@ Usage: apps create [OPTIONS]
   in place — there is no rollback.
 
 Options:
-  --name TEXT          name  [required]
-  --description TEXT   description
-  --slug TEXT          slug  [required]
-  --access-level TEXT  access_level
-  --app-model TEXT     app_model
-  --role-ids TEXT      role_ids (repeat for multiple; comma-split also
-                       accepted).
-  --organization TEXT  org ref (UUID or name) for organization_id.
-  --deps TEXT          Dependencies as a JSON literal or @path to a
-                       package.json / {name: version} file. Triggers a follow-
-                       up PUT to /dependencies after the app is created.
-  --json               Emit JSON instead of human-readable output.
-  --help               Show this message and exit.
+  --name TEXT                     name  [required]
+  --description TEXT              description
+  --slug TEXT                     slug  [required]
+  --access-level TEXT             access_level
+  --app-model TEXT                app_model
+  --connection-requirements TEXT  JSON object, array, or @path to YAML/JSON.
+                                  Repeat to add items. Use [] to clear.
+  --role-ids TEXT                 role_ids (repeat for multiple; comma-split
+                                  also accepted).
+  --organization TEXT             org ref (UUID or name) for organization_id.
+  --deps TEXT                     Dependencies as a JSON literal or @path to a
+                                  package.json / {name: version} file.
+                                  Triggers a follow-up PUT to /dependencies
+                                  after the app is created.
+  --json                          Emit JSON instead of human-readable output.
+  --help                          Show this message and exit.
 ```
 
 ### `apps delete`
@@ -647,19 +650,22 @@ Usage: apps update [OPTIONS] REF
   leaves the metadata change in place — there is no rollback.
 
 Options:
-  --name TEXT          name
-  --slug TEXT          slug
-  --description TEXT   description
-  --scope TEXT         scope
-  --access-level TEXT  access_level
-  --role-ids TEXT      role_ids (repeat for multiple; comma-split also
-                       accepted).
-  --deps TEXT          Dependencies as a JSON literal or @path to a
-                       package.json / {name: version} file. Triggers a follow-
-                       up PUT to /dependencies after the metadata patch.
-                       Mirrors `apps create --deps`.
-  --json               Emit JSON instead of human-readable output.
-  --help               Show this message and exit.
+  --name TEXT                     name
+  --slug TEXT                     slug
+  --description TEXT              description
+  --scope TEXT                    scope
+  --access-level TEXT             access_level
+  --connection-requirements TEXT  JSON object, array, or @path to YAML/JSON.
+                                  Repeat to add items. Use [] to clear.
+  --role-ids TEXT                 role_ids (repeat for multiple; comma-split
+                                  also accepted).
+  --deps TEXT                     Dependencies as a JSON literal or @path to a
+                                  package.json / {name: version} file.
+                                  Triggers a follow-up PUT to /dependencies
+                                  after the metadata patch. Mirrors `apps
+                                  create --deps`.
+  --json                          Emit JSON instead of human-readable output.
+  --help                          Show this message and exit.
 ```
 
 ## `audit`
@@ -985,6 +991,49 @@ Options:
   --config-type [string|int|bool|json|secret]
                                   config_type
   --description TEXT              description
+  --json                          Emit JSON instead of human-readable output.
+  --help                          Show this message and exit.
+```
+
+## `connections`
+
+```
+Usage: connections [OPTIONS] COMMAND [ARGS]...
+
+  Inspect and manage administrative connection field overrides.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+
+Commands:
+  get-mcp     Inspect one MCP connection's field sources and non-secret...
+  update-mcp  Replace MCP field overrides; use an empty object to clear...
+```
+
+### `connections get-mcp`
+
+```
+Usage: connections get-mcp [OPTIONS] CONNECTION_ID
+
+  Inspect one MCP connection's field sources and non-secret overrides.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+```
+
+### `connections update-mcp`
+
+```
+Usage: connections update-mcp [OPTIONS] CONNECTION_ID
+
+  Replace MCP field overrides; use an empty object to clear them.
+
+Options:
+  --connection-field-overrides TEXT
+                                  JSON object or @YAML/JSON file. Pass '{}' to
+                                  clear every override.  [required]
   --json                          Emit JSON instead of human-readable output.
   --help                          Show this message and exit.
 ```
@@ -1733,15 +1782,18 @@ Options:
 ```
 Usage: git connections [OPTIONS] COMMAND [ARGS]...
 
-  List, create, or delete Git connections.
+  Set up GitHub access and manage Git connections.
 
 Options:
   --help  Show this message and exit.
 
 Commands:
-  create  Connect an existing workspace or Solution to a repository.
-  delete  Disconnect Git from Workspace Sync or a Solution install.
-  list    List Workspace Sync and visible Solution Git connections.
+  create        Connect an existing workspace or Solution to a repository.
+  delete        Disconnect Git from Workspace Sync or a Solution install.
+  list          List Workspace Sync and visible Solution Git connections.
+  saved         List saved GitHub connections available in the current...
+  setup         Open GitHub setup in Bifrost.
+  setup-status  Show the latest GitHub App setup for the signed-in...
 ```
 
 ### `git connections create`
@@ -1756,9 +1808,12 @@ Options:
   --solution TEXT                 Solution install ID or slug.
   --ref, --branch TEXT            Git ref for the connection.  [default: main]
   --subpath TEXT                  Path to the Solution in the repository.
+  --connection TEXT               Saved GitHub connection name or ID.
   --git-source-id UUID            Authorized Solution Git source ID.
   --public                        Connect a public Solution repository without
                                   an App.
+  --personal-token                Use a saved Personal Access Token for
+                                  Workspace Sync.
   --strategy [publish-local|start-from-remote|reconcile]
                                   Workspace connection strategy.
   --decision TEXT                 Resolve a Workspace conflict as PATH=local
@@ -1790,6 +1845,52 @@ Usage: git connections list [OPTIONS]
 
 Options:
   --source [workspace|solution]  Omit to list both connection types.
+  --json                         Emit JSON instead of human-readable output.
+  --help                         Show this message and exit.
+```
+
+### `git connections saved`
+
+```
+Usage: git connections saved [OPTIONS]
+
+  List saved GitHub connections available in the current workspace.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+```
+
+### `git connections setup`
+
+```
+Usage: git connections setup [OPTIONS]
+
+  Open GitHub setup in Bifrost. GitHub approvals happen in the browser.
+
+Options:
+  --source [workspace|solution]  [default: workspace]
+  --personal-token               Open personal token setup for the selected
+                                 source.
+  --reuse-workspace-app          Start private Solution access using the
+                                 workspace App.
+  --org TEXT                     Solution organization ID or name. Defaults to
+                                 your organization.
+  --global                       Use the Global Solution scope.
+  --no-browser                   Print the setup URL without opening a
+                                 browser.
+  --help                         Show this message and exit.
+```
+
+### `git connections setup-status`
+
+```
+Usage: git connections setup-status [OPTIONS]
+
+  Show the latest GitHub App setup for the signed-in Bifrost account.
+
+Options:
+  --source [workspace|solution]  [default: workspace]
   --json                         Emit JSON instead of human-readable output.
   --help                         Show this message and exit.
 ```
@@ -1833,14 +1934,19 @@ Usage: integrations add-mapping [OPTIONS] INTEGRATION_REF
   managed OAuth handshake data as a writable CLI field.
 
 Options:
-  --organization TEXT    org ref (UUID or name) for organization_id.
-                         [required]
-  --entity-id TEXT       entity_id  [required]
-  --entity-name TEXT     entity_name
-  --config TEXT          config as JSON literal or @path to a YAML/JSON file.
-  --oauth-token-id TEXT  OAuth token UUID (opt-in; empty means leave unset).
-  --json                 Emit JSON instead of human-readable output.
-  --help                 Show this message and exit.
+  --connection-field-overrides TEXT
+                                  connection_field_overrides as JSON literal
+                                  or @path to a YAML/JSON file.
+  --organization TEXT             org ref (UUID or name) for organization_id.
+                                  [required]
+  --entity-id TEXT                entity_id  [required]
+  --entity-name TEXT              entity_name
+  --config TEXT                   config as JSON literal or @path to a
+                                  YAML/JSON file.
+  --oauth-token-id TEXT           OAuth token UUID (opt-in; empty means leave
+                                  unset).
+  --json                          Emit JSON instead of human-readable output.
+  --help                          Show this message and exit.
 ```
 
 ### `integrations create`
@@ -1855,11 +1961,18 @@ Usage: integrations create [OPTIONS]
   ``config_schema`` / ``items`` list.
 
 Options:
-  --workflow-links TEXT           workflow_links (repeat for multiple).
+  --connection-fields TEXT        JSON object, array, or @path to YAML/JSON.
+                                  Repeat to add items. Use [] to clear.
+  --allow-personal-connections / --no-allow-personal-connections
+                                  allow_personal_connections (tri-state; omit
+                                  to leave unchanged).
+  --workflow-links TEXT           JSON object, array, or @path to YAML/JSON.
+                                  Repeat to add items. Use [] to clear.
   --name TEXT                     name  [required]
   --description TEXT              description
   --notes TEXT                    notes
-  --config-schema TEXT            config_schema (repeat for multiple).
+  --config-schema TEXT            JSON object, array, or @path to YAML/JSON.
+                                  Repeat to add items. Use [] to clear.
   --entity-id TEXT                entity_id
   --entity-id-name TEXT           entity_id_name
   --default-entity-id TEXT        default_entity_id
@@ -1950,14 +2063,21 @@ Options:
                                   drops keys currently present on the
                                   integration (cascade-deletes related
                                   configs).
-  --workflow-links TEXT           workflow_links (repeat for multiple).
+  --connection-fields TEXT        JSON object, array, or @path to YAML/JSON.
+                                  Repeat to add items. Use [] to clear.
+  --allow-personal-connections / --no-allow-personal-connections
+                                  allow_personal_connections (tri-state; omit
+                                  to leave unchanged).
+  --workflow-links TEXT           JSON object, array, or @path to YAML/JSON.
+                                  Repeat to add items. Use [] to clear.
   --name TEXT                     name
   --description TEXT              description
   --notes TEXT                    notes
   --list-entities-data-provider TEXT
                                   workflow ref (UUID or name) for
                                   list_entities_data_provider_id.
-  --config-schema TEXT            config_schema (repeat for multiple).
+  --config-schema TEXT            JSON object, array, or @path to YAML/JSON.
+                                  Repeat to add items. Use [] to clear.
   --entity-id TEXT                entity_id
   --entity-id-name TEXT           entity_id_name
   --default-entity-id TEXT        default_entity_id
@@ -1996,15 +2116,19 @@ Usage: integrations update-mapping [OPTIONS] INTEGRATION_REF
   updates (it's set by the OAuth flow, not by CLI users).
 
 Options:
-  --organization TEXT    organization ref (UUID or name) — identifies the
-                         mapping to update.  [required]
-  --entity-id TEXT       entity_id
-  --entity-name TEXT     entity_name
-  --config TEXT          config as JSON literal or @path to a YAML/JSON file.
-  --oauth-token-id TEXT  OAuth token UUID (opt-in; omitted means leave
-                         unchanged).
-  --json                 Emit JSON instead of human-readable output.
-  --help                 Show this message and exit.
+  --organization TEXT             organization ref (UUID or name) — identifies
+                                  the mapping to update.  [required]
+  --connection-field-overrides TEXT
+                                  connection_field_overrides as JSON literal
+                                  or @path to a YAML/JSON file.
+  --entity-id TEXT                entity_id
+  --entity-name TEXT              entity_name
+  --config TEXT                   config as JSON literal or @path to a
+                                  YAML/JSON file.
+  --oauth-token-id TEXT           OAuth token UUID (opt-in; omitted means
+                                  leave unchanged).
+  --json                          Emit JSON instead of human-readable output.
+  --help                          Show this message and exit.
 ```
 
 ## `orgs`
@@ -3146,6 +3270,7 @@ Commands:
   connect        Connect an existing install; repository updates become...
   delete-source  Delete a disconnected Git source and its saved...
   disconnect     Disconnect Git so future updates are manual Solution...
+  refs           List branches, tags and GitHub releases.
   sources        List saved private repository sources, including...
 ```
 
@@ -3157,11 +3282,21 @@ Usage: solution git connect [OPTIONS] SOLUTION_REF REPOSITORY_URL
   Connect an existing install; repository updates become its sole writer.
 
 Options:
-  --subpath TEXT        Solution workspace path inside the repository.
-  --ref TEXT            Git ref to update from.  [default: main]
-  --git-source-id TEXT  Authorized Solution GitHub App source UUID. Omit for a
-                        public repository.
-  --help                Show this message and exit.
+  --subpath TEXT                  Solution workspace path inside the
+                                  repository.
+  --ref TEXT                      Keep a fixed tag or legacy Git ref (default
+                                  main).
+  --branch TEXT                   Follow commits on this branch.
+  --latest-release                Follow GitHub's latest stable release,
+                                  excluding drafts and prereleases.
+  --auto-deploy [off|webhook|15m|hourly|6h|daily]
+                                  Opt into automatic updates for a branch or
+                                  latest stable release.
+  --connection TEXT               Saved GitHub connection name or ID in the
+                                  install organization.
+  --git-source-id TEXT            Authorized Solution GitHub App source UUID.
+                                  Omit for a public repository.
+  --help                          Show this message and exit.
 ```
 
 #### `solution git delete-source`
@@ -3190,6 +3325,26 @@ Usage: solution git disconnect [OPTIONS] SOLUTION_REF
 
 Options:
   --help  Show this message and exit.
+```
+
+#### `solution git refs`
+
+```
+Usage: solution git refs [OPTIONS] REPOSITORY_URL
+
+  List branches, tags and GitHub releases. Pass the desired value to --ref.
+
+Options:
+  --connection TEXT               Saved GitHub connection name or ID. Omit for
+                                  public repositories.
+  --global                        Target global scope (org=NULL). Alias for
+                                  --org global.
+  --org, --organization, --scope TEXT
+                                  Org UUID/name, or 'none'/'global' for global
+                                  scope. Omit = your org. (--organization /
+                                  --scope are synonyms.)
+  --json                          Emit JSON instead of human-readable output.
+  --help                          Show this message and exit.
 ```
 
 #### `solution git sources`
@@ -3305,7 +3460,16 @@ Usage: solution install-repo [OPTIONS] REPOSITORY_URL
 Options:
   --subpath TEXT                  Solution workspace path inside the
                                   repository.
-  --ref TEXT                      Git ref to install.  [default: main]
+  --ref TEXT                      Keep a fixed tag or legacy Git ref (default
+                                  main).
+  --branch TEXT                   Follow commits on this branch.
+  --latest-release                Follow GitHub's latest stable release,
+                                  excluding drafts and prereleases.
+  --auto-deploy [off|webhook|15m|hourly|6h|daily]
+                                  Opt into automatic updates for a branch or
+                                  latest stable release.
+  --connection TEXT               Saved GitHub connection name or ID in the
+                                  install organization.
   --git-source-id TEXT            Authorized Solution GitHub App source UUID.
   --global                        Target global scope (org=NULL). Alias for
                                   --org global.

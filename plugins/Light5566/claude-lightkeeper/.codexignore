@@ -3,6 +3,9 @@
 demo/
 check.sh
 launch/
+openclaw/
+openclaw.plugin.json
+package.json
 __pycache__/
 *.pyc
 .DS_Store

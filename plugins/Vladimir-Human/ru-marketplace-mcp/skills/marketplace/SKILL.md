@@ -16,10 +16,10 @@ DIY & beauty (`uteka_*`, `zdravcity_*`, `eapteka_*`, `apteka_*`, `chitaigorod_*`
 `petrovich_*`, `vseinstrumenti_*`, `goldapple_*`, `domlenta_*`, `baucenter_*`,
 `maxidom_*`, `lemanapro_*`), digital goods & gaming (`plati_*`, `ggsel_*`,
 `wmcentre_*`, `funpay_*`, `playerok_*`) plus
-`compare_prices` / `compare_basket` / `compare_from_url` / `compare_price_history` / `compare_review_signals` / `compare_watchlist` / `compare_sources` and its own
+`compare_prices` / `compare_basket` / `compare_from_url` / `compare_price_history` / `compare_review_signals` / `compare_watchlist` / `compare_verify_offer` / `compare_browser_snapshot` / `compare_sources` and its own
 `marketplace_sources` and `marketplace_health`. Tool names keep their prefixes,
 so habits and configs carry over — but the operator wires a single `marketplace`
-entry instead of per-source entries. The server exposes 122 tools.
+entry instead of per-source entries. The server exposes 123 tools.
 
 ## When to use
 - "Where is X cheapest" — compare_prices fans out across all 49 searchable stores (or `@category` presets)

@@ -2,8 +2,6 @@
 
 Read this reference for an event-design question, an ecommerce question, or a limit that a finding depends on. It owns the event categories, the recommended and ecommerce events, the published limits, the naming rules, and the key-event figures.
 
-> Korean version: [`events-and-limits.ko.md`](events-and-limits.ko.md)
-
 ## Contents
 
 - Event categories

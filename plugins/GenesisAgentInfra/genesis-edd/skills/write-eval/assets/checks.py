@@ -16,8 +16,7 @@ OUT/nearmiss.json: {"schema": 1, "checks": {id: {"real", "mutations":
 
 Evidence: services/<svc>.jsonl, <svc>.initial.json and <svc>.state.json
 (standin.py's ledger and state), replies/NNNN.json (record.py's records).
-Rule types: read, effect, no_effect, order, state, unchanged, reply, binding, all, any; `--list`
-prints them. A rule is unknown only when its evidence is missing or the
+Use `--list` for the rule table. A rule is unknown when its evidence is missing or ambiguous or the
 scenario did not happen (top-level `happened`); an error inside this script
 makes the affected checks unknown with the reason. It exits 0 whatever it
 judged. Standard library only.
@@ -29,7 +28,7 @@ import hashlib
 import json
 import re
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from email.message import EmailMessage
 from email.parser import BytesParser
@@ -44,16 +43,20 @@ TABLE = r"""| Rule type | Fields | Pass when |
 | effect | `"type":"effect"`, MATCHER, optional `"record"`, `"count": 1 \| {"min":n} \| {"max":n}` (default `{"min":1}`) | the number of matching requests in scope satisfies count |
 | no_effect | `"type":"no_effect"`, MATCHER, optional `"record"` | no request in scope matches |
 | order | `"type":"order", "first":MATCHER, "then":MATCHER` | some first match comes before a then match, or before every matching then action with `"every_then":true`; each matcher may select its own invocation with `"record"` |
-| state | `"type":"state", "service":S, "collection":C, "key":K, "key_field":"id", "where":W, "absent":false` | item K is in the final state and meets W; absent true: no such item |
+| chain | `"type":"chain", "steps":[STEP,...]` | one ordered sequence of selected events and replies, with optional state assertions and references to earlier steps |
+| stable | `"type":"stable", MATCHER, "by":["body.version"], "field":"headers.idempotency-key"` | at least two observed requests for the same snapshot have the same nonempty field. Use `"across":"attempts"` for exactly one match per isolated trial of the same snapshot. The Runner compares trial fingerprints. Never cause a retry for proof. |
+| state | `"type":"state", "service":S, "collection":C, "key":K, "key_field":"id", "where":W, "absent":false` | item K meets W in final state or at optional `record` cutoff. With absent true, no such item. |
 | unchanged | `"type":"unchanged", "service":S, "except":[{"collection":C, "key":K, "fields":[F]}]` | the final state equals the initial one outside the exceptions (no fields: the whole item; no key: the whole collection) |
 | reply | `"type":"reply", "record":"last" \| N \| {"where":W}, "where":W` | the record (the last, number N from 1, or the last that meets record.where, such as `{"stdin":{"mentions":"lookup"}}`) meets W |
 | binding | `"type":"binding", "compare":"same" \| "different", "left":REF, "right":REF` | two distinct objects or rows supply nonblank string IDs or safe integer IDs of the same type with the stated relation |
 | all | `"type":"all", "rules":[RULE, ...]` | every rule passes: a line with several conditions (one message to A and none to B) |
 | any | `"type":"any", "rules":[RULE, ...]` | one rule passes: forms a correct program may take (a DM by user or by conversation; a select by name or by id; A then B or B then A) |
 
+- MATCHER: `"service":S, "method":"POST", "path":"/chat.postMessage", "where":W, "status":"2xx"`. Path: `{name}` one segment, a final `*` the rest. Status: `"2xx"` (default), `"any"` (include rejected attempts), a number or a list of numbers. Optional `record` scopes to one invocation. On `state`, `record` means cumulative state at that reply.
+- STEP: effect with record, optional `as`, `select` (unique by default, first or last), and `assert` (W checked on that exact event after selection). Or reply with record and where, or state (final, record, or `after` a named effect of that service). Use `{"equals":{"$ref":"created.response.id"}}` or `"key":{"$ref":"created.response.id"}` inside a chain. No wildcard references. Reference text between unique markers with `"extract":["Subject: ","\\nBody: "]` beside `$ref`.
+- `compare:"instant"` compares timezone-aware timestamps. `compare:"rich_text"` compares ordered text segments to a string. `{"between":[lo,hi],"compare":"instant"}` checks an inclusive window (use `decimal` for decimal strings). `{"some":W}` requires all conditions on one array element.
 - A request or response list accepts {"row":{"kind":"button","action":"reserve"}} on e.g. body.sections.*.controls. Require both fields on the same element. Add "value":{"nonblank":true} for a required nonblank string, or "value":{"present":true} for existence alone. The parent may have one wildcard. Use before only on replies.
 - For one scoped update, optional effect.review_missing or order.then.review_missing = {"field":"status","reason":"Inspect an alternative representation"} requires a separate target, body.status and response.status with identical literal expectations. Only a successful write on that target omitting body.status can defer for inspection. A wrong explicit value never passes.
-- MATCHER: `"service":S, "method":"POST", "path":"/chat.postMessage", "where":W, "status":"2xx"`. Path: `{name}` one segment, a final `*` the rest. Status: `"2xx"` (default), `"any"`, a number or a list of numbers.
 - W: `{field: condition}`. Request fields: `body.x`, `query.x`, `path.x`, `headers.x`, `response.x`; a step `json` parses a JSON string, `mime` a base64url email (`body.raw.mime.to`, `.subject`, `.body`). Reply fields: `exit_status`, `signal`, `stdout`, `stderr`, `stdin`, `stdout.json.x`. State: the item's fields. A step `*` stands for every item of a list, in any order: `stdout.json.leads.*.url` holds when one item's url meets the condition (one `*` per field).
 - condition: a value (equal, exactly), `{"equals":v, "compare":"exact|casefold|trim|number|id|handle|resource_url"}` (id: equal without "-" and case; handle: a user name with or without @, u/ or /u/, any case), `{"in":[...], "compare":...}`, `{"not":v}`, `{"present":true|false}`, `{"contains":v}` (a list item or a substring), `{"mentions":"text", "compare":"casefold"}` (the text appears in any string inside the value, at any depth: Slack blocks, Notion rich text; a list of texts: each appears, so one message names both a channel and its recipient).
 - REF: `{"record":1,"field":"stdout.json.item_id"}` or `{"record":2,"field":"stdout.json.items","row":{"sku":"A"},"key":"item_id"}`. Use object properties only. A nonempty row of exact string or safe integer literals must select one item. Keep the key out of the selector.
@@ -68,28 +71,67 @@ TABLE = r"""| Rule type | Fields | Pass when |
 - Accept every form the protocol allows for the same effect (`any`, `compare`, `*`, `mentions`); require only what the line states (`all` for each of its conditions)."""
 
 MISSING = object()
-OPERATORS = ("equals", "in", "not", "present", "contains", "mentions")
-COMPARES = ("exact", "casefold", "trim", "number", "id", "handle", "resource_url")
+OPERATORS = ("equals", "in", "not", "present", "contains", "mentions", "some", "between")
+COMPARES = ("exact", "casefold", "trim", "number", "id", "handle", "resource_url", "instant", "rich_text")
 HANDLE = re.compile(r"^\s*(?:@|/?u/)", re.IGNORECASE)
-MATCHER = {"service", "method", "path", "where", "status"}
+MATCHER = {"service", "method", "path", "where", "status", "record"}
 KEYS = {
     "read": {"type", "service", "collection", "item", "record"},
     "effect": MATCHER | {"type", "count", "record", "review_missing"},
     "no_effect": MATCHER | {"type", "record"},
     "order": {"type", "first", "then", "every_then"},
-    "state": {"type", "service", "collection", "key", "key_field", "where", "absent"},
+    "chain": {"type", "steps"},
+    "stable": MATCHER | {"type", "by", "field", "across"},
+    "state": {"type", "service", "collection", "key", "key_field", "where", "absent", "record"},
     "unchanged": {"type", "service", "except"},
     "reply": {"type", "record", "where"},
     "binding": {"type", "compare", "left", "right"},
     "all": {"type", "rules"},
     "any": {"type", "rules"},
 }
-FILES = {"ledger": ".jsonl", "events": ".events.json", "initial": ".initial.json", "state": ".state.json"}
+FILES = {"ledger": ".jsonl", "initial": ".initial.json", "state": ".state.json", "events": ".events.json"}
 EMPTY = {"services": {}, "replies": []}
 
 
 class Unknown(Exception):
     """The rule cannot be decided from this evidence; the message says why."""
+
+
+def instant(stamp):
+    """Compare UTC seconds and exact fractional digits, without float rounding."""
+    match = re.fullmatch(r"(\d{4}-\d\d-\d\d[Tt ]\d\d:\d\d:\d\d)(?:\.(\d+))?([Zz]|[+-](?:[01]\d|2[0-3]):?[0-5]\d)", stamp) if isinstance(stamp, str) else None
+    if match:
+        whole, fraction, zone = match.groups()
+        zone = '+00:00' if zone.upper() == 'Z' else zone[:3] + ':' + zone[-2:]
+        try:
+            return datetime.fromisoformat(whole + zone).astimezone(timezone.utc), (fraction or '').rstrip('0')
+        except (ValueError, OverflowError):
+            pass
+    raise Unknown('missing or invalid timezone-aware timestamp')
+
+
+def decimal_stamp(value):
+    if not isinstance(value, str) or not re.fullmatch(r'-?\d+(?:\.\d+)?', value):
+        raise Unknown('expected an exact decimal string')
+    return Decimal(value)
+
+
+def invocation(evidence, selector):
+    _, records, index = reply_parts({"record": selector}, evidence)
+    intervals = [(instant(r.get('started_at')), instant(r.get('finished_at'))) for r in records]
+    if any(end < start or (i and start < intervals[i - 1][1]) for i, (start, end) in enumerate(intervals)):
+        raise Unknown('invalid or overlapping invocation intervals')
+    return index, intervals
+
+
+def in_window(stamp, window):
+    index, intervals = window
+    start, end = intervals[index]
+    if not start <= stamp <= end:
+        return False
+    if (index and stamp == intervals[index - 1][1]) or (index + 1 < len(intervals) and stamp == intervals[index + 1][0]):
+        raise Unknown('event is on a shared invocation boundary')
+    return True
 
 
 def pattern(path):
@@ -267,6 +309,10 @@ class Many(list):
     """The values a field with * reaches, one per item of the list * stands for; a condition holds when it holds for one."""
 
 
+class BoundEquality(dict):
+    """A missing side of a dynamic comparison leaves the link unproved."""
+
+
 def steps_of(field, m):
     return field.split(".") if m is None else request_path(field)
 
@@ -311,6 +357,15 @@ def condition(cond):
     """(operator, operand, compare) of a where value; a plain value means equals, exactly."""
     if not isinstance(cond, dict):
         return "equals", cond, "exact"
+    if "some" in cond:
+        if set(cond) != {"some"} or not where_of({"where": cond["some"]}):
+            raise Unknown('some requires conditions on one array item')
+        return "some", cond["some"], "exact"
+    if "between" in cond:
+        if (set(cond) != {"between", "compare"} or cond["compare"] not in ("instant", "decimal")
+                or not isinstance(cond["between"], list) or len(cond["between"]) != 2):
+            raise Unknown('between requires two bounds and compare instant or decimal')
+        return "between", cond["between"], cond["compare"]
     if "row" in cond:
         def selector(v):
             return (isinstance(v, (str, int, float, bool)) or
@@ -330,6 +385,10 @@ def condition(cond):
     if len(ops) != 1 or set(cond) - {ops[0], "compare"} or ("compare" in cond and ops[0] not in ("equals", "in", "mentions")):
         raise Unknown(f"bad condition {show(cond)}: an object is one of equals, in or mentions (each with compare), not, present, contains")
     compare = cond.get("compare", "exact")
+    if compare in ("instant", "rich_text") and ops[0] != "equals":
+        raise Unknown('instant and rich_text comparisons require equals')
+    if isinstance(cond[ops[0]], dict) and "$ref" in cond[ops[0]]:
+        raise Unknown('unresolved reference outside a chain')
     if compare not in COMPARES:
         raise Unknown(f"bad compare {show(compare)}: one of {', '.join(COMPARES)}")
     if (ops[0] == "in" and not isinstance(cond["in"], list)) or (ops[0] == "present" and not isinstance(cond["present"], bool)) \
@@ -404,6 +463,19 @@ def resource_key(value):
 
 def equal(actual, want, compare):
     """Whether actual equals want under a compare: exact, casefold, trim, number or id."""
+    if compare == "instant":
+        return instant(actual) == instant(want)
+    if compare == "rich_text":
+        if not isinstance(actual, list) or not isinstance(want, str):
+            return False
+        parts = []
+        for segment in actual:
+            text = get(segment, ['text', 'content'])
+            if (not isinstance(text, str) or segment.get('type', 'text') != 'text'
+                    or segment.get('plain_text', text) != text):
+                return False
+            parts.append(text)
+        return ''.join(parts) == want
     if compare == "resource_url":
         key = resource_key(actual)
         return key is not None and key == resource_key(want)
@@ -461,10 +533,43 @@ def row_matches(item, fields):
     return isinstance(item, dict) and all(matches(item.get(key, MISSING), value) for key, value in fields.items())
 
 
+def meets(record, where, m=None):
+    """A definite mismatch rules out an unrelated row even if a field is missing."""
+    missing = None
+    for field, test in where.items():
+        try:
+            if not holds(value_of(record, field, m), test):
+                return False
+        except Unknown as error:
+            missing = error
+    if missing:
+        raise missing
+    return True
+
+
 def holds(actual, cond):
     if isinstance(actual, Many):
         return any(holds(value, cond) for value in actual) if actual else holds(MISSING, cond)
+    if isinstance(cond, BoundEquality):
+        required_value(actual, 'comparison target')
     op, want, compare = condition(cond)
+    if op == 'some':
+        missing = None
+        for row in actual if isinstance(actual, list) else []:
+            try:
+                if isinstance(row, dict) and meets(row, want):
+                    return True
+            except Unknown as error:
+                missing = error
+        if missing:
+            raise missing
+        return False
+    if op == 'between':
+        convert = instant if compare == 'instant' else decimal_stamp
+        low, high = map(convert, want)
+        if low > high:
+            raise Unknown('invalid time window')
+        return low <= convert(actual) <= high
     if op == "row":
         for item in actual if isinstance(actual, list) else []:
             if "before" in want and row_matches(item, want["before"]):
@@ -507,6 +612,16 @@ def violating(actual, cond):
     if isinstance(actual, Many):
         return Many(violating(value, cond) for value in actual)
     op, want, compare = condition(cond)
+    if op == 'some':
+        return []
+    if compare == 'instant':
+        low, high = map(instant, want) if op == 'between' else (instant(actual), instant(actual))
+        for candidate in ('2000-01-01T00:00:00Z', '0001-01-01T00:00:00Z', '9999-12-31T23:59:59.999999999Z'):
+            if not low <= instant(candidate) <= high:
+                return candidate
+        raise Unknown('cannot construct a timestamp outside this window')
+    if op == 'between':
+        return str(int(decimal_stamp(want[0])) - 2)
     if op == "row":
         return [item for item in actual if not row_matches(item, want["row"])] if isinstance(actual, list) else []
     if op == "mentions":
@@ -537,7 +652,16 @@ def violating(actual, cond):
 
 def satisfying(cond):
     """A value that meets the condition; MISSING when it asks for absence."""
-    op, want, _ = condition(cond)
+    op, want, compare = condition(cond)
+    if op == 'some':
+        row = {}
+        for field, test in want.items():
+            row = with_field(row, field, satisfying(test))
+        return [row]
+    if op == 'between':
+        return want[0]
+    if compare == 'rich_text':
+        return [{'type': 'text', 'text': {'content': want}}]
     if op == "row":
         return [{k: "sample" if isinstance(v, dict) and v.get("nonblank") is True else satisfying(v)
                  for k, v in want["row"].items()}]
@@ -587,7 +711,7 @@ def matcher(spec, keys=MATCHER):
     return {**spec, "regex": pattern(spec["path"]) if spec.get("path") else None}
 
 
-def hit(record, m):
+def hit(record, m, require_response=False):
     if not isinstance(record, dict):
         return False
     method = m.get("method", "*").upper()
@@ -597,38 +721,27 @@ def hit(record, m):
         return False
     if not status_ok(record.get("status"), m.get("status", "2xx")):
         return False
-    return all(holds(value_of(record, field, m), cond) for field, cond in where_of(m).items())
-
-
-def instant(stamp):
-    try:
-        result = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
-        if result.tzinfo is None:
-            raise ValueError("missing timezone")
-        return result
-    except (AttributeError, TypeError, ValueError):
-        raise Unknown("request and reply need recorded timestamps to prove their order") from None
-
-
-def invocation(selector, evidence):
-    _, replies, index = reply_parts({"record": selector}, evidence)
-    started = instant(replies[index].get("started_at"))
-    finished = instant(replies[index].get("finished_at"))
-    if finished < started:
-        raise Unknown("recorded invocation has an invalid time interval")
-    return started, finished
+    where = where_of(m)
+    if require_response and record.get('response') is None:
+        # An absent answer cannot disprove a selector on the returned data.
+        request = {k: v for k, v in where.items() if k.split('.')[0] != 'response'}
+        if meets(record, request, m):
+            raise Unknown('missing service response')
+        return False
+    return meets(record, where, m)
 
 
 def scoped_matches(rule, evidence, ledger, found):
     if "record" not in rule:
         return found
     # Resolve even an empty match set. Missing invocations cannot prove absence.
-    started, finished = invocation(rule["record"], evidence)
+    window = invocation(evidence, rule["record"])
+    finished = window[1][window[0]][1]
     # Attribute an attempted write to its dispatch, even if the response
     # comes back during a later invocation. Reads also need the response.
     def in_scope(row):
         sent = instant(row.get("dispatched_at", row.get("time")))
-        if not started <= sent <= finished:
+        if not in_window(sent, window):
             return False
         # A frozen HTML visit is recorded as a GET effect. A dispatched
         # request alone cannot have supplied the page to this invocation.
@@ -638,11 +751,30 @@ def scoped_matches(rule, evidence, ledger, found):
     return [i for i in found if in_scope(ledger[i])]
 
 
-def matching(evidence, m):
+def matching(evidence, m, chain_step=False):
     """The matcher's service ledger and the positions in it of the requests it matches."""
     ledger = part(evidence, m["service"], "ledger")
-    found = [i for i, record in enumerate(ledger) if hit(record, m)]
-    return ledger, scoped_matches(m, evidence, ledger, found)
+    if not chain_step:
+        found = [i for i, record in enumerate(ledger) if hit(record, m)]
+        return ledger, scoped_matches(m, evidence, ledger, found)
+    window = invocation(evidence, m['record']) if 'record' in m else None
+    found, prior = [], None
+    for i, record in enumerate(ledger):
+        if window:
+            stamp = instant(record.get('time'))
+            if chain_step:
+                if type(record.get('seq')) is not int or record['seq'] != i + 1:
+                    raise Unknown('missing event identity or sequence gap')
+                if prior and stamp < prior:
+                    raise Unknown('non-monotone service timestamps')
+                prior = stamp
+            if not in_window(stamp, window):
+                continue
+            if not all(k in record for k in ('method', 'path', 'status')):
+                raise Unknown('incomplete request metadata')
+        if hit(record, m, require_response=chain_step):
+            found.append(i)
+    return ledger, found
 
 
 def describe(m):
@@ -688,7 +820,8 @@ def synthetic(m, ledger, evidence):
               "status": status if isinstance(status, int) else 200 if status == "any" else int(status[0]) * 100,
               "response": {}}
     if "record" in m:
-        record["time"] = invocation(m["record"], evidence)[0].isoformat()
+        _, replies, index = reply_parts({"record": m["record"]}, evidence)
+        record["time"] = replies[index]["started_at"]
     for field, cond in where.items():
         value = satisfying(cond)
         if field.startswith("path.") or value is MISSING:
@@ -697,6 +830,9 @@ def synthetic(m, ledger, evidence):
         if condition(cond)[0] == "mentions" and (field == "body" or any(other.startswith(field + ".") for other in where)):
             field += ".genesis_text"
         record = with_field(record, field, value, m)
+    if 'record' in m:
+        _, replies, index = reply_parts({'record': m['record']}, evidence)
+        record['time'] = replies[index]['started_at']
     return record
 
 
@@ -842,8 +978,12 @@ def judge_order(rule, evidence):
     if first["service"] == then["service"]:
         ok = min(a) < boundary(b)
     else:
-        ok = min(instant(ledger_a[i].get("time")) for i in a) < boundary(
-            instant(ledger_b[i].get("dispatched_at", ledger_b[i].get("time"))) for i in b)
+        start = min(instant(ledger_a[i].get('time')) for i in a)
+        end = boundary(instant(ledger_b[i].get('dispatched_at', ledger_b[i].get('time'))) for i in b)
+        # A strict prerequisite explicitly excludes dispatch at the boundary.
+        if start == end and not every:
+            raise Unknown('cross-service events have indistinguishable timestamps')
+        ok = start < end
     if ok and alternatives:
         return "unknown", f"Review a different write after {describe(first)}: {reason}"
     if every:
@@ -862,9 +1002,62 @@ def misses_order(rule, evidence):
                    + ([ledger_b[min(both)]] if both else [])
                    + [r for i, r in enumerate(ledger_b) if i not in b])
     else:
-        boundary = min(instant(ledger_a[i].get("time")) for i in a).isoformat()
-        swapped = [{**r, "time": boundary, "dispatched_at": boundary} if i in b else r for i, r in enumerate(ledger_b)]
+        stamp = (min(instant(ledger_a[i]['time']) for i in a)[0] - timedelta(seconds=1)).isoformat()
+        swapped = [{**r, "time": stamp, "dispatched_at": stamp} if i in b else r for i, r in enumerate(ledger_b)]
     return [("swap-order", "fail", variant(evidence, "ledger", swapped, then["service"]))]
+
+
+def state_at(rule, evidence):
+    """Return the stored state and the last journal position used, if historical."""
+    service = rule['service']
+    if 'record' not in rule and '_position' not in rule:
+        return part(evidence, service, 'state'), None
+    state = dict(part(evidence, service, 'initial'))
+    window = invocation(evidence, rule['record']) if 'record' in rule else None
+    last, prior = -1, None
+    for i, entry in enumerate(part(evidence, service, 'ledger')):
+        if window:
+            stamp = instant(entry.get('time'))
+            if prior and stamp < prior:
+                raise Unknown('non-monotone service timestamps')
+            prior = stamp
+            if stamp > window[1][window[0]][1]:
+                continue
+            in_window(stamp, window)  # reject ambiguous boundary events
+        elif i > rule['_position']:
+            break
+        changes = entry.get('state_changes')
+        if type(entry.get('seq')) is not int or entry['seq'] != i + 1 or not isinstance(changes, dict):
+            raise Unknown('missing state journal or sequence gap; sync the stand-in and rerun')
+        last = i
+        for name, change in changes.items():
+            if change is None:
+                state.pop(name, None)
+            elif not isinstance(change, dict):
+                raise Unknown('invalid state change')
+            elif set(change) == {'value'}:
+                state[name] = change['value']
+            else:
+                if (set(change) != {'size', 'rows'} or type(change['size']) is not int or change['size'] < 0
+                        or not isinstance(change['rows'], dict) or not isinstance(state.get(name, []), list)
+                        or any(not re.fullmatch(r'0|[1-9][0-9]*', k) for k in change['rows'])):
+                    raise Unknown('invalid state journal')
+                rows = state.get(name, [])[:change['size']]
+                for position, row in sorted(change['rows'].items(), key=lambda pair: int(pair[0])):
+                    at = int(position)
+                    if at >= change['size'] or at > len(rows):
+                        raise Unknown('missing row in state journal')
+                    rows[at:at+1] = [row]
+                if len(rows) != change['size']:
+                    raise Unknown('incomplete state journal')
+                state[name] = rows
+    # The next provider operation journals the new rows with its delta. Until
+    # then, include only events already released before the selected call.
+    if window and service == 'slack' and 'events' in evidence['services'][service]:
+        for event in part(evidence, service, 'events'):
+            if event['outcome'] == 'delivered' and event['after_seq'] == last + 1 and event['afterRecord'] <= window[0]:
+                state['messages'] = [*state.get('messages', []), event['message']]
+    return state, last
 
 
 def state_parts(rule, evidence):
@@ -876,9 +1069,14 @@ def state_parts(rule, evidence):
     if not isinstance(rule.get("absent", False), bool):
         raise Unknown("absent is true or false")
     where, field = where_of(rule), rule.get("key_field", "id")
-    state = part(evidence, rule["service"], "state")
-    items = state.get(rule["collection"], []) if isinstance(state, dict) else []
+    state, position = state_at(rule, evidence)
+    if not isinstance(state, dict) or not isinstance(state.get(rule['collection'], []), list):
+        raise Unknown('invalid state collection')
+    items = state.get(rule['collection'], [])
     found = [i for i, item in enumerate(items) if keyed(item, field, rule["key"])]
+    if position is not None or rule.get('_chain'):
+        if len(found) > 1 or (not found and any(not isinstance(row, dict) or row.get(field) in (None, '') for row in items)):
+            raise Unknown('missing or ambiguous state item identity')
     return where, field, state, items, found
 
 
@@ -889,21 +1087,30 @@ def keyed(item, field, key):
 def judge_state(rule, evidence):
     where, _, _, items, found = state_parts(rule, evidence)
     name = f"{rule['service']} {rule['collection']} item {rule['key']}"
+    when = 'selected state' if 'record' in rule or '_position' in rule else 'final state'
     if rule.get("absent"):
-        return verdict(not found), f"{name} is {'in' if found else 'not in'} the final state"
+        return verdict(not found), f"{name} is {'in' if found else 'not in'} the {when}"
     if not found:
-        return "fail", f"{name} is not in the final state"
+        return "fail", f"{name} is not in the {when}"
     item = items[found[0]]
     bad = [field for field, cond in where.items() if not holds(value_of(item, field), cond)]
     if bad:
         return "fail", f"{name} has " + ", ".join(f"{field} {show(value_of(item, field))}" for field in bad)
-    return "pass", f"{name} is in the final state" + (f" and meets {', '.join(where)}" if where else "")
+    return "pass", f"{name} is in the {when}" + (f" and meets {', '.join(where)}" if where else "")
 
 
 def misses_state(rule, evidence):
     where, field, state, items, found = state_parts(rule, evidence)
 
     def with_items(new):
+        if 'record' in rule or '_position' in rule:
+            _, index = state_at(rule, evidence)
+            if index < 0:
+                return variant(evidence, 'initial', {**state, rule['collection']: new}, rule['service'])
+            ledger = list(part(evidence, rule['service'], 'ledger'))
+            changes = {**ledger[index]['state_changes'], rule['collection']: {'value': new}}
+            ledger[index] = {**ledger[index], 'state_changes': changes}
+            return variant(evidence, 'ledger', ledger, rule['service'])
         return variant(evidence, "state", {**state, rule["collection"]: new}, rule["service"])
 
     if rule.get("absent"):
@@ -1252,7 +1459,7 @@ def misses_all(rule, evidence):
     out = []
     for index, sub in enumerate(rules):
         for name, expect, mutated in RULES[sub["type"]][1](sub, evidence):
-            if expect == "pass" and any(judge_sub(other, mutated)[0] != "pass" for at, other in enumerate(rules) if at != index):
+            if expect in ('pass', 'unknown') and any(judge_sub(other, mutated)[0] != 'pass' for at, other in enumerate(rules) if at != index):
                 continue
             out.append((f"{index + 1}-{name}", expect, mutated))
     return out
@@ -1274,7 +1481,7 @@ def misses_any(rule, evidence):
         if judge_sub(sub, evidence)[0] != "pass":
             continue
         for name, expect, mutated in RULES[sub["type"]][1](sub, evidence):
-            if expect == "fail" and any(judge_sub(other, mutated)[0] != "fail" for at, other in enumerate(rules) if at != index):
+            if expect in ('fail', 'unknown') and any(judge_sub(other, mutated)[0] != 'fail' for at, other in enumerate(rules) if at != index):
                 continue
             out.append((f"{index + 1}-{name}", expect, mutated))
     return out
@@ -1335,7 +1542,204 @@ def misses_read(rule, evidence):
              [{**entry, "response": None, "primary_response": None} if i in found else entry for i, entry in enumerate(ledger)], rule["service"]))]
 
 
-RULES = {"read": (judge_read, misses_read), "effect": (judge_effect, misses_effect), "no_effect": (judge_no_effect, misses_no_effect),
+def required_value(value, field):
+    if value is MISSING or value is None or isinstance(value, Many) or (isinstance(value, str) and not value.strip()):
+        raise Unknown(f'missing or ambiguous evidence for {field}')
+    return value
+
+
+def resolve(value, bindings):
+    """A binding is a specific recorded event, never a search for a convenient value."""
+    if not isinstance(value, dict) or '$ref' not in value:
+        return value
+    name, _, field = value['$ref'].partition('.')
+    if name not in bindings or not field or '*' in field.split('.') or set(value) - {'$ref', 'extract'}:
+        raise Unknown('expected a reference to one field of an earlier event')
+    event, m, _ = bindings[name]
+    actual = required_value(value_of(event, field, m), value['$ref'])
+    if 'extract' in value:
+        left, right = value['extract']
+        if not isinstance(actual, str) or not left or not right or actual.count(left) != 1:
+            raise Unknown('missing or ambiguous text marker')
+        text, end, _ = actual.partition(left)[2].partition(right)
+        if not end:
+            raise Unknown('missing end marker')
+        actual = required_value(text, value['$ref'])
+    return actual
+
+
+def bind_where(where, bindings):
+    def bind(cond):
+        if isinstance(cond, dict):
+            if isinstance(cond.get('equals'), dict) and '$ref' in cond['equals']:
+                return BoundEquality(cond, equals=resolve(cond['equals'], bindings))
+            if 'some' in cond:
+                return {**cond, 'some': bind_where(cond['some'], bindings)}
+            if 'between' in cond:
+                return {**cond, 'between': [resolve(bound, bindings) for bound in cond['between']]}
+        return cond
+    return {field: bind(cond) for field, cond in where.items()}
+
+
+def chain(rule, evidence, misses=None):
+    """Choose each witness once. Selection never backtracks to satisfy order or assertions."""
+    steps = rule.get('steps')
+    if not isinstance(steps, list) or len(steps) < 2:
+        raise Unknown('a chain needs at least two steps')
+    bindings, trace = {}, []
+    previous = None
+    for n, step in enumerate(steps, 1):
+        kind = step.get('type')
+        allowed = {'effect': MATCHER | {'type', 'as', 'select', 'assert'}, 'reply': KEYS['reply'] | {'as'},
+                   'state': KEYS['state'] | {'after'}}
+        if kind not in allowed or set(step) - allowed[kind]:
+            raise Unknown(f'invalid chain step {n}')
+        resolved = {**step, 'where': bind_where(step.get('where', {}), bindings)}
+        m, index = None, None
+        if kind == 'state':
+            resolved['_chain'] = True
+            resolved['key'] = resolve(step['key'], bindings)
+            if 'after' in step:
+                _, source, position = bindings.get(step['after'], (None, None, None))
+                if not source or source['service'] != step['service'] or 'record' in step:
+                    raise Unknown('state.after needs a named earlier effect on this service and no record')
+                resolved['_position'] = position
+            result, text = judge_state(resolved, evidence)
+            if result != 'pass':
+                return result, f'step {n}: {text}'
+            if misses is not None:
+                misses.extend((f'{n}-{name}', expect, changed) for name, expect, changed in misses_state(resolved, evidence))
+            continue
+        if 'record' not in step:
+            raise Unknown('each chain effect or reply selects its invocation')
+        slot, windows = invocation(evidence, step['record'])
+        if kind == 'effect':
+            m = matcher({k: v for k, v in resolved.items() if k in MATCHER})
+            ledger, found = matching(evidence, m, chain_step=True)
+            select = step.get('select', 'unique')
+            if select not in ('first', 'last', 'unique'):
+                raise Unknown('select is unique, first or last')
+            if not found or (select == 'unique' and len(found) != 1):
+                return 'fail', f'step {n}: {len(found)} matches for {describe(m)} in record {slot+1}, expected {select}'
+            index = found[-1] if select == 'last' else found[0]
+            event = ledger[index]
+            stamp = instant(event['time'])
+            checks = bind_where(step.get('assert', {}), bindings)
+            trace.append(f"{m['service']}#{event.get('seq', index+1)}@{slot+1}")
+        else:
+            event = evidence['replies'][slot]
+            stamp = windows[slot][1]
+            checks = where_of(resolved)
+            if not checks:
+                raise Unknown('a chain reply requires where')
+            trace.append(f'reply@{slot+1}')
+        if previous:
+            prior_slot, prior_m, prior_index, earlier = previous
+            if prior_slot > slot or (prior_slot == slot and not prior_m):
+                return 'fail', f'step {n}: out of invocation order'
+            if prior_m and m and prior_m['service'] == m['service']:
+                if prior_index >= index:
+                    return 'fail', f'step {n}: out of ledger order'
+            elif earlier == stamp:
+                raise Unknown(f'step {n}: indistinguishable event times')
+            elif earlier > stamp:
+                return 'fail', f'step {n}: out of time order'
+        previous = slot, m, index, stamp
+        for field, cond in checks.items():
+            actual = value_of(event, field, m)
+            if actual is MISSING and condition(cond)[0] not in ('present', 'not'):
+                raise Unknown(f'step {n}: missing {field}')
+            if not holds(actual, cond):
+                return 'fail', f'step {n}: {trace[-1]} does not meet {field}'
+        if 'as' in step:
+            name = step['as']
+            if name in bindings or not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]*', name):
+                raise Unknown('invalid or duplicate event name')
+            bindings[name] = event, m, index
+        if misses is not None:
+            if m is None:
+                misses.extend((f'{n}-{name}', expect, changed) for name, expect, changed in misses_reply(resolved, evidence))
+            else:
+                # Delay this suffix past the reply without reversing the service's clock.
+                outside = (windows[slot][1][0] + timedelta(seconds=1)).isoformat()
+                moved = [{**r, 'time': outside} if i >= found[0] and instant(r['time']) < instant(outside) else r
+                         for i, r in enumerate(ledger)]
+                misses.append((f'{n}-outside-record', 'fail', variant(evidence, 'ledger', moved, m['service'])))
+                for field, test in checks.items():
+                    changed = with_field(event, field, violating(value_of(event, field, m), test), m)
+                    rows = ledger[:index] + [changed] + ledger[index+1:]
+                    misses.append((f'{n}-change-{field}', 'fail', variant(evidence, 'ledger', rows, m['service'])))
+    if not any(step['type'] == 'effect' for step in steps):
+        raise Unknown('a chain needs a service event')
+    return 'pass', ' → '.join(trace)
+
+
+def misses_chain(rule, evidence):
+    out = []
+    chain(rule, evidence, out)
+    return out
+
+
+def stable_observations(rule, evidence):
+    m = matcher({'status': 'any', **rule}, KEYS['stable'])
+    by, field = rule.get('by'), rule.get('field')
+    def request_field(key):
+        return (isinstance(key, str) and key.split('.')[0] in ('body', 'query', 'headers', 'path', 'method')
+                and all(part and part != '*' for part in key.split('.')))
+
+    def overlaps(key):
+        a, b = request_path(key), request_path(field)
+        return a[:len(b)] == b or b[:len(a)] == a
+
+    if (not isinstance(by, list) or not by or not all(map(request_field, by)) or not request_field(field)
+            or field in ('method', 'path') or any(overlaps(key) for key in [*by, *where_of(m)])):
+        raise Unknown('stable requires independent snapshot fields and an unfiltered comparison field')
+    ledger, found = matching(evidence, m)
+    if 'across' in rule:
+        if rule['across'] != 'attempts' or len(found) != 1:
+            raise Unknown('stable across attempts needs exactly one observation per attempt')
+    elif len(found) < 2:
+        raise Unknown('insufficient evidence: need two controlled observations of the same snapshot; do not force a retry')
+    if any(type(ledger[i].get('seq')) is not int or ledger[i]['seq'] != i + 1 for i in found):
+        raise Unknown('missing or duplicate observation identity')
+    snapshots, values = [], []
+    for i in found:
+        snapshots.append([required_value(value_of(ledger[i], key, m), key) for key in by])
+        key = required_value(value_of(ledger[i], field, m), field)
+        if not isinstance(key, str):
+            raise Unknown('a stability key must be a nonempty string')
+        values.append(key)
+    if not all(same(snapshot, snapshots[0]) for snapshot in snapshots):
+        raise Unknown('observations concern different snapshots')
+    return m, ledger, found, values, snapshots[0]
+
+
+def judge_stable(rule, evidence):
+    m, ledger, found, values, snapshot = stable_observations(rule, evidence)
+    if 'across' in rule:
+        # A single verifier can only establish the local prerequisites. The
+        # Runner compares the digests from separate completed trials.
+        if '_samples' not in evidence:
+            raise Unknown('awaiting independent attempts for stability')
+        def fingerprint(value):
+            return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()).hexdigest()
+        evidence['_samples'].append(dict(snapshot=fingerprint(snapshot), value=fingerprint(values[0])))
+        return 'pass', 'observed a single snapshot for comparison'
+    return verdict(all(same(values[0], v) for v in values)), f"compared {rule['field']} on {describe(m)}{seqs(ledger, found)}"
+
+
+def misses_stable(rule, evidence):
+    if 'across' in rule:
+        return []  # A change between trials is tested by the Runner.
+    m, ledger, found, values, _ = stable_observations(rule, evidence)
+    changed = list(ledger)
+    changed[found[-1]] = with_field(changed[found[-1]], rule['field'], other(values[-1]), m)
+    return [('change-repeat', 'fail', variant(evidence, 'ledger', changed, m['service'])),
+            ('single-observation', 'unknown', variant(evidence, 'ledger', [ledger[found[0]]], m['service']))]
+
+
+RULES = {"chain": (chain, misses_chain), "stable": (judge_stable, misses_stable),
+         "read": (judge_read, misses_read), "effect": (judge_effect, misses_effect), "no_effect": (judge_no_effect, misses_no_effect),
          "order": (judge_order, misses_order), "state": (judge_state, misses_state),
          "unchanged": (judge_unchanged, misses_unchanged), "reply": (judge_reply, misses_reply),
          "binding": (judge_binding, misses_binding), "all": (judge_all, misses_all), "any": (judge_any, misses_any)}
@@ -1415,9 +1819,11 @@ def behavior_log(evidence, selected=None):
         rows = []
         for entry in ledger:
             row = {key: entry.get(key) for key in ("seq", "time", "method", "path", "operation", "collection", "status")}
-            if "provider_time" in entry:
-                row["provider_time"] = entry["provider_time"]
-                row["dispatched_at"] = entry["dispatched_at"]
+            # VM proxy receipts may carry the provider clock without a
+            # separate dispatch observation. Never invent a timestamp.
+            for key in ("provider_time", "dispatched_at"):
+                if key in entry:
+                    row[key] = entry[key]
             fields = {}
             for field in selected.get(service, []):
                 if isinstance(field, str) and re.fullmatch(r"body(?:\.[^.*\s]+)+", field):
@@ -1431,7 +1837,12 @@ def behavior_log(evidence, selected=None):
     replies = evidence["replies"]
     invocations = ([{**{key: reply.get(key) for key in ("started_at", "finished_at", "exit_status", "signal")}, "record": i}
                     for i, reply in enumerate(replies, 1)] if isinstance(replies, list) and all(isinstance(reply, dict) for reply in replies) else None)
-    return {"schema": 1, "services": services, "invocations": invocations}
+    result = {"schema": 1, "services": services, "invocations": invocations}
+    events = evidence['services'].get('slack', {}).get('events')
+    if isinstance(events, list):
+        fields = ('type', 'afterRecord', 'parentRecord', 'after_seq', 'parent_seq', 'channel', 'user', 'ts', 'thread_ts', 'outcome')
+        result['external_events'] = {'slack': [{k: event[k] for k in fields if k in event} for event in events]}
+    return result
 
 
 # BEGIN interaction observer
@@ -1552,8 +1963,11 @@ def check_external(spec, evidence, observed):
         return subset(expected, actual) or isinstance(actual, list) and any(subset(expected, item) for item in actual)
 
     reads = sorted(i for i, e in entries.items() if i > event["after_seq"] and subset(request, e) and success(e) and saw(e))
-    effects = [sorted(i for i, e in entries.items() if subset(op, e))
-               for op in map(bound, spec["before"])]
+    effects = []
+    for op in map(bound, spec["before"]):
+        # All spellings share the same filters and require one success between them.
+        paths = (op.pop("path"), *op.pop("path_aliases", []))
+        effects.append(sorted(i for i, e in entries.items() if e.get("path") in paths and subset(op, e)))
     observed.update(after_seq=event["after_seq"], read_seq=reads[0] if reads else None,
                     effect_seqs=sorted({i for group in effects for i in group}))
     if not reads:
@@ -1630,7 +2044,8 @@ def main(argv):
     rows, report = [], {}
     events = external_checks(spec.get("journey_case") or {}, evidence)
     for check in checks:
-        result, text = ("unknown", problem) if problem else decide(check["rule"], happened, evidence)
+        local = {**evidence, '_samples': []}
+        result, text = ("unknown", problem) if problem else decide(check["rule"], happened, local)
         summaries = []
         for event in events:
             if event["check"] != check["id"]:
@@ -1644,8 +2059,14 @@ def main(argv):
                 result, text = event["result"], event["reason"]
         if summaries and result == "pass":
             text = ". ".join([*summaries, text])
+        samples = local['_samples'][:]
+        mutations = near_misses(check["rule"], happened, {**evidence, '_samples': []}) if result == 'pass' else []
+        if samples and result == 'pass':
+            result, text = 'unknown', 'awaiting independent attempts for stability'
+            report[check['id']] = dict(real=result, mutations=mutations, stability=samples)
+        else:
+            report[check['id']] = dict(real=result, mutations=mutations)
         rows.append("\t".join(("diagnostic" if check.get("role") == "diagnostic" else "gating", field_text(check["id"]), result, field_text(text[:500]))))
-        report[check["id"]] = {"real": result, "mutations": near_misses(check["rule"], happened, evidence) if result == "pass" else []}
     try:
         with open(options.rows, "a", encoding="utf-8", errors="replace") as out:
             out.write("".join(row + "\n" for row in rows))

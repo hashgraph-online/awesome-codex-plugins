@@ -1,0 +1,6 @@
+interface:
+  display_name: "Harness"
+  short_description: "Show or set whether the development process steps run, for you or for one project"
+policy:
+  # Codex analog of disable-model-invocation: only a person changes the harness.
+  allow_implicit_invocation: false

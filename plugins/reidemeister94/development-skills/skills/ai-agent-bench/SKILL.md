@@ -1,6 +1,6 @@
 ---
 name: ai-agent-bench
-description: "Use when the user wants to compare Claude Code and Codex on the same code task, with isolated worktrees, common checks, time, and cost."
+description: "Use when the user wants to compare Claude Code, Codex or Antigravity on the same code task, with isolated worktrees, common checks, time, and cost."
 user-invocable: true
 allowed-tools: Glob, Grep, Read, Bash, Edit, Write
 ---
@@ -14,7 +14,7 @@ Create `<repo>/.agent-bench.toml`:
 ```toml
 prompt = "prompts/task.md"
 start_branch = "main"              # or start_commit
-agents = ["claude", "codex"]
+agents = ["claude", "codex", "antigravity"]
 outer_check = "./scripts/full_check.sh"
 inner_check = "uv run pytest tests/integration/test_x.py -q"
 ```
@@ -31,6 +31,10 @@ Results go to `eval-results/<task>/<agent>/run-<id>-<timestamp>/`. Record unexpe
 
 Aggregate with `scripts/parse_transcript.py --aggregate <run-dirs> --output comparison.json --render-report comparison.md`. Report gates, branches, time delta, tokens, and cost. Never rank a failed trial.
 
-For plugin behavior rather than a real code task, use `claude plugin eval`.
+For Antigravity, use `--agent antigravity`. The trial runs `agy` in the worktree with sandboxed commands.
+Pass `--agent-args='--model <id>'` with an ID from `agy models` for repeatable comparisons.
+Report the CLI token total. Antigravity does not report a dollar cost.
+
+To evaluate this plugin, use `scripts/plugin_eval.py` with the same agent name.
 
 Never commit on the user's branch. A repeated run creates a new timestamped result and preserves prior evidence.

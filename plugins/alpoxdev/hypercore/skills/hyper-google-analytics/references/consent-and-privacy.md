@@ -4,8 +4,6 @@ Read this reference for any consent question, a PII question, a retention questi
 
 The Korean section is a disclosure checklist for an implementation. It is not legal advice, and it does not decide whether a lawful basis exists for a particular site.
 
-> Korean version: [`consent-and-privacy.ko.md`](consent-and-privacy.ko.md)
-
 ## Contents
 
 - The consent default must precede the tag

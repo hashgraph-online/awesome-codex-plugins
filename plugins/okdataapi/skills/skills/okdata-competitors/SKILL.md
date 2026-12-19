@@ -1,6 +1,6 @@
 ---
 name: okdata-competitors
-description: "What did competitors post lately, and which post took off? Gets the latest page of posts from each account you name, with every post's likes, comments, shares and views, as one table. Each account is one paid call. Use when the user asks this about Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bilibili, Weibo, TikTok, X (Twitter), Instagram, Reddit, Kuaishou, WeChat Channels, Xigua Video, Bluesky. 对手最近发了什么，哪条起量了？取你点名的每个账号最新一页作品，连同每条的点赞、评论、转发和播放，排成一张表。每个账号一次计费调用。"
+description: "What did competitors post lately, and which post took off? Gets the latest page of posts from each account you name, with every post's likes, comments, shares and views, as one table. Each account is one paid call. Use when the user asks this about Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bilibili, Weibo, TikTok, X (Twitter), Instagram, Reddit, Kuaishou, WeChat Channels, LinkedIn, Threads, Xigua Video, Bluesky, Dongchedi (懂车帝), Autohome (汽车之家), Yiche (易车), Medium. 对手最近发了什么，哪条起量了？取你点名的每个账号最新一页作品，连同每条的点赞、评论、转发和播放，排成一张表。每个账号一次计费调用。"
 license: MIT
 ---
 
@@ -10,7 +10,7 @@ license: MIT
 
 Gets the latest page of posts from each account you name, with every post's likes, comments, shares and views, as one table. Each account is one paid call.
 
-Runs on 13 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bilibili, Weibo, TikTok, X (Twitter), Instagram, Reddit, Kuaishou, WeChat Channels, Xigua Video, Bluesky. Example: 2 calls on Douyin, at most $0.004.
+Runs on 19 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bilibili, Weibo, TikTok, X (Twitter), Instagram, Reddit, Kuaishou, WeChat Channels, LinkedIn, Threads, Xigua Video, Bluesky, Dongchedi (懂车帝), Autohome (汽车之家), Yiche (易车), Medium. Example: 2 calls on Douyin, at most $0.005.
 
 ## Inputs
 
@@ -31,19 +31,25 @@ Runs on 13 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, B
 
 | Platform | Step | Endpoint | Price | Needs |
 |---|---|---|---|---|
-| Douyin | accountPosts | `douyin.users.videos.list` | $0.002 per call · about 20 videos per page | `id` |
-| Xiaohongshu (RedNote) | accountPosts | `xiaohongshu.users.notes.list` | $0.02 per call · about 20 notes per page | `id` |
-| WeChat Official Accounts | accountPosts | `wechat_mp.accounts.articles.list` | $0.02 per call · about 10 articles per page | `id` |
-| Bilibili | accountPosts | `bilibili.users.videos.list` | $0.002 per call · about 30 videos per page | `id` |
-| Weibo | accountPosts | `weibo.users.posts.list` | $0.002 per call · about 20 posts per page | `id` |
-| TikTok | accountPosts | `tiktok.users.videos.list` | $0.002 per call · about 10 videos per page | `username` |
-| X (Twitter) | accountPosts | `x.users.posts.list` | $0.002 per call · about 20 posts per page | `username` |
-| Instagram | accountPosts | `instagram.users.posts.list` | $0.004 per call · about 12 posts per page | `username` |
-| Reddit | accountPosts | `reddit.users.posts.list` | $0.002 per call · about 25 posts per page | `username` |
-| Kuaishou | accountPosts | `kuaishou.users.videos.list` | $0.02 per call · about 20 videos per page | `id` |
-| WeChat Channels | accountPosts | `wechat_channels.users.videos.list` | $0.02 per call · about 15 videos per page | `id` |
-| Xigua Video | accountPosts | `xigua.users.videos.list` | $0.002 per call · about 30 videos per page | `id` or `url` |
-| Bluesky | accountPosts | `bluesky.users.posts.list` | $0.001 per call · about 30 posts per page | `id` or `url` |
+| Douyin | accountPosts | `douyin.list.user_videos` | $0.0025 per call · about 20 videos per page | `id` |
+| Xiaohongshu (RedNote) | accountPosts | `xiaohongshu.list.user_notes` | $0.035 per call · about 20 notes per page | `id` |
+| WeChat Official Accounts | accountPosts | `wechat_mp.list.account_articles` | $0.022 per call · about 10 articles per page | `id` |
+| Bilibili | accountPosts | `bilibili.list.user_videos` | $0.0025 per call · about 30 videos per page | `id` |
+| Weibo | accountPosts | `weibo.list.user_posts` | $0.0025 per call · about 20 posts per page | `id` |
+| TikTok | accountPosts | `tiktok.list.user_videos` | $0.0025 per call · about 10 videos per page | `username` |
+| X (Twitter) | accountPosts | `x.list.user_posts` | $0.0025 per call · about 20 posts per page | `username` |
+| Instagram | accountPosts | `instagram.list.user_posts` | $0.005 per call · about 12 posts per page | `username` |
+| Reddit | accountPosts | `reddit.list.user_posts` | $0.0025 per call · about 25 posts per page | `username` |
+| Kuaishou | accountPosts | `kuaishou.list.user_videos` | $0.022 per call · about 20 videos per page | `id` |
+| WeChat Channels | accountPosts | `wechat_channels.list.user_videos` | $0.045 per call · about 15 videos per page | `id` |
+| LinkedIn | accountPosts | `linkedin.list.user_posts` | $0.12 per call · about 20 posts per page | `username` |
+| Threads | accountPosts | `threads.list.user_posts` | $0.005 per call · about 25 posts per page | nothing |
+| Xigua Video | accountPosts | `xigua.users.videos.list` | $0.0025 per call · about 30 videos per page | `id` or `url` |
+| Bluesky | accountPosts | `bluesky.users.posts.list` | $0.0025 per call · about 30 posts per page | `id` or `url` |
+| Dongchedi (懂车帝) | accountPosts | `dongchedi.users.posts.list` | $0.028 per call · about 100 posts per page | `id` |
+| Autohome (汽车之家) | accountPosts | `autohome.users.posts.list` | $0.028 per call · about 10 posts per page | `id` |
+| Yiche (易车) | accountPosts | `yiche.users.posts.list` | $0.028 per call · about 10 posts per page | `id` |
+| Medium | accountPosts | `medium.users.posts.list` | $0.0035 per call · about 10 posts per page | `username` |
 
 ## How to call it
 
@@ -51,17 +57,18 @@ Runs on 13 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, B
 
 - `find` (free, no key): Describe the data you need in words; get up to five capabilities with what they need, the price and a ready call. It never offers another platform in place of the one asked for.
 - `describe` (free, no key): Read the full contract of one to five capabilities: parameters, links taken, price and the most a call can cost, paging, fields and an example item.
-- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page. max_price caps a call.
+- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page.
+- `collect_items` (each page at the capability’s price, needs the key): Page a list for you in one job: each item once, stopped at the number of items or the money you set; download the result as CSV or JSON lines.
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`douyin.users.videos.list`, $0.002 per call · about 20 videos per page):
+Use `describe` when unsure of a parameter. A `call` looks like this (`douyin.list.user_videos`, $0.0025 per call · about 20 videos per page):
 
 ```json
 {
   "name": "call",
   "arguments": {
-    "capability": "douyin.users.videos.list",
+    "capability": "douyin.list.user_videos",
     "id": "MS4wLjABAAAA..."
   }
 }
@@ -70,7 +77,7 @@ Use `describe` when unsure of a parameter. A `call` looks like this (`douyin.use
 **Over HTTP** (no MCP): the path is the endpoint id with dots as slashes under `https://api.okdata.online/v1`, parameters go in the query string and the key comes from `OKDATA_API_KEY`, never from the chat:
 
 ```bash
-curl -G "https://api.okdata.online/v1/douyin/users/videos/list" \
+curl -G "https://api.okdata.online/v1/douyin/list/user_videos" \
   -H "Authorization: Bearer $OKDATA_API_KEY" \
   --data-urlencode 'id=MS4wLjABAAAA...'
 ```
@@ -89,4 +96,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 More: https://okdata.online/skills/competitors/?src=skill-okdata-competitors · 中文：https://okdata.online/zh/skills/competitors/?src=skill-okdata-competitors
 
-Generated from okdata catalog f5d16931041d51aa, price book e49cd4acc780f8c6.
+Generated from okdata catalog 9e1b277a4a819228, price book 20a821bb92d49e54.

@@ -7,10 +7,10 @@ description: Make a 20 to 40 second launch film (an MP4 at 1920x1080 with music 
 
 A launch film made from the product itself: its logo cut from its own page, its colors and typefaces, its real screens in a browser window or a phone, and the words its site already uses. You plan the film as a short JSON file, render it, check it, and hand over the MP4, with launch pictures when the user wants them.
 
-The tool is the `launch-film` npm package. On a Windows computer that others sign in to, tell the user to install launch-film with `npm install -g launch-film@0.3.4`, and musicfit with `npm install -g musicfit@0.2.3` when they have a track of their own, and run each once it is installed, `launch-film` in place of `npx -y launch-film@0.3.4` and `musicfit` in place of `npx musicfit@0.2.3`, as npx started in the user's folder can run a program put in a `node_modules` folder there or in any folder above it, such as `C:\node_modules`, which any signed-in user can make. launch-film needs Node 22 or newer, Chrome or Chromium, and ffmpeg and ffprobe 4.4 or newer. Check them first:
+The tool is the `launch-film` npm package. On a Windows computer that others sign in to, tell the user to install launch-film with `npm install -g launch-film@0.3.5`, and musicfit with `npm install -g musicfit@0.2.3` when they have a track of their own, and run each once it is installed, `launch-film` in place of `npx -y launch-film@0.3.5` and `musicfit` in place of `npx musicfit@0.2.3`, as npx started in the user's folder can run a program put in a `node_modules` folder there or in any folder above it, such as `C:\node_modules`, which any signed-in user can make. launch-film needs Node 22 or newer, Chrome or Chromium, and ffmpeg and ffprobe 4.4 or newer. Check them first:
 
 ```bash
-npx -y launch-film@0.3.4 doctor
+npx -y launch-film@0.3.5 doctor
 ```
 
 If ffmpeg or ffprobe is missing, cannot be started or is older than 4.4, tell the user how to install ffmpeg, which comes with ffprobe (`brew install ffmpeg` on a Mac, `sudo apt install ffmpeg` on Ubuntu 22.04, Debian 12 or newer), and stop. doctor also starts Chrome once: if it finds no Chrome, or says that Chrome could not start its sandbox or did not start, tell the user what it says and stop. Each program's line says what is wrong with it. A command that cannot start ffmpeg, ffprobe or Chrome stops before any work with a message that starts `launch-film needs ffmpeg` (or ffprobe, or Chrome) and names the setting or the PATH entry that gave it, what is wrong with it and how to point to one that works. A message that starts `launch-film could not run its stand-ins` or `launch-film cannot put its stand-ins` (the temp folder cannot hold the programs that keep a page from starting one of the machine's, or the machine was too busy to run them), `launch-film cannot start Chrome from the temp folder` (the temp folder's path is too long for Chrome), or `launch-film could not start` says what to do as well. Pass any of these on to the user and stop.
@@ -18,7 +18,7 @@ If ffmpeg or ffprobe is missing, cannot be started or is older than 4.4, tell th
 ## 1. Get the brand and a first plan
 
 ```bash
-npx -y launch-film@0.3.4 plan <url> --out film/<name>
+npx -y launch-film@0.3.5 plan <url> --out film/<name>
 ```
 
 Give the product's website, or its App Store or Google Play listing (then the listing's icon, screenshots and rating are used, with the colors, fonts and logo of the site it names). Not a social profile: easybrandkit refuses those.
@@ -40,14 +40,14 @@ The site an App Store listing names is read with easybrandkit 0.4.3 or later, wh
 ## 2. Pick a look
 
 ```bash
-npx -y launch-film@0.3.4 looks
+npx -y launch-film@0.3.5 looks
 ```
 
 The plan already picked one from the brand: `launch` (dark stage, depth, one bright accent) for dark sites and developer tools, `aurora` (frosted glass over soft color) for vivid consumer and AI products, `gridline` (Swiss grid on paper) for light B2B sites, `pop` (full color fields, stickers) for consumer apps, `journal` (serif headlines on warm paper) for editorial brands. Change `"look"` in film.json if the user asked for a style or another one fits better.
 
 ## 3. Write the scenes
 
-film.json holds `look`, `aspect` (`16:9` or `9:16`), `music` and `clips`, played in order. `music` is `true` for the look's own bed, `false` for none, `{ "volume": 0.55 }` for the bed at another level (0 to 2), or the path of a track, from film.json's folder or absolute, at least as long as the film. Each clip has a `kind` and a length in `bars` of the look's music (one bar is about 2 seconds; cuts land on the beat). You may give `seconds` instead.
+film.json holds `look`, `aspect` (`16:9` or `9:16`), `music` and `clips`, played in order. `music` is `true` for the look's own bed, `false` for none, `{ "volume": 0.55 }` for the bed at another level (0 to 2), or the path of a track, from film.json's folder or absolute, at least as long as the film. Each clip has a `kind` and a length in `bars` of the look's music (one bar is about 2 seconds; cuts land on the beat). You may give `seconds` instead. launch-film reads a film.json only up to 1 MB, where a plan of a site is a few kilobytes, and refuses a larger one before it renders, with `launch-film takes a file here only up to 1 MB`; a plan writes none larger.
 
 | kind | what it shows | fields |
 | --- | --- | --- |
@@ -58,7 +58,7 @@ film.json holds `look`, `aspect` (`16:9` or `9:16`), `music` and `clips`, played
 | `scroll` | a tall page scrolling in a window | `image` |
 | `logo` | the logo close with the site's address | `logo` (an easybrandkit logo file) or `icon` (an app icon), `site` |
 
-A scene object has a `type` and its words. List every type and its fields with `npx -y launch-film@0.3.4 types`; icon names come from `npx -y launch-film@0.3.4 icons <word>`. The ones a launch film uses most:
+A scene object has a `type` and its words. List every type and its fields with `npx -y launch-film@0.3.5 types`; icon names come from `npx -y launch-film@0.3.5 icons <word>`. The ones a launch film uses most:
 
 ```json
 { "type": "opener", "title": "Acme Notes", "text": "Notes that think with you" }
@@ -82,7 +82,7 @@ Words between asterisks are set in the accent color. Rules for the words:
 ## 4. Render
 
 ```bash
-npx -y launch-film@0.3.4 render film/<name>/film.json
+npx -y launch-film@0.3.5 render film/<name>/film.json
 ```
 
 Clips render two at a time; a 30 second film takes one to three minutes. The film is `film/<name>/film.mp4`. If a clip fails, the message names it: fix film.json and render again. When it says that Chrome did not answer in time or that the page did not load, the machine was too busy: render again with `--jobs 1`. When it says that the system ran out of memory, after "Chrome's page crashed", "Chrome could not capture frame", "Chrome was stopped by SIGKILL" or "ffmpeg was stopped by SIGKILL", render again with `--jobs 1` too, which needs less. When it says that Chrome could not start its sandbox, tell the user what the message says to do, and stop. When it says that a WAV track "has no sound ffmpeg can read" and doctor's ffmpeg line says 9.0.2, the WAV may start with an ID3v2 tag, which that ffmpeg reads as no sound: ask the user to save it again without the tag, or to give it as a FLAC, MP3 or M4A file.
@@ -94,14 +94,14 @@ A run that fails or is stopped changes nothing in the folder: the last good plan
 You can't watch the film or hear it, so measure it:
 
 ```bash
-npx -y launch-film@0.3.4 check film/<name>/film.mp4 --expect 1920x1080@25 --seconds 20-40 --lufs -14
+npx -y launch-film@0.3.5 check film/<name>/film.mp4 --expect 1920x1080@25 --seconds 20-40 --lufs -14
 ```
 
-launch-film renders at 25 fps, 1920x1080 (1080x1920 for 9:16). `--seconds 20-40` is the range a launch film keeps to; when the user asked for a length, give that instead (`--seconds 30` allows half a second either way). Clips last whole bars, so a film planned for 30 seconds can come out two seconds short: to hit a length exactly, give the last clip `seconds` in place of `bars` and render again. `--lufs -14` is the loudness YouTube, X and most social apps play at, and a render brings the film's sound to it. If the user has music cues from another tool, add `--cues cues.json` to see whether the cuts land on the beat.
+launch-film renders at 25 fps, 1920x1080 (1080x1920 for 9:16). `--seconds 20-40` is the range a launch film keeps to; when the user asked for a length, give that instead (`--seconds 30` allows half a second either way). Clips last whole bars, so a film planned for 30 seconds can come out two seconds short: to hit a length exactly, give the last clip `seconds` in place of `bars` and render again. `--lufs -14` is the loudness YouTube, X and most social apps play at, and a render brings the film's sound to it. If the user has music cues from another tool, add `--cues cues.json` to see whether the cuts land on the beat; check reads a cues.json only up to 16 MB, the most musicfit reads one of its own.
 
 Read `film/<name>/check/CHECK.md` first. It says PASS or FAIL and why, for each check: size, frame rate, length, black, still and silent stretches, loudness, true peak, clipping and cuts on the beat. A warning is something to look at, not always a fault: a title that rests or an end card is a hold, and you can pass the stretches you meant with `--allow 27-30`.
 
-Then look, because a measurement can't read words. Open `check/sheet.png` (a frame from each shot) and `check/wave.png` (the sound over time, with the cuts). For two stills a clip, run `npx -y launch-film@0.3.4 frames film/<name>/film.mp4` and open `frames/sheet.jpg`. Check:
+Then look, because a measurement can't read words. Open `check/sheet.png` (a frame from each shot) and `check/wave.png` (the sound over time, with the cuts). For two stills a clip, run `npx -y launch-film@0.3.5 frames film/<name>/film.mp4` and open `frames/sheet.jpg`. Check:
 
 - every word is whole, inside the frame and spelled as written;
 - no text lies on other text or runs out of its card;
@@ -114,7 +114,7 @@ Fix what you find in film.json and render again. If the loudness or the peaks fa
 ## 6. Launch pictures, when the user wants them
 
 ```bash
-npx -y launch-film@0.3.4 stills film/<name>/film.json --for ph,og,x,play,chrome
+npx -y launch-film@0.3.5 stills film/<name>/film.json --for ph,og,x,play,chrome
 ```
 
 This makes the pictures a launch needs from the same plan, at the exact size each place asks for, in `film/<name>/stills/`: the Product Hunt gallery (`ph-1.png` up to `ph-6.png`, 1270x760: the first picture, then one for each scene of the film after it) and thumbnail (240x240), `og.png` (1200x630) for link previews, `x.png` (1600x900) for a post on X, `play-feature.png` (1024x500) for Google Play, and the Chrome Web Store tiles (`chrome-small.png` 440x280 and `chrome-marquee.png` 1400x560). Ask for only the ones the user needs with `--for`; a site's address in place of film.json plans the film first.
@@ -123,12 +123,12 @@ Read `stills/STILLS.md` and look at every picture with the same list as the fram
 
 ## Without a plan step
 
-`npx -y launch-film@0.3.4 <url>` does steps 1 to 4 in one go with the first plan, and saves the frames. Use it when the user wants a film quickly and has no wishes about the words, and check the MP4 as in step 5 before you hand it over.
+`npx -y launch-film@0.3.5 <url>` does steps 1 to 4 in one go with the first plan, and saves the frames. Use it when the user wants a film quickly and has no wishes about the words, and check the MP4 as in step 5 before you hand it over.
 
 ## Options
 
 - `--look <name>`, `--seconds <20-40>`, `--aspect 9:16` on `plan` or the one-go command.
-- `--brand <folder>` uses an easybrandkit folder you already have; `--words <file>` a words.json you already have.
+- `--brand <folder>` uses an easybrandkit folder you already have; `--words <file>` a words.json you already have. A plan reads each brand.json and words.json only up to 16 MB, where a site's are a few kilobytes, and refuses a larger one, or one that is no file, as a pipe or a device, before it begins; the words.json it writes is no larger, as it leaves out the paragraphs of a page past that and notes it.
 - `--no-music`, `--no-sfx` on `plan` or the one-go command, which write `"music": false` and `"sfx": false` into film.json; for a film already planned, set them in film.json and render again.
 - The cuts fall on bars of the look's own tempo: launch 112 BPM, aurora 96, gridline 120, pop 124, journal 90. A track's beats meet every cut when a bar of the look holds a whole number of the track's beats, with its hit on a cut: four at the look's tempo, two at half of it, eight at twice it, or five for a 120 BPM track in aurora. So when the user has a track of their own, read its tempo first, before you plan the film and before you fit the track (`npx musicfit@0.2.3 <track> --analyze`), and plan the film in a look that fits it, or tell the user some cuts will fall between beats.
 - Once the film has rendered, fit the track to it in a folder of its own, with the film's length and the logo close's start from film.timeline.json: `npx musicfit@0.2.3 <track> --length 29.333 --hit 24 --fps 25 --out film/<name>/music`. Set `"music"` in film.json to `"music/fitted.wav"` (a path from film.json's folder, or an absolute one) and render again. The track plays in place of the bed at about the bed's level, with its own build and drop, cut at the film's end and faded over the last second, under the sound effects. A track shorter than the film is refused, and the message gives the musicfit command that fits it: the track, the length, the hit and the folder, quoted for the shell. For an earlier fit that the film has outgrown, the command fits the track it was made from again; when that track was not found, the command has a word in quotes such as `'<song.mp3>'` where its path goes: ask the user for it. `check` with `--cues film/<name>/music/cues.json` shows which cuts land on the beat.

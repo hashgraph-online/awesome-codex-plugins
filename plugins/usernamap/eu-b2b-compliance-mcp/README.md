@@ -5,7 +5,7 @@
 [![MCP Protocol](https://img.shields.io/badge/MCP-2026--07--28%20Streamable%20HTTP-38bdf8)](https://compliance.bltech.tech/docs/mcp)
 [![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1.0-1f2328)](https://compliance.bltech.tech/openapi.json)
 
-Check an invoice, convert a CSV export to XML, or validate supplier identifiers. The hosted service offers 27 tools over [MCP](https://compliance.bltech.tech/docs/mcp), [REST](https://compliance.bltech.tech/docs/api) and [A2A](https://compliance.bltech.tech/docs/mcp#a2a). This repository contains the manifests, documentation and examples for version `2.28.12`.
+Check an invoice, convert a CSV export to XML, or validate supplier identifiers. The hosted service offers 27 tools over [MCP](https://compliance.bltech.tech/docs/mcp), [REST](https://compliance.bltech.tech/docs/api) and [A2A](https://compliance.bltech.tech/docs/mcp#a2a). This repository contains the manifests, documentation and examples for version `2.29.0`.
 
 | Start with | English | Français | Deutsch |
 |---|---|---|---|
@@ -176,17 +176,19 @@ Enter each line separately **inside Claude Code**. Wait for the first step to fi
 
 ### Plans and API keys
 
-The free sandbox accepts up to 12 requests per minute per IP, with a separate limit of 25 premium calls per 24 hours per IP. Start there to check your inputs. [Compare the plans](https://compliance.bltech.tech/pricing) before opening Polar checkout.
+The free sandbox accepts up to 12 requests per minute per IP, with a separate limit of 10 premium calls per 24 hours per IP. Start there to check your inputs. [Compare the plans](https://compliance.bltech.tech/pricing) before opening Polar checkout.
 
 | Plan | Price before VAT | Calls included per paid month or pack | Items per validation batch |
 |---|---|---:|---:|
-| Free | €0 | Rate limited | 5 |
+| Free | €0 | Rate limited (10 premium/24h) | 3 |
 | [Indie](https://buy.polar.sh/polar_cl_X7WOmiqRPzBi8Eh63LsTLugGPVlUGUFxkHzya35akp1) | €9 per month | 10,000 | 50 |
 | [Prepaid pack](https://buy.polar.sh/polar_cl_3P19e7hGRDNtCfRdCD0gyBUos6TlhoNimgWyz0g0B7z) | €19 once | 5,000 | 100 |
 | [Starter](https://buy.polar.sh/polar_cl_VUulhznEgTHoizRs8hsVz7QxNB8Mj6J1MOesE0C6XFK) | €29 per month | 100,000 | 100 |
 | [Scale](https://buy.polar.sh/polar_cl_ka0kM1WKUXIdRJxsQmnPtJ6Hgy3m9gO8kSs0e137kmS) | €99 per month | 1,000,000 | 100 |
 
-For 100 SIREN checks, a full batch of 100 takes one request on the prepaid pack, Starter or Scale. Indie takes two batches of 50. The free sandbox takes 20 batches of five, spread across more than a minute. [Try a batch](https://compliance.bltech.tech/tools/batch-validator).
+For 100 SIREN checks, a full batch of 100 takes one request on the prepaid pack, Starter or Scale. Indie takes two batches of 50. The free sandbox takes 34 batches of three, spread across roughly three minutes. [Try a batch](https://compliance.bltech.tech/tools/batch-validator).
+
+> **Turnkey 48h B2B Integration (from €490 excl. VAT):** Need your Stripe, Paddle, n8n, or ERP invoicing flow wired directly to Factur-X PDF/A-3, Peppol BIS 3.0, or SEPA XML? Email [support@bltech.tech](mailto:support@bltech.tech?subject=48h%20Turnkey%20Factur-X%20%2F%20Stripe%20%2F%20Peppol%20Integration) for a fixed-scope 48h integration quote.
 
 ### Check the file size before buying more calls
 
@@ -279,7 +281,7 @@ In the browser, choose **Verify and activate in this tab** only when you want to
 | `generate_sepa_pain008` | `POST /v1/generate/sepa-pain008` | Prepare direct debit XML in EUR with the creditor ID, each mandate reference and its signature date. Check each mandate separately before submitting the file. |
 | `validate_sepa_pain008` | `POST /v1/validate/sepa-pain008` | Check direct debit XML before sending it to a bank. |
 | `parse_sepa_camt_to_json` | `POST /v1/parse/sepa-camt` | Read CAMT.053 statements and CAMT.054 notifications. Check `all_balances_reconciled` separately from `valid`. |
-| `validate_batch` | `POST /v1/validate/batch` | Validate up to 5 items free, 50 with Indie or 100 with Pack, Starter or Scale. Peppol, VIES and readiness share a cap of 5 live rows free or 20 paid per batch. |
+| `validate_batch` | `POST /v1/validate/batch` | Validate up to 3 items free, 50 with Indie or 100 with Pack, Starter or Scale. Peppol, VIES and readiness share a cap of 3 live rows free or 20 paid per batch. |
 
 ### 3 MCP Resources & 2 MCP Prompts
 - **Resources (`resources/list`, `resources/read`)**: `compliance://eu/factur-x-2026-rules`, `compliance://eu/vat-vies-art138-guide`, `compliance://eu/pricing-and-auth`.

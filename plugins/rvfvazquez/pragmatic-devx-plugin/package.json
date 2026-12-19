@@ -1,0 +1,23 @@
+{
+  "name": "pragmatic-devx-plugin",
+  "version": "0.21.0",
+  "description": "AI-SDLC workflows for planning, specs, implementation, pull request review, and software diagnosis.",
+  "type": "module",
+  "main": "index.js",
+  "keywords": [
+    "pi-package",
+    "skills",
+    "specs",
+    "architecture",
+    "developer-experience",
+    "pragmatic"
+  ],
+  "pi": {
+    "extensions": [
+      "./.pi/extensions/pragmatic-devx.ts"
+    ],
+    "skills": [
+      "./skills"
+    ]
+  }
+}

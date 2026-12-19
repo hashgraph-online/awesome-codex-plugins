@@ -8,26 +8,41 @@ For Claude Code, Codex, and OpenClaw.
 
 ## Install
 
-Requires Git and Node.js 18 or later. Run this in your terminal to install the CLI and link the agent skill.
+Ponder needs Node.js 20 or later and nothing else: no npm packages, no database, no account. The engine ships inside the skill folder, so any way you install the skill gives you a working Ponder.
+
+**Claude Code** (2.1.275 or later). Run this inside a session:
+
+```text
+/plugin install ponder --marketplace Quinnod345/ponder
+```
+
+On older versions, run `/plugin marketplace add Quinnod345/ponder`, then `/plugin install ponder@ponder`. The plugin puts `ponder` on Claude's PATH.
+
+**claude.ai or Claude Desktop.** Download `ponder-skill.zip` from the [latest release](https://github.com/Quinnod345/ponder/releases/latest) and upload it under Settings > Capabilities > Skills. To build the zip yourself, run `cd skills && zip -r ../ponder-skill.zip ponder` from a clone. The skill runs in Claude's code-execution sandbox, which must provide Node.js 20 or later.
+
+**Any agent, from a terminal** (Claude Code, Codex, OpenClaw):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Quinnod345/ponder/main/install.sh | sh
-ponder version
 ```
 
-If your shell cannot find `ponder`, add `~/.local/bin` to your `PATH`. Run `ponder doctor` to check your setup. Open a new agent session to load the skill.
+The script links the skill into `~/.claude/skills` and `~/.agents/skills` (which Codex reads), and puts `ponder` in `~/.local/bin`. It uses git when git is installed and a tarball download when it is not, and it skips the benchmark data, so the download is about 6 MB.
+
+Open a new agent session after installing, then ask it to ponder something. If your shell cannot find `ponder`, add `~/.local/bin` to your `PATH`. Run `ponder doctor` to check your setup.
 
 <details>
 <summary>Other installation options</summary>
 
+**Copy the folder.** `skills/ponder` is the whole skill, engine included. Copy it into any skills folder, such as `~/.claude/skills/ponder` or a project's `.claude/skills/ponder`, and run it with `node <folder>/lib/cli.js`.
+
 **From a local checkout**
 
 ```sh
-git clone https://github.com/Quinnod345/ponder.git ~/code/ponder
-~/code/ponder/install.sh
+git clone --depth 1 https://github.com/Quinnod345/ponder.git
+./ponder/install.sh
 ```
 
-The script links `bin/ponder` into `~/.local/bin` and the skill into the Claude and Agents skill directories. It also links into Codex when `~/.codex` exists. Re-running the script updates its symlinks and preserves existing real directories.
+The script links `bin/ponder` into `~/.local/bin` and the skill into the Claude and Agents skill directories. It also links into Codex when `~/.codex` exists. Re-running the script updates its symlinks and preserves existing real directories. Upgrading from a version that linked `skill/ponder`? Re-run the script once to point the links at `skills/ponder`.
 
 **Package managers and agent registries**
 
@@ -39,11 +54,7 @@ ponder install
 # Homebrew (macOS and Linux)
 brew install quinnod345/tap/ponder
 ponder install
-```
 
-Package manager releases can lag GitHub `main`. The skills registries below install the instructions. Install the CLI as well.
-
-```sh
 # Vercel Agent Skills CLI
 npx skills add Quinnod345/ponder
 
@@ -58,14 +69,9 @@ npx @lobehub/market-cli register --name "my-agent"
 npx @lobehub/market-cli skills install quinnod345-ponder
 ```
 
-In Claude Code 2.1.275 or later, you can install the plugin with:
+Package manager and registry releases can lag GitHub `main`.
 
-```text
-/plugin marketplace add Quinnod345/ponder
-/plugin install ponder --marketplace Quinnod345/ponder
-```
-
-Gemini CLI extension:
+**Gemini CLI extension**
 
 ```sh
 gemini extensions install https://github.com/Quinnod345/ponder
@@ -134,7 +140,7 @@ ponder apply --dry-run --session mail-ui --dir docs/example-session
 
 The inputs were authored to demonstrate the workflow and replayed through the engine. For a recorded model run, see the [worked decision example](docs/ideation-example.md).
 
-[Read the saved UI report](docs/example-session/.ponder/mail-ui/report.md) · [Run the loop by hand](skill/ponder/references/protocol.md)
+[Read the saved UI report](docs/example-session/.ponder/mail-ui/report.md) · [Run the loop by hand](skills/ponder/references/protocol.md)
 
 ## The Loop
 
@@ -143,7 +149,7 @@ The inputs were authored to demonstrate the workflow and replayed through the en
 3. **Judge and decide.** Ponder checks coverage and how much changed. The agent records its decision to continue, escalate, or stop.
 4. **Report.** Export the decisions, evidence, and unresolved items from the saved session.
 
-Each command prints the next step. The loop draws on the [Oneiro Cognitive Architecture](https://github.com/Quinnod345/oneiro-oca).
+Each command prints the next step. The four perspectives are adapted from the deliberation layer of the [Oneiro Cognitive Architecture](https://github.com/Quinnod345/oneiro-oca). Ponder does not need OCA to run.
 
 ### Four perspectives, four delta operations
 
@@ -200,7 +206,7 @@ The numerator for novelty and churn counts *revising* deltas only. The seed `add
 | 5 | `novelty < 0.05` and `churn < 0.10`, two passes running; both with at least 3 voices and no low-confidence `must` | **`stop` (`converged`, engine rule id `6`)** - checked before the fallback perseveration stop so two fully reviewed, confident quiet passes earn `converged`. |
 | 6 | `stall >= 2` and `coverage == 1.0` | `stop` (`perseveration`, engine rule id `4`) - nothing is moving and the two-pass convergence check did not match. A pass with no churn cannot contribute to `stall`. |
 | 7 | `pass >= maxPasses` | `stop` (`budget`) - reported as a budget stop, never as convergence. |
-| 8 | otherwise | `continue` (unless high-severity OCA metacognitive observations tip it into `escalate`) |
+| 8 | otherwise | `continue` (unless, with the optional OCA bridge on, high-severity metacognitive observations tip it into `escalate`) |
 
 The engine **advises**. `ponder decide` commits, and may override - except `blocked`, which a `stop` may never override. That is the whole point: the harness cannot silently quit, and the agent is never railroaded into a loop it can justify leaving.
 
@@ -333,22 +339,22 @@ predict → survey → appraise → deliberate → revise → judge → decide �
 
 ## Lenses
 
-A lens is the rubric pack that defines how to enumerate and how to grade. They live in [`lenses/`](lenses/) as markdown with YAML front matter, and their dimensions reach you at `start`, at `units` and in `status`.
+A lens is the rubric pack that defines how to enumerate and how to grade. They live in [`skills/ponder/lenses/`](skills/ponder/lenses/) as markdown with YAML front matter, and their dimensions reach you at `start`, at `units` and in `status`.
 
 | Lens | Unit | Dimensions | |
 |---|---|---:|---|
-| [`ui`](lenses/ui.md) | screen | 12 | information-hierarchy, empty-states, loading-states, error-states… |
-| [`architecture`](lenses/architecture.md) | module | 11 | coupling, cohesion, boundary-integrity, dependency-direction… |
-| [`product`](lenses/product.md) | journey | 11 | job-served, first-run, time-to-value, path-clarity… |
-| [`tests`](lenses/tests.md) | behaviour | 7 | behaviour-coverage, failure-mode-coverage, honesty, speed… |
-| [`copy`](lenses/copy.md) | string | 7 | clarity, voice-consistency, next-action, state-honesty… |
-| [`docs`](lenses/docs.md) | document | 6 | accuracy, completeness, audience-fit, discoverability… |
-| [`code`](lenses/code.md) | file | 6 | correctness, error-handling, boundary-conditions, state-and-concurrency… |
-| [`security`](lenses/security.md) | boundary | 6 | trust-boundaries, input-validation, auth-and-authz, path-and-command-safety, secret-hygiene, fail-closed-defaults |
+| [`ui`](skills/ponder/lenses/ui.md) | screen | 12 | information-hierarchy, empty-states, loading-states, error-states… |
+| [`architecture`](skills/ponder/lenses/architecture.md) | module | 11 | coupling, cohesion, boundary-integrity, dependency-direction… |
+| [`product`](skills/ponder/lenses/product.md) | journey | 11 | job-served, first-run, time-to-value, path-clarity… |
+| [`tests`](skills/ponder/lenses/tests.md) | behaviour | 7 | behaviour-coverage, failure-mode-coverage, honesty, speed… |
+| [`copy`](skills/ponder/lenses/copy.md) | string | 7 | clarity, voice-consistency, next-action, state-honesty… |
+| [`docs`](skills/ponder/lenses/docs.md) | document | 6 | accuracy, completeness, audience-fit, discoverability… |
+| [`code`](skills/ponder/lenses/code.md) | file | 6 | correctness, error-handling, boundary-conditions, state-and-concurrency… |
+| [`security`](skills/ponder/lenses/security.md) | boundary | 6 | trust-boundaries, input-validation, auth-and-authz, path-and-command-safety, secret-hygiene, fail-closed-defaults |
 
 Every pack scores 1-5 and defines each rung - for `ui`, *1 broken · 2 bad · 3 acceptable · 4 good · 5 exemplary*. The body covers what a unit is, how to enumerate exhaustively, what each dimension means with concrete 1 / 3 / 5 examples, what evidence looks like, and what each of the four perspectives should be hunting for.
 
-**Writing your own:** copy [`lenses/_custom-template.md`](lenses/_custom-template.md), keep the front-matter shape, and load it with `--lens custom --rubric <file>`. Files starting with `_` are templates, not installed lenses. `PONDER_LENS_DIR` overrides the directory.
+**Writing your own:** copy [`lenses/_custom-template.md`](skills/ponder/lenses/_custom-template.md), keep the front-matter shape, and load it with `--lens custom --rubric <file>`. Files starting with `_` are templates, not installed lenses. `PONDER_LENS_DIR` overrides the directory.
 
 ---
 
@@ -363,9 +369,9 @@ The action verifies a Ponder session committed under `.ponder/` and writes SARIF
 
 ---
 
-## OCA Integration
+## Optional: OCA Memory
 
-Optional. Ponder writes each pass into the Oneiro Cognitive Architecture's Postgres, so the loop remembers having thought about a subject before.
+Off by default, and Ponder is complete without it. If you run the [Oneiro Cognitive Architecture](https://github.com/Quinnod345/oneiro-oca), set `PONDER_OCA=auto` and Ponder writes each pass into OCA's Postgres, so the loop remembers having thought about a subject before. It talks to Postgres through `psql` and adds no npm dependency.
 
 | When | Table | What lands |
 |---|---|---|
@@ -379,17 +385,17 @@ Optional. Ponder writes each pass into the Oneiro Cognitive Architecture's Postg
 
 It also reads backwards. `ponder start` queries prior episodes for a similar subject and prints them as **Prior pondering**, so a session begins where the last one left off rather than from zero. At `judge` it folds open metacognitive observations into the advice as a tie-breaker toward `escalate`.
 
-### Turning it off
+### Turning it on
 
 ```sh
-PONDER_OCA=off ponder judge          # one command
-export PONDER_OCA=off                # this shell
+export PONDER_OCA=auto               # this shell; put it in your profile to keep it
+PONDER_OCA=auto ponder start "the UI" --lens ui   # one command
 ```
 
 | Value | Behaviour |
 |---|---|
-| `auto` (default) | One 2-second reachability probe per process. Failure disables the bridge for that process and is **never** fatal. |
-| `off` | The bridge never runs. `psql` is never invoked. |
+| `off` (default) | The bridge never runs. `psql` is never invoked, and nothing about OCA appears in the output. |
+| `auto` | One 2-second reachability probe per process. Failure disables the bridge for that process and is **never** fatal. |
 | `on` | An unreachable OCA is a hard error - for CI and for deliberate coupling. |
 
 Under `on`, every command that would write an OCA row exits non-zero rather than dropping it silently: `start`, `deliberate`, `judge`, `decide stop`, and a committed `apply`. Commands that write no row keep working against a dead database - `status`, `report`, `list`, `predict`, `units`, `grade`, `delta`, `abort` and `apply --dry-run`.
@@ -402,7 +408,7 @@ Every variable the engine, the OCA bridge and `install.sh` read.
 
 | Variable | What it does |
 |---|---|
-| `PONDER_OCA` | `auto` (default) · `on` · `off` - see the table above |
+| `PONDER_OCA` | `off` (default) · `auto` · `on` - see the table above |
 | `PONDER_OCA_DSN` | the OCA connection string, default `postgres://localhost/oneiro` |
 | `PONDER_LENS_DIR` | override the directory lens packs are loaded from |
 | `NO_COLOR` | any non-empty value disables colour; it is off anyway when stdout is not a TTY |
@@ -412,13 +418,13 @@ Every variable the engine, the OCA bridge and `install.sh` read.
 | `PONDER_HOME` | replaces `~/.ponder` as the fallback session store |
 | `PONDER_PSQL` | path to the `psql` binary the OCA bridge runs |
 | `PONDER_DEBUG` | print stack traces for unexpected errors |
-| `PONDER_CHECKOUT` | `install.sh`: where to clone, default `~/code/ponder` |
+| `PONDER_CHECKOUT` | `install.sh`: where to keep the checkout. Default `~/.local/share/ponder`, or `~/code/ponder` if an earlier install put one there |
 | `PONDER_REPO` | `install.sh`: repository to clone |
 | `PONDER_REF` | `install.sh`: branch, tag or commit to check out |
 
-**With OCA down, nothing in the engine changes.** Every command runs, every file is written, every convergence signal is computed from the local ledger, every verdict rule still fires, and `coverage < 1.0` still blocks `stop`. What you lose is cross-session memory: prior pondering, the forecast chain, and the queryable record. Failures append one line to `.ponder/<slug>/oca.log` and the bridge returns `null` - **it may never throw into the engine.** The bridge shells out to `psql`; it adds no dependency.
+**With the bridge off, or OCA down, nothing in the engine changes.** Every command runs, every file is written, every convergence signal is computed from the local ledger, every verdict rule still fires, and `coverage < 1.0` still blocks `stop`. What you lose is cross-session memory: prior pondering, the forecast chain, and the queryable record. Failures append one line to `.ponder/<slug>/oca.log` and the bridge returns `null` - **it may never throw into the engine.** The bridge shells out to `psql`; it adds no dependency.
 
-See [`oca/README.md`](oca/README.md) for the full schema, SQL recipes for reading a session back out, and what exactly degrades.
+See [`skills/ponder/oca/README.md`](skills/ponder/oca/README.md) for the full schema, SQL recipes for reading a session back out, and what exactly degrades.
 
 ---
 
@@ -439,7 +445,7 @@ Sessions live in `<project>/.ponder/<slug>/`, falling back to `~/.ponder/<slug>/
     metrics.json      the eight convergence signals
     verdict.json      engine advice + agent decision + reason
   report.md           written by ponder report
-  oca.log             bridge failures, for debugging only
+  oca.log             OCA bridge failures, only when the bridge is on
 ```
 
 `ledger.jsonl` is written before any of the files that view it, every time, so an interrupted command can only leave the ledger ahead - the one shape `ponder verify --repair` can rebuild.
@@ -473,7 +479,7 @@ Nothing about this is silent. `ponder start` prints the root, the store and what
 2. Nothing is ever deleted from `findings.json` or `ledger.jsonl`.
 3. Every delta carries a `why`.
 4. The OCA bridge can never break the engine.
-5. Zero npm dependencies. Node's standard library and `psql` only.
+5. Zero npm dependencies. Node's standard library only; the optional OCA bridge adds `psql`.
 6. Every command ends with a `NEXT:` line.
 7. `ponder apply` never edits source. It produces a plan, and never out of an aborted session.
 8. There is one mode. Ponder deliberates and plans; `apply` is the separate explicit step.
@@ -496,10 +502,10 @@ Nothing about this is silent. `ponder start` prints the root, the store and what
 | [Worked decision example](docs/ideation-example.md) | Compare three pilots, choose one, and revise the decision when constraints change. |
 | [`docs/example-session/`](docs/example-session/) | A worked four-pass example: blocked on pass 1, three phantom units (two checked against disk, one recorded as unverified), ending converged. Read `report.md` first. |
 | [`docs/example-session-ponder-docs/`](docs/example-session-ponder-docs/) | A second worked example, over ponder's own docs. Full coverage throughout, so it shows thrash and a retraction instead of the gate. |
-| [`skill/ponder/SKILL.md`](skill/ponder/SKILL.md) | What an agent reads. Loop protocol, fan-out, resumption, a worked example. |
-| [`skill/ponder/references/protocol.md`](skill/ponder/references/protocol.md) | The working reference: every command, every flag, every JSON shape, the verdict rules, reconciliation, exit codes. |
-| [`skill/ponder/references/perspectives.md`](skill/ponder/references/perspectives.md) | The four voices, with the OCA system prompts they are adapted from. |
-| [`oca/README.md`](oca/README.md) | The bridge: schema, safety, and reading a session back out of Postgres. |
+| [`skills/ponder/SKILL.md`](skills/ponder/SKILL.md) | What an agent reads. Loop protocol, fan-out, resumption, a worked example. |
+| [`skills/ponder/references/protocol.md`](skills/ponder/references/protocol.md) | The working reference: every command, every flag, every JSON shape, the verdict rules, reconciliation, exit codes. |
+| [`skills/ponder/references/perspectives.md`](skills/ponder/references/perspectives.md) | The four voices, with the OCA system prompts they are adapted from. |
+| [`skills/ponder/oca/README.md`](skills/ponder/oca/README.md) | The bridge: schema, safety, and reading a session back out of Postgres. |
 | [`test/README.md`](test/README.md) | The conformance suite - written against `SPEC.md`, not against the engine. |
 | [`LICENSE`](LICENSE) | MIT License. |
 
@@ -508,7 +514,7 @@ Nothing about this is silent. `ponder start` prints the root, the store and what
 ## Tests
 
 ```sh
-./test/conformance.sh              # all 101 conformance tests
+./test/conformance.sh              # all 104 conformance tests
 ./test/conformance.sh -f coverage  # only tests whose name contains "coverage"
 ./test/conformance.sh -v -k        # echo every invocation; keep the work directories
 node --test test/*.test.mjs        # unit tests for evidence-loop verdict rules & OCA bridge

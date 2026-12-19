@@ -1,0 +1,21 @@
+{
+  "name": "look-first",
+  "interface": {
+    "displayName": "Look First"
+  },
+  "plugins": [
+    {
+      "name": "look-first",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/Moaz-Khur/look-first.git",
+        "ref": "main"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

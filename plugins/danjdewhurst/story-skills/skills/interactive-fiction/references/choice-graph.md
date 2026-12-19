@@ -78,9 +78,7 @@ agree with the paths everywhere except between sibling branches.
 
 ## Rejoins
 
-A rejoin (bottleneck) is a passage two or more branches lead to. It saves
-writing, and it costs precision: its prose must be true on every incoming
-path.
+At a rejoin every assertion must hold on every path. Check implications too. Avoid invented equipment, capabilities, causes and actions even when plausible.
 
 - List what each incoming branch changed: where people are, who is hurt,
   what objects moved, what the reader learned.

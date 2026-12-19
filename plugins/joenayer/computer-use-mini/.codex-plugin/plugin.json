@@ -1,0 +1,46 @@
+{
+  "name": "computer-use-mini",
+  "version": "0.10.27",
+  "description": "Local computer use & signed-in Chrome MCP server in one ~8 MB Rust binary (Win/Linux/macOS).",
+  "author": {
+    "name": "Joel Mayer",
+    "email": "joelnmayer@gmail.com",
+    "url": "https://github.com/joenayer"
+  },
+  "homepage": "https://joenayer.github.io/computer-use-mini/",
+  "repository": "https://github.com/joenayer/computer-use-mini",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "computer-use",
+    "chrome",
+    "browser-automation",
+    "desktop-automation",
+    "rust",
+    "codex"
+  ],
+  "interface": {
+    "displayName": "Computer Use Mini",
+    "shortDescription": "Local computer use & signed-in Chrome MCP server in one ~8 MB Rust binary",
+    "longDescription": "Computer Use Mini is a single ~8 MB Rust MCP server for controlling your real signed-in Chrome browser (via a Manifest V3 extension), desktop GUI, persistent PTY shells, and filesystem across Windows, Linux, and macOS over Streamable HTTP with zero Node/Python/Docker runtime required.",
+    "developerName": "Joel Mayer",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://joenayer.github.io/computer-use-mini/",
+    "privacyPolicyURL": "https://github.com/joenayer/computer-use-mini/blob/main/SECURITY.md",
+    "termsOfServiceURL": "https://github.com/joenayer/computer-use-mini/blob/main/LICENSE",
+    "defaultPrompt": [
+      "Inspect my open Chrome tabs and summarize the active page",
+      "Run a persistent shell session and check system health",
+      "Automate a multi-step browser workflow in my signed-in Chrome profile"
+    ],
+    "brandColor": "#111827",
+    "screenshots": [],
+    "composerIcon": "./docs/assets/icon.png",
+    "logo": "./docs/assets/icon.png"
+  }
+}

@@ -67,6 +67,7 @@ Before acting, use [rules/execution.md](rules/execution.md) for mode limits, com
 - [references/runtime-capability-and-drift.md](references/runtime-capability-and-drift.md)
 - [references/prompt-crafting.md](references/prompt-crafting.md)
 - [references/visual-direction.md](references/visual-direction.md)
+- [references/situation-playbook.md](references/situation-playbook.md) for category-specific recipes, hard constraints, reference roles, and output checks.
 </reference_routing>
 
 <support_file_read_order>

@@ -1,6 +1,6 @@
 ---
 name: okdata-reddit
-description: "Public Reddit data through okdata: posts, popular posts, subreddits, trending board, accounts. 11 endpoints, $0.002–$0.004 a call. Use when a task needs Reddit data. 通过 okdata 取Reddit公开数据：帖子、热门帖子、社区、热榜、账号。11 个接口，每次 $0.002–$0.004。"
+description: "Public Reddit data through okdata: posts, popular posts, subreddits, trending board, accounts. 13 endpoints, $0.0025–$0.005 a call. Use when a task needs Reddit data. 通过 okdata 取Reddit公开数据：帖子、热门帖子、社区、热榜、账号。13 个接口，每次 $0.0025–$0.005。"
 license: MIT
 ---
 
@@ -8,23 +8,25 @@ license: MIT
 
 > Posts, comments, communities, people and what is trending. (Reddit：帖子、评论、社区、用户和正在热的内容。)
 
-11 endpoints, $0.002–$0.004 a call. Nothing here needs a Reddit account, cookie or QR login.
+13 endpoints, $0.0025–$0.005 a call. Nothing here needs a Reddit account, cookie or QR login.
 
 ## Which endpoint answers which question
 
 | Question | Endpoint | Needs | Price |
 |---|---|---|---|
-| Reddit post search (Reddit 帖子搜索): Posts matching keywords across Reddit, by relevance, newest or top score, optionally within a period: title, text, author, community, score and comment count. | `reddit.posts.search` | `query` | $0.004 per call · about 25 posts per page |
-| Reddit post detail (Reddit 帖子详情): One post by ID or link: title, full text, author, community, score, upvote ratio and comment count. | `reddit.posts.get` | `id` or `url` | $0.002 per call |
-| Reddit post comments (Reddit 帖子评论): Comments on a post with the first levels of replies (parent_id says which comment a reply answers): text, commenter, score and reply count. Reddit's default order, newest or top score first. | `reddit.posts.comments.list` | `id` or `url` | $0.002 per call · about 10 comments per page |
-| Reddit Popular feed (Reddit 热门帖子): The posts on Reddit's Popular feed right now, hottest first: title, community, score and comment count. | `reddit.popular.posts.list` | nothing | $0.002 per call · about 10 posts per page |
-| Reddit community posts (Reddit 社区帖子): A community's posts, hot, newest or top score first. Top score covers the last day unless published_within asks for a week, month, year or all time. | `reddit.subreddits.posts.list` | `id` | $0.004 per call · about 25 posts per page |
-| Reddit community profile (Reddit 社区资料): A community (subreddit) as an account: title, description, members (in followers), when it was created, and weekly visitors and contributions. | `reddit.subreddits.get` | `id` | $0.002 per call |
-| Reddit trending searches (Reddit 趋势搜索): The searches trending on Reddit today, in the order the app lists them. | `reddit.trends.list` | nothing | $0.002 per call · about 6 board entries per page |
-| Reddit user profile (Reddit 用户资料): A user's public profile: display name, bio, verification, karma, post and comment counts and when the account was created. | `reddit.users.get` | `username` | $0.002 per call |
-| Reddit user posts (Reddit 用户帖子): The posts a user has made, newest first: title, text, community, score and comment count. | `reddit.users.posts.list` | `username` | $0.002 per call · about 25 posts per page |
-| Reddit user active communities (Reddit 用户活跃社区): The communities a user is active in, each as an account: name, description and members (in followers). The whole list in one answer. | `reddit.users.subreddits.list` | `username` | $0.002 per call · about 30 accounts per page |
-| Reddit video transcript (Reddit 视频字幕): The captions of a Reddit-hosted video post, with timestamps. A post without captions comes back not_found and is charged like any lookup. | `reddit.posts.transcript.get` | `id` or `url` | $0.004 per call |
+| Reddit post search (Reddit 帖子搜索): Posts matching keywords across Reddit, by relevance, newest or top score, optionally within a period: title, text, author, community, score and comment count. | `reddit.search.posts` | `query` | $0.005 per call · about 25 posts per page |
+| Reddit post detail (Reddit 帖子详情): One post by ID or link: title, full text, author, community, score, upvote ratio and comment count. | `reddit.get.post` | `id` or `url` | $0.0025 per call |
+| Reddit post comments (Reddit 帖子评论): Comments on a post with the first levels of replies (parent_id says which comment a reply answers): text, commenter, score and reply count. Reddit's default order, newest or top score first. | `reddit.list.post_comments` | `id` or `url` | $0.0025 per call · about 10 comments per page |
+| Reddit Popular feed (Reddit 热门帖子): The posts on Reddit's Popular feed right now, hottest first: title, community, score and comment count. | `reddit.popular.posts.list` | nothing | $0.0025 per call · about 10 posts per page |
+| Reddit community posts (Reddit 社区帖子): A community's posts, hot, newest or top score first. Top score covers the last day unless published_within asks for a week, month, year or all time. | `reddit.list.subreddit_posts` | `id` | $0.005 per call · about 25 posts per page |
+| Reddit community profile (Reddit 社区资料): A community (subreddit) as an account: title, description, members (in followers), when it was created, and weekly visitors and contributions. | `reddit.get.subreddit` | `id` | $0.0025 per call |
+| Reddit trending searches (Reddit 趋势搜索): The searches trending on Reddit today, in the order the app lists them. | `reddit.list.trends` | nothing | $0.0025 per call · about 6 board entries per page |
+| Reddit user profile (Reddit 用户资料): A user's public profile: display name, bio, verification, karma, post and comment counts and when the account was created. | `reddit.get.user` | `username` | $0.0025 per call |
+| Reddit user posts (Reddit 用户帖子): The posts a user has made, newest first: title, text, community, score and comment count. | `reddit.list.user_posts` | `username` | $0.0025 per call · about 25 posts per page |
+| Reddit user active communities (Reddit 用户活跃社区): The communities a user is active in, each as an account: name, description and members (in followers). The whole list in one answer. | `reddit.list.user_subreddits` | `username` | $0.0025 per call · about 30 accounts per page |
+| Reddit video transcript (Reddit 视频字幕): The captions of a Reddit-hosted video post, with timestamps. A post without captions comes back not_found and is charged like any lookup. | `reddit.get.post_transcript` | `id` or `url` | $0.005 per call |
+| Reddit search inside a community (Reddit 社区内搜索): Search the posts of one subreddit by keyword, by relevance, newest or top, optionally within a time range: title, text, score, comments and time. | `reddit.search.subreddit_posts` | `id`, `query` | $0.005 per call · about 10 posts per page |
+| Reddit user comments (Reddit 用户评论): The comments a Reddit user has written, newest or top first, 25 a page: the comment's opening text, score, time, and the post and community it is under. | `reddit.list.user_comments` | `username` | $0.0025 per call · about 25 comments per page |
 
 ## How to call it
 
@@ -32,17 +34,18 @@ license: MIT
 
 - `find` (free, no key): Describe the data you need in words; get up to five capabilities with what they need, the price and a ready call. It never offers another platform in place of the one asked for.
 - `describe` (free, no key): Read the full contract of one to five capabilities: parameters, links taken, price and the most a call can cost, paging, fields and an example item.
-- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page. max_price caps a call.
+- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page.
+- `collect_items` (each page at the capability’s price, needs the key): Page a list for you in one job: each item once, stopped at the number of items or the money you set; download the result as CSV or JSON lines.
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`reddit.posts.search`, $0.004 per call · about 25 posts per page):
+Use `describe` when unsure of a parameter. A `call` looks like this (`reddit.search.posts`, $0.005 per call · about 25 posts per page):
 
 ```json
 {
   "name": "call",
   "arguments": {
-    "capability": "reddit.posts.search",
+    "capability": "reddit.search.posts",
     "query": "saturn rings"
   }
 }
@@ -51,7 +54,7 @@ Use `describe` when unsure of a parameter. A `call` looks like this (`reddit.pos
 **Over HTTP** (no MCP): the path is the endpoint id with dots as slashes under `https://api.okdata.online/v1`, parameters go in the query string and the key comes from `OKDATA_API_KEY`, never from the chat:
 
 ```bash
-curl -G "https://api.okdata.online/v1/reddit/posts/search" \
+curl -G "https://api.okdata.online/v1/reddit/search/posts" \
   -H "Authorization: Bearer $OKDATA_API_KEY" \
   --data-urlencode 'query=saturn rings'
 ```
@@ -80,4 +83,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Reddit endpoint with its full contract: https://okdata.online/apis/reddit/?src=skill-okdata-reddit
 
-Generated from okdata catalog f5d16931041d51aa, price book e49cd4acc780f8c6.
+Generated from okdata catalog 9e1b277a4a819228, price book 20a821bb92d49e54.

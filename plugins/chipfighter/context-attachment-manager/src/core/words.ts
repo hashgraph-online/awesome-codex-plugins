@@ -61,7 +61,7 @@ type Words = {
   compacted: (count: number, range: string, missing: number, auto: boolean) => string;
   compactHeader: (count: number) => string;
   // v0.10, Codex: the images its compaction did not keep, put back after it: how many, how many sent as originals.
-  codexCompacted: (count: number, resent: number, auto: boolean) => string;
+  codexCompacted: (count: number, resent: number, auto: boolean, grouped: boolean) => string;
   // v0.8: how to write feature lines and note ratings; the placeholder's line with them; how long each may be shown.
   featureNote: string; notes: (line: string | null, ratings: Rating[]) => string;
   claudeFetch: ClaudeFetchWords; pdf: PdfWords;
@@ -136,10 +136,10 @@ const WORDS: Record<Lang, Words> = {
       ]),
     ].join("\n"),
     compactHeader: (count) => `[压缩之前的图片，这次没有附原图的 ${count} 张：编号｜名称｜来源｜轮次｜特征和评价]`,
-    codexCompacted: (count, resent, auto) => [
+    codexCompacted: (count, resent, auto, grouped) => [
       `上下文管理说明（来自用户安装的上下文素材管理工具）：这个任务压缩过对话。压缩时，之前各轮里工具查看、生成或返回的 ${count} 张图片没有保留下来，这个工具把它们放回了这里。`,
       resent ? `其中用户${auto ? "固定发送" : "勾选要发送"}的 ${resent} 张，原图就在后面，前面标着“[图片 IMG-xxx 已提供…]”：它们现在就在你面前，被问到时直接看图回答，不要说看不到。` : null,
-      count > resent ? `${resent ? "其余" : "这"} ${count - resent} 张这次没有附原图（${auto ? "自动选图开着，之前各轮的图默认不发" : "用户取消了勾选"}，为了节省上下文），在下面的清单里一张一行，写着编号、名称和你当时记下的特征与评价。` : null,
+      count > resent ? `${resent ? "其余" : "这"} ${count - resent} 张这次没有附原图（${auto ? "自动选图开着，之前各轮的图默认不发" : "用户取消了勾选"}，为了节省上下文）${grouped ? "。清单首列并列的编号各代表一张独立截图，共用后面的字段。" : "，在下面的清单里一张一行，写着编号、名称和你当时记下的特征与评价。"}` : null,
       "这些图片在它们出现的那一轮真实存在，你当时看过；你之前对它们的描述，以及据此做出的判断，都是看着原图做出的，仍然有效，不要收回，也不要说成是猜测或编造。现在看不到原图的，不要补充之前没说过的细节。",
       count > resent
         ? auto
@@ -181,7 +181,8 @@ const WORDS: Record<Lang, Words> = {
       "- 其他：分镜和抽帧拼图、色板、情绪板、图表、单独拍的物品这类。名字写它是什么，比如“分镜”“色板”。",
       "- 画面里的角色：写出现在画面里的角色的名字，用“、”隔开；只写反复出现的角色，不写路人。",
       "- 同一个角色、地点、界面，沿用你之前用过的名字。",
-      "- 同一个界面连续几张、只有细小变化的截图，可以合写一行，编号写成范围，例如“[//]: # (cam IMG-020~IMG-034 界面:淘宝·订单页｜逐步填写收货地址)”。只有截图可以这样写；关键帧、抽帧还是一张写一行。",
+      "- 同一页面的不同记录、不同版本或不同状态，必须逐张单写一行。先写能区分它们的可见短标识（如订单号），再写不同的状态或选项。遵守用户的保密要求，不记录验证码、密码、支付信息或个人联系方式。看不清不猜。",
+      "- 只有同一记录的连续操作截图且区别不影响回查时，才可以合写编号范围，例如“[//]: # (cam IMG-020~IMG-034 界面:淘宝·订单页｜逐步填写收货地址)”。关键帧、抽帧仍逐张写。",
       "- 只写看得见的东西，不写“好看”“像谁”这类判断。每张图只写一次，以后不改。用户上传的、你生成的、你查看的、工具返回的图都要写；用 cam_view_image 取回的图和没有编号的图不用写。",
       "- 标着“[图片 IMG-xxx 已提供，还没有特征行…]”的图，是之前那一轮没来得及写特征行的（比如那一轮被打断了），这一轮再提供一次：也给它写一行。",
       "- 写过的特征行有错（比如用户指出了），照同样的格式整行重写，开头加“更正：”，例如“[//]: # (cam IMG-005 更正：角色:林夏｜正面近景，左眉有疤)”，它会替换原来那一行。",
@@ -271,10 +272,10 @@ const WORDS: Record<Lang, Words> = {
       ]),
     ].join("\n"),
     compactHeader: (count) => `[Images from before the compaction, the ${count} not included as originals this time: id | name | source | turn | features and ratings]`,
-    codexCompacted: (count, resent, auto) => [
+    codexCompacted: (count, resent, auto, grouped) => [
       `Context management note (from the context asset manager the user installed): this task's conversation was compacted. The compaction did not keep ${count} images that tools viewed, generated or returned in earlier turns; this tool put them back here.`,
       resent ? `Of them, the ${resent} the user ${auto ? "pinned" : "checked to send"} follow with their originals, each marked "[Image IMG-xxx included…]": they are in front of you now; when asked about one, look at it and answer from it, and do not say you cannot see it.` : null,
-      count > resent ? `${resent ? "The other" : "These"} ${count - resent} are not included as originals this time (${auto ? "automatic image selection is on, so images from earlier turns are left out by default" : "the user unchecked them"}, to save context): they are in the list below, one line each, with the id, name, and the features and ratings you noted.` : null,
+      count > resent ? `${resent ? "The other" : "These"} ${count - resent} are not included as originals this time (${auto ? "automatic image selection is on, so images from earlier turns are left out by default" : "the user unchecked them"}, to save context)${grouped ? ". IDs grouped in the first column refer to separate screenshots and share the remaining fields." : ": they are in the list below, one line each, with the id, name, and the features and ratings you noted."}` : null,
       "These images really existed in the turn where they appeared, and you looked at them then; what you said about them, and the judgments you based on it, were made looking at the original images and remain valid; do not take them back or call them guesses or made up. Do not add details you did not mention before about images you cannot see now.",
       count > resent
         ? auto
@@ -306,7 +307,8 @@ const WORDS: Record<Lang, Words> = {
       "- other: storyboards and contact sheets, palettes, mood boards, charts, a single object on its own, and the like. The name says what it is, such as \"storyboard\" or \"palette\".",
       "- Characters in the picture: the names of the characters it shows, separated by commas; only characters that keep coming back, no passers-by.",
       "- For a character, place or screen you named before, reuse that name.",
-      "- Several screenshots in a row of the same screen with only small changes may share one line, with the IDs as a range, for example \"[//]: # (cam IMG-020~IMG-034 screen: Amazon · checkout | filling in the address step by step)\". Only screenshots; keyframes and video frames still get a line each.",
+      "- For different records, versions or states on the same screen, write one line per image. Lead with a visible distinguishing reference such as an order number, then the differing state or option. Respect confidentiality requests. Omit PINs, passwords, payment and personal contact details. Never guess illegible text.",
+      "- Group only consecutive screenshots of the same record where the changes do not matter for lookup, for example \"[//]: # (cam IMG-020~IMG-034 screen: Amazon · checkout | filling in the address step by step)\". Keep keyframes and video frames separate.",
       "- Only what can be seen; no judgments such as \"beautiful\" or \"looks like someone\". One line per image, written once and never changed. Write one for the images the user uploaded, the ones you generated or viewed, and those in tool results; not for images you fetched with cam_view_image or images without an ID.",
       "- An image marked \"[Image IMG-xxx included, no feature line yet…]\" is from an earlier turn that ended without its line (for example, the turn was interrupted); it is included once more in this turn: write its line too.",
       "- If a feature line you wrote turns out wrong (for example, the user points it out), write the whole line again in the same form, starting with \"corrected:\", for example \"[//]: # (cam IMG-005 corrected: character: Lin Xia | front close-up, scar on the left eyebrow)\"; it replaces the old one.",
@@ -454,13 +456,17 @@ export function compactLine(image: Described, lang: Lang = "zh", same: string | 
 // The images carry what the indexes know of their content (thread-index.ts, IndexedImage): the same digest or pixels
 // is the same picture.
 type Listed = Described & { contentId?: string; pixelSha256?: string | null };
-export function compactList(images: Listed[], lang: Lang = "zh"): string {
+export function compactRows(images: Listed[], lang: Lang): string[] {
   const sameAs = (image: Listed, at: number) => images.slice(0, at).find((other) => (image.contentId !== undefined && other.contentId === image.contentId) || (image.pixelSha256 && other.pixelSha256 === image.pixelSha256))?.id ?? null;
-  return [WORDS[lang].compactHeader(images.length), ...images.map((image, at) => compactLine(image, lang, sameAs(image, at)))].join("\n");
+  return [WORDS[lang].compactHeader(images.length), ...images.map((image, at) => compactLine(image, lang, sameAs(image, at)))];
+}
+
+export function compactList(images: Listed[], lang: Lang = "zh"): string {
+  return compactRows(images, lang).join("\n");
 }
 
 // v0.10, Codex: the note before the images its compaction did not keep (addCodexCompacted).
-export const codexCompactedNote = (count: number, resent: number, auto: boolean, lang: Lang) => WORDS[lang].codexCompacted(count, resent, auto);
+export const codexCompactedNote = (count: number, resent: number, auto: boolean, lang: Lang, grouped = false) => WORDS[lang].codexCompacted(count, resent, auto, grouped);
 
 export function autoPlaceholder(image: Described, lang: Lang = "zh"): string {
   const words = WORDS[lang];
@@ -469,6 +475,31 @@ export function autoPlaceholder(image: Described, lang: Lang = "zh"): string {
 
 // v0.8: the feature line note, for a task's own requests (not a side chat's or a subagent's).
 export const featureNote = (lang: Lang) => WORDS[lang].featureNote;
+
+// Complete instructions for Codex conversations starting with a batch of uploads.
+// Keep this identical when the first batch is replaced on the next request.
+export const uploadBatchNote = (lang: Lang) => lang === "zh" ? [
+  "上下文素材管理工具已开启自动选图。每轮最后一条回复开头，给每张新图各写一行隐藏记录，之后空一行再回答。示例：",
+  "[//]: # (cam IMG-015 界面:应用·页面｜可见特征)",
+  "[//]: # (cam IMG-016 场景:街道｜小林｜近景，红伞)",
+  "用图前的完整编号。类别用角色、场景、界面、文档或其他，沿用同一名字，角色栏可省。每图不超过40字。近似页面逐张记，名字统一用应用和页面名，在特征栏先写可见的单号等标识，核对末位，再简写有区分度的状态、地区、货号或选项，省略相同的装饰和商品名。遵守保密要求，勿写口令、验证码、支付与个人联系信息。看不清不猜。",
+  "只记这轮首次提供、有编号的上传、查看、生成和工具图，以及标明还没有特征行的图。不要重复记录取回的原图。更正用 [//]: # (cam IMG-015 更正:界面:应用·页面｜新特征)。用户评价明确时另记原话，如 [//]: # (cam IMG-016 评价:太暗)。无记录直接回答，正文勿提记录。",
+  "已提供的图现在可见。旧图默认只留编号和描述，之前看过，原判断仍有效。回答需要核对看不到的细节时才用 cam_view_image，按问题顺序一次传入所需的全部 ids。只在本轮查看。已有信息够用就不要取图，不猜，不让用户重传，不去文件中找旧图。多个版本都匹配单值问题时先请用户明确版本，不要报出候选值。",
+].join("\n") : [
+  "CAM auto-select is on. Start the final reply of each turn with one hidden line per NEW numbered image, then a blank line and your answer. Examples:",
+  "[//]: # (cam IMG-015 screen: app · page | visible features)",
+  "[//]: # (cam IMG-016 place: street | Lin | close-up, red umbrella)",
+  "Use the full IMG ID before each image. Choose character, place, screen, document or other. Reuse names. Omit the characters column if empty. Index similar pages individually using the same app and page name. In the features column write only the visible reference (e.g. order number, checking its last digit) and short distinguishing fields (status, region, SKU or option). Skip repeated decoration and product names. Keep descriptions under 12 words. Honor confidentiality. Omit PINs, passwords, payment and personal contact details. Never guess.",
+  "Cover new uploads, viewed, generated and tool images, and those labeled as missing a feature line. Skip fetched copies. Correct with [//]: # (cam IMG-015 corrected: screen: app · page | new details). Record clear user feedback verbatim, e.g. [//]: # (cam IMG-016 rated: too dark). Otherwise skip the lines. Never mention logging.",
+  "Included originals are visible now. You saw omitted images earlier and your observations still stand. Only for missing visual details, call cam_view_image with all needed ids together in question order. Originals return for this turn only. Use sufficient notes directly. Never guess, request reuploads or open files to recover omitted images. When several versions fit a single-value question, ask which version first and withhold all candidate values.",
+].join("\n");
+
+export function revisionQuestion(ids: string[], lang: Lang): string {
+  const names = ids.slice(0, 12).join(", ");
+  return lang === "zh"
+    ? `同一记录有多张不同的截图（${names}）。如果用户此前和本次都没有指明版本或消歧方式，先简短询问要看哪一批或哪一版，不要取图、默认最新版或透露候选值。`
+    : `Distinct screenshots match this record (${names}). Unless the user has specified a version or how to handle ambiguity, ask which batch or version they mean first. Do not fetch images, assume the latest or give any candidate value while unresolved.`;
+}
 // v0.12, Claude: the note naming the images sent once more for their lines (anthropic-messages/rewrite.ts).
 export const awaitingNote = (ids: string[], lang: Lang) => WORDS[lang].awaitingNote(ids);
 

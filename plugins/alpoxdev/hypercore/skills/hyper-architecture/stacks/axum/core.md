@@ -134,7 +134,7 @@ In `전체 수정` mode:
 
 <language_and_translation_default>
 
-Write findings, remediation summaries, and validation notes in Korean. Keep identifiers, paths, crate names, type names, and the labels `official` and `hypercore-only` in their source form so a report maps one-to-one onto the rule files. `stacks/axum/core.ko.md` mirrors this file section by section; a rule changed here is changed there in the same edit.
+Write findings, remediation summaries, and validation notes in Korean. Keep identifiers, paths, crate names, type names, and the labels `official` and `hypercore-only` in their source form so a report maps one-to-one onto the rule files.
 
 </language_and_translation_default>
 
@@ -286,7 +286,7 @@ Step 4 — implementation order:
 | `validator`, `axum-test`, `tower::ServiceExt` capabilities | [validator](https://docs.rs/validator/latest/validator/), [axum-test](https://docs.rs/axum-test/latest/axum_test/), [ServiceExt](https://docs.rs/tower/latest/tower/util/trait.ServiceExt.html) |
 | SQLx 0.9 feature names, query macros, offline mode, migrations, transactions | [sqlx README](https://github.com/launchbadge/sqlx/blob/main/README.md), [sqlx CHANGELOG](https://github.com/launchbadge/sqlx/blob/main/CHANGELOG.md), [SQLx docs](https://docs.rs/sqlx/latest/sqlx/) |
 | utoipa 6, utoipa-axum 0.3, utoipa-swagger-ui 10 behavior and MSRV | [utoipa CHANGELOG](https://github.com/juhaku/utoipa/blob/master/utoipa/CHANGELOG.md), [utoipa-axum](https://docs.rs/utoipa-axum/latest/utoipa_axum/) |
-| The `[Hyper]`-style trigger-first description, the bilingual package shape, and the one-level reference rule | `instructions/skill/SKILL_AUTHORING.md` |
+| The `[Hyper]`-style trigger-first description, the canonical package shape, and the one-level reference rule | `instructions/skill/SKILL_AUTHORING.md` |
 | Keeping the loaded head stable when names and descriptions change | `instructions/cache/CACHE.md` |
 
 ### Evidence grade

@@ -10,6 +10,7 @@ description: Generate or edit raster images from a recorded prompt, and design c
 - **Evidence before completion.** A claim counts only with proof you can check: tests, builds, logs, screenshots, workflow runs, or citations.
 - **Smallest viable path.** Do the minimum that meets the goal. No speculative architecture.
 - **Durable handoff.** Useful work leaves a readable artifact: a report, a release note, a decision, a PR, an issue, a doc, or a reusable skill.
+- **Workdir layout.** Generated images land in `images/` in the Forge workdir (`~/forge-anything/images/`), never scattered in the workdir root or the user's home. Logs go to `logs/`, scripts to `scripts/`, projects to `projects/`.
 
 ---
 

@@ -73,5 +73,7 @@ figures into `story.md` `travel-modes` as `speed` and `per-day` (in the
 story's `distance-unit`), and record distances on locations, so `story
 continuity` checks each scene's `travel-hours` against the distance.
 
+## System maintenance
+
 After editing economic or magic systems, run `story reindex .`,
 `story wordcount . --write`, and `story check .`.

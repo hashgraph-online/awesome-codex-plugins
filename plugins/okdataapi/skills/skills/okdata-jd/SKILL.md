@@ -1,6 +1,6 @@
 ---
 name: okdata-jd
-description: "Public JD.com data through okdata: products, shops. 5 endpoints, $0.033–$0.322 a call. Use when a task needs JD.com data. 通过 okdata 取京东公开数据：products、shops。5 个接口，每次 $0.033–$0.322。"
+description: "Public JD.com data through okdata: products, shops. 5 endpoints, $0.06–$0.48 a call. Use when a task needs JD.com data. 通过 okdata 取京东公开数据：products、shops。5 个接口，每次 $0.06–$0.48。"
 license: MIT
 ---
 
@@ -8,17 +8,17 @@ license: MIT
 
 > Product search, details with variants, description images, prices and a shop's products. (京东：商品搜索、带规格的详情、详情图、查价和店铺商品。)
 
-5 endpoints, $0.033–$0.322 a call. Nothing here needs a JD.com account, cookie or QR login.
+5 endpoints, $0.06–$0.48 a call. Nothing here needs a JD.com account, cookie or QR login.
 
 ## Which endpoint answers which question
 
 | Question | Endpoint | Needs | Price |
 |---|---|---|---|
-| JD.com product search (京东商品搜索): Search JD.com by keyword, 48 a page: title, price, review count, positive-review rate, category IDs, the shop, and whether the slot is sponsored. The review count is JD's rounded figure (50,000+ reads 50000). | `jd.products.search` | `query` | $0.033 per call · about 48 products per page |
-| JD.com product details (京东商品详情): One JD.com product by ID: title, price and list price, main images, brand, category, item properties, the variants (SKUs) with price and stock, the description images, and the shop. When the full page cannot be read, a shorter one comes back with title, price, images, brand and shop, and empty properties, variants and description images. | `jd.products.get` | `id` | $0.086 per call |
-| JD.com product description (京东商品详情图): The long description of a JD.com product by ID: every description image (the picture story under the main images) and the item's attribute table, in ext. No title or price: jd.products.get has those. | `jd.products.description.get` | `id` | $0.033 per call |
-| JD.com price (京东查价): The current JD.com price of one product: its ID, link and price in yuan, nothing else. For price tracking. | `jd.products.prices.get` | `ids` | $0.322 per call · about 1 products per page |
-| JD.com shop products (京东店铺商品): The products a JD.com shop sells, 24 a page: each product's ID, title and link, plus the shop's name. No prices: pass the IDs to jd.products.prices.get or jd.products.get. | `jd.shops.products.list` | `id` | $0.043 per call · about 24 products per page |
+| JD.com product search (京东商品搜索): Search JD.com by keyword, 48 a page: title, price, review count, positive-review rate, category IDs, the shop, and whether the slot is sponsored. The review count is JD's rounded figure (50,000+ reads 50000). | `jd.products.search` | `query` | $0.06 per call · about 48 products per page |
+| JD.com product details (京东商品详情): One JD.com product by ID: title, price and list price, main images, brand, category, item properties, the variants (SKUs) with price and stock, the description images, and the shop. When the full page cannot be read, a shorter one comes back with title, price, images, brand and shop, and empty properties, variants and description images. | `jd.products.get` | `id` | $0.15 per call |
+| JD.com product description (京东商品详情图): The long description of a JD.com product by ID: every description image (the picture story under the main images) and the item's attribute table, in ext. No title or price: jd.products.get has those. | `jd.products.description.get` | `id` | $0.06 per call |
+| JD.com price (京东查价): The current JD.com price of one product: its ID, link and price in yuan, nothing else. For price tracking. | `jd.products.prices.get` | `ids` | $0.48 per call · about 1 products per page |
+| JD.com shop products (京东店铺商品): The products a JD.com shop sells, 24 a page: each product's ID, title and link, plus the shop's name. No prices: pass the IDs to jd.products.prices.get or jd.products.get. | `jd.shops.products.list` | `id` | $0.075 per call · about 24 products per page |
 
 ## How to call it
 
@@ -26,11 +26,12 @@ license: MIT
 
 - `find` (free, no key): Describe the data you need in words; get up to five capabilities with what they need, the price and a ready call. It never offers another platform in place of the one asked for.
 - `describe` (free, no key): Read the full contract of one to five capabilities: parameters, links taken, price and the most a call can cost, paging, fields and an example item.
-- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page. max_price caps a call.
+- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page.
+- `collect_items` (each page at the capability’s price, needs the key): Page a list for you in one job: each item once, stopped at the number of items or the money you set; download the result as CSV or JSON lines.
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`jd.products.search`, $0.033 per call · about 48 products per page):
+Use `describe` when unsure of a parameter. A `call` looks like this (`jd.products.search`, $0.06 per call · about 48 products per page):
 
 ```json
 {
@@ -64,4 +65,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every JD.com endpoint with its full contract: https://okdata.online/apis/jd/?src=skill-okdata-jd
 
-Generated from okdata catalog f5d16931041d51aa, price book e49cd4acc780f8c6.
+Generated from okdata catalog 9e1b277a4a819228, price book 20a821bb92d49e54.

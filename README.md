@@ -32,6 +32,18 @@
 
 <br>
 
+<div align="center">
+
+<!-- hol-sponsors:start -->
+### Sponsors
+<!-- hol-sponsors:end -->
+
+<sub>Thank you to our sponsors for supporting this list. Some sponsor links are referral links.<br>Sponsorship does not change any plugin's trust score or ranking.</sub>
+
+<a href="https://hol.org/advertise"><img src="https://img.shields.io/badge/Become_a_sponsor-hol.org%2Fadvertise-1e3970?style=flat" alt="Become a sponsor" height="22"></a>
+
+</div>
+
 ## Contents
 
 - [Start Here](#start-here)
@@ -159,6 +171,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [Agent Session Lineage](https://github.com/TardisBooo/agent-session-lineage) - View indexed Codex and Claude Code sessions and recorded handoff links on Windows using a local Möbius vault.
 - [Agent Workflow System](https://github.com/1139030773-cmd/agent-workflow-system) - 一套中文AI工作流系统：7个协作技能 + 行为规范宪法 + 会话恢复机制，模糊目标→可执行任务，全生命周期引导。Codex & Claude Code 双平台，新手友好。
 - [AgentAvow Trust](https://github.com/AgentAvow/agentavow-codex-plugin) - Checks your MCP servers at session start and stops a `codex mcp add` or package install that reads Do not connect, with the reason and a signed 0-100 trust score.
+- [AgentGraph](https://github.com/makerY666/AgentGraph) - Flag repository activity newer than the last task update and trace blocked deliverables to their dependencies in a local Codex panel.
 - [Agentic Readiness Assessment](https://github.com/exadel-inc/agentic-readiness-assessment) - Assess repository readiness for AI coding agents with an evidence-based scorecard and prioritized fixes.
 - [Agentizer](https://github.com/Humiris/wwa-transform) - Turn any website into an AI-powered agentfront with split-pane
 - [AgentOps](https://github.com/boshu2/agentops) - DevOps layer for coding agents with flow, feedback, and memory that compounds between sessions.
@@ -209,10 +222,12 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [Clueless](https://github.com/ADanMan/clueless) - Responsibility-flip mode for when the user cannot review the output: irreversible steps first, one verification step, every default named with its alternative, at most three questions only the user can answer.
 - [cocomem](https://github.com/cocoindex-io/cocomem) - Full-text search over the local session logs of Claude Code, Codex, Gemini CLI, opencode and Cursor, through a CLI, an agent skill and a stdio MCP server.
 - [Codebase Recon](https://github.com/yujiachen-y/codebase-recon-skill) - Analyze git history to understand a codebase before reading any code — auto-scales by repo size and cross-references hotspots with bug magnets to surface high-risk files, bus factor, and team momentum.
+- [CodeNib](https://github.com/sysevol-ai/CodeNib) - Source-linked code search and a compiler-indexed call graph for the checkout Codex opens, with a skill that reads a GitHub issue or pull request in one step.
 - [CodeTruss](https://github.com/DeliriumPulse/codetruss-plugins) - Local-first acceptance gate that checks coding-agent scope, sensitive surfaces, deterministic analyzers, and repository verification from immutable Git snapshots, then writes signed receipts before the PR.
 - [Codex Agenteam](https://github.com/yimwoo/codex-agenteam) - Specialist AI agents (researcher, PM, architect, developer, QA, reviewer) orchestrated as a configurable team pipeline.
 - [Codex Agents Workflow](https://github.com/TohmaN233/codex-agents-workflow) - Build and run reusable agent workflows in a local Codex workbench with configurable Roles, Providers, and recoverable Runs.
 - [Codex Auto Resume](https://github.com/songyb111-gachon/codex-auto-resume-windows) - Unofficial Windows app and Codex plugin that waits out Codex usage limits, rate limits and temporary failures, then continues the exact interrupted conversation by itself, with a Dashboard and a tray icon.
+- [Codex Claude Orchestrator](https://github.com/coredo-eu/codex-claude-orchestrator) - Delegates one bounded local coding task from Codex to a persistent Claude Code worker, then returns the changes and evidence to Codex for verification, with one edit owner per worktree.
 - [Codex Design](https://github.com/ummydev/codexdesign) - A visual design canvas for Codex: compare UI images and live HTML screens side by side in the in-app browser, then refine them on the canvas or in conversation.
 - [Codex Full-Stack Workflow](https://github.com/kevin592/codex-full-stack-workflow) - Turns rough product requests into staged, reviewable full-stack delivery with persistent requirements, change control, visual evidence, and completion gates.
 - [Codex How To](https://github.com/Phelan164/codex-howto) - Engineering-first Codex curriculum and plugin with 9 skills, measured token-efficiency experiments, bounded orchestration, testing, review, and living knowledge maintenance.
@@ -231,6 +246,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [Context Attachment Manager](https://github.com/chipfighter/context-attachment-manager) - Keep image-heavy Codex and Claude Code chats small: earlier images go out as short placeholders instead of being sent again with every message, the model fetches the original back by its ID (also after compaction), and the prompt cache keeps working.
 - [Context Guard](https://github.com/GreenLv/codex-context-guard) - Preserves authoritative requirements and verification evidence across long-running Codex tasks and context compaction.
 - [Core Learning](https://github.com/everclear077/codex-learning-plugin) - Guided learning with Socratic practice, Feynman teach-back, spaced recall, evidence-based project assessment, and optional local Anki export.
+- [DealPortrait Sales Skills](https://github.com/dealportrait/skills) - Four MIT Agent Skills (`b2b-sales-proposal`, `agency-retainer-pitch`, `audit-to-offer`, `saas-roi-business-case`) with progressive-disclosure commercial playbooks and optional live interactive Buyer Room publishing via DealPortrait MCP.
 - [debt-ops](https://github.com/bcanfield/agentic-tech-debt) - Catches AI-introduced tech debt at write-time: hooks log every deferral to a registry in your repo and a review skill ranks paydown by file churn.
 - [Decision Land](https://github.com/huytieu/decision-model-leaderboard) - Answers YOLO or NO YOLO on your branch diff with risk by area and likely bug types at file and line, and picks the benchmarked decision model for classify, route, gate and score jobs.
 - [DeepSeek Mini-Router](https://github.com/hccccc01333/codex-deepseek-mini-router) - Task-aware spec/react/flash working-contract plugin that fixes DeepSeek weak default reasoning inside Codex, with a measured BigCodeBench harness included.
@@ -281,6 +297,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [HOL Guard Plugin](https://github.com/hashgraph-online/hol-guard-plugin) - AI antivirus workflow for Codex, Claude Code, Cursor, Gemini, OpenCode, MCP servers, skills, and plugin release checks with local approvals and receipts.
 - [Homie](https://github.com/homie-rocks/homie) - Makes and remixes multiplayer web games, music and video, then publishes them from a studio site with public rooms on your own Cloudflare account.
 - [Honcho](https://github.com/plastic-labs/codex-honcho) - Persistent cross-session memory for Codex powered by Honcho — lifecycle hooks capture each session and inject relevant context back at session start, so Codex remembers your preferences, projects, and decisions across restarts.
+- [hopper-documentation](https://github.com/jonathanpah/hopper-documentation) - Writes 7 Markdown documents per Codex conversation, including decisions, pending items and a handoff for the next session, through `codex exec` with your signed-in account and outside the session's context.
 - [HOTL Plugin](https://github.com/yimwoo/hotl-plugin) - Human-on-the-Loop AI coding workflow plugin for Codex, Claude Code, and Cline with structured planning, review, and verification guardrails.
 - [Hypercore](https://github.com/alpoxdev/hypercore/tree/dev) - Korean-first agent skills for planning, architecture, design, docs, research, issues, and Git delivery, each with declared triggers, workflows, and validation gates.
 - [Image & Media Skills](https://github.com/IgorVaryvoda/image-optimization-skill) - Eight skills that audit and fix image and video delivery for Core Web Vitals, plus Sirv image CDN, 360 spin, and AI Studio workflows.
@@ -296,6 +313,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [LGUI](https://github.com/LumioGames/LGUI) - Engine-agnostic, browser-first FairyGUI game UI framework for AI agents with TypeScript MVC workflows, browser verification, and Unity 6 + PuerTS export (source-available).
 - [Lightkeeper](https://github.com/Light5566/claude-lightkeeper) - A map of your codebase kept as markdown notes outside the repo; hooks point Codex and Claude Code at the note that owns a file when a patch touches it, and name the notes a session left stale before it stops.
 - [LLM Transpile](https://github.com/epicsagas/llm-transpile) - Auto-compress .md, .html, and .txt files via PostToolUse hook, cutting context usage by up to 40% with zero workflow change.
+- [Look First](https://github.com/Moaz-Khur/look-first) - Working habits as a skill that shows a short brief before costly work, never invents facts and tags which claims were checked.
 - [Loom](https://github.com/ClickHouse/loom) - Self-hosted shared long-term memory and code index (definitions, callers, change impact) for Codex, stored in ClickHouse, with lifecycle hooks that capture each session and MCP tools that save and recall decisions across sessions and teammates.
 - [Loupe Code Review](https://github.com/pallgeuer/la-dev-codex-plugins) - Runs independent Codex code reviews, optionally adds configured Claude reviewers, then verifies and consolidates evidence for working trees, commits, and pull requests.
 - [LumioAgentSpec](https://github.com/LumioGames/LumioAgentSpec) - Spec-driven multi-agent development and adversarial review framework for Codex and Claude Code with structured knowledge management, methodology skills, and lint gates.
@@ -339,6 +357,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [PMC](https://github.com/DuncanMain/project-memory-core) - Give Codex lasting project context in an Obsidian vault you control.
 - [Ponder](https://github.com/Quinnod345/ponder) - Coverage-gated, multi-pass deliberative review CLI and skill for Codex and Claude Code where four perspectives argue across passes, retract unverified findings, and block stopping until every unit in scope is graded.
 - [PR Storyteller](./plugins/mturac/pr-storyteller) - PR title + body + test plan from commits and diff vs base branch.
+- [Pragmatic DevX](https://github.com/rvfvazquez/pragmatic-devx-plugin) - AI-SDLC workflows for planning, specs, implementation, pull request review, and software diagnosis.
 - [Praxis](https://github.com/ouonet/praxis) - Intent-driven workflow skills for coding agents: describe what done looks like, not the steps. Triage-first design keeps token costs low across design, TDD, debug, review, and release.
 - [Preview Lab](https://github.com/dbalas/preview-lab) - Review the screens Codex changed on screenshots and send approvals and marked areas back to the session.
 - [Prewalk](https://github.com/TardisBooo/prewalk) - Completes and verifies a first task, then hands the remaining work to a configured executor.
@@ -347,6 +366,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [Proxmox Writing Style](https://github.com/msoltanov/Proxmox-Technical-Writing-Style-Skill) - Unofficial skill that writes, edits, and reviews Proxmox VE, Proxmox Backup Server, and Proxmox Mail Gateway documentation with the rules of the Proxmox Technical Writing Style Guide.
 - [Quality Engineering Skills](https://github.com/RBraga01/Quality-Engineering-Skills) - 22 structured quality engineering skills for automotive and manufacturing: ISO 9001, IATF 16949, AIAG-VDA FMEA, VDA 6.3, PPAP, APQP, SPC, MSA.
 - [Quiver](https://github.com/yagizdo/quiver) - 21 development lifecycle skills and 20 review and debug agents for Codex, Claude Code, Cursor, and OpenCode, where every step writes its output to disk instead of leaving it in the chat.
+- [QuorumProof Verify](https://github.com/Quorum-Proof/quorumproof-verify) - Offline MIT-licensed SHA-256 and optional Ed25519 release evidence verifier and .NET vs SQL Server rounding drift CLI with a free read-only MCP endpoint.
 - [RAG Reviewer](https://github.com/mimfort/rag_for_git) - Agentic PR review: hybrid RAG + code graph via MCP, review skills for Codex.
 - [Receipts by Nueton](https://github.com/Kloudedge-apex/receipts-collector) - Checks every "done" claim in local Codex and Claude Code session logs against the same session's commands and prints the counts plus a shareable card, read-only and offline.
 - [Red-Green Proof](https://github.com/RooAGI/red-green-proof) - Prove suspected bugs with a red-green-red test loop: verify the cause, watch the test fail, apply the fix, and confirm the test fails again when the fix is reverted.
@@ -512,6 +532,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [Command Code Usage](https://github.com/Jovan1666/commandcode-usage) - Show your Command Code plan usage inside Codex: a per-turn quota line, plus a /quota command for the full panel.
 - [ComputeFirst](https://github.com/321zz321/computefirst-skill/tree/add-codex-plugin) - Free hosted MCP server and skill for versioned, deterministic checks, conversions and data transforms, with no API key.
 - [Computer Usage Summary](https://github.com/liuyewang/computer-usage-summary-skill) - Privacy-first local ActivityWatch reports with deterministic categories, multi-day totals, and foreground browser-page summaries.
+- [Computer Use Mini](https://github.com/joenayer/computer-use-mini) - Local-first single-binary Rust MCP server and Chrome extension giving Codex background control of your real signed-in Chrome browser, native desktop apps, persistent terminal PTYs, and filesystem without stealing focus (MIT).
 - [CONTAM Tools](https://github.com/summer521521/CONTAM_plugin) - Runs and inspects CONTAM airflow projects through a local MCP server with project guards, diagnostics, simulation helpers, and bridge workflows.
 - [Context Pack](https://github.com/Rothschildiuk/context-pack) - Generate compact first-pass repository briefings for coding agents before deeper exploration.
 - [Converter Studio](https://github.com/tariksucu/converter-studio) - Convert video, audio, images, PDFs, documents, e-books, subtitles and archives between 67 formats through Converter Studio's hosted MCP server, with skills for whole folders, web-ready media and audio extraction, paid from account credits (13 free a day). Website: https://converter.studio
@@ -539,7 +560,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [DomainSense](https://github.com/FlicLabs/domainsense-mcp) - Zero-auth live IANA RDAP and Cloudflare DNS-over-HTTPS (NS, A, AAAA, MX, TXT, CAA) domain intelligence, 1,435+ IANA delegated TLD Atlas, 4-domain comparison, Verisign DNIB market pulse, and optional Stripe Checkout concierge acquisition over Streamable HTTP MCP.
 - [Droplinked](https://github.com/droplinked/droplinked-codex-plugin) - Verified-inventory agentic commerce over a hosted MCP server, with merchant and product discovery, agent-initiated checkout, and onchain brand, credit-risk, and repayment attestations.
 - [DropTheHassle](https://github.com/bosmdavid-gif/dropthehassle-skill) - Your AI publishes a site to a free HTTPS link or your own .com, and it never pays.
-- [easybrandkit](https://github.com/EminBudak/easybrandkit) - Saves a website's real logo files, colors, fonts and first screen as a brand kit your agent can read.
+- [easybrandkit](https://github.com/MakersMCP/easybrandkit) - Saves a website's real logo files, colors, fonts and first screen as a brand kit your agent can read.
 - [edeka-shopping](https://github.com/StardawnAI/german-grocery-plugins) - Shop EDEKA, E center and Marktkauf online markets in Germany for pickup: offers, basket from plain words, earliest slot, order after confirmation.
 - [Education Agent Skills](https://github.com/GarethManning/education-agent-skills) - 131 evidence-based education skills for curriculum design, lesson planning, and assessment, with transparent evidence ratings and MCP server.
 - [Eigenheim Berlin Market Data](https://github.com/magicSEO/eigenheim-mcp) - Read-only remote MCP server and skill for daily Berlin real estate data: price per m² by locality, rental yields, land values and active listings.
@@ -569,6 +590,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [Hemmingway](https://github.com/lukeckprobierts/hemmingway-skills) - Humanize, edit, proofread, shorten, simplify, re-tone, or check text for AI tells with Hemmingway-1 through the Hemmingway API.
 - [Hermes Tweet](https://github.com/Xquik-dev/hermes-tweet) - Hermes Agent X/Twitter plugin for read-first social research, monitoring, and approval-gated actions through Xquik.
 - [host0](https://github.com/host0-ai/skills) - Publishes files, sites and apps with a shared database to a link you can share, and manages them through a remote MCP server.
+- [I am human](https://github.com/TimurMisharin/i-am-human) - Edit release notes, emails and documentation in 12 languages while keeping your voice, technical terms and caveats intact.
 - [Imagera](https://github.com/alexadams6ix/imagera-skills) - Generate and edit images, video, voice and music through the hosted Imagera MCP server (OAuth sign-in) and 37 skills, with the credit cost stated before each run. Website: https://imagera.ai/mcp
 - [IMBA Wallet Agent MCP](https://github.com/IMBAwallet/agent-mcp) - MCP server and Agent Skill (keyless Streamable HTTP docs + Ed25519 prepaid spend) for virtual Visa/Mastercard cards, 150+ country travel eSIMs, and ~20,000 gift cards.
 - [imzala](https://github.com/asimokat/imzala-eklenti) - Search 11.6M+ daily-updated Turkish court and regulatory decisions, verify verbatim quotes and citations, traverse bidirectional citation graphs, run a 19-mode deterministic legal/tax calculator, and export offline UYAP `.udf` petitions through the hosted imzala.net MCP server (OAuth 2.1 or API key) and 3 skills.
@@ -591,7 +613,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [Lacuna Music](https://github.com/JOYLINK-LTD/lacuna-plugin) - Generate original instrumental music and vocal songs from Codex through the Lacuna MCP server.
 - [Langfuse Observability](https://github.com/avivsinai/langfuse-mcp) - Query traces, debug exceptions, analyze sessions, and manage prompts via MCP tools.
 - [Launch Fast](https://github.com/BlockchainHB/launchfast_codex_plugin) - Official Launch Fast plugin adapter for rapid SaaS deployment.
-- [launch-film](https://github.com/EminBudak/launch-film) - Makes a launch film with music from a website or an App Store page, using its real logo, colors, fonts and screens.
+- [launch-film](https://github.com/MakersMCP/launch-film) - Makes a launch film with music from a website or an App Store page, using its real logo, colors, fonts and screens.
 - [Leeway](https://github.com/supersethvos/leeway-codex) - Connects Codex to a Leeway drive your team and its agents share, with skills to save without overwriting, find, undo from history, publish from a workspace and leave a hand-off note.
 - [lemlist](https://github.com/l3mpire/lemlist-plugin) - Official lemlist plugin: connects Codex to the hosted lemlist MCP server (OAuth) to find leads in the lemlist B2B people database, launch email and LinkedIn campaigns, read campaign stats and check sending-domain deliverability, with four workflow skills.
 - [LienDeadline](https://github.com/LienDeadline/skills) - US mechanics lien and preliminary notice deadlines for construction material suppliers, with statute citations, plus lien guides for all 50 states and DC; read-only.
@@ -753,6 +775,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [VidSeeds.ai](https://github.com/CarrotGamesStudios/vidseeds-mcp) - Hosted MCP connector for pre-upload video SEO, metadata optimization, AI thumbnails, and multi-platform publishing with workflow skills for Codex agents.
 - [Viewlify TikTok data](https://github.com/benjaminb10/viewlify-mcp) - Hosted MCP server and three skills for public TikTok data: videos beating their creator's usual views, trending hashtags and sounds by niche, and video ideas built from them.
 - [VoiceMoat Skills](https://github.com/prateeks367/voicemoat-skills) - Skills-only Codex plugin with 26 skills for LinkedIn and Twitter posts: draft in your own voice, audit before you publish, fix weak openings, draft comments and replies, read your numbers and plan the week, with no account or API key needed.
+- [VOMO](https://github.com/Vomo-ai/vomo-connector) - Hosted read-only MCP connector for searching and reading your VOMO meeting notes, Smart Notes, and timestamped transcripts.
 - [Waiting Gaming](https://github.com/paranoiadd/waiting-gaming) - Offline 2048 for Windows Codex with opt-in waiting invitations, saved game progress, and remembered window position.
 - [WakeWire](https://github.com/glenncalleja/wakewire) - Push events from GitHub, Gmail, Slack, and any signed webhook (Linear, Sentry, ClickUp) straight into your Codex threads as new turns — event-driven triggers instead of polling, with HMAC verification, deduplication, and a durable delivery queue.
 - [WaveSpeed](https://github.com/WaveSpeedAI/codex-plugins) - Generate and edit AI images, video, audio, and 3D on WaveSpeed through the hosted WaveSpeed MCP server and a CLI skill, with live catalog search and price quotes before running.
@@ -864,7 +887,7 @@ The score is best used as a quick trust signal and triage summary (not the only 
 - [codex-patch-overlay](https://github.com/salty-flower/codex-patch-overlay) - Patched Codex CLI builds carrying community-requested features upstream has not merged yet (live TUI reasoning streaming, completion sound, WebP image input, timed CLI queueing). Ready-to-run macOS/Linux binaries plus a Nix overlay, refreshed each upstream release.
 - [Cross-LLM Delivery](https://github.com/jhesham/cross-llm-delivery) - On-demand skills that let Codex or Claude Code plan and review builds while delegating implementation to executor CLIs in isolated Git worktrees, with committed acceptance tests and verified integration.
 - [Email Marketing Bible](https://github.com/CosmoBlk/email-marketing-bible) - Codex skill (SKILL.md) for email marketing: automation flows, deliverability triage, copy de-slopping, AI email design, ESP control via MCP with send-safety gates, compliance and 19 industry playbooks.
-- [FindOpenSource Agent Skill Builder](https://findoss.dev/en/skills) - Free, no-login web tool that turns a selection from 346 open-source agent skills (10 packs) into one paste-in install prompt or the matching `npx skills add` commands for Codex, Claude Code, Cursor, Gemini CLI, GitHub Copilot or OpenCode, at project or global scope.
+- [FindOpenSource Agent Skill Builder](https://github.com/kth-0121/FindOpenSource) - Open-source web tool that turns a selection of agent skills into an install prompt or the matching `npx skills add` commands for Codex, Claude Code, Cursor, Gemini CLI, GitHub Copilot or OpenCode, at project or global scope.
 - [HOL Plugin Registry](https://hol.org/registry/plugins) - Browse plugins with scanner-backed security analysis and trust scores.
 - [HowAI](https://howai.build) - Directory of 500+ reusable AI agent skills for websites, slides, images and LaunchMotion; works with Claude Code, Codex and Cursor (free + Pro).
 - [Koto](https://github.com/mehrdadxzaker/Koto) - Alpha multi-agent coding CLI with isolated Git worktrees, live controls, optional local models, and explicit review before integration.

@@ -1,0 +1,30 @@
+{
+  "name": "agentgraph",
+  "repository": "https://github.com/makerY666/AgentGraph",
+  "license": "MIT",
+  "version": "1.5.5",
+  "description": "在 Codex 桌面端和 CLI 追踪交付、阻塞依赖和验收证据",
+  "interface": {
+    "displayName": "AgentGraph",
+    "shortDescription": "在终端或侧面板查看交付进度、阻塞和下一步。",
+    "longDescription": "在 Codex 插件管理中启用或停用。停用时停止记录，保留任务树，再次启用后继续。进度卡和完整看板均可在右侧打开。",
+    "developerName": "AgentGraph",
+    "category": "Productivity",
+    "defaultPrompt": [
+      "创建并置顶 AgentGraph 项目进度看板",
+      "在右侧打开当前项目的进度图",
+      "打开全部项目的进度总览"
+    ],
+    "brandColor": "#2454cf",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  },
+  "hooks": "./hooks/hooks.json",
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json",
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/setup/SKILL.md"
+    }
+  }
+}

@@ -238,7 +238,11 @@ edd eval confirm <change> --repo <app> --verdicts .genesis/edd/<change>/review.j
 Outside a running loop, the result says whether a recorded baseline already
 holds for these checks (`baseline.kept`), where a new one would go
 (`baseline.on`, `baseline.at_start`), and what a new loop still needs
-(`new_loop_needs`: a baseline, the user's consent).
+(`new_loop_needs`: a baseline, the user's consent). `baseline.on_code_now`
+compares the baseline with the current working directory. If `kept` is true
+and `on_code_now` is false, keep the original baseline: edits already made
+belong to the candidate. Do not rerun `--baseline` on the candidate. Start
+only with the user's consent, including an applicable `--start-loop` decision.
 
 ## The user's confirmation
 

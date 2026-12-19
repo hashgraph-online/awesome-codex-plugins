@@ -25,8 +25,8 @@ Every site is captured at full length, split into its interior pages and its ind
 sections, then measured. You get the type sizes, spacing, radius, container width and
 palette taken off the rendered page — not guessed from a picture.
 
-**In the gallery:** 1,100+ sites · 3,000+ captured sections · 2,800+ full-page captures ·
-570+ fonts · 500+ designers and studios.
+**In the gallery:** 1,500+ sites · 9,500+ captured sections · full-page captures ·
+680+ fonts · the designers and studios who made them.
 
 ## Endpoint
 

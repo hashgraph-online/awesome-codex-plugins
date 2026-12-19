@@ -1,0 +1,96 @@
+# docs/ai-sdlc-factory.yaml — Pragmatic DevX AI-SDLC factory definition
+#
+# Declares how work moves through this project: which path each kind of
+# request takes (routes) and where work must stop for a human (gates).
+# Written by pragmatic-factory-create, read by pragmatic-triage.
+# Optional: without this file, pragmatic-triage uses the default routes and
+# gates below, which match the plugin's built-in lifecycle.
+#
+# The constitution stays the source of project-wide rules. A gate can come
+# from one of them or be declared here alone; either way it names its origin
+# in `source`, and the lifecycle skills honor it.
+
+schemaVersion: "0.1"
+
+# Routes are evaluated in order; the first whose `when` holds picks the path.
+# `when` is natural language, judged against facts the triage discovered
+# (code, constitution, existing specs), never against a guess.
+# `path` lists Pragmatic DevX skill names in execution order. The single
+# non-skill step `respond` means: answer directly, no lifecycle.
+routes:
+  - name: question
+    when: A question about the code, the project, or the process; no change is requested.
+    path: [respond]
+
+  - name: review
+    when: The request is to review an existing pull request.
+    path: [pragmatic-pr-review]
+
+  - name: initiative
+    when: The work spans several independently shippable features or bounded contexts.
+    path: [pragmatic-initiative-create, pragmatic-initiative-deliver]
+
+  - name: architecture
+    when: A new system, module, layer, or integration, or a change to component boundaries, with no arch spec covering it.
+    path: [pragmatic-arch-spec-create, pragmatic-arch-spec-validate]
+
+  - name: legacy-docs
+    when: Code already exists with no spec, and the request is to document what it does.
+    path: [pragmatic-reverse-engineer]
+
+  - name: bugfix
+    when: Existing behavior is wrong against a documented or clearly intended behavior, and fixing it adds no new contract.
+    # pragmatic-spec-build takes its Light Path here: a short spec, same checks.
+    path: [pragmatic-debug, pragmatic-spec-build, pragmatic-spec-check, pragmatic-pr-review]
+
+  - name: feature
+    when: New behavior, or a change to an API, data, or user-facing contract.
+    path: [pragmatic-spec-create, pragmatic-spec-validate, pragmatic-spec-build, pragmatic-spec-check, pragmatic-pr-review]
+
+# Gates are points where work stops until a human acts.
+#   when:     natural-language condition; omit for an unconditional gate
+#   before:   the path step the gate guards (the gate is checked before it)
+#   resolves: the human action that opens the gate, recorded in the repo
+#   source:   where the rule comes from (a constitution section, a skill, or
+#             the decision that declared it in this file)
+#   editable: false marks a gate built into a skill; a project cannot remove it
+#
+# pragmatic-triage reports which gates apply before each remaining step.
+# Gates marked `editable: false` are enforced by the skill they come from.
+# Project gates are read from this file by the lifecycle skills, so a gate
+# declared only here still stops work. When it restates a constitution rule,
+# point `source` at that section so the two do not drift apart.
+gates:
+  - name: draft-block
+    when: The spec Status is Draft, or a critical section has an open [TODO].
+    before: pragmatic-spec-build
+    resolves: The spec reaches Status Review or Approved with no open critical TODO.
+    source: pragmatic-spec-build HARD-GATE
+    editable: false
+
+  # Examples of project gates — uncomment and adapt, keeping `source`:
+  # - name: contract-signoff
+  #   when: The change modifies a database schema or a public API contract.
+  #   before: pragmatic-spec-build
+  #   resolves: A human sets the spec Status to Approved in a reviewed pull request.
+  #   source: docs/constitution.md#5-ai-behavior-guardrails
+  #
+  # - name: privacy-review
+  #   when: The feature stores or exposes personal data, such as email addresses.
+  #   before: pragmatic-spec-build
+  #   resolves: The spec changelog records a privacy review by the data-protection owner.
+  #   source: Platform team decision, declared in this file.
+
+# Scorers grade completed work (read by pragmatic-score). Optional: without
+# this section, pragmatic-score uses its built-in build-quality rubric.
+# A rubric file holds the criteria; labels need at least one score at or above
+# passingScore and one below it.
+# scorers:
+#   - name: build-quality
+#     stage: pragmatic-spec-build
+#     rubric: docs/ai-sdlc-scorers/build-quality.md
+#     labels:
+#       - { value: approve, score: 1.0 }
+#       - { value: insufficient_evidence, score: 0.5 }
+#       - { value: block, score: 0.0 }
+#     passingScore: 0.8

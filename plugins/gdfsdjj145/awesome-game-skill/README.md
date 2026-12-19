@@ -5,9 +5,9 @@
 <h1 align="center">Awesome Game Skill</h1>
 
 <p align="center">
-  <b>28 Live 60fps &amp; 3D Game-Feel Labs &amp; 33 Free MIT Agent Skills (<code>SKILL.md</code>) for Claude Code, Cursor, Codex &amp; Antigravity</b><br>
-  <i>精选 AI 游戏开发 Agent Skill（SKILL.md）、60fps / 3D 手感对比实验台与 MCP 工具合集</i><br><br>
-  <a href="./README.md"><b>English</b></a> · <a href="./README.zh-CN.md"><b>简体中文</b></a> · <a href="https://gameskill.dev/game-feel-skill?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill"><b>⚡ GameFeel 5-Line Interactive Debugger</b></a> · <a href="https://gameskill.dev/labs?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill"><b>🕹️ Play All 28 Live Labs</b></a>
+  <b>GameBrain 60 (60 AAA Game-Design Tricks + 0–100 Repo Audit CLI) · GameStyle Multi-Engine Shaders · 28 Live 60fps Labs &amp; 33 Free MIT Agent Skills (<code>SKILL.md</code>)</b><br>
+  <i>60 条 3A 隐形游戏设计工程规范 + 仓库体检 CLI + 三端真 Shader + 28 个 60fps 手感实验台（适配 Claude Code / Cursor / Codex）</i><br><br>
+  <a href="./README.md"><b>English</b></a> · <a href="./README.zh-CN.md"><b>简体中文</b></a> · <a href="https://gameskill.dev/"><b>🧠 GameBrain 60 &amp; Repo Audit</b></a> · <a href="https://gameskill.dev/styles"><b>✨ GameStyle Shaders (WebGL2/Godot/Unity)</b></a> · <a href="https://gameskill.dev/labs"><b>🕹️ 28 Playable 60fps Labs</b></a> · <a href="https://gameskill.dev/mcp"><b>🔌 Engine MCP Benchmarks</b></a>
 </p>
 
 <p align="center">
@@ -23,6 +23,12 @@
   <a href="https://hol.org/registry/plugins/gdfsdjj145%2Fawesome-game-skill?utm_source=hol_marketplace&utm_medium=plugins_badge&utm_campaign=plugins&utm_content=gdfsdjj145%2Fawesome-game-skill&ref=plugin-author-16cf633d"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Dgdfsdjj145%252Fawesome-game-skill%26metric%3Drelease" alt="HOL Guard"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC0_1.0-lightgrey.svg" alt="License: CC0-1.0"></a>
 </p>
+
+### 🧠 New Flagship — GameBrain 60 &amp; GameStyle Studio
+
+- **[GameBrain 60 — AAA Game Design &amp; Engineering Agent Skill](https://gameskill.dev/)**: 5 progressive-disclosure engineering bibles covering **60 invisible AAA game-design contracts** (110ms Coyote Time, 6px Corner Correction, 68ms Hitstop, Sifu 2-Token Attack Queue, Favor the Shooter, Pity Timers, Escalating Sinks &amp; AI Director) + a **zero-dependency 0–100 repo auditor (`audit-game.mjs`)** for Godot 4, Unity C#, and Web/TypeScript.
+- **[GameStyle Studio — Multi-Engine Shader Skills](https://gameskill.dev/styles)**: Studio-grade game art-direction skills shipping runnable **WebGL2 `.glsl` + Godot 4 `.gdshader` + Unity URP `.hlsl` shaders &amp; CSS tokens** — try the free MIT **[Balatro CRT Neon Deck Shader](https://gameskill.dev/styles/balatro-crt-arcade)** live in your browser.
+- **Engine &amp; Agent Setup Hubs**: [OpenAI Codex Skills](https://gameskill.dev/agents/codex) · [Claude Code Skills](https://gameskill.dev/agents/claude-code) · [Cursor Skills](https://gameskill.dev/agents/cursor) · [Game Engine MCP Comparison](https://gameskill.dev/mcp) · [Unity MCP Compared](https://gameskill.dev/blog/unity-mcp-comparison) · [Godot MCP Guide](https://gameskill.dev/blog/godot-mcp-and-skills).
 
 ### 🎄 Advent of Game Feel (Live Dec 9–25) — 12 Playable Daily Doors
 
@@ -73,10 +79,10 @@ npx skills add gdfsdjj145/awesome-game-skill --skill coyote-time-jump-buffer
 npx skills add gdfsdjj145/awesome-game-skill --skill hit-juice
 ```
 
-Or paste one line directly into your AI coding agent chat (zero signup):
+Or paste one line directly into your AI coding agent chat (zero signup — installs all free skills + **GameBrain 60** and runs a 0–100 AAA audit on your project):
 
 ```text
-Read https://gameskill.dev/install.md and install the game-dev skill(s) for our current project.
+Read https://gameskill.dev/install.md, install GameBrain 60 into this project, and run scripts/audit-game.mjs to score our game (0-100) and list missing AAA design tricks.
 ```
 
 - 🎮 **34 Free CLI-Ready Skills (`skills/`: 28 Live 60fps/3D Labs + 3 MIT Web Game Kits + 3 Steam/Nano-Banana/GPT-6.3 Guides) + 126 Curated Community Entries**: Every original skill is extracted from real Steam production (*Zhaoshi Wulin* / 《招式武林》) and verified in-browser before shipping.

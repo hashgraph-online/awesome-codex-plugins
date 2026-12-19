@@ -146,15 +146,54 @@ Record the user's one reply with the same `--ref` three ways:
 direct path, `edd loop start <change> --direct --by <name> --ref <where>
 --runner ...`. That reply is also the user's go-ahead to implement: once the
 loop starts, go straight on with the loop-and-implement skill in the same
-turn, without asking again. For the eval path, read the workflow's next
-action. On a new project, start the parallel workflow described below.
-Continue an existing baseline-based workflow with write-eval.
+turn, without asking again. For the eval path, prepare the application first.
+
+## Preparing the eval path
+
+After export and the user's choice of Eval, use the [prepare skill](../prepare/SKILL.md)
+before handing off to write-eval or either parallel role. Start with `edd inspect
+<change> --repo <app>` and review the real entry point even with complete
+metadata. Use the proposal path for existing applications. Skip preparation for
+direct development, trace-only grading or a working legacy kit needing no migration.
+The following manual path is also available for an explicit declaration:
+
+- `needs_input` leaves the previous snapshot untouched. Resolve the returned
+  fields from the public project interface. Do not guess a protocol from a
+  start script. `--interface stdin-json` means one JSON request and one JSON
+  reply per process. `--node-version 22` declares a Node version when needed.
+  For a persistent JSON server, [declare its HTTP interface](references/prepare.md#call-a-node-http-application)
+  including the readiness path. Keep install and startup details out of business requirements.
+- Check `edd catalog [SERVICE]` offline. Select bundled startup dependencies
+  with `--service ID` (repeatable). Review `inferred_services` from non-branch
+  evidence. [Declare variable names](references/prepare.md#select-local-mock-services)
+  instead of credentials. Use [dependencies](references/prepare.md#declare-other-runtime-dependencies)
+  for infrastructure, the local model stub and named host inputs. Include `--harness` for a new or deferred app
+  with mocks so B has the pinned providers before authoring.
+- For an empty project, agree on a public entry point before dispatch. Supply
+  a partial or full [JSON declaration](references/prepare.md) with `--runtime FILE`.
+  Resolve conflicts before continuing. Keep credentials and expected results out.
+  For either supported JSON interface, add `--harness` to generate launch files for B
+  without running any code. Give only B those files alongside the handoff.
+- For an existing app with `verifyBeforeAuthoring`, follow [Verify](references/prepare.md#verify-an-existing-application-before-writing-the-first-package)
+  before write-eval. Reuse the change's selected environment or ask once.
+  Review the safe JSON input and build context. With upload approval run
+  `edd run verify <change> --env instabox --authorize-upload --input FILE --repo <app>`;
+  for approved local execution replace both Cloud flags with `--env docker`.
+  Fix technical blockers, or explicitly record why verification must wait.
+  For changes to generated files, [preview a refresh](references/prepare.md#refresh-an-existing-generated-kit)
+  before applying it. Do not overwrite custom launch files or silently rebind packages.
+  Neither a successful probe nor a deferral authorizes a formal eval run.
+- Keep `spec` and `digest` separately. On a runtime-only change, re-prepare,
+  review the kit and redispatch against the new digest without reconfirming
+  unchanged business rules. With an existing project, continue the baseline
+  workflow with write-eval. For a new project, dispatch as follows.
 
 ## Dispatching a new project's eval path
 
-After the user chooses Eval, run `edd parallel start <change> --repo <app>`.
-Give each role in `dispatch` its copy of the named frozen handoff and retain
-the returned `spec` digest. The host starts both roles before awaiting either.
+Run `edd parallel start <change> --repo <app>`. Give both roles in `dispatch`
+the named frozen handoff and, when present, the same `runtime_file` at its
+relative path. Retain `spec` and any `runtime_digest`. Start both roles
+before awaiting either.
 A uses loop-and-implement to build the first candidate. B uses write-eval
 to author and prove the checks. Use separate Codex or Claude Code sessions
 with fresh contexts and isolated file access. The host keeps the orchestration
@@ -162,11 +201,9 @@ checkout, other chats, candidate and eval artifacts outside the workers'
 readable directories. A shared checkout or a prompt alone cannot enforce
 this boundary.
 
-Both roles may receive a public launch contract, such as an executable name,
-JSON on stdin/stdout and the names of service endpoints. Set it before
-dispatch, using the project's existing interface where available. Keep business
-outcomes in the Spec. For each outside effect or reply the Spec requires,
-the contract also names where it can be observed and the identifier both
+The launch contract covers the executable, input/output and service endpoints.
+Keep business outcomes in the Spec. For each outside effect or reply the Spec
+requires, supplementary public notes can name the observation point and identifier both
 roles carry through it: for example, the service an approval request goes
 to and the draft identifier its action carries, or the field of the reply
 that holds a ranked list. It names no expected value and no internal field.
@@ -175,8 +212,12 @@ falls back on guessing from free text. Give A its own implementation workspace a
 EDD authoring workspace with the same frozen change, its parallel start
 record and the toolchain. When a role
 finishes, the host copies only its outputs into the orchestration checkout and
-submits its receipt. Reuse the dispatch digest for both receipts. When either
-receipt returns `ready_to_run`, the host shows the two `next_run` options and waits for the user to choose local Docker or cloud InstaBox. Reuse an explicit selection for this run. Give B the selected command to run the sealed eval on that candidate.
+submits its receipt using the exact `submit` arguments from dispatch, including
+`--runtime` when present. Never substitute a newer digest. When either
+receipt returns `ready_to_run`, reuse the change's selection. Only if `next_run`
+offers two options, ask the user to choose local Docker or Cloud (InstaBox).
+Give B the selected backend in an isolated workspace, never credentials or
+prior upload grants. Obtain fresh upload authorization before a Cloud run.
 The CLI records state. The host launches and resumes the workers.
 
 - Only `spec confirm` records a confirmation: it writes `state: confirmed`

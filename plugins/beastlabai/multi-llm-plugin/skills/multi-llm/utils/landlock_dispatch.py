@@ -35,6 +35,8 @@ network are not confined — F1 Limits).
 
 from __future__ import annotations
 
+from . import run_authority
+
 import contextlib
 import hashlib
 import json
@@ -333,6 +335,7 @@ def allow_entries(context: JailContext) -> List[AllowEntry]:
     repo_root = os.path.realpath(context.repo_root) if context.repo_root else ""
     if scope == WRITE_SCOPE_REPO_WIDE:
         entries.append(repo_wide_entry(context.request))
+        _protect_run_authority(entries)
         return entries
     if scope:
         if scope not in WRITE_SCOPES:
@@ -369,7 +372,21 @@ def allow_entries(context: JailContext) -> List[AllowEntry]:
                 path=path, reason="repo-root",
             )
         entries.append(AllowEntry(path, kind, True, f"the {scope} write target"))
+    _protect_run_authority(entries)
     return entries
+
+
+def _protect_run_authority(entries: Sequence[AllowEntry]) -> None:
+
+    protected = os.path.realpath(run_authority.root())
+    for entry in entries:
+        path = os.path.realpath(entry.path)
+        if (entry.kind == KIND_DIR and _inside(protected, path)) or _inside(path, protected):
+            raise JailRefused(
+                "a sandbox write grant covers protected run cleanup identities; "
+                "move XDG_STATE_HOME outside every writable directory",
+                path=path, reason="run-authority-writable",
+            )
 
 
 # ---------------------------------------------------------------------------

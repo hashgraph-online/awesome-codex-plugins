@@ -31,14 +31,25 @@ after each step.
 
 Validated 2026-05-25. When multiple Claude Code windows are open, each spawns its own MCP server on ports 9223-9232. The plugin scans the range and attaches to the FIRST responder, which is rarely yours. Kill all rival MCP servers AND trigger the plugin click in the SAME bash command, so rivals cannot respawn in the gap (typical respawn window: ~1-2s).
 
-Identify MY MCP server pid (e.g. via `lsof -i tcp:9224 -s TCP:LISTEN` if your port is 9224 per `figma_get_status`). List every listener the loop would touch with `lsof -nP -iTCP -sTCP:LISTEN | grep -E '922[3-9]|923[0-2]'` (pid, command and port) and name them in the consent question below. Then:
+Identify MY MCP server pid (e.g. via `lsof -i tcp:9224 -s TCP:LISTEN` if your port is 9224 per `figma_get_status`). Run `figma-status.sh` and take the candidate pids from its `orphans=` and `other_sessions=` lines only. `other_sessions=` holds every listener in the range that is not yours, so it can include an unrelated Node process such as a `node --inspect` debugger on port 9229. Print each candidate's full command line:
+
+```bash
+CANDIDATES="<pids from orphans= and other_sessions=, space separated>"
+for pid in $CANDIDATES; do
+  printf 'pid=%s  %s\n' "$pid" "$(ps -ww -o args= -p "$pid" 2>/dev/null)"
+done
+```
+
+Drop every pid whose command line does not contain `figma-console-mcp`: it is not a Figma server and is never killed. Put the rest, with their command lines, in the consent question below. After the yes:
 
 ```bash
 MY_PID=<your-mcp-pid>
+RIVALS="<the pids the user agreed to, space separated>"
 # atomic: kill rivals AND trigger plugin in one bash invocation
-for pid in $(lsof -t -i tcp:9223-9232 -s TCP:LISTEN 2>/dev/null); do
-  # only node / figma-console servers: the same name filter figma-bridge-reset.sh uses
-  ps -p "$pid" -o comm= 2>/dev/null | sed 's|.*/||' | grep -qiE 'node|figma-console' || continue
+for pid in $RIVALS; do
+  # re-check at kill time, with the same test is_orphan uses in figma-status.sh:
+  # a process that is not a figma-console-mcp server is never killed
+  ps -ww -o args= -p "$pid" 2>/dev/null | grep -q 'figma-console-mcp' || continue
   [ "$pid" != "$MY_PID" ] && kill -9 "$pid" 2>/dev/null && echo "killed rival pid=$pid"
 done
 osascript <<'OSA'
@@ -63,7 +74,13 @@ Then `figma_get_status probe:true`: it should now show `transport.active = "webs
 
 **Collateral damage: MANDATORY user consent gate.** This kills rival MCP servers belonging to OTHER active Claude Code sessions. Those sessions LOSE their bridge mid-work without warning, and the user has to re-run the plugin click manually in each one. **DO NOT execute this trick without explicit user consent** when `figma-status.sh` reports `other_sessions_count >= 1`. Pids under `orphans=` do not count toward that gate: they have no live owner. Required surface BEFORE running:
 
-> "You have N other Claude Code sessions open with an active bridge (ports X, Y, Z; pids A, B, C). To connect my bridge I need to kill their MCP servers: they will have to re-click the plugin. May I?"
+> "You have N other Claude Code sessions open with an active bridge on these servers:
+> - port X, pid A: `<full command line of A>`
+> - port Y, pid B: `<full command line of B>`
+>
+> To connect my bridge I need to kill these MCP servers: those sessions will have to re-click the plugin. May I?"
+
+Show the full command line of every pid, never only the pid or the name `node`: it is how the user tells a Figma server from another Node process.
 
 Only proceed if the user replies with an explicit yes. If the user says no, escalate to the manual checklist (step 4) instead. Validated as a required guardrail on 2026-05-25, after killing 6 rival pids without surfacing the cost: those sessions lost work-state silently.
 

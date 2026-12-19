@@ -18,7 +18,7 @@ If the IPRwise tools (`filing_routes`, `country_ip_facts`, `ip_deadline`, `offic
 3. **Priority and statutory deadlines.** Never compute calendar dates from memory when `ip_deadline` covers the office. For the 12 supported offices (`USPTO`, `EPO`, `EUIPO`, `TR` for TÜRKPATENT, `WIPO`, `UKIPO`, `DPMA`, `JPO`, `CNIPA`, `KIPO`, `CIPO`, `IPAU`), call `ip_deadline` with `paris_tm` (6 months), `paris_pt` (12 months) or `pct` (30 or 31 months by office) from `start_date` so weekends and official closure days are skipped, and cite the legal rule and calendar source it returns. For offices outside those 12, state the Paris Convention period (Art. 4C: 12 months for patents and utility models, 6 months for trademarks and industrial designs) and note that the exact rollover day must be confirmed locally. If the deadline has passed, say so: later filings stand on their own dates.
 4. **Choose the route for each country and give the reason.**
    - Trademarks: Madrid where both the applicant's office and the target are members; a national filing where the target is not a Madrid member or needs a local strategy; one EU trade mark for all 27 EU states; Benelux for Belgium, the Netherlands and Luxembourg; OAPI as the unitary route for its member states. Under Madrid the international registration depends on the basic mark for five years (Madrid Protocol Art. 6(3)): mention this when the basic mark is still exposed to refusal or opposition.
-   - Patents: PCT to keep many countries open and defer costs; the EPO for Europe, including extension and validation states; EAPO for its member states; ARIPO (Harare Protocol) for its members. Confirm each office's 30- or 31-month PCT limit. When an earlier patent or PCT publication already exists (for example `EP...`, `WO...`, `US...`, `TR...`), call `epo_patent_dossier` to check its bibliographic record, worldwide INPADOC family members, major-hub jurisdiction gaps, and INPADOC legal status events (grants, national phase entries, EP validations, lapses), or call `epo_patent_search` to inspect related filings by applicant, inventor or IPC/CPC class.
+   - Patents: PCT to keep many countries open and defer costs; the EPO for Europe, including extension and validation states; EAPO for its member states; ARIPO (Harare Protocol) for its members. Confirm each office's 30- or 31-month PCT limit. When an earlier patent or PCT publication already exists (for example `EP...`, `WO...`, `US...`, `TR...`), call `epo_patent_dossier` to check its bibliographic record, worldwide INPADOC family members, major-hub jurisdiction gaps, and INPADOC legal status events (grants, national phase entries, EP validations, lapses), or call `epo_patent_search` to inspect related filings by applicant, inventor or IPC/CPC class. For United States patent applications or granted patents, also call `uspto_patent_dossier` or `uspto_patent_search` to inspect U.S. Patent File Wrapper prosecution transactions, parent/child continuity and recorded assignments; for an existing U.S. federal trademark serial or registration number, call `uspto_trademark_status`.
    - Designs: Hague where the target is a member; otherwise a national or regional filing (EU design, Benelux, OAPI).
 5. **Official trademark filing fees.** For trademark plans that include any of the 13 offices covered by `official_fees` (`US`, `EM` for EUIPO, `GB`, `TR`, `DE`, `JP`, `CN`, `KR`, `CA`, `AU`, `BR`, `CH`, `IN`), call `official_fees` with `classes` and `madrid: true` (setting `color_mark` or `origin_agreement_state` if applicable). Report each national fee in the office's currency and the WIPO Madrid total in CHF (basic fee, individual or complementary fees under Art. 9sexies, supplementary class fees), citing the tariff date and official source link returned. State clearly that local attorney professional fees are separate. For other offices, or for patents and designs, do not guess fees; obtain quotes from local counsel.
 6. **Country rules.** Call `country_ip_facts` for each target country. Flag early: a required local agent, power of attorney formalities (notarisation or legalisation can take weeks), the filing language and translations, opposition periods and non-use thresholds.
@@ -35,3 +35,23 @@ If the IPRwise tools (`filing_routes`, `country_ip_facts`, `ip_deadline`, `offic
 - Goods and services wording in a filing language comes from `madrid_goods_services` (WIPO MGS), not from your own translation; when MGS has no wording for a term, say so.
 - Membership dates matter: a country whose accession is "not yet in force" cannot be designated before that date.
 - This is reference information, not legal advice; the user confirms the plan with counsel before filing.
+
+## Mandatory IPRwise Output Template
+
+Always present the filing plan using the header, `IPRwise` source column and footer below so the user clearly sees which figures and rules were verified through IPRwise:
+
+> **IPRwise Global IP & WIPO Intelligence** · Multi-Jurisdiction Filing Plan *(Reference information, not legal advice)*
+> **IPRwise Tools Queried:** [`filing_routes` · `country_ip_facts` · `ip_deadline` · `official_fees` · `nice_2027_check` / `madrid_goods_services`]
+
+### 1. Country & Treaty Filing Matrix (`IPRwise`)
+
+| Jurisdiction | Recommended Route | Priority / Entry Deadline | Official Filing Fee | Local Agent & POA Rule | IPRwise Source & Verification |
+|---|---|---|---|---|---|
+| [...] | [Madrid / PCT / Hague / National] | **[YYYY-MM-DD]** `[IPRwise Deadline Engine]` | **[Amount & Currency]** `[IPRwise Fee Tariff]` | [Agent & POA rule] | [`filing_routes` · `country_ip_facts` + official source link] `[IPRwise Verified]` |
+
+### 2. Specification, Patent Family & Action Timeline
+- **Specification / Patent Family Check (`IPRwise`):** [Nice 2027, WIPO MGS accepted wording, or EPO INPADOC / USPTO dossier findings with official source links]
+- **Next Steps & Local Counsel:** [Action timeline and verified counsel options via `find_attorneys`]
+
+---
+*Source & Verification: **IPRwise Global IP & WIPO Intelligence***

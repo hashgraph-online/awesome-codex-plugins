@@ -2,12 +2,14 @@
 
 A Codex plugin that asks a person before Codex runs a shell command. The person approves or denies it from the VariantGate inbox, Slack, Teams, Telegram or email, and standing rules answer the routine commands. Every decision is recorded.
 
+[Try five local checks](../../examples/codex-hook) with the real Codex CLI and simulated decisions. No account needed.
+
 ## Install
 
 You need a VariantGate workspace (free for 100 requests a month, at [variantgate.com](https://variantgate.com/login)). Sign in once from the terminal, or set `VARIANTGATE_KEY` to an agent key from the Agents page:
 
 ```sh
-npx -y https://variantgate.com/sdk/variantgate-agent-0.32.0.tgz login
+npx -y https://variantgate.com/sdk/variantgate-agent-0.32.1.tgz login
 codex plugin marketplace add Clensh/variantgate-agent
 codex plugin add variantgate@variantgate
 ```

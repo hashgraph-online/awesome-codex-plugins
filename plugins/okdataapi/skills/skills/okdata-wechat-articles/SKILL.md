@@ -10,7 +10,7 @@ license: MIT
 
 Lists the new articles of each WeChat Official Account you name over the past days, with reads and likes where WeChat gives them; exports the articles you pick as Markdown with their comments; then sums it up per account as a weekly report.
 
-Runs on 1 platform: WeChat Official Accounts. Example: 35 calls on WeChat Official Accounts, at most $0.70.
+Runs on 1 platform: WeChat Official Accounts. Example: 35 calls on WeChat Official Accounts, at most $1.03.
 
 ## Inputs
 
@@ -35,11 +35,11 @@ Runs on 1 platform: WeChat Official Accounts. Example: 35 calls on WeChat Offici
 
 | Platform | Step | Endpoint | Price | Needs |
 |---|---|---|---|---|
-| WeChat Official Accounts | accountSearch | `wechat_mp.accounts.search` | $0.058 per account · at most $0.58 per call | `query` |
-| WeChat Official Accounts | accountPosts | `wechat_mp.accounts.articles.list` | $0.02 per call · about 10 articles per page | `id` |
-| WeChat Official Accounts | postMetrics | `wechat_mp.articles.metrics` | $0.02 per call | `url` |
-| WeChat Official Accounts | post | `wechat_mp.articles.get` | $0.02 per call | `url` |
-| WeChat Official Accounts | comments | `wechat_mp.articles.comments.list` | $0.02 per call · about 20 comments per page | `url` |
+| WeChat Official Accounts | accountSearch | `wechat_mp.search.accounts` | $0.064 per account · at most $0.64 per call | `query` |
+| WeChat Official Accounts | accountPosts | `wechat_mp.list.account_articles` | $0.022 per call · about 10 articles per page | `id` |
+| WeChat Official Accounts | postMetrics | `wechat_mp.metrics.article` | $0.035 per call | `url` |
+| WeChat Official Accounts | post | `wechat_mp.get.article` | $0.022 per call | `url` |
+| WeChat Official Accounts | comments | `wechat_mp.list.article_comments` | $0.035 per call · about 20 comments per page | `url` |
 
 ## How to call it
 
@@ -47,17 +47,18 @@ Runs on 1 platform: WeChat Official Accounts. Example: 35 calls on WeChat Offici
 
 - `find` (free, no key): Describe the data you need in words; get up to five capabilities with what they need, the price and a ready call. It never offers another platform in place of the one asked for.
 - `describe` (free, no key): Read the full contract of one to five capabilities: parameters, links taken, price and the most a call can cost, paging, fields and an example item.
-- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page. max_price caps a call.
+- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page.
+- `collect_items` (each page at the capability’s price, needs the key): Page a list for you in one job: each item once, stopped at the number of items or the money you set; download the result as CSV or JSON lines.
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`wechat_mp.accounts.articles.list`, $0.02 per call · about 10 articles per page):
+Use `describe` when unsure of a parameter. A `call` looks like this (`wechat_mp.list.account_articles`, $0.022 per call · about 10 articles per page):
 
 ```json
 {
   "name": "call",
   "arguments": {
-    "capability": "wechat_mp.accounts.articles.list",
+    "capability": "wechat_mp.list.account_articles",
     "id": "gh_363b924965e9"
   }
 }
@@ -66,7 +67,7 @@ Use `describe` when unsure of a parameter. A `call` looks like this (`wechat_mp.
 **Over HTTP** (no MCP): the path is the endpoint id with dots as slashes under `https://api.okdata.online/v1`, parameters go in the query string and the key comes from `OKDATA_API_KEY`, never from the chat:
 
 ```bash
-curl -G "https://api.okdata.online/v1/wechat_mp/accounts/articles/list" \
+curl -G "https://api.okdata.online/v1/wechat_mp/list/account_articles" \
   -H "Authorization: Bearer $OKDATA_API_KEY" \
   --data-urlencode 'id=gh_363b924965e9'
 ```
@@ -85,4 +86,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 More: https://okdata.online/skills/wechat-articles/?src=skill-okdata-wechat-articles · 中文：https://okdata.online/zh/skills/wechat-articles/?src=skill-okdata-wechat-articles
 
-Generated from okdata catalog f5d16931041d51aa, price book e49cd4acc780f8c6.
+Generated from okdata catalog 9e1b277a4a819228, price book 20a821bb92d49e54.

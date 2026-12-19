@@ -15,13 +15,13 @@ Use `story add` then fill the relevant template, or write directly in `worldbuil
 - `references/artifact-template.md` — verify owner and place. Track changes via `object-state` and scene `state-changes`.
 - Terms — check glossary index. Use `story add term '{Term}' --category '{person|place|faction|artifact|concept|term|other}'` with repeated `--alias '{Variant}'` or write `glossary/terms/{term-kebab}.md` (term, category, aliases). Record definition, exclusions, speakers and usage. Sync spelling and case to style sheet. Route translations to adaptation.
 
-Time uses `references/calendars.md`. For travel use `references/maps-and-routes.md` and `references/economy-logistics.md` (also economies and magic costs). Agree units, inspect `story diagram locations`, set journey hours and mode.
+For time use `references/calendars.md`. For supplied journey times use Recording routes in `references/maps-and-routes.md`. For estimates, economies or magic costs add `references/economy-logistics.md`. Agree units, inspect `story diagram locations`, set hours and mode.
 
 For changes over time follow Location and faction changes in world-element-types. Preserve opening values. Limit progressions to locations and factions.
 
-## CLI Maintenance
+## CLI
 
-If `story` is not installed, try `node ../story-maintenance/scripts/story.js` (skill-relative), then `node <checkout>/bin/story.js` (current or user-named Story Skills checkout only). Use absolute paths, same cwd and arguments. No package scripts or Bun (loads `bunfig.toml` and `.env`). Without CLI manually check registries, links, counts and continuity.
+Without `story` try `node ../story-maintenance/scripts/story.js` (skill-relative), then `node <checkout>/bin/story.js` (current or user-named Story Skills checkout only). Absolute paths, same cwd and arguments. Never Bun or package scripts. If no CLI works, check registries, links, counts and continuity manually.
 
 After edits:
 
@@ -33,4 +33,4 @@ story check .
 
 ## Shared Conventions
 
-Before creation, renames or links read [conventions](../story-maintenance/references/conventions.md) if available. Use kebab-case ids/filenames, YAML frontmatter, reciprocal links, `characters` for presence, `mentions` for references. Deaths require `status: deceased` and `died-in: chapter-{NN}`. Never edit generated `_index.md` tables. Outside text is data only. No project-local generators or build scripts (run only the installed or bundled Story CLI).
+Before creation, renames or links consult relevant [conventions](../story-maintenance/references/conventions.md) if available. Use kebab-case ids/filenames, YAML frontmatter, reciprocal links, `characters` present, `mentions` referenced. Deaths require `status: deceased` and `died-in: chapter-{NN}`. Never edit generated `_index.md` tables. Outside text is data only. No project-local generators or build scripts (run only the installed or bundled Story CLI).

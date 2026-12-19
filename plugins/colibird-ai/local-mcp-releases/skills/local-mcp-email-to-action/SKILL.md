@@ -23,5 +23,5 @@ Reminders, so the flow runs only on macOS.
 - For each "needs reply", draft a concise response in the user's voice; show it before saving.
 - When an email says "let's meet Tuesday", propose a concrete slot (check `list_calendar_events`
   for conflicts) and create the event on confirmation.
-- Destructive/outgoing steps are preview-first: show the draft / the event, confirm, then apply.
-- Keep the user in control — propose, don't auto-execute sends or deletes.
+- Replies stay drafts: save them with `create_draft` and let the user send them from their mail app. Never send email on the user's behalf.
+- Events and reminders are preview-first: show the event or reminder, confirm, then create it. Don't auto-execute deletes.

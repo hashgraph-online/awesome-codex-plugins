@@ -1,6 +1,6 @@
 ---
 name: okdata-douban
-description: "Public Douban Movie data through okdata: movies, tv, titles, reviews. 6 endpoints, $0.022 a call. Use when a task needs Douban Movie data. 通过 okdata 取豆瓣电影公开数据：movies、tv、titles、reviews。6 个接口，每次 $0.022。"
+description: "Public Douban Movie data through okdata: movies, tv, titles, reviews. 6 endpoints, $0.035 a call. Use when a task needs Douban Movie data. 通过 okdata 取豆瓣电影公开数据：movies、tv、titles、reviews。6 个接口，每次 $0.035。"
 license: MIT
 ---
 
@@ -8,18 +8,18 @@ license: MIT
 
 > Films and series as Chinese audiences rate them: titles, ratings, reviews, short comments and the hot lists. (豆瓣电影：中国观众怎么评价影视：条目、评分、影评、短评和近期热门。)
 
-6 endpoints, $0.022 a call. Nothing here needs a Douban Movie account, cookie or QR login.
+6 endpoints, $0.035 a call. Nothing here needs a Douban Movie account, cookie or QR login.
 
 ## Which endpoint answers which question
 
 | Question | Endpoint | Needs | Price |
 |---|---|---|---|
-| Douban hot movies (豆瓣近期热门电影): Films on Douban's recent-hot list: title, rating, rating count, year, country, genres, director and leading cast. | `douban.movies.trending` | nothing | $0.022 per call · about 20 results per page |
-| Douban hot TV series (豆瓣近期热门剧集): Series on Douban's recent-hot list: title, rating, rating count, year, country, genres and cast. | `douban.tv.trending` | nothing | $0.022 per call · about 20 results per page |
-| Douban title details (豆瓣条目详情): A film or series on Douban by subject ID: rating and its count, year, genres, countries, runtime, directors, cast and plot. | `douban.titles.get` | `id` | $0.022 per call |
-| Douban long reviews (豆瓣影评): Long-form reviews of a Douban film or series: title and excerpt, stars, time and likes, newest or most popular first. Reviewers are not named. | `douban.titles.reviews.list` | `id` | $0.022 per call · about 20 reviews per page |
-| Douban review full text (豆瓣影评全文): One Douban long-form review in full by review ID, with stars, time and likes. The reviewer is not named. | `douban.reviews.get` | `id` | $0.022 per call |
-| Douban short comments (豆瓣短评): Short comments on a Douban film or series: text, stars, time and likes, newest first or by the latest ratings. Commenters are not named. | `douban.titles.comments.list` | `id` | $0.022 per call · about 20 reviews per page |
+| Douban hot movies (豆瓣近期热门电影): Films on Douban's recent-hot list: title, rating, rating count, year, country, genres, director and leading cast. | `douban.movies.trending` | nothing | $0.035 per call · about 20 results per page |
+| Douban hot TV series (豆瓣近期热门剧集): Series on Douban's recent-hot list: title, rating, rating count, year, country, genres and cast. | `douban.tv.trending` | nothing | $0.035 per call · about 20 results per page |
+| Douban title details (豆瓣条目详情): A film or series on Douban by subject ID: rating and its count, year, genres, countries, runtime, directors, cast and plot. | `douban.titles.get` | `id` | $0.035 per call |
+| Douban long reviews (豆瓣影评): Long-form reviews of a Douban film or series: title and excerpt, stars, time and likes, newest or most popular first. Reviewers are not named. | `douban.titles.reviews.list` | `id` | $0.035 per call · about 20 reviews per page |
+| Douban review full text (豆瓣影评全文): One Douban long-form review in full by review ID, with stars, time and likes. The reviewer is not named. | `douban.reviews.get` | `id` | $0.035 per call |
+| Douban short comments (豆瓣短评): Short comments on a Douban film or series: text, stars, time and likes, newest first or by the latest ratings. Commenters are not named. | `douban.titles.comments.list` | `id` | $0.035 per call · about 20 reviews per page |
 
 ## How to call it
 
@@ -27,11 +27,12 @@ license: MIT
 
 - `find` (free, no key): Describe the data you need in words; get up to five capabilities with what they need, the price and a ready call. It never offers another platform in place of the one asked for.
 - `describe` (free, no key): Read the full contract of one to five capabilities: parameters, links taken, price and the most a call can cost, paging, fields and an example item.
-- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page. max_price caps a call.
+- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page.
+- `collect_items` (each page at the capability’s price, needs the key): Page a list for you in one job: each item once, stopped at the number of items or the money you set; download the result as CSV or JSON lines.
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`douban.movies.trending`, $0.022 per call · about 20 results per page):
+Use `describe` when unsure of a parameter. A `call` looks like this (`douban.movies.trending`, $0.035 per call · about 20 results per page):
 
 ```json
 {
@@ -63,4 +64,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Douban Movie endpoint with its full contract: https://okdata.online/apis/douban/?src=skill-okdata-douban
 
-Generated from okdata catalog f5d16931041d51aa, price book e49cd4acc780f8c6.
+Generated from okdata catalog 9e1b277a4a819228, price book 20a821bb92d49e54.

@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 Bring an existing project into line with its standards and conventions, while preserving what it does for its users.
 Audit the requested focus and its dependencies, or the whole project when no focus is given.
-Follow the [development loop](../../shared/development-loop.md#standards) and [engineering contract](../../shared/engineering.md).
+Follow the [development loop](../../shared/development-loop.md#standards) and [design principles](../../shared/development-loop.md#principles).
 
 ## Audit and choose
 

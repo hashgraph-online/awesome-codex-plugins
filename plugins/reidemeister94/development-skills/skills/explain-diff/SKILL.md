@@ -17,7 +17,7 @@ Write for someone who knows nothing about the project or the task: first invoke 
 Use the scope the user names: a branch, range, pull request, commit, or patch. Default to the work just finished.
 Read the request, the plan and chronicle, the final diff, the check results, and the review verdict.
 Check the behavior you describe in the code, and in real data and logs when they settle a claim.
-Call a claim you could not check unchecked, and say what is missing.
+Check unresolved claims before writing. State the reason for any remaining limit.
 Change no repository file.
 
 ## Write the explanation

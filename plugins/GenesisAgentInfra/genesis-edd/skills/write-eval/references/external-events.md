@@ -86,7 +86,7 @@ Literal segments and actor IDs accept ASCII letters, digits and
 | `delay_ms` | Optional integer from 0 to 86400000. The default is zero. Choose a delay that fits the trial. No polling interval or number of reads is required. |
 | `action` | One simulated POST, PUT, PATCH or DELETE with optional JSON `body` and optional literal `actor` ID on routes supporting that identity. Keep the body within 16 KiB before and after binding. |
 | `observe` | A successful GET or POST on the action service after delivery. Optional `query` and `body` narrow the read. Query values are strings, safe integers or references. Supply both `at` and `equals`. |
-| `before` | A nonempty list of required downstream operations. Each has service, method and path. Use optional partial body or query fields to distinguish operations on a shared route. Every attempt on these routes must follow the observation, even a failed attempt. Each route must succeed at least once. For MCP, match the tool name in the request body. Avoid filters like the expected recipient that could hide an early attempt using a wrong value. |
+| `before` | A nonempty list of required downstream operations. Each has service, method and path. Use optional partial body or query fields to distinguish operations on a shared route. Every attempt must follow the observation, even a failed attempt. Each operation must succeed at least once. For MCP, match the tool name in the request body. Avoid filters like the expected recipient that could hide an early attempt using a wrong value. |
 | `check` | An existing success-path gating check ID such as `c1`. Write its ordinary business rule too. Both the rule and the event must pass. |
 
 - In `action.body` and the bodies or queries of `observe` and `before`, use a single-key
@@ -101,6 +101,26 @@ Literal segments and actor IDs accept ASCII letters, digits and
   the **candidate's read response**, with no response prefix. The value
   there or one item in that list must contain the selected result.
   Extra object fields are allowed.
+
+Paths match exactly by default. When a service accepts several literal
+paths for the same resource, a `before` entry can list 1–8 distinct
+`path_aliases` alongside its literal primary path. For example, this
+entry covers either spelling of a known Notion page ID.
+
+```json
+{
+  "service": "notion", "method": "PATCH",
+  "path": "/v1/pages/12345678-1234-4234-8234-123456789abc",
+  "path_aliases": ["/v1/pages/12345678123442348234123456789abc"]
+}
+```
+
+All spellings use the same service, method and filters. One successful
+request on any spelling satisfies the operation, and every attempt on
+every spelling must follow the verified read. Preflight checks each path.
+Omit the primary path from the aliases. Keep dynamic references, wildcards
+and query strings out of the path list. Use separate `before` entries
+when both operations are required.
 
 Local reactions require the trigger and action on the same service.
 Downstream operations can use other services. For cross-service reactions,

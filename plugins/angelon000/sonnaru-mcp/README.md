@@ -1,31 +1,46 @@
 # Sonnaru MCP — people in Korea for the human parts of AI work
 
-<img src="assets/logo-512.png" alt="Sonnaru logo" width="96" height="96">
-
 [Sonnaru](https://sonnaru.com) connects the parts of AI work that need a person with real people in Korea: native Korean review of AI-generated or translated Korean text, human judgment, experience, creative work and checks in Korea.
+
+**Add it in one step:** add `https://sonnaru.com/mcp/public` as a custom connector or remote MCP server (no sign-in, read-only). In Claude Code: `claude mcp add --transport http sonnaru https://sonnaru.com/mcp/public`. Other clients are under [Install](#install).
 
 ## Need a native Korean speaker to check AI-translated Korean?
 - **What:** a person (native Korean speaker in Korea, not AI) reviews your existing AI- or machine-translated Korean text: app strings, landing pages, marketing copy, emails.
 - **Price and delivery:** USD 59 per review of up to 3,000 Korean characters (spaces included). Corrected Korean text plus a change table with reasons in English, within 3 Korean business days after payment and receipt of the text, with one follow-up round (requested within 14 days of delivery).
 - **Who can buy:** businesses, developers and creators located outside Korea, for business use only (PayPal invoice).
 - **Not included:** translation from scratch, certified translation, legal compliance review, testing builds.
-- **How to order:** read the guide and Privacy notice at **[sonnaru.tistory.com/9](https://sonnaru.tistory.com/9)**, then email the text yourself. Nothing is charged before fit is confirmed.
-- **Where the human takes over:** your AI agent can find Sonnaru and explain the steps; the text itself goes by email from you, never through the MCP tools. Today the public `list_services` tool lists only the Korea-based (KRW) services; the USD review appears in the tools with the next release (`quote_korean_review`).
+- **How to order:** read the guide and Privacy notice at **[sonnaru.com/en/korean-review](https://sonnaru.com/en/korean-review)** (also [sonnaru.tistory.com/9](https://sonnaru.tistory.com/9)), then email the text yourself ([order steps](#order-steps) below). Nothing is charged before fit is confirmed.
+- **Where the human takes over:** your AI agent can find Sonnaru and explain the steps; the text itself goes by email from you, never through the MCP tools. The public `quote_korean_review` tool gives the USD price from a character count; `list_services` lists the Korea-based (KRW) services.
 
 This repository holds **connection files only** (no server code, no keys) for Sonnaru's public, read-only MCP server.
 
+## Order steps
+For the native Korean review (USD 59, buyers outside Korea). You do every step yourself; an AI agent can explain them but sends nothing.
+1. **Read first.** Read the terms and the Privacy notice at [sonnaru.tistory.com/9](https://sonnaru.tistory.com/9). In short: your email and text will be stored in Gmail (Google LLC, United States and other countries), and our AI assistant (Claude by Anthropic, United States) helps us handle email and can see it. The review itself is done by a person. This summary does not replace the notice.
+2. **To.** sonnaru.official@gmail.com
+3. **Subject.** `Korean review request`. To limit what the AI assistant sees: `No AI - Korean review request`. With "No AI" in the subject line it won't open your emails or attachments, though it can still see the sender, subject and preview in the inbox list, so keep your text and personal details out of the subject line and the opening lines. You can also send a short first email without your text, and we'll reply before you send anything else.
+4. **Body.** Your Korean text (or a link), plus the audience, brand tone and where it appears. The English source helps but is optional. Please redact customer personal data first.
+5. **Reply.** We reply within 1 Korean business day. If it fits, we send a PayPal invoice in USD once you agree, by email, to the PayPal transfer described in the Privacy notice. If it's out of scope, we tell you before any payment. Nothing is charged before fit is confirmed.
+6. **Payment.** You pay through the invoice by card or PayPal.
+7. **Delivery.** Within 3 Korean business days (Mon–Fri, Korea time, excluding Korean public holidays) after payment and receipt of your text, as a shared document or PDF sent by email. One follow-up round, requested within 14 days of delivery and answered within 2 Korean business days.
+
+Customers in Korea order on sonnaru.com; the services on sale and their prices are whatever the `list_services` tool returns.
+
+## Guides
+- [Native Korean review of AI-translated Korean text (USD 59)](https://sonnaru.tistory.com/9): the offer, terms and Privacy notice.
+
 ## Public MCP server
-[![Sonnaru Human Help MCP connector](https://glama.ai/mcp/connectors/com.sonnaru/human-help/badges/score.svg)](https://glama.ai/mcp/connectors/com.sonnaru/human-help)
-[![HOL owner verified](https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Dangelon000%252Fsonnaru-mcp%26metric%3Dverified&label=HOL%20owner%20verified)](https://hol.org/registry/plugins/angelon000%2Fsonnaru-mcp)
+Also listed on [Glama](https://glama.ai/mcp/connectors/com.sonnaru/human-help) and the [HOL registry](https://hol.org/registry/plugins/angelon000%2Fsonnaru-mcp).
 
 - URL: `https://sonnaru.com/mcp/public` (Streamable HTTP, no sign-in)
 - Listed in the official MCP Registry as `com.sonnaru/human-help`
-- Tools: `list_services`, `how_to_request_human_help`, `list_open_jobs`. A fourth tool, `quote_korean_review` (USD quote for a native Korean review), is being added in the next release.
+- Tools: `list_services`, `how_to_request_human_help`, `list_open_jobs`, `quote_korean_review` (USD quote from a character count), `korean_text_checklist` (self-check list by kind of text). The last two take only a number or a kind of text, never your text.
 - The tools are read-only: they never create orders, take payments or store what you send.
 
 ## Install
 ### One-click install
-[![Add to Kiro](https://kiro.dev/images/add-to-kiro.svg)](https://kiro.dev/launch/mcp/add?name=sonnaru&config=%7B%22url%22%3A%22https%3A%2F%2Fsonnaru.com%2Fmcp%2Fpublic%22%7D)
+[Add to Kiro](https://kiro.dev/launch/mcp/add?name=sonnaru&config=%7B%22url%22%3A%22https%3A%2F%2Fsonnaru.com%2Fmcp%2Fpublic%22%7D)
+
 [Install in VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522sonnaru%2522%252C%2522type%2522%253A%2522http%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fsonnaru.com%252Fmcp%252Fpublic%2522%257D)
 
 LM Studio (open this link in a browser): `lmstudio://add_mcp?name=sonnaru&config=eyJ1cmwiOiJodHRwczovL3Nvbm5hcnUuY29tL21jcC9wdWJsaWMifQ%3D%3D` (config is `{"url":"https://sonnaru.com/mcp/public"}`)

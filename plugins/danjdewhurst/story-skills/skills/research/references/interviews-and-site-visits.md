@@ -12,25 +12,9 @@ story add research 'Night shift on a cardiac ward' --method interview \
 
 ## Preparing an interview
 
-1. Write the note's `## Question` first: what the chapters need.
-2. Draft 8 to 12 open questions under `## Interview Plan`. Start broad
-   ("Walk me through a typical night"), then specific ("What happens in
-   the first five minutes of a cardiac arrest call?"). Ask for sensory
-   detail, routine, jargon, and what outsiders get wrong.
-3. Avoid leading questions that confirm the plot ("Would a nurse ever
-   hide a death?"). Ask how things work and let the story fit the answers.
-4. Agree the terms before the conversation:
-   - **Consent** to take notes or record, and how the recording is stored
-   - **Attribution**: named in the acknowledgements, named by role only, or
-     anonymous
-   - **Review**: whether they want to see the passages that draw on them
-   - Nothing confidential about patients, clients, or cases they could not
-     share publicly
-5. Record the agreed terms in the note body under `## Consent`.
+Use the research note’s `## Question`. Under `## Interview Plan` draft 8 to 12 open questions, broad to specific (“Walk me through a typical shift” to “What happens in the first five minutes?”). Ask about routines, senses, jargon and misconceptions. Avoid leading questions. Adapt the plot to the answers.
 
-The agent can draft questions and consent wording; the user holds the
-conversation. Never contact people on the user's behalf without explicit
-instruction.
+The author conducts the interview. Never contact anyone without explicit instructions. Exclude confidential patient, client and case details. Beforehand agree on notes or recording, storage, attribution (name, role or anonymous) and whether the interviewee wants passage review. Record terms under `## Consent`.
 
 ## Recording an interview
 
@@ -54,19 +38,15 @@ asked to keep out) out of the repository.
 
 ## Planning a site visit
 
-List what the chapters need from the place under `## Visit Plan`:
-
-- Distances and walking times between the places scenes use
-- Sightlines: what can be seen from where a character stands
-- Sound, smell, light at the time of day and season the scene is set
-- Signs, surfaces, textures, and small details only a visitor notices
-- Access: what is public, what needs permission, what has changed since
-  the story's era
-
-Check opening hours and permission before going, and photograph only where
-allowed.
+Under `## Visit Plan` list distances, walking times, sightlines, sounds, smells, light by hour and season, signs, textures, access and changes since the story’s era. Check opening hours, entry and photography permissions first.
 
 ## Recording a site visit
+
+Under `## Visit Notes` record the date, time, conditions and observations. Store photos outside the repository.
+
+For `story continuity`, record each direct trip (including walks). Add a list entry to the origin location’s `routes` in frontmatter. Set `to` (destination location id), `hours` (positive number, minutes divided by 60) and optional `mode` (text). Routes are two-way. Add a return route at the destination only if it differs.
+
+## Site visit example
 
 ```markdown
 ## Visit Notes
@@ -76,10 +56,6 @@ allowed.
 - The bore is heard about 90 seconds before it is seen.
 - Photos: 14, kept in the user's archive (not the repo).
 ```
-
-Record walking or travel times on the location's `routes` as well, so
-`story continuity` can check travel between scenes (see the
-`worldbuilding` skill).
 
 ## Expert review
 

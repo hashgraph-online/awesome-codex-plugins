@@ -1,9 +1,9 @@
 ---
 name: deja-vu
-description: Search and recall past AI coding sessions across 54 coding agents (Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Qwen Code, Cline, Zed, and more) on this machine via the deja MCP server or CLI. Use before your first edit, plan, review, or audit, before debugging an error, when concrete file/error/flag names appear mid-task, and before saying something does not exist on this machine.
+description: Search and recall past AI coding sessions across 55 coding agents (Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Qwen Code, Cline, Zed, and more) on this machine via the deja MCP server or CLI. Use before your first edit, plan, review, or audit, before debugging an error, when concrete file/error/flag names appear mid-task, and before saying something does not exist on this machine.
 ---
 
-Search `deja` before re-deriving past work: when the user refers to an earlier session or settled decision, before debugging an error, before recommending a tool or approach, and before telling the user something on this machine does not exist. `deja` indexes local transcripts written by 54 coding agents, including sessions from before `deja` was installed.
+Search `deja` before re-deriving past work: when the user refers to an earlier session or settled decision, before debugging an error, before recommending a tool or approach, and before telling the user something on this machine does not exist. `deja` indexes local transcripts written by 55 coding agents, including sessions from before `deja` was installed.
 
 ## When to search
 
@@ -31,7 +31,7 @@ When the MCP server is wired, expose one tool, `deja`, with a `mode` matched to 
 
 ## CLI fallback
 
-When the MCP tool is not wired in this session, call the `deja` binary directly (or `npx -y @vshulcz/deja-vu ...` if `deja` is not on `PATH`):
+When the MCP tool is not wired in this session, call the `deja` binary directly. If `deja` is not on `PATH`, tell the user it is not installed and point them to the install commands below rather than downloading it automatically:
 
 ```sh
 deja recall "<query>"                  # short ranked session summary, this project first
@@ -48,7 +48,7 @@ Install if missing:
 ```sh
 brew install deja-vu
 # or
-npx -y @vshulcz/deja-vu install
+npm install -g @vshulcz/deja-vu && deja install
 ```
 
 ## Handling results and provenance

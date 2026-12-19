@@ -17,8 +17,7 @@ Taskade reads Markdown into a project. Each list item becomes a row, and rows ne
 | You write | Taskade makes |
 |---|---|
 | `# Title` as the first line | The project name with `create_project`. A heading row when you paste. |
-| `#` and `##` headings | Heading rows. The lines below nest under them. |
-| `###` to `######` | A bold row. Nothing nests under it. |
+| `#` to `######` headings | Heading rows that keep their level. The lines below nest under them, up to the next heading of the same or a higher level. |
 | `- item`, indented `- sub` | Bullet rows, nested |
 | `1. item` | Numbered rows |
 | `- [ ] task`, `- [x] task` | Checkbox rows, open or done |
@@ -26,7 +25,8 @@ Taskade reads Markdown into a project. Each list item becomes a row, and rows ne
 | `#word` inside a row | Text that Taskade shows as a tag |
 | `~~text~~` at the start of a row | A done row. The strike style goes. |
 | Table | One plain row for each table row, header included |
-| Code block, `` `code` ``, `> quote` | Plain rows or plain text, no code or quote style |
+| Code block, `` `code` `` | Plain rows or plain text, no code style |
+| `> quote` | A quote row. In a list item, the quote text joins the text of the item. |
 | `![alt](url)` | The alt text only. The picture does not import. |
 | Front matter, `---` rule, HTML, footnotes | Nothing |
 

@@ -1,6 +1,6 @@
 ---
 name: okdata-amazon
-description: "Public Amazon data through okdata: products, bestsellers, categories. 9 endpoints, $0.006–$0.022 a call. Use when a task needs Amazon data. 通过 okdata 取亚马逊公开数据：products、bestsellers、categories。9 个接口，每次 $0.006–$0.022。"
+description: "Public Amazon data through okdata: products, bestsellers, categories, sellers, keywords. 9 endpoints, $0.016–$0.035 a call. Use when a task needs Amazon data. 通过 okdata 取亚马逊公开数据：products、bestsellers、categories、sellers、keywords。9 个接口，每次 $0.016–$0.035。"
 license: MIT
 ---
 
@@ -8,17 +8,21 @@ license: MIT
 
 > Product search, details, reviews and Best Sellers lists, in 22 Amazon stores. (亚马逊：22 个国家站点的商品搜索、详情、评论和畅销榜。)
 
-9 endpoints, $0.006–$0.022 a call. Nothing here needs an Amazon account, cookie or QR login.
+9 endpoints, $0.016–$0.035 a call. Nothing here needs an Amazon account, cookie or QR login.
 
 ## Which endpoint answers which question
 
 | Question | Endpoint | Needs | Price |
 |---|---|---|---|
-| Amazon product search (亚马逊商品搜索): Search an Amazon store by keyword, as a shopper sees the results: title, price and list price, star rating, number of ratings, units bought last month, Prime, Best Seller and Amazon's Choice badges, and the photo. | `amazon.products.search` | `query` | $0.006 per call · about 48 products per page |
-| Amazon product details (亚马逊商品详情): One Amazon product by ASIN: title, price and list price, rating and number of ratings, units bought last month, all photos, brand, the "About this item" bullets, category path and Best Sellers Rank. | `amazon.products.get` | `id` | $0.006 per call |
-| Amazon product reviews (亚马逊商品评论): Customer reviews of an Amazon product: stars, title and text, date, the variant bought, photos, helpful votes and whether the purchase is verified. | `amazon.products.reviews.list` | `id` | $0.006 per call · about 10 reviews per page |
-| Amazon Best Sellers (亚马逊畅销榜): An Amazon Best Sellers list for a category, in rank order: rank, title, price, rating, number of ratings and photo. Also New Releases, Movers & Shakers, Most Wished For and Gift Ideas. | `amazon.bestsellers.list` | `category` | $0.006 per call · about 50 products per page |
-| Amazon category products (亚马逊类目商品): The products in an Amazon category (browse node), as a shopper browsing it sees them: title, price and list price, star rating, number of ratings, units bought last month, Prime, Best Seller and Amazon's Choice badges, and the photo. By relevance, best sellers, reviews, newest or price. | `amazon.categories.products.list` | `id` | $0.022 per call · about 48 products per page |
+| Amazon product search (亚马逊商品搜索): Search an Amazon store by keyword, as a shopper sees the results: title, price and list price, star rating, number of ratings, units bought last month, Prime, Best Seller and Amazon's Choice badges, and the photo. | `amazon.products.search` | `query` | $0.022 per call · about 48 products per page |
+| Amazon product details (亚马逊商品详情): One Amazon product by ASIN: title, price and list price, rating and number of ratings, units bought last month, all photos, brand, the "About this item" bullets, category path and Best Sellers Rank. | `amazon.products.get` | `id` | $0.022 per call |
+| Amazon product reviews (亚马逊商品评论): Customer reviews of an Amazon product: stars, title and text, date, the variant bought, photos, helpful votes and whether the purchase is verified. | `amazon.products.reviews.list` | `id` | $0.022 per call · about 10 reviews per page |
+| Amazon Best Sellers (亚马逊畅销榜): An Amazon Best Sellers list for a category, in rank order: rank, title, price, rating, number of ratings and photo. Also New Releases, Movers & Shakers, Most Wished For and Gift Ideas. | `amazon.bestsellers.list` | `category` | $0.022 per call · about 50 products per page |
+| Amazon category products (亚马逊类目商品): The products in an Amazon category (browse node), as a shopper browsing it sees them: title, price and list price, star rating, number of ratings, units bought last month, Prime, Best Seller and Amazon's Choice badges, and the photo. By relevance, best sellers, reviews, newest or price. | `amazon.categories.products.list` | `id` | $0.035 per call · about 48 products per page |
+| Amazon product offers (Amazon 商品卖家报价): Every seller offering one product on amazon.com, with price, condition and who ships it: the Buy Box competition for a listing. id is the seller ID (use it with amazon.sellers.products.list), name is the seller and condition. | `amazon.products.offers.list` | `id` | $0.016 per call · about 10 results per page |
+| Amazon seller products (Amazon 卖家在售商品): The products a third-party seller lists on amazon.com, about 16 a page: title, price, rating, review count, picture and badges; ext has the "bought in past month" label. The seller ID comes from amazon.products.offers.list or seller= in a seller page link. | `amazon.sellers.products.list` | `id` | $0.022 per call · about 16 products per page |
+| Amazon product stock (Amazon 商品库存): How many units of a product Amazon will sell now, read from the cart: stock is the exact count when Amazon shows it; when a purchase limit caps it, stock is null and ext.stock_at_least gives the floor (and ext.purchase_limit the cap). Any of the 21 Amazon stores by link. | `amazon.products.stock.get` | `id` | $0.016 per call |
+| Amazon keyword search volume (Amazon 关键词搜索量): Estimated monthly searches on amazon.com for up to 20 keywords in one call: search_index is the monthly search volume of each keyword. | `amazon.keywords.volume.list` | `query` | $0.028 per call · about 20 results per page |
 
 ## How to call it
 
@@ -26,11 +30,12 @@ license: MIT
 
 - `find` (free, no key): Describe the data you need in words; get up to five capabilities with what they need, the price and a ready call. It never offers another platform in place of the one asked for.
 - `describe` (free, no key): Read the full contract of one to five capabilities: parameters, links taken, price and the most a call can cost, paging, fields and an example item.
-- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page. max_price caps a call.
+- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page.
+- `collect_items` (each page at the capability’s price, needs the key): Page a list for you in one job: each item once, stopped at the number of items or the money you set; download the result as CSV or JSON lines.
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`amazon.products.search`, $0.006 per call · about 48 products per page):
+Use `describe` when unsure of a parameter. A `call` looks like this (`amazon.products.search`, $0.022 per call · about 48 products per page):
 
 ```json
 {
@@ -68,4 +73,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Amazon endpoint with its full contract: https://okdata.online/apis/amazon/?src=skill-okdata-amazon
 
-Generated from okdata catalog f5d16931041d51aa, price book e49cd4acc780f8c6.
+Generated from okdata catalog 9e1b277a4a819228, price book 20a821bb92d49e54.

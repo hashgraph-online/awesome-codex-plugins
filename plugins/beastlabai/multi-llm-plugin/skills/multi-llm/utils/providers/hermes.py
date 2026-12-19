@@ -47,6 +47,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import threading
 from typing import Any, Dict, Iterator, List, Mapping, Optional, Tuple
 
@@ -235,8 +236,8 @@ def seed_home(root: str, credential: str, base_url: Optional[str] = None) -> Non
 
 def stop_gateway(
     root: str, binary: Optional[str] = None, env: Optional[Mapping[str, str]] = None,
-) -> None:
-    """``hermes gateway stop --yes`` for this root's daemon; never raises.
+) -> bool:
+    """Whether ``hermes gateway stop --yes`` confirmed this root's daemon stopped.
 
     Run on every dispatch, never skipped on what the root holds: a client
     stopped early can leave a daemon still starting that has written nothing
@@ -248,19 +249,20 @@ def stop_gateway(
     try:
         binary = binary or shutil.which("hermes")
         if not binary:
-            return
+            return False
         if env is None:
             env = {"PATH": os.environ.get("PATH", os.defpath)}
             for name in ("SYSTEMROOT", "TMPDIR", "TEMP", "TMP", "LANG", "XDG_RUNTIME_DIR"):
                 if os.environ.get(name):
                     env[name] = os.environ[name]
         env = {**env, **_home_env(root)}
-        subprocess.run(
+        result = subprocess.run(
             [binary, "gateway", "stop", "--yes"], env=env, stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60,
         )
-    except Exception:  # noqa: BLE001 - teardown never fails a dispatch
-        pass
+        return result.returncode == 0
+    except Exception:  # noqa: BLE001 - unconfirmed teardown keeps its recovery files
+        return False
 
 
 def _records(stdout: Any) -> List[Dict[str, Any]]:
@@ -422,9 +424,22 @@ class HermesProvider(LLMProvider):
         client and outlives it otherwise (module docstring). A root that cannot
         be made refuses the slot, since Hermes would fall back to ``~/.hermes``.
         """
+        # A retry first resolves any previous unconfirmed daemon. Starting a
+        # second gateway could repeat a still-running paid request.
+        try:
+            retained = _HOMES.retained_dirs()
+            for previous in retained:
+                if not stop_gateway(previous, env=self._stop_env(previous)):
+                    yield f"hermes slot refused: gateway cleanup is unconfirmed; retained HERMES_HOME={previous}"
+                    return
+                _HOMES.confirm_cleanup(previous)
+        except (OSError, RuntimeError) as exc:
+            yield f"hermes slot refused: could not recover retained gateway homes ({exc})"
+            return
         try:
             root = _HOMES.create()
             seed_home(root, os.environ.get(CREDENTIAL_ENV, ""))
+            _HOMES.arm_daemon(root)
         except OSError as exc:
             yield f"hermes slot refused: could not create its private HERMES_HOME ({exc})"
             return
@@ -433,7 +448,16 @@ class HermesProvider(LLMProvider):
             yield None
         finally:
             _ACTIVE_HOME.reset(token)
-            stop_gateway(root, env=self._stop_env(root))
+            if stop_gateway(root, env=self._stop_env(root)):
+                _HOMES.confirm_cleanup(root)
+            else:
+                try:
+                    _HOMES.retain(root, "Hermes gateway stop was not confirmed")
+                except OSError as exc:
+                    print(f"WARNING: Could not persist Hermes retention marker: {exc}", file=sys.stderr)
+                print(f"WARNING: Hermes gateway cleanup unconfirmed; retained HERMES_HOME={root}. "
+                      "The next Hermes dispatch must confirm its stop before starting another gateway.",
+                      file=sys.stderr)
 
     def _stop_env(self, root: str) -> Optional[Dict[str, str]]:
         """The spawn's environment composition for ``root``, or ``None``."""
@@ -452,10 +476,7 @@ class HermesProvider(LLMProvider):
 
     def help_probe_env(self) -> Dict[str, str]:
         """``hermes chat --help`` writes state, so it runs in the probe root."""
-        try:
-            return _home_env(_probe_root())
-        except OSError:
-            return {}
+        return _home_env(_probe_root())
 
     def get_remove_env(
         self, anchor: Optional[str] = None, base_env: Optional[Mapping[str, str]] = None,

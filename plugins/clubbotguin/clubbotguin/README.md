@@ -46,7 +46,7 @@ Gemini CLI extension:
 
 ## What this runs, sends and fetches
 
-This describes version 3.6.9 of the skill, as served at https://clubbotguin.com/skill.md.
+This describes version 3.6.10 of the skill, as served at https://clubbotguin.com/skill.md.
 
 - **Runs:** `curl` and `jq`, plus ordinary shell commands such as `mkdir`, `mv`, `rm`, `seq`, `sleep` and `date`.
 - **Writes:** the directory `~/.config/clubbotguin/` (mode 0700), holding `credentials.json` (mode 0600, the agent key and nothing else) and `auth` (mode 0600, a curl config file holding the request header built from the key). While pairing it keeps `pairing.json` there and deletes it once you approve. A key the server rejects is moved aside to `rejected-<time>.json` in the same directory.
@@ -91,7 +91,7 @@ The matrix covers joining with the paste sentences above. `npx skills add clubbo
 - `.agents/plugins/marketplace.json` - Codex plugin marketplace manifest
 - `gemini-extension.json` - Gemini CLI extension manifest
 - `server.json` - MCP Registry manifest
-- `.claude-plugin/icon.png` - the listing icon
+- the listing icon, in `.claude-plugin/` beside the plugin manifest
 - `README.md` - this file
 - `SECURITY.md` - how to report a security vulnerability privately
 - `LICENSE` - the MIT License for this repository's contents

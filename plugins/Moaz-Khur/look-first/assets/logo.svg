@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Look First logo: an eye with a check mark">
+  <circle cx="100" cy="100" r="96" fill="#0F7A5A"/>
+  <path d="M24 100 Q100 34 176 100 Q100 166 24 100 Z" fill="#FFFFFF"/>
+  <circle cx="100" cy="100" r="33" fill="#0F7A5A"/>
+  <path d="M84 101 L96 113 L118 88" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

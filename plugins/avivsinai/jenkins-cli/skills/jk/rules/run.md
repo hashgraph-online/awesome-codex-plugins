@@ -301,12 +301,12 @@ jk run steps <jobPath> <buildNumber> [flags]
 
 ## jk run view
 
-View run details
+View run details. When buildNumber is omitted, the job's lastBuild is used.
 
 ### Usage
 
 ```
-jk run view <jobPath> <buildNumber> [flags]
+jk run view <jobPath> [buildNumber] [flags]
 ```
 
 ### Flags

@@ -1,6 +1,6 @@
 ---
 name: okdata-bluesky
-description: "Public Bluesky data through okdata: accounts, posts. 5 endpoints, $0.001 a call. Use when a task needs Bluesky data. 通过 okdata 取Bluesky公开数据：账号、帖子。5 个接口，每次 $0.001。"
+description: "Public Bluesky data through okdata: accounts, posts. 5 endpoints, $0.0025 a call. Use when a task needs Bluesky data. 通过 okdata 取Bluesky公开数据：账号、帖子。5 个接口，每次 $0.0025。"
 license: MIT
 ---
 
@@ -8,17 +8,17 @@ license: MIT
 
 > The open social network: profiles, what an account posts, the replies under a post, and account search. (Bluesky：Bluesky 上的公开账号、发帖和帖子下的回复，也能按关键词找人。)
 
-5 endpoints, $0.001 a call. Nothing here needs a Bluesky account, cookie or QR login.
+5 endpoints, $0.0025 a call. Nothing here needs a Bluesky account, cookie or QR login.
 
 ## Which endpoint answers which question
 
 | Question | Endpoint | Needs | Price |
 |---|---|---|---|
-| Bluesky profile (Bluesky 账号资料): A Bluesky account by handle, DID or profile link: display name, handle, bio, avatar, the verification badge, followers, following and post count. ext adds when it joined, its banner, pinned post and how many lists, feeds and starter packs it made. | `bluesky.users.get` | `id` or `url` | $0.001 per call |
-| Bluesky account search (Bluesky 找账号): Accounts whose name, handle or bio match the keywords, 25 a page in Bluesky's order: handle, display name, bio, avatar and the verification badge. Search results carry no counts; bluesky.users.get has them. | `bluesky.users.search` | `query` | $0.001 per call · about 25 accounts per page |
-| Bluesky account posts (Bluesky 账号发帖): An account's posts, newest first, 30 a page, as its profile tabs show them: posts (the default), posts and replies, or media only. Each has the text, pictures or video, likes, replies, reposts, saves and time. Reposts are listed as on the profile: the original post, with ext.reposted_at. | `bluesky.users.posts.list` | `id` or `url` | $0.001 per call · about 30 posts per page |
-| Bluesky post (Bluesky 帖子详情): One post by its at:// URI or bsky.app link: text, language, pictures or video, hashtags, author, time, and likes, replies, reposts, quotes and saves. ext names the post it replies to or quotes, and any link card. | `bluesky.posts.get` | `id` or `url` | $0.001 per call |
-| Bluesky post replies (Bluesky 帖子回复): The direct replies to a post in Bluesky's order, all in one answer (up to about 200, no further page): text, author, likes, reply count and time. A reply is a post too: pass its id here for the replies under it. | `bluesky.posts.comments.list` | `id` or `url` | $0.001 per call · about 200 comments per page |
+| Bluesky profile (Bluesky 账号资料): A Bluesky account by handle, DID or profile link: display name, handle, bio, avatar, the verification badge, followers, following and post count. ext adds when it joined, its banner, pinned post and how many lists, feeds and starter packs it made. | `bluesky.users.get` | `id` or `url` | $0.0025 per call |
+| Bluesky account search (Bluesky 找账号): Accounts whose name, handle or bio match the keywords, 25 a page in Bluesky's order: handle, display name, bio, avatar and the verification badge. Search results carry no counts; bluesky.users.get has them. | `bluesky.users.search` | `query` | $0.0025 per call · about 25 accounts per page |
+| Bluesky account posts (Bluesky 账号发帖): An account's posts, newest first, 30 a page, as its profile tabs show them: posts (the default), posts and replies, or media only. Each has the text, pictures or video, likes, replies, reposts, saves and time. Reposts are listed as on the profile: the original post, with ext.reposted_at. | `bluesky.users.posts.list` | `id` or `url` | $0.0025 per call · about 30 posts per page |
+| Bluesky post (Bluesky 帖子详情): One post by its at:// URI or bsky.app link: text, language, pictures or video, hashtags, author, time, and likes, replies, reposts, quotes and saves. ext names the post it replies to or quotes, and any link card. | `bluesky.posts.get` | `id` or `url` | $0.0025 per call |
+| Bluesky post replies (Bluesky 帖子回复): The direct replies to a post in Bluesky's order, all in one answer (up to about 200, no further page): text, author, likes, reply count and time. A reply is a post too: pass its id here for the replies under it. | `bluesky.posts.comments.list` | `id` or `url` | $0.0025 per call · about 200 comments per page |
 
 ## How to call it
 
@@ -26,11 +26,12 @@ license: MIT
 
 - `find` (free, no key): Describe the data you need in words; get up to five capabilities with what they need, the price and a ready call. It never offers another platform in place of the one asked for.
 - `describe` (free, no key): Read the full contract of one to five capabilities: parameters, links taken, price and the most a call can cost, paging, fields and an example item.
-- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page. max_price caps a call.
+- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page.
+- `collect_items` (each page at the capability’s price, needs the key): Page a list for you in one job: each item once, stopped at the number of items or the money you set; download the result as CSV or JSON lines.
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`bluesky.users.search`, $0.001 per call · about 25 accounts per page):
+Use `describe` when unsure of a parameter. A `call` looks like this (`bluesky.users.search`, $0.0025 per call · about 25 accounts per page):
 
 ```json
 {
@@ -72,4 +73,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Bluesky endpoint with its full contract: https://okdata.online/apis/bluesky/?src=skill-okdata-bluesky
 
-Generated from okdata catalog f5d16931041d51aa, price book e49cd4acc780f8c6.
+Generated from okdata catalog 9e1b277a4a819228, price book 20a821bb92d49e54.

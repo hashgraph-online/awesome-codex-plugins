@@ -1,0 +1,92 @@
+#!/usr/bin/env zsh
+set -euo pipefail
+
+usage() {
+  print -u2 -- "usage: retire-native-fallback.zsh <absolute-worktree-root> <worker-uuid> <task-id>"
+  exit 64
+}
+
+script_dir=${0:A:h}
+source "$script_dir/runtime-lib.zsh"
+
+(( $# == 3 )) || usage
+[[ "$1" == /* && -d "$1" ]] || usage
+cco_is_uuid "$2" || usage
+cco_is_short_text "$3" 200 || usage
+
+cco_init
+
+codex_thread_id=${CODEX_THREAD_ID:-}
+[[ -n "$codex_thread_id" ]] || cco_die 69 "CODEX_THREAD_ID_MISSING"
+root=$(cco_canonical_root "$1") || usage
+session_uuid="${2:l}"
+task_id="$3"
+path_hash=$(cco_hash "$root")
+thread_hash=$(cco_hash "$codex_thread_id")
+registration="$CCO_SESSION_ROOT/$session_uuid"
+
+cco_acquire_gate || cco_die $? "CLAUDE_GATE_BUSY: $CCO_GATE_LOCK"
+gate_held=1
+cleanup_gate() {
+  if (( ${gate_held:-0} == 1 )); then
+    cco_release_gate
+    gate_held=0
+  fi
+}
+trap 'cleanup_gate' EXIT
+trap 'cleanup_gate; exit 129' HUP
+trap 'cleanup_gate; exit 130' INT
+trap 'cleanup_gate; exit 143' TERM
+
+cco_registration_matches "$registration" "$root" "$path_hash" "$thread_hash" "$session_uuid" || \
+  cco_die 77 "CLAUDE_RETIRE_OWNERSHIP_UNPROVEN: uuid=$session_uuid root=$root"
+cco_assignment_root_ready || cco_die 70 "CLAUDE_RETIRE_ASSIGNMENT_STATE_AMBIGUOUS: uuid=$session_uuid"
+
+retirement="$registration/retirement.json"
+if [[ -r "$retirement" ]]; then
+  existing_state=$("$CCO_JQ" -r '.state // empty' "$retirement" 2>/dev/null || true)
+  existing_task=$("$CCO_JQ" -r '.task_id // empty' "$retirement" 2>/dev/null || true)
+  if [[ "$existing_state" == "transferred_native" && "$existing_task" == "$task_id" ]]; then
+    cco_terminalize_assignment "$session_uuid" "$task_id" "$root" "$thread_hash" "transferred_native" || cco_die 70 "CLAUDE_RETIRE_ASSIGNMENT_RECONCILE_FAILED: uuid=$session_uuid"
+    print -- "CODEX_PTY_WORKER_RETIRED uuid=$session_uuid task_id=$task_id state=transferred_native"
+    exit 0
+  fi
+  cco_die 75 "CLAUDE_RETIRE_CONFLICT: uuid=$session_uuid state=${existing_state:-invalid} task_id=${existing_task:-unknown}"
+fi
+cco_assignment_terminal_preflight "$session_uuid" "$task_id" "$root" "$thread_hash" "transferred_native" || cco_die 70 "CLAUDE_RETIRE_ASSIGNMENT_PRECHECK_FAILED: uuid=$session_uuid"
+
+# Native fallback cannot take over this assignment while this exact session is
+# still live. Rotation uses the same per-session liveness proof; unrelated
+# Codex-owned workers in the same root are outside this session's lifecycle.
+live_status=0
+live_reason=$(cco_worker_live_reason "$session_uuid" "$root" "$path_hash") || live_status=$?
+if (( live_status == 0 )); then
+  cco_die 75 "CLAUDE_RETIRE_WORKER_STILL_LIVE: $live_reason"
+elif (( live_status != 1 )); then
+  cco_die 70 "CLAUDE_RETIRE_LIVENESS_UNPROVEN: uuid=$session_uuid root=$root"
+fi
+
+umask 077
+retirement_tmp=$(mktemp "$registration/.retirement.XXXXXX")
+cleanup_tmp() {
+  [[ -n "${retirement_tmp:-}" && -e "$retirement_tmp" ]] && /bin/rm -f -- "$retirement_tmp"
+}
+trap 'cleanup_tmp; cleanup_gate' EXIT
+trap 'cleanup_tmp; cleanup_gate; exit 129' HUP
+trap 'cleanup_tmp; cleanup_gate; exit 130' INT
+trap 'cleanup_tmp; cleanup_gate; exit 143' TERM
+
+"$CCO_JQ" -n \
+  --arg state "transferred_native" \
+  --arg task_id "$task_id" \
+  --arg session_uuid "$session_uuid" \
+  --arg root "$root" \
+  --arg retired_at "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" \
+  '{state:$state,task_id:$task_id,session_uuid:$session_uuid,root:$root,retired_at:$retired_at}' \
+  > "$retirement_tmp"
+/bin/chmod 600 "$retirement_tmp"
+/bin/mv -- "$retirement_tmp" "$retirement"
+retirement_tmp=""
+cco_terminalize_assignment "$session_uuid" "$task_id" "$root" "$thread_hash" "transferred_native" || cco_die 70 "CLAUDE_RETIRE_ASSIGNMENT_RECONCILE_FAILED: uuid=$session_uuid"
+
+print -- "CODEX_PTY_WORKER_RETIRED uuid=$session_uuid task_id=$task_id state=transferred_native"

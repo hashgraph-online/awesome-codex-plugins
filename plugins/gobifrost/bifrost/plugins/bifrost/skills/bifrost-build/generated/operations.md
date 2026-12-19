@@ -28,6 +28,7 @@ caller's own items.
 | `tables.delete` | `bifrost tables delete` | `bifrost_table_delete` | `tables.readwrite` |
 | `apps.list` | `bifrost apps list` | `bifrost_app_list` | `apps.readbasic` |
 | `apps.get` | `bifrost apps get` | `bifrost_app_get` | `apps.readbasic` |
+| `apps.connection_requirements` | — | — | `apps.readbasic` |
 | `apps.create` | `bifrost apps create` | `bifrost_app_create` | `apps.readwrite` |
 | `apps.update` | `bifrost apps update` | `bifrost_app_update` | `apps.readwrite` |
 | `apps.delete` | `bifrost apps delete` | `bifrost_app_delete` | `apps.readwrite` |

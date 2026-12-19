@@ -77,7 +77,7 @@ By task
 - [web-and-ai-surfaces.md](references/web-and-ai-surfaces.md)
 - [artifact-spec.md](references/artifact-spec.md)
 - [sources.md](references/sources.md)
-- [report.template.ko.md](assets/report.template.ko.md)
+- [report.template.md](assets/report.template.md)
 </reference_routing>
 
 <support_file_read_order>
@@ -116,7 +116,7 @@ Resume from disk. Reopen the target, prior output and recorded checks. Start at 
 └── flow.json           # Phase tracker for complex/optimize modes
 ```
 
-Validate `results.json` with `jq -r -f <skill-dir>/assets/runtime/check-results.jq <artifact-dir>/results.json` (`ok` required) before generating `results.js`, `dashboard.html`, `report.md` ([assets/report.template.ko.md](assets/report.template.ko.md)), and `sources.md`.
+Validate `results.json` with `jq -r -f <skill-dir>/assets/runtime/check-results.jq <artifact-dir>/results.json` (`ok` required) before generating `results.js`, `dashboard.html`, `report.md` ([assets/report.template.md](assets/report.template.md)), and `sources.md`.
 </artifact_contract>
 
 <scoring>

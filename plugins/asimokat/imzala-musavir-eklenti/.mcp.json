@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "imzala-musavir": {
+      "type": "http",
+      "url": "https://mcp.imzala.net/musavir/mcp"
+    }
+  }
+}

@@ -2,8 +2,6 @@
 
 How an agent host connects to MCP servers and spends their tools: configuration scope and trust, approvals, the context cost of tool definitions, the patterns that reduce it, and the per-runtime facts that differ. Read it when wiring MCP into an agent, choosing which servers a project loads, or diagnosing an agent that picks the wrong tool.
 
-> Korean version: [`host-integration.ko.md`](host-integration.ko.md)
-
 ## Contents
 
 - The cost model

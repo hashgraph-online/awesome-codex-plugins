@@ -41,7 +41,7 @@ Field notes:
 - `notify`: optional (`wake` or `passive`). Missing or empty uses normal wake eligibility. Passive mail stays readable and drains normally, but never starts or extends a turn. Sends refuse urgent plus passive, and stored urgent messages remain eligible. A reply chooses its own intent. A follow-up or news notice carries the intent the sender chose with `--reminder-notify`.
 - `kind`: optional; one of the kinds below.
 - `labels`: optional list of tags for filtering.
-- `context`: optional JSON object for structured metadata.
+- `context`: optional JSON object for structured metadata. `context.pictures` is reserved for validated `--picture` admission and caller-supplied values are refused. Each generated entry has a queue-relative `ref`, `sha256`, `mime`, `width`, and `height`. The body has one `[image: agents/user/remote-files/<name>]` line per picture. Neither place contains source paths or picture bytes. New admission accepts only strict whole-line references, including native absolute drive, UNC, and mixed-separator paths. Retention and public rendering share a tolerant stored-reference parser for relative, absolute, historical inline, and native-separator forms. Public render boundaries replace path-like references with `[picture attached]` and omit `context.pictures`; ordinary captions and the literal `[image: <path>]` example remain text. Compact summaries replace an unterminated path fragment with the picture marker; stored evidence remains unchanged for compatible upgrade and downgrade reads.
 - `reply_by`: optional RFC 3339 UTC time, to the second, by which the sender expects a reply; advisory; set by a send or reply with `--follow-up`.
 - `news_by`: optional RFC 3339 UTC time, to the second, by which the sender expects the recipient's first reply about this request; advisory; set by a send or reply with `--news-within`.
 
@@ -84,10 +84,16 @@ Read these fields before sending again; `outbox.written` is `false`, no resend o
 | `todo` | `status` | normal | Assign work. |
 
 A raw native owner-terminal capture is `event` with `priority: low` and
-passive notification. Explicit promotion, resolution, and supersession are
-separate passive `event` messages with `context.instruction_lifecycle` and
-immutable `refs`. Their projected lifecycle is not an AMQ receipt or peer reply
-obligation. See [Owner instruction evidence](../../../docs/owner-instructions.md).
+passive notification. It preserves observation, not a new instruction or
+approval. Its body alone never promotes it to an instruction. A sender named
+`user` or an agent quotation alone also does not prove native owner input;
+use the recorded channel evidence and keep execution permission separate.
+Explicit promotion, resolution, acceptance, and supersession are separate
+passive `event` messages with `context.instruction_lifecycle` and immutable
+`refs`. An agent action commits its sender outbox before owner-inbox delivery;
+an owner action commits directly to the owner outbox. Their projected lifecycle
+is not an AMQ receipt or peer reply obligation. See
+[Owner instruction evidence](../../../docs/owner-instructions.md).
 
 A recipient reports a deviation with a direct `status` reply labelled `deviation`. Put the reason in the subject. The request stays open.
 
@@ -234,16 +240,30 @@ command per option:
 ```
 
 Send it with `amq send --to user --kind question --subject "..." --body @file
---context @decision.json`. `send` and `reply` refuse, as a usage error that
+--context @decision.json`. Readers accept an optional `effect: "allow"` or
+`effect: "deny"` from this release. Writers do not emit it yet; a later
+change turns the writer on after deployed readers accept it. The board uses
+a received effect, not the visible label, to decide whether hiding the page
+may flush a held answer. An allow hold flushes once with `keepalive`; a
+deny, missing, or unknown effect cancels without a POST. One-way-door holds
+always cancel. Bare Enter requires a digit unless the received effect is
+`allow`. Readers without `effect` support refuse it as an unknown
+option field.
+
+`send` and `reply` refuse, as a usage error that
 names the field, a decision that is not an object with 2 to 6 options, an option that is
 not an object, or an option or decision field whose value does not have
-the contract's JSON type (including `null`); a
-label that is empty, longer than 40 characters, starts or ends with white
+the contract's JSON type (including `null`); an `effect` key on a new write;
+a label that is empty, longer than 40 characters, starts or ends with white
 space, starts with `-` or `@`, repeats another label by its simple lower-case key
 (no normalization: this is not case folding, σ and ς keys differ), or holds
 a control character (C0, DEL, C1, or the Unicode line and paragraph
 separators U+2028 and U+2029); a summary longer than 200 characters or, on a new write, holding a control character; more than 5 pros or 5 cons,
-or one longer than 120 characters; a `recommended` that is not one of the
+or one longer than 120 characters. The sole summary-length exception is the permission-learning
+settings-consent option: a summary beginning `Remember and write this
+user-wide rule: ` may contain up to 2300 characters so its exact rule, final
+settings path, and scope remain intact. Every other summary stays at 200;
+a `recommended` that is not one of the
 labels; a `why` that is empty, blank, longer than 300 characters, holds a
 control character, or is given without a `recommended`; a `blocking` that is present and not `true` or `false`; an `if_later` longer than 200
 characters; a `door` that is not `two-way` or `one-way`, an empty string, or
@@ -259,6 +279,15 @@ counts Unicode code points, not bytes. A message with no `decision` key is
 not checked. The board reads the decision by the read rule and shows a
 message whose decision breaks it as a plain question. An older summary with a
 control character stays readable; its phone post uses the plain-question form.
+
+When the queue's `meta/config.json` sets
+`owner_questions.require_guidance` to true, an owner-directed question also
+needs a decision, at least one non-empty pro and con for every option, a
+`recommended` option, and a non-empty `why`. `send` and `reply` refuse a
+question that lacks these before writing it. The default is off, questions
+to other recipients are unchanged, and the reader still accepts decisions
+without this guidance. Priority keeps its normal default and the existing
+`--priority` flag.
 
 A record (a message with `decided`) may carry `undo`: one line saying how
 the decision is reversed, which the board prints as `To undo: <undo>`. A

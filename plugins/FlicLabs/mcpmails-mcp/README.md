@@ -2,12 +2,13 @@
 
 [![FlicLabs/mcpmails-mcp MCP server](https://glama.ai/mcp/servers/FlicLabs/mcpmails-mcp/badges/score.svg)](https://glama.ai/mcp/servers/FlicLabs/mcpmails-mcp) [![MCPMails MCP connector](https://glama.ai/mcp/connectors/com.mcpmails/mcpmails/badges/score.svg)](https://glama.ai/mcp/connectors/com.mcpmails/mcpmails) [![skills.sh](https://img.shields.io/badge/skills.sh-mcpmails--mcp-111827)](https://skills.sh/fliclabs/mcpmails-mcp) [![MCP Registry](https://img.shields.io/badge/MCP%20Registry-com.mcpmails%2Fmcpmails-2563eb)](https://registry.modelcontextprotocol.io/v0.1/servers?search=mcpmails) [![Validate Manifests & Skills](https://github.com/FlicLabs/mcpmails-mcp/actions/workflows/validate.yml/badge.svg)](https://github.com/FlicLabs/mcpmails-mcp/actions/workflows/validate.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 
-Give **Claude Code, Claude Desktop, Codex, Cursor, Windsurf, Cline, Roo Code, OpenCode, OpenClaw, VS Code Copilot, Zed, or Antigravity** the ability to design, proof, pay for, and ship **real physical USPS mail** (photo postcards, First-Class letters, Certified Mail with Electronic Return Receipt, MICR checks, bulk CSV batches, and neighborhood EDDM street drops) — plus manage bare-metal custom-domain email fleets — over a single **Streamable HTTP MCP** endpoint.
+Give **Claude Code, Claude Desktop, Codex, Cursor, Windsurf, Cline, Roo Code, OpenCode, OpenClaw, VS Code Copilot, Zed, or Antigravity** the ability to design, proof, pay for, and ship **real physical USPS mail** (photo postcards, First-Class letters, real-ink Handwritten Letters in windowless Forever-stamp envelopes, Certified Mail with Electronic Return Receipt, MICR checks, bulk CSV batches, and neighborhood EDDM street drops) — plus manage bare-metal custom-domain email fleets and omnichannel E-Mail + P-Mail sequences — over **Streamable HTTP MCP**.
 
-- **Remote MCP Endpoint:** `https://mcpmails.com/mcp`
+- **Full Remote MCP Endpoint:** `https://mcpmails.com/mcp`
+- **Zero-Auth Physical USPS MCP (19 focused tools, zero API key):** `https://mcpmails.com/mcp/physical` ([`FlicLabs/usps-mail-mcp`](https://github.com/FlicLabs/usps-mail-mcp))
 - **HTTP x402 Payment Endpoint (Base Mainnet USDC):** `https://mcpmails.com/api/physical/x402/pay`
-- **Official MCP Registry:** `com.mcpmails/mcpmails`
-- **Zero-Login Web Studio:** [mcpmails.com/physical](https://mcpmails.com/physical)
+- **Official MCP Registry:** `com.mcpmails/mcpmails` · `com.mcpmails/usps-certified-handwritten-postcards`
+- **Zero-Login Web Studio:** [mcpmails.com/physical](https://mcpmails.com/physical) · [Handwritten Letters ($5.99)](https://mcpmails.com/send/handwritten-letter) · [Prepaid Packs & Mail Pro ($29/mo)](https://mcpmails.com/pricing#mail-memberships)
 - **Redeem a $5 Agent Mail Voucher:** [mcpmails.com/claim](https://mcpmails.com/claim)
 - **Documentation & 1-Click Sandbox:** [mcpmails.com/docs](https://mcpmails.com/docs) · [Privacy Policy](https://mcpmails.com/privacy)
 
@@ -222,19 +223,26 @@ Add to `~/.gemini/config/mcp_config.json`:
 | 4" × 6" Full-Bleed Photo Postcard | **$1.99** | **$1.49** | HTTP x402 Base USDC · Stripe · $5 Voucher |
 | 6" × 9" Full-Bleed QR Postcard | **$2.49** | **$1.87** | HTTP x402 Base USDC · Stripe · $5 Voucher |
 | 8.5" × 11" First-Class Letter (#10 Window) | **$2.49** | **$1.87** | HTTP x402 Base USDC · Stripe · $5 Voucher |
+| 8.5" × 11" Handwritten Letter (Windowless + Forever Stamp) | **$5.99** | **$4.49** | HTTP x402 Base USDC · Stripe · Prepaid Packs |
 | USPS Certified Mail + Electronic Return Receipt | **$12.99** (`$12.49` for 2 · `$11.99` for 3+) | **$12.05** | HTTP x402 Base USDC · Stripe |
 | USPS EDDM Retail Saturation Drop (200+ homes) | **$0.260/pc postage** (`$0.55–$0.79/pc` all-in) | — | HTTP x402 Base USDC · Stripe |
+
+### Optional Prepaid Credit Packs & Auto-Refill Memberships (Save up to 37%)
+- **Handwritten Packs:** 10-Pack **`$49.99`** (`$5.00/ea`) · 25-Pack **`$109.99`** (`$4.40/ea`)
+- **Certified & Letter Packs:** 3-Certified **`$36.99`** · 5-Certified **`$59.99`** (`$12.00/ea`) · 7-Letter **`$13.99`** (`$2.00/ea`) · 10-Postcard **`$14.99`** (`$1.50/ea`)
+- **Physical Mail Pro (`$29/mo` or `$279/yr`):** 4 Handwritten Letters + 5 First-Class Letters + 5 Photo Postcards every cycle (12-mo rollover)
+- **Physical Mail Agency (`$79/mo` or `$749/yr`):** 10 Handwritten Letters + 2 Certified Mail + Return Receipt + 10 Photo Postcards every cycle
 
 Every order includes **300 DPI edge PDF proofs**, **USPS CASS/DPV address verification**, **automated USPS email tracking updates** (`Dispatched → Mailed → In Transit → Local Area → Delivered`), and a signed **Delivery Evidence Vault** (`/proof/{id}?t=...`).
 
 ---
 
-## Key MCP Tools (85 Tools)
+## Key MCP Tools (85+ Tools · 19 Zero-Auth Physical Tools on `/mcp/physical`)
 
-- **Zero-Auth Physical & Voucher Tools:** `physical_list_products`, `physical_estimate_postage`, `physical_estimate_route`, `physical_check_voucher`, `physical_send_with_voucher`
-- **Physical Print & Dispatch:** `physical_verify_address`, `physical_create_postcard`, `physical_create_letter`, `physical_create_self_mailer`, `physical_create_check`, `physical_create_bulk_campaign`, `physical_lookup_eddm_routes`, `physical_create_eddm_plan`
+- **Zero-Auth Physical, Packs & Voucher Tools:** `physical_list_products`, `physical_list_handwriting_styles`, `physical_list_credit_packs`, `physical_create_pack_checkout`, `physical_estimate_postage`, `physical_estimate_route`, `physical_check_voucher`, `physical_send_with_voucher`
+- **Physical Print & Dispatch:** `physical_verify_address`, `physical_create_handwritten_letter`, `physical_preview_handwritten_letter`, `physical_create_postcard`, `physical_create_letter`, `physical_create_self_mailer`, `physical_create_check`, `physical_create_bulk_campaign`, `physical_lookup_eddm_routes`, `physical_create_eddm_plan`
 - **Autonomous Settlement:** `physical_create_crypto_payment` (HTTP x402 Base Mainnet USDC), `physical_settle_crypto_payment`, `physical_create_checkout` (Stripe Link / Apple Pay)
-- **QR Attribution, Bespoke Sourcing & Omnichannel:** `physical_create_qr_landing`, `physical_list_qr_scans`, `physical_quote_bespoke`, `physical_create_bespoke_project`, `physical_log_bespoke_quote`, `automation_create_sequence`, `automation_enroll_contact`
+- **QR Attribution, Bespoke Sourcing & Omnichannel:** `physical_create_qr_landing`, `physical_list_qr_scans`, `physical_quote_bespoke`, `physical_create_bespoke_project`, `physical_log_bespoke_quote`, `automation_list_playbooks` (5 playbooks incl. `handwritten_vip_closer`), `automation_create_sequence`, `automation_enroll_contact`
 - **Bare-Metal Agent Email (Stalwart):** `managed_provision_domain`, `managed_provision_mailbox`, `managed_verify_dns_activate`, `mail_warmup_overview`, `fleet_health_check`
 
 ---

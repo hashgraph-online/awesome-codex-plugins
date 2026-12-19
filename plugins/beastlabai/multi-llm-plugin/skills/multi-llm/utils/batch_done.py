@@ -123,6 +123,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
+from types import SimpleNamespace
+
+from . import detach, native_write_lease, prompt_files
 from . import known_checks as _known_checks
 from . import prior_changes as _prior_changes
 from .metrics import (
@@ -183,6 +186,7 @@ from .batch_prompt import (
 )
 from .write_record import BatchFacts, record_batch_facts
 from .write_prompt import (
+    phase_dir_pin,
     MARKER_SNAPSHOT, SNAPSHOT_ROLES, WritePromptError, changed_since_bound,
     check_tree_fingerprint, completion_stamp, discard_check_tree,
     load_write_task, record_completion_stamp, scan_bound_batch,
@@ -1549,19 +1553,24 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
     try:
-        written = record_batch(
-            Path(args.phase_dir), args.task_id, args.status,
-            reason=args.reason,
-            state_file=Path(args.state_file) if args.state_file else None,
-            check=args.check,
-            findings=args.finding,
-            own_check=args.own_check,
-            declined=args.declined,
-            skipped=args.skipped,
-            listed=args.listed_check,
-            partial=args.partial,
-            note=args.note,
-        )
+        pin = phase_dir_pin(Path(args.phase_dir))
+        with prompt_files.hold_phase(pin) as descriptor, detach.PhaseRun() as ownership:
+            ownership.take(str(args.phase_dir), mode="batch-done", plan_file="",
+                           args=SimpleNamespace(), dir_fd=descriptor)
+            written = record_batch(
+                Path(args.phase_dir), args.task_id, args.status,
+                reason=args.reason,
+                state_file=Path(args.state_file) if args.state_file else None,
+                check=args.check,
+                findings=args.finding,
+                own_check=args.own_check,
+                declined=args.declined,
+                skipped=args.skipped,
+                listed=args.listed_check,
+                partial=args.partial,
+                note=args.note,
+            )
+            native_write_lease.complete(args.phase_dir, args.task_id, pin=pin)
     except ProtectedWriteRefused as exc:
         # The marker and its way back go to stdout, where the host reads
         # every other line of the loop's.

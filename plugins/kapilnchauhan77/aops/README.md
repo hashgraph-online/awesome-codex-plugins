@@ -1,28 +1,20 @@
 # aops
 
-**aops routes coding tasks across accounts and models in Codex, Claude Code and Antigravity.** If a Codex or Claude Code account hits its limit, the next available worker can continue from a saved progress note.
+[![HOL Guard](https://hol.org/api/registry/badges/plugin?slug=kapil-chauhan%2Faops&metric=release&format=svg)](https://hol.org/registry/plugins/kapil-chauhan%2Faops?utm_source=hol_marketplace&utm_medium=plugins_badge&utm_campaign=plugins&utm_content=kapil-chauhan%2Faops&ref=plugin-author-65d535aa)
 
-[Install aops](#install-aops) · [Try the offline demo](#try-the-offline-demo) · [Explore a handoff in your browser](https://kapilnchauhan77.github.io/aops/) · [Compare retry limits](https://kapilnchauhan77.github.io/aops/friction.html#retry) · [Compare costs](#compare-costs)
+**aops automatically routes coding tasks across accounts and models in Codex, Claude Code and Antigravity.** You choose which CLIs and models to try first. aops skips accounts in cooldown.
 
+Suppose Claude Code edits a parser and hits its quota before running the tests. If Codex is next, it gets the brief, the reason Claude stopped and any saved progress note. With a task key, aops also checks which Git paths changed during the failed write attempt. Codex can inspect the edit and run the tests.
 
-- After setup, **[aops selects tools automatically](#use-the-optional-tools)**. A frontend edit can trigger browser checks at phone and desktop widths. The 11 commands include nine adapters plus `aops tools 100x` and `aops tools verify`.
-- **[Kapil UI](#kapil-ui)** applies your locally saved project preferences to frontend builds and UI checks.
-- For **[independent review](#automatic-software-review)**, a second CLI checks changes against your brief in read-only mode. The Prashanth format ranks findings by severity and explains each problem, its impact and the fix. The builder can make up to two repairs.
-- After setup, **[100x](#verify-software-changes-with-100x)** checks evidence for changed source files on frontend builds, backend builds and UI checks. An [acceptance file](#check-a-release-against-the-brief) ties your brief to the properties and user journey that must pass before aops reports release readiness.
-
-**[v0.15.0 results at `1dfae52`](https://github.com/kapilnchauhan77/aops/tree/1dfae52af085e9330f40232af9e51fe6d434ce1d/verify)** · All **86 verification checks** passed. A separate run passed **120 tests**. Of the 86 checks, 85 used samples and one covered all 64 combinations of the [release decision’s six inputs](https://github.com/kapilnchauhan77/aops/blob/1dfae52af085e9330f40232af9e51fe6d434ce1d/tests/test_shipment.py#L28-L35).
-
-In a live test on a sample page, Codex changed a contact link’s label. Design and browser checks ran before and after the edit. Claude Code approved the change. With no acceptance file, `shipment.ready` stayed `false`. Antigravity tests used simulated responses because a quota limit blocked the live run.
+[Explore a simulated handoff](https://kapilnchauhan77.github.io/aops/) · [Try the offline demo](#try-the-offline-demo) · [Install aops](#install-aops) · [Compare retry limits](https://kapilnchauhan77.github.io/aops/friction.html#retry) · [Compare costs](#compare-costs)
 
 ## Try the offline demo
 
-With Git and [uv](https://docs.astral.sh/uv/) on macOS, Linux or WSL, run this command. The first download needs internet access. The demo itself runs offline without API keys or provider accounts.
+Run the real router in a temporary directory with two simulated accounts. You need Git and [uv](https://docs.astral.sh/uv/) on macOS, Linux or WSL. The first download needs internet access. The demo needs no API keys or provider accounts.
 
 ```sh
 uvx --isolated --from git+https://github.com/kapilnchauhan77/aops.git@main aops demo
 ```
-
-If `aops --help` lists `demo`, run `aops demo` directly, even before `aops init`. Older installations such as v0.14.0 lack this command. Use the `uvx` command above to try it without replacing your installation.
 
 ```text
 aops demo uses two simulated local accounts.
@@ -31,7 +23,9 @@ Alpha saved 8 + 13 = 21, then hit its quota.
 Beta verified the subtotal and finished with 21 + 5 = 26.
 ```
 
-The demo runs the real router in a temporary directory. Alpha saves a subtotal and a unique marker in its note. Beta has to return that marker with the correct total. If the note goes missing, the demo reports an error.
+How do you know Beta read the note? Alpha saves a unique marker alongside the subtotal. The demo fails if Beta returns 26 without that marker.
+
+If `aops --help` lists `demo`, run `aops demo` directly, even before `aops init`. Older installations such as v0.14.0 lack this command. Use the `uvx` command above to try it without replacing your installation.
 
 <details>
 <summary>Run more offline examples from a Git checkout</summary>
@@ -89,6 +83,23 @@ To reproduce the [browser examples](https://kapilnchauhan77.github.io/aops/), ru
 </details>
 
 [Run the experiment in Google Colab](https://colab.research.google.com/github/kapilnchauhan77/aops/blob/main/examples/agent-handoff.ipynb) or [read the notebook on GitHub](examples/agent-handoff.ipynb). Compare a quota failure with and without a task key, then resume a timed-out task. The notebook uses mock workers and needs no API keys.
+
+## Review changes and track costs
+
+- **[Tool selection](#use-the-optional-tools).** After setup, aops selects relevant tools for each task. A frontend edit can trigger browser checks at phone and desktop widths. The 11 commands include nine adapters plus `aops tools 100x` and `aops tools verify`.
+- **[Kapil UI](#kapil-ui)** applies your locally saved project preferences to frontend builds and UI checks.
+- **[Independent review](#automatic-software-review).** A second CLI checks the changes against your brief in read-only mode. The Prashanth review format ranks findings by severity and explains each problem, its impact and the fix. The builder can make up to two repairs.
+- **[Release checks](#check-a-release-against-the-brief).** After setup, [100x](#verify-software-changes-with-100x) checks evidence for changed source files on frontend builds, backend builds and UI checks. An acceptance file specifies which properties and user journey must pass before aops reports release readiness.
+- **[Failed attempts by model](#compare-costs).** In aops 0.11.0 or later, `aops usage --days 2 --by-model` reads local history to show time spent on failed attempts and reported list prices. If a price is missing, the full cost stays unknown.
+
+<details>
+<summary>What the v0.15.0 tests and live review covered</summary>
+
+**[v0.15.0 results at `1dfae52`](https://github.com/kapilnchauhan77/aops/tree/1dfae52af085e9330f40232af9e51fe6d434ce1d/verify)** · All **86 verification checks** passed. A separate run passed **120 tests**. Of the 86 checks, 85 used samples and one covered all 64 combinations of the [release decision's six inputs](https://github.com/kapilnchauhan77/aops/blob/1dfae52af085e9330f40232af9e51fe6d434ce1d/tests/test_shipment.py#L28-L35).
+
+In a live test on a sample page, Codex changed the label on a contact link. Design and browser checks ran before and after the edit. Claude Code approved the change. With no acceptance file, `shipment.ready` stayed `false`. Antigravity tests used simulated responses because a quota limit blocked the live run.
+
+</details>
 
 | Goal | What aops does | What you control |
 | --- | --- | --- |

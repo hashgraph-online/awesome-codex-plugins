@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "gmv-ecommerce-skills",
-  "version": "1.4.1",
-  "description": "33 MIT-licensed, read-only e-commerce Agent Skills covering store analytics, Shopify Liquid UI, lifecycle email, catalog SEO, shopping feed QA, ops compliance, ad creatives, Amazon A+ modules, studio photography, and promo video reels.",
+  "version": "1.5.0",
+  "description": "44 MIT-licensed, read-only e-commerce Agent Skills covering store analytics, Shopify Liquid & motion UI, lifecycle email, catalog & Amazon SEO, Schema JSON-LD, GA4/UTM, shopping feed QA, CRO teardowns, ops compliance, ad creatives, Amazon A+ modules, studio photography, and stereo promo video reels.",
   "author": {
     "name": "GMV",
     "url": "https://gmv.dev"
@@ -24,8 +24,8 @@
     "com.openai": {
       "interface": {
         "displayName": "GMV E-Commerce Skills",
-        "shortDescription": "30 MIT-licensed e-commerce Agent Skills for analytics, feeds, lifecycle, and creative.",
-        "longDescription": "30 standalone, MIT-licensed e-commerce Agent Skills built by GMV (gmv.dev) for Shopify, Amazon, Etsy, TikTok Shop, and WooCommerce. Covers store sales and profit audits, ABC inventory planning, Shopify Liquid UI kits, lifecycle email flows, catalog SEO, Google and Meta shopping feed QA, WISMO/returns and chargeback playbooks, offline ad creatives, Amazon A+ modules, studio photography, and promo video reels.",
+        "shortDescription": "44 MIT-licensed e-commerce Agent Skills for analytics, SEO, CRO, motion, and creative.",
+        "longDescription": "44 standalone, MIT-licensed e-commerce Agent Skills built by GMV (gmv.dev) for Shopify, Amazon, Etsy, TikTok Shop, and WooCommerce. Covers store profit & ROAS audits, GA4/UTM and Schema JSON-LD checks, Shopify MCP & 0-CLS motion UI kits, Amazon 249-byte SEO compliance, PDP CRO teardowns, ABC inventory planning, lifecycle email, shopping feed QA, WISMO/chargeback playbooks, offline ad creatives, Amazon A+ modules, studio photography, and stereo-audio promo video reels.",
         "developerName": "GMV",
         "category": "Business",
         "capabilities": [

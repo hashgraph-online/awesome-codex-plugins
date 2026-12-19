@@ -22,12 +22,9 @@ For a root instruction file:
 ```text
 repository/
 ├── AGENTS.md
-├── AGENTS.ko.md
 └── rules/
     ├── architecture.md
-    ├── architecture.ko.md
-    ├── testing.md
-    └── testing.ko.md
+    └── testing.md
 ```
 
 For a nested instruction file, place its support rules beside it in that subtree only when the rules govern the same subtree. Reuse an existing adjacent `rules/` directory only when it already holds instruction documentation and the new names cannot collide. Do not mix agent-policy Markdown into a directory used for product code, generated files, or another established purpose; use the repository's existing instruction-doc location instead and link it directly.
@@ -69,9 +66,9 @@ Do not summarize a support rule back into the core beyond the minimum routing cu
 
 ## 5. Language Pairing
 
-Write agent-loaded rule files in the same language as the governing `AGENTS.md`. When the root `AGENTS.md` uses this skill's default English-plus-Korean-mirror contract, pair each created or materially changed `rules/name.md` with `rules/name.ko.md`. Links in `AGENTS.md` point to the English files; links in `AGENTS.ko.md` point to the Korean mirrors.
+Write agent-loaded rule files in the same language as the governing `AGENTS.md`. Link only the canonical rules from the governing file. Neither a split nor an existing translation authorizes writing translated support files.
 
-A nested rule mirror follows the same policy selected for its governing nested `AGENTS.md`. Preserve commands, paths, identifiers, and modal strength across translations.
+If the user specifically requests a support-file translation, restrict changes to the named files and preserve commands, paths, identifiers, and modal strength.
 
 ## 6. Validation Gate
 
@@ -81,7 +78,7 @@ A nested rule mirror follows the same policy selected for its governing nested `
 - [ ] No essential always-loaded contract moved out of `AGENTS.md`.
 - [ ] No support rule duplicates root, nested, or existing project documentation.
 - [ ] Existing non-documentation `rules/` content was not overwritten or mixed with agent policy.
-- [ ] English/Korean links resolve to semantically aligned files when mirrors are required.
+- [ ] Existing translated support remains untouched unless explicitly requested; any requested translation links resolve.
 - [ ] Root plus applicable nested instruction files still leave headroom under the configured runtime budget.
 
 ## Sources

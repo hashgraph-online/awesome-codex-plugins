@@ -2,19 +2,21 @@
 
 ## Suggested prompts in English
 
-- Use Kling Image 4.0 to generate three separate, coherent images in one request. Keep the same red panda, vintage spacesuit, and lighting throughout. In image 1, the red panda exits the space station. In image 2, it drifts past a porthole. In image 3, it turns to look at the blue Earth.
-- Use Kling 4.0 to generate a 20-second cinematic video. A mech warrior falls from high above and slams into the ground. A shockwave sends rubble and dust outward on impact as the camera rapidly pushes in on the mech.
-- Use Kling 4.0 Flash to generate a 20-second, 720p video with my sneaker product photo as the first frame. Slowly orbit the shoe, keeping its shape, color, and logo consistent, and end on a close-up of the upper.
-- Use Kling AI to browse the motion library and preview saved motions. After I select one, apply it to my subject image with an available motion-control model to generate a video.
-- Use Kling AI to save the front and side views of my character as my first reusable Element, named “Xiaobai”, to help keep the character consistent in later creations.
+- Use Kling 4.5 Preview to create a cinematic explainer on the ancient Egyptian pyramids with narration, music, and SFX.
+- Use Kling 4.5 Preview to turn my uploaded outfit photo into a natural, realistic UGC video in a modern home.
+- Use Kling 4.0 Omni-Ref with my reference video to recreate the viral Chinese Celestial Palace aesthetic and keep its BGM.
+- Use Kling 4.0 Omni-Ref with Girl A and Girl B from my Kling Elements to create a cohesive Japanese story music video.
+- Use Kling Image 4.0 to create 3 cinematic concept stills for a claymation explainer on Odysseus's journey.
 
 ## Suggested prompts in Chinese
 
-- 使用可灵图片 4.0，一次生成一组 3 张连续图像，每张均为独立图片。保持同一只小熊猫的外貌、复古宇航服和光照一致。第 1 张从空间站出舱，第 2 张掠过舷窗，第 3 张转身望向蓝色地球。
-- 使用可灵 4.0 生成一段 20 秒的电影感视频。机甲战士从高空坠落并重砸地面，落地瞬间冲击波将碎石与尘雾向外震开，镜头快速推近机甲，突出撞击的力量感。
-- 使用可灵 4.0 Flash，把我提供的运动鞋商品图作为首帧，生成一段 20 秒、720p 的视频。镜头缓慢绕过鞋身，保持鞋型、配色和标志一致，最后停在鞋面细节特写上。
-- 使用可灵 AI 查看动作库，预览已保存的动作。等我选定后，用可用的动作控制模型将该动作应用到我提供的主体图片，生成视频。
-- 使用可灵 AI 将我提供的角色正面图和侧面图保存为第一个可复用主体，命名为“小白”，方便后续创作时保持角色一致。
+- 使用可灵 4.5 Preview 生成一条写实电影风的古埃及金字塔知识科普视频，同步生成旁白、背景乐和音效。
+- 使用可灵 4.5 Preview 把我的穿搭图片生成一条自然逼真的电商 UGC 视频，女主在时尚现代的家里展示服装。
+- 使用可灵 4.0 全能参考，参考我提供的视频复刻爆火的中式天宫美学大片，并保留原视频的 BGM。
+- 使用可灵 4.0 全能参考，调用我主体库里的两个角色制作一条日系双女主剧情 MV 视频，保持角色形象一致。
+- 使用可灵图片 4.0 生成 3 张爆火中式天宫美学概念组图：云海宫阙、仙雾长阶与金殿日出。
+
+可灵 4.5 Preview 的可用性与各会员档位的默认/上限参数（如会员默认 `1080p` + `30s`，非会员默认 `480p` + `10s`）严格以实时 `who_am_i` 返回为准，不在本地因非会员身份预拦截。仅当请求的模型或更高档位设置不可用（例如实时 `who_am_i` 未返回 `kling-video-v4_5_preview`，或非会员显式请求 `1080p`、`30s`/`31`–`45`s 或 `draft_to_final_video` 命中实时上限或服务端 `AUTH.MembershipNeed`）时，不得静默替换模型或参数，须提供两种方案供用户选择：（1）前往可灵官网会员页 `https://klingai.com/app/membership/membership-plan?r=26` 开通/升级会员后继续；（2）使用当前账号实时 `who_am_i` 支持的可灵 4.5 Preview 参数（如 `480p`/`10s`），或确认改用当前账号实时 `who_am_i` 中可用的模型（如可灵 4.0 `kling-video-v4_0` 最高 30 秒/1080p，或可灵 4.0 Flash `kling-video-v4_0_flash` 最高 20 秒/720p）。
 
 ## Natural-language requests
 

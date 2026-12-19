@@ -43,7 +43,7 @@ Negative / Boundary:
 - Read [rules/independent-review.md](../rules/independent-review.md) before review, [rules/delivery-gate.md](../rules/delivery-gate.md) before delivery, and [rules/validation-and-reporting.md](../rules/validation-and-reporting.md) before writing `report.md`.
 
 1. This `SKILL.md` and `rules/workflow.md`.
-2. `rules/design-direction.md`, `assets/design-brief-template.ko.md`, and `rules/craft-floor.md`.
+2. `rules/design-direction.md`, `assets/design-brief-template.md`, and `rules/craft-floor.md`.
 3. `rules/slop-taxonomy.md`, `rules/evidence-and-severity.md`, `rules/safe-editing.md`, plus conditional `references/` files.
 4. `rules/independent-review.md`, `rules/delivery-gate.md`, `rules/validation-and-reporting.md`, and `scripts/validate-report.sh`.
 
@@ -107,7 +107,7 @@ Check the real output against the requirements above first. The filter checks st
 |---|---|
 | Direction before code, visitor modes, numeric craft floor, slop co-occurrence, and separated review | `rules/design-direction.md`, `rules/craft-floor.md`, `rules/slop-taxonomy.md`, `rules/independent-review.md` |
 | Purpose test, liveliness dials, delivery gate, and UI/copy/contrast/performance playbooks | `rules/delivery-gate.md` and `references/*.md`, citing <https://github.com/miqdadbadjuber/anti-slop> (`9504989`, MIT) |
-| `[Hyper]` trigger-first contract and bilingual skill layout | `instructions/skill/SKILL_AUTHORING.md` |
+| `[Hyper]` trigger-first contract and canonical skill layout | `instructions/skill/SKILL_AUTHORING.md` |
 
 ### Evidence grade
 

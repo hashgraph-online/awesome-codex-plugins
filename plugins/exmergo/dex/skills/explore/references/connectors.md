@@ -22,15 +22,14 @@ matching block in `.dex/config.yml`:
 
 MotherDuck reads live and priced: the catalog (inventory, columns, row counts,
 sizes) is free, and a profile or a query returns `needs_confirmation` with an
-estimate in compute-seconds, then runs inside the budget. dbt never builds
-there. Every `transform` command but `init`, and any command given
-`--target dev`, runs on the local mirror `dex mirror` writes
-(`.dex/mirror/<database>.duckdb`), free: the envelope then reports
-`connection.connector: duckdb` and `mirror_of`. Until the mirror exists those
-commands refuse naming `dex mirror`. `motherduck.read_from: mirror` sends
-`explore` and `maintain` there too. `--scope` is refused on a mirror-served
-command. A relation dbt built is read with `--target dev`; a live query naming
-it is refused saying so. Never point the duckdb
+estimate in compute-seconds, then runs inside the budget. dbt builds there too,
+into `motherduck.dev`, priced and confirmed like a read. A relation dbt built is
+read live with `--target dev`; a query naming it without the flag is refused
+saying so. The local mirror `dex mirror` writes
+(`.dex/mirror/<database>.duckdb`) is optional: only `motherduck.read_from:
+mirror` sends `explore` and `maintain` there, free, and the envelope then
+reports `connection.connector: duckdb` and `mirror_of`. `--scope` is refused on
+a mirror-served command. Never point the duckdb
 connector at `md:`: it is refused, because it would bypass the cost guard.
 
 The allowlist is a committed cost boundary: nothing outside it is read.
@@ -48,7 +47,7 @@ expired credentials, relay the fix it names:
 | Postgres | `DATABASE_URL`, `PG*` environment variables, or a `pg_service.conf` entry |
 | Redshift | the AWS credential chain (`aws configure`, `AWS_*`), or `REDSHIFT_*` environment variables |
 | ClickHouse | `CLICKHOUSE_URL`, or `CLICKHOUSE_*` environment variables |
-| MotherDuck | `MOTHERDUCK_TOKEN` (a read-scaling token) in the environment; the CLI's saved login is never read, and Dex refuses before opening anything without one, since the extension would start a browser login |
+| MotherDuck | one token: `MOTHERDUCK_TOKEN` or `motherduck_token` in the environment, else a dbt profile output on `md:` that carries `motherduck_token`; a build needs a read/write token and is refused with a read-scaling one; the CLI's saved login is never read, and Dex refuses before opening anything without a token, since the extension would start a browser login |
 | Trino | `TRINO_URL` (the read-only identity), or `TRINO_*` environment variables; a password or token needs `https`, and OAuth2, Kerberos and certificate auth are refused |
 
 ## Cost units

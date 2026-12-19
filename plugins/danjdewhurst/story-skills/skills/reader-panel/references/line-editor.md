@@ -33,6 +33,8 @@ Plot, pacing, or genre, and style choices the style sheet records or the
 book makes consistently on purpose (fragments in a spare voice, dialect
 spellings). A pattern the author uses throughout is voice, not error.
 
+Group symptoms of one underlying problem into a single note. Use the highest applicable severity.
+
 ## Severity
 
 - `major`: a POV slip or unclear sentence that confuses what happened.

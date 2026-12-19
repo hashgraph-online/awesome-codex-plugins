@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "quorumproof-verify"
+version = "0.1.0"
+description = "Offline SHA-256 release manifest verifier, .NET vs SQL Server decimal rounding tie-out CLI, and QuorumProof bundle checker"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+keywords = [
+  "audit",
+  "checksums",
+  "decimal",
+  "dotnet",
+  "ed25519",
+  "manifest",
+  "reconciliation",
+  "rounding",
+  "sha256",
+  "sql-server",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Financial and Insurance Industry",
+  "Operating System :: POSIX",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Security :: Cryptography",
+  "Topic :: Software Development :: Quality Assurance",
+  "Topic :: Utilities",
+]
+
+[project.optional-dependencies]
+cryptography = ["cryptography>=41"]
+
+[project.scripts]
+quorumproof-verify = "quorumproof_verify.cli:main"
+
+[project.urls]
+Homepage = "https://quorumproof.com/"
+Repository = "https://github.com/Quorum-Proof/quorumproof-verify"
+Issues = "https://github.com/Quorum-Proof/quorumproof-verify/issues"
+Documentation = "https://quorumproof.com/tools/offline-evidence-bundle-verifier/"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

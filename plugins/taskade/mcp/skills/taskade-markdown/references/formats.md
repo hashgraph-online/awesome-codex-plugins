@@ -58,18 +58,19 @@ CORRECT:
 - Send the email
 ```
 
-## 3. Use `##` for a section that holds rows
+## 3. Use a deeper heading for a section inside a section
 
 WRONG:
 
 ```markdown
 # Website launch
 
-### Copy
-- Write the home page
+## Copy
+## Home page
+- Write the hero text
 ```
 
-A `###` to `######` heading becomes a bold row. Nothing nests under it, so "Write the home page" is a row next to it.
+A heading holds the rows after it, up to the next heading of the same or a higher level. So "Home page" is a row next to "Copy", not under it.
 
 CORRECT:
 
@@ -77,8 +78,11 @@ CORRECT:
 # Website launch
 
 ## Copy
-- Write the home page
+### Home page
+- Write the hero text
 ```
+
+A `###` to `######` heading keeps its level, and the rows after it nest under it.
 
 ## 4. Make each row a list item
 
@@ -325,7 +329,7 @@ After `create_project`, set the date with `set_task_date` and the person with `a
 Before you call `create_project`:
 
 1. The first line is the title, as `# Title` or as a setext title, and no other line starts with `# `.
-2. Each section that holds rows is a `##` heading.
+2. Each section that holds rows is a `##` to `######` heading. A section inside a section has a deeper heading.
 3. Each row is a list item.
 4. A sub-item has 2 spaces under `-` and 3 spaces under `1.`.
 5. Each checkbox is `- [ ]` or `- [x]`.

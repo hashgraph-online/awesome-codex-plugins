@@ -5,8 +5,9 @@
 in it bounds runs across phases and plans — a retrying shim, or a poll loop that
 mistakes exit 2 for "launch again", can fork them without limit, each spawning
 provider CLIs. So every detached run drops one small JSON file at
-``{project_root}/.multi-llm/runs/<run_id>.json`` in the same step it takes the
-lock, and removes it on any terminal state. Two things read it:
+``{state_home}/runs/projects/<project-hash>/<run_id>.json`` in the same step it takes the
+lock, and removes it after confirmed cleanup. Legacy project-local entries are
+diagnostics only and cannot authorize a signal. Two things read it:
 
 * ``--detach`` counts live entries before it forks and refuses above
   ``MULTI_LLM_MAX_DETACHED`` (default 4) — in the foreground, on the caller's
@@ -22,6 +23,8 @@ runs.
 """
 
 from __future__ import annotations
+
+from . import run_authority
 
 import json
 import os
@@ -84,10 +87,11 @@ def resolve_project_root(anchor: Optional[str] = None) -> str:
 
 
 def registry_dir(project_root: str) -> str:
-    return os.path.join(str(project_root), REGISTRY_RELPATH)
+    return str(run_authority.root() / "projects" / run_authority._key(str(project_root)))
 
 
 def entry_path(project_root: str, run_id: str) -> str:
+    run_authority._name(str(run_id))  # Refuse separators before constructing a path.
     return os.path.join(registry_dir(project_root), f"{run_id}.json")
 
 
@@ -96,10 +100,10 @@ def write_entry(project_root: str, entry: Dict[str, Any]) -> Optional[str]:
 
     ``atomic_io``'s write, flushed to disk: the entry is what a sweep after a
     reboot reconciles (docs/development/runtime.md#atomic-file-writes)."""
-    directory = registry_dir(project_root)
     path = entry_path(project_root, entry["run_id"])
     try:
-        os.makedirs(directory, exist_ok=True)
+        run_authority.refuse_write_grant(project_root)
+        run_authority.registry_directory(project_root, create=True)
         # A fresh file each time, as base made one: the current umask, never
         # an earlier entry's mode carried over.
         atomic_write_text(path, json.dumps(entry, indent=2), keep_mode=False)
@@ -116,7 +120,7 @@ def remove_entry(project_root: str, run_id: str) -> None:
 
 
 def _nonblocking(path: str, flags: int) -> int:
-    return os.open(path, flags | getattr(os, "O_NONBLOCK", 0))
+    return os.open(path, flags | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOFOLLOW", 0))
 
 
 def _read_entry(path: str) -> Any:
@@ -130,22 +134,31 @@ def _read_entry(path: str) -> Any:
         return json.load(f)
 
 
+def _entry_paths(project_root: str) -> List[str]:
+    paths: Dict[str, str] = {}
+    for directory in (os.path.join(str(project_root), REGISTRY_RELPATH), registry_dir(project_root)):
+        try:
+            names = sorted(os.listdir(directory))
+        except FileNotFoundError:
+            continue
+        for name in names:
+            if name.endswith(".json"):
+                paths[name] = os.path.join(directory, name)
+    return list(paths.values())
+
+
 def list_entries(project_root: str) -> List[Dict[str, Any]]:
-    """Every registry entry, each annotated with its own file path."""
-    directory = registry_dir(project_root)
+    """Protected entries plus legacy diagnostics; cleanup authenticates separately."""
     entries: List[Dict[str, Any]] = []
     try:
-        names = sorted(os.listdir(directory))
+        paths = _entry_paths(project_root)
     except OSError:
         return entries
-    for name in names:
-        if not name.endswith(".json"):
-            continue
-        path = os.path.join(directory, name)
+    for path in paths:
         try:
             data = _read_entry(path)
-        except (OSError, IOError, ValueError):
-            data = {"run_id": name[:-5], "corrupt": True}
+        except (OSError, ValueError):
+            data = {"run_id": os.path.basename(path)[:-5], "corrupt": True}
         if isinstance(data, dict):
             data["_path"] = path
             entries.append(data)
@@ -176,19 +189,12 @@ def read_entries_strictly(
     confirmed). One that cannot be opened or parsed, is no regular file (a
     FIFO is refused, never waited on) or is no JSON object, raises
     :class:`UnreadableEntries` naming every such entry, after all are read."""
-    directory = registry_dir(project_root)
-    try:
-        names = sorted(os.listdir(directory))
-    except FileNotFoundError:
-        return []
+    paths = _entry_paths(project_root)
     entries: List[Dict[str, Any]] = []
     unreadable: List[str] = []
-    for name in names:
-        if not name.endswith(".json"):
+    for path in paths:
+        if except_run_id and os.path.basename(path) == f"{except_run_id}.json":
             continue
-        if except_run_id and name == f"{except_run_id}.json":
-            continue
-        path = os.path.join(directory, name)
         try:
             data = _read_entry(path)
         except FileNotFoundError:
@@ -335,7 +341,11 @@ def sweep(
         age = _age_days(entry)
         action = "kept"
         kill_verdict: Optional[str] = None
-        if verdict == process_control.DEAD or _cleanup_open(entry):
+        if os.path.dirname(entry.get("_path", "")) != registry_dir(project_root):
+            # A legacy repository-writable entry may copy a valid identity from
+            # another run. Matching that identity does not authorize its cleanup.
+            action, kill_verdict = NEEDS_ATTENTION, "unresolved"
+        elif verdict == process_control.DEAD or _cleanup_open(entry):
             action = "closed"
             outcome = _close_out_entry(entry, project_root, close_out_entry, kill=kill)
             if outcome is not None:

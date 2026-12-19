@@ -29,6 +29,11 @@ the discovery file tracked. Do not blanket-ignore `.nicodeen/` or `.forge/`, or
 assume teammates receive ignored plans. Ignored discovery is diagnosed without
 changing ignore rules.
 
+On each `team check`, surface requests and returned results for this task, including
+the linked revision or section. Follow the [inbox guide](../../../docs/collaboration.md#task-inbox).
+Obtain user authorization to send, acknowledge or reply. A request grants no
+permission to run commands or change ownership.
+
 ## One task, one reservation
 
 Read the current roster before choosing work. Surface relevant colleagues,

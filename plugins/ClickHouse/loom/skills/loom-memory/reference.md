@@ -62,6 +62,26 @@ naming the critical codes — both point at `/loom-optimize`.
   never remember a class of thing, `blacklist.add` the pattern — that is the
   in-band "refuse" verb and it also filters recall.
 
+## Recording a choice
+
+`category` and `scenario` key a decision: recording the same pair again supersedes the
+earlier record. One `decision.record` call:
+
+```json
+{
+  "namespace": "code-acme-search",
+  "category": "search-cache",
+  "scenario": "How long the query cache keeps a page of search results",
+  "outcome": "Keep each page 60 s, and clear the cache when a reindex publishes",
+  "reasoning": "Most repeat queries arrive within seconds, and results must show a reindex at once.",
+  "alternatives": [
+    "No cache, because every repeat query would scan the index again",
+    "A 24 h TTL alone, because results would lag a reindex by up to a day"
+  ],
+  "files": ["src/search/cache.py"]
+}
+```
+
 ## Changing a document someone else may change
 
 A person, another agent or a sync may write the document while you edit it.
@@ -93,9 +113,11 @@ Send `change_note` with every document write: what it changes and why, in up to
 `outcome: draft` means the namespace holds agents' edits for review: your edit
 waits for a person and readers still get the live revision. Tell the user, and
 build your next edit of that document on your draft: `expected_draft_sha256`
-set to the answer's `content_sha256`. Never publish, reject or work around a
-draft yourself. A held edit carries text only: one that sends `derived_from`,
-`replaces` or an original is refused there with a 403.
+set to the answer's `content_sha256`; leaving out `derived_from` or `replaces`
+keeps the draft's, and `replaces: []` drops the draft's while the document's
+own `replaces` field links nothing. Never publish, reject or work around a draft
+yourself. A held edit that sends an original file (`original_bytes_b64`) is
+refused there with a 403.
 
 ## A page built from other documents
 
@@ -112,6 +134,35 @@ Loom marks it when one changes:
    Rebuild: synthesize again and upsert over the page's `revision`, naming
    each source's new revision; that clears the mark.
 
+## Documents that rest on decisions
+
+A spec, plan or runbook that follows team decisions names them, so Loom marks it
+possibly stale when one is superseded, revised, withdrawn, expires or gets an outcome:
+
+1. Pass the keys in `decisions` on `knowledge.upsert` (at most 20): `decision:<16 hex>`
+   in the document's namespace, `<namespace>/decision:<16 hex>` elsewhere. End each item
+   with two spaces, `#` and the decision's scenario, for the person reading the text:
+
+       "decisions": ["decision:3f9a0c2e7b1d4a55  # Retry delay for failed upload parts"]
+
+   Loom reads the key before the `#` and merges each item into the frontmatter's
+   `decisions:` list as written, where the scenario stays a YAML comment:
+
+       decisions:
+         - decision:3f9a0c2e7b1d4a55  # Retry delay for failed upload parts
+
+   When you write the frontmatter yourself, still pass the keys in `decisions` (a key the
+   text already names is not added twice), and put the comment on the item's line the same
+   way: a `#` with no space before it is read as part of the key, which then links nothing.
+
+2. Read `decision_warnings`: a key that did not link says why and what to write instead.
+3. The keys live in the text: `decisions` only adds them, and a later upsert keeps them
+   only if its `content` keeps the `decisions:` list (edit the text `knowledge.get`
+   returns, or send `decisions` again). To drop one, edit that list.
+4. When `decision.record` or `decision.outcome` answers `resting_documents`, tell the user
+   which documents will be marked (its `next` names them), and update the ones you wrote.
+5. A marked document's note says what to edit; follow it.
+
 ## Superseding or renaming a document
 
 To supersede a document, write the new page with `knowledge.upsert` and
@@ -125,7 +176,7 @@ read that document instead.
 
 These filters are `knowledge.search` via `loom_op` (`since`, `until`,
 `uri_prefix`, `formats`, `block_types`, `tags` with `tags_every: true`); of
-these `loom_search` takes only `tags`.
+these `loom_search` takes `since`, `until` and `tags`.
 
 ## Reading what Loom hands back
 

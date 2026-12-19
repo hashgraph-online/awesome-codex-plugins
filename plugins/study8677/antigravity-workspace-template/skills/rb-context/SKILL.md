@@ -33,6 +33,36 @@ rb-context --project ./shop.json --file web:src/orders.ts --anchor submitRefund 
   Repeated `--repo` IDs restrict the entire search, including related services.
   Use `--impact` when changing a contract or checking potential consumers.
 
+## Ask in another language
+
+`--task` searches its literal words, so a question such as
+`退款通过后谁负责入账？` finds nothing in English-only code. The result is
+empty evidence, not an error. Explicit anchors supply the search terms instead,
+and the task text is then not searched. From a project root whose
+`.repobrain/project.json` selects web, api and worker:
+
+```bash
+rb-context --task "退款通过后谁负责入账？"
+rb-context --task "退款通过后谁负责入账？" --anchor submitRefund
+```
+
+The first returns no evidence. The second returns web, api and worker rows,
+linked web to api over HTTP and api to worker by event. Take the anchor from
+what you already have: the editor selection, a stack trace frame, or a route
+string such as `/v2/refund`. No translator or refresh is needed.
+
+These links are candidates. They match HTTP, RPC and event contracts, not
+ordinary calls, and cannot show that a refund was credited. For a question
+past the worker handler, anchor its outgoing call:
+
+```bash
+rb-context --anchor gateway.credit
+```
+
+If only the call site returns, find the name that defines `gateway` in the
+handler's imports and anchor it within the authorized scope. Only runtime
+evidence shows that a credit happened.
+
 ## Decide what to inspect next
 
 Read `repos`, `partial`, and the omitted counts alongside `evidence`.

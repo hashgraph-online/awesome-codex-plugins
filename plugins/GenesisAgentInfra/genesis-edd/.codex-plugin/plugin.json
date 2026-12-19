@@ -1,6 +1,6 @@
 {
   "name": "genesis-edd",
-  "version": "0.17.0",
+  "version": "0.18.1",
   "description": "Turn a feature request into a testable spec, build and evaluate a candidate, and use recorded evidence to review or repair it",
   "author": {
     "name": "Genesis Agent Infra",

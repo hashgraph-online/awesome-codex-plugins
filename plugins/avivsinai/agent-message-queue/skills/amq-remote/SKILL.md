@@ -1,6 +1,6 @@
 ---
 name: amq-remote
-version: 0.273.0 # x-release-please-version
+version: 0.277.0 # x-release-please-version
 description: "Connect the current session to its owner channel, inspect or disconnect its binding, or change session mirroring. Use for /amq-remote or $amq-remote and their native, off, status and mirror operations."
 metadata:
   short-description: Reach this agent from Buzz
@@ -13,7 +13,7 @@ Give this session its own private Buzz channel (one machine agent per machine in
 
 ## Modes and boundaries
 
-- **Default (AMQ mailbox).** Owner messages arrive from `buzz`; answer with `amq reply --id <id>` (`--kind status` for progress; any other reply is the final answer). No Stop hook or wake is required.
+- **Default (AMQ mailbox).** Owner messages arrive from `buzz`; answer with `amq reply --id <id>` (`--kind status --notify passive` for progress; any other reply is the final answer). No Stop hook or wake is required.
 - **`--native` (non-AMQ session).** Messages are typed into this exact conversation. Claude Code needs the AMQ Stop hook. A Claude Code link session grant also needs the prompt hook (`amq-remote claude install-prompt-hook` / `uninstall-prompt-hook`), which only the owner installs — **never install it without the owner's explicit yes**.
 - **Channel isolation.** A different session never receives another session's channel.
 - **Status line.** `amq-remote statusline [--plain] [--session <id>]` reads only binding files and exits 0. AMQ never edits the user's `statusLine` setting.
@@ -32,7 +32,7 @@ Run in order; stop and report any refusal:
 
 ## Other operations
 
-- **Answer a Buzz DM (`from: buzz`, subject `"Buzz DM"`):** Reply with `amq reply --id <id>` (short for chat; `--kind status` for interim updates). A reply from `user` referencing your request is the owner's answer. A message from `amq-remote` labelled `post-uncertain` means the relay has not confirmed your reply; it says whether the reply may still arrive late (outcome unknown) or will not (refused). An ask is posted to Buzz only while it is open. If an image line reads `[image not attached: <name>: <reason>]`, say so and ask the owner to describe it if needed.
+- **Answer a Buzz DM (`from: buzz`, subject `"Buzz DM"`):** Reply with `amq reply --id <id>` (short for chat; `--kind status --notify passive` for interim updates). A reply from `user` referencing your request is the owner's answer. A message from `amq-remote` labelled `post-uncertain` means the relay has not confirmed your reply; it says whether the reply may still arrive late (outcome unknown) or will not (refused). An ask is posted to Buzz only while it is open. If an image line reads `[image not attached: <name>: <reason>]`, say so and ask the owner to describe it if needed.
 - **`/amq-remote off`:** `amq-remote detach --self` (session keeps running; same channel returns on reconnect).
 - **`/amq-remote mirror on|off|status`:** `amq-remote mirror <on|off|status> --self` (agent-to-human/off is the default; `on` opts into every turn; turns that end while off are not posted later; the mode is kept when the session restarts or reconnects under the same name).
 - **`/amq-remote status`:** `amq-remote bindings` (machine agent status, connected sessions, open permission dialogs).

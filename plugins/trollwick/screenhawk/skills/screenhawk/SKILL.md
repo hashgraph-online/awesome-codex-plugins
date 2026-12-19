@@ -1,6 +1,6 @@
 ---
 name: screenhawk
-description: Build websites, landing pages, web-app screens, iOS app screens, page sections and components from the code and styles of Screenhawk's designed templates. Use when the user names Screenhawk or asks to start from a designed template, component or style, and the Screenhawk MCP tools are available.
+description: Build or restyle websites, landing pages, marketing pages, web-app screens, dashboards, iOS app screens, page sections and components, starting from the code and styles of Screenhawk's designed templates. Use for any UI build, redesign or "make it look designed" task when the Screenhawk MCP tools are available, and whenever the user names Screenhawk or asks for a designed template, component or style.
 ---
 
 # Screenhawk

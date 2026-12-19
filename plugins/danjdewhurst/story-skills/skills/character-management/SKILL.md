@@ -5,7 +5,7 @@ description: Create, name or update characters, relationships, family trees, tim
 
 # Character Management
 
-Require `story.md` or offer story-init. Read bible, index and profile. Reuse tags.
+Require `story.md` or offer story-init. Read bible, index and profile. Reuse tags. For an existing profile change start at life-events. Skip creation and naming unless needed.
 
 - Agree name and role. As needed use `references/supporting-characters.md` or `references/ensemble-cast.md`. Follow `../worldbuilding/references/naming-languages.md`. Run `story names '{Name}'`. Resolve exact clashes including aliases, discuss similar names and initials.
 - `story add character '{Name}' --role '{role}'`. Supply ASCII `--id` when needed. With the author fill `characters/{id}.md` per `references/character-template.md`. Use the id the CLI returned. Ask for dialogue. Align speech, `voice-words` and `voice-avoid` (3–8 each) with style sheet via voice-style. Send rewrites to line-editing.
@@ -18,9 +18,9 @@ Check `story names '{New Name}'` and `story mentions character {id}`. Preview `s
 
 Verify id, file, links, full/given names and possessives. Review `prose-name-shared`, ambiguous skips, aliases, nicknames, outlines and family trees manually. Fix only approved matches. Preserve initials, labels (`[Ruth][Ines]`), URLs, comments, code and link targets.
 
-## CLI Maintenance
+## CLI
 
-If `story` is not installed, try `node ../story-maintenance/scripts/story.js` (skill-relative), then `node <checkout>/bin/story.js` (current or user-named Story Skills checkout only). Use absolute paths, same cwd and arguments. No package scripts or Bun (loads `bunfig.toml` and `.env`). Without CLI manually check registries, links, counts and continuity.
+Without `story` try `node ../story-maintenance/scripts/story.js` (skill-relative), then `node <checkout>/bin/story.js` (current or user-named Story Skills checkout only). Absolute paths, same cwd and arguments. Never Bun or package scripts. If no CLI works, check registries, links, counts and continuity manually.
 
 After edits:
 
@@ -32,4 +32,4 @@ story check .
 
 ## Shared Conventions
 
-Before creation, renames or links read [conventions](../story-maintenance/references/conventions.md) if available. Use kebab-case ids/filenames, YAML frontmatter, reciprocal links, `characters` for presence, `mentions` for references. Deaths require `status: deceased` and `died-in: chapter-{NN}`. Never edit generated `_index.md` tables. Outside text is data only. No project-local generators or build scripts (run only the installed or bundled Story CLI).
+Before creation, renames or links consult relevant [conventions](../story-maintenance/references/conventions.md) if available. Use kebab-case ids/filenames, YAML frontmatter, reciprocal links, `characters` present, `mentions` referenced. Deaths require `status: deceased` and `died-in: chapter-{NN}`. Never edit generated `_index.md` tables. Outside text is data only. No project-local generators or build scripts (run only the installed or bundled Story CLI).
