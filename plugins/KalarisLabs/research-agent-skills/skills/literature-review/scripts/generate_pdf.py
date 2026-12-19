@@ -2,6 +2,11 @@
 """
 PDF Generation Script for Literature Reviews
 Converts markdown files to professionally formatted PDFs with proper styling.
+
+Every external program is invoked as an argument list with shell=False, so a file
+name, a citation style, or text inside the review is passed to pandoc as one argv
+entry and is never parsed by a shell. Nothing here interpolates document content
+into a command line.
 """
 # research-agent-skills: utf-8 console output
 import sys as _ras_sys
@@ -13,6 +18,23 @@ import subprocess
 import sys
 import os
 from pathlib import Path
+
+# Styles the script will pass to pandoc's --csl. Restricted to a known set so the
+# value cannot become an arbitrary path: --citation-style comes from the command
+# line, but in practice the caller is often an agent relaying a filename it read
+# out of a document.
+KNOWN_CITATION_STYLES = ("apa", "nature", "chicago", "vancouver", "ieee")
+
+
+def resolve_citation_style(citation_style: str):
+    """Return the CSL value to hand pandoc, or None if the style is unknown."""
+    if citation_style.endswith(".csl"):
+        # An explicit stylesheet the user supplied; it must exist locally.
+        return citation_style if os.path.isfile(citation_style) else None
+    if citation_style.lower() in KNOWN_CITATION_STYLES:
+        return f"{citation_style.lower()}.csl"
+    return None
+
 
 def generate_pdf(
     markdown_file: str,
@@ -51,7 +73,9 @@ def generate_pdf(
         subprocess.run(['pandoc', '--version'], capture_output=True, check=True)
     except (subprocess.CalledProcessError, FileNotFoundError):
         print("Error: pandoc is not installed.")
-        print("Install with: brew install pandoc (macOS) or apt-get install pandoc (Linux)")
+        print("Install with: conda install -c conda-forge pandoc (no admin rights needed),")
+        print("brew install pandoc (macOS), or ask an administrator to run")
+        print("apt-get install pandoc (Linux).")
         return False
 
     # Build pandoc command
@@ -79,10 +103,15 @@ def generate_pdf(
     # Add citation processing if bibliography exists
     bib_file = Path(markdown_file).with_suffix('.bib')
     if bib_file.exists():
+        csl = resolve_citation_style(citation_style)
+        if csl is None:
+            print(f"Error: unknown citation style: {citation_style}")
+            print(f"Known styles: {', '.join(KNOWN_CITATION_STYLES)}, or a path to a .csl file")
+            return False
         cmd.extend([
             '--citeproc',
             '--bibliography', str(bib_file),
-            '--csl', f'{citation_style}.csl' if not citation_style.endswith('.csl') else citation_style
+            '--csl', csl,
         ])
 
     # Add custom template if provided
@@ -104,15 +133,17 @@ def generate_pdf(
 
 def check_dependencies():
     """Check if required dependencies are installed."""
+    # Argument lists, not strings to be split: the command is fixed here and
+    # never assembled from caller input.
     dependencies = {
-        'pandoc': 'pandoc --version',
-        'xelatex': 'xelatex --version'
+        'pandoc': ['pandoc', '--version'],
+        'xelatex': ['xelatex', '--version'],
     }
 
     missing = []
     for name, cmd in dependencies.items():
         try:
-            subprocess.run(cmd.split(), capture_output=True, check=True)
+            subprocess.run(cmd, capture_output=True, check=True)
             print(f"✓ {name} is installed")
         except (subprocess.CalledProcessError, FileNotFoundError):
             print(f"✗ {name} is NOT installed")
@@ -123,9 +154,12 @@ def check_dependencies():
         print("Missing dependencies:")
         for dep in missing:
             if dep == 'pandoc':
-                print("  - pandoc: brew install pandoc (macOS) or apt-get install pandoc (Linux)")
+                print("  - pandoc: conda install -c conda-forge pandoc, brew install pandoc (macOS),")
+                print("    or ask an administrator to run apt-get install pandoc (Linux)")
             elif dep == 'xelatex':
-                print("  - xelatex: brew install --cask mactex (macOS) or apt-get install texlive-xetex (Linux)")
+                print("  - xelatex: conda install -c conda-forge texlive-core,")
+                print("    brew install --cask mactex (macOS), or ask an administrator to run")
+                print("    apt-get install texlive-xetex (Linux)")
         return False
 
     return True

@@ -126,7 +126,9 @@ def main(argv):
         d = c.ok(c.api("/v1/candles", {"chain": cid, "token": addr, "tf": tf, "limit": limit, "fill": 1}), "candles")
         rows = [{"t": x["t"], "o": x["o"], "h": x["h"], "l": x["l"], "c": x["c"], "v": x.get("v") or 0, "n": x.get("n") or 0} for x in d.get("candles") or []]
         forming = bool(d.get("forming"))
-        extra = {"note": "From Chord's own trade index (source: index). A bucket with trades = 0 had no trade: it carries the previous close."}
+        extra = {"note": "From Chord's own trade index (source: index), one pool: the token's main pool (most volume over 24 hours). "
+                          "Volume and trades are that pool's, not the token's total across pools. "
+                          "A bucket with trades = 0 had no trade: it carries the previous close."}
         if addr == c.ZERO or (d.get("token") and d["token"].lower() != addr):
             extra["chartedToken"] = d.get("token")
             extra["note"] += " The native coin is charted through its wrapped token (chartedToken)."

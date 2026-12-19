@@ -1,6 +1,7 @@
 ---
 name: awesome-code-docs
 description: "Generates a full, cited technical documentation set for a codebase, local or from any git URL: architecture, module and API reference, data model, flows, config, operations, how-tos. Use when asked to document a repo."
+disable-model-invocation: true
 license: MIT
 metadata:
   author: Khasky

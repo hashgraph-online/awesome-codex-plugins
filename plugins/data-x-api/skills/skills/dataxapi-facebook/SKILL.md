@@ -1,14 +1,14 @@
 ---
 name: dataxapi-facebook
-description: "Public Facebook data through DataXAPI: posts, pages, groups, events. 9 endpoints, $0.0007 to $0.0020 a call, a failed call is free. Use when the user asks about Facebook content, accounts, comments or trends, or gives a Facebook link, ID or account name. 通过 DataXAPI 取Facebook的公开数据：帖子、主页、groups、events。9 个接口，一次 $0.0007 到 $0.0020，失败不收费。用户问到Facebook的内容、账号、评论或热点，或给出Facebook的链接、编号、账号名时使用。"
+description: "Public Facebook data through DataXAPI: posts, pages, groups, events. 10 endpoints, $0.0007 to $0.0250 a call, a failed call is free. Use when the user asks about Facebook content, accounts, comments or trends, or gives a Facebook link, ID or account name. 通过 DataXAPI 取Facebook的公开数据：帖子、主页、groups、events。10 个接口，一次 $0.0007 到 $0.0250，失败不收费。用户问到Facebook的内容、账号、评论或热点，或给出Facebook的链接、编号、账号名时使用。"
 metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAXAPI_API_KEY","required":false,"description":"DataXAPI API key. Needed to make calls; finding endpoints and reading prices work without it."}],"requires":{"anyBins":["dataxapi","npx"]},"homepage":"https://dataxapi.com"}}
 ---
 
 # Facebook数据 API · Facebook data API · DataXAPI
 
-**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 9 Facebook endpoints, $0.0007 to $0.0020 a call, each at its own price (listed below). No Facebook account, cookie or login: one DataXAPI key.
+**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 10 Facebook endpoints, $0.0007 to $0.0250 a call, each at its own price (listed below). No Facebook account, cookie or login: one DataXAPI key.
 
-DataXAPI returns public Facebook data (Facebook的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 9 Facebook endpoints with their prices and the questions each one answers. It was generated from catalog revision 19eb75f301ff1b75.
+DataXAPI returns public Facebook data (Facebook的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 10 Facebook endpoints with their prices and the questions each one answers. It was generated from catalog revision e7d080cc3a1115dc.
 
 What one call returns: `facebook.pages.posts.list` with `id=100044561550831`, a recorded answer (3 items came back, the first shown; names, text, IDs and links are stand-ins, the figures are as recorded).
 
@@ -102,13 +102,14 @@ curl -G "https://api.dataxapi.com/v1/facebook/pages/posts/list" \
 | `facebook.groups.posts.list` | Facebook group posts (Facebook 群组帖子) | Get a page of the posts of a public Facebook group, by its number, the name in its link or its link: text, poster, time, reaction count, comment count, picture. Three or four a page, in the order the group shows them, with more pages behind a cursor. | $0.002 per call | up to 4 |
 | `facebook.events.search` | Facebook event search (Facebook 活动搜索) | Search public Facebook events by keyword, five a page with more pages behind a cursor: name, start, the time as the page words it in local time, place, whether online, going and interested counts, cover. Events already over are found too. | $0.002 per call | up to 5 |
 | `facebook.events.get` | Facebook event detail (Facebook 活动详情) | Get a public Facebook event by its ID or link: name, description, start and end, the time as the page words it in local time, place (name, address, city, latitude and longitude), whether online, whether canceled, going and interested counts, cover. | $0.0007 per call | one object |
+| `facebook.posts.search` | Facebook post search (Facebook 帖子搜索) | Search public Facebook posts by keyword, as Facebook's own search box does: text, poster, time, reaction, comment and share counts, pictures; can be narrowed by publication date. Up to 20 posts, one page. | $0.025 per call | up to 20 |
 | `facebook.posts.transcript.get` | Facebook video transcript (Facebook 视频字幕) | Get what is said in a Facebook reel or video post by the post's ID, as one text, with the video's length. | $0.002 per call | one object |
 
 Each endpoint's whole contract (parameters, fields, a recorded response) is its page: https://dataxapi.com/apis/facebook/?ref=skills-dataxapi-facebook, one link per endpoint. To read it here, take its Markdown version, https://dataxapi.com/apis/facebook.md, which links each endpoint's.
 
 ## Paging and money
 
-- One call returns one page (3 to 10 items on a typical page here). `page.next_cursor` is passed back as `cursor` for the next page; each page is a new call, charged again. Page only when the task needs more.
+- One call returns one page (3 to 20 items on a typical page here). `page.next_cursor` is passed back as `cursor` for the next page; each page is a new call, charged again. Page only when the task needs more.
 - Reading on in a result that was cut (`read_more`, `dataxapi more`) is free for 24 hours.
 - Tell the user the price before calls that add up, and cap them: `max_price` (MCP), `--max-price` (command line), `X-Max-Price` (REST).
 - On `insufficient_balance` or `key_budget_exceeded` stop and tell the user. Never retry `not_found`.

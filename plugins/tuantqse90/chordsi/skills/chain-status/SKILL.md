@@ -1,8 +1,8 @@
 ---
 name: chain-status
 description: >-
-  Says whether Chord's data is fresh on each chain right now: quotes (the routing engine plus a test quote sent every
-  minute), the trade tape (age of the newest indexed trade) and, for one chain, the hourly rollups behind boards and
+  Says whether Chord's data is fresh on each chain right now: quotes (the routing engine plus a small test quote
+  sent all day), the trade tape (age of the newest indexed trade) and, for one chain, the hourly rollups behind boards and
   charts, each fresh, lagging or down with the lag in seconds, blocks or slots. Adds uptime over 24 hours to 90 days,
   bad minutes, open and recent incidents, and which features each chain serves. Covers Monad, Robinhood Chain, Arc,
   Avalanche, Base, BNB Chain, Arbitrum, Ethereum and Solana. Use before trusting another answer ("is Solana data up to
@@ -13,16 +13,17 @@ compatibility: Needs python3 and HTTPS to api.getchord.xyz. CHORD_API_KEY is opt
 metadata:
   author: Chord (getchord.xyz)
   homepage: https://chordsi.xyz/s/chain-status
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # Chain Status
 
 Three sources, all free. The API's own health check (`/v1/health/chains`) gives each chain's routing engine state and
 the age of the newest trade Chord indexed. Chord's status probe (`/v1/status`, run from Cloudflare's edge every minute,
-including one small test quote per chain down the public path) gives uptime, bad minutes and incidents since October
-2026. The chain directory (`/v1/chains`) lists which features each chain serves. With one chain, its own status route
-adds the hourly rollups, how much history is kept and lane details (Solana slot lag, Arc's pool and holder index).
+including one small test quote per chain down the public path, on Solana every five minutes) gives uptime, bad minutes
+and incidents since October 2026. The chain directory (`/v1/chains`) lists which features each chain serves. With one
+chain, its own status route adds the hourly rollups, how much history is kept and lane details (Solana slot lag, Arc's
+pool and holder index).
 
 ## Run it
 
@@ -41,7 +42,9 @@ Example: `python3 scripts/chain_status.py solana`
 
 - `summary` (every chain): chains grouped `fresh`, `lagging`, `down` by their worse feature.
 - Per chain, `quotes`: `state`, `engine` (`ok`, `starting`, `stale`, `down`), `lastSyncBlock`, `probe` with
-  `probeNote` (for example "engine stale", "quote failed") and `testQuoteMs`. Solana's quotes are `not measured`.
+  `probeNote` (for example "engine stale", "quote failed") and `testQuoteMs`. Solana has no `engine`: its
+  state is the last test quote, sent every `testQuoteEveryMin` minutes, and `testQuotes` gives how many ran in each window
+  and the share that passed (say "99% of the test quotes passed", not an uptime).
 - `tradeTape`: `state`, `newestTradeAgeSec` against `freshWithinSec` (600 s Monad, 2700 s Robinhood Chain, 1800 s Arc,
   900 s the other EVM chains, 120 s Solana). A quiet chain can show an old newest trade without lagging.
 - `uptimePct` (24 h and 30 d; all four windows for one chain): degraded minutes count as up, so read `badMinutes`

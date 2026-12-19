@@ -34,14 +34,16 @@ Start printed `warn ask-owner-phone`.
    is not. Leave a file that does not parse before the edit alone. After a failed check, a file
    that does not parse, or a refused write, say so and name the `/config` toggle that does the
    same: "Push when Claude decides". Set no other key.
-2. Remote Control for every session is a user setting. Run
-   `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" remote-control`. When it prints `ok remote-control on`,
-   say so and ask nothing. Otherwise ask this one question, once: "Phone questions reach you only
+2. Remote Control for every session is a user setting: `remoteControlAtStartup` in Claude Code's
+   user settings (`$CLAUDE_CONFIG_DIR/settings.json`, else `~/.claude/settings.json`). When it is
+   `true`, say so and ask nothing. Otherwise ask this one question, once: "Phone questions reach you only
    while a session is connected to Remote Control. Turn it on for all your Claude Code sessions?
    Every session in every project will then show up in the Claude app on your phone."
-   - **Yes:** run `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" remote-control --on` and relay its line.
-     It takes effect in the next session the owner starts; `/remote-control` connects this one now.
-     On a `refuse` line, relay it and its `repair` line. With `DISABLE_TELEMETRY` or `DO_NOT_TRACK`
+   - **Yes:** set that one key to `true` the way step 1 edits a settings file: create the file as
+     `{}` when it is missing, keep every other byte, and put the copy back if the result is not a
+     JSON object with the key `true`. It takes effect in the next session the owner starts;
+     `/remote-control` connects this one now. When the edit fails, say so and name the `/config`
+     toggle "Enable Remote Control for all sessions". With `DISABLE_TELEMETRY` or `DO_NOT_TRACK`
      set in the owner's environment, Claude Code ignores the setting until the owner turns the
      `/config` toggle "Enable Remote Control for all sessions" on by hand: say so after a yes.
    - **No:** change nothing. Say that `/remote-control` connects one session and `claude --rc`

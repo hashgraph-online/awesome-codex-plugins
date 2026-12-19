@@ -11,4 +11,6 @@ Dependencies: <split IDs or none>
 Boundary: <exact Owns/boundary cell>
 ```
 
-Link shared facts; omit background, sibling prose, and implementation design.
+Link shared facts inside the split's folder, and name the project's
+`../project-architecture.md` in a code span, never a link out of the folder;
+omit background, sibling prose, and implementation design.

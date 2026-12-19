@@ -3,7 +3,18 @@
   "mcpServers": {
     "youtube-transcript": {
       "type": "streamable-http",
-      "url": "https://getyoutubetranscript.com/api/mcp"
+      "url": "https://getyoutubetranscript.com/api/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://getyoutubetranscript.com/api/auth/oauth2/authorize",
+            "tokenUrl": "https://getyoutubetranscript.com/api/auth/oauth2/token",
+            "registrationUrl": "https://getyoutubetranscript.com/api/auth/oauth2/register",
+            "client": { "mode": "dcr" }
+          }
+        }
+      }
     }
   }
 }

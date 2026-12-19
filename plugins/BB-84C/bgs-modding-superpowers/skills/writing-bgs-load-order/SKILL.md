@@ -334,7 +334,7 @@ Before launching xEdit via the agent, read MO2's config to learn the
 ```powershell
 # <MO2_Root>\ModOrganizer.ini contains lines like:
 gameName=Fallout 4
-gamePath=@ByteArray(D:\\awesome-bgs-mod-master\\.artifacts\\mo2\\Stock Game\\Fallout 4)
+gamePath=@ByteArray(<REPO_ROOT>\\.artifacts\\mo2\\Stock Game\\Fallout 4)
 ```
 
 The `gamePath` value (strip the `@ByteArray(...)` wrapper) is where the

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Ask Once logo: a speech bubble holding one prompt caret and a check mark">
+  <rect x="4" y="4" width="192" height="192" rx="44" fill="#1F4FD1"/>
+  <path d="M44 40 H156 A18 18 0 0 1 174 58 V120 A18 18 0 0 1 156 138 H92 L62 166 V138 H44 A18 18 0 0 1 26 120 V58 A18 18 0 0 1 44 40 Z" fill="#FFFFFF"/>
+  <path d="M60 72 L82 89 L60 106" fill="none" stroke="#1F4FD1" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M94 106 H116" fill="none" stroke="#1F4FD1" stroke-width="11" stroke-linecap="round"/>
+  <path d="M108 84 L122 98 L148 66" fill="none" stroke="#18A36B" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

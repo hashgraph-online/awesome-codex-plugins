@@ -16,10 +16,10 @@ Either:
 
 ## What to report, per document
 
-1. **Status** — the document's own `Status` field (`Draft` / `Review` / `Approved`), or `not created yet` if the path doesn't exist or the column is still empty
+1. **Status** — the document's own `Status` field (`Draft` / `Review` / `Approved` / `Delivered`), or `not created yet` if the path doesn't exist or the column is still empty
 2. **Open TODOs** — count and the text of every `[TODO: decide — ...]` / `[TODO: describe ...]` found in the body
 3. **Open Questions** — count and a one-line gist of every entry in the document's "Open Questions" section (section 9 for feature specs, section 10 for arch specs)
-4. **Ready** — `yes` only if Status is `Review` or `Approved` **and** the Open TODOs count is 0. Open Questions entries never block readiness on their own — an entry there is, by the section's own definition, a concern too vague to be a decision yet, not a pending one.
+4. **Ready** — `delivered` if Status is `Delivered` (built and checked; nothing left to do for this document). Otherwise `yes` only if Status is `Review` or `Approved` **and** the Open TODOs count is 0. Open Questions entries never block readiness on their own — an entry there is, by the section's own definition, a concern too vague to be a decision yet, not a pending one.
 
 ## Output format
 
@@ -28,6 +28,7 @@ Either:
 |---|---|---|---|---|
 | docs/specs/auth.md | Review | 0 | 1 | yes |
 | docs/specs/billing.md | Draft | 2 | 0 | no |
+| docs/specs/login.md | Delivered | 0 | 0 | delivered |
 ```
 
 When the dispatcher needs to act on a blocker (not just see the count), report the actual TODO/Open-Question text alongside the table.

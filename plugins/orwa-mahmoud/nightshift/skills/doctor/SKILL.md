@@ -29,8 +29,8 @@ directory persists between calls. Each `$NS/...` path below is where the current
 "$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" doctor
 ```
 
-Then run `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" template-status` and print its lines under the
-report. A `behind`, `gone` or `missing` line is a warning, never an action Doctor takes: the owner's
+Then check the owner's templates as Customize's "Template status" describes and print one line
+each under the report. A `behind`, `gone` or `missing` line is a warning, never an action Doctor takes: the owner's
 template is theirs, and Customize is where they compare it with the plugin's file.
 
 Print its report verbatim. Do not summarise away Facts, Warnings, or Actions, and do not re-derive
@@ -106,7 +106,7 @@ Invoking Doctor alone must leave the tree byte-identical. Never perform a repair
 Doctor was invoked.
 
 When cross-host continuity is relevant, summarize stand-down and revival from `$NS/run/shift-log.md`
-(no secrets), and run `continuity-handoff.sh fence-check` only when a duplicate worker or unfenced
+(no secrets), and run `ns continuity-handoff fence-check` only when a duplicate worker or unfenced
 prior owner is suspected.
 
 ## 3. After the report
@@ -124,18 +124,46 @@ Two repairs the report names are separate owner actions, never Doctor's own:
   or a lock is held. Relay it as printed. The owner previews it with
   `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" migrate-state` and makes it by running that again with
   `--apply`. A future version is `[blocked]`: never downgrade a marker.
-- A local rule profile. Doctor may list the shipped examples with
-  `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" apply-profile --list`
-  and preview one with `--profile <name> --mode fill` (or `--mode replace`). Preview is the
-  default; only `--apply` writes, and Invoking
-  Doctor never writes `rules.json`.
+- A local rule profile. Doctor may list the shipped examples in
+  `$NIGHTSHIFT_PLUGIN_ROOT/config/profiles/` and say what one would change; applying one is
+  Customize's, and Doctor never writes `rules.json`.
 
-A senior may run the read-only project inventory after the report:
-`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" inventory`. It prints one table per
-workspace package — package manager and lockfile, the scripts declared for test, lint, typecheck,
-build and format, the config files present, and each named tool as `declared`, `runnable` or
-`absent`. Those three words are the whole verdict; the report never calls a project misconfigured.
-It writes and caches nothing, and Doctor never runs it — offer it, the way every other action here
+Three repairs are scoped commands of their own, `ns repair`, and the report names the one that
+fits. Doctor itself never runs one because it was invoked. Run one when the owner asks, or when
+the task you were given covers it, and then run Doctor again and read the record the repair
+touched, so what the owner sees is checked rather than assumed:
+
+- `ns repair archive [--run <name>]` finishes an archive the owner asked for that was cut short.
+  It compares the archive folder with what is still live, files only what was left, keeps both
+  sides of a record that differs, and deletes nothing an archive would not. `--check` prints the
+  comparison alone. It starts no archive and applies no retention: with nothing interrupted it
+  says so and changes nothing. It is refused while the run is armed, while a process holds its
+  lease, and under a stop-work order.
+- `ns repair record --file <path>` is for a record that cannot be read, or is gone. It first keeps
+  the bytes that are there beside the file, then puts the record back only from a surviving copy
+  that leaves no doubt. Copies that disagree are written beside the file and the choice is the
+  owner's; say which candidates exist and keep working on what does not depend on them. Never
+  fill a gap from memory: a missing decision, test result, tick or permission stays missing.
+- `ns repair hooks --host <host>` installs or updates that host's copy of the plugin so its hooks
+  load.
+
+A derived page that is missing or wrong (a receipts index, the decisions pages, the history table)
+is rebuilt from the records with `ns pages`, which never changes a record. When one file cannot be
+read, say which records, runs and projects are unaffected and still usable; one damaged file is
+never a reason to stop reading the rest.
+
+`ns doctor --json` prints the same diagnosis as findings a program reads: each is `works`,
+`attention` or `broken`, with what to do and, where one command makes the fix, that command. The
+app's Health page shows exactly these.
+
+When the owner wants to change how they use Nightshift, `ns experience` prints the choice on
+record and `ns experience app|plugin|later` changes it.
+
+A senior may ask for a project inventory after the report: read the work target's manifests and
+lockfiles and show one table per workspace package — package manager and lockfile, the scripts
+declared for test, lint, typecheck, build and format, the config files present, and each named
+tool as `declared`, `runnable` or `absent`. Those three words are the whole verdict; the inventory
+never calls a project misconfigured, and writes nothing. Offer it, the way every other action here
 is offered.
 
 If the owner then explicitly asks to **Export support bundle**, they are no longer in Doctor.

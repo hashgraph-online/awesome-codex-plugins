@@ -592,7 +592,7 @@ This is a curator preference, not a required workflow.
 
 [WARNING]
 This writes to the real game install, for example
-`D:\SteamLibrary\steamapps\common\<game>\`. It requires explicit per-session
+`<STEAM_LIBRARY>\steamapps\common\<game>\`. It requires explicit per-session
 user confirmation. xSE has no MO2 VFS overlay path: the loader must spawn
 `<game>.exe`, so it has to live next to it.
 
@@ -631,7 +631,7 @@ Use SHA-256 against the reference source:
 
 ```powershell
 $mo2Bin     = "$MO2_Root\tools\xEdit\SF1Edit64.exe"
-$refSource  = "D:\TES5Edit-contrib\Build\xEdit64.exe"   # OR the path returned by fetch-xedit-release.ps1
+$refSource  = "<XEDIT_CHECKOUT>\Build\xEdit64.exe"   # OR the path returned by fetch-xedit-release.ps1
 $mo2Hash    = (Get-FileHash -LiteralPath $mo2Bin -Algorithm SHA256).Hash
 $refHash    = (Get-FileHash -LiteralPath $refSource -Algorithm SHA256).Hash
 if ($mo2Hash -ne $refHash) {
@@ -649,7 +649,7 @@ deployed. Native `xEdit.exe -automation-serve` is the supported path.
 
 Two reference sources exist:
 
-1. **Local dev build at `D:\TES5Edit-contrib\Build\`** — the contrib fork's
+1. **Local dev build at `<XEDIT_CHECKOUT>\Build\`** — the contrib fork's
    continuously-rebuilt artifacts. Captures unreleased features (contract
    0.18 → 0.19 → 0.20 additions, WRLD parent, reverse navigation, etc.) and
    bug fixes. Use this when the user is developing against the latest
@@ -842,7 +842,7 @@ harmless to keep, harmless to delete).
 
 [WARNING]
 This writes to the real game install, for example
-`D:\SteamLibrary\steamapps\common\<game>\Data\`. It requires explicit
+`<STEAM_LIBRARY>\steamapps\common\<game>\Data\`. It requires explicit
 per-session user confirmation. The action is reversible by re-extracting
 `Tools\ContentResources.zip` into `Data\`, but the deletion itself is
 destructive against the loose extracts that are currently there.
@@ -984,7 +984,7 @@ value with `[UPDATED ...]` start displayed empty in MO2 GUI. Adding double
 quotes around the value fixed display immediately on MO2 refresh (no
 restart). Sweep across BB84 Starfield modpack found 220 affected meta.ini
 files; backups preserved at
-`D:\Starfield MO2\.backups\meta-qt-quote-fix-20260626-003856\`.
+`<MO2_ROOT>\.backups\meta-qt-quote-fix-20260626-003856\`.
 
 Cross-link: KB record `engine.qt-ini-bracket-quote-requirement.v1` (TBD)
 should codify this for end-users authoring their own meta.ini writers.

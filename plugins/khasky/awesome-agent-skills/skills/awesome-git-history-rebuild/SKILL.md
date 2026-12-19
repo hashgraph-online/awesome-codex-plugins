@@ -38,6 +38,8 @@ Seven invariants hold throughout:
                              [--drift fix|disclose] [--merged-prs attribute|skip] [--sign auto|on|off] [--release <version>]
 ```
 
+The command is written as a standalone install names it. Installed as a plugin it carries the plugin's prefix (`/awesome-agent-skills:awesome-git-history-rebuild` in Claude Code), and an agent without slash commands takes the same arguments after the skill's name.
+
 - `<repository-url-or-path>` — required. A remote URL (`https://…`, `git@…`) or a local path. A local path with no remote is supported: everything runs except the push. A directory that is not a git repository at all is supported too — there is no history to erase and nothing to compare against, so Phases 1, 8, 9 and 10 are skipped and the skill becomes "initialize with a curated history".
 - `[branch]` — optional. Defaults to the detected default branch. Never hardcode `main`.
 - `--plan <file>` — optional. A commit plan written before this run, usually by `awesome-git-commit-plan`: commits numbered `#1` to `#N`, each with its message and its exact file set. Given one, Phase 4 validates and presents it instead of proposing a split of its own, and Phase 3 narrows to what that validation needs. Without it, the split is built here. Ask for a plan file at the start (see below) rather than assuming the user has none.

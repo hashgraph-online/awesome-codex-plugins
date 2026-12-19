@@ -41,7 +41,12 @@ Match on IDs rather than names. Every linked row matched an account this way on 
 - `accountIdFilter`, `accountNameFilter`, and `accountTypeFilter` narrow the results. `accountTypeFilter.include` accepts `ADVERTISER_ACCOUNT` and `MANAGER_ACCOUNT`.
 - Follow `nextToken` when it is returned.
 
+This example looks only for nested managers. Omit `accountTypeFilter` to check all child types. Restore scope again for any new HTTP block.
+
 ```python
+if several_identities:
+    await call_tool("set_active_identity", {"identity_id": confirmed_identity_id})
+await call_tool("set_active_manager_account", {"manager_account_id": confirmed_manager_id})
 links = await call_tool("allv1_QueryAccountLink", {
     "relationshipTypeFilter": {"include": ["CHILD"]},
     "accountTypeFilter": {"include": ["MANAGER_ACCOUNT"]},

@@ -1,6 +1,6 @@
 # MicroKit catalog
 
-Generated from the registry by `npm run registry:build`; do not edit by hand. 68 interactions, each installed to `components/microkit/<id>.tsx`. "Trigger" is the input the interaction responds to. The exports list the component and, when there is one, the demo wrapper that shows how it is meant to be used.
+Generated from the registry by `npm run registry:build`; do not edit by hand. 69 interactions, each installed to `components/microkit/<id>.tsx`. "Trigger" is the input the interaction responds to. The exports list the component and, when there is one, the demo wrapper that shows how it is meant to be used.
 
 ## Click feedback
 
@@ -419,6 +419,15 @@ A password field whose four-segment meter fills one bar at a time as you type, w
 - Exports: `PasswordStrengthField`
 - Trigger: Typing · Dependencies: `lucide`, `morphicons`
 - Preview: https://microkit.co/components/password-strength-field
+
+### Verification Code Field
+
+Six boxes for a one-time code, backed by one real input so paste and the browser's code autofill still fill all six at once. Each digit flips up into its box and flips back down when deleted, the next empty box lights up with a caret, and on the sixth digit the whole row checks the code as one: borders go quiet, then green, or red with a small shake and an empty row to try again.
+
+- Install: `npx shadcn@latest add @microkit/verification-code-field`
+- Exports: `VerificationCodeField`
+- Trigger: Typing · Dependencies: none
+- Preview: https://microkit.co/components/verification-code-field
 
 ### Upload Dropzone
 

@@ -74,6 +74,7 @@ Pick per turn (Anthropic, session-management post):
 - Failed attempt, useful reads before it → REWIND (Esc Esc, `/rewind`) to just after the reads; re-prompt with what you learned. Don't correct in-thread: the dead end stays in context. "Summarize from here" leaves a note of what didn't work.
 - Same task, bloated → `/compact <what comes next>`. Bad compacts happen when the summarizer can't predict your direction (an unrelated next request gets dropped), and it runs at peak context rot. Compact proactively, with the hint, before the fidelity signals appear.
 - Genuinely new task → `/clear` with a brief.
+- Quick question about what's already in the session (a file name, an earlier decision) → `/btw <question>`: answered from current context, adds nothing to history, runs while Claude works without interrupting the turn. Interactive only; it cannot fetch anything new (use a subagent for that).
 - Will you need the tool output again, or only the conclusion? Conclusion only → subagent.
 </continue_rewind_compact_clear>
 
