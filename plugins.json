@@ -3,7 +3,7 @@
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
   "last_updated": "2026-12-16",
-  "total": 605,
+  "total": 606,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -6067,6 +6067,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/summer521521/Zotero_Research_plugin/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "AutosXchange",
+      "url": "https://github.com/xbt916-svg/autosxchange-mcp",
+      "owner": "xbt916-svg",
+      "repo": "autosxchange-mcp",
+      "description": "Live automotive & motorcycle marketplace MCP server: 2M+ US, UK & France dealership listings, VIN price drops, itemized OTD quotes, and 24,000+ dealership AI agents.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/xbt916-svg/autosxchange-mcp/HEAD/plugin.json"
     }
   ]
 }
