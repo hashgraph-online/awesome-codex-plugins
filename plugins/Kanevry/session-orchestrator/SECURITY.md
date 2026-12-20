@@ -30,6 +30,8 @@ Session Orchestrator is a plugin for AI coding agents (Claude Code, Codex CLI,
 Cursor, Pi), composed of Markdown instructions plus a Node ESM runtime under
 `scripts/` and `hooks/`. It requires Node 24+.
 
+[What runs and what leaves your machine](https://session-orchestrator.com/trust) explains the hooks, network settings and release checks for teams.
+
 What it **does** touch:
 
 - **Local filesystem** — reads/writes repo files, `.orchestrator/` runtime state,
@@ -127,6 +129,25 @@ never a silent allow. (The session-level destructive-command guard makes the
 opposite, documented choice — see
 [Policy floor (blocked-commands)](#policy-floor-blocked-commands).)
 
+**Load failures are the exception.** "Fail closed" above covers errors while a
+guard judges a call. A module that does not load is handled in five ways,
+depending on where it sits (measured 2026-12-11 over the twelve hooks that run
+under `run-node.sh --fail-closed`: eleven guards plus the Codex `apply_patch`
+adapter, #2443):
+
+| Where the load fails | Hooks | Result |
+|---|---|---|
+| A rule module the guard binds late itself (`bootstrap()` / `armGuard`) | `enforce-scope`, `enforce-commands`, `pre-bash-destructive-guard`, `pre-bash-sessions-ledger-guard` | `enforce-commands`, `pre-bash-destructive-guard` and `pre-bash-sessions-ledger-guard` first load the committed copy (`git show HEAD:`) of `command-blocker.mjs`; if that loads, the guard stays armed and judges against it, with a "DEGRADED" banner. The other modules `armGuard` binds (for example `io.mjs` in all four, `events.mjs` in the destructive guard) have no committed-copy recovery, and `enforce-scope` uses none at all. When any bound module has no loadable copy, or `hooks/_lib/guard-source-loader.mjs` itself does not load (all four import it inside `bootstrap()`, not statically), the call is **allowed** (exit 0) with a "GUARD INACTIVE" banner on every call (ADR-0011, #992/#993) |
+| A module loaded later in the hook's own code, failure caught by its top-level handler | `pre-tool-state-md-path-guard`, `pre-edit-sessions-ledger-guard`, `pre-bash-issue-budget` | The call is **allowed** (exit 0) with one stderr line `⚠ <hook>: internal error — …` and no banner; these hooks fail open on internal errors by design (#2089) |
+| A module loaded later, failure caught right where it is loaded | `pre-bash-staging-fence`, `pre-bash-templates-first` | `pre-bash-staging-fence` treats the command as unrecognised and allows, as it always does (it never blocks); `pre-bash-templates-first` warns on stderr and keeps enforcing |
+| A module the Codex adapter loads later (`apply-patch-parse.mjs`, `io.mjs`, `command-blocker.mjs`) | `codex-apply-patch-guard` (Codex only) | The patch is **blocked** (deny): the adapter fails closed on every internal error, because it is the only route by which a Codex patch reaches the Edit/Write guards |
+| The hook file itself or one of its static imports | all twelve (for `config-protection` and `pre-bash-memory-propose-audit`, which load nothing later, this is the only case) | Node exits 1 before the hook runs; `run-node.sh --fail-closed` turns that into a **block** (exit 2) with Node's error (#2430). Exception: on native Windows, Codex starts hooks through `hooks/codex-win.cjs`, which passes the exit 1 through, so a hook Codex starts directly is not blocked there; the Edit/Write guards that the adapter runs for `apply_patch` still block, because the adapter denies any exit other than 0 (#2443) |
+
+So a half-updated plugin checkout can block every session on the host (the
+adapter row for Codex patches, and the last row) or drop a guard to "allowed with a warning" (first two rows), depending
+on which file is broken. A blocked session cannot repair this itself: complete
+the checkout from a terminal outside the session.
+
 ### Enforcement levels
 
 Both wave guards read the `enforcement` field from `wave-scope.json`:
@@ -180,7 +201,7 @@ to load or no policy exists; a runtime error on a command is denied (see below):
 | Overlay malformed / missing `.rules` / empty `rules: []` | **Fail-to-floor**: floor alone + stderr warning (an empty overlay cannot disarm the floor) |
 | Floor unresolvable (no plugin root, or file missing) | Overlay alone + warning |
 | Both missing | Fail-open (guard skipped) + warning — unchanged pre-#972 behavior. Three exceptions are denied before any policy is loaded: a call from the PowerShell tool, because the rules read only POSIX shell syntax (#1900); a command line past the reader's size bound, because a reader that runs out of time or memory ends without a verdict (#2032); and a here-doc left open by its command substitution (`x=$(cat <<E )`), because bash and zsh read the lines after it differently (#2249) |
-| Hook modules fail to load | Fail-open (`exit 0`) with a "GUARD INACTIVE" warning on every call, so a broken install cannot block the session and still says so (#992) |
+| Hook modules fail to load | Modules the guard loads itself (its rule sources): fail-open (`exit 0`) with a "GUARD INACTIVE" warning on every call, so a broken install cannot block the session and still says so (#992). The hook file itself or one of its static imports: the hook never starts, Node exits 1, and `run-node.sh --fail-closed` turns that into a block (exit 2) with Node's error (#2430). That block holds for every session on the host that loads the checkout; it is lifted from a terminal outside the session by completing the checkout |
 | Internal error while judging a command | That command is denied (fail-closed) with the error named (#1671); the merge module's functions are total (never throw), so policy input cannot reach this path |
 
 **Trust note:** whoever controls `CLAUDE_PLUGIN_ROOT` controls the floor. That

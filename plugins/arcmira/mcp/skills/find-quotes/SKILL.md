@@ -7,7 +7,7 @@ description: "Use Arcmira to find exact quotes on YouTube, podcasts included: th
 
 `search` finds the passage; `transcript` with `start` and `end` returns the exact lines around it with second offsets, which give the verbatim quote and the clip boundaries.
 
-Run each program with `arcmira_execute_read`; `arcmira_describe` has the method reference.
+Run each program with `arcmira_execute_read`; `arcmira_describe` has the method reference. If the Arcmira MCP server is not connected in this host, fall back to the `arcmira` CLI (`arcmira <command> --json`; `arcmira <command> --help` and `arcmira schema <command>` have the same commands and filters).
 
 ## When to use
 

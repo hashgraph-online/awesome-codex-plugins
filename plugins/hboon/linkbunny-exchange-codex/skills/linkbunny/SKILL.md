@@ -1,6 +1,6 @@
 ---
 name: linkbunny
-description: Run contextual nofollow link exchanges through LinkBunny. Use when the owner asks to register a site, check for link requests, review reported backlinks, or handle an assignment.
+description: Build links through LinkBunny, a contextual nofollow backlink exchange. Use when the owner wants link building, a backlink exchange or nofollow backlinks for a site they control, or asks to register a site, check for link requests, review reported backlinks or handle an assignment.
 ---
 
 # LinkBunny Exchange

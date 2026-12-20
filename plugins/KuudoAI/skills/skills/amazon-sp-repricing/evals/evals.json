@@ -1,6 +1,6 @@
 {
   "skill_name": "amazon-sp-repricing",
-  "skill_version": "0.3.0",
+  "skill_version": "0.4.0",
   "evals": [
     {
       "id": 0,

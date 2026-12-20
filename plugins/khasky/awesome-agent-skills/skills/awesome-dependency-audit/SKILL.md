@@ -10,7 +10,7 @@ metadata:
 
 # Dependency Audit
 
-Audit the third-party dependency graph — manifests, lockfiles, and the packages they resolve to — for supply-chain risk, before it ships with the product. Read-only: it reports findings and a verdict; it does not upgrade, pin, or remove anything. To act on the report, call the Skill tool with "awesome-dependency-upgrade".
+Audit the third-party dependency graph — manifests, lockfiles, and the packages they resolve to — for supply-chain risk, before it ships with the product. Read-only: it reports findings and a verdict; it does not upgrade, pin, or remove anything. Acting on the report belongs to `awesome-dependency-upgrade`, which is command-only: tell the user to run it by name with this report.
 
 Two phases: passive (reading manifests, lockfiles, license files, changelogs already on disk — no gate) and active (anything that reaches a registry or scanner: `npm audit`, `pip-audit`, `osv-scanner`, registry metadata lookups — propose the commands and wait for approval first). Default to passive; say what staying passive leaves unverified.
 

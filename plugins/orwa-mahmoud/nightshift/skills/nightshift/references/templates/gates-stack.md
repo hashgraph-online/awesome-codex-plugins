@@ -17,3 +17,7 @@ The heavy batch at the interval, or — when there is none.
 ## Notes
 
 What the commands need installed, and anything a user must know before accepting.
+
+## Example
+
+What a passing item gate prints for this stack, trimmed to the lines a reviewer reads. Optional.
