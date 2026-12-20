@@ -63,12 +63,13 @@ def graphql_pr_node(
     contexts: list[dict[str, object]] | None = None,
     total_count: int | None = None,
     author_type: str = "User",
+    head_sha: str = "a" * 40,
 ) -> dict[str, object]:
     context_nodes = contexts if contexts is not None else []
     return {
         "number": number,
         "title": "Add example plugin",
-        "headRefOid": "a" * 40,
+        "headRefOid": head_sha,
         "author": {"__typename": author_type, "login": author},
         "commits": {
             "nodes": [

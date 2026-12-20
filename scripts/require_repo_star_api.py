@@ -15,6 +15,7 @@ STATUS_CONTEXT = "Repository Star Requirement"
 USER_AGENT = "repository-star-gate"
 REQUEST_TIMEOUT_SECONDS = 30
 MAX_STAR_PAGES = 100
+MAX_PULL_REQUEST_PAGES = 100
 REPOSITORY_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 USER_LOGIN_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,99}$")
@@ -290,11 +291,10 @@ def list_open_pull_requests_graphql(repository: str, token: str) -> list[PullReq
     """List open pull requests and current gate state in batched GraphQL queries."""
 
     owner, name = repository.split("/", 1)
-    pulls: list[PullRequest] = []
+    pulls: dict[int, PullRequest] = {}
     cursor: str | None = None
     seen_cursors: set[str] = set()
-    seen_numbers: set[int] = set()
-    while True:
+    for _page in range(MAX_PULL_REQUEST_PAGES):
         data = github_graphql(
             OPEN_PULL_REQUESTS_QUERY,
             {"owner": owner, "name": name, "cursor": cursor},
@@ -311,14 +311,12 @@ def list_open_pull_requests_graphql(repository: str, token: str) -> list[PullReq
             if node is None:
                 continue
             pull = parse_graphql_pull_request(node)
-            if pull.number not in seen_numbers:
-                seen_numbers.add(pull.number)
-                pulls.append(pull)
+            pulls[pull.number] = pull
         page_info = connection.get("pageInfo")
         if not isinstance(page_info, dict):
             raise RuntimeError("GitHub GraphQL returned invalid pull request pagination")
         if page_info.get("hasNextPage") is not True:
-            return pulls
+            return list(pulls.values())
         end_cursor = page_info.get("endCursor")
         if not isinstance(end_cursor, str) or not end_cursor:
             raise RuntimeError("GitHub GraphQL returned no pull request page cursor")
@@ -326,6 +324,7 @@ def list_open_pull_requests_graphql(repository: str, token: str) -> list[PullReq
             raise RuntimeError("GitHub GraphQL repeated a pull request page cursor")
         seen_cursors.add(end_cursor)
         cursor = end_cursor
+    raise RuntimeError(f"pull request pagination exceeded {MAX_PULL_REQUEST_PAGES} GraphQL pages")
 
 
 def list_open_pull_requests(repository: str, token: str, pr_number: int | None = None) -> list[PullRequest]:

@@ -104,6 +104,20 @@ class RequireRepoStarTests(unittest.TestCase):
         self.assertEqual(graphql.call_args_list[0].args[1]["owner"], "example")
         self.assertEqual(graphql.call_args_list[0].args[1]["name"], "repo")
 
+    def test_graphql_open_pull_requests_keep_the_newest_duplicate_occurrence(self) -> None:
+        responses = [
+            graphql_page(
+                [graphql_pr_node(7, "octocat", head_sha="a" * 40)],
+                has_next=True,
+                cursor="cursor-2",
+            ),
+            graphql_page([graphql_pr_node(7, "octocat", head_sha="b" * 40)], has_next=False),
+        ]
+        with patch.object(API_MODULE, "github_graphql", side_effect=responses):
+            pulls = API_MODULE.list_open_pull_requests_graphql("example/repo", "test-token")
+        self.assertEqual(len(pulls), 1)
+        self.assertEqual(pulls[0].head_sha, "b" * 40)
+
     def test_graphql_open_pull_requests_reject_a_repeated_cursor(self) -> None:
         responses = [
             graphql_page([graphql_pr_node(7, "octocat")], has_next=True, cursor="cursor-2"),
