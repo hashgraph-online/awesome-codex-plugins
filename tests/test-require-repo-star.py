@@ -317,7 +317,7 @@ class RequireRepoStarTests(unittest.TestCase):
         job = workflow["jobs"]["publish"]
         self.assertEqual(
             job["permissions"],
-            {"contents": "write", "pull-requests": "read", "statuses": "write"},
+            {"pull-requests": "read", "statuses": "write"},
         )
         checkout = job["steps"][0]
         self.assertTrue(checkout["uses"].startswith("actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683"))

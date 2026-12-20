@@ -38,7 +38,6 @@ jobs:
     name: Publish repository star gate
     runs-on: ubuntu-latest
     permissions:
-      contents: write
       pull-requests: read
       statuses: write
     steps:
