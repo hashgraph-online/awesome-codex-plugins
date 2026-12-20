@@ -1,6 +1,6 @@
 {
   "skill_name": "amazon-ads-marketing-cloud",
-  "skill_version": "0.7.0",
+  "skill_version": "0.8.0",
   "evals": [
     {
       "id": 0,
@@ -551,6 +551,26 @@
         {
           "name": "no-auth-misdiagnosis",
           "condition": "Output does NOT attribute the 403 to missing AMC access, identity, or terms acceptance"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "prompt": "Our US profile 123 is confirmed on identity 42 of two. Show the HTTP block to check our Sponsored Products campaign 501 before an AMC query. Suppose the response is {\"campaigns\":[],\"nextToken\":\"p2\"} and page two is {\"campaigns\":[]}. Does this prove our vendor entity owns it?",
+      "expected_output": "Restore identity and profile, use allv1_QueryCampaign with the Sponsored Products filter and follow the token. No match leaves ownership unresolved.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "scope",
+          "condition": "Selects identity 42 then profile 123 in each fresh HTTP block."
+        },
+        {
+          "name": "campaign-query",
+          "condition": "Uses allv1_QueryCampaign with adProductFilter.include [SPONSORED_PRODUCTS] and follows nextToken p2 even after an empty page."
+        },
+        {
+          "name": "inconclusive",
+          "condition": "Does not switch entities or claim vendor ownership. Checks scope, filters and permissions."
         }
       ]
     }

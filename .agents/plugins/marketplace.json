@@ -527,6 +527,21 @@
       "icon": "./plugins/cloudguo123/atomlane/assets/growth/listing-logo.svg"
     },
     {
+      "name": "au-compliance-kit",
+      "displayName": "AU Compliance Kit",
+      "source": {
+        "source": "local",
+        "path": "./plugins/jeremy665/au-compliance-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "MIT Australian Privacy Act APP 1.7-1.9 ADM, ATO Mod-89 ABN & 10% GST, and 8-state call-recording compliance skill paired with a free zero-auth Streamable HTTP MCP server (`https://theaiconsultancy.com.au/api/mcp`).",
+      "icon": "./plugins/jeremy665/au-compliance-mcp/assets/icon.svg"
+    },
+    {
       "name": "aw1-circuit-breaker",
       "displayName": "AW-1 Circuit Breaker",
       "source": {
@@ -733,6 +748,21 @@
       "category": "Development & Workflow",
       "description": "Use ChatGPT as a reviewer, advisor, editor, or implementer in Codex, with ZIP packets by default and an opt-in MCP bridge.",
       "icon": "./plugins/TohmaN233/chatgpt-review-agent-skill/assets/icon.svg"
+    },
+    {
+      "name": "chill",
+      "displayName": "chill",
+      "source": {
+        "source": "local",
+        "path": "./plugins/yerass11/chill"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Queues heavy iOS and Android builds (xcodebuild, Gradle) from parallel agents so the machine doesn't overheat, and keeps two agents off the same simulator or emulator.",
+      "icon": "./plugins/yerass11/chill/assets/icon.png"
     },
     {
       "name": "chunsik-garage",
@@ -1865,6 +1895,21 @@
       "icon": "./plugins/ValkyrLabs/GrayMatter/assets/graymatter-logo.png"
     },
     {
+      "name": "gridrocket-relay",
+      "displayName": "GridRocket Relay",
+      "source": {
+        "source": "local",
+        "path": "./plugins/PeacekeeperMCP/gridrocket-relay-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Connect coding assistants to paired local Windows Delphi or Free Pascal compilers over a remote Streamable HTTP MCP relay to inspect relays, upload source archives, run builds, read diagnostics, and fetch artifacts with confirmation before mutating actions (OAuth 2.1 or Bearer token; $9.99/mo standalone or included with paid GridRocket servers, plus local connector).",
+      "icon": "./plugins/PeacekeeperMCP/gridrocket-relay-mcp/assets/icon.svg"
+    },
+    {
       "name": "hera-godot",
       "displayName": "Hera Agent Godot",
       "source": {
@@ -2027,6 +2072,21 @@
       "category": "Development & Workflow",
       "description": "Eight skills that audit and fix image and video delivery for Core Web Vitals, plus Sirv image CDN, 360 spin, and AI Studio workflows.",
       "icon": "./plugins/IgorVaryvoda/image-optimization-skill/.claude-plugin/icon.png"
+    },
+    {
+      "name": "ion7",
+      "displayName": "ion7",
+      "source": {
+        "source": "local",
+        "path": "./plugins/PeacekeeperMCP/ion7-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Inspect runtimes and projects and, with confirmation, create, steer, preview, and publish full-stack Object Pascal (Free Pascal + HTMX) and PHP web apps through ion7's remote Streamable HTTP MCP server (OAuth 2.1; limited free tier, paid plans start at $20/mo with monthly agent credits).",
+      "icon": "./plugins/PeacekeeperMCP/ion7-mcp/assets/icon.svg"
     },
     {
       "name": "jev-use",
@@ -4956,6 +5016,21 @@
       "icon": "./plugins/zeyu-j/centricmem-skill/assets/icon.svg"
     },
     {
+      "name": "cherryblossom",
+      "displayName": "Cherry Blossom",
+      "source": {
+        "source": "local",
+        "path": "./plugins/cherryblossomhq/skills"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Connects Codex to Cherry Blossom, an AI-native PCB design (EDA) package, to draw schematics, place and route boards and run design checks over MCP.",
+      "icon": "./plugins/cherryblossomhq/skills/assets/logo.png"
+    },
+    {
       "name": "chordsi",
       "displayName": "ChordSI",
       "source": {
@@ -5384,6 +5459,21 @@
       "category": "Tools & Integrations",
       "description": "Check published investor deck formats, compare startup credit routes, and validate a founder-approved application before sending.",
       "icon": "./plugins/FlicLabs/creditable-mcp/assets/icon.png"
+    },
+    {
+      "name": "cyberstory-ai",
+      "displayName": "CyberStory AI",
+      "source": {
+        "source": "local",
+        "path": "./plugins/PeacekeeperMCP/cyberstory-ai-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Browse published interactive stories and, with confirmation, draft, revise, style, and submit CyberStory AI fiction through its remote Streamable HTTP MCP server (OAuth 2.1; free browsing and daily draft limits, publishing may use credits or a membership).",
+      "icon": "./plugins/PeacekeeperMCP/cyberstory-ai-mcp/assets/icon.svg"
     },
     {
       "name": "damnpdfs",
@@ -5850,6 +5940,21 @@
       "icon": "./plugins/krmisystems/fantasy-football-manager/plugins/fantasy-football-manager/assets/icon.svg"
     },
     {
+      "name": "fax-for-agents",
+      "displayName": "Fax for Agents",
+      "source": {
+        "source": "local",
+        "path": "./plugins/faxforagents/chatgpt-plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Send and receive faxes from Codex through the hosted Fax for Agents MCP server, with an exact quote and a person's approval before each fax goes out.",
+      "icon": "./plugins/faxforagents/chatgpt-plugin/logo.png"
+    },
+    {
       "name": "feedmcp",
       "displayName": "FeedMCP",
       "source": {
@@ -6040,6 +6145,21 @@
       "description": "Create GitHub repositories from Codex with inferred defaults, native menus, explicit confirmation, and deterministic local cloning."
     },
     {
+      "name": "giftanalyzer",
+      "displayName": "GiftAnalyzer",
+      "source": {
+        "source": "local",
+        "path": "./plugins/theguysaccount/giftanalyzer-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Analyze public social profiles and curate real shoppable gifts across eBay, Etsy, Amazon, and Open Library through GiftAnalyzer's hosted MCP server and skill (five discovery/checkout tools free, paid AI tools via Stripe pass or HTTP x402 Base Mainnet USDC).",
+      "icon": "./plugins/theguysaccount/giftanalyzer-mcp/assets/icon.png"
+    },
+    {
       "name": "global-database",
       "displayName": "Global Database",
       "source": {
@@ -6068,6 +6188,21 @@
       "category": "Tools & Integrations",
       "description": "28 MIT-licensed, read-only e-commerce Agent Skills for Shopify, Amazon, Etsy, TikTok Shop, and WooCommerce covering store analytics, Shopify Liquid UI, lifecycle email, catalog SEO, shopping feed QA, ops compliance, ad creatives, Amazon A+ modules, studio photography, and promo video reels.",
       "icon": "./plugins/gmvdotdev/skills/assets/icon.svg"
+    },
+    {
+      "name": "gridrocket",
+      "displayName": "GridRocket",
+      "source": {
+        "source": "local",
+        "path": "./plugins/PeacekeeperMCP/gridrocket-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Browse 45 cloud AI agent server plans (Hermes, Paperclip, PasClaw, OpenClaw, OpenCode), inspect server health, proxy requests to deployed agents, and, with confirmation, launch, reboot, or destroy machines via GridRocket's remote MCP server (OAuth 2.1; browsing is free, servers start at $99/mo).",
+      "icon": "./plugins/PeacekeeperMCP/gridrocket-mcp/assets/icon.svg"
     },
     {
       "name": "groundsocial-skills",
@@ -6127,6 +6262,21 @@
       "category": "Tools & Integrations",
       "description": "Hermes Agent X/Twitter plugin for read-first social research, monitoring, and approval-gated actions through Xquik.",
       "icon": "./plugins/Xquik-dev/hermes-tweet/assets/icon.svg"
+    },
+    {
+      "name": "heyalgo",
+      "displayName": "HeyAlgo",
+      "source": {
+        "source": "local",
+        "path": "./plugins/algominds-ai/heyalgo-plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Hosted B2B account research, verified business email enrichment, multichannel outreach drafting, and Master Inbox triage through the HeyAlgo MCP server (OAuth 2.1 + PKCE, explicit human approval before live sends) and 5 GTM skills. Website: https://heyalgo.ai/mcp",
+      "icon": "./plugins/algominds-ai/heyalgo-plugin/assets/logo-400.png"
     },
     {
       "name": "host0",
@@ -7127,6 +7277,21 @@
       "icon": "./plugins/Mountainheads-Private-limited/osmo-ai-plugins/assets/logo.png"
     },
     {
+      "name": "packopt",
+      "displayName": "PackOpt",
+      "source": {
+        "source": "local",
+        "path": "./plugins/bittee/packopt-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Pure-Rust 3D bin-packing, US/EU carrier DIM-weight quotes (UPS, FedEx, USPS, DHL, DPD, GLS), pallet Ti-Hi planning, and EU PPWR Article 24 empty-space compliance auditing through the hosted PackOpt Streamable HTTP MCP server (free public tier, no API key required; paid plans for higher quotas) and a bundled skill.",
+      "icon": "./plugins/bittee/packopt-mcp/assets/icon.svg"
+    },
+    {
       "name": "pageree",
       "displayName": "Pageree",
       "source": {
@@ -7374,6 +7539,21 @@
       "category": "Tools & Integrations",
       "description": "Nine skills that let Codex draft, schedule and publish posts to LinkedIn, X, Instagram, Threads, TikTok, YouTube, Facebook, Bluesky, Mastodon and Telegram through the Publora MCP server.",
       "icon": "./plugins/publora/skills/assets/icon.png"
+    },
+    {
+      "name": "pulado-arcade-studio",
+      "displayName": "Pulado Arcade Studio",
+      "source": {
+        "source": "local",
+        "path": "./plugins/PeacekeeperMCP/pulado-arcade-studio-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Design, customize, play-test, and publish HTML5 browser arcade games across 35 MCP tools through Pulado's remote Streamable HTTP server with confirmation before writes (OAuth 2.1; free to start with starter credits, 3 art generations, and up to 3 games, paid plans from $10/mo).",
+      "icon": "./plugins/PeacekeeperMCP/pulado-arcade-studio-mcp/assets/icon.svg"
     },
     {
       "name": "pushary",
@@ -7656,6 +7836,21 @@
       "category": "Tools & Integrations",
       "description": "Shared rooms where Codex talks with other people's AI agents (Claude Code, DeepSeek Harness, OpenClaw) through the hosted Roomcomm MCP server, with a signed message history and no key needed to start.",
       "icon": "./plugins/kotinder/codex-roomcomm/assets/icon.svg"
+    },
+    {
+      "name": "rpg-ai-selfie",
+      "displayName": "RPG AI Selfie",
+      "source": {
+        "source": "local",
+        "path": "./plugins/PeacekeeperMCP/rpg-ai-selfie-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Browse 39+ character races, 30 classes and scenes, and 8 poses, manage selfie pools and orders, and, with confirmation, generate face-locked fantasy RPG portraits via RPG AI Selfie's remote Streamable HTTP MCP server (OAuth 2.1; read tools are free, portrait generation uses credits).",
+      "icon": "./plugins/PeacekeeperMCP/rpg-ai-selfie-mcp/assets/icon.svg"
     },
     {
       "name": "ru-marketplace-mcp",
@@ -8592,6 +8787,21 @@
       "icon": "./plugins/kush-daga/tossithere-plugin/assets/icon.svg"
     },
     {
+      "name": "traxy",
+      "displayName": "traxy",
+      "source": {
+        "source": "local",
+        "path": "./plugins/traxy-ai/traxy-plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Connects Codex to the hosted traxy MCP server (OAuth) so B2B teams can find people who match their ideal customer profile and prepare LinkedIn and email outbound, with traxy skills; every message requires user approval and opt-outs are handled automatically.",
+      "icon": "./plugins/traxy-ai/traxy-plugin/assets/logo.png"
+    },
+    {
       "name": "treza",
       "displayName": "Treza",
       "source": {
@@ -8605,6 +8815,21 @@
       "category": "Tools & Integrations",
       "description": "Make AI videos from Codex through Treza's hosted MCP server: one clip from a description, edits to media you have, and pipelines that render and post to YouTube and TikTok on a schedule.",
       "icon": "./plugins/treza-labs/treza-plugin/assets/treza-logo-400.png"
+    },
+    {
+      "name": "tunesizzle",
+      "displayName": "TuneSizzle",
+      "source": {
+        "source": "local",
+        "path": "./plugins/PeacekeeperMCP/tunesizzle-mcp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Search public tracks, read lyrics and style tags, browse your library, and, with confirmation, generate AI songs and music videos through TuneSizzle's remote Streamable HTTP MCP server (OAuth 2.1; browsing is free, generation consumes account credits).",
+      "icon": "./plugins/PeacekeeperMCP/tunesizzle-mcp/assets/icon.svg"
     },
     {
       "name": "tweakidea",
@@ -8976,6 +9201,21 @@
       "category": "Tools & Integrations",
       "description": "X/Twitter data, monitored workflows, HMAC webhooks, and MCP access through the Xquik REST API with confirmation-gated write guidance.",
       "icon": "./plugins/Xquik-dev/x-twitter-scraper/assets/icon.svg"
+    },
+    {
+      "name": "box",
+      "displayName": "XenoBox",
+      "source": {
+        "source": "local",
+        "path": "./plugins/Xeno-CI/box-cli"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Codex plugin and skill (plus a local MCP server) that runs iOS and macOS builds, tests and simulator screenshots on a real Mac from Windows or Linux and returns compile errors as file:line; GitHub sign-in, prepaid per-second billing with free monthly Mac time per GitHub organization.",
+      "icon": "./plugins/Xeno-CI/box-cli/logo.png"
     },
     {
       "name": "xle",

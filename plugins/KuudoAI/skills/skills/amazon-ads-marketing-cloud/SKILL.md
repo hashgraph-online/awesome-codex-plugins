@@ -17,7 +17,7 @@ compatibility: Running queries and building audiences requires an Amazon Ads MCP
 license: PolyForm-Shield-1.0.0 (see LICENSE.txt)
 metadata:
   display-name: "Amazon Marketing Cloud"
-  version: "0.7.0"
+  version: "0.8.0"
 ---
 
 # Amazon Marketing Cloud (AMC) Skill
@@ -100,7 +100,7 @@ Before any AMC API call, establish context. One identity may scope a single inst
 
 1. `list_identities` → `set_active_identity` — choose the advertising identity. With one, use it and say which. With several, ask unless the user named one. Its region comes with it, and there is no separate region tool. The listing's own profile list is partial, so use `ac_listProfiles` for profiles.
 2. Each HTTP `execute` block starts without profile or account scope. In every block, including polls and downloads, restore the confirmed identity if there are several, then the required profile or account. A sole identity is automatic. Send the required AMC headers on each call. After a failed block, reconcile any potentially completed writes before retrying.
-3. The Kuudo Amazon Ads MCP lists only `search`, `get_schema`, and `execute`. Its ~765 tools, the `amc_*` ones included, are found with `search` and called by name.
+3. The Kuudo Amazon Ads MCP lists only `search`, `get_schema`, and `execute`. Find tools including `amc_*` with `search` and call them by name.
 
 ### Single-instance fast path
 
@@ -110,7 +110,7 @@ If the user already knows the instance / profile they want, continue from the Al
 4b. Resolve the entity ID, the `ENTITY…` value AMC calls take as `Amazon-Advertising-API-AdvertiserId`. Find the profile's advertiser account in `allv1_QueryAdvertiserAccount` and take `entityId` from the `alternateIds` entry whose `profileId` matches. On a vendor profile `accountInfo.id` holds the same value. On a seller profile `accountInfo.id` is the merchant ID, and AMC answers it with 403 `Unauthorized request.`, so never send it.
 5. `amc_listInstances` — confirm instance `creationStatus: COMPLETED`
 5b. `amc_getInstance` — inspect `instance.advertiserTypes` (the response nests the instance under `instance`). **`["SPONSORED_ADS"]` only → no DSP data.** The `dsp_*` tables can still be listed on an SP-only instance, and SQL against them can pass a dry run, so a query on `dsp_impressions` or `dsp_clicks` there returns "table not found" or silently empty results. Check `advertiserTypes`, not the table list.
-6. `cm_QueryCampaign` with `adProductFilter: SPONSORED_PRODUCTS` — verify the entity owns campaigns
+6. Check campaign visibility under the confirmed profile with `allv1_QueryCampaign` and `{"adProductFilter":{"include":["SPONSORED_PRODUCTS"]}}`. Match returned campaign IDs to the intended scope. See [campaign ownership](references/02-mcp-tool-behaviors.md#diagnostic-campaign-ownership).
 
 ### Portfolio / agency fan-out
 
@@ -261,7 +261,7 @@ The full dialect rules, the audience-to-sizing table pairs, and the sizing and d
 
 1. Downloaded file size ≤ header line length → empty result (the reliable test)
 2. Execution time alone is a weak signal — real queries vary from 40s to 7+ minutes on the same instance. Always confirm with the file-size check, not the clock.
-3. `cm_QueryCampaign` returns nothing → SA campaigns are on a different entity (seller vs vendor)
+3. Empty `allv1_QueryCampaign` results leave ownership unresolved. Check the profile, marketplace, filters, pagination and access before considering a different entity.
 4. New instance → 48–72h SA backfill lag
 5. Wrong date range → campaigns didn't run in window
 6. SP-only instance, dsp_* table in SQL → "table not found" or silently empty (the tables can still be listed and pass a dry run); check `advertiserTypes` (preflight Step 5b)

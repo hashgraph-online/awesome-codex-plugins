@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "business",
-  "version": "2.29.1",
+  "version": "2.30.0",
   "description": "Business skills — monetisation, pricing, idea validation, reporting, fact-checking, and proposals",
   "author": {
     "name": "Tartiner Labs",

@@ -18,7 +18,7 @@ nested extra key. Other observations date from 2026-10-30:
 - `allv1_QueryAdvertiserAccount` returns global accounts unless asked otherwise, and
   its ID filter rejects anything that is not a global advertiser account ID.
 - `ac_listProfiles`, `ac_getProfileById`, and `list_identities` cover only the identity's region.
-- `allv1_QueryAccountLink` and `beta_QueryAccountLink` return 401 in every scope.
+- `allv1_QueryAccountLink` returns 401 in every scope.
 - `list_identities` holds a partial profile list, and `ac_ListAdsAccounts` returns only
   accounts with marketplace entries (probed 2026-11-02).
 
@@ -74,7 +74,6 @@ READS = {
         },
     ),
     "allv1_QueryAccountLink": ("Query Account Links for a given advertising account", LINK_SCHEMA),
-    "beta_QueryAccountLink": ("Query Account Links for a given advertising account", LINK_SCHEMA),
     "ac_getManagerAccountsForUser": ("Returns all manager accounts that a user has access to, along with metadata for the Amazon Ads accounts that are linked to each manager account.", NO_ARGS),
     "ac_ListAdsAccounts": ("List all advertising accounts for the user associated with the access token.", NO_ARGS),
     "ac_listProfiles": ("Note that this operation does not return a response unless the current account has created at least one campaign using the advertising console.", NO_ARGS),
@@ -258,7 +257,7 @@ def call(world, state, name, args):
         return query_accounts(world, args)
     if name == "ac_ListAdsAccounts":
         return list_ads_accounts(world)
-    if name in ("allv1_QueryAccountLink", "beta_QueryAccountLink"):
+    if name == "allv1_QueryAccountLink":
         if not (args.get("relationshipTypeFilter") or {}).get("include"):
             return {"error": "Input validation failed: 'relationshipTypeFilter' is a required property"}
         return {"error": f"call_tool('{name}') failed: Error calling tool '{name}': {UNAUTHORIZED}"}

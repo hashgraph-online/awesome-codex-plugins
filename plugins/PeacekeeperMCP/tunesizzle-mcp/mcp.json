@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "tunesizzle": {
+      "type": "streamable-http",
+      "url": "https://tunesizzle.com/mcp"
+    }
+  }
+}

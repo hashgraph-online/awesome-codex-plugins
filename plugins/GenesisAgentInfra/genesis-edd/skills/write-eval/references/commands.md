@@ -540,12 +540,16 @@ pauses, let the current wave finish and preview the remaining work again.
 After the user approves that plan replace `--plan-upload` with
 `--approved-plan <plan.digest> --authorize-upload`. Do not re-use consent for
 an edited plan or an additional batch. Do not authorize actual model usage or
-formal runs this way. Status reads may retry; an uncertain POST is not retried.
+formal runs this way. Leave transport recovery to the client.
 
-For `outcome_unknown`, preserve the original logs and obtain operator
-reconciliation. Recover known jobs first. **Only** for an input specifically
-confirmed never accepted, repeat `--confirmed-unaccepted INPUT_SHA256` (64
-hex characters) on the preview and approved command, once for each unresolved
-input in the selection. Compare the returned case, step and input against the
-operator record. Do not infer rejection from a missing ID or a new quota
-window. Confirmed records are archived under `checks/.reconciled/` on execution.
+For `outcome_unknown` or an interrupted job, keep the check directory and
+run `--plan-upload` yourself. Preview checks admission using GET, including
+when a job ID was lost. `recover_existing` entries are bound to their original
+jobs; they consume no new starts. A closed, never-accepted request is recorded
+in `confirmed_unaccepted` with source `cloud`. Recheck `admission_pending`
+after the admission window (up to two minutes). Never retry manually or ask
+the user to transfer job files, IDs or digests. Never infer non-acceptance
+from a missing ID or quota reset. Changed plans still require approval.
+Only for legacy unguarded inputs already confirmed never accepted by the
+operator, pass `--confirmed-unaccepted INPUT_SHA256` on preview and execution.
+Confirmed records are archived under `checks/.reconciled/` on execution.

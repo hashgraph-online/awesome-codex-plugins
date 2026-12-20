@@ -35,11 +35,8 @@ schemas; everything else in this file still applies.
 | A+ Content | `aplus_searchContentDocuments`, `aplus_getContentDocument`, `aplus_createContentDocument`, `aplus_updateContentDocument`, `aplus_validateContentDocumentAsinRelations`, `aplus_postContentDocumentAsinRelations`, `aplus_listContentDocumentAsinRelations`, `aplus_postContentDocumentApprovalSubmission`, `aplus_postContentDocumentSuspendSubmission`, `aplus_searchContentPublishRecords` | A+ work. The writes take no `mode`; `aplus_validateContentDocumentAsinRelations` is the dry run. See `05-aplus-content.md` |
 | A+ media | `uploads_createUploadDestinationForResource`, `aplus_createMedia`, `aplus_getMedia`, `aplus_updateMedia` | Uploading A+ images and registering A+ video. All but `aplus_getMedia` are writes. The file POST itself runs outside `execute`. See `14-aplus-document-format.md` |
 
-**Use these, not the legacy duplicates.** A server can also expose older API
-versions under other prefixes (`listings-items-2020-09-01_*`,
-`catalog-items-2020-12-01_*`, `catalog-items-v0_*`), and those have
-different schemas. An unknown name fails with `Unknown tool: <name>`; there
-is no fuzzy matching.
+Use the exact operation names above. An unknown name fails with
+`Unknown tool: <name>`. There is no fuzzy matching.
 
 ## Seller and marketplace
 
@@ -74,8 +71,10 @@ that identity with nothing selected (2026-10-18, even right after
    identity, the merchant ID is the `label`. The managed-app seller
    sampled on 2026-12-19 had no explicit ID mapping. In that case use
    Product Pricing. Call `pricing_getPricing`
-   with `ItemType: "Sku"` and up to 20 of the seller's SKUs (from the user,
-   `fba-inventory_getInventorySummaries`, or `orders_getOrderItems`). Each
+   with `ItemType: "Sku"` and up to 20 of the seller's SKUs. Prefer SKUs
+   supplied by the seller or returned by `fba-inventory_getInventorySummaries`.
+   If an order from this seller and marketplace is already available, use
+   its embedded `orderItems[].product.sellerSku`. Each
    SKU with an active offer comes back with `status: "Success"` and the
    merchant ID in `Product.Identifiers.SKUIdentifier.SellerId`; a SKU
    without one returns `ClientError`. Verify that successful rows agree on one

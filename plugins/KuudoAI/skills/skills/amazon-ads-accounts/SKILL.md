@@ -5,7 +5,7 @@ compatibility: Requires an Amazon Ads MCP exposing list_identities, allv1_QueryA
 license: PolyForm-Shield-1.0.0 (see LICENSE.txt)
 metadata:
   display-name: "Amazon Ads Accounts"
-  version: "1.3.0"
+  version: "1.3.1"
 ---
 
 # Amazon Ads Accounts

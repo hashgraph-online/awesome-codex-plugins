@@ -22,7 +22,7 @@ One scene, three treatments: [animate the photo](examples/midnight-remix/remix.m
 
 > Install the magic-hour-image-to-video skill from https://github.com/magichourhq/skills for this project and connect the Magic Hour creation MCP at https://mcp.magichour.ai/. Reuse any existing connection. Handle the installation and configuration you can access; guide me through only the sign-in or secure credential step that needs me. Never ask me to paste a key into chat. Verify the connection with an authenticated account read. Then help me make one useful asset from my brief; use my existing budget or ask for a spending limit before generating.
 
-Your agent needs permission to run local commands. For terminal agents that prefer shell commands over MCP, install the [Magic Hour CLI](https://github.com/magichourhq/magic-hour-cli) (`curl -fsSL https://magichour.ai/install.sh | sh`) and authenticate in your browser with `mh login` (verify with `mh whoami`). Otherwise you need a [Magic Hour account and API key](https://magichour.ai/developer?tab=api-keys&utm_source=agent_skills&utm_medium=referral&utm_id=skills_repo); no code writing, server hosting or repository clone is required. Skills are free to install. Generation uses credits. A qualifying credit pack purchase or successful Auto Reload unlocks premium models and resolutions in the web editor. Each generation still uses credits. API and MCP requests still follow your plan’s model and resolution limits. [Step-by-step setup and supported clients →](docs/quickstart.md)
+Your agent needs permission to run local commands. For terminal agents that prefer shell commands over MCP, install the [Magic Hour CLI](https://github.com/magichourhq/magic-hour-cli) (`curl -fsSL https://magichour.ai/install.sh | sh`) and authenticate in your browser with `mh login` (verify with `mh whoami`). Otherwise you need a [Magic Hour account and API key](https://magichour.ai/developer?tab=api-keys&utm_source=agent_skills&utm_medium=referral&utm_id=skills_repo); no code writing, server hosting or repository clone is required. Skills are free to install. Generation uses credits. A qualifying credit pack purchase or successful Auto Reload gives Free accounts Creator access to supported models and resolutions on the web and through the API. MCP uses the API’s limits. Check the requested settings for the specific tool. [Step-by-step setup and supported clients →](docs/quickstart.md)
 
 **Prefer the install command?**
 
@@ -36,7 +36,7 @@ Choose your agent; this installs the photo-to-video workflow. Use the cookbook b
 
 ## Choose your workflow
 
-Prefer a native plugin? See [Claude Code and Codex plugin installation, plus Cursor packaging](docs/native-install.md). The plugin uses the same skills and your existing Magic Hour connection.
+Prefer a native plugin? See [installation for Antigravity, Claude Code, Codex, Cursor and Gemini CLI](docs/native-install.md) to choose how to add skills and connect your account.
 
 | I want to…                                  | Skill                                                                       | What it adds beyond a tool call                                                                   |
 | ------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |

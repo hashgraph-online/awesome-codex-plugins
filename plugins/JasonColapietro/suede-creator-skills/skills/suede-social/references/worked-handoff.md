@@ -33,3 +33,7 @@ known, and inspect each draft's current platform limits and safe areas. Verify
 captions, links, proof, brand assets, and any consent needed for people shown.
 Report the content as drafted; publishing, comments, DMs, and scheduling remain
 separate authorized actions, never assumed from a request for a plan.
+
+## Decision check
+
+A high-view post is not an outlier without a baseline. Compare recent posts of the same platform, account and format, record sample size, and distinguish a single spike from repeatable performance. For localized channels, verify native search patterns, disclosure rules and available metrics; do not transpose another network’s view counts.

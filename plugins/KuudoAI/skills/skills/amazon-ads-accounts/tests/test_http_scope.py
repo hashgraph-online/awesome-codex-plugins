@@ -54,6 +54,15 @@ class HttpScopeTests(unittest.TestCase):
         self.assertTrue(all(r["result"].startswith("No active") for r in results[8:11]))
         self.assertEqual([p["countryCode"] for p in results[-1]], ["DE"])
 
+    def test_manager_child_query_requires_direction_and_preserves_access_failure(self):
+        tool = "allv1_QueryAccountLink"
+        invalid, = self.execute(request(tool), world="manager-topology")
+        self.assertIn("relationshipTypeFilter", invalid["error"])
+        denied, = self.execute(request(tool, relationshipTypeFilter={"include": ["CHILD"]}),
+                               world="manager-topology")
+        self.assertIn("401", denied["error"])
+        self.assertNotIn("accountLinks", denied)
+
     def test_unknown_top_level_argument_stops_block(self):
         for key in ("body", "skill", "isGlobalAccountFilters"):
             with self.subTest(key=key):

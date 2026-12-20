@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="256" height="256">
+  <title>TuneSizzle Logo</title>
+  <defs>
+    <linearGradient id="tunesizzle-heat-gradient" x1="-7.04%" y1="39.94%" x2="107.04%" y2="60.06%">
+      <stop offset="0%" stop-color="#ff8346"/>
+      <stop offset="26%" stop-color="#f95d7f"/>
+      <stop offset="52%" stop-color="#eb2aae"/>
+      <stop offset="76%" stop-color="#b641cd"/>
+      <stop offset="100%" stop-color="#823feb"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="32" height="32" rx="14.4" fill="url(#tunesizzle-heat-gradient)"/>
+  <g transform="translate(8 8) scale(0.6666666667)" fill="none" stroke="#0d0c13" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/>
+  </g>
+</svg>

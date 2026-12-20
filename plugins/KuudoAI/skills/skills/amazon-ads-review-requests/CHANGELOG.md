@@ -13,6 +13,12 @@ Bump rules:
 
 Every bump also updates the `evals/evals.json` `skill_version`.
 
+## [0.3.0] - 2026-12-19
+
+### Changed
+
+- Use merged v1 engagement filters and customer action settings. Verify the stored campaign goal before creating children and stop on unconfirmed or rejected writes.
+
 ## [0.2.0] - 2026-12-19
 
 ### Changed

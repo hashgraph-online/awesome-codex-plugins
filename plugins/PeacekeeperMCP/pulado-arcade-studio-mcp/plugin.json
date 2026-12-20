@@ -1,0 +1,47 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "pulado-arcade-studio",
+  "version": "1.0.1",
+  "description": "Official remote MCP server for Pulado Arcade Studio. Design, customize, play-test, and publish HTML5 browser arcade games through 35 MCP tools. Browse games, apply templates, edit player/enemy/level/power-up specs and mods, wire sprites and music, play-test drafts, and publish live pulado.app links.",
+  "author": {
+    "name": "Peacekeeper Enterprises, LLC",
+    "email": "mcp@peacekeeper.com",
+    "url": "https://www.peacekeeper.com/"
+  },
+  "homepage": "https://www.pulado.com/connect",
+  "repository": "https://github.com/PeacekeeperMCP/pulado-arcade-studio-mcp",
+  "license": "MIT",
+  "keywords": [
+    "pulado",
+    "html5-games",
+    "arcade-studio",
+    "game-dev"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Pulado Arcade Studio",
+        "shortDescription": "Build HTML5 browser games",
+        "longDescription": "Official remote MCP server for Pulado Arcade Studio. Design, customize, play-test, and publish HTML5 browser arcade games through 35 MCP tools. Browse games, apply templates, edit player/enemy/level/power-up specs and mods, wire sprites and music, play-test drafts, and publish live pulado.app links.",
+        "developerName": "Peacekeeper Enterprises, LLC",
+        "category": "Creativity",
+        "capabilities": [
+          "Interactive",
+          "Read",
+          "Write"
+        ],
+        "websiteURL": "https://www.pulado.com",
+        "supportURL": "https://www.pulado.com/connect",
+        "privacyPolicyURL": "https://www.pulado.com/privacy",
+        "termsOfServiceURL": "https://www.pulado.com/terms",
+        "defaultPrompt": [
+          "List my Pulado Arcade Studio games.",
+          "Inspect scene, mechanics, and mods for a Pulado game."
+        ],
+        "brandColor": "#22D3EE",
+        "composerIcon": "./assets/icon.svg",
+        "logo": "./assets/icon.svg"
+      }
+    }
+  }
+}

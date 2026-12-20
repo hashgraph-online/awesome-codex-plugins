@@ -146,7 +146,7 @@ import time
 import urllib.parse
 import urllib.request
 
-__version__ = "0.1.83"
+__version__ = "0.1.84"
 
 
 def _account_home() -> pathlib.Path | None:

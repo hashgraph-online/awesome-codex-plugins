@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
-  "last_updated": "2026-12-19",
-  "total": 612,
+  "last_updated": "2026-12-20",
+  "total": 628,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -360,6 +360,16 @@
       "install_url": "https://raw.githubusercontent.com/cloudguo123/atomlane/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "AU Compliance Kit",
+      "url": "https://github.com/jeremy665/au-compliance-mcp",
+      "owner": "jeremy665",
+      "repo": "au-compliance-mcp",
+      "description": "MIT Australian Privacy Act APP 1.7-1.9 ADM, ATO Mod-89 ABN & 10% GST, and 8-state call-recording compliance skill paired with a free zero-auth Streamable HTTP MCP server (`https://theaiconsultancy.com.au/api/mcp`).",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/jeremy665/au-compliance-mcp/HEAD/.codex-plugin/plugin.json"
+    },
+    {
       "name": "AW-1 Circuit Breaker",
       "url": "https://github.com/MvikManners/aw1-circuit-breaker",
       "owner": "MvikManners",
@@ -499,6 +509,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/TohmaN233/chatgpt-review-agent-skill/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "chill",
+      "url": "https://github.com/yerass11/chill",
+      "owner": "yerass11",
+      "repo": "chill",
+      "description": "Queues heavy iOS and Android builds (xcodebuild, Gradle) from parallel agents so the machine doesn't overheat, and keeps two agents off the same simulator or emulator.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/yerass11/chill/HEAD/plugin/plugin.json"
     },
     {
       "name": "Chunsik's Garage",
@@ -1262,6 +1282,16 @@
       "install_url": "https://raw.githubusercontent.com/ValkyrLabs/GrayMatter/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "GridRocket Relay",
+      "url": "https://github.com/PeacekeeperMCP/gridrocket-relay-mcp",
+      "owner": "PeacekeeperMCP",
+      "repo": "gridrocket-relay-mcp",
+      "description": "Connect coding assistants to paired local Windows Delphi or Free Pascal compilers over a remote Streamable HTTP MCP relay to inspect relays, upload source archives, run builds, read diagnostics, and fetch artifacts with confirmation before mutating actions (OAuth 2.1 or Bearer token; $9.99/mo standalone or included with paid GridRocket servers, plus local connector).",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/PeacekeeperMCP/gridrocket-relay-mcp/HEAD/plugin.json"
+    },
+    {
       "name": "Hera Agent Godot",
       "url": "https://github.com/NotNull92/hera-agent-godot",
       "owner": "NotNull92",
@@ -1371,6 +1401,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/IgorVaryvoda/image-optimization-skill/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "ion7",
+      "url": "https://github.com/PeacekeeperMCP/ion7-mcp",
+      "owner": "PeacekeeperMCP",
+      "repo": "ion7-mcp",
+      "description": "Inspect runtimes and projects and, with confirmation, create, steer, preview, and publish full-stack Object Pascal (Free Pascal + HTMX) and PHP web apps through ion7's remote Streamable HTTP MCP server (OAuth 2.1; limited free tier, paid plans start at $20/mo with monthly agent credits).",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/PeacekeeperMCP/ion7-mcp/HEAD/plugin.json"
     },
     {
       "name": "jev-use",
@@ -3356,6 +3396,16 @@
       "install_url": "https://raw.githubusercontent.com/zeyu-j/centricmem-skill/HEAD/plugin.json"
     },
     {
+      "name": "Cherry Blossom",
+      "url": "https://github.com/cherryblossomhq/skills",
+      "owner": "cherryblossomhq",
+      "repo": "skills",
+      "description": "Connects Codex to Cherry Blossom, an AI-native PCB design (EDA) package, to draw schematics, place and route boards and run design checks over MCP.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/cherryblossomhq/skills/HEAD/plugin.json"
+    },
+    {
       "name": "ChordSI",
       "url": "https://github.com/tuantqse90/chordsi",
       "owner": "tuantqse90",
@@ -3645,6 +3695,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/FlicLabs/creditable-mcp/HEAD/plugin.json"
+    },
+    {
+      "name": "CyberStory AI",
+      "url": "https://github.com/PeacekeeperMCP/cyberstory-ai-mcp",
+      "owner": "PeacekeeperMCP",
+      "repo": "cyberstory-ai-mcp",
+      "description": "Browse published interactive stories and, with confirmation, draft, revise, style, and submit CyberStory AI fiction through its remote Streamable HTTP MCP server (OAuth 2.1; free browsing and daily draft limits, publishing may use credits or a membership).",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/PeacekeeperMCP/cyberstory-ai-mcp/HEAD/plugin.json"
     },
     {
       "name": "DamnPDFs",
@@ -3957,6 +4017,16 @@
       "install_url": "https://raw.githubusercontent.com/krmisystems/fantasy-football-manager/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "Fax for Agents",
+      "url": "https://github.com/faxforagents/chatgpt-plugin",
+      "owner": "faxforagents",
+      "repo": "chatgpt-plugin",
+      "description": "Send and receive faxes from Codex through the hosted Fax for Agents MCP server, with an exact quote and a person's approval before each fax goes out.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/faxforagents/chatgpt-plugin/HEAD/plugin.json"
+    },
+    {
       "name": "FeedMCP",
       "url": "https://github.com/FeedMCP/codex-feedmcp",
       "owner": "FeedMCP",
@@ -4087,6 +4157,16 @@
       "install_url": "https://raw.githubusercontent.com/zfifteen/gh-project-plugin/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "GiftAnalyzer",
+      "url": "https://github.com/theguysaccount/giftanalyzer-mcp",
+      "owner": "theguysaccount",
+      "repo": "giftanalyzer-mcp",
+      "description": "Analyze public social profiles and curate real shoppable gifts across eBay, Etsy, Amazon, and Open Library through GiftAnalyzer's hosted MCP server and skill (five discovery/checkout tools free, paid AI tools via Stripe pass or HTTP x402 Base Mainnet USDC).",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/theguysaccount/giftanalyzer-mcp/HEAD/plugin.json"
+    },
+    {
       "name": "Global Database",
       "url": "https://github.com/global-database/mcp-server",
       "owner": "global-database",
@@ -4105,6 +4185,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/gmvdotdev/skills/HEAD/plugin.json"
+    },
+    {
+      "name": "GridRocket",
+      "url": "https://github.com/PeacekeeperMCP/gridrocket-mcp",
+      "owner": "PeacekeeperMCP",
+      "repo": "gridrocket-mcp",
+      "description": "Browse 45 cloud AI agent server plans (Hermes, Paperclip, PasClaw, OpenClaw, OpenCode), inspect server health, proxy requests to deployed agents, and, with confirmation, launch, reboot, or destroy machines via GridRocket's remote MCP server (OAuth 2.1; browsing is free, servers start at $99/mo).",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/PeacekeeperMCP/gridrocket-mcp/HEAD/plugin.json"
     },
     {
       "name": "Groundsocial",
@@ -4145,6 +4235,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/Xquik-dev/hermes-tweet/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "HeyAlgo",
+      "url": "https://github.com/algominds-ai/heyalgo-plugin",
+      "owner": "algominds-ai",
+      "repo": "heyalgo-plugin",
+      "description": "Hosted B2B account research, verified business email enrichment, multichannel outreach drafting, and Master Inbox triage through the HeyAlgo MCP server (OAuth 2.1 + PKCE, explicit human approval before live sends) and 5 GTM skills. Website: https://heyalgo.ai/mcp",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/algominds-ai/heyalgo-plugin/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "host0",
@@ -4819,6 +4919,16 @@
       "install_url": "https://raw.githubusercontent.com/Mountainheads-Private-limited/osmo-ai-plugins/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "PackOpt",
+      "url": "https://github.com/bittee/packopt-mcp",
+      "owner": "bittee",
+      "repo": "packopt-mcp",
+      "description": "Pure-Rust 3D bin-packing, US/EU carrier DIM-weight quotes (UPS, FedEx, USPS, DHL, DPD, GLS), pallet Ti-Hi planning, and EU PPWR Article 24 empty-space compliance auditing through the hosted PackOpt Streamable HTTP MCP server (free public tier, no API key required; paid plans for higher quotas) and a bundled skill.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/bittee/packopt-mcp/HEAD/plugin.json"
+    },
+    {
       "name": "Pageree",
       "url": "https://github.com/Pageree/agent-plugin",
       "owner": "Pageree",
@@ -4987,6 +5097,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/publora/skills/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Pulado Arcade Studio",
+      "url": "https://github.com/PeacekeeperMCP/pulado-arcade-studio-mcp",
+      "owner": "PeacekeeperMCP",
+      "repo": "pulado-arcade-studio-mcp",
+      "description": "Design, customize, play-test, and publish HTML5 browser arcade games across 35 MCP tools through Pulado's remote Streamable HTTP server with confirmation before writes (OAuth 2.1; free to start with starter credits, 3 art generations, and up to 3 games, paid plans from $10/mo).",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/PeacekeeperMCP/pulado-arcade-studio-mcp/HEAD/plugin.json"
     },
     {
       "name": "Pushary",
@@ -5177,6 +5297,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/kotinder/codex-roomcomm/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "RPG AI Selfie",
+      "url": "https://github.com/PeacekeeperMCP/rpg-ai-selfie-mcp",
+      "owner": "PeacekeeperMCP",
+      "repo": "rpg-ai-selfie-mcp",
+      "description": "Browse 39+ character races, 30 classes and scenes, and 8 poses, manage selfie pools and orders, and, with confirmation, generate face-locked fantasy RPG portraits via RPG AI Selfie's remote Streamable HTTP MCP server (OAuth 2.1; read tools are free, portrait generation uses credits).",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/PeacekeeperMCP/rpg-ai-selfie-mcp/HEAD/plugin.json"
     },
     {
       "name": "ru-marketplace-mcp",
@@ -5809,6 +5939,16 @@
       "install_url": "https://raw.githubusercontent.com/kush-daga/tossithere-plugin/HEAD/plugin.json"
     },
     {
+      "name": "traxy",
+      "url": "https://github.com/traxy-ai/traxy-plugin",
+      "owner": "traxy-ai",
+      "repo": "traxy-plugin",
+      "description": "Connects Codex to the hosted traxy MCP server (OAuth) so B2B teams can find people who match their ideal customer profile and prepare LinkedIn and email outbound, with traxy skills; every message requires user approval and opt-outs are handled automatically.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/traxy-ai/traxy-plugin/HEAD/plugin.json"
+    },
+    {
       "name": "Treza",
       "url": "https://github.com/treza-labs/treza-plugin",
       "owner": "treza-labs",
@@ -5817,6 +5957,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/treza-labs/treza-plugin/HEAD/plugin.json"
+    },
+    {
+      "name": "TuneSizzle",
+      "url": "https://github.com/PeacekeeperMCP/tunesizzle-mcp",
+      "owner": "PeacekeeperMCP",
+      "repo": "tunesizzle-mcp",
+      "description": "Search public tracks, read lyrics and style tags, browse your library, and, with confirmation, generate AI songs and music videos through TuneSizzle's remote Streamable HTTP MCP server (OAuth 2.1; browsing is free, generation consumes account credits).",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/PeacekeeperMCP/tunesizzle-mcp/HEAD/plugin.json"
     },
     {
       "name": "TweakIdea",
@@ -6067,6 +6217,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/Xquik-dev/x-twitter-scraper/HEAD/plugin.json"
+    },
+    {
+      "name": "XenoBox",
+      "url": "https://github.com/Xeno-CI/box-cli",
+      "owner": "Xeno-CI",
+      "repo": "box-cli",
+      "description": "Codex plugin and skill (plus a local MCP server) that runs iOS and macOS builds, tests and simulator screenshots on a real Mac from Windows or Linux and returns compile errors as file:line; GitHub sign-in, prepaid per-second billing with free monthly Mac time per GitHub organization.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/Xeno-CI/box-cli/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "xle",

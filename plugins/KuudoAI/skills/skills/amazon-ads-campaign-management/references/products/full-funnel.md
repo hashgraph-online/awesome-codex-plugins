@@ -4,7 +4,7 @@
 
 ## What the server exposes (checked 2026-11-21)
 
-- `FULL_FUNNEL` appears only in the merged `allv1_*` schemas. There is **no product-scoped tool family** (no `ffv1_*`), and the non-merged `cm_*` tools leave it out of their `adProduct` enum. So unlike the other products, there is no authoritative per-product schema to build or check a request against.
+- Use the merged `allv1_*` schemas for `FULL_FUNNEL`. It has no product-specific contract. For products with their own contract, check the payload against that contract.
 - *Observed:* Amazon accepts `adProductFilter: {include: [FULL_FUNNEL]}` on `allv1_QueryCampaign`, `allv1_QueryAdGroup`, `allv1_QueryAd`, and `allv1_QueryTarget`. On a profile with no Full-Funnel campaign, each returned an empty list, not an error.
 - No Amazon API documentation for Full-Funnel was found. Required fields, mutable fields, and batch limits are unknown.
 

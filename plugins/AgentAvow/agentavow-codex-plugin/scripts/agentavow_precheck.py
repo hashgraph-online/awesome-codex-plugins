@@ -99,7 +99,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-__version__ = "0.1.83"
+__version__ = "0.1.84"
 
 
 def _account_home() -> pathlib.Path | None:
@@ -2157,9 +2157,18 @@ def _sev(i: dict) -> str:
     return str(i.get("severity") or "").lower()
 
 
+def _is_malicious_item(i: dict) -> bool:
+    """A known-malicious package finding (``Known-malicious package: x@1 (MAL-…)``),
+    as src/scanner/verdict.py reads it. Matched on the name's start: other names carry
+    file paths, and a file or folder named ``malicious`` (a scanner's own test sample)
+    is not a malicious dependency."""
+    return (i.get("kind") != "capability"
+            and str(i.get("name") or "").lower().startswith("known-malicious"))
+
+
 def _blocking_item(i: dict) -> bool:
     """Item-level mirror of the scanner's blocking rule (src/scanner/verdict.py)."""
-    if "malicious" in str(i.get("name") or "").lower() and i.get("kind") != "capability":
+    if _is_malicious_item(i):
         return True
     if i.get("kind") == "capability" or i.get("installed") is False:
         return False
@@ -2205,7 +2214,7 @@ def _decision(data: dict, advisories: int, incident: bool) -> tuple[str, str, bo
     if live and (b.get("canary_exfil") or any(
             x.get("rule") == "credential_canary_exfiltrated" for x in b_items)):
         return out("do_not_connect", "a planted credential left the sandbox")
-    if incident or any("malicious" in str(i.get("name") or "").lower() for i in items):
+    if incident or any(_is_malicious_item(i) for i in items):
         return out("do_not_connect", "a known-malicious package or dependency")
     if count("critical"):
         return out("do_not_connect", f"{count('critical')} critical finding(s)")

@@ -13,6 +13,12 @@ Bump rules:
 
 Every bump also updates the `evals/evals.json` `skill_version`.
 
+## [0.2.1] - 2026-12-19
+
+### Changed
+
+- Clarify that Full-Funnel campaigns use the merged Ads v1 contract.
+
 ## [0.2.0] - 2026-12-19
 
 ### Changed

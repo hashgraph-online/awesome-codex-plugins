@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="256" height="256">
+  <title>Pulado Logo</title>
+  <defs>
+    <linearGradient id="pulado-neon-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8b5cf6"/>
+      <stop offset="25%" stop-color="#817ef5"/>
+      <stop offset="50%" stop-color="#729cf4"/>
+      <stop offset="75%" stop-color="#5ab8f1"/>
+      <stop offset="100%" stop-color="#22d3ee"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="32" height="32" rx="10" fill="url(#pulado-neon-gradient)"/>
+  <path fill="#020618" fill-rule="evenodd" d="M12.3 10.6 H16.35 C18.75 10.6 20.05 11.9 20.05 14.02 C20.05 16.15 18.75 17.45 16.35 17.45 H14.95 V21.4 H12.3 Z M14.95 12.48 V15.57 H16.05 C16.95 15.57 17.45 14.96 17.45 14.02 C17.45 13.09 16.95 12.48 16.05 12.48 Z"/>
+</svg>

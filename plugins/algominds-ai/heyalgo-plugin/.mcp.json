@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "heyalgo": {
+      "type": "http",
+      "url": "https://app.heyalgo.ai/api/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://app.heyalgo.ai/mcp/authorize",
+            "tokenUrl": "https://app.heyalgo.ai/api/mcp/oauth/token",
+            "registrationUrl": "https://app.heyalgo.ai/api/mcp/oauth/register",
+            "client": {
+              "mode": "dcr"
+            }
+          }
+        }
+      }
+    }
+  }
+}

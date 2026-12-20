@@ -62,7 +62,7 @@ Blocks, whatever the switches say (run these yourself when you want them):
 - a recursive delete of `/`, `~`, `.` or `.git`;
 - overwriting a disk (`dd of=/dev/`, `mkfs`, `Format-Volume`);
 - discarding uncommitted or stashed work (`git reset --hard`, `git checkout -- .`, `git restore .`, `git clean -f`, `git stash drop`);
-- a force push, a deleted remote branch or `filter-repo`;
+- a deleted remote branch, a mirror push or `filter-repo`, and a force push on Codex, Kimi Code and Copilot CLI;
 - skipping git hooks (`--no-verify`, `commit -n`, a `core.hooksPath` override, `HUSKY=0`);
 - `DROP`/`TRUNCATE`, or `DELETE` without `WHERE`;
 - a downloaded script piped into a shell.
@@ -72,6 +72,7 @@ Asks you first:
 | Command | Switch |
 |---|---|
 | `git push` | `push` |
+| a force push (`--force`, `--force-with-lease`, `+branch`) | always on |
 | any other recursive delete | `delete` |
 | a history rewrite: `commit --amend`, `rebase`, `branch -D` | `history` |
 | a commit whose `Co-Authored-By` names an AI agent (a human co-author passes) | `attribution` |

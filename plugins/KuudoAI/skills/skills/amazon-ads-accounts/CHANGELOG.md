@@ -13,6 +13,12 @@ Bump rules:
 
 Every bump also updates the `evals/evals.json` `skill_version`.
 
+## [1.3.1] - 2026-12-19
+
+### Changed
+
+- Align the account-link simulator and evaluation with `allv1_QueryAccountLink`.
+
 ## [1.3.0] - 2026-12-19
 
 ### Changed

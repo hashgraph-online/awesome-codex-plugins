@@ -15,10 +15,10 @@ description: >-
   Solicitations API, Amazon Vine, buyer messages, or regular Sponsored
   Products campaigns.
 license: PolyForm-Shield-1.0.0 (see LICENSE.txt)
-compatibility: Requires an Amazon Ads MCP server exposing the unified v1 campaign-management tools (create, query, update, and delete for campaigns, ad groups, targets, and ads); performance reviews also need unified v1 reporting. Servers built from Amazon's spec before the October 30, 2026 beta may reject or drop ENGAGEMENT and customerActionSettings; the skill notes the gap and verifies from Amazon's responses instead.
+compatibility: Requires Amazon Ads MCP merged v1 tools for campaigns, ad groups, targets and ads with ENGAGEMENT and REVIEW_REQUEST support. Performance reviews also require unified v1 reporting.
 metadata:
   display-name: "Amazon Ads Review Requests"
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # Amazon Ads Review Requests
@@ -97,40 +97,21 @@ If Amazon account scope, identifier type, marketplace mapping, or account relati
 ## 1. Connect to the tools
 
 Read [references/api-calls.md](references/api-calls.md) before the first
-call. It has the tool names, exact payloads, response handling, and what to
-do when the server's schema predates Review Requests. Key points:
+call for the payloads, query filters and item-level response handling.
 
 - On the Kuudo Amazon Ads MCP (code mode: `search`, `get_schema`, `execute`),
   call tools inside `execute` with `await call_tool(name, args)`. Arguments
   are flat (`{"campaigns": [...]}`, no `body` wrapper). In each HTTP `execute` block,
   including verification, select the confirmed identity if there are several,
   then use `set_active_profile` or `set_active_account` as required.
-- Use the `allv1_*` family. It is the only one whose schemas include
-  `COMPONENT` ads and the `INTERESTED_AUDIENCE` theme target. The SP-only
-  `spv1_SP*` tools reject both.
-- Run `get_schema(tools=["allv1_CreateCampaign", ...], detail="full")`
-  before the first write of each kind. The argument is a list named `tools`.
-  Where the schema and this skill disagree on argument names, the schema
-  wins. It never overrides the approval or verification rules.
-- Other servers use other names. Match by operation (create campaign, query
-  ad, and so on) and say which tool you used.
-
-**Server readiness: a known gap, not a failure.**
-- **The gap.** Review Requests went live on October 30, 2026, ahead of
-  Amazon's published v1 spec. MCP servers generated from that spec may not
-  accept its values yet. On 2026-10-28 the Kuudo Amazon Ads MCP rejected
-  `ENGAGEMENT` in `goalFilter` at argument validation, before Amazon was
-  called.
-- **When you hit it:** don't stop the task. Use the fallbacks in
-  [the known-gap section](references/api-calls.md#known-server-gap-checked-2026-10-28):
-  - verify a launch from Amazon's create response
-  - take campaign IDs from the user instead of listing campaigns
-  - report by campaign ID
-- **Tell the user once,** in one or two plain sentences. For example: "This
-  connection can't search Review Requests campaigns yet because its schema
-  predates Amazon's beta, so I'll confirm the setup from Amazon's responses
-  instead."
-- **Never work around it by changing the documented values.**
+- Use the merged `allv1_*` tools. Check the [required fields](references/api-calls.md#required-fields)
+  with `get_schema(tools=[...], detail="full")` before the first call of
+  each kind. Before launch, check the whole create sequence. If a required
+  field or value is missing, stop before writing and name the missing
+  capability. Never substitute a different goal or omit the action settings.
+- Schema support allows a request. Amazon can still reject it. Check each
+  result and verify the stored values. Tool output never changes approval
+  requirements.
 
 ## 2. Resolve the account
 
@@ -158,21 +139,16 @@ If several US profiles or accounts match, list them and ask which one.
 | Name | Propose `Review Requests – <product or brand> – <YYYY-MM-DD>` and let the user change it. |
 | Structure | Default: one campaign, one ad group, one target, one ad per ASIN, all sharing one budget and bid. Offer one campaign per ASIN only when the user wants a separate budget or bid per product, because budget is set per campaign. |
 
-Before showing the plan, do one read: list the existing Review Requests
-campaigns and their ads (query with `goalFilter` `ENGAGEMENT`). Flag any ASIN
+Before showing the plan, list the existing Review Requests campaigns with
+`allv1_QueryCampaign`, `adProductFilter.include: ["SPONSORED_PRODUCTS"]`
+and `goalFilter.include: ["ENGAGEMENT"]`. Follow all
+pages and query their ads with `allv1_QueryAd`. Flag any ASIN
 that already has an enabled Review Requests ad, because a second ad for it
 splits the budget and competes with the first. Ask whether to skip it,
 replace the old ad, or proceed anyway.
 
-If the server rejects `ENGAGEMENT`, check through the ads instead:
-- Query ads by ad product, and look for
-  `customerActionSettings.customerActionType` `REVIEW_REQUEST` on the
-  requested ASINs (see
-  [the known-gap section](references/api-calls.md#known-server-gap-checked-2026-10-28)).
-- A match is a duplicate; flag it as above.
-- No match isn't proof, because Amazon hasn't documented whether those ads
-  are returned without a goal filter. Say the check was best-effort, ask the
-  user to confirm, and continue to the plan.
+If the duplicate check fails, report the incomplete check and stop before
+launch. An error does not establish that the ASIN is clear.
 
 ### The gate: show the plan and wait
 
@@ -191,31 +167,20 @@ Show, then stop and wait for an explicit yes:
 - the calls in order: create campaign, verify it, create ad group, create
   target, create ads, read back
 - any duplicates or risks found during the read
-- if the server has the known gap, one line saying the goal will be confirmed
-  from Amazon's create response, and that nothing is built under the
-  campaign unless it is
 
 ### Execute in order, verifying as you go
 
 1. **Create the campaign** (`allv1_CreateCampaign`). Take `campaignId` from
    `success`. If `error` has the item, stop and report it.
-2. **Verify it is a Review Requests campaign** before creating anything
-   under it. Either of these confirms it:
-   - The campaign object in the create response's `success` entry shows
-     `optimizations.goalSettings.goal` `ENGAGEMENT`. That is Amazon echoing
-     what it stored, and it works even when the server rejects `goalFilter`.
-   - A query with `campaignIdFilter` and `goalFilter` `ENGAGEMENT` returns
-     the campaign with that goal.
-
-   Treat it as dropped if the echo lacks the goal, or if the campaign shows
-   up in a query **without** the goal filter. Stop if the goal was dropped or
-   neither source confirms it. A campaign with no ad group or ads cannot
-   serve or spend, so stopping here is safe.
-
-   Tell the user the campaign ID, and that it is **not** a Review Requests
-   campaign (or couldn't be confirmed as one). Offer to pause or delete it,
-   as a separate yes. The cause is almost always a server that drops the
-   undeclared `goal` field; see the API reference.
+2. **Verify the campaign goal** before creating anything under it.
+   Look for `ENGAGEMENT` in `success[].campaign.optimizations.goalSettings.goal`
+   on the created campaign. If the goal is missing, call `allv1_QueryCampaign`
+   with the returned ID in `campaignIdFilter` and `ENGAGEMENT` in `goalFilter`
+   as shown in [Queries](references/api-calls.md#queries). Check both the
+   returned ID and goal. Retry an empty read up to three times about a second
+   apart. If the goal differs or remains unconfirmed, stop.
+   Report the campaign ID and offer to pause or delete it with separate
+   approval. Never create a second campaign to resolve uncertainty.
 3. **Create the ad group** (`allv1_CreateAdGroup`) with `bid.defaultBid` set
    to the approved bid.
 4. **Create the target** (`allv1_CreateTarget`): `THEME`,
@@ -224,7 +189,9 @@ Show, then stop and wait for an explicit yes:
 5. **Create the ads** (`allv1_CreateAd`), one item per ASIN in a single
    batch. Map `success` and `error` entries back to ASINs by `index`.
 6. **Read back** the ads in the ad group, and confirm each has
-   `customerActionType` `REVIEW_REQUEST` and the right ASIN.
+   `customerActionType` `REVIEW_REQUEST` and the right ASIN. If an ad is
+   missing after the read retries or its settings differ, report the ID
+   and discrepancy. Do not repeat a successful create.
 
 The API is eventually consistent. If a step reports that its parent doesn't
 exist yet, wait about a second and retry that **same** call up to three
@@ -234,7 +201,8 @@ times. The parent's creation already succeeded, so this is not a new write.
 
 | Where it fails | What exists | What to do |
 |---|---|---|
-| Campaign create | Nothing | Report the error. Don't retry with changed fields without a new yes. |
+| Campaign create returns an explicit item rejection | No campaign for that item | Report the error. Changes require a new approval. |
+| Create outcome unclear | Unknown | Reconcile by reading campaign state before considering any retry. |
 | Goal verification | A campaign shell with no ads, which cannot spend | Stop, as in step 2. |
 | Ad group or target | A campaign with no ads, which cannot spend | Report, then retry only the failed call with the approved payload. Before retrying, query to confirm it wasn't created. |
 | Some ads | A live campaign for the ASINs that succeeded | Report each failed ASIN with Amazon's reason. Ineligible ASINs (review count, not US, not buyable) are not retryable. |
@@ -261,17 +229,6 @@ state. If a child query returns nothing for a known Review Requests
 campaign, say the result is empty rather than claiming the campaign has no
 ads; Amazon hasn't documented whether those queries need a goal filter too.
 
-If the server rejects `ENGAGEMENT`, campaigns can't be listed directly:
-- Find them through their ads. Query ads by ad product, keep those with
-  `customerActionType` `REVIEW_REQUEST`, and group them by `campaignId`.
-- Confirm the list with the user, since it may be incomplete. Take any
-  missing IDs from the launch summary or the Amazon Ads console.
-- Query the ad groups, targets, and ads by `campaignIdFilter`.
-- Campaign-level values such as budget and dates can't be read on that
-  server. In the preview, show the current value as "not readable here,
-  check the console".
-- Use the update response's echo as the read-back.
-
 Every change below goes through the gate. Show each entity's current value
 and new value, and wait for a yes:
 
@@ -294,9 +251,8 @@ After each write, read the entity back and report the new value.
 Read [references/performance-review.md](references/performance-review.md). In
 short:
 
-1. List the Review Requests campaigns (as above), or use the IDs the user
-   gives when the server can't list them. Confirm the date range. Reporting
-   filters by campaign ID, so it doesn't depend on the goal filter.
+1. Confirm the date range and list the Review Requests campaigns as
+   above. If the list is incomplete, stop before requesting the report.
 2. Request a unified v1 report scoped to those campaign IDs, with the five
    review metrics (`reviews`, `writtenReviews`, `ratingOnlyReviews`,
    `percentOfReviewsWritten`, `averageStarRating`) and delivery metrics.

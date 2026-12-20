@@ -4,6 +4,12 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com); versions are semver and
 must match `metadata.version` in SKILL.md.
 
+## [0.8.0] - 2026-12-19
+
+### Changed
+
+- Check campaign visibility with `allv1_QueryCampaign`. Follow pagination and leave ownership unresolved when the evidence is inconclusive.
+
 ## [0.7.0] - 2026-12-19
 
 ### Changed

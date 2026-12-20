@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "traxy": {
+      "type": "http",
+      "url": "https://api.traxy.ai/api/v1/mcp"
+    }
+  }
+}

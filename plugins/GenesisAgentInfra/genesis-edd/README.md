@@ -64,7 +64,10 @@ Approve the scope (cases, attempts, and loop limits) and possible charges,
 not a guessed price. Optional `--max-cost` is a loop stop based on reported
 cost after runs, not a hard cap. Missing cost is unknown, not zero.
 For an interrupted Cloud eval use `genesis-edd run reconcile NAME --run ID`
-to check known jobs without resubmitting. See [recovery](skills/run-eval/references/runs.md#direct-cloud-recovery).
+to check saved requests without resubmitting, even if a job ID was lost.
+For checkpointed direct runs, `genesis-edd run resume NAME --run ID --plan`
+shows verified jobs to recover and any starts still needing authorization.
+For Cloud Check, preview again with `--plan-upload` to identify existing jobs. See [recovery](skills/run-eval/references/runs.md#direct-cloud-recovery).
 
 In Claude Code, enter these in a session, then start a new one.
 

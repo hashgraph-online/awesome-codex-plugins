@@ -15,10 +15,10 @@ description: >-
   or replying to the buyer-seller inbox, marketing or promotional messages,
   A-to-z claims, returns, refunds, or Vendor (1P) orders.
 license: PolyForm-Shield-1.0.0 (see LICENSE.txt)
-compatibility: Requires an SP-API MCP server exposing the Messaging API v1 operations, plus Orders to look up orders. Attachments also need the Uploads API createUploadDestinationForResource and a host shell (curl, openssl) to upload the file to the returned URL. The seller's app needs the Buyer Communication role. Without a server the skill can only draft and explain.
+compatibility: Requires an SP-API MCP server exposing the Messaging API v1 operations, plus Orders 2026-01-01 for order lookup. Attachments also need the Uploads API createUploadDestinationForResource and a host shell (curl, openssl) to upload the file to the returned URL. The seller's app needs the Buyer Communication role. Without a server the skill can only draft and explain.
 metadata:
   display-name: "Amazon SP Buyer Messaging"
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # Amazon buyer messaging
@@ -78,12 +78,12 @@ MCP server (top-level tools `search`, `get_schema`, `execute`):
   `messaging_GetAttributes` and `messaging_CreateWarranty` start with a
   capital letter. The upload tool is
   `uploads_createUploadDestinationForResource`. Order lookup uses
-  `orders_getOrders`, `orders_getOrder`, and `orders_getOrderItems`.
+  `ordersv2_searchOrders` and `ordersv2_getOrder` (Orders 2026-01-01).
 - Call them inside `execute` with `await call_tool(name, params)`. Body
   fields (`text`, `attachments`, `coverageStartDate`, `coverageEndDate`) are
   flattened into top-level arguments next to `amazonOrderId` and
   `marketplaceIds`.
-- `marketplaceIds` takes **exactly one** marketplace: the one the order was
+- For Messaging, `marketplaceIds` takes **exactly one** marketplace: the one the order was
   placed in.
 - Read the schema with `get_schema(tools=[…], detail="full")` before the
   first send of each type. Where it disagrees with this skill on argument
@@ -105,13 +105,17 @@ response shapes, and errors are in
 
 ### Step 1 — Pin down the order(s)
 
-Use the Amazon order ID if the seller gave one (format `###-#######-#######`).
-Otherwise find it with `orders_getOrders` or `orders_getOrder` from what they
-describe (date range, SKU, status). You need the order ID, its marketplace,
-its status, and the items. You do **not** need the buyer's name, email, or
-address: don't request buyer PII (`getOrderItemsBuyerInfo`, restricted
-data tokens). Amazon addresses the message; the text can say "Hello" without
-a name.
+- **Known ID** (`###-#######-#######`). When details are needed, call
+  `ordersv2_getOrder` with `orderId` and read `order.orderItems`. Keep the
+  lookup to that order, even if it fails.
+- **Discovery.** Confirm the marketplace and a bounded creation or update
+  window. Use `ordersv2_searchOrders` with `marketplaceIds` and the relevant
+  time filters. Follow `pagination.nextToken` as `paginationToken`. Match
+  SKUs locally in `orders[].orderItems[].product.sellerSku`.
+- Check the returned order ID, marketplace, fulfillment status and relevant
+  items. Use `amazonOrderId` for Messaging. Never request buyer PII or
+  restricted data tokens. See [order lookup](references/tool-access.md#order-lookup)
+  for filters, response fields and pagination.
 
 For a batch ("message everyone whose order is delayed"), build the order list
 first and show it to the seller before drafting anything.

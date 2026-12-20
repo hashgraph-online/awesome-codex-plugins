@@ -143,9 +143,16 @@ under the confirmed plan and remaining budget; do not ask again for each
 run. Classify the result and hand code fixes to loop-and-implement or package
 faults to write-eval, preserving the loop's rules about changes to its inputs.
 
-On `cloud_pause`, stop. Already-started concurrent work can finish. Use
+On `cloud_pause`, stop new submissions. Already-started work can finish.
+Reconcile it yourself without asking the user to relay logs or hashes. Use
 `edd run reconcile <change> --run <id>` for the original direct run, not
-`cloud resume`. Report submission, handoff, remote status, cleanup and usage
+`cloud resume`, even if a job ID is missing. Follow `next` and inspect each
+record. For a checkpointed run, execute `edd run resume <change> --run <id> --plan`
+yourself. Recover verified results without another key or upload. Ask once for
+only the remaining starts and possible charges if the current scope needs it;
+pass the plan digest yourself, never ask the user to relay it. See the recovery
+reference for the exact execution command. If still blocked, give a
+short status and diagnostic ID. Report handoff, remote status, cleanup and usage
 separately. Do not retry uncertain writes, modify the ledger or count a
 technical failure as a business result. See [recovery](references/runs.md#direct-cloud-recovery).
 

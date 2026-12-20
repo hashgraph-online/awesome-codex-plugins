@@ -5,7 +5,7 @@ license: PolyForm-Shield-1.0.0 (see LICENSE.txt)
 compatibility: Requires an SP-API MCP server exposing Listings Items (getListingsItem, searchListingsItems, patchListingsItem) and Catalog Items; Product Type Definitions, FBA Inventory, A+ Content, and Uploads operations are used when present. AI image and video work uses Amazon Agent Iris when connected, or else the user's own image-model key and a storage bucket. The bundled Python scripts need a host that can run them.
 metadata:
   display-name: "Amazon SP Listing Optimizer"
-  version: "1.4.0"
+  version: "1.5.0"
 ---
 
 # Amazon Listing Optimizer

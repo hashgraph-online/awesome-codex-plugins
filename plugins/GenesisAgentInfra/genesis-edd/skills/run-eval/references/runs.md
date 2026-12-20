@@ -121,20 +121,52 @@ acceptance. Use local Docker for build-identity selection with `--affected`.
 
 ### Direct Cloud recovery
 
-`edd run reconcile <change> --run <id>` uses the run index and attempt ledgers,
-not a packed manifest. With the original runner and ticket it fetches a status
-snapshot for each known job (GET only). A different credential is not silently
-accepted. `--recover-results` additionally verifies and caches a complete
-result in that attempt's `result.tgz`. This is evidence, not a rewritten run,
-a resumed implementation loop, a baseline or a verdict. Never fabricate a
-manifest, transmit the original identity file or delete the original evidence.
+Run `edd run reconcile <change> --run <id>` yourself, including after a
+restart. It reads the original index and attempt ledgers, not a packed
+manifest. It uses GET only, including for an upload whose reply was lost.
+On supporting runners the request key binds the account, ledger and exact
+input. A refreshed ticket can recover a guarded job only when the same runner
+confirms ownership. `--recover-results` also verifies and caches completed
+results as `result.tgz`. This does not rewrite the original run, promote a
+baseline or authorize a new run. Never fabricate a manifest or share job files.
 
-An empty model offer means wait for the next status poll. A lost submission or
-key POST is never retried automatically. A `cloud_pause` stops later groups,
-not jobs already launched together. Check `skipped` for unstarted cases.
-A missing job record or unknown submission cannot establish non-acceptance:
-ask the operator to check the time window and input digest before any new
-upload. An accepted key is not proof of model usage; absent usage is not $0.
+- `admission_pending`: the old request can still arrive. Recheck after the
+  admission window (up to two minutes). For active jobs keep reading status.
+- `not_accepted`: the runner has fenced out late deliveries. No job was
+  accepted. `not_started` is an explicitly skipped case. Check scope and
+  approval before any new upload. An actual hourly refusal is separate.
+- `outcome_unknown`, `job_record_missing`, an expired job, an inaccessible
+  ledger or a binding mismatch is not permission to retry. Preserve evidence.
+  If access expired, sign in to the original account and check again.
+- A missing model offer means wait. Never replay a key handoff. Report
+  cleanup and model usage separately; handoff is not usage or an invoice.
+
+For a direct checkpointed Cloud baseline, head or trial, run
+`edd run resume <change> --run <id> --plan`. This only inspects and caches
+verified evidence. It checks the Spec, code, eval, runtime, model routing,
+expectations and exact archive bytes. A changed input needs a separate run.
+Never combine unrelated histories or hand-edit the checkpoint. Older runs,
+connected browsers and parallel joins have no such checkpoint.
+
+- `ready`, zero starts: run `edd run resume <change> --run <id>` yourself.
+  No upload, key prompt or model call. The linked run revalidates the evidence
+  and performs the normal scoring; the original run stays intact.
+- `ready`, positive starts: summarize the remaining scope, any replacement,
+  model route and possible charges. Obtain authorization for that scope. Run
+  `edd run resume <change> --run <id> --authorize-upload --approved-plan <digest>`
+  with the returned digest. For model use also give `--approved-by <name> --ref <ref>`.
+  Never reuse a previous one-run grant. A replacement requires positive proof
+  of no dispatch and successful cleanup, and is proposed at most once per slot.
+  An account start credit is not a model refund. If another interruption occurs,
+  follow the successor ID, not the original ID.
+- Otherwise wait for admission, quota or login, reconcile again, or report
+  the unresolved attempt. Never force a new run to bypass uncertainty.
+
+During an authorized submission, only the client may redeliver the identical
+bytes once under an open, server-guarded reservation. It never retries an
+unprotected write. Do not script retries. If reconciliation cannot finish,
+report progress and the short diagnostic ID (or run ID) only. Do not ask the
+user to copy logs, hashes or a support report between agents.
 
 ### Model access
 

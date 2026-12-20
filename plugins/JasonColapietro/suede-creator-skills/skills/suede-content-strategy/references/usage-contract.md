@@ -13,3 +13,7 @@ Prioritize a setup guide refresh and a migration decision guide before opening a
 ## Failure and validation
 
 If analytics cannot connect readers to activation, make instrumentation an explicit dependency. Do not invent keyword volume or promise traffic. Keep proposed output within two articles per month and name what is deferred.
+
+## Decision check
+
+For each proposed asset, identify who would reference it, what original evidence they would cite, and which relevant commercial page it supports. Rank topics with declared weights and show the arithmetic. Search demand and the likelihood of earning a reference are distinct.

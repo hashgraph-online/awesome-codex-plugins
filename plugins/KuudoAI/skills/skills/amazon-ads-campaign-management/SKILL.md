@@ -19,7 +19,7 @@ license: PolyForm-Shield-1.0.0 (see LICENSE.txt)
 compatibility: Requires an Amazon Ads MCP server exposing the unified v1 campaign-management tools (allv1_Query/Create/Update/Delete for campaigns, ad groups, ads, targets, and ad associations) plus their product-scoped sibling tools (spv1_/sbv1_/sdv1_/stv1_/dspv1_), which carry the authoritative schemas and are the write path for campaign budgets. FULL_FUNNEL has no product-scoped tools; it is read through allv1_* and only its campaign settings are edited. Offline v3-to-v1 translation needs no integration.
 metadata:
   display-name: "Amazon Ads Campaign Management"
-  version: "0.2.0"
+  version: "0.2.1"
 ---
 
 # Amazon Ads Campaign Management

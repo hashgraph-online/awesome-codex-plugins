@@ -21,3 +21,7 @@ Walk a new account through each step, including back, dismiss, validation failur
 ## Detailed scope and routing
 
 Suede activation path from signup conversion to first value: audits account creation, registration, and trial start (field friction, progressive profiling, passkeys and social sign-in, NIST-aligned password rules, verification, mobile), then designs first-run sequencing, empty states, setup checklists, activation milestones, time to value, and retention-linked measurement. Returns a ranked signup audit or an onboarding flow spec with metrics and up to 3 test hypotheses. Use when visitors start but don't finish signup, or users sign up but never reach first value. NOT FOR: lead-capture and non-account forms (use suede-site-alchemy), lifecycle email sequences (use suede-emails), upgrade prompts and paywalls (use suede-paywalls), cancel flows (use suede-churn-prevention), or deploying auth changes without review.
+
+## Decision check
+
+Define signup as time zero. Measure candidate activation steps in an early window and retention in a disjoint later window. Include eligible non-activators; mark immature cohorts separately. If a credit card requirement raises trial-to-paid, check visitor-to-paid and contribution before declaring the change better.

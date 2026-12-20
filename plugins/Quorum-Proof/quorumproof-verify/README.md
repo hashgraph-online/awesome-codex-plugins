@@ -4,6 +4,8 @@
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/quorumproof-com-docs-390865ea/badge.svg)](https://www.tensorblock.co/mcp/servers/quorumproof-com-docs-390865ea)
 
+[![Listed in ToolIndex](https://toolindex.org/badges/toolindex.svg)](https://toolindex.org/)
+
 Offline, local CLI tools with zero network calls and zero account requirements:
 
 1. **`.NET` (`MidpointRounding.ToEven`) vs SQL Server (`ROUND()`) batch tie-out** for CSV, TSV, JSON, or stdin.

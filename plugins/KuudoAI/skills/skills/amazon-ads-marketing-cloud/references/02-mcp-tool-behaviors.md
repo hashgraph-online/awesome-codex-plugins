@@ -189,14 +189,28 @@ When you see `SignatureDoesNotMatch` or a 403 on a fresh link, first hypothesis:
 
 ## Diagnostic: Campaign Ownership
 
-Before building workflows, verify entity owns campaigns:
+Check Sponsored Products campaign visibility under the confirmed profile.
+In each HTTP block select the confirmed identity if several exist, then set
+the profile. Pass campaign filters as top-level arguments. Start with
+`token = None`.
+
+```python
+if several_identities:
+    await call_tool("set_active_identity", {"identity_id": identity_id})
+await call_tool("set_active_profile", {"profile_id": profile_id})
+args = {"adProductFilter": {"include": ["SPONSORED_PRODUCTS"]}, "maxResults": 10}
+if token:
+    args["nextToken"] = token
+page = await call_tool("allv1_QueryCampaign", args)
+return {"ids": [c["campaignId"] for c in page["campaigns"]], "nextToken": page.get("nextToken")}
 ```
-cm_QueryCampaign            # the account comes from the current block selection, not a header argument
-  adProductFilter: {"include": ["SPONSORED_PRODUCTS"]}
-  stateFilter: {"include": ["ENABLED"]}
-  maxResults: 10
-```
-Empty/403 → SA campaigns on different entity. Entity IDs are `ENTITY...` values for sellers and vendors alike; a value like `A2I58...` is a seller's merchant ID from `accountInfo.id`, not an entity ID.
+
+Follow each `nextToken` until the expected ID is
+found or the pages end. An empty page or no match leaves ownership unresolved.
+Recheck profile, marketplace and filters. A 403 calls for an access check.
+Never switch entities based on these results alone.
+
+Entity IDs are `ENTITY...` values for sellers and vendors alike; a value like `A2I58...` is a seller's merchant ID from `accountInfo.id`, not an entity ID.
 
 ## Multi-Instance Discovery
 

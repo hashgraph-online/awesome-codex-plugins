@@ -4,6 +4,12 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com); versions are semver and
 must match `metadata.version` in SKILL.md.
 
+## [1.5.0] - 2026-12-19
+
+### Changed
+
+- Use current catalog operations and source seller SKUs from the seller, inventory or items in an available order.
+
 ## [1.4.0] - 2026-12-19
 
 ### Changed
