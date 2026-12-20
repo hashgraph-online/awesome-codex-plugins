@@ -105,4 +105,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 More: https://okdata.online/skills/account-audit/?src=skill-okdata-account-audit · 中文：https://okdata.online/zh/skills/account-audit/?src=skill-okdata-account-audit
 
-Generated from okdata catalog 9e1b277a4a819228, price book 20a821bb92d49e54.
+Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.

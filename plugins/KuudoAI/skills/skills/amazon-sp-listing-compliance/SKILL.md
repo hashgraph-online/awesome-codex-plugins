@@ -18,7 +18,7 @@ license: PolyForm-Shield-1.0.0 (see LICENSE.txt)
 compatibility: Uses the Listings Restrictions API (getListingsRestrictions) on an SP-API MCP server. Where the host also exposes Amazon's Seller Assistant (Amazon's Selling Partner connector does), it can confirm current rules live; without it the gate runs on the bundled regulatory map and says so. Without any server it can still classify and ask, but can't check gating.
 metadata:
   display-name: "Amazon SP Listing Compliance"
-  version: "0.1.3"
+  version: "0.2.0"
 ---
 
 # Amazon listing compliance gate
@@ -76,27 +76,26 @@ On a code-mode SP-API MCP server:
   - optional: `conditionType` (`new_new`, `new_open_box`, `new_oem`,
     `refurbished_refurbished`, `used_*`, `collectible_*`, and others),
     `reasonLocale`, and `productType`
-- **Select the seller.** Call `list_identities`, filter to the seller the
-  user named inside the sandbox, and call
-  `set_active_identity({"identity_id": …})` at the top of **every**
-  `execute` block that touches seller data: on HTTP nothing carries to the
-  next block. Ask which seller unless the user already said; never pick one
-  yourself.
-- `getListingsRestrictions` needs `sellerId`: the seller's **merchant ID**.
-  On a merchant-ID identity it's the `label`. On a managed-app identity
-  (`attributes.mode: "managed_app"`) the `label` is the store name and no
-  identity field carries the merchant ID. Read it from Product Pricing:
-  `pricing_getPricing` with `ItemType: "Sku"` and up to 20 of the seller's
-  SKUs returns it as `Product.Identifiers.SKUIdentifier.SellerId` for each
-  SKU with an active offer (`status: "Success"`). On 2026-10-18 the ID it
-  returned worked for `getListingsRestrictions`. If the Kuudo Amazon Ads
-  MCP is also connected, a seller profile's `accountInfo.id` from
-  `ac_listProfiles` is the same ID when its `accountInfo.name` matches the
-  store; it worked as `sellerId` in `listings_searchListingsItems` on
-  2026-11-02. If neither gives the ID, ask for their merchant token (shown
-  in Seller Central account settings). Never substitute an account ID, an MCID, a store name,
-  an identity `id`, or a guess. If it's genuinely unavailable, mark gating
-  **"seller to confirm"**.
+- **Select the seller.** Resolve the user's seller with `list_identities`.
+  Ask if ambiguous. In each HTTP `execute` block select the identity if
+  several exist, then set a marketplace it covers with `set_active_marketplace`.
+  A sole identity is automatic. Pass the same marketplace in `marketplaceIds`.
+- Use the merchant ID for `sellerId`. Use `selling_partner_id` only when the
+  provider explicitly identifies it as this seller's merchant ID. A vendor
+  identity cannot establish seller scope. A merchant-ID identity carries
+  the ID in its label. A managed-app label is a store name.
+- Without a verified ID, run `pricing_getPricing` with `ItemType: "Sku"`
+  and the same `MarketplaceId`. Pass up to 20 of this seller's SKUs in
+  `Skus`. In `payload`, use `Product.Identifiers.SKUIdentifier.SellerId` from
+  rows with `status: "Success"` if all nonempty IDs agree.
+- If Pricing yields no ID and Kuudo Ads is connected, use `ac_listProfiles`
+  under the confirmed Ads identity. Only use `accountInfo.id` from a unique
+  seller profile verified for the same store and marketplace. A name match
+  alone is insufficient. This worked as `sellerId` in
+  `listings_searchListingsItems` on 2026-11-02. Stop and ask if sources
+  conflict. If still unresolved, ask for the seller's merchant
+  token from Seller Central. Never substitute an identity ID, account ID,
+  store name or guess. If unavailable, mark gating **"seller to confirm"**.
 
 **Seller Assistant** (Amazon's AI assistant for seller questions) is the live
 source for rule confirmation, but it is **not** an SP-API operation, so

@@ -174,7 +174,7 @@ def timed_ledger(ledger, clock):
                 return Unknown("local request and response times are out of order")
         except Unknown as problem:
             return problem
-        joined.append({**row, "provider_time": row.get("time"), "time": local["time"],
+        joined.append({**row, "provider_time": row.get("provider_time", row.get("time")), "time": local["time"],
                        "dispatched_at": local["dispatched_at"]})
     return joined
 

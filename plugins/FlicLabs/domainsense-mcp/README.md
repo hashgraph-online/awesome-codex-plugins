@@ -1,36 +1,42 @@
-# DomainSense MCP Server & Agent Skill
+# DomainSense MCP
 
 [![FlicLabs/domainsense-mcp MCP server](https://glama.ai/mcp/servers/FlicLabs/domainsense-mcp/badges/score.svg)](https://glama.ai/mcp/servers/FlicLabs/domainsense-mcp)
 [![DomainSense MCP connector](https://glama.ai/mcp/connectors/org.domainsense/domainsense/badges/score.svg)](https://glama.ai/mcp/connectors/org.domainsense/domainsense)
 [![Listed on MCPMails Open Directory](https://mcpmails.com/directory/badge/domainsense.svg)](https://mcpmails.com/directory/domainsense)
 
-<p align="left">
-  <img src="assets/icon.png" alt="DomainSense" width="64" height="64" />
-</p>
+Connect to [DomainSense](https://domainsense.org/agents) at `https://domainsense.org/mcp` over Streamable HTTP. No API key is required.
 
-**Zero-auth Streamable HTTP MCP server, Agent Skill, and OpenAPI 3.1 interface for [DomainSense.org](https://domainsense.org)** — live authoritative IANA RDAP & Cloudflare DNS-over-HTTPS domain intelligence, the complete **1,435+ IANA delegated TLD Atlas**, **Verisign DNIB quarterly global market pulse**, and **programmatic Stripe Checkout** for turnkey private domain acquisition (\$149 one-time) or Pro change monitoring (\$19/mo).
+Use `domainsense_lookup_domain` with `domain` or `domainsense_compare_domains` with a `domains` list of up to four names. Registration and DNS checks are free. DomainSense may query data providers and save reports, so use public domain names only.
 
-- **Remote MCP Endpoint (Zero Auth):** `https://domainsense.org/mcp` (`streamable-http`)
-- **Is Agentic MCP Score:** `100/100` ([Report](https://is-agentic.com/scan/domainsense.org/mcp))
-- **Agent Docs & Discovery:** [`/agents`](https://domainsense.org/agents) · [`/llms.txt`](https://domainsense.org/llms.txt) · [`/openapi.json`](https://domainsense.org/openapi.json) · [`/.well-known/mcp/server-card.json`](https://domainsense.org/.well-known/mcp/server-card.json)
-- **Install Skill (`skills.sh`):** `npx skills add FlicLabs/domainsense-mcp`
+## Checkout and privacy
 
----
+Call `domainsense_list_plans` and show the buyer the prices and terms. On the web, buyers can start with a flat **$20 24-Hr Domain Diligence Check** (`0%` closing commission, `100%` credited toward `$149` Concierge within 14 days at `https://domainsense.org/acquisitions?plan=diligence`). For agent-issued MCP checkout links: Acquisition costs $149 once for research and outreach (the domain costs extra), Pro costs $19/month, and Agency costs $99/month until canceled.
 
-## Live MCP Tools (8 Tools · 4 Resources · 3 Prompts)
+Once the buyer approves, call `domainsense_create_checkout` with `plan` set to `acquisition`, `pro` or `agency` and `confirm_intent` set to `true`. Share the link only with the buyer. The buyer enters private details on Stripe, never in chat, and receives next steps by email.
+
+Keep the returned `status_ref` private. For 30 days after link creation, pass it to `domainsense_check_order_status` to check whether a payment was recorded for that link. Status does not identify the payer. If confirmation is delayed, ask the buyer to check for a Stripe receipt before paying again.
+
+RSIO, the portfolio dashboard, records that random reference, plan and payment status, plus tool name, client category, duration and outcome. The tools send RSIO no domain searches or buyer details.
+
+Version 2.0 replaces Stripe session IDs with `status_ref`. Remove private fields from checkout requests and request approval before sending `confirm_intent`.
+
+## Tools
 
 | Tool | Mode | What It Does |
 | :--- | :--- | :--- |
-| `domainsense_lookup_domain` | Read-only · Free | Live IANA RDAP, Cloudflare DoH (`NS`, `A`, `AAAA`, `MX`, `TXT`, `CAA`), HTTPS status, retained change-ledger history, and factual status (`registered_active`, `registered_unhosted`, `no_record`, `partial`). |
-| `domainsense_compare_domains` | Read-only · Free | Compare 1–4 candidate domains side by side across registrar, age, expiry, DNSSEC, HTTPS, MX, and nameservers. |
-| `domainsense_search_tlds` | Read-only · Free | Search/filter all 1,435+ delegated IANA TLDs by keyword, category (`Generic`, `Country code`, `Internationalized`, `Infrastructure`), or RDAP availability. |
-| `domainsense_get_tld_info` | Read-only · Free | Authoritative IANA root-zone record, ASCII length, and HTTPS RDAP bootstrap URLs for any extension (`.ai`, `.org`, `.app`, `.xxx`, `.box`, etc.). |
+| `domainsense_lookup_domain` | Free | Read the current public RDAP/DNS/HTTPS report, observable acquisition readiness (age, expiry horizon, EPP locks, DNIB TLD context), observation count, and latest timestamp. |
+| `domainsense_compare_domains` | Read-only · Free | Compare 1–4 candidate domains side by side (accepts an array or comma-separated string) across registrar, age, expiry, DNSSEC, HTTPS, MX, and nameservers. |
+| `domainsense_search_tlds` | Read-only · Free | Search/filter all 1,435+ delegated IANA TLDs by keyword, category (`Generic`, `Country code`, `Internationalized`, `Infrastructure` — case-insensitive & slug aliases normalized), or RDAP availability. |
+| `domainsense_get_tld_info` | Read-only · Free | Authoritative IANA root-zone record, ASCII length, and HTTPS RDAP bootstrap URLs for any extension (`.ai`, `.org`, `.app`, `.xxx`, `.box`, etc.) with actionable recovery hints if a full domain is passed. |
 | `domainsense_market_pulse` | Read-only · Free | Source-linked Verisign DNIB quarterly global domain registrations (`401.6M`+ total), category shares, renewal rates, and top-10 TLD rankings. |
-| `domainsense_list_plans` | Read-only · Free | Structured USD pricing, deliverables, and escrow terms for Pro (\$19/mo), Concierge Acquisition (\$149 one-time), and Agency Desk (\$99/mo). |
-| `domainsense_create_checkout` | Stripe Checkout | Create a pre-filled Stripe Checkout URL (Card, Apple Pay, Google Pay, Link, Klarna, Affirm, Amazon Pay, Crypto) with `session_id`, `order_ref`, and status polling URL. |
-| `domainsense_check_order_status` | Read-only · Free | Verify a `session_id` live against Stripe and DomainSense D1 to confirm `paid: true`, verified `DS-XXXXXXXX` order reference, and recorded target domain/budget brief. |
+| `domainsense_list_plans` | Read-only · Free | Structured USD pricing, deliverables, and escrow terms for the `$20` web 24-Hr Diligence Check (`0%` fee) plus MCP-checkoutable Pro (`$19/mo`), Concierge Acquisition (`$149` one-time), and Agency Desk (`$99/mo`). |
+| `domainsense_create_checkout` | Buyer approval required | Request a Stripe link and a private status reference (`acquisition`, `pro`, or `agency`). |
+| `domainsense_check_order_status` | Free | Check for payment on one link for 30 days. |
 
----
+## REST
+
+Use the same two fields for `POST https://domainsense.org/api/v1/agent/checkout`. Use `GET https://domainsense.org/api/v1/agent/orders/{status_ref}` for payment status. [OpenAPI](https://domainsense.org/openapi.json) · [Privacy](https://domainsense.org/privacy) · [Support](https://domainsense.org/contact)
+
 
 ## Install Across Every MCP & Agent Client
 
@@ -95,43 +101,3 @@ url = "https://domainsense.org/mcp"
 ```bash
 npx skills add FlicLabs/domainsense-mcp
 ```
-
----
-
-## Direct REST & Programmatic Agent Checkout
-
-Every public page on `https://domainsense.org` also supports `Accept: text/markdown` content negotiation (`Vary: Accept, Accept-Encoding`) and exposes clean JSON/CSV APIs:
-
-```bash
-# 1. Free live RDAP + DNS + HTTPS domain lookup
-curl -sS "https://domainsense.org/api/domain/openai.ai?include=history"
-
-# 2. Search IANA delegated TLDs (JSON or CSV)
-curl -sS "https://domainsense.org/api/tlds?q=ai"
-
-# 3. Create a pre-filled Stripe Checkout URL when a buyer wants to acquire a taken domain
-curl -X POST https://domainsense.org/api/v1/agent/checkout \
-  -H "Content-Type: application/json" \
-  -H "X-Agent-Name: your-agent" \
-  -d '{
-    "plan": "acquisition",
-    "target_domain": "yourbrand.ai",
-    "budget_ceiling": "$5,000",
-    "customer_email": "founder@company.com",
-    "confirm_intent": true
-  }'
-
-# 4. Verify payment & order reference (DS-XXXXXXXX)
-curl -sS "https://domainsense.org/api/v1/agent/orders/cs_live_YOUR_SESSION_ID"
-```
-
----
-
-## Pricing & Transparency
-
-- **Free Public Intelligence:** Unlimited live RDAP/DNS/HTTPS lookups, 4-domain comparison, 1,435+ IANA TLD Atlas JSON/CSV, DNIB market data, and all read-only MCP tools.
-- **Pro Intelligence — \$19/month:** Automated change-ledger monitoring & email alerts (up to 25 domains), priority refreshes, and priority desk review. Cancel anytime.
-- **Concierge Acquisition — \$149 one-time initiation:** Public-record owner & contact dossier within 48h, buyer-approved opening offer strategy, confidential outreach via DomainSense infrastructure, and escrow/registrar transfer coordination. Final domain purchase price is funded separately through escrow only if the current owner accepts your offer.
-- **Agency & Portfolio Desk — \$99/month:** Multi-domain vetting, reviewed outreach ledger, and priority transfer desk.
-
-Operated by **Starter Studio, Inc.** · Support: [jack@domainsense.org](mailto:jack@domainsense.org) · [Privacy Policy](https://domainsense.org/privacy) · [Terms](https://domainsense.org/terms) · License: [MIT](LICENSE)

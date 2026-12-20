@@ -1,7 +1,7 @@
 {
   "name": "awesome-game-skill",
-  "version": "1.1.0",
-  "description": "33 MIT game-feel, combat, 3D optimization, and roguelike Agent Skills with paired 60fps browser sandboxes for Godot 4, Unity, and Web/TypeScript.",
+  "version": "1.3.0",
+  "description": "37 MIT game-dev Agent Skills: Game Character 1.3 (1 PNG -> playable Web & Godot 4 fighter with 10 showcase styles), GameBrain 60 repo auditor CLI, GameStyle WebGL2/Godot/Unity shaders, plus 28 live 60fps game-feel sandboxes.",
   "author": {
     "name": "Kajian AI",
     "url": "https://github.com/gdfsdjj145"
@@ -12,20 +12,22 @@
   "license": "MIT",
   "keywords": [
     "gamedev",
+    "game-character",
     "game-feel",
     "godot",
     "unity",
     "roguelike",
     "agent-skills",
+    "shaders",
     "combat"
   ],
   "interface": {
     "displayName": "GameSkill",
-    "shortDescription": "33 MIT game-feel, combat, and roguelike skills for Godot 4, Unity & Web",
+    "shortDescription": "37 MIT game-character, shader, game-feel & roguelike skills for Web, Godot 4 & Unity",
     "developerName": "Kajian AI",
     "category": "Development",
-    "brandColor": "#F8D147",
-    "websiteURL": "https://gameskill.dev/game-feel-skill",
+    "brandColor": "#B6F23B",
+    "websiteURL": "https://gameskill.dev/game-character-skill",
     "composerIcon": "./assets/logo.svg",
     "logo": "./assets/logo.svg",
     "defaultPrompt": [

@@ -19,6 +19,8 @@
 
 # Agent Reliability Analyzer — find and fix AI agent reliability gaps
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-trustabl-agent-reliability-analyzer-2182178d/badge.svg)](https://www.tensorblock.co/mcp/servers/github-trustabl-agent-reliability-analyzer-2182178d)
+
 **Agent Reliability Analyzer** is Trustabl's open-source, deterministic scanner that finds and fixes agent reliability failures in AI agent code before it reaches production. Find what will make your AI agent fail — then fix it with one command.
 
 Deterministic static analysis for agent code, across nine SDKs and seven languages.
@@ -591,7 +593,10 @@ repeated scans are fast and offline-capable. `trustabl vulndb pull` refreshes th
 cache on demand; `--no-rules-update` pins to the cache at any age (fully offline).
 Only concretely-pinned versions are matched
 — a declared range (`^1.0`, `>=2`) can't be resolved to one version without a
-lockfile, so it is left unmatched rather than guessed. The snapshot version is
+lockfile, so it is left unmatched rather than guessed. A package that a committed
+MCP client config launches at an exact version (`uvx name@1.2.3`,
+`npx name@1.2.3`, `pipx run --spec name==1.2.3`) is matched too, and reported
+against the config file and line; docker images are not matched. The snapshot version is
 folded into the `ScanID` only when `--vuln-scan` is on, so the result is honest
 about which vulnerability data produced it while a default scan stays
 byte-identical to before.

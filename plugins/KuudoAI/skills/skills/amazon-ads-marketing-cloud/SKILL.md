@@ -17,7 +17,7 @@ compatibility: Running queries and building audiences requires an Amazon Ads MCP
 license: PolyForm-Shield-1.0.0 (see LICENSE.txt)
 metadata:
   display-name: "Amazon Marketing Cloud"
-  version: "0.6.0"
+  version: "0.7.0"
 ---
 
 # Amazon Marketing Cloud (AMC) Skill
@@ -99,7 +99,7 @@ Before any AMC API call, establish context. One identity may scope a single inst
 ### Always
 
 1. `list_identities` → `set_active_identity` — choose the advertising identity. With one, use it and say which. With several, ask unless the user named one. Its region comes with it, and there is no separate region tool. The listing's own profile list is partial, so use `ac_listProfiles` for profiles.
-2. Selections (`set_active_identity`, `set_active_profile`, `set_active_account`) belong to the MCP session, so a new session or reconnect starts without them. `get_active_profile` and `get_active_account` report the current selection, and `clear_selection` forgets it. If a call reports no active identity, set it again before retrying.
+2. Each HTTP `execute` block starts without profile or account scope. In every block, including polls and downloads, restore the confirmed identity if there are several, then the required profile or account. A sole identity is automatic. Send the required AMC headers on each call. After a failed block, reconcile any potentially completed writes before retrying.
 3. The Kuudo Amazon Ads MCP lists only `search`, `get_schema`, and `execute`. Its ~765 tools, the `amc_*` ones included, are found with `search` and called by name.
 
 ### Single-instance fast path
@@ -117,7 +117,7 @@ If the user already knows the instance / profile they want, continue from the Al
 If the identity manages multiple brands (an agency identity often does), enumerate before picking:
 
 ```
-set_active_identity (once)
+set_active_identity (if several identities, in each block)
   → ac_ListAdsAccounts                       # enumerate accounts
   → for each account/country:
        set_active_profile to that profile
@@ -163,7 +163,7 @@ amc_createWorkflow
   privacyFilteringBehavior: "REMOVE_VALUES"
 ```
 
-This is the minimal shape. Check `get_schema` for the operation before adding a parameter: some kwargs that look right are rejected and others are silently ignored, so an accepted call doesn't prove one took effect. If the SQL uses `CUSTOM_PARAMETER('foo')`, declare every name in `inputParameters[]`; a missing declaration surfaces only when the workflow runs, and a dry run catches it. Both are covered in `references/02-mcp-tool-behaviors.md` → Workflow Creation.
+This is the minimal shape. Check `get_schema` for the operation before adding a parameter: use only declared fields and verify the intended effect. If the SQL uses `CUSTOM_PARAMETER('foo')`, declare every name in `inputParameters[]`; a missing declaration surfaces only when the workflow runs, and a dry run catches it. Both are covered in `references/02-mcp-tool-behaviors.md` → Workflow Creation.
 
 **Suppression strategy — pick one based on intent:**
 
@@ -270,7 +270,7 @@ The full dialect rules, the audience-to-sizing table pairs, and the sizing and d
 |---|---|
 | "Aggregation threshold not met" | `HAVING COUNT(DISTINCT user_id) >= N` or broaden grouping |
 | 400 on execution | Use full datetime: `yyyy-MM-dd'T'HH:mm:ss` |
-| 403 `Unauthorized request` on an AMC call | First check the ID type: a seller's merchant ID from `accountInfo.id` gets this, and the `ENTITY…` value from `alternateIds` fixes it (Pre-Flight step 4b). Otherwise the identity can't reach that instance or entity: check `amc_listInstances` for the entity, and `set_active_identity` again if the selection was lost |
+| 403 `Unauthorized request` on an AMC call | First check the ID type: a seller's merchant ID from `accountInfo.id` gets this, and the `ENTITY…` value from `alternateIds` fixes it (Pre-Flight step 4b). Otherwise the identity can't reach that instance or entity: in each fresh block select the confirmed identity with `set_active_identity` if several exist, then check `amc_listInstances` for the entity |
 | 400 `entityId provided is null` | Pass `Amazon-Advertising-API-AdvertiserId` on the call; it doesn't ride from `set_active_profile` |
 | 403 "Terms and conditions must be accepted" | See terms acceptance flow below |
 | `internal_error` with cryptic `details[0].issue` | Map via `references/10-errors-and-fixes.md` |
@@ -296,7 +296,7 @@ This is a binding legal action. Never auto-accept. When the identity is an agenc
 References 01 to 11 are numbered in the order work usually reaches them; 12 is the entry point for audience work.
 
 - `references/01-atlas-knowledge-base.md` — How this skill uses Amazon Agent Atlas: its collections and topics, why IDs can't be stored, how Chroma retrieval behaves there (chunks, cosine distances, `where` and `where_document` filters), its tools, retrieval patterns, and the AMC documents by title. Read it whenever Atlas results are weak.
-- `references/02-mcp-tool-behaviors.md` — MCP tool behaviors not in schemas: workflow creation, execution, download pipeline, audience rules, instance scoping, multi-instance discovery, session selections.
+- `references/02-mcp-tool-behaviors.md` — MCP tool behaviors not in schemas: workflow creation, execution, download pipeline, audience rules, instance scoping, multi-instance discovery, per-block selections.
 - `references/03-readiness-checks.md` — Access states, data coverage, paid features, multi-marketplace rules, retail readiness, readiness verdicts.
 - `references/04-analyses-and-misreadings.md` — Each analysis's inputs, comparison baseline, misreadings, and Atlas sources.
 - `references/05-audience-design.md` — Audience patterns, seasonal phasing, lookalike seeds, naming, lifecycle, and the Atlas document map.
@@ -307,4 +307,3 @@ References 01 to 11 are numbered in the order work usually reaches them; 12 is t
 - `references/10-errors-and-fixes.md` — Error messages and envelopes mapped to the corrective action.
 - `references/11-reply-formats.md` — Reply shapes, the definition card, action card, approval preview, and verdict.
 - `references/12-audience-workflow.md` — The six-step audience workflow in full: framing the decision, readiness, choosing the analysis, the definition card and draft SQL, the activation plan, and measurement. Start here for any audience request; it routes to 03, 04, 05, and 08.
-- `evals/evals.json` — Test prompts and assertions for evaluating this skill.

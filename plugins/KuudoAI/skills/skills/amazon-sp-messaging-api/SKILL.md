@@ -18,7 +18,7 @@ license: PolyForm-Shield-1.0.0 (see LICENSE.txt)
 compatibility: Requires an SP-API MCP server exposing the Messaging API v1 operations, plus Orders to look up orders. Attachments also need the Uploads API createUploadDestinationForResource and a host shell (curl, openssl) to upload the file to the returned URL. The seller's app needs the Buyer Communication role. Without a server the skill can only draft and explain.
 metadata:
   display-name: "Amazon SP Buyer Messaging"
-  version: "0.2.2"
+  version: "0.3.0"
 ---
 
 # Amazon buyer messaging
@@ -89,9 +89,10 @@ MCP server (top-level tools `search`, `get_schema`, `execute`):
   first send of each type. Where it disagrees with this skill on argument
   names, types, or shapes, the schema wins. It never overrides the approval
   or data rules here.
-- **Select the seller** at the top of every `execute` block that touches
-  seller data. Ask which seller unless the user already said; never pick one
-  yourself.
+- **Restore the seller and marketplace** in each HTTP `execute` block,
+  including uploads and sends. A sole identity is automatic. With several,
+  select the confirmed identity first. Ask if the choice is ambiguous.
+  Set a marketplace it covers and match the order's marketplace.
 
 Other servers use other prefixes; use whatever their discovery returns. If
 `search("getMessagingActionsForOrder")` finds nothing, the server doesn't

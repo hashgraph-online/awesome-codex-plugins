@@ -1,6 +1,6 @@
 ---
 name: okdata-spotify
-description: "Public Spotify data through okdata: tracks, artists, shows. 5 endpoints, $0.0025–$0.0035 a call. Use when a task needs Spotify data. 通过 okdata 取Spotify公开数据：tracks、artists、shows。5 个接口，每次 $0.0025–$0.0035。"
+description: "Public Spotify data through okdata: tracks, artists, shows. 6 endpoints, $0.0025–$0.0035 a call. Use when a task needs Spotify data. 通过 okdata 取Spotify公开数据：tracks、artists、shows。6 个接口，每次 $0.0025–$0.0035。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > The world's largest music streaming service: song search, song details with total plays, and artist profiles with monthly listeners and top songs. (Spotify：全球最大的音乐流媒体平台：歌曲搜索、带总播放量的歌曲详情，以及带月听众和热门歌曲的歌手资料。)
 
-5 endpoints, $0.0025–$0.0035 a call. Nothing here needs a Spotify account, cookie or QR login.
+6 endpoints, $0.0025–$0.0035 a call. Nothing here needs a Spotify account, cookie or QR login.
 
 ## Which endpoint answers which question
 
@@ -17,6 +17,7 @@ license: MIT
 | Spotify track search (Spotify 歌曲搜索): Songs on Spotify by keyword: title, artists, album, length, cover and whether it is explicit. | `spotify.tracks.search` | `query` | $0.0035 per call · about 20 results per page |
 | Spotify track details (Spotify 歌曲详情): One Spotify song by its link: title, artists, album, total plays, length, release date, track number and cover. | `spotify.tracks.get` | `url` | $0.0035 per call |
 | Spotify artist profile (Spotify 歌手资料): A Spotify artist by link: followers, monthly listeners, world rank, the cities that listen most, top songs with plays, release counts and related artists. | `spotify.artists.get` | `url` | $0.0035 per call |
+| Spotify artist albums (Spotify 歌手专辑): An artist's releases on Spotify, newest first, 50 a page: name, link, cover; ext has whether it is an album, single or compilation, the release date, how many tracks and the artist's total release count. | `spotify.list.artist_albums` | `url` | $0.0035 per call · about 50 results per page |
 | Spotify podcast show (Spotify 播客节目): A podcast show on Spotify by link: name, description, cover, number of episodes as posts; ext has the publisher, star rating out of 5 and how many rated it, language, categories, explicit flag and whether it is audio, video or both. | `spotify.get.show` | `url` | $0.0025 per call |
 | Spotify podcast episodes (Spotify 播客单集): The episodes of a Spotify podcast show, newest first, 50 a page: title, description, release date and cover; ext has the length in seconds, the show link, publisher, explicit and video flags and a preview clip. | `spotify.list.show_episodes` | `url` | $0.0025 per call · about 50 posts per page |
 
@@ -65,4 +66,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Spotify endpoint with its full contract: https://okdata.online/apis/spotify/?src=skill-okdata-spotify
 
-Generated from okdata catalog 9e1b277a4a819228, price book 20a821bb92d49e54.
+Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.

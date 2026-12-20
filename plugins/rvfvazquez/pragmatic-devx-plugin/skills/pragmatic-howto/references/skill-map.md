@@ -93,6 +93,31 @@ For checking implementation against a named spec, see `pragmatic-spec-check` or 
 
 ---
 
+## Ideas
+
+Assessments live in `docs/ideas/<idea-slug>.md`. Use this layer only when it is not yet established that the idea should be built.
+
+---
+
+### pragmatic-idea-assess
+
+**Purpose:** Judge a raw idea against the repository's facts and the user's answers, and record a go / needs-clarification / kill recommendation before any spec exists.
+
+**Output:** `docs/ideas/<idea-slug>.md` (with `Leads to:` naming the spec, initiative or arch spec a `go` points to)
+
+**Pre-conditions:**
+- If an assessment exists for this slug, STOP and confirm before replacing it.
+- `docs/constitution.md` loaded if present (not required).
+
+**Behavior:**
+- Applies the premise-check signals as facts, without its reconsider question.
+- One mandatory value round (who feels the pain, how it is handled today, what happens if nothing is done), answered by the user.
+- Alternatives always include do nothing, reuse/buy, and a smaller version.
+- `--product` (or an explicit product/market request) adds target users, success metrics and one `fact-finder` alternatives survey; off by default.
+- The verdict is a `➡️` recommendation with sources; the user decides, and the next skill is invoked only on confirmation.
+
+---
+
 ## Initiatives
 
 All initiatives live in `docs/initiatives/<initiative-slug>.md`. Use this layer only when a problem is too large for a single feature spec — a single feature should go straight to `pragmatic-spec-create`.
@@ -108,6 +133,8 @@ All initiatives live in `docs/initiatives/<initiative-slug>.md`. Use this layer 
 **Pre-conditions:**
 - No initiative file exists for this slug yet.
 - `docs/constitution.md` checked first (load if present).
+
+**Premise check:** go, clarify or reconsider.
 
 **Behavior:**
 - Reuses `pragmatic-spec-create` Step 2.5's over-broad-scope test — but where that step recommends splitting, here the same signal means architecture work is needed before any feature.
@@ -154,6 +181,8 @@ All feature specs live in `docs/specs/<feature-slug>.md`.
 - No spec file exists for this feature slug yet.
 - `docs/constitution.md` checked first (load if present).
 
+**Premise check:** go, clarify or reconsider (skipped when called with `premise-check=skip`).
+
 **Spec sections produced:**
 1. Overview (title, status, author, created, version)
 2. Problem Statement
@@ -167,7 +196,7 @@ All feature specs live in `docs/specs/<feature-slug>.md`.
 
 Changelog is not part of the initial document — it is appended later by `pragmatic-spec-update` on the first edit.
 
-**Guard:** If a spec already exists at the target path, STOP. Offer `pragmatic-spec-update` or `pragmatic-spec-validate` instead. Only replace if the user explicitly confirms.
+**Guard:** If a spec already exists at the target path, STOP. Offer `pragmatic-spec-update` or `pragmatic-spec-validate` instead; if that spec is `Delivered`, offer only a change spec (`- **Changes**: <slug>`). Only replace if the user explicitly confirms.
 
 ---
 
@@ -204,7 +233,7 @@ Changelog is not part of the initial document — it is appended later by `pragm
 - Bumps version (patch for corrections, minor for new requirements).
 - Appends changelog entry with date, change description, and author.
 
-**Guard:** If spec is in `Approved` status and the change affects acceptance criteria, confirm with the user before proceeding.
+**Guard:** If spec is in `Approved` status and the change affects acceptance criteria, confirm with the user before proceeding. A `Delivered` spec is never updated: the skill refuses and offers a change spec (`pragmatic-spec-create`, `- **Changes**: <slug>`).
 
 ---
 
@@ -213,7 +242,8 @@ Changelog is not part of the initial document — it is appended later by `pragm
 **Purpose:** Translate an approved spec into a working implementation, guided by spec decisions, architecture constraints, and project rules.
 
 **Pre-conditions:**
-- Spec exists with `Status: Review` or `Status: Approved`.
+- Spec exists with `Status: Review` or `Status: Approved`. A `Delivered` spec has nothing left to build; the skill stops and offers a change spec.
+- On the check's PASS, the skill sets the spec to `Status: Delivered`.
 - No open `[TODO: ...]` items in technology decisions or acceptance criteria.
 - Architecture specs loaded from `docs/arch/` if they exist.
 - Constitution loaded from `docs/constitution.md` if it exists.
@@ -261,7 +291,7 @@ Assert the block and instruct the user to run `pragmatic-spec-validate` + `pragm
 - Reads the relevant implementation files.
 - Dimension 2 (Structural & Security-Control Adherence) verifies section 8 security controls exist in the code (ownership check, input validation, no hardcoded secret). A security-criterion FAIL is always `[code]` and blocks "done".
 - Reports each item individually with evidence (file path, line reference, or explanation of gap).
-- Recommended Actions are tagged `[code]` or `[pragmatic-spec-update]` depending on whether the fix belongs in the implementation or the spec.
+- Recommended Actions are tagged `[code]` or `[pragmatic-spec-update]` depending on whether the fix belongs in the implementation or the spec; on a `Delivered` spec, a spec-side fix is `[pragmatic-spec-create]` (a change spec).
 
 ---
 

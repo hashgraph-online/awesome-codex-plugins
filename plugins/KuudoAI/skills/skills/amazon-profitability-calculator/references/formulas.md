@@ -166,11 +166,3 @@ storage, 15% referral, $6.31 FBA — to the cent:
 Break-even differs by a cent because the reference implementation re-derives the FBA
 price band at the lower price while this run held FBA fixed. In live mode a probe
 sweep captures that band change.
-
-This case ships as `scripts/fixtures/per-unit-us-home-kitchen.json`, alongside
-`per-unit-beauty-whole-band.json`, which pins the discontinuity behaviour. Re-run both
-after any change to the script:
-
-```bash
-python scripts/validate_fixtures.py
-```

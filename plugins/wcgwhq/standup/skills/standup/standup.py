@@ -156,16 +156,19 @@ PERSONAL_DEFAULT: list = []
 #
 # Anthropic: cache writes bill at 1.25x input (5 minutes) and 2x (1 hour);
 # cache reads at 0.1x unless the model lists its own rate.
-# Google, OpenAI, xAI and Cursor charge nothing extra to write the cache.
+# Google, OpenAI, xAI and Cursor charge nothing extra to write the cache
+# (OpenAI's 30-minute and 12-hour cache writes on GPT-6 and 5.6 are left out).
 # Long-prompt surcharges (Gemini 3.1 Pro and Grok 4.7 above 200k tokens, GPT
 # above 272k, Haiku 5.5 above 100k) are left out: the agents' logs do not say
 # how long each prompt was, so those rows can run low.
 #
-# A model with no row here is UNPRICED: its tokens are counted and its cost is
-# left out and said so, until the user adds a row to pricing.json, e.g.
+# A model released after this table is priced as its family's nearest row
+# (gpt-6.4-astra as gpt-6.3-astra, opus-5-6 as opus-5-5), and the report names
+# the row it used. Only a model from a family with no row at all is UNPRICED,
+# until the user adds one to pricing.json, e.g.
 # {"kimi": {"input": 0.6, "output": 3, "read": 0.1}}. A pricing.json key
 # prices every model id that starts with it.
-PRICES_AS_OF = "2026-12-06"
+PRICES_AS_OF = "2026-12-17"
 
 
 def _claude(inp: float, out: float, read: float | None = None) -> dict:
@@ -178,31 +181,57 @@ def _rate(inp: float, out: float, read: float) -> dict:
 
 
 DEFAULT_PRICING = {
-    # Anthropic: platform.claude.com/docs/en/about-claude/pricing
+    # Anthropic: platform.claude.com/docs/en/about-claude/pricing. Opus 4.1,
+    # Opus 4, Sonnet 4.5 and Sonnet 4 are retired; theirs are the last list prices.
     "fable-5-2": _claude(8, 40, 0.20), "mythos-5-2": _claude(8, 40, 0.20),
     "fable-5-1": _claude(10, 50, 0.25), "mythos-5-1": _claude(10, 50, 0.25),
     "fable-5": _claude(10, 50), "mythos-5": _claude(10, 50),
     "opus-5-5": _claude(4, 20, 0.20),
-    "opus-5": _claude(5, 25), "opus-4-8": _claude(5, 25),
-    "opus-4-7": _claude(5, 25), "opus-4-6": _claude(5, 25),
+    "opus-5": _claude(5, 25), "opus-4-8": _claude(5, 25), "opus-4-7": _claude(5, 25),
+    "opus-4-6": _claude(5, 25), "opus-4-5": _claude(5, 25),
+    "opus-4-1": _claude(15, 75), "opus-4": _claude(15, 75),
     "sonnet-5-5": _claude(2, 10, 0.10),
     "sonnet-5": _claude(2, 10), "sonnet-4-6": _claude(3, 15),
+    "sonnet-4-5": _claude(3, 15), "sonnet-4": _claude(3, 15),
     "haiku-5-5": _claude(0.10, 0.50), "haiku-4-5": _claude(1, 5),
-    # OpenAI (Codex): developers.openai.com/api/docs/pricing
-    "gpt-6.2-astra": _rate(8, 40, 0.40), "gpt-6-astra": _rate(10, 50, 1.00),
+    # OpenAI (Codex): developers.openai.com/api/docs/pricing. The pro models
+    # have no cached rate, so a cache read bills as input.
+    "gpt-6.3-astra": _rate(8, 40, 0.40), "gpt-6.2-astra": _rate(8, 40, 0.40),
+    "gpt-6-astra": _rate(10, 50, 1.00),
     "gpt-6.2-sol": _rate(2, 10, 0.10), "gpt-6.1-sol": _rate(2, 10, 0.10),
     "gpt-6-sol": _rate(2, 10, 0.20), "gpt-6.1-terra": _rate(1, 5, 0.05),
     "gpt-6-luna": _rate(0.10, 0.50, 0.01),
+    "gpt-5.6-sol": _rate(5, 30, 0.50), "gpt-5.6-terra": _rate(2, 12, 0.20),
+    "gpt-5.6-luna": _rate(0.20, 1.20, 0.02),
+    "gpt-5.5": _rate(5, 30, 0.50), "gpt-5.5-pro": _rate(30, 180, 30),
+    "gpt-5.4": _rate(2.50, 15, 0.25), "gpt-5.4-pro": _rate(30, 180, 30),
+    "gpt-5.4-mini": _rate(0.75, 4.50, 0.075), "gpt-5.4-nano": _rate(0.20, 1.25, 0.02),
+    "gpt-5.3-codex": _rate(1.75, 14, 0.175),
+    "gpt-5.2": _rate(1.75, 14, 0.175), "gpt-5.2-pro": _rate(21, 168, 21),
+    "gpt-5.1": _rate(1.25, 10, 0.125),
+    "gpt-4.1": _rate(2, 8, 0.50), "gpt-4.1-mini": _rate(0.40, 1.60, 0.10),
+    "gpt-4o": _rate(2.50, 10, 1.25), "gpt-4o-mini": _rate(0.15, 0.60, 0.075),
     # Google (Gemini CLI, Antigravity): aistudio.google.com/docs/pricing.
-    # Thinking tokens bill as output. 3 Pro Preview and the 2.5 models are
-    # retired; theirs are the last list prices.
+    # Thinking tokens bill as output. 4 Argon, 3 Pro Preview, 2.5 Pro and 2.5
+    # Flash are off the page; theirs are the last list prices. 3.8 and 3.6
+    # Flash double on 1 January 2027, and Gemini 4 starts charging 1.25x input
+    # to write the cache on 12 January 2027.
     "gemini-4-carbon": _rate(4, 20, 0.20), "gemini-4-argon": _rate(4, 20, 0.20),
     "gemini-4-neon": _rate(3, 15, 0.15), "gemini-4-hydrogen": _rate(1.5, 7.5, 0.075),
+    "gemini-3.8-flash": _rate(0.75, 3.75, 0.075), "gemini-3.6-flash": _rate(0.75, 3.75, 0.075),
+    "gemini-3.5-flash-lite": _rate(0.30, 2.50, 0.03),
     "gemini-3.1-pro-preview": _rate(2, 12, 0.20), "gemini-3-pro-preview": _rate(2, 12, 0.20),
+    "gemini-3.1-flash-lite": _rate(0.25, 1.50, 0.025),
     "gemini-3-flash-preview": _rate(0.50, 3, 0.05),
     "gemini-2.5-pro": _rate(1.25, 10, 0.125), "gemini-2.5-flash": _rate(0.30, 2.50, 0.03),
-    # xAI (Grok, and Grok models in Cursor): docs.grok.com/docs/models
-    "grok-4.7": _rate(2, 6, 0.50), "grok-4.6": _rate(2, 6, 0.50), "grok-4.5": _rate(2, 6, 0.50),
+    "gemini-2.5-flash-lite": _rate(0.10, 0.40, 0.01),
+    # xAI (Grok, and Grok models in Cursor): docs.grok.com/docs/models. The
+    # fast and 500k rows are off the page; theirs are the last list prices.
+    "grok-4.7": _rate(2, 6, 0.50), "grok-4.6": _rate(2, 6, 0.50), "grok-4.5": _rate(2, 6, 0.30),
+    "grok-4.3": _rate(1.25, 2.50, 0.20),
+    "grok-4.20-0309-reasoning": _rate(1.25, 2.50, 0.20),
+    "grok-4.20-0309-non-reasoning": _rate(1.25, 2.50, 0.20),
+    "grok-4.20-multi-agent-0309": _rate(1.25, 2.50, 0.20),
     "grok-4.7-500k": _rate(4, 12, 1.00),
     "grok-4.7-fast": _rate(4, 12, 1.00), "grok-4.6-fast": _rate(4, 12, 1.00),
     "grok-4.7-500k-fast": _rate(6, 18, 1.50), "grok-4.5-fast": _rate(4, 18, 1.00),
@@ -1049,18 +1078,50 @@ def model_bucket(model: str | None) -> str:
 MODEL_TAGS = re.compile(r"^[a-z0-9-]+/|(-tiered)?-(minimal|low|medium|high|xhigh|max)$|-build$")
 
 
-def price_for(bucket: str, pricing: dict) -> dict | None:
-    """Rates for a row: its exact key, else the same model without its tags,
-    else the longest key the user added that it starts with."""
+VERSION_PART = re.compile(r"^\d+(\.\d+)*$")
+
+
+def _family(model: str) -> tuple:
+    """(the name without its version, the version as numbers): opus-5-5 is
+    (("opus",), (5, 5)), gpt-6.2-astra is (("gpt", "astra"), (6, 2))."""
+    name, version = [], []
+    for part in model.split("-"):
+        if VERSION_PART.match(part):
+            version += [int(n) for n in part.split(".")]
+        else:
+            name.append(part)
+    return tuple(name), tuple(version)
+
+
+def price_key(bucket: str, pricing: dict) -> str | None:
+    """The pricing row for a model: its exact key, else the same model without its
+    tags, else the longest key the user added that it starts with, else the nearest
+    version of the same family (the newest one older than it, or the oldest one
+    newer), for a model released after the table. None for an unknown family."""
     base, prev = bucket, None
     while base != prev:
         prev, base = base, MODEL_TAGS.sub("", base)
     for key in (bucket, base):
         if key in pricing:
-            return pricing[key]
+            return key
     # Only rows the user added match by prefix; a built-in row prices its own model and no other.
     keys = [k for k in pricing if k not in DEFAULT_PRICING and bucket.startswith(k)]
-    return pricing[max(keys, key=len)] if keys else None
+    if keys:
+        return max(keys, key=len)
+    name, version = _family(base)
+    if not version:
+        return None
+    pad = lambda v: v + (0,) * (8 - len(v))
+    kin = [(pad(v), k) for k in pricing for n, v in [_family(k)] if n == name and v]
+    older = [x for x in kin if x[0] <= pad(version)]
+    if older:
+        return max(older)[1]
+    return min(kin)[1] if kin else None
+
+
+def price_for(bucket: str, pricing: dict) -> dict | None:
+    key = price_key(bucket, pricing)
+    return pricing[key] if key else None
 
 
 def parse_local_date(ts: str | None):
@@ -3689,6 +3750,9 @@ def summarize_tokens(by_model: dict, pricing: dict) -> dict:
             continue
         total_cost += c
         models[name] = {**b, "cost_usd": round(c, 2)}
+        key = price_key(name, pricing)
+        if _family(key)[1] != _family(MODEL_TAGS.sub("", name))[1]:
+            models[name]["priced_as"] = key  # a newer model, at its family's nearest price
     fresh_input = totals["input"] + totals["cw5m"] + totals["cw1h"] + totals["cw_other"]
     cache_read = totals["read"]
     # Output estimated from text length, for apps that keep no token counts.
@@ -3804,6 +3868,8 @@ def render_token_block(lines: list, tk: dict, header: str, note: str) -> None:
     for name, b in sorted(tk["by_model"].items(), key=lambda kv: -kv[1]["output"]):
         fi = b["input"] + b["cw5m"] + b["cw1h"] + b["cw_other"]
         cost = "unpriced" if b["cost_usd"] is None else f"${b['cost_usd']:.2f}"
+        if b.get("priced_as"):
+            cost += f" (at {b['priced_as']} prices)"
         lines.append(
             f"    {name:18} out={human(b['output']):>8}  "
             f"in={human(fi):>8}  read={human(b['read']):>8}  {cost}"

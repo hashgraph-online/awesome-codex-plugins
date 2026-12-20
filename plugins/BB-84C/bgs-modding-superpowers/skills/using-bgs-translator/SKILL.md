@@ -366,14 +366,14 @@ file, but SST import/finalize is driven by Batch Processor text.
 
 Before generating any Batch Processor script, create or verify the corresponding
 MO2 output mod folder under `...\MO2\mods\` using the source mod's name plus
-` - SC`, for example `D:\Starfield MO2\mods\Some Mod - SC`. This folder is the
+` - SC`, for example `<MO2_ROOT>\mods\Some Mod - SC`. This folder is the
 only intended landing place for finalized translation files. Do not let
 xTranslator save final deliverables into the source mod unless using the
 temporary loose-strings staging fallback described below.
 
 ```powershell
 # Create the sibling MO2 mod that will receive finalized Chinese output.
-New-Item -ItemType Directory -Force -Path "D:\Starfield MO2\mods\Some Mod - SC" | Out-Null
+New-Item -ItemType Directory -Force -Path "<MO2_ROOT>\mods\Some Mod - SC" | Out-Null
 ```
 
 ### Batch Processor language

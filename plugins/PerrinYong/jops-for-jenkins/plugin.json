@@ -1,0 +1,44 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "jops-for-jenkins",
+  "version": "0.2.0-rc.6",
+  "description": "Set up project CI/CD, automate builds and packaging, diagnose failures and verify delivery with Jenkins.",
+  "author": {"name": "PerrinYong", "url": "https://github.com/PerrinYong"},
+  "homepage": "https://github.com/PerrinYong/jops-for-jenkins",
+  "repository": "https://github.com/PerrinYong/jops-for-jenkins",
+  "license": "Apache-2.0",
+  "extensions": {
+    "com.openai": {
+      "requires_local_executor": true,
+      "onboardingSkill": "./skills/jops-for-jenkins/SKILL.md",
+      "publication": {
+        "translations": {
+          "zh-CN": {
+            "subtitle": "配置 Jenkins 并排查构建故障",
+            "description": "检查节点和流水线，比较配置，确认后应用变更或触发构建，定位失败并核验制品。GitHub 插件和本地 ZIP 内置 jops，OpenAI 目录候选包使用单独安装的同版 CLI。仅连接用户授权的 Jenkins，命令输出可能进入对话。独立开源项目。"
+          }
+        }
+      },
+      "interface": {
+        "displayName": "JOps for Jenkins",
+        "shortDescription": "Build and manage Jenkins CI",
+        "longDescription": "Check Jenkins® nodes, review Pipeline changes, verify applied settings, diagnose failed builds and check artifact hashes. The GitHub plugin and local ZIP include jops. The OpenAI directory candidate uses a separately installed, matching CLI. Use an authorized connection for live operations. Start with read-only checks. Confirm changes and builds before execution. Command output may enter the conversation. Independent project. Jenkins® is a registered trademark of LF Charities Inc.",
+        "developerName": "PerrinYong",
+        "category": "Developer Tools",
+        "capabilities": ["Read", "Write"],
+        "websiteURL": "https://github.com/PerrinYong/jops-for-jenkins",
+        "supportURL": "https://github.com/PerrinYong/jops-for-jenkins/issues",
+        "privacyPolicyURL": "https://github.com/PerrinYong/jops-for-jenkins/blob/main/PRIVACY.md",
+        "termsOfServiceURL": "https://github.com/PerrinYong/jops-for-jenkins/blob/main/TERMS.md",
+        "brandColor": "#006A61",
+        "composerIcon": "./assets/icon.svg",
+        "logo": "./assets/icon.svg",
+        "defaultPrompt": [
+          "Set up CI/CD for this repository. Reuse the existing build and tests. Start with a package that stays private.",
+          "Why did packaging fail yesterday? Find the right run and show the evidence. Do not rerun it.",
+          "Can we ship this build? Check its commit, tests, artifact hashes and any missing release evidence."
+        ]
+      }
+    }
+  }
+}
