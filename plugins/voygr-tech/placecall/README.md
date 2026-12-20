@@ -8,7 +8,7 @@ curl -s -X POST https://api.voygr.tech/calls \
   -H "X-API-Key: $PLACECALL_API_KEY" -H "Content-Type: application/json" \
   -H "X-Client-Surface: gh-repo" \
   -H "X-Client-Agent: ${CLAUDECODE:+claude-code}${CURSOR_AGENT:+cursor}${CODEX_SANDBOX:+codex}${GEMINI_CLI:+gemini-cli}" \
-  -H "X-Client-Version: placecall-skill/6.7.3" \
+  -H "X-Client-Version: placecall-skill/6.7.4" \
   -d '{"target_phone":"+1XXXXXXXXXX","brief":"Call this restaurant and ask what time the kitchen closes tonight.","language":"en"}'
 ```
 
@@ -35,15 +35,24 @@ to wrap up.
 
 ## What it handles
 
-- Book, cancel or reschedule tables and appointments
+- Book, cancel, reschedule or confirm tables and appointments
 - Verify info, follow up on orders, check stock, get quotes
-- Contact many businesses at once
-- Recommend the best venue, service or vendor when you don't have a number
+- Get through phone menus and hold to reach a real person
+- Contact many businesses at once, with a per-item answer from each
+- Find the business and its number when you don't have one, and recommend
+  the best venue, service or vendor
 - Report what happened, and raise a question mid-call if needed
+- Hand the live call to you: when the business needs you, PlaceCall phones
+  you and you press 1 to talk with them directly (the `call`
+  [escalation](https://api.voygr.tech/llms-full.txt) channel)
+
+Try: "Call this restaurant and book a table for 4 at 7", "Ask the dentist if
+they have an opening Thursday", "Find a florist in Chicago and call them",
+"Get quotes from three movers", "Cancel my appointment".
 
 ## What you get back
 
-Every call returns a labelled outcome, the full transcript and the recording.
+Every call returns a labeled outcome, the full transcript and the recording.
 A failed call comes back with its reason: dropped, busy, voicemail or a wrong
 number.
 
@@ -319,6 +328,24 @@ The skill's `curl` commands read `PLACECALL_API_KEY` from the environment
 Cursor's agent runs in. To send a key to the MCP server instead of signing in,
 see [Any MCP client](#any-mcp-client-cursor-windsurf-mcp-inspector-).
 
+### GitHub Copilot
+`copilot/` is an Agent Plugins package (`plugin.json`, `mcp.json`, `skills/`)
+for GitHub Copilot CLI and VS Code: the skill plus the PlaceCall MCP server at
+`https://api.voygr.tech/mcp`, which signs you in with OAuth.
+
+```sh
+copilot plugin install voygr-tech/placecall:copilot
+```
+
+Its skill is a copy of `skills/placecall` without the OpenClaw and Hermes
+metadata, which GitHub's skill linter rejects. Edit `skills/placecall`, then
+copy the change; `tests/test_packaging.py` fails while the two differ.
+
+### Kiro
+[![Add to Kiro](https://kiro.dev/images/add-to-kiro.svg)](https://kiro.dev/launch/mcp/add?name=placecall&config=%7B%22url%22%3A%22https%3A%2F%2Fapi.voygr.tech%2Fmcp%22%2C%22disabled%22%3Afalse%2C%22autoApprove%22%3A%5B%5D%7D)
+
+Adds the PlaceCall MCP server; sign in when Kiro asks.
+
 ### Any agent / plain shell
 Nothing to install: the API is plain HTTP. `skills/placecall/SKILL.md` and the
 files in `skills/placecall/references/` are the full reference, and a model
@@ -443,6 +470,10 @@ remove or disable that too, for the same reason.
   by saying on whose behalf it calls and that the line is recorded. The optional
   `disclosure` and `record_call` fields change or switch off that opening; see
   the skill's "Opening notice" section.
+
+## Privacy and support
+- Privacy policy: https://voygr.tech/privacy-policy/
+- Support: support@voygr.tech
 
 ## Network access
 The skill is instructions your agent follows, through the MCP tools or

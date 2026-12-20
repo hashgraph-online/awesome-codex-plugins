@@ -1001,14 +1001,12 @@ def first_report(arguments: dict, tool: str = "standup_report") -> tuple:
     return first, ""
 
 
-def page(arguments: dict, first: dict, static: bool = False, wide: bool = False) -> str:
+def page(arguments: dict, first: dict, static: bool = False) -> str:
     """app/local.html with the report in it. Static: the view is in the page too, and it
     asks no server for anything, so the file opens from disk or in a sandboxed frame."""
     start = {"input": {k: v for k, v in arguments.items() if k != "update"}, "result": first}
     if static:
         start["static"] = True
-    if wide:  # Wrapped: the frame takes the whole window
-        start["wide"] = True
     # Each goes inside a <script>: no character in it may close the tag or start markup.
     safe = {ord("<"): "\\u003c", ord(">"): "\\u003e", ord("&"): "\\u0026", 0x2028: "\\u2028", 0x2029: "\\u2029"}
     with open(os.path.join(APP_DIR, "local.html"), encoding="utf-8") as f:
@@ -1032,7 +1030,7 @@ def cards(arguments: dict, tool: str = "standup_report") -> tuple:
     if first is None:
         return None, problem
     wrapped = tool == "standup_wrapped"
-    html = page(arguments, first, wide=wrapped).encode("utf-8")
+    html = page(arguments, first).encode("utf-8")
     app = (wrapped_engine().app_page() if wrapped else app_html()).encode("utf-8")
     token = secrets.token_urlsafe(18)
     busy = threading.Lock()

@@ -3,6 +3,7 @@
 *Real `books` output for Northstar Metrics LLC, a made-up demo company: its 2025 profit and loss, and the files in its books folder.*
 
 # Slashbooks
+[![HOL Guard](https://img.shields.io/badge/HOL%20Guard-Verified-green)](https://hol.org/guard)
 
 Slashbooks is a free, open-source engine that keeps a small business's books.
 Your AI agent runs it. Code does the math, so the same input always gives the

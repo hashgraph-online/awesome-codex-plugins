@@ -1,6 +1,6 @@
 ---
 name: awesome-code-standards
-description: "Coding conventions that fill the gaps a project's own rules leave: naming, structure, immutability, types, error handling, layering. Use when starting a module, setting lint rules, refactoring to conventions, or onboarding."
+description: "Coding conventions that fill the gaps a project's own rules leave: naming, structure, immutability, types, error handling, layering. Use when asked to set or write down conventions for a project or module, set lint rules, or bring code in line with them."
 license: MIT
 metadata:
   author: Khasky

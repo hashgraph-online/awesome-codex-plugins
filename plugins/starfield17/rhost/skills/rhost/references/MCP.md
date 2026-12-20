@@ -37,19 +37,20 @@ See [Codex MCP configuration](https://developers.openai.com/codex/mcp) and [Clau
 
 ## Discover and call tools
 
-The default `--profile core` exposes **eight flat-argument tools** (< 20 KB serialized inventory). Each tool routes by `action` or input fields:
+The default `--profile core` exposes **nine flat-argument tools** (< 20 KB serialized inventory). Each tool routes by `action` or input fields:
 
 | Tool | Actions & purpose |
 | --- | --- |
-| `rhost_brief` | `brief` (default), `hosts` (no `host`), `doctor`, `connection_status`, `observe`, `wait` (requires `after_boot`, optional `expect_host_key`, `until`, `timeout_ms`). Start here on unfamiliar hosts. |
+| `rhost_brief` | `brief` (default), `hosts` (no `host`), `audit` (local trail, optional `host` filter & `limit`), `doctor`, `connection_status`, `observe`, `wait` (requires `after_boot`, optional `expect_host_key`, `until`, `timeout_ms`). Start here on unfamiliar hosts. |
 | `rhost_read` | Bounded file reads by `path` or `paths`. Supports `text`, `image`, and `auto` detection. |
-| `rhost_edit` | `patch`, `write`, `changeset_apply`, `changeset_query`, `changeset_recover`. Auto-uses last observed hash for CAS. |
+| `rhost_edit` | `patch`, `write`, `changeset_apply`, `changeset_query`, `changeset_recover`, `changeset_list`. Auto-uses last observed hash for CAS; `write`/`patch` accept optional `timeout_ms`. |
 | `rhost_find` | Find regular files under a root; add `pattern` for literal text search with hashes. |
-| `rhost_run` | `start` (optional `tree`), `matrix`, `wait`, `watch`, `autopsy`, `read`, `search`, `signal`, `list`. Caller ledger fills omitted identities/cursors. |
-| `rhost_exec` | Short foreground shell execution (`command`, optional `cwd`, `env`, `timeout`, `if_boot_id`). |
-| `rhost_term` | `create`, `list`, `exec`, `send`, `read`, `recover`, `close`. Read accepts `contains`. Send accepts `if_cursor`, `if_tail_contains` and `if_screen`. Raw byte stream or `mode: "screen"` snapshot. |
-| `rhost_transfer` | `put`/`sync` (local → remote), `get` (remote → local), `push` (publish working tree), `pull` (fetch from tree or Run). |
-| `rhost_admin` | `version` (no `host`), `helper_prepare`, `metadata`, `state_list`, `state_usage`, `state_prune`, `run_prune`, `changeset_prune`. Requires `--profile admin` or `full`. |
+| `rhost_run` | `start` (optional `tree`), `matrix`, `wait`, `watch`, `autopsy`, `apply`, `discard`, `read`, `search`, `signal`, `list`. Caller ledger fills omitted identities/cursors. |
+| `rhost_exec` | Short foreground shell execution (`command`, optional `cwd`, `env`, `timeout_ms`, `if_boot_id`). |
+| `rhost_term` | `create`, `list`, `exec`, `send`, `read`, `recover`, `close`. Read accepts `contains`. Send accepts `if_cursor`, `if_tail_contains` and `if_screen`. Raw byte stream or `mode: "screen"` snapshot. Accepts optional `if_boot_id`. |
+| `rhost_transfer` | `put`/`get` (optional `resume`, `checksum`, `mkdir_parents`, `timeout_ms`), `sync`/`mirror` (optional `delete`, `dry_run`, `checksum`, `excludes`, `timeout_ms`), `batch` (`manifest`, optional `timeout_ms`), `push` (publish working tree), `pull` (fetch from tree or Run). Accepts optional `if_boot_id`. |
+| `rhost_tunnel` | `open` (`host`, optional `kind` `local`\|`reverse`\|`socks`, `listen`, `destination`, `mode` `ssh`\|`helper`, `allow_exposure`, `if_boot_id`), `list` (local records), `close` (`tunnel_id`). |
+| `rhost_admin` | `version` (no `host`), `helper_prepare`, `metadata`, `connection_reset`, `state_list`, `state_usage`, `state_prune`, `run_prune`, `changeset_prune`. Requires `--profile admin` or `full`. |
 
 Example `rhost_read` call:
 
@@ -66,9 +67,9 @@ Example `rhost_read` call:
 
 Select a profile at server startup (restart MCP to change it):
 
-- `--profile core` (default): the 8 core tools above
+- `--profile core` (default): the 9 core tools above
 - `--profile admin`: only `rhost_admin`
-- `--profile full`: all 9 tools
+- `--profile full`: all 10 tools
 - `--with-output-schema`: attaches compact result-envelope schemas
 
 Local `policy.toml` rules apply identically across CLI, structured requests, and every MCP profile; see [SAFETY.md](SAFETY.md#local-policy). Note that file reads may prepare the remote helper cache even though they do not mutate user files.
@@ -83,8 +84,8 @@ rhost request --from - <<'EOF'
 EOF
 ```
 
-- Outer fields: `schema_version`, `operation`, `params`, plus `host` for remote operations (`version` and `hosts` forbid `host`). Unknown or duplicate fields fail before SSH.
-- Foreground `exec`, native helper, `run`, and `fs` operations accept optional `if_boot_id` to refuse capability effects if Linux `boot_id` changed (private helper cache preparation may still run; other operations reject `if_boot_id` before probing).
+- Outer fields: `schema_version`, `operation`, `params`, plus `host` for remote operations (`version`, `hosts`, `audit`, `run.matrix`, `tunnel.list`, and `tunnel.close` forbid `host`). Unknown or duplicate fields fail before SSH.
+- Remote operations (`exec`, `run.*`, `fs.*`, `device.push`/`pull`, `session.*`, `host.brief`, `doctor`, `connection.status`/`observe`/`reset`, `tunnel.open`, `metadata`, `helper.prepare`, `state.*`) accept optional `if_boot_id` to refuse capability effects if the remote `boot_id` changed (private helper cache preparation may still run; local operations and `connection.wait` reject `if_boot_id` before probing).
 
 ## Bounded context and continuation
 
@@ -97,8 +98,8 @@ EOF
 | Pool | Active slots | Queue capacity |
 | --- | :---: | --- |
 | Ordinary remote calls | 16 | 32 calls (32 MiB queued args) |
-| Control calls (`run.signal`, session `recover`/`close`) | 2 | 8 calls (4 MiB) |
-| Local discovery (`hosts`, `version`) | 2 | 8 calls |
+| Control calls (`run.signal`, `session.recover`/`close`, `connection.reset`, `tunnel.close`) | 2 | 8 calls (4 MiB) |
+| Local discovery (`hosts`, `version`, `audit`, `tunnel.list`) | 2 | 8 calls |
 
 - Exceeding queue capacity fails fast before dispatch with `MCP_BUSY`. Canceled queued calls are dropped and never submit later.
 - Canceling a foreground `rhost_exec` can stop its remote command group.

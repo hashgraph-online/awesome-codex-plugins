@@ -205,8 +205,7 @@ writes it.
   (`probe_judged`, `probe_errored`, `fixture_failed`,
   `package_changed_during_check`) and keeps Harbor's logs only for those.
   `live_not_contacted` says the program did not run, so it called no live
-  dependency. Cloud requires separate upload approval and `--authorize-upload`
-  on every invocation. It never falls back to local Docker. Reuse only proofs
+  dependency. Cloud requires approval for the batch and `--authorize-upload` on its executing invocation, not a new question for each fixture. It never falls back to local Docker. Reuse only proofs
   for the selected provider. Legacy untagged records are local. Local proof
   needs Docker and Harbor (`docker_unavailable`, `harbor_missing`). On Docker,
   host variables pass only with `--yes` or
@@ -307,7 +306,7 @@ every allowed command with `blocked_by`, `needs` and `effect`.
 Use `edd eval catalog` to inspect project definitions and the shipped library.
 A project definition takes precedence. Select details with `--service <id>`.
 Add `--cloud` for a read-only GET against the configured runner. It uses
-the existing Genesis ticket and sends no application data. Missing access,
+the existing Genesis Cloud session and sends no application data. Missing access,
 an unavailable runner and an invalid catalog are separate from unsupported
 capabilities. Local discovery works offline without private repository access.
 A cloud provider still needs a compatible project or library definition.
@@ -356,6 +355,36 @@ The runner checks the selected backend again before it creates a machine.
 
 ## Input bindings
 
+### Cloud CLI thread inputs
+
+For a generated `stdin-json` CLI with `desktop: false`, use a single journey
+and one JSON object per line. For example, a caller creates a draft, then
+asks to send the approved draft in a separate invocation:
+
+```jsonl
+{"action":"prepare"}
+{"action":"send","approval_thread_ts":"{{ts}}"}
+```
+
+Declare Slack and the first record's `POST /chat.postMessage` need. Add this
+**top-level** field to the raw case, then use `eval design --write`, check
+`eval environment` with `--env instabox` and pass the saved design to `eval new`:
+
+```json
+{"input_bindings":[{"record":2,"path":["approval_thread_ts"],"field":"ts","type":"string","from":{"record":1,"channel":"service","source":"slack","action":"POST /chat.postMessage"}}]}
+```
+
+`service_receipt_required` is resolved only during the hosted attempt. The
+source must issue one successful JSON parent post to the official Slack Twin.
+Use a whole string slot in `ts`, `thread_ts`, `thread_id` or `approval_thread_ts`
+at the top level. A missing, mistyped or ambiguous receipt stops the next call.
+No stdout, fixed thread timestamp, browser, local Docker, or authorization
+fields. Schedule the human reply separately with `thread_reply` or an external
+event. Verify the approver, thread, timing and downstream effects independently.
+Other slots still block execution.
+
+### Browser selections
+
 Use optional top-level `input_bindings` in a raw `eval design` case when a
 later JSON input depends on browser discovery. For a JSON-lines adapter,
 this example needs the title of the observed book and its existing hold ID.
@@ -396,7 +425,7 @@ Read `input_plan` in the design and environment reports. `initial_required`
 flags a starting prerequisite, including first-record data.
 `observation_required` needs independent evidence from an earlier record.
 `unbound` lacks a declaration and `unsupported` marks an ineligible location.
-The plan is advisory. Neither a saved session nor a binding supplies a
+The browser plan is advisory. Neither a saved session nor a binding supplies a
 value. Every remaining slot blocks `eval new`. If the caller can legitimately
 provide a concrete value, remove its binding, save the revised case and
 repeat preflight. If the choice can only be known during the trial, keep
@@ -471,3 +500,52 @@ records in `handoffs` separately when an event precedes a later worker call.
 no state evidence. Determine whether the outcome needs a state read or an
 independent effect receipt. A successful request alone need not establish
 that the change took effect. This review does not change the run verdict.
+
+## Independent Workflow scenarios
+
+When a send cannot succeed and time out in the same attempt, prepare a separate
+case file per trigger. Do not fork the Spec, hide a failed outcome as a branch,
+or replace the original design. Use a fresh evals directory. The manifest is:
+
+```json
+{"scenario_version":1,"spec":"<current Spec digest>","scenarios":[
+  {"id":"delivered","trigger":"Provider accepts","outcomes":{"send":[1]},"case_file":"success.json"},
+  {"id":"timeout","trigger":"Provider times out","outcomes":{"send":[2]},"case_file":"timeout.json"}
+]}
+```
+
+Each `case_file` resolves from the project root and contains a normal shared
+case with real caller input, initial world and ordered stage bindings. Use
+one-based EXPECTED bullet numbers per stage ID, in ascending order. Bind the
+final stage for global constraints even on a short path. For selected outcomes,
+include the earlier stages that produce their USES values. Keep prerequisite
+identities and triggers observable; a trigger label alone is not proof. The
+union must cover every EXPECTED line. Every package retains the constraints.
+Run `edd eval new <change> --journey --case-file scenarios.json --preflight`
+(add `--cloud` when appropriate), then repeat without `--preflight`. Run
+`eval plan`, work through every returned group, sync and validate together.
+Do not run the single-case finish script on a set.
+
+## Cloud proof batches
+
+`edd eval check <change> --env cloud --plan-upload` inventories local portable
+inputs without creating jobs. Complete independent reviews and combine the
+answers before preview. Repeat `--case ID` for an intentional recheck; omit
+it to reuse valid fixtures and probes. Counts exclude reused proofs. Sizes
+are before compression. The read-only quota query sends only the number of
+starts with normal authentication. Quota is not reserved or part of consent;
+execution checks it again. Wait until `retry_at` or split oversized batches.
+If quota cannot be read, check login and runner compatibility. If a batch
+pauses, let the current wave finish and preview the remaining work again.
+After the user approves that plan replace `--plan-upload` with
+`--approved-plan <plan.digest> --authorize-upload`. Do not re-use consent for
+an edited plan or an additional batch. Do not authorize actual model usage or
+formal runs this way. Status reads may retry; an uncertain POST is not retried.
+
+For `outcome_unknown`, preserve the original logs and obtain operator
+reconciliation. Recover known jobs first. **Only** for an input specifically
+confirmed never accepted, repeat `--confirmed-unaccepted INPUT_SHA256` (64
+hex characters) on the preview and approved command, once for each unresolved
+input in the selection. Compare the returned case, step and input against the
+operator record. Do not infer rejection from a missing ID or a new quota
+window. Confirmed records are archived under `checks/.reconciled/` on execution.

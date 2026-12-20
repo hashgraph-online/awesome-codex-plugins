@@ -1,5 +1,7 @@
 # quorumproof-verify
 
+[![Quorum-Proof/quorumproof-verify MCP server](https://glama.ai/mcp/servers/Quorum-Proof/quorumproof-verify/badges/score.svg)](https://glama.ai/mcp/servers/Quorum-Proof/quorumproof-verify)
+
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/quorumproof-com-docs-390865ea/badge.svg)](https://www.tensorblock.co/mcp/servers/quorumproof-com-docs-390865ea)
 
 Offline, local CLI tools with zero network calls and zero account requirements:
@@ -80,7 +82,67 @@ quorumproof-verify bundle ./evidence-dir --json
 
 # Signed integrity verification (exits 0 when crypto/chain integrity holds; gate CI on JSON verdict == PASS_READY_FOR_RELEASE)
 quorumproof-verify bundle ./evidence-dir --pubkey trusted-ed25519.pub.pem --strict --json
+
+# Dual classical + Category-5 FIPS-205 SLH-DSA witness verification (uses trusted system OpenSSL 3.5+)
+quorumproof-verify bundle ./evidence-dir \
+  --pubkey trusted-ed25519.pub.pem \
+  --slh-dsa-pubkey trusted-slh-dsa.pub.pem \
+  --require-slh-dsa \
+  --strict --json
+
+# Release policy gate (fails closed with exit 3 until tripwire anchor verification is supported)
+quorumproof-verify bundle ./evidence-dir --pubkey trusted-ed25519.pub.pem --release-policy --strict --json
 ```
+
+## 4. Offline Local MCP Stdio Server
+
+Run a local, zero-egress Model Context Protocol (MCP) server over stdio with zero third-party dependencies:
+
+```bash
+quorumproof-verify mcp
+# or via Docker:
+docker build -t quorumproof-verify-mcp .
+docker run -i --rm quorumproof-verify-mcp
+```
+
+Exposed offline tools:
+- `compare_rounding`: Exact decimal comparison of `.NET` (`MidpointRounding.ToEven`) vs SQL Server (`ROUND()`) for single pairs or batches.
+- `verify_manifest_directory`: Symlink-safe offline `MANIFEST.sha256` verification using `dir_fd` + `O_NOFOLLOW`.
+- `reconcile_multiset_rows`: Exact multiset (`GROUP BY` / `EXCEPT ALL`) comparison detecting swapped duplicate rows.
+
+### Connecting from Codex CLI & Claude Code
+
+This repository also ships `.codex-plugin/plugin.json`, `.claude-plugin/plugin.json`, and `.mcp.json`.
+
+Connect the local zero-egress stdio server:
+
+```bash
+# Codex CLI (local offline stdio)
+codex mcp add quorumproof-local -- quorumproof-verify mcp
+
+# Claude Code (local offline stdio)
+claude mcp add quorumproof-local -- quorumproof-verify mcp
+```
+
+Or connect the free, no-signup read-only public Streamable HTTP endpoint (`com.quorumproof/quorumproof-mcp`):
+
+```bash
+# Codex CLI (public Streamable HTTP)
+codex mcp add quorumproof --url https://quorumproof.com/mcp
+
+# Claude Code (public Streamable HTTP)
+claude mcp add --transport http quorumproof https://quorumproof.com/mcp
+```
+
+### Glama MCP Server Listing
+
+View [Quorum-Proof/quorumproof-verify on Glama](https://glama.ai/mcp/servers/Quorum-Proof/quorumproof-verify) to:
+
+- browse the server's tools and check its quality score
+- inspect the [hosted Streamable HTTP connector](https://glama.ai/mcp/connectors/com.quorumproof/quorumproof-mcp)
+- test the server online using [MCP Inspector](https://glama.ai/mcp/inspector)
+
+[![Quorum-Proof/quorumproof-verify MCP server](https://glama.ai/mcp/servers/Quorum-Proof/quorumproof-verify/badges/score.svg)](https://glama.ai/mcp/servers/Quorum-Proof/quorumproof-verify)
 
 ## Exit Codes
 

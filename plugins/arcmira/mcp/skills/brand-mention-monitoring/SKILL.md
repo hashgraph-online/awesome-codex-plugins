@@ -7,7 +7,7 @@ description: "Use Arcmira to monitor brand mentions on YouTube: how often a comp
 
 Measures a brand against the competitors the user names, in one program: `momentum` gives the verdict and the 7-day and 30-day mention counts, `occurrences` the shows that mention each brand most, and `search` quotes about the user's brand. Alerts by email or Slack are a monitor, which `company-watch` saves.
 
-Run each program with `arcmira_execute_read`; `arcmira_describe` has the method reference.
+Run each program with `arcmira_execute_read`; `arcmira_describe` has the method reference. If the Arcmira MCP server is not connected in this host, fall back to the `arcmira` CLI (`arcmira <command> --json`; `arcmira <command> --help` and `arcmira schema <command>` have the same commands and filters).
 
 ## When to use
 

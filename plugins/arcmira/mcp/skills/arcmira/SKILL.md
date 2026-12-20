@@ -43,6 +43,7 @@ When the ask matches one of these, load that skill and follow its worked program
 - `brand-mention-monitoring`: Use Arcmira to monitor brand mentions on YouTube: how often a company or product comes up, which shows discuss it, whether it's rising, quotes and alerts.
 - `what-did-they-say`: Use Arcmira when asked what someone said about something: a person's or company's own words from YouTube, with the show, the date and a timestamped link.
 - `youtube-clip-finder`: Use Arcmira to find the clip: search YouTube transcripts for a moment, get a watch link at the second, start and end seconds, and an embed that starts there.
+- `youtube-clipper`: Use Arcmira to clip a YouTube moment from start to end seconds: a Clip Studio browser link or a local 1080p MP4 via arcmira clip.
 
 Anything else (one video's transcript, a topic across shows, who recommends a product on air) follows the procedure below.
 
@@ -51,7 +52,7 @@ Anything else (one video's transcript, a topic across shows, who recommends a pr
 1. Call `arcmira_describe` once before your first program. It is current on every call; `arcmira_describe({ topic })` narrows it to one method.
 2. A topic or phrase goes in `query` as typed. Resolve a name with `arcmira.resolve` when it becomes a filter: who said it, which show, or what it is about. Filters take ids only, as the ID rule says.
 3. Before asserting a mention, read its description or passage and say which sense of the name it is (Mercury the bank, not the element).
-4. Write one `arcmira_execute_read` program per question. Resolve, check, and run every query the question needs inside that one program.
+4. Write one `arcmira_execute_read` program per question. Resolve, check, and run every query the question needs inside that one program. If the Arcmira MCP server is not connected in this host, fall back to the `arcmira` CLI (`arcmira <command> --json`, using `arcmira <command> --help` or `arcmira schema <command>` for flags).
 5. Return only the fields the answer needs, not whole responses.
 6. Search as_of is the newest publication date among the returned passages, not the date the whole index was updated. For channel freshness, call arcmira.status({ channelId }) and report channel.search_indexed_through for transcript search. A result date or an empty query does not establish missing recent episodes. Build date windows from `arcmira.today()` and `arcmira.daysAgo(n)`. When the user names no window, use the last 90 days, and narrow it when a name returns more than the answer needs.
 7. Link each name in the answer to the `page` field the result carries. Do not build arcmira.com URLs by hand.

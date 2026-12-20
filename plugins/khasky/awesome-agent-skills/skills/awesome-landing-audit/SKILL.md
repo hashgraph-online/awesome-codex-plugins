@@ -1,6 +1,6 @@
 ---
 name: awesome-landing-audit
-description: "Read-only audit of a landing page's conversion structure: primary CTA, form friction, message match, trust elements, above-the-fold value. Use when a page is not converting."
+description: "Read-only audit of a landing page's conversion structure: primary CTA, form friction, message match, trust elements, above-the-fold value. Use when asked to audit a landing page or why it does not convert."
 license: MIT
 metadata:
   author: Khasky

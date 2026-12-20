@@ -497,6 +497,21 @@
       "icon": "./plugins/Katta041/asitis-agent-tools/assets/icon.png"
     },
     {
+      "name": "ask-once",
+      "displayName": "Ask Once",
+      "source": {
+        "source": "local",
+        "path": "./plugins/Moaz-Khur/ask-once"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Rewrites a vague request, rough project goal or vague bug report into one clear, token-saving prompt, asking at most two questions.",
+      "icon": "./plugins/Moaz-Khur/ask-once/assets/icon.svg"
+    },
+    {
       "name": "atomlane",
       "displayName": "AtomLane",
       "source": {
@@ -2752,6 +2767,21 @@
       "icon": "./plugins/AltByteSG/personal-data-protection-skill/assets/icon.svg"
     },
     {
+      "name": "pitstop-brief",
+      "displayName": "Pitstop Brief",
+      "source": {
+        "source": "local",
+        "path": "./plugins/jackpas23/pitstop"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Reads the current assignment or a paused Claude Code checkpoint in Codex without starting a session or advancing the queue.",
+      "icon": "./plugins/jackpas23/pitstop/assets/flag.png"
+    },
+    {
       "name": "pixeltable",
       "displayName": "Pixeltable",
       "source": {
@@ -2842,7 +2872,7 @@
       "icon": "./plugins/ouonet/praxis/assets/logo-mark.svg"
     },
     {
-      "name": "preview-lab",
+      "name": "brief-it",
       "displayName": "Preview Lab",
       "source": {
         "source": "local",
@@ -2853,8 +2883,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Development & Workflow",
-      "description": "Review the screens Codex changed on screenshots and send approvals and marked areas back to the session.",
-      "icon": "./plugins/dbalas/preview-lab/docs/logo.svg"
+      "description": "Review the screens Codex changed on screenshots and send approvals and marked areas back to the session."
     },
     {
       "name": "prewalk",
@@ -2899,6 +2928,21 @@
       "category": "Development & Workflow",
       "description": "Turn an idea into a structured project workflow with planning, execution, verification, and handoff.",
       "icon": "./plugins/AlexMi64/codex-project-autopilot/assets/autonomous-project-agent.svg"
+    },
+    {
+      "name": "project-glossary",
+      "displayName": "Project Glossary",
+      "source": {
+        "source": "local",
+        "path": "./plugins/rfc1180/englessias"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Offline project glossary and codebase mapper for Codex and Claude Code: map team nicknames, business terms, and Russian/English voice-dictation aliases directly to verified file paths and symbols without chat history.",
+      "icon": "./plugins/rfc1180/englessias/assets/icon.png"
     },
     {
       "name": "proxmox-writing-style",
@@ -3239,6 +3283,21 @@
       "category": "Development & Workflow",
       "description": "Strips praise, recaps and filler from agent answers while keeping every fact you act on — findings carry location and one-line fix, refusals carry the safe procedure, tutorials stay long-form — benchmarked on 2,479 preregistered live calls, 266 of them real Claude Code sessions, with all raw records committed.",
       "icon": "./plugins/Maksim-Burtsev/simple-man/assets/icon.png"
+    },
+    {
+      "name": "simreceipt",
+      "displayName": "simreceipt",
+      "source": {
+        "source": "local",
+        "path": "./plugins/miguelangelxramirez/simreceipt"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development & Workflow",
+      "description": "Snaps the iOS Simulator before and after a UI change and builds a before/after image, GIF and markdown receipt for your PR, with a loud warning when the fix never reached the screen.",
+      "icon": "./plugins/miguelangelxramirez/simreceipt/assets/icon.png"
     },
     {
       "name": "since-cutoff",
@@ -4701,7 +4760,7 @@
       },
       "category": "Tools & Integrations",
       "description": "Typed, tested functions for live websites like LinkedIn, YouTube and Amazon, from Codex. Start with a free $10.",
-      "icon": "./plugins/bowmark-ai/plugin/assets/icon.svg"
+      "icon": "./plugins/bowmark-ai/plugin/assets/icon.png"
     },
     {
       "name": "brewpage",
@@ -5821,6 +5880,21 @@
       "icon": "./plugins/zlsbksdxl/codex-lark/assets/logo.svg"
     },
     {
+      "name": "fetchdelta",
+      "displayName": "FetchDelta",
+      "source": {
+        "source": "local",
+        "path": "./plugins/henrihallik/fetchdelta-client"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Preview GPU rental costs, weather windows, web pages, x402 activity, and agent card checks for free. Paid reports require separate USDC authorization on Base.",
+      "icon": "./plugins/henrihallik/fetchdelta-client/assets/icon.png"
+    },
+    {
       "name": "fetchproof",
       "displayName": "Fetchproof",
       "source": {
@@ -5934,8 +6008,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Tools & Integrations",
-      "description": "Official-source macro releases, central-bank rates, release calendars and FX rates for 22 currencies through the hosted FXMacroData MCP server.",
-      "icon": "./plugins/fxmacrodata/claude-plugin-fxmacrodata/assets/composer-icon.png"
+      "description": "Official-source macro releases, central-bank rates, release calendars and FX rates for 22 currencies through the hosted FXMacroData MCP server."
     },
     {
       "name": "youtube-transcript",
@@ -6248,6 +6321,21 @@
       "category": "Tools & Integrations",
       "description": "Job-search skills with the TrueInterview MCP: score postings, tailor résumés, fill application forms up to Submit, track applications and prep for interviews.",
       "icon": "./plugins/kevin-2023-code/job-agent/assets/logo.svg"
+    },
+    {
+      "name": "jops-for-jenkins",
+      "displayName": "JOps for Jenkins",
+      "source": {
+        "source": "local",
+        "path": "./plugins/PerrinYong/jops-for-jenkins"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Delegate Jenkins CI/CD setup, pipeline builds, failure diagnosis, and delivery verification in plain task requests via a bundled Skill and zero-dependency Go CLI with minimal steps and tokens.",
+      "icon": "./plugins/PerrinYong/jops-for-jenkins/assets/icon.svg"
     },
     {
       "name": "kachilu-browser",
@@ -7719,6 +7807,21 @@
       "icon": "./plugins/ScrapingBee/scrapingbee-cli/assets/icon.png"
     },
     {
+      "name": "scrapingrabbit",
+      "displayName": "ScrapingRabbit",
+      "source": {
+        "source": "local",
+        "path": "./plugins/scrapingrabbit/scrapingrabbit-claude-plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Tools & Integrations",
+      "description": "Public web data as JSON through the ScrapingRabbit MCP server: YouTube, TikTok and X transcripts, Instagram and TikTok profiles, Amazon, Walmart and App Store data, Google News, Maps and Trends, and SEO checks.",
+      "icon": "./plugins/scrapingrabbit/scrapingrabbit-claude-plugin/assets/logo.svg"
+    },
+    {
       "name": "screenhawk",
       "displayName": "Screenhawk",
       "source": {
@@ -7848,8 +7951,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Tools & Integrations",
-      "description": "Connects Codex to your Seonix SEO project through the hosted Seonix MCP server with OAuth sign-in (Site Health and fix plan, Google Search Console, keyword clusters, draft scoring, eleven SEO playbooks) plus three skills that fix the site in code and ship content; writes run only after you confirm, and the server requires a paid Seonix plan.",
-      "icon": "./plugins/seonix-ai/mcp/assets/icon-128.png"
+      "description": "Connects Codex to your Seonix SEO project through the hosted Seonix MCP server with OAuth sign-in (Site Health and fix plan, Google Search Console, keyword clusters, draft scoring, eleven SEO playbooks) plus three skills that fix the site in code and ship content; writes run only after you confirm, and the server requires a paid Seonix plan."
     },
     {
       "name": "serply",

@@ -2,28 +2,36 @@
 
 [English](#english) · [中文](#中文)
 
+> 中文：[按需求找技能](#按需求找技能)。找爆款选题、盯同行、评论导出、视频转文字、达人报告、关键词热度对比、公众号历史文章导出，各有一个现成技能，不用平台账号，也不用扫码登录。
+
 <a id="english"></a>
 
 Skills that teach an AI agent (Claude Code, Codex, Cursor, OpenClaw and anything else that reads `SKILL.md`)
 to do marketing and research jobs with [okdata](https://okdata.online): public data from TikTok, YouTube, Instagram, X,
-Reddit and Amazon, plus Douyin, Xiaohongshu (RedNote), WeChat, Bilibili, Weibo, Taobao, 1688 and more (over 570 endpoints on
-76 platforms), paid per call.
+Reddit and Amazon, plus Douyin, Xiaohongshu (RedNote), WeChat, Bilibili, Weibo, Taobao, 1688 and more (over 580 endpoints on
+77 platforms), paid per call.
 
 <!-- skills-en:start -->
 | Skill | The job | |
 |---|---|---|
-| [`okdata`](skills/okdata/SKILL.md) | 572 endpoints on 76 platforms behind one key, paid per call from $0.00033. No platform account, cookie or QR login is used. | [page](https://okdata.online/skills/?src=skill-okdata) |
-| [`okdata-comments`](skills/okdata-comments/SKILL.md) | What are people praising and complaining about under this post? | [page](https://okdata.online/skills/comments/?src=skill-okdata-comments) |
-| [`okdata-competitors`](skills/okdata-competitors/SKILL.md) | What did competitors post lately, and which post took off? | [page](https://okdata.online/skills/competitors/?src=skill-okdata-competitors) |
-| [`okdata-mentions`](skills/okdata-mentions/SKILL.md) | What are people saying about this brand or keyword on each platform? | [page](https://okdata.online/skills/mentions/?src=skill-okdata-mentions) |
-| [`okdata-trends`](skills/okdata-trends/SKILL.md) | What is trending right now? | [page](https://okdata.online/skills/trends/?src=skill-okdata-trends) |
+| [`okdata`](skills/okdata/SKILL.md) | 583 endpoints on 77 platforms behind one key, paid per call from $0.00033. No platform account, cookie or QR login is used. | [page](https://okdata.online/skills/?src=skill-okdata) |
+| [`okdata-comment-analysis`](skills/okdata-comment-analysis/SKILL.md) | What are people praising and complaining about under this post? | [page](https://okdata.online/skills/comments/?src=skill-okdata-comment-analysis) |
+| [`okdata-competitor-monitoring`](skills/okdata-competitor-monitoring/SKILL.md) | What did competitors post lately, and which post took off? | [page](https://okdata.online/skills/competitors/?src=skill-okdata-competitor-monitoring) |
+| [`okdata-brand-mentions`](skills/okdata-brand-mentions/SKILL.md) | What are people saying about this brand or keyword on each platform? | [page](https://okdata.online/skills/mentions/?src=skill-okdata-brand-mentions) |
+| [`okdata-trending-topics`](skills/okdata-trending-topics/SKILL.md) | What is trending right now? | [page](https://okdata.online/skills/trends/?src=skill-okdata-trending-topics) |
 | [`okdata-account-audit`](skills/okdata-account-audit/SKILL.md) | How is this account doing? | [page](https://okdata.online/skills/account-audit/?src=skill-okdata-account-audit) |
-| [`okdata-viral`](skills/okdata-viral/SKILL.md) | Why did this post take off? | [page](https://okdata.online/skills/viral/?src=skill-okdata-viral) |
-| [`okdata-creators`](skills/okdata-creators/SKILL.md) | Which accounts should we work with in this category? | [page](https://okdata.online/skills/creators/?src=skill-okdata-creators) |
-| [`okdata-transcripts`](skills/okdata-transcripts/SKILL.md) | What does this video say? | [page](https://okdata.online/skills/transcripts/?src=skill-okdata-transcripts) |
-| [`okdata-ads`](skills/okdata-ads/SKILL.md) | What ads are competitors running? | [page](https://okdata.online/skills/ads/?src=skill-okdata-ads) |
-| [`okdata-products`](skills/okdata-products/SKILL.md) | What sells, and what do buyers say about it? | [page](https://okdata.online/skills/products/?src=skill-okdata-products) |
-| [`okdata-wechat-articles`](skills/okdata-wechat-articles/SKILL.md) | What did these Official Accounts publish this week, and can I have it all as Markdown? | [page](https://okdata.online/skills/wechat-articles/?src=skill-okdata-wechat-articles) |
+| [`okdata-viral-post-breakdown`](skills/okdata-viral-post-breakdown/SKILL.md) | Why did this post take off? | [page](https://okdata.online/skills/viral/?src=skill-okdata-viral-post-breakdown) |
+| [`okdata-influencer-search`](skills/okdata-influencer-search/SKILL.md) | Which accounts should we work with in this category? | [page](https://okdata.online/skills/creators/?src=skill-okdata-influencer-search) |
+| [`okdata-video-transcripts`](skills/okdata-video-transcripts/SKILL.md) | What does this video say? | [page](https://okdata.online/skills/transcripts/?src=skill-okdata-video-transcripts) |
+| [`okdata-ad-library-research`](skills/okdata-ad-library-research/SKILL.md) | What ads are competitors running? | [page](https://okdata.online/skills/ads/?src=skill-okdata-ad-library-research) |
+| [`okdata-product-research`](skills/okdata-product-research/SKILL.md) | What sells, and what do buyers say about it? | [page](https://okdata.online/skills/products/?src=skill-okdata-product-research) |
+| [`okdata-wechat-article-export`](skills/okdata-wechat-article-export/SKILL.md) | What did these Official Accounts publish this week, and can I have it all as Markdown? | [page](https://okdata.online/skills/wechat-articles/?src=skill-okdata-wechat-article-export) |
+| [`okdata-viral-topic-finder`](skills/okdata-viral-topic-finder/SKILL.md) | What is taking off on Douyin and Xiaohongshu right now, even for small accounts? | [page](https://okdata.online/skills/viral-topic-finder/?src=skill-okdata-viral-topic-finder) |
+| [`okdata-comments-export`](skills/okdata-comments-export/SKILL.md) | Can I have every comment under this post in a spreadsheet? | [page](https://okdata.online/skills/comments-export/?src=skill-okdata-comments-export) |
+| [`okdata-account-videos-to-text`](skills/okdata-account-videos-to-text/SKILL.md) | What does this account say across its videos? | [page](https://okdata.online/skills/account-videos-to-text/?src=skill-okdata-account-videos-to-text) |
+| [`okdata-creator-report`](skills/okdata-creator-report/SKILL.md) | Is this creator worth sponsoring, and at what price? | [page](https://okdata.online/skills/creator-report/?src=skill-okdata-creator-report) |
+| [`okdata-keyword-heat-compare`](skills/okdata-keyword-heat-compare/SKILL.md) | Which of these keywords is hotter, and is it rising or falling? | [page](https://okdata.online/skills/keyword-heat-compare/?src=skill-okdata-keyword-heat-compare) |
+| [`okdata-wechat-history-export`](skills/okdata-wechat-history-export/SKILL.md) | Can I have every article this Official Account has published, as a spreadsheet? | [page](https://okdata.online/skills/wechat-history-export/?src=skill-okdata-wechat-history-export) |
 
 **One skill per platform**, each listing every live endpoint of that platform with its price:
 
@@ -72,6 +80,7 @@ Reddit and Amazon, plus Douyin, Xiaohongshu (RedNote), WeChat, Bilibili, Weibo, 
 | [`okdata-pipixia`](skills/okdata-pipixia/SKILL.md) | **Pipixia (皮皮虾)**: ByteDance's meme and funny-video app: post search, posts, their famous comments and the hot boards. | [page](https://okdata.online/apis/pipixia/?src=skill-okdata-pipixia) |
 | [`okdata-netease-music`](skills/okdata-netease-music/SKILL.md) | **NetEase Cloud Music**: China's music streaming app: the rising chart, with song, artists and album. | [page](https://okdata.online/apis/netease_music/?src=skill-okdata-netease-music) |
 | [`okdata-iqiyi`](skills/okdata-iqiyi/SKILL.md) | **iQiyi**: Chinese long-video platform: video search with heat, likes and comments. | [page](https://okdata.online/apis/iqiyi/?src=skill-okdata-iqiyi) |
+| [`okdata-hongguo`](skills/okdata-hongguo/SKILL.md) | **Hongguo (Hongguo Short Drama)**: ByteDance's short-drama app: every series it carries, series by genre with heat and ratings, upcoming releases by reservations, series reviews and episode likes and comments. | [page](https://okdata.online/apis/hongguo/?src=skill-okdata-hongguo) |
 | [`okdata-dongchedi`](skills/okdata-dongchedi/SKILL.md) | **Dongchedi (懂车帝)**: ByteDance's car platform: article and video search, posts with plays and likes, creator search and a creator's posts. | [page](https://okdata.online/apis/dongchedi/?src=skill-okdata-dongchedi) |
 | [`okdata-autohome`](skills/okdata-autohome/SKILL.md) | **Autohome (汽车之家)**: Chinese car news and video site: article search, articles and videos with views and comments, and an author's posts. | [page](https://okdata.online/apis/autohome/?src=skill-okdata-autohome) |
 | [`okdata-yiche`](skills/okdata-yiche/SKILL.md) | **Yiche (易车)**: Car news and video site: articles and videos, account search and an account's posts. | [page](https://okdata.online/apis/yiche/?src=skill-okdata-yiche) |
@@ -155,23 +164,60 @@ MIT licence. okdata is not affiliated with the platforms it reads.
 
 让 AI 智能体（Claude Code、Codex、Cursor、OpenClaw 等能读 `SKILL.md` 的工具）用 [okdata](https://okdata.online/zh/)
 做营销和调研的技能包。okdata 提供抖音、小红书、公众号、视频号、B站、微博、快手、知乎、淘宝、1688、闲鱼、抖店，以及 TikTok、X、YouTube、
-Instagram、Reddit、亚马逊等 76 个平台的公开数据（570 多个接口），按次付费。
+Instagram、Reddit、亚马逊等 77 个平台的公开数据（580 多个接口），按次付费。
+
+<a id="按需求找技能"></a>
+
+### 按需求找技能
+
+自媒体、电商和市场调研里常做的事，各有一个现成技能。装好以后直接用中文说需求，比如“把这条抖音视频的评论导出成表格”。
+不用平台账号和 Cookie，也不用扫码登录；新 key 自带 $0.20 试用额度。
+
+| 想做的事 | 技能 | 大家常这么搜 |
+|---|---|---|
+| 找爆款选题：粉丝不多也火了的内容 | [`okdata-viral-topic-finder`](skills/okdata-viral-topic-finder/SKILL.md) | 小红书爆款选题、抖音低粉爆款、选题灵感 |
+| 盯同行：这周发了什么、哪条起量了 | [`okdata-competitor-monitoring`](skills/okdata-competitor-monitoring/SKILL.md) | 竞品账号监控、对标账号、同行最近发了什么 |
+| 评论导出成表格 | [`okdata-comments-export`](skills/okdata-comments-export/SKILL.md) | 抖音评论导出、小红书评论采集、B站评论导出、视频号评论导出 |
+| 评论口碑分析 | [`okdata-comment-analysis`](skills/okdata-comment-analysis/SKILL.md) | 评论区分析、用户痛点、差评汇总 |
+| 一个号最近的视频批量转文字 | [`okdata-account-videos-to-text`](skills/okdata-account-videos-to-text/SKILL.md) | 抖音博主文案批量提取、视频批量转文字 |
+| 一条视频转文字 | [`okdata-video-transcripts`](skills/okdata-video-transcripts/SKILL.md) | 抖音视频转文字、B站字幕提取、YouTube 字幕下载 |
+| 达人报告：报价、粉丝画像、近期数据 | [`okdata-creator-report`](skills/okdata-creator-report/SKILL.md) | 星图达人报价、蒲公英博主报价、达人粉丝画像 |
+| 找达人 | [`okdata-influencer-search`](skills/okdata-influencer-search/SKILL.md) | 找博主合作、达人筛选、KOL 搜索 |
+| 关键词热度对比 | [`okdata-keyword-heat-compare`](skills/okdata-keyword-heat-compare/SKILL.md) | 巨量算数指数、微信指数、小红书搜索指数 |
+| 公众号最新文章和阅读数 | [`okdata-wechat-article-export`](skills/okdata-wechat-article-export/SKILL.md) | 公众号阅读数、公众号文章导出 Markdown |
+| 导出公众号全部历史文章 | [`okdata-wechat-history-export`](skills/okdata-wechat-history-export/SKILL.md) | 公众号历史文章、公众号文章列表导出 |
+| 爆款拆解：这条为什么火 | [`okdata-viral-post-breakdown`](skills/okdata-viral-post-breakdown/SKILL.md) | 爆款拆解、爆款分析 |
+| 品牌舆情 | [`okdata-brand-mentions`](skills/okdata-brand-mentions/SKILL.md) | 品牌舆情监控、全网关键词监控 |
+| 各平台热榜 | [`okdata-trending-topics`](skills/okdata-trending-topics/SKILL.md) | 微博热搜、抖音热榜、知乎热榜 |
+| 账号体检 | [`okdata-account-audit`](skills/okdata-account-audit/SKILL.md) | 账号诊断、账号数据分析 |
+| 竞品广告素材 | [`okdata-ad-library-research`](skills/okdata-ad-library-research/SKILL.md) | Meta 广告库、TikTok 广告素材 |
+| 选品与评价 | [`okdata-product-research`](skills/okdata-product-research/SKILL.md) | 亚马逊选品、淘宝和 1688 选品、商品评价分析 |
+
+只装一个：`npx skills add okdataapi/skills --skill okdata-comments-export`；OpenClaw（龙虾）里：`openclaw skills install @conn-ho/okdata-comments-export`。
+
+全部技能：
 
 <!-- skills-zh:start -->
 | 技能 | 做什么 | |
 |---|---|---|
 | [`okdata`](skills/okdata/SKILL.md) | 接入 okdata：查接口、看价格、调用，所有平台都能用 | [介绍页](https://okdata.online/zh/skills/?src=skill-okdata) |
-| [`okdata-comments`](skills/okdata-comments/SKILL.md) | 这条内容底下，大家在夸什么、吐槽什么？ | [介绍页](https://okdata.online/zh/skills/comments/?src=skill-okdata-comments) |
-| [`okdata-competitors`](skills/okdata-competitors/SKILL.md) | 对手最近发了什么，哪条起量了？ | [介绍页](https://okdata.online/zh/skills/competitors/?src=skill-okdata-competitors) |
-| [`okdata-mentions`](skills/okdata-mentions/SKILL.md) | 这个品牌或关键词，在各平台上大家在说什么？ | [介绍页](https://okdata.online/zh/skills/mentions/?src=skill-okdata-mentions) |
-| [`okdata-trends`](skills/okdata-trends/SKILL.md) | 此刻各平台在热什么？ | [介绍页](https://okdata.online/zh/skills/trends/?src=skill-okdata-trends) |
+| [`okdata-comment-analysis`](skills/okdata-comment-analysis/SKILL.md) | 这条内容底下，大家在夸什么、吐槽什么？ | [介绍页](https://okdata.online/zh/skills/comments/?src=skill-okdata-comment-analysis) |
+| [`okdata-competitor-monitoring`](skills/okdata-competitor-monitoring/SKILL.md) | 对手最近发了什么，哪条起量了？ | [介绍页](https://okdata.online/zh/skills/competitors/?src=skill-okdata-competitor-monitoring) |
+| [`okdata-brand-mentions`](skills/okdata-brand-mentions/SKILL.md) | 这个品牌或关键词，在各平台上大家在说什么？ | [介绍页](https://okdata.online/zh/skills/mentions/?src=skill-okdata-brand-mentions) |
+| [`okdata-trending-topics`](skills/okdata-trending-topics/SKILL.md) | 此刻各平台在热什么？ | [介绍页](https://okdata.online/zh/skills/trends/?src=skill-okdata-trending-topics) |
 | [`okdata-account-audit`](skills/okdata-account-audit/SKILL.md) | 这个号最近表现怎么样？ | [介绍页](https://okdata.online/zh/skills/account-audit/?src=skill-okdata-account-audit) |
-| [`okdata-viral`](skills/okdata-viral/SKILL.md) | 这条为什么能火？ | [介绍页](https://okdata.online/zh/skills/viral/?src=skill-okdata-viral) |
-| [`okdata-creators`](skills/okdata-creators/SKILL.md) | 这个品类该找哪些号合作？ | [介绍页](https://okdata.online/zh/skills/creators/?src=skill-okdata-creators) |
-| [`okdata-transcripts`](skills/okdata-transcripts/SKILL.md) | 这条视频讲了什么？ | [介绍页](https://okdata.online/zh/skills/transcripts/?src=skill-okdata-transcripts) |
-| [`okdata-ads`](skills/okdata-ads/SKILL.md) | 对手在投什么广告？ | [介绍页](https://okdata.online/zh/skills/ads/?src=skill-okdata-ads) |
-| [`okdata-products`](skills/okdata-products/SKILL.md) | 什么卖得好，买家怎么评价？ | [介绍页](https://okdata.online/zh/skills/products/?src=skill-okdata-products) |
-| [`okdata-wechat-articles`](skills/okdata-wechat-articles/SKILL.md) | 这些公众号这周发了什么？能不能全文导出来？ | [介绍页](https://okdata.online/zh/skills/wechat-articles/?src=skill-okdata-wechat-articles) |
+| [`okdata-viral-post-breakdown`](skills/okdata-viral-post-breakdown/SKILL.md) | 这条为什么能火？ | [介绍页](https://okdata.online/zh/skills/viral/?src=skill-okdata-viral-post-breakdown) |
+| [`okdata-influencer-search`](skills/okdata-influencer-search/SKILL.md) | 这个品类该找哪些号合作？ | [介绍页](https://okdata.online/zh/skills/creators/?src=skill-okdata-influencer-search) |
+| [`okdata-video-transcripts`](skills/okdata-video-transcripts/SKILL.md) | 这条视频讲了什么？ | [介绍页](https://okdata.online/zh/skills/transcripts/?src=skill-okdata-video-transcripts) |
+| [`okdata-ad-library-research`](skills/okdata-ad-library-research/SKILL.md) | 对手在投什么广告？ | [介绍页](https://okdata.online/zh/skills/ads/?src=skill-okdata-ad-library-research) |
+| [`okdata-product-research`](skills/okdata-product-research/SKILL.md) | 什么卖得好，买家怎么评价？ | [介绍页](https://okdata.online/zh/skills/products/?src=skill-okdata-product-research) |
+| [`okdata-wechat-article-export`](skills/okdata-wechat-article-export/SKILL.md) | 这些公众号这周发了什么？能不能全文导出来？ | [介绍页](https://okdata.online/zh/skills/wechat-articles/?src=skill-okdata-wechat-article-export) |
+| [`okdata-viral-topic-finder`](skills/okdata-viral-topic-finder/SKILL.md) | 小红书、抖音最近什么在爆？粉丝不多也能火的选题有哪些？ | [介绍页](https://okdata.online/zh/skills/viral-topic-finder/?src=skill-okdata-viral-topic-finder) |
+| [`okdata-comments-export`](skills/okdata-comments-export/SKILL.md) | 能把这条内容下面的评论全部导出成表格吗？ | [介绍页](https://okdata.online/zh/skills/comments-export/?src=skill-okdata-comments-export) |
+| [`okdata-account-videos-to-text`](skills/okdata-account-videos-to-text/SKILL.md) | 这个号的视频都讲了什么？能全部转成文字稿吗？ | [介绍页](https://okdata.online/zh/skills/account-videos-to-text/?src=skill-okdata-account-videos-to-text) |
+| [`okdata-creator-report`](skills/okdata-creator-report/SKILL.md) | 这个达人值不值得投？报价多少？ | [介绍页](https://okdata.online/zh/skills/creator-report/?src=skill-okdata-creator-report) |
+| [`okdata-keyword-heat-compare`](skills/okdata-keyword-heat-compare/SKILL.md) | 这几个词哪个更热？最近是涨还是跌？ | [介绍页](https://okdata.online/zh/skills/keyword-heat-compare/?src=skill-okdata-keyword-heat-compare) |
+| [`okdata-wechat-history-export`](skills/okdata-wechat-history-export/SKILL.md) | 能把这个公众号从第一篇到现在的文章全部列成表吗？ | [介绍页](https://okdata.online/zh/skills/wechat-history-export/?src=skill-okdata-wechat-history-export) |
 
 **每个平台一个技能**，列出该平台全部可用接口和价格：
 
@@ -220,6 +266,7 @@ Instagram、Reddit、亚马逊等 76 个平台的公开数据（570 多个接口
 | [`okdata-pipixia`](skills/okdata-pipixia/SKILL.md) | **Pipixia (皮皮虾)**: 皮皮虾：字节跳动旗下的搞笑短视频社区：作品搜索、作品详情、神评论和热榜。 | [介绍页](https://okdata.online/zh/apis/pipixia/?src=skill-okdata-pipixia) |
 | [`okdata-netease-music`](skills/okdata-netease-music/SKILL.md) | **NetEase Cloud Music**: 网易云音乐：国内音乐平台：飙升榜，带歌名、歌手和专辑。 | [介绍页](https://okdata.online/zh/apis/netease_music/?src=skill-okdata-netease-music) |
 | [`okdata-iqiyi`](skills/okdata-iqiyi/SKILL.md) | **iQiyi**: 爱奇艺：国内长视频平台：视频搜索，带热度、点赞和评论。 | [介绍页](https://okdata.online/zh/apis/iqiyi/?src=skill-okdata-iqiyi) |
+| [`okdata-hongguo`](skills/okdata-hongguo/SKILL.md) | **Hongguo (Hongguo Short Drama)**: 红果短剧：字节跳动旗下的短剧 App：全站剧目清单、按题材列剧（带热度和评分）、预约上线日历、剧评和单集点赞评论数。 | [介绍页](https://okdata.online/zh/apis/hongguo/?src=skill-okdata-hongguo) |
 | [`okdata-dongchedi`](skills/okdata-dongchedi/SKILL.md) | **Dongchedi (懂车帝)**: 懂车帝：字节跳动旗下汽车平台：作品搜索和详情、创作者搜索和作品。 | [介绍页](https://okdata.online/zh/apis/dongchedi/?src=skill-okdata-dongchedi) |
 | [`okdata-autohome`](skills/okdata-autohome/SKILL.md) | **Autohome (汽车之家)**: 汽车之家：汽车资讯网站：文章搜索、文章和视频详情（带浏览和评论数），以及作者的作品列表。 | [介绍页](https://okdata.online/zh/apis/autohome/?src=skill-okdata-autohome) |
 | [`okdata-yiche`](skills/okdata-yiche/SKILL.md) | **Yiche (易车)**: 易车：汽车资讯和视频平台：文章和视频详情、账号搜索和账号的作品列表。 | [介绍页](https://okdata.online/zh/apis/yiche/?src=skill-okdata-yiche) |

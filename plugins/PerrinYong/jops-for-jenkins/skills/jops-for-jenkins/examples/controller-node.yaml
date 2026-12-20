@@ -1,0 +1,31 @@
+# Managed-scope example, NOT a complete security/bootstrap configuration.
+# Merge into the existing source of truth; never replace an existing nodes or
+# globalNodeProperties list without preserving its other entries.
+jenkins:
+  numExecutors: 0
+  slaveAgentPort: -1
+  globalNodeProperties:
+    - envVars:
+        env:
+          - key: CI_SITE
+            value: "${CI_SITE}"
+  nodes:
+    - permanent:
+        name: "${BUILD_NODE_NAME}"
+        remoteFS: "${BUILD_NODE_ROOT}"
+        labelString: "${BUILD_NODE_LABELS}"
+        mode: EXCLUSIVE
+        numExecutors: 1
+        launcher:
+          inbound:
+            workDirSettings:
+              disabled: false
+              failIfWorkDirIsMissing: false
+              internalDir: remoting
+        nodeProperties:
+          - envVars:
+              env:
+                - key: JAVA_HOME
+                  value: "${BUILD_JAVA_HOME}"
+                - key: TOOLCHAIN_CHANNEL
+                  value: stable

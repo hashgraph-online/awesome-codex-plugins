@@ -13,6 +13,12 @@ Bump rules:
 
 Every bump also updates the `evals/evals.json` `skill_version`.
 
+## [0.2.0] - 2026-12-19
+
+### Changed
+
+- Restore confirmed scope in each HTTP block, including verification after approval.
+
 ## [0.1.1] - 2026-10-28
 
 ### Added

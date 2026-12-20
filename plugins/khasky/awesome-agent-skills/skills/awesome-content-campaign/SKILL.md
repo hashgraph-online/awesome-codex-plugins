@@ -1,6 +1,7 @@
 ---
 name: awesome-content-campaign
 description: "Plans a scheduled batch of platform-fit posts about a product from repos, sites or files, every claim traced to evidence. Use when asked for a content plan or product posts."
+disable-model-invocation: true
 license: MIT
 metadata:
   author: Khasky
@@ -32,6 +33,8 @@ Images are not made here, and nothing is drawn or generated anywhere in the chai
 /awesome-content-campaign --topic "<what the posts are about>" [--start now|today|tomorrow|<date>] [--duration once|1d|7d|14d|<n>d] [--times best|own] [--refresh-times] [<source> ...]
 /awesome-content-campaign --post "<topic>" [--platforms <slug,slug>] [<source> …]
 ```
+
+The command is written as a standalone install names it. Installed as a plugin it carries the plugin's prefix (`/awesome-agent-skills:awesome-content-campaign` in Claude Code), and an agent without slash commands takes the same arguments after the skill's name.
 
 Sources are anything: a repository URL or local path, a website URL, files or folders on disk, pasted text. No sources given → ask for at least one before doing anything else.
 

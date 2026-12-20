@@ -144,6 +144,9 @@ Run `yy pi --help` (or `yylo <backend> --help`) to inspect built-in model shortc
 | `:terra`, `:mini` | `openai-codex/gpt-6.1-terra` |
 | `:sonnet` | `anthropic/claude-sonnet-4-6` |
 | `:opus` | `anthropic/claude-opus-4-6` |
+| `:neon` | `google-ai-ultra/gemini-4-neon` |
+| `:carbon` | `google-ai-ultra/gemini-4-carbon` |
+| `:hydro` | `google-ai-ultra/gemini-4-hydrogen` |
 
 Set a per-project default or define custom aliases in `.juno_task/config.json`:
 
@@ -171,7 +174,7 @@ YYLO CLI delegates to independently versioned companion packages:
 
 ```bash
 # Pin exact CLI version
-npm install -g @yylo/cli@0.2.18
+npm install -g @yylo/cli@0.2.19
 
 # YYLO Ledger (exact Ledger compatibility policy `0.4.0`)
 python3 -m pip install 'yylo-ledger==0.4.0'
