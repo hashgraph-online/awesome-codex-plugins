@@ -5,7 +5,7 @@ description: "Use when you or the user must choose a tool, API or provider for a
 
 # Check agent access
 
-AgentDrives' agent signs up for each product like a new customer, does real work, tries to pay and leaves. Each product gets a level from L0 to L5 for how far an agent gets on its own.
+AgentDrives' agent signs up for each product like a new customer, does real work, tries to pay and leaves. Check the method and date on each drive. Use the current levels below only for v2. Keep historical levels as published.
 
 ## Find tools for a task
 
@@ -24,15 +24,15 @@ Connect to https://agentdrives.com/api/mcp (no key). choose_provider_for_task {"
 
 ## Read the answer
 
-- L0 Read-only: Agents can read about it, but there is nothing to use.
-- L1 Needs a person: Agents can't get in on their own.
-- L2 Gets in: An agent gets in on its own but does less than half the core work.
-- L3 Does the work: An agent gets in on its own and does half the core work or more.
-- L4 Runs on its own: An agent does the core work and can leave on its own.
-- L5 Autonomous: All of that, and it can pay on its own for the work.
+- L0 Closed. The agent cannot find usable docs or prices.
+- L1 Readable. It can read docs or prices.
+- L2 Usable. It can try the product without an account.
+- L3 Self-serve. It can start independently through sign-up or pay per use.
+- L4 Agent-ready. It can complete real work and pay.
+- L5 Agent-native. It can also manage the account, check billing, export data, get support and leave.
 - stop: the checkpoint where our agent stopped, with the evidence.
 - tested_at: the drive date. A product can change after it.
 
 ## Not listed yet
 
-We drive the products people search for most. Its owner can have one driven: https://agentdrives.com/services/drive.
+See https://agentdrives.com/for-vendors for drive options.

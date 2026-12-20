@@ -1,6 +1,6 @@
 ---
 name: pushary-chatgpt
-version: 0.3.2
+version: 0.3.3
 description: Reach the user on their phone through Pushary while ChatGPT or Codex works on a task. Use it to get a plan approved before starting, to ask before a step the user has not approved, and to send one summary when the work is done or fails. Use for requests such as get my approval on my phone first, ask me on my phone before anything you can't undo, I'm stepping away, ping me when it's done, send me a summary, or remind me later. Honor approvals the user already gave and follow the server's delivery policy.
 metadata:
   tags: planning, approvals, human-in-the-loop, notifications, push, chatgpt, codex
@@ -58,6 +58,7 @@ How to ask well:
 - **Ask in the chat when the user is here.** If the user is in this conversation and has not asked to be reached on their phone, ask in the chat. Use Pushary when they asked for it, said they are stepping away, or the work runs on without them. Their delivery setting decides the rest; do not force a phone prompt.
 - **Find the decisions first.** Settle what you can from the conversation or a tool. Ask only what is left.
 - **One question per stop.** Put related choices in one `select` question with your recommendation first, rather than several yes or no questions.
+- **Make it one tap.** Prefer `confirm`, or `select` with your recommendation first. Use `input` only for a fact only the user knows, never to have them read or describe something on their screen.
 - **Be exact.** "Send the renewal email to the 14 customers on the list?" beats "Should I continue?"
 - **Ask once, on one channel.** Do not repeat a question in chat while it is live on the phone.
 - **Do not ask again for what the user already approved** in this conversation. Do not turn your step list into a question.
@@ -79,7 +80,7 @@ When the work ends, send one `send_notification`:
 }
 ```
 
-Keep `title` under 60 characters and `body` under 180; the phone cuts the body there. Use `context.type` `task_complete`, `error` or `info`. Send at most three notifications for one task unless the user asked for more. Skip a notification for a trivial task or when the user is reading the chat. Do not add a question just to keep the turn open.
+Keep `title` under 60 characters and `body` under 180; the phone cuts the body there. Use `context.type` `task_complete`, `error` or `info`. Send at most three notifications for one task unless the user asked for more. Do not send progress updates such as "checking the file", "tests passed" or a new ETA; put progress in your next question or the final summary. Skip a notification for a trivial task or when the user is reading the chat. Do not add a question just to keep the turn open.
 
 When you would take your own recommendation without asking at all, and the step is reversible, spends nothing and stays inside what the user asked for, do not ask. Make the choice and list it in your summary so the user can change it. An irreversible step, spending money or a decision outside your authority still gets a question unless the user already approved it. Ask with `ask_user`, not with `context.askQuestion`. When the work the user asked for is done, report it and stop; do not ask what to do next unless they asked you to.
 

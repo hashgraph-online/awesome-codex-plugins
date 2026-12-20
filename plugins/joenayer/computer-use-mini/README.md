@@ -11,7 +11,9 @@
   <a href="Cargo.toml"><img src="https://img.shields.io/badge/Rust-1.85%2B-c23b19?style=flat-square&logo=rust&logoColor=white" alt="Rust 1.85+" /></a>
   <a href="Cargo.toml"><img src="https://img.shields.io/badge/unsafe__code-forbid-10704c?style=flat-square&logo=rust&logoColor=white" alt="unsafe_code = forbid" /></a>
   <a href="server.json"><img src="https://img.shields.io/badge/MCP-2025--06--18-202224?style=flat-square&logoColor=white" alt="MCP 2025-06-18" /></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/release-v0.10.27-c23b19?style=flat-square&logoColor=white" alt="v0.10.27" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/release-v0.10.28-c23b19?style=flat-square&logoColor=white" alt="v0.10.28" /></a>
+  <a href="https://crates.io/crates/mini-mcpd"><img src="https://img.shields.io/crates/v/mini-mcpd?style=flat-square&color=c23b19&logo=rust&logoColor=white" alt="crates.io" /></a>
+  <a href="https://registry.modelcontextprotocol.io/v0/servers?search=computer-use-mini"><img src="https://img.shields.io/badge/MCP%20Registry-live-10704c?style=flat-square&logoColor=white" alt="Official MCP Registry" /></a>
   <a href="Cargo.toml"><img src="https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-28292a?style=flat-square&logoColor=white" alt="Linux | Windows | macOS" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-63676c?style=flat-square&logoColor=white" alt="MIT OR Apache-2.0 License" /></a>
 </p>
@@ -32,7 +34,13 @@ Single safe Rust binary (`8.6 MB` Linux / `8.1 MB` Windows · `~8 MB` idle RAM �
 
 ## Quick Start (3 Steps, ~2 Minutes)
 
-### Package Managers (Homebrew & Scoop)
+### Package Managers (crates.io, Homebrew, Scoop, Nix, Arch AUR & Official MCP Registry)
+
+```bash
+# Any OS with Rust / Cargo (or prebuilt via cargo-binstall)
+cargo install mini-mcpd
+cargo binstall mini-mcpd
+```
 
 ```bash
 # macOS / Linux (Homebrew)
@@ -44,6 +52,19 @@ brew install joenayer/tap/computer-use-mini
 scoop bucket add joenayer https://github.com/joenayer/scoop-bucket
 scoop install computer-use-mini
 ```
+
+```bash
+# Nix / NixOS
+nix run github:joenayer/computer-use-mini
+```
+
+```bash
+# Arch Linux (AUR — PKGBUILD in packaging/aur/)
+yay -S computer-use-mini-bin
+# or: paru -S computer-use-mini-bin
+```
+
+Also listed in the **[Official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=computer-use-mini)** as `io.github.joenayer/computer-use-mini`.
 
 ### 1. Install
 Copy and paste one command for your computer:
@@ -72,15 +93,17 @@ New to MCP? See the plain-English **[Beginner Guides](docs/guides/README.md)** (
 <details>
 <summary>Advanced / CLI options</summary>
 
-Pin a specific release or custom directory with `MINI_MCP_VERSION=v0.10.27` and `MINI_MCP_INSTALL_DIR=...`, or configure from the terminal:
+Pin a specific release or custom directory with `MINI_MCP_VERSION=v0.10.28` and `MINI_MCP_INSTALL_DIR=...`, or configure from the terminal:
 
 ```bash
 mini-mcpd --init --preset gemini-safe --client gemini
-mini-mcpd --mcp-config --client <claude|cursor|vscode|gemini>
+mini-mcpd --mcp-config --client <claude|cursor|vscode|gemini|codex|opencode|windsurf|zed|cline> --write
 mini-mcpd --doctor
 ```
 
 </details>
+
+> If `computer-use-mini` saved you from Docker/Node bloat or login-wall retries, consider starring the repo on GitHub. It helps more developers find it and unlocks community awesome-lists (`25★` / `50★` gates).
 
 ## Why `computer-use-mini`
 
@@ -107,10 +130,12 @@ Cloud AI apps (Gemini, Claude.ai, ChatGPT) usually accept a single remote HTTPS 
 | :--- | :--- | :--- |
 | **Gemini (Web / Custom MCP)** | Single HTTPS URL (Streamable HTTP) | Open `/ui`, pick **Gemini**, choose access & tunnel, paste the private URL |
 | **Claude.ai / ChatGPT Connectors** | Single HTTPS URL (Streamable HTTP) | In Desk, choose **Link → Copy URL** and paste into Custom MCP / Connectors |
-| **Gemini CLI** | Streamable HTTP (`httpUrl`) | `mini-mcpd --mcp-config --client gemini` |
-| **Claude Desktop / Claude Code** | Streamable HTTP (`url`) | `mini-mcpd --mcp-config --client claude` |
-| **Cursor / Windsurf** | Streamable HTTP (`mcpServers`) | `mini-mcpd --mcp-config --client cursor` |
-| **VS Code (Copilot MCP)** | Streamable HTTP (`servers`) | `mini-mcpd --mcp-config --client vscode` |
+| **Gemini CLI** | Streamable HTTP (`httpUrl`) | `mini-mcpd --mcp-config --client gemini --write` |
+| **Claude Desktop / Claude Code** | Streamable HTTP (`url`) | `mini-mcpd --mcp-config --client claude --write` |
+| **OpenAI Codex** | Streamable HTTP (`~/.codex/mcp.json`) | `mini-mcpd --mcp-config --client codex --write` |
+| **Cursor** | Streamable HTTP (`mcpServers`) | `mini-mcpd --mcp-config --client cursor --write` |
+| **VS Code (Copilot MCP)** | Streamable HTTP (`servers`) | `mini-mcpd --mcp-config --client vscode --write` |
+| **Windsurf / OpenCode / Zed / Cline** | Streamable HTTP | `mini-mcpd --mcp-config --client <windsurf\|opencode\|zed\|cline> --write` |
 
 Full client setup guides and permanent Cloudflare Tunnel instructions: **[docs/CLIENTS.md](docs/CLIENTS.md)**. Copy-pasteable prompt recipes: **[docs/USE_CASES.md](docs/USE_CASES.md)**.
 
@@ -136,7 +161,7 @@ Measured on Ubuntu 24.04 LTS x86_64 and headless Windows 11 x86_64 (`CREATE_NO_W
 | **Linux Warm `system_info` (p50)** | **0.22–0.57 ms** | 102.31 ms (**180x–463x faster**) |
 | **Windows 11 Warm `system_info` (p50)** | **0.422 ms** | 228.57 ms (**541x faster**) |
 | **Windows 11 4-Tool Parallel `batch`** | **29.16 ms** | 224.15 ms (**7.7x faster**) |
-| **Verification Gate** | **43/43 E2E · 15/15 hostile-DOM E2E · 44+ ext unit · 325+ Rust tests · 32/32 guardrails · 0 CVEs** | — |
+| **Verification Gate** | **43/43 E2E · 15/15 hostile-DOM E2E · 45/45 ext unit · 340+ Rust tests · 39/39 guardrails · 0 CVEs** | — |
 
 ### Same-Host Competing MCP Servers
 
@@ -162,14 +187,17 @@ Full benchmark methodology and results: **[benchmarks/RESULTS.md](benchmarks/RES
 
 ### How `computer-use-mini` Compares to Computer-Use & Browser Agent Tools
 
-| Dimension | `computer-use-mini` | OpenAI Skydive | `browser-use` | Playwriter |
-| :--- | :--- | :--- | :--- | :--- |
-| **License & Control** | **MIT / Apache-2.0**, 100% local & self-hosted | Closed-source, OpenAI-hosted | MIT (Python) | MIT (Node.js / TS) |
-| **Runtime Footprint** | **Single ~8 MB Rust binary** (no Node, Python, or Docker) | Hosted / OpenAI client | Python + Playwright / Chromium | Node.js + Chrome extension |
-| **Signed-In Chrome** | **MV3 extension + CDP fallback**, floating Control Pill (`Take control` / `Done`) | Managed browser session | Launches or attaches Chromium | Chrome extension + CDP relay |
-| **Scope** | **Browser + background Desktop GUI + persistent PTY + FS + `batch`** | Browser / computer-use sandbox | Browser automation | Browser automation |
-| **Remote Access & Guardrails** | **Own Cloudflare Tunnel / Tailscale**, per-agent capability URLs, `/ui` tool gates, `audit.jsonl` | OpenAI-managed | Self-managed | Hosted relay (`playwriter.dev`) |
-| **Clients** | **Any Streamable HTTP MCP client** (Claude, Codex, Gemini, Cursor, VS Code) | OpenAI ecosystem | Python SDK / MCP | CLI / MCP |
+Want **Gemini App computer use on Windows or Linux** (or outside the Apple Silicon Mac-only rollout)? Connect `mini-mcpd` as a custom Streamable HTTP MCP server in Gemini and control your real Windows 11, Linux, or macOS machine from any Gemini chat.
+
+| Dimension | `computer-use-mini` | Gemini Computer Use | OpenAI Skydive | `browser-use` | Playwriter |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **OS & Availability** | **Windows, Linux, macOS (Intel + Apple Silicon), global** | Apple Silicon Mac only (macOS 15+, US/IN/JP/KR personal) | macOS (Windows planned), paid Pro/Business | Cross-platform (Python) | Cross-platform (Node.js) |
+| **License & Control** | **MIT**, 100% local & self-hosted | Closed-source, Google Mac app | Closed-source, OpenAI-hosted | MIT (Python) | MIT (Node.js / TS) |
+| **Runtime Footprint** | **Single ~8 MB Rust binary** (no Node, Python, or Docker) | Native Mac desktop app | Hosted / OpenAI client | Python + Playwright / Chromium | Node.js + Chrome extension |
+| **Signed-In Chrome** | **MV3 extension + CDP fallback**, floating Control Pill (`Take control` / `Done`) | Virtual display over Mac apps | Managed browser session | Launches or attaches Chromium | Chrome extension + CDP relay |
+| **Scope** | **Browser + background Desktop GUI + persistent PTY + FS + `batch`** | Mac GUI apps + files + web | Browser / computer-use sandbox | Browser automation | Browser automation |
+| **Remote Access & Guardrails** | **Own Cloudflare Tunnel / Tailscale**, per-agent capability URLs, `/ui` tool gates, `audit.jsonl` | Same Wi-Fi/BT Mac app only | OpenAI-managed | Self-managed | Hosted relay (`playwriter.dev`) |
+| **Clients** | **Any Streamable HTTP MCP client** (Gemini, Claude, ChatGPT, Codex, Cursor, OpenCode) | Gemini Mac app only | OpenAI ecosystem | Python SDK / MCP | CLI / MCP |
 
 ## Tool Surface (21 Tools)
 
@@ -213,7 +241,7 @@ Start-ScheduledTask -TaskName "ComputerUseMiniMcp"
 
 ```bash
 cargo build --release --locked
-bash scripts/check_guardrails.sh   # 32/32 codified guardrails
+bash scripts/check_guardrails.sh   # 39/39 codified guardrails
 make verify && make verify-win
 make test-ext                      # tests/ext_unit_tests.mjs (extension JS unit tests)
 make test-hostile-dom              # tests/hostile_dom_e2e.mjs (headless Chrome hostile-DOM E2E)
@@ -244,3 +272,5 @@ See **[SECURITY.md](SECURITY.md)**, **[ARCHITECTURE.md](ARCHITECTURE.md)**, **[d
 ## License
 
 Dual-licensed under **[MIT](LICENSE)** or **[Apache-2.0](LICENSE-APACHE)**. See [CITATION.cff](CITATION.cff) and [`llms.txt`](llms.txt).
+
+If you find this useful, please **star** [`joenayer/computer-use-mini`](https://github.com/joenayer/computer-use-mini) so other builders can discover it.

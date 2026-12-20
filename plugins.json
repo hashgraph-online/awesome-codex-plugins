@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
-  "last_updated": "2026-12-16",
-  "total": 605,
+  "last_updated": "2026-12-19",
+  "total": 612,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -338,6 +338,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/Katta041/asitis-agent-tools/HEAD/plugins/asitis/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Ask Once",
+      "url": "https://github.com/Moaz-Khur/ask-once",
+      "owner": "Moaz-Khur",
+      "repo": "ask-once",
+      "description": "Rewrites a vague request, rough project goal or vague bug report into one clear, token-saving prompt, asking at most two questions.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/Moaz-Khur/ask-once/HEAD/plugin.json"
     },
     {
       "name": "AtomLane",
@@ -1864,6 +1874,16 @@
       "install_url": "https://raw.githubusercontent.com/AltByteSG/personal-data-protection-skill/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "Pitstop Brief",
+      "url": "https://github.com/jackpas23/pitstop",
+      "owner": "jackpas23",
+      "repo": "pitstop",
+      "description": "Reads the current assignment or a paused Claude Code checkpoint in Codex without starting a session or advancing the queue.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/jackpas23/pitstop/HEAD/plugin.json"
+    },
+    {
       "name": "Pixeltable",
       "url": "https://github.com/pixeltable/pixeltable-skill",
       "owner": "pixeltable",
@@ -1931,7 +1951,7 @@
       "description": "Review the screens Codex changed on screenshots and send approvals and marked areas back to the session.",
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/dbalas/preview-lab/HEAD/plugin.json"
+      "install_url": "https://raw.githubusercontent.com/dbalas/preview-lab/HEAD/plugins/brief-it/plugin.json"
     },
     {
       "name": "Prewalk",
@@ -1962,6 +1982,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/AlexMi64/codex-project-autopilot/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Project Glossary",
+      "url": "https://github.com/rfc1180/englessias",
+      "owner": "rfc1180",
+      "repo": "englessias",
+      "description": "Offline project glossary and codebase mapper for Codex and Claude Code: map team nicknames, business terms, and Russian/English voice-dictation aliases directly to verified file paths and symbols without chat history.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/rfc1180/englessias/HEAD/plugins/project-glossary/plugin.json"
     },
     {
       "name": "Proxmox Writing Style",
@@ -2192,6 +2222,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/Maksim-Burtsev/simple-man/HEAD/plugins/simple-man/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "simreceipt",
+      "url": "https://github.com/miguelangelxramirez/simreceipt",
+      "owner": "miguelangelxramirez",
+      "repo": "simreceipt",
+      "description": "Snaps the iOS Simulator before and after a UI change and builds a before/after image, GIF and markdown receipt for your PR, with a loud warning when the fix never reached the screen.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/miguelangelxramirez/simreceipt/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "since-cutoff",
@@ -3937,6 +3977,16 @@
       "install_url": "https://raw.githubusercontent.com/zlsbksdxl/codex-lark/HEAD/plugins/feishu2codex/.codex-plugin/plugin.json"
     },
     {
+      "name": "FetchDelta",
+      "url": "https://github.com/henrihallik/fetchdelta-client",
+      "owner": "henrihallik",
+      "repo": "fetchdelta-client",
+      "description": "Preview GPU rental costs, weather windows, web pages, x402 activity, and agent card checks for free. Paid reports require separate USDC authorization on Base.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/henrihallik/fetchdelta-client/HEAD/plugin.json"
+    },
+    {
       "name": "Fetchproof",
       "url": "https://github.com/fetchproof/skill",
       "owner": "fetchproof",
@@ -4225,6 +4275,17 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/kevin-2023-code/job-agent/HEAD/plugins/codex/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "JOps for Jenkins",
+      "url": "https://github.com/PerrinYong/jops-for-jenkins/tree/codex-plugin",
+      "owner": "PerrinYong",
+      "repo": "jops-for-jenkins",
+      "description": "Delegate Jenkins CI/CD setup, pipeline builds, failure diagnosis, and delivery verification in plain task requests via a bundled Skill and zero-dependency Go CLI with minimal steps and tokens.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/PerrinYong/jops-for-jenkins/codex-plugin/plugin.json",
+      "source_ref": "codex-plugin"
     },
     {
       "name": "Kachilu Browser",
@@ -5216,6 +5277,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/ScrapingBee/scrapingbee-cli/HEAD/plugins/scrapingbee-cli/plugin.json"
+    },
+    {
+      "name": "ScrapingRabbit",
+      "url": "https://github.com/scrapingrabbit/scrapingrabbit-claude-plugin",
+      "owner": "scrapingrabbit",
+      "repo": "scrapingrabbit-claude-plugin",
+      "description": "Public web data as JSON through the ScrapingRabbit MCP server: YouTube, TikTok and X transcripts, Instagram and TikTok profiles, Amazon, Walmart and App Store data, Google News, Maps and Trends, and SEO checks.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/scrapingrabbit/scrapingrabbit-claude-plugin/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "Screenhawk",

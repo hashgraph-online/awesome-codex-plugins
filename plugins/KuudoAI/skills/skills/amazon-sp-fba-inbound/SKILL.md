@@ -18,7 +18,7 @@ license: PolyForm-Shield-1.0.0 (see LICENSE.txt)
 compatibility: Requires an SP-API MCP server exposing Fulfillment Inbound v2024-03-20 operations, plus the v0 getLabels and getBillOfLading operations for shipment labels. Without a server the skill can only explain the process.
 metadata:
   display-name: "Amazon SP FBA Inbound"
-  version: "0.2.3"
+  version: "0.3.0"
 ---
 
 # Amazon FBA inbound
@@ -91,18 +91,17 @@ and do not invent results.
    merchant ID or store name. Never pick for them, and never
    answer with whatever seller happens to be active. If one merchant ID
    maps to several regions, ask which marketplace.
-3. **Call `set_active_identity` at the top of every `execute` block that
-   touches seller data.** On HTTP nothing carries to the next block: the
-   server keeps a selection only for the block that makes it (an earlier
-   build shared it across sessions instead). Re-selecting in the same block
-   keeps each call pinned to the right seller.
+3. **Restore scope in each HTTP `execute` block.** A sole identity is
+   automatic. With several, call `set_active_identity` first for the
+   confirmed seller. Set the covered marketplace in the same block,
+   including write and status blocks.
 4. A 403 `Unauthorized` means the seller's app authorization is inactive or
    lacks the Amazon Fulfillment role. Don't retry. Tell the seller to
    re-authorize in Seller Central (Manage Your Apps) or reconnect through
    the provider.
 
 - Don't pass `entityId` or merchant IDs in operation params. They aren't in
-  the schema; the server may silently ignore them, so they prove nothing.
+  the schema. Check the current tool description and use only declared keys.
 - Marketplace IDs are never injected for you. Pass them only where an
   operation asks for one: `createInboundPlan`, prep, compliance, and item
   labels.

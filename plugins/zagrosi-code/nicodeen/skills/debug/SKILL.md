@@ -29,10 +29,8 @@ Prefix helper calls and returned argv with `python3 "{plugin_root}/scripts/zagro
 (Python 3.11+, `python` or `py -3` on Windows) for host pre-approvals.
 Under `run_workflow.py`, use its supplied Python.
 
-No fix without a proven root cause. Take this route when a failure's cause is
-unknown; a known cause goes straight to [Plan](../plan/SKILL.md), then
-[Implement](../implement/SKILL.md). A request only to diagnose stops at
-the proven cause.
+Prove the root cause before fixing. For diagnosis alone, stop there.
+Known causes go to [Plan](../plan/SKILL.md), then [Implement](../implement/SKILL.md).
 
 ## Record
 
@@ -72,11 +70,13 @@ python3 "{plugin_root}/scripts/zagrosi_skills.py" debug-record --planning-dir "{
 
 ## Investigate
 
-Rank two to five hypotheses, each with a falsifier: an observation that would
-rule it out. Change one variable at a time, and
-instrument boundaries (inputs, outputs, configuration, versions) before reading
-deeper code. Record each result as evidence, refutations included;
-observations that test no hypothesis omit `--about`.
+Rank two to five hypotheses with falsifiers. Instrument boundaries first.
+Change one variable per probe. Record refutations too. Omit `--about` for
+unrelated observations. Two failures on the same cause and check block
+another fix. Test the shared premise before editing again. Capture a different
+probe with output on the failed tree using `--evidence`, `--about` and `--verdict`.
+A manual `--failed` counts against the reproduction. A handoff or rewording
+the same hypothesis still requires a probe.
 
 When a known-good commit exists, bisect instead of guessing, in a temporary
 `git worktree`, with a check kept outside the repository that exits 0 when good,
@@ -92,9 +92,8 @@ Remove the worktree, and record the first bad commit and its change as evidence.
 
 ## Prove the root cause
 
-Record `--cause` citing the evidence that shows it, and explain the chain from
-cause to symptom. It must account for every observation, not one supported
-hypothesis. Report it before changing code.
+Record `--cause` and cite the evidence. Explain how it accounts for every
+observation. Report the cause before changing code.
 
 ## Fix
 
@@ -116,8 +115,8 @@ postflight.
 
 ## Escalate after three failed fixes
 
-Three failed fixes mean the cause or the design is wrong. nicodeen refuses a fourth
-until `--escalation` records a route:
+After three failures nicodeen blocks further fixes until you record an
+`--escalation` route.
 
 - `design`: question the design, and re-plan rather than patch.
 - `model`: give the record to a fresh

@@ -1,6 +1,7 @@
 ---
 name: awesome-code-cleanup
 description: "Behavior-preserving cleanup of AI-like code noise: narrating comments, dead code, vague names, over-abstraction. Use when asked to clean up code or comments, de-slop, or apply a slop-audit report."
+disable-model-invocation: true
 license: MIT
 metadata:
   author: Khasky

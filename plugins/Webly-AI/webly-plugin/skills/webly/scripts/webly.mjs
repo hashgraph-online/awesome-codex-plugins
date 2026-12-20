@@ -13,7 +13,7 @@ import { resolve4, resolveCname } from 'node:dns/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 /** Skill release. scripts/sync-plugin.sh stamps this into the plugin manifests; bump it to ship. */
-export const VERSION = '0.15.28';
+export const VERSION = '0.15.40';
 // Lets the API tell helper traffic from other REST clients in its product analytics.
 const UA = {
   'User-Agent': `webly-helper/${VERSION}`,
@@ -32,6 +32,8 @@ const SEEN_FILE = join(dirname(CREDENTIAL_FILE), 'version');
 const DEPLOYS_FILE = join(dirname(CREDENTIAL_FILE), 'deploys.json');
 // `webly login`: this machine's OAuth client and refresh token for one API, { api, clientId, refreshToken, accessToken, expiresAt }.
 const LOGIN_FILE = join(dirname(CREDENTIAL_FILE), 'login.json');
+// Projects whose build script the person allowed or refused here: { "/abs/project": { build: "<script>", allowed } }.
+const BUILDS_FILE = join(dirname(CREDENTIAL_FILE), 'builds.json');
 const PLUGIN_MARKETPLACE = 'Webly-AI/webly-plugin';
 // The only server answers that mean the saved secret can never be used again.
 const SPENT = new Set(['credential_consumed', 'credential_expired']);
@@ -43,7 +45,7 @@ const TOKEN = /^wa_[A-Za-z0-9_-]{43}$/;
 
 const USAGE = `Usage: webly.mjs <command>
   doctor [--brief]            Saved site, MCP setup and pending step on this machine (never creates anything)
-  deploy <dir|file|payload.json> [--name N] [--to E] [--anonymous]
+  deploy <dir|file|payload.json> [--name N] [--to E] [--anonymous] [--yes]
                               Publish the folder to the site it is linked to in .webly/project.json (entry E, default
                               "default"). Unlinked, it updates this machine's anonymous site or creates one, then links the
                               folder. Refuses, without publishing, when the linked site is in an account (begin_deploy over
@@ -51,8 +53,11 @@ const USAGE = `Usage: webly.mjs <command>
                               --anonymous publishes a throwaway site anyway, never over this machine's existing one;
                               replace --anonymous discards that). Edits made to the site elsewhere since this
                               machine's last deploy are replaced and reported as "replaced". A project with a package.json
-                              build script is built first and its output folder deployed.
-  deploy <dir|file> --ticket T [--message M [--body B]] [--branch NAME] [--to E] [--force]
+                              build script is built first and its output folder deployed: building runs the project's code
+                              as you, so the first time for each project (and when its build script changes) it asks
+                              first and remembers the answer; --yes builds without asking (CI, or an agent deploying the
+                              person's own project). Without a terminal to ask on and without --yes it refuses.
+  deploy <dir|file> --ticket T [--message M [--body B]] [--branch NAME] [--to E] [--force] [--allow-secrets P,P] [--yes]
                               Signed in: upload the folder to a static site with the ticket from the begin_deploy MCP tool
                               (5 minutes, one deploy). Makes a draft; publish_website after the person approves. --message
                               is the commit subject, what changed in one line ("Button reads Start here"); --body says what
@@ -62,6 +67,8 @@ const USAGE = `Usage: webly.mjs <command>
                               site since this folder's last deploy, or (with no earlier deploy from here) would remove files the folder
                               lacks (would_remove); --force does it anyway, only with the person's OK. In a clone of the
                               site's git mirror, files in .webly/media.json are kept and the base comes from git history.
+                              A file outside _webly/server/ holding a secret key (sk_live_, ghp_, a database URL with a
+                              password…) is refused (secret_in_frontend); --allow-secrets lists paths the person confirms are public.
                               --branch NAME deploys to that branch of the site (create_branch first; begin_deploy with
                               the same branch) instead of main: its preview is the branch's url, and merge_branch puts it on main
   link <websiteId> [--as E]   Link the project in this folder to a site (entry E, default "default") in .webly/project.json
@@ -82,6 +89,13 @@ const USAGE = `Usage: webly.mjs <command>
   api <METHOD> <path> [--workspace W] [--data JSON|@file]
                               Call /v1<path> as the signed-in person and print the JSON (the token never leaves this helper).
                               --workspace names the workspace (slug) for workspace-wide calls; GET /workspaces lists them
+  secret put NAME [--site ws_…] [--scope live|preview|both]
+                              Signed in (webly login): set a secret the site's server code reads as env.NAME, with the
+                              value read from stdin so it never appears in a command, a tool call or your context:
+                              \`<command that prints it> | webly secret put NAME\`. The site is the folder's linked one
+                              unless --site names it. scope: live (published), preview (draft and branches), both (default)
+  secret list [--site ws_…]   Names, types, scopes and update times (a secret's value is never shown; a variable's is)
+  secret rm NAME [--site ws_…] [--scope live|preview|both]
   logout                      Revoke the sign-in and delete ~/.webly/login.json
   forget                      Delete the saved token only after the API confirms it is spent
   init                        Create the token without deploying
@@ -168,10 +182,54 @@ const GENERIC_DIRS = new Set(['dist', 'build', 'out', 'public', 'site', 'www', '
 export const isGenericName = (name) => GENERIC_DIRS.has(name.toLowerCase()) || ['index', 'src', 'app', 'web', 'website', 'html', 'tmp', 'temp', 'untitled', 'new folder'].includes(name.toLowerCase());
 const BUILD_OUTPUTS = ['dist', 'build', 'out', '_site', 'public'];
 
-/** A project folder with a build script is built, and its output folder is what gets deployed. Otherwise the target itself. */
-export async function buildIfProject(target, runner = run) {
+/** y/N on the terminal; null when there's no terminal to ask on (an agent, CI). */
+async function askYesNo(question) {
+  if (!process.stdin.isTTY || !process.stderr.isTTY) return null;
+  const { createInterface } = await import('node:readline/promises');
+  const rl = createInterface({ input: process.stdin, output: process.stderr });
+  try { return /^y(es)?$/i.test((await rl.question(`${question} [y/N] `)).trim()); } finally { rl.close(); }
+}
+
+/**
+ * Building runs the project's own code (its build script, and the install scripts of its dependencies) as this
+ * user, so a project someone else wrote could do anything this account can. Ask once per project, and again if
+ * its build script changes; remember the answer in BUILDS_FILE. `yes` (--yes) skips the question.
+ */
+export async function mayBuild(target, script, { yes = false, ask = askYesNo, file = BUILDS_FILE } = {}) {
+  if (yes) return true;
+  const key = resolve(target);
+  let saved;
+  try {
+    saved = JSON.parse(await readFile(file, 'utf8'));
+  } catch (err) {
+    if (err.code !== 'ENOENT') throw new Error(`Cannot read build decisions at ${file}. Check permissions and JSON before retrying.`);
+    saved = {};
+  }
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) {
+    throw new Error(`Invalid build decisions at ${file}. Expected a JSON object. The file was left unchanged.`);
+  }
+  if (saved[key]?.build === script) return saved[key].allowed === true;
+  const answer = await ask(`Webly: ${key} has a build script (${JSON.stringify(script)}). Deploying it runs that script and installs its dependencies, which runs the project's code as you. Only say yes if you trust this project. Build it now?`);
+  if (answer === null) throw new Error(`Not built: ${key} has a build script (${JSON.stringify(script)}), and building runs the project's code as you. There's no terminal here to ask on. If this is a project you trust (your own), run deploy again with --yes; otherwise build it yourself and deploy its output folder.`);
+  saved[key] = { build: script, allowed: answer };
+  await mkdir(dirname(file), { recursive: true });
+  const temp = file + '.' + randomUUID() + '.tmp';
+  try {
+    await writeFile(temp, `${JSON.stringify(saved, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
+    await rename(temp, file);
+  } finally {
+    await rm(temp, { force: true });
+  }
+  return answer;
+}
+
+/** A project folder with a build script is built (once the person allows it), and its output folder is what gets deployed. Otherwise the target itself. */
+export async function buildIfProject(target, runner = run, trust = {}) {
   const pkg = await readJson(join(target, 'package.json'));
   if (!pkg?.scripts?.build) return target;
+  if (!await mayBuild(target, pkg.scripts.build, trust)) {
+    throw new Error(`Not built: you chose not to run ${resolve(target)}'s build script here. Build it yourself and deploy its output folder, or run deploy again with --yes to build it.`);
+  }
   const pm = await stat(join(target, 'pnpm-lock.yaml')).then(() => 'pnpm', () => stat(join(target, 'yarn.lock')).then(() => 'yarn', () => 'npm'));
   // Output folders only count if this build wrote them; an old dist/ or a source template must not be deployed.
   const started = Date.now() - 2000; // slack for coarse filesystem timestamps
@@ -206,20 +264,43 @@ export async function siteName(target, isFile) {
 }
 
 /** The files a site is published from, sorted: a single file, or a folder without hidden entries and node_modules. */
-async function siteFiles(target, info) {
+/**
+ * An Astro build with the @astrojs/cloudflare adapter (dist/client and dist/server/entry.mjs): client/ is the site's
+ * files, and server/ is its server code, which Webly keeps under /_webly/server/ (docs/server-code.md).
+ */
+export async function astroServerBuild(dir) {
+  const isDir = async (p) => (await stat(p).catch(() => null))?.isDirectory() ?? false;
+  return await isDir(join(dir, 'client')) && !!(await stat(join(dir, 'server', 'entry.mjs')).catch(() => null));
+}
+
+async function siteFiles(target, info, root) {
   const found = [];
   if (info.isFile()) {
     found.push({ path: extname(target) === '.html' ? '/index.html' : `/${basename(target)}`, abs: target });
   } else {
-    const walk = async (dir) => {
+    const walk = async (dir, root, prefix) => {
       for (const entry of await readdir(dir, { withFileTypes: true })) {
         if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
         const abs = join(dir, entry.name);
-        if (entry.isDirectory()) await walk(abs);
-        else if (entry.isFile()) found.push({ path: '/' + relative(target, abs).split(sep).join('/'), abs });
+        if (entry.isDirectory()) await walk(abs, root, prefix);
+        else if (entry.isFile()) found.push({ path: prefix + relative(root, abs).split(sep).join('/'), abs });
       }
     };
-    await walk(target);
+    if (await astroServerBuild(target)) {
+      await walk(join(target, 'client'), join(target, 'client'), '/');
+      await walk(join(target, 'server'), join(target, 'server'), '/_webly/server/');
+      // The project's migrations/ (wrangler's layout, beside dist/) give the site its own D1 database, bound as env.DB.
+      // A standalone dist/ may have no package or git marker. Preserve its sibling convention.
+      const project = root ?? await projectRoot(target);
+      const migrations = join(project === await realpath(target) && basename(target) === 'dist' ? dirname(resolve(target)) : project, 'migrations');
+      const entries = await readdir(migrations, { withFileTypes: true }).catch((error) => {
+        if (error.code === 'ENOENT') return [];
+        throw new Error(`Cannot read migrations in ${migrations}: ${error.message}`, { cause: error });
+      });
+      for (const entry of entries) {
+        if (entry.isFile() && entry.name.endsWith('.sql')) found.push({ path: `/_webly/server/migrations/${entry.name}`, abs: join(migrations, entry.name) });
+      }
+    } else await walk(target, target, '/');
   }
   if (!found.length) throw new Error(`No files to publish in ${target}`);
   return found.sort((a, b) => a.path.localeCompare(b.path));
@@ -286,9 +367,9 @@ async function fingerprint(abs, size) {
  * files and MAX_TICKET_BYTES in all. Files over 1 MiB (images, video) aren't in it: they're
  * returned as `large` to go straight to storage (uploadLarge). Over a limit, nothing is sent.
  */
-export async function ticketForm(target, fields = {}) {
+export async function ticketForm(target, fields = {}, root) {
   const info = await stat(target);
-  const found = await siteFiles(target, info);
+  const found = await siteFiles(target, info, root);
   if (found.length > MAX_TICKET_FILES) throw new Error(`${found.length} files found; a deploy takes at most ${MAX_TICKET_FILES}. Nothing was sent.`);
   const form = new FormData();
   const large = [];
@@ -364,13 +445,13 @@ async function uploadLarge(base, ticket, large) {
 }
 
 /** A folder, a single file, or a ready-made payload.json becomes an anonymous site body. */
-export async function payloadFrom(target, name) {
+export async function payloadFrom(target, name, root) {
   const info = await stat(target);
   if (info.isFile() && extname(target) === '.json') {
     const payload = JSON.parse(await readFile(target, 'utf8'));
     return name === undefined ? payload : { ...payload, name };
   }
-  const found = await siteFiles(target, info);
+  const found = await siteFiles(target, info, root);
   if (found.length > MAX_FILES) throw new Error(`${found.length} files found; anonymous sites take at most ${MAX_FILES}. Publish a built output folder, or sign in for larger sites.`);
   let total = 0;
   const files = [];
@@ -541,7 +622,7 @@ function run(cmd, args, cwd) {
  * Deploy a folder to a signed-in static site with a ticket from begin_deploy: the bytes go straight
  * to Webly from here, never through a tool call, and no API key is involved. The result is a draft.
  */
-async function ticketDeploy(base, { command, argument, root, entryName, entry, ticket, force, message, branch }) {
+async function ticketDeploy(base, { command, argument, root, entryName, entry, ticket, force, allowSecrets, message, branch, yes }) {
   if (command !== 'deploy') throw new Error(`--ticket works with deploy, not ${command}.`);
   const { websiteId } = ticketClaims(ticket);
   if (entry && entry.websiteId !== websiteId) {
@@ -549,7 +630,7 @@ async function ticketDeploy(base, { command, argument, root, entryName, entry, t
       `Call begin_deploy with websiteId ${entry.websiteId}, or, if the person wants this folder on the other site, \`webly link ${websiteId}\` first.`);
   }
   const isDir = await stat(argument).then(i => i.isDirectory(), () => false);
-  const target = isDir ? await buildIfProject(argument) : argument;
+  const target = isDir ? await buildIfProject(argument, run, { yes }) : argument;
   // The base is only meaningful for deploys from this same project folder, or from a mirror clone's own history.
   // Each branch is its own line, so its last deploy is kept apart from main's.
   const onBranch = branch && branch !== 'main' ? branch : undefined;
@@ -564,7 +645,7 @@ async function ticketDeploy(base, { command, argument, root, entryName, entry, t
   if (mirrored && (known ?? 0) < headVersion) console.error(`Webly: this clone is at version ${known}, the site at ${headVersion}.${pull}`);
   // media.json sits at the clone's root even when the build output (dist/) is what gets deployed.
   const media = isDir ? await mirrorMedia(argument, target) : [];
-  const { form, count, large } = await ticketForm(target, { baseVersion, force: force || undefined, message: message || undefined, branch: onBranch });
+  const { form, count, large } = await ticketForm(target, { baseVersion, force: force || undefined, allowSecrets: allowSecrets || undefined, message: message || undefined, branch: onBranch }, root);
   let deployTicket = ticket;
   const uploaded = [...media];
   if (large.length) {
@@ -593,6 +674,12 @@ async function ticketDeploy(base, { command, argument, root, entryName, entry, t
     const listed = media.find((f) => f.path === d.file);
     if (d.reason === 'upload_missing' && listed) {
       throw new Error(`Not deployed: ${d.file} is listed in .webly/media.json, but the site doesn't store that file (removed since, or the clone is of another site). Put the file in the folder, or remove its entry from .webly/media.json.${pull}`);
+    }
+    if (d.reason === 'secret_in_frontend') {
+      const where = (d.findings ?? []).map((f) => `${f.path} line ${f.line}: ${f.label} (${f.preview})`).join('; ');
+      throw new Error(`Not deployed: files sent to visitors' browsers hold what looks like a secret key: ${where}. ` +
+        'Take it out of those files, store it with set_secret (or `webly secret put NAME`) and read it only in server code as env.NAME. If it was ever deployed or shared before, rotate it. ' +
+        'Only if the person confirms it is meant to be public, deploy again with a new ticket and --allow-secrets <path,path>.');
     }
     if (d.reason === 'ticket_branch_mismatch') throw new Error(`Not deployed: the ticket was issued for another branch than ${onBranch ? `"${onBranch}"` : 'main'}. Call begin_deploy with the same branch you pass to --branch (none for main) and deploy again.`);
     if (d.reason === 'branch_not_found') throw new Error(`Not deployed: the site has no open branch named "${onBranch}". list_branches shows them; create_branch makes one (then a new ticket from begin_deploy).`);
@@ -746,13 +833,17 @@ async function main() {
   const url = new URL(base);
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname))) throw new Error('Use HTTPS (HTTP is allowed only for localhost)');
   const argv = process.argv.slice(2);
-  const nameAt = argv.indexOf('--name');
-  const nameFlag = nameAt === -1 ? undefined : argv.splice(nameAt, 2)[1];
-  const folderAt = argv.indexOf('--folder');
-  const folderFlag = folderAt === -1 ? undefined : argv.splice(folderAt, 2)[1];
-  const option = (flag) => { const at = argv.indexOf(flag); return at === -1 ? undefined : argv.splice(at, 2)[1]; };
+  const option = (flag) => {
+    const at = argv.indexOf(flag);
+    if (at === -1) return undefined;
+    const value = argv[at + 1];
+    if (!value || value.startsWith('--')) throw new Error(`Missing value for ${flag}`);
+    argv.splice(at, 2);
+    return value;
+  };
+  const nameFlag = option('--name'), folderFlag = option('--folder');
   const toggle = (flag) => { const at = argv.indexOf(flag); if (at !== -1) argv.splice(at, 1); return at !== -1; };
-  const toFlag = option('--to'), asFlag = option('--as'), ticketFlag = option('--ticket'), messageFlag = option('--message'), bodyFlag = option('--body'), branchFlag = option('--branch'), anonymousFlag = toggle('--anonymous'), forceFlag = toggle('--force');
+  const toFlag = option('--to'), asFlag = option('--as'), ticketFlag = option('--ticket'), messageFlag = option('--message'), bodyFlag = option('--body'), branchFlag = option('--branch'), anonymousFlag = toggle('--anonymous'), forceFlag = toggle('--force'), yesFlag = toggle('--yes'), allowSecretsFlag = option('--allow-secrets');
   const [command, argument, extra] = argv;
   const print = (value) => console.log(typeof value === 'string' ? value : JSON.stringify(value, null, 2));
   const readPending = async () => (await readFile(PENDING_FILE, 'utf8').catch(() => '')).trim() || null;
@@ -803,6 +894,31 @@ async function main() {
     const body = data === undefined ? undefined : data.startsWith('@') ? await readFile(data.slice(1), 'utf8') : data;
     if (body !== undefined) try { JSON.parse(body); } catch { throw new Error('--data must be JSON (or @file with JSON in it)'); }
     const result = await rest(base, method, extra, { workspace, body });
+    if (!result.ok) process.exitCode = 1;
+    return print(result.ok ? result.body : { status: result.status, ...result.body });
+  }
+
+  if (command === 'secret') {
+    const sub = argument, name = extra, scope = option('--scope'), siteFlag = option('--site');
+    const usage = 'Usage: webly.mjs secret put NAME | list | rm NAME  [--site ws_…] [--scope live|preview|both]  (put reads the value from stdin)';
+    if (!['put', 'list', 'rm'].includes(sub) || (sub !== 'list' && !name)) throw new Error(usage);
+    if (scope !== undefined && !['live', 'preview', 'both'].includes(scope)) throw new Error(usage);
+    const linked = (await readProject(await projectRoot('.')).catch(() => ({ sites: {} }))).sites[toFlag ?? 'default']?.websiteId;
+    const site = siteFlag ?? linked;
+    if (!/^ws_[\w-]+$/.test(site ?? '')) throw new Error('Which site? Pass --site ws_… (list_websites has the id), or run this in a folder linked with `webly link`.');
+    const path = `/websites/${site}/secrets${sub === 'list' ? '' : `/${encodeURIComponent(name)}`}`;
+    let result;
+    if (sub === 'put') {
+      if (process.stdin.isTTY) throw new Error('Pipe the value in, so it never appears in a command or your context: `<command that prints it> | webly secret put NAME`.');
+      const chunks = [];
+      for await (const chunk of process.stdin) chunks.push(chunk);
+      // A pipe usually ends the value with a newline that isn't part of it.
+      const value = Buffer.concat(chunks).toString('utf8').replace(/\r?\n$/, '');
+      if (!value) throw new Error('Nothing came in on stdin: the command before the pipe printed no value. Nothing was set.');
+      result = await rest(base, 'PUT', path, { body: JSON.stringify({ value, ...(scope && { scope }) }) });
+    } else {
+      result = await rest(base, sub === 'list' ? 'GET' : 'DELETE', path + (sub === 'rm' && scope ? `?scope=${scope}` : ''));
+    }
     if (!result.ok) process.exitCode = 1;
     return print(result.ok ? result.body : { status: result.status, ...result.body });
   }
@@ -960,7 +1076,7 @@ async function main() {
     if (branchFlag !== undefined && ticketFlag === undefined) throw new Error('--branch works with --ticket: branches are for sites in an account. Call begin_deploy with the branch, then deploy with --ticket and --branch.');
     if (ticketFlag !== undefined) {
       if (anonymousFlag) throw new Error('--ticket deploys to the signed-in site the ticket names; --anonymous makes a throwaway anonymous one. Pass one, not both.');
-      return print(await ticketDeploy(base, { command, argument, root, entryName, entry, ticket: ticketFlag, force: forceFlag, message: [messageFlag, bodyFlag].filter(Boolean).join('\n\n'), branch: branchFlag }));
+      return print(await ticketDeploy(base, { command, argument, root, entryName, entry, ticket: ticketFlag, force: forceFlag, allowSecrets: allowSecretsFlag, message: [messageFlag, bodyFlag].filter(Boolean).join('\n\n'), branch: branchFlag, yes: yesFlag }));
     }
     const setup = await mcpSetup();
     const connected = setup.claudeCode.configured || setup.codex.configured;
@@ -1006,8 +1122,8 @@ async function main() {
       ? { fromVersion: last.version, toVersion: site.headVersion, note: `"${site.name}" was changed somewhere else after this computer last deployed it (version ${last.version}, then ${site.headVersion}); this deploy replaced those changes. Tell the person: earlier versions are kept, so it can be rolled back.` }
       : undefined;
 
-    const target = await stat(argument).then(i => i.isDirectory(), () => false) ? await buildIfProject(argument) : argument;
-    const body = await payloadFrom(target, nameFlag);
+    const target = await stat(argument).then(i => i.isDirectory(), () => false) ? await buildIfProject(argument, run, { yes: yesFlag }) : argument;
+    const body = await payloadFrom(target, nameFlag, root);
     let response;
     if (site) {
       // One live site per token: publishing again updates it in place and keeps its URL.

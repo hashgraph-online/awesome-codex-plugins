@@ -2215,12 +2215,15 @@ Usage: orgs update [OPTIONS] REF
   :class:`RefResolver`; ambiguous names fail loudly with the candidate list.
 
 Options:
-  --name TEXT                   name
-  --is-active / --no-is-active  is_active (tri-state; omit to leave
-                                unchanged).
-  --tags TEXT                   tags (repeat for multiple).
-  --json                        Emit JSON instead of human-readable output.
-  --help                        Show this message and exit.
+  --name TEXT                     name
+  --personal-routines-enabled / --no-personal-routines-enabled
+                                  personal_routines_enabled (tri-state; omit
+                                  to leave unchanged).
+  --is-active / --no-is-active    is_active (tri-state; omit to leave
+                                  unchanged).
+  --tags TEXT                     tags (repeat for multiple).
+  --json                          Emit JSON instead of human-readable output.
+  --help                          Show this message and exit.
 ```
 
 ## `permissions`
@@ -4069,6 +4072,51 @@ Options:
   --no-roles            Remove every additional role.
   --json                Emit JSON instead of human-readable output.
   --help                Show this message and exit.
+```
+
+## `workers`
+
+```
+Usage: workers [OPTIONS] COMMAND [ARGS]...
+
+  Inspect and drain platform worker instances.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+
+Commands:
+  drain  Request a worker drain by durable instance ID.
+  list   List all retained worker instances, including live pool hostnames.
+```
+
+### `workers drain`
+
+```
+Usage: workers drain [OPTIONS] INSTANCE_ID
+
+  Request a worker drain by durable instance ID.
+
+Options:
+  --wait                 Wait until the worker has acknowledged its drain and
+                         retired.
+  --timeout FLOAT RANGE  Maximum seconds to wait; requires --wait.  [default:
+                         300; x>=0.1]
+  --json                 Emit JSON instead of human-readable output.
+  --help                 Show this message and exit.
+```
+
+### `workers list`
+
+```
+Usage: workers list [OPTIONS]
+
+  List all retained worker instances, including live pool hostnames.
+
+Options:
+  --form [external|job|static]  Filter worker instances by launch form.
+  --json                        Emit JSON instead of human-readable output.
+  --help                        Show this message and exit.
 ```
 
 ## `workflows`

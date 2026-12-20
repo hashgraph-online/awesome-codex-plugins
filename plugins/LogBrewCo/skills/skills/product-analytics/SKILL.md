@@ -31,8 +31,8 @@ the person pastes:
    source over the same period and the previous period.
 2. **LogBrew MCP server (optional).** The LogBrew tools from
    `https://logbrew.co/mcp`, such as `analytics_overview`, are connected.
-3. **LogBrew CLI (optional).** Account access (`logbrew status --json`) or a
-   project read key in `LOGBREW_TOKEN` is available.
+3. **LogBrew CLI (optional).** Signed-in CLI access or a project read key in
+   `LOGBREW_TOKEN` is available.
 
 The MCP operation of each step is in
 [references/operations.md](references/operations.md).
@@ -51,9 +51,10 @@ is missing only after this retry.
 
 ### 1. Find the project and the events
 
-Start with `logbrew analytics overview` as the first analytics command and copy
-the exact event names from its output. Omit `--project` when a default project
-is configured in the environment or a repository `.env` file (see
+Run `logbrew analytics overview` as your first command (do not lead with
+`logbrew status --json` or `logbrew projects --json`) and copy the exact event
+names from its output. Omit `--project` when a default project is configured in
+the environment or a repository `.env` file (see
 [references/operations.md](references/operations.md#more-cli-commands)). Page
 views are named by their path, such as `/pricing`.
 

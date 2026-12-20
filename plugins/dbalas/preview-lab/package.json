@@ -1,8 +1,8 @@
 {
-  "name": "preview-lab",
-  "version": "0.5.0",
+  "name": "brief-it",
+  "version": "0.1.0",
   "private": true,
-  "description": "Fast UI/UX screen review for coding agents: capture, review in a branded lab, feedback straight back to the session.",
+  "description": "Short shareable HTML notes of what you built: where to open it, real screenshots, what changed, in the project's own look. A Claude artifact or one offline HTML file.",
   "license": "MIT",
   "type": "module",
   "engines": { "node": ">=18" },

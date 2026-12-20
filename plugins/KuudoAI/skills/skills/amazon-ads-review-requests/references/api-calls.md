@@ -30,7 +30,8 @@ return r
 - Arguments are flat: the request body's top-level keys (`campaigns`,
   `adGroups`, `targets`, `ads`, filters) are the tool arguments. There is no
   `body` wrapper.
-- **No per-call account or profile argument.** Set context once per session:
+- **No per-call account or profile argument.** Restore scope in each HTTP `execute` block, including after approval and when checking results.
+  - Select the confirmed identity first with `set_active_identity` if there are several. A sole identity is automatic.
   - List profiles with `ac_listProfiles`, and confirm the US `profileId` is in
     the list.
   - Then call `set_active_profile` with it. It accepts any value without

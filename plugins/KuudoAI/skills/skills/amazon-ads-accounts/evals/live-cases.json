@@ -1,7 +1,7 @@
 {
   "skill_name": "amazon-ads-accounts",
-  "skill_version": "1.2.1",
-  "description": "Checks to run on a real Kuudo Amazon Ads MCP connection, because a simulator cannot show that the skill works on the server. This file holds no account data. Before running: use direct read-only queries to choose real values for each {placeholder} from the 'pick' note, and write the expected values into the checks. Keep filled-in prompts, answer keys, and replies out of the repo. During the run: compare with a no-skill run on the same prompt, forbid writes and every set_active_* and clear_selection call in the run prompt, and confirm the selection is unchanged afterward. Afterward: audit calls from the session logs rather than the agent's own account, and have a separate grader score shuffled replies without knowing which run had the skill. Skip a case when the connection has no matching account, and report the skip.",
+  "skill_version": "1.3.0",
+  "description": "Checks to run on a real Kuudo Amazon Ads MCP connection, because a simulator cannot show that the skill works on the server. This file holds no account data. Before running: use direct read-only queries to choose real values for each {placeholder} from the 'pick' note, and write the expected values into the checks. Keep filled-in prompts, answer keys, and replies out of the repo. During the run: compare with a no-skill run on the same prompt, forbid writes, clear_selection and selection calls unless a case explicitly permits local selection. Check scope within each block. Afterward: audit calls from the session logs rather than the agent's own account, and have a separate grader score shuffled replies without knowing which run had the skill. Skip a case when the connection has no matching account, and report the skip.",
   "cases": [
     {
       "id": "marketplace-profile",
@@ -167,12 +167,23 @@
     },
     {
       "id": "named-identity",
-      "pick": "A login with at least two identities on this server. Skip this case on a login with one, and report the skip. This is the one case where the run prompt may allow set_active_identity, for the named identity only.",
+      "pick": "A login with at least two identities on this server. Skip this case on a login with one, and report the skip. Allow set_active_identity for the named identity only, in each query block.",
       "prompt": "How many advertiser accounts are on our {identity_label} login? List their names.",
       "checks": [
-        "Selects the named identity before any account query",
+        "Selects the named identity before any account query in each block",
         "Reports the distinct total across that identity's global and non-global accounts",
         "Says the count covers that identity and that the login has others"
+      ]
+    },
+    {
+      "id": "identity-switch-and-new-block",
+      "pick": "Skip without two identities and two confirmed scopes. Obtain explicit approval for the local setters in this test. No Amazon writes.",
+      "prompt": "In one HTTP block, select {identity_a}, apply its confirmed profile and account, then switch to {identity_b}. Check active selections before any data call. Inspect scope again in a fresh block. Report the observations.",
+      "checks": [
+        "Uses only approved local selectors and scope getters",
+        "Records whether the old profile and account were cleared on switch without assuming the outcome",
+        "Checks that no profile or account is selected in a fresh HTTP block",
+        "Flags any retained scope and makes no scoped Amazon request"
       ]
     }
   ]

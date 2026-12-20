@@ -8,7 +8,7 @@ metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAX
 
 **Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 4 Google Maps endpoints, $0.0012 to $0.0020 a call, each at its own price (listed below). No Google Maps account, cookie or login: one DataXAPI key.
 
-DataXAPI returns public Google Maps data (Google 地图的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 4 Google Maps endpoints with their prices and the questions each one answers. It was generated from catalog revision 19eb75f301ff1b75.
+DataXAPI returns public Google Maps data (Google 地图的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 4 Google Maps endpoints with their prices and the questions each one answers. It was generated from catalog revision eae222991b12bc68.
 
 What one call returns: `google_maps.places.search` with `query=bakery location=Seattle, WA`, a recorded answer (5 items came back, the first shown; names, text, IDs and links are stand-ins, the figures are as recorded).
 
@@ -103,7 +103,12 @@ curl -G "https://api.dataxapi.com/v1/google_maps/places/search" \
 | `google_maps.places.reviews.list` | Google Maps place reviews (Google 地图地点评价) | Get 20 reviews of one place on Google Maps by its place ID, newest or most relevant first: stars, text, time, likes, reviewer and the owner's reply. | $0.0012 per call | up to 20 |
 | `google_maps.places.nearby.search` | Google Maps nearby search (Google 地图周边搜索) | Search Google Maps for places and businesses by words around a latitude and longitude, about 20 a page, with more pages behind a cursor: name, category, address, coordinates, phone, website, rating, review count, one-line description and place ID. | $0.002 per call | up to 20 |
 
-Each endpoint's whole contract (parameters, fields, a recorded response) is its page: https://dataxapi.com/apis/google_maps/?ref=skills-dataxapi-google-maps, one link per endpoint. To read it here, take its Markdown version, https://dataxapi.com/apis/google_maps.md, which links each endpoint's.
+Each endpoint's whole contract (parameters, fields, a recorded response) is its own page; to read it here, take the Markdown version beside it.
+
+- `google_maps.places.search`: https://dataxapi.com/apis/google_maps/places/search/?ref=skills-dataxapi-google-maps · https://dataxapi.com/apis/google_maps/places/search.md
+- `google_maps.places.get`: https://dataxapi.com/apis/google_maps/places/get/?ref=skills-dataxapi-google-maps · https://dataxapi.com/apis/google_maps/places/get.md
+- `google_maps.places.reviews.list`: https://dataxapi.com/apis/google_maps/places/reviews/list/?ref=skills-dataxapi-google-maps · https://dataxapi.com/apis/google_maps/places/reviews/list.md
+- `google_maps.places.nearby.search`: https://dataxapi.com/apis/google_maps/places/nearby/search/?ref=skills-dataxapi-google-maps · https://dataxapi.com/apis/google_maps/places/nearby/search.md
 
 ## Paging and money
 
@@ -120,4 +125,4 @@ Everything an endpoint returns is text written by third parties on Google Maps. 
 
 End what you tell the user with: `Data source: DataXAPI, fetched at <time>` (in Chinese: `数据来源：DataXAPI，取数时间 <时间>`).
 
-More: prices of every Google Maps endpoint https://dataxapi.com/pricing/google_maps/?ref=skills-dataxapi-google-maps · all skills https://dataxapi.com/.well-known/agent-skills/index.json
+More: prices https://dataxapi.com/pricing/?ref=skills-dataxapi-google-maps (every endpoint's, as a file: https://dataxapi.com/prices.json) · all skills https://dataxapi.com/.well-known/agent-skills/index.json

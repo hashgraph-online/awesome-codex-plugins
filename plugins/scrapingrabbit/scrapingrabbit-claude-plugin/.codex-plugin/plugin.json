@@ -1,0 +1,45 @@
+{
+  "name": "scrapingrabbit",
+  "version": "0.2.0",
+  "description": "Public web data through the ScrapingRabbit MCP server: YouTube, TikTok and X transcripts, YouTube comments and channels, Instagram and TikTok profiles, Amazon, Walmart and App Store data, Google News, Maps, Trends and autocomplete, and SEO checks. Read-only; calls cost credits only when they return data.",
+  "author": {
+    "name": "ScrapingRabbit",
+    "url": "https://scrapingrabbit.com"
+  },
+  "homepage": "https://scrapingrabbit.com/docs",
+  "repository": "https://github.com/scrapingrabbit/scrapingrabbit-claude-plugin",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "web-data",
+    "web-scraping",
+    "youtube-transcript",
+    "tiktok",
+    "instagram",
+    "amazon",
+    "seo"
+  ],
+  "interface": {
+    "displayName": "ScrapingRabbit",
+    "shortDescription": "Public web data as JSON",
+    "longDescription": "ScrapingRabbit gives Codex real public web data through the ScrapingRabbit MCP server, one read-only tool per API endpoint.\n\nWhat it covers:\n- YouTube, TikTok and X video transcripts, YouTube comments, tags and channels.\n- Instagram, TikTok and Snapchat profiles and username checks.\n- Amazon, Walmart and App Store products, search terms and reviews.\n- Google News, Maps businesses, Trends and autocomplete.\n- SEO checks: domain age, authority and traffic.\n\nIt needs a ScrapingRabbit API key in the SCRAPINGRABBIT_API_KEY environment variable. New accounts get 1,000 free credits, no card. Calls cost credits only when they return data; failed calls are free. The tools only read public data and change nothing.",
+    "developerName": "ScrapingRabbit",
+    "category": "Data & Analytics",
+    "capabilities": [
+      "Read"
+    ],
+    "websiteURL": "https://scrapingrabbit.com",
+    "supportURL": "https://scrapingrabbit.com/docs",
+    "privacyPolicyURL": "https://scrapingrabbit.com/legal/privacy",
+    "termsOfServiceURL": "https://scrapingrabbit.com/legal/terms",
+    "defaultPrompt": [
+      "Summarise this YouTube video and what the comments say about it.",
+      "Compare the TikTok profiles of @nasa and @spacex.",
+      "What do Amazon shoppers search for when they type 'standing desk'?"
+    ],
+    "composerIcon": "./assets/logo.svg",
+    "logo": "./assets/logo.svg"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

@@ -5,13 +5,13 @@ description: >-
   discover high-intent prospects (e.g. SEC Form D newly funded startups), synthesize bespoke company-specific
   mailbox artwork, spin up a dedicated tracked QR landing page per company (/p/<slug> + /qr.svg) that
   transparently shows how an AI agent executed the entire mailpiece, print and mail 6x9 USPS postcards
-  paid via Stripe or HTTP x402 Base USDC, monitor real-time QR scans via physical_list_qr_scans, and
+  paid via Stripe or signed USDC on Base, monitor real-time QR scans via physical_list_qr_scans, and
   trigger timely plain-text email follow-ups the moment a prospect scans their card.
 license: MIT
 compatibility: Streamable HTTP MCP client (https://mcpmails.com/mcp) with scoped Bearer key
 metadata:
   author: MCPMails
-  version: "1.5.0"
+  version: "1.7.0"
   homepage: https://mcpmails.com/physical
   repository: https://github.com/FlicLabs/mcpmails-mcp
 ---
@@ -82,10 +82,20 @@ Call **`physical_create_postcard`** (`productId: "postcard_4x6"` at `$1.99` / `$
   - Short, human 3-line note naming the founder & verified trigger.
   - Embedded real scannable QR code pointing to `https://mcpmails.com/p/<slug>` with clear caption (`Scan to see how an AI agent built & mailed this — mcpmails.com/p/<slug>`).
 - **Inspect the PDF Proof:** Always verify `/api/physical/mailpieces/{id}/proof.pdf` before payment.
-- **Settle & Dispatch:**
-  - Autonomous agents: `physical_create_crypto_payment` + `physical_settle_crypto_payment` (HTTP `x402` Base Mainnet USDC).
-  - Human approval / card / Link / Apple Pay: `physical_create_checkout`.
-  - Direct workspace send (`send` scope): `physical_dispatch_mailpiece`.
+### Approve payment and mailing
+
+Before checkout, get the user’s approval to mail this proof to this recipient at the quoted total. Call `physical_create_checkout` with `mailpieceId` or `campaignId`.
+
+For Stripe, set `paymentRail` to `stripe`. Give the user the checkout link. Paying releases the order for mailing.
+
+Base payments are public. Automatic x402 settlement is unavailable. Use a wallet that can sign messages. Exchange withdrawals won’t work.
+
+1. Set `paymentRail` to `x402` to get an invoice.
+2. Send the exact invoiced USDC amount to the invoice address on Base.
+3. Replace `{txHash}` in `authorization.message` with the lowercase transaction hash. Sign that exact text with `personal_sign` from the sending wallet.
+4. Repeat the same `x402` checkout call, adding `txHash` and `payerSignature` to verify payment and send mail.
+
+If verification fails, check the order and transfer status. Don’t send another payment if the first is pending or confirmed.
 
 ### Step 5 — Monitor Live Physical QR Scans (`physical_list_qr_scans`)
 Poll or schedule a recurring check calling **`physical_list_qr_scans({ status: "ready_for_email" })`**:

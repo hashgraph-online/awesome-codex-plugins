@@ -3,7 +3,7 @@
   "mcpServers": {
     "bowmark": {
       "type": "streamable-http",
-      "url": "https://api.bowmark.ai/mcp/agent-plugins"
+      "url": "https://api.bowmark.ai/mcp/agent-plugins/r/plugin-agent-plugins"
     }
   }
 }
