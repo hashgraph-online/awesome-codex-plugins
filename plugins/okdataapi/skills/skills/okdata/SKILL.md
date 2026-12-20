@@ -1,12 +1,12 @@
 ---
 name: okdata
-description: "Public data from 76 platforms (Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bilibili, Weibo, TikTok, X (Twitter), YouTube, Meta Ad Library, Google, Instagram, Reddit, Kuaishou, Zhihu, WeChat Channels, WeChat Search, Facebook, LinkedIn, Threads, Telegram, Pinterest, Amazon, AliExpress, Taobao & Tmall, 1688, Xianyu (Goofish), JD.com, Douyin Shop, Toutiao, Xigua Video, Baidu, Bluesky, App Store, Twitch, Douban Movie, IMDb, Youku, Lemon8, Xiaoyuzhou (小宇宙), Apple Podcasts, Pipixia (皮皮虾), NetEase Cloud Music, iQiyi, Dongchedi (懂车帝), Autohome (汽车之家), Yiche (易车), Baijiahao (百家号), Chinese news, Chinese companies, AI search, Shopee, eBay, Trustpilot, G2, Capterra, Yelp, Tripadvisor, Google Play, Similarweb, Walmart, Etsy, Temu, GitHub, Dailymotion, SoundCloud, Spotify, Medium, Substack, Naver, Booking.com, Glassdoor, Indeed, Airbnb, Product Hunt, Quora, All platforms) through okdata, a pay-per-call API with a remote MCP server: find the endpoint for a need, check its price, call it. Use when a task needs p…"
+description: "Public data from 77 platforms (Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bilibili, Weibo, TikTok, X (Twitter), YouTube, Meta Ad Library, Google, Instagram, Reddit, Kuaishou, Zhihu, WeChat Channels, WeChat Search, Facebook, LinkedIn, Threads, Telegram, Pinterest, Amazon, AliExpress, Taobao & Tmall, 1688, Xianyu (Goofish), JD.com, Douyin Shop, Toutiao, Xigua Video, Baidu, Bluesky, App Store, Twitch, Douban Movie, IMDb, Youku, Lemon8, Xiaoyuzhou (小宇宙), Apple Podcasts, Pipixia (皮皮虾), NetEase Cloud Music, iQiyi, Hongguo (Hongguo Short Drama), Dongchedi (懂车帝), Autohome (汽车之家), Yiche (易车), Baijiahao (百家号), Chinese news, Chinese companies, AI search, Shopee, eBay, Trustpilot, G2, Capterra, Yelp, Tripadvisor, Google Play, Similarweb, Walmart, Etsy, Temu, GitHub, Dailymotion, SoundCloud, Spotify, Medium, Substack, Naver, Booking.com, Glassdoor, Indeed, Airbnb, Product Hunt, Quora, All platforms) through okdata, a pay-per-call API with a remote MCP server: find the endpoint for a need, check its price, c…"
 license: MIT
 ---
 
 # okdata: public social data for this agent
 
-> 572 endpoints on 76 platforms behind one key, paid per call from $0.00033. No platform account, cookie or QR login is used.
+> 583 endpoints on 77 platforms behind one key, paid per call from $0.00033. No platform account, cookie or QR login is used.
 
 ## Before the first call
 
@@ -89,17 +89,23 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Each answers one question with a few calls and one table. Install the one that fits, or follow its steps by hand:
 
-- `okdata-comments`: What are people praising and complaining about under this post? https://okdata.online/.well-known/agent-skills/okdata-comments/SKILL.md
-- `okdata-competitors`: What did competitors post lately, and which post took off? https://okdata.online/.well-known/agent-skills/okdata-competitors/SKILL.md
-- `okdata-mentions`: What are people saying about this brand or keyword on each platform? https://okdata.online/.well-known/agent-skills/okdata-mentions/SKILL.md
-- `okdata-trends`: What is trending right now? https://okdata.online/.well-known/agent-skills/okdata-trends/SKILL.md
+- `okdata-comment-analysis`: What are people praising and complaining about under this post? https://okdata.online/.well-known/agent-skills/okdata-comment-analysis/SKILL.md
+- `okdata-competitor-monitoring`: What did competitors post lately, and which post took off? https://okdata.online/.well-known/agent-skills/okdata-competitor-monitoring/SKILL.md
+- `okdata-brand-mentions`: What are people saying about this brand or keyword on each platform? https://okdata.online/.well-known/agent-skills/okdata-brand-mentions/SKILL.md
+- `okdata-trending-topics`: What is trending right now? https://okdata.online/.well-known/agent-skills/okdata-trending-topics/SKILL.md
 - `okdata-account-audit`: How is this account doing? https://okdata.online/.well-known/agent-skills/okdata-account-audit/SKILL.md
-- `okdata-viral`: Why did this post take off? https://okdata.online/.well-known/agent-skills/okdata-viral/SKILL.md
-- `okdata-creators`: Which accounts should we work with in this category? https://okdata.online/.well-known/agent-skills/okdata-creators/SKILL.md
-- `okdata-transcripts`: What does this video say? https://okdata.online/.well-known/agent-skills/okdata-transcripts/SKILL.md
-- `okdata-ads`: What ads are competitors running? https://okdata.online/.well-known/agent-skills/okdata-ads/SKILL.md
-- `okdata-products`: What sells, and what do buyers say about it? https://okdata.online/.well-known/agent-skills/okdata-products/SKILL.md
-- `okdata-wechat-articles`: What did these Official Accounts publish this week, and can I have it all as Markdown? https://okdata.online/.well-known/agent-skills/okdata-wechat-articles/SKILL.md
+- `okdata-viral-post-breakdown`: Why did this post take off? https://okdata.online/.well-known/agent-skills/okdata-viral-post-breakdown/SKILL.md
+- `okdata-influencer-search`: Which accounts should we work with in this category? https://okdata.online/.well-known/agent-skills/okdata-influencer-search/SKILL.md
+- `okdata-video-transcripts`: What does this video say? https://okdata.online/.well-known/agent-skills/okdata-video-transcripts/SKILL.md
+- `okdata-ad-library-research`: What ads are competitors running? https://okdata.online/.well-known/agent-skills/okdata-ad-library-research/SKILL.md
+- `okdata-product-research`: What sells, and what do buyers say about it? https://okdata.online/.well-known/agent-skills/okdata-product-research/SKILL.md
+- `okdata-wechat-article-export`: What did these Official Accounts publish this week, and can I have it all as Markdown? https://okdata.online/.well-known/agent-skills/okdata-wechat-article-export/SKILL.md
+- `okdata-viral-topic-finder`: What is taking off on Douyin and Xiaohongshu right now, even for small accounts? https://okdata.online/.well-known/agent-skills/okdata-viral-topic-finder/SKILL.md
+- `okdata-comments-export`: Can I have every comment under this post in a spreadsheet? https://okdata.online/.well-known/agent-skills/okdata-comments-export/SKILL.md
+- `okdata-account-videos-to-text`: What does this account say across its videos? https://okdata.online/.well-known/agent-skills/okdata-account-videos-to-text/SKILL.md
+- `okdata-creator-report`: Is this creator worth sponsoring, and at what price? https://okdata.online/.well-known/agent-skills/okdata-creator-report/SKILL.md
+- `okdata-keyword-heat-compare`: Which of these keywords is hotter, and is it rising or falling? https://okdata.online/.well-known/agent-skills/okdata-keyword-heat-compare/SKILL.md
+- `okdata-wechat-history-export`: Can I have every article this Official Account has published, as a spreadsheet? https://okdata.online/.well-known/agent-skills/okdata-wechat-history-export/SKILL.md
 
 ## Platform skills
 
@@ -108,7 +114,7 @@ Each answers one question with a few calls and one table. Install the one that f
 - `okdata-wechat-mp`: WeChat Official Accounts, 14 endpoints, $0.022–$0.19 a call. https://okdata.online/.well-known/agent-skills/okdata-wechat-mp/SKILL.md
 - `okdata-bilibili`: Bilibili, 22 endpoints, $0.0025–$0.075 a call. https://okdata.online/.well-known/agent-skills/okdata-bilibili/SKILL.md
 - `okdata-weibo`: Weibo, 18 endpoints, $0.0025–$0.06 a call. https://okdata.online/.well-known/agent-skills/okdata-weibo/SKILL.md
-- `okdata-tiktok`: TikTok, 35 endpoints, $0.0025–$0.06 a call. https://okdata.online/.well-known/agent-skills/okdata-tiktok/SKILL.md
+- `okdata-tiktok`: TikTok, 36 endpoints, $0.0025–$0.06 a call. https://okdata.online/.well-known/agent-skills/okdata-tiktok/SKILL.md
 - `okdata-x`: X (Twitter), 23 endpoints, $0.00011–$0.06 a call. https://okdata.online/.well-known/agent-skills/okdata-x/SKILL.md
 - `okdata-youtube`: YouTube, 15 endpoints, $0.0025–$0.005 a call. https://okdata.online/.well-known/agent-skills/okdata-youtube/SKILL.md
 - `okdata-meta`: Meta Ad Library, 5 endpoints, $0.005 a call. https://okdata.online/.well-known/agent-skills/okdata-meta/SKILL.md
@@ -128,7 +134,7 @@ Each answers one question with a few calls and one table. Install the one that f
 - `okdata-aliexpress`: AliExpress, 3 endpoints, $0.0025 a call. https://okdata.online/.well-known/agent-skills/okdata-aliexpress/SKILL.md
 - `okdata-taobao`: Taobao & Tmall, 8 endpoints, $0.035–$0.095 a call. https://okdata.online/.well-known/agent-skills/okdata-taobao/SKILL.md
 - `okdata-alibaba-1688`: 1688, 15 endpoints, $0.035 a call. https://okdata.online/.well-known/agent-skills/okdata-alibaba-1688/SKILL.md
-- `okdata-xianyu`: Xianyu (Goofish), 2 endpoints, $0.035 a call. https://okdata.online/.well-known/agent-skills/okdata-xianyu/SKILL.md
+- `okdata-xianyu`: Xianyu (Goofish), 3 endpoints, $0.005–$0.035 a call. https://okdata.online/.well-known/agent-skills/okdata-xianyu/SKILL.md
 - `okdata-jd`: JD.com, 5 endpoints, $0.06–$0.48 a call. https://okdata.online/.well-known/agent-skills/okdata-jd/SKILL.md
 - `okdata-douyin-shop`: Douyin Shop, 5 endpoints, $0.06–$0.095 a call. https://okdata.online/.well-known/agent-skills/okdata-douyin-shop/SKILL.md
 - `okdata-toutiao`: Toutiao, 6 endpoints, $0.0025–$0.06 a call. https://okdata.online/.well-known/agent-skills/okdata-toutiao/SKILL.md
@@ -146,6 +152,7 @@ Each answers one question with a few calls and one table. Install the one that f
 - `okdata-pipixia`: Pipixia (皮皮虾), 4 endpoints, $0.0025 a call. https://okdata.online/.well-known/agent-skills/okdata-pipixia/SKILL.md
 - `okdata-netease-music`: NetEase Cloud Music, 1 endpoints, $0.0025 a call. https://okdata.online/.well-known/agent-skills/okdata-netease-music/SKILL.md
 - `okdata-iqiyi`: iQiyi, 1 endpoints, $0.0035 a call. https://okdata.online/.well-known/agent-skills/okdata-iqiyi/SKILL.md
+- `okdata-hongguo`: Hongguo (Hongguo Short Drama), 8 endpoints, $0.0035–$0.016 a call. https://okdata.online/.well-known/agent-skills/okdata-hongguo/SKILL.md
 - `okdata-dongchedi`: Dongchedi (懂车帝), 4 endpoints, $0.028 a call. https://okdata.online/.well-known/agent-skills/okdata-dongchedi/SKILL.md
 - `okdata-autohome`: Autohome (汽车之家), 4 endpoints, $0.028 a call. https://okdata.online/.well-known/agent-skills/okdata-autohome/SKILL.md
 - `okdata-yiche`: Yiche (易车), 5 endpoints, $0.028–$0.15 a call. https://okdata.online/.well-known/agent-skills/okdata-yiche/SKILL.md
@@ -168,7 +175,7 @@ Each answers one question with a few calls and one table. Install the one that f
 - `okdata-github`: GitHub, 6 endpoints, $0.0025–$0.005 a call. https://okdata.online/.well-known/agent-skills/okdata-github/SKILL.md
 - `okdata-dailymotion`: Dailymotion, 5 endpoints, $0.0035 a call. https://okdata.online/.well-known/agent-skills/okdata-dailymotion/SKILL.md
 - `okdata-soundcloud`: SoundCloud, 3 endpoints, $0.0035 a call. https://okdata.online/.well-known/agent-skills/okdata-soundcloud/SKILL.md
-- `okdata-spotify`: Spotify, 5 endpoints, $0.0025–$0.0035 a call. https://okdata.online/.well-known/agent-skills/okdata-spotify/SKILL.md
+- `okdata-spotify`: Spotify, 6 endpoints, $0.0025–$0.0035 a call. https://okdata.online/.well-known/agent-skills/okdata-spotify/SKILL.md
 - `okdata-medium`: Medium, 3 endpoints, $0.0035 a call. https://okdata.online/.well-known/agent-skills/okdata-medium/SKILL.md
 - `okdata-substack`: Substack, 5 endpoints, $0.0035 a call. https://okdata.online/.well-known/agent-skills/okdata-substack/SKILL.md
 - `okdata-naver`: Naver, 3 endpoints, $0.0035–$0.06 a call. https://okdata.online/.well-known/agent-skills/okdata-naver/SKILL.md
@@ -187,4 +194,4 @@ Each answers one question with a few calls and one table. Install the one that f
 - The catalog and what is up, no key: https://api.okdata.online/v1/catalog and https://api.okdata.online/v1/catalog/status
 - Every skill: https://okdata.online/.well-known/agent-skills/index.json
 
-Generated from okdata catalog 9e1b277a4a819228, price book 20a821bb92d49e54.
+Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.

@@ -2,7 +2,11 @@
 
 Coverage, security and code quality for coding agents. The plugin gives your agent two skills: one measures coverage, mutation testing and code quality and turns the gaps into focused tests or fixes, the other scans for security vulnerabilities. It runs `npx supercov`, so it needs Node.js 22 or newer.
 
-Coverage runs locally. Security and quality send source files to TypeSafe using the `TYPESAFE_API_KEY` environment variable.
+**Coverage and mutation testing run locally.** Supercov sends no telemetry.
+Optional security and quality scans send source file paths and contents or patch changes to TypeSafe using your own API key (`TYPESAFE_API_KEY`).
+If you configure a different endpoint, Supercov sends the code and key there instead. See the [privacy policy](https://supercov.com/privacy).
+
+Before the first upload, the agent asks for permission for this repository. It can reuse your answer from the conversation or its own memory. If it cannot recall your choice or the destination or scope changes, it asks again. You can say no or withdraw permission and have the agent review locally. Supercov does not save your decision. Direct CLI and CI runs are unchanged.
 
 ## Install
 

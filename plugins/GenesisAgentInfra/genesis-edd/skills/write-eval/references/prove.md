@@ -1,8 +1,10 @@
 # Prove a package in a baseline-based change
 
 Read this only for a change without `parallel start`. Reuse the selected backend.
-For Cloud obtain fresh upload approval before adding `--env instabox --authorize-upload`
-to each `eval check`; for local proof use `--env docker`. Never substitute local
+For Cloud finish all assigned assertion reviews, sync, validate and combine
+review groups before `eval check --env cloud --plan-upload`. Follow the
+[batch instructions](commands.md) for quota and one approval per frozen plan.
+For local proof use `--env docker`. Never substitute local
 proofs, a runtime probe or Cloud readiness for a Cloud package proof.
 Follow the next allowed
 action in `edd workflow status`; the light tier usually goes:

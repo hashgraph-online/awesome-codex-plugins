@@ -13,6 +13,12 @@ Bump rules:
 
 Every bump also updates the `evals/evals.json` `skill_version`.
 
+## [0.3.0] - 2026-12-19
+
+### Changed
+
+- Restore the approved marketplace in upload and send blocks and keep batches within one marketplace.
+
 ## [0.2.2] - 2026-10-28
 
 ### Added

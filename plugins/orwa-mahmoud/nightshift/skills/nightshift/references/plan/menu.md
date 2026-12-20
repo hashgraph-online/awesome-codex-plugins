@@ -3,7 +3,7 @@
 Read this only after the owner picks at least one option when the plan starts (in Hunt, when the
 shift is composed), and run only the options picked. Nothing here is offered again, and nothing is
 added unasked: every line an option proposes is the owner's to keep, edit or drop, and only kept
-lines reach the drafting table.
+lines reach the plan.
 
 ## Recording
 
@@ -23,8 +23,8 @@ List the entries with `ns catalog-index --catalog evidence` and read in full onl
 fit the drafted items. Each line names its source. Where an owner's entry and a shipped entry both
 fit, suggest the owner's. When no entry fits an item, offer once to draft one from
 the template in force (`ns catalog-index --catalog evidence --template`). Show the draft, and write
-it only after the owner says yes, with `ns catalog-new --catalog evidence --key <key>` (`--user`
-for every project), whichever folder the owner names. Then
+it only after the owner says yes, as a copy of that template named `<key>.md`, in this project's
+`.nightshift/catalogs/evidence/` or the user folder for every project, whichever the owner names. Then
 ask once, for the whole plan rather than per item, which shift-wide settings to include: evidence
 every item should carry (`receipts.evidence.default`), a file map on every receipt
 (`receipts.evidence.fileMap`), an architecture diagram kept current

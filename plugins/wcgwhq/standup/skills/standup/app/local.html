@@ -14,12 +14,9 @@
 -->
 <style>
 html { color-scheme: light dark; }
-html, body { margin: 0; min-height: 100%; background: #efede8; }
-@media (prefers-color-scheme: dark) { html, body { background: #1c1b19; } }
-body { display: flex; justify-content: center; }
-iframe { display: block; border: 0; width: 100%; max-width: 1180px; height: 100vh; }
-/* Wrapped: the window, edge to edge. */
-.wide iframe { max-width: none; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+/* The view is the window, edge to edge, and scrolls inside itself. */
+iframe { display: block; border: 0; width: 100%; height: 100%; }
 </style>
 </head>
 <body>
@@ -28,10 +25,6 @@ iframe { display: block; border: 0; width: 100%; max-width: 1180px; height: 100v
 const START = /*START*/null;
 const APP = /*APP*/null;
 const frame = document.getElementById('view');
-if (START.wide) {
-  document.documentElement.classList.add('wide');
-  addEventListener('resize', () => { frame.style.height = innerHeight + 'px'; });
-}
 const post = (msg) => frame.contentWindow.postMessage({ jsonrpc: '2.0', ...msg }, '*');
 const reply = (id, result) => post({ id, result });
 
@@ -67,10 +60,6 @@ addEventListener('message', async (event) => {
     case 'ui/notifications/initialized':
       post({ method: 'ui/notifications/tool-input', params: { arguments: START.input } });
       return post({ method: 'ui/notifications/tool-result', params: START.result });
-    case 'ui/notifications/size-changed':
-      // Wrapped is the window, sized to it; the report grows with its cards.
-      frame.style.height = (START.wide ? innerHeight : Math.max(m.params.height, innerHeight)) + 'px';
-      return;
     case 'tools/call':
       try { return reply(m.id, await callTool(m.params)); }
       catch (e) { return post({ id: m.id, error: { code: -32000, message: 'The Standup view has stopped. Run it again from your agent.' } }); }

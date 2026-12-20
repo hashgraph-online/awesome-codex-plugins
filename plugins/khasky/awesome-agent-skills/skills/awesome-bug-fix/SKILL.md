@@ -1,6 +1,6 @@
 ---
 name: awesome-bug-fix
-description: "Fixes a bug through a runnable reproduction and its root cause. Use for errors, crashes, failing tests or builds, flaky behavior, or repeated failed fixes."
+description: "Fixes a bug through a runnable reproduction and its root cause. Use when the user reports an error, crash, failing test or build, wrong or flaky behavior, or a fix that did not hold."
 license: MIT
 metadata:
   author: Khasky
@@ -24,7 +24,7 @@ Redact before you show anything. This skill quotes commands, outputs and capture
 
 - User reports a bug, error, or "it doesn't work"
 - Test failures, build failures, or integration issues
-- Unexpected behavior or performance problems
+- Unexpected behavior: a wrong result, wrong state, or an intermittent failure
 - User asks to "debug", "find the bug", or "why does X happen"
 
 Use especially when: Under time pressure, "one quick fix" seems obvious, you've already tried multiple fixes, or you don't fully understand the issue. Do not skip for "simple" bugs — simple bugs have root causes too.

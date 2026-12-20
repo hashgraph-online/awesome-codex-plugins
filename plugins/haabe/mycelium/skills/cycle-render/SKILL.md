@@ -15,7 +15,7 @@ Read-only render of `.claude/canvas/cycle-history.yml` as gantt + pie + (optiona
 ## When NOT to use
 
 - For cross-cutting opportunity→solution→cycle traceability view → dispatcher's `/mycelium:render --view traceability` (deferred to Phase 4a–4d research-first methodology).
-- To RECORD a new cycle outcome → `/mycelium:retrospective`, `/mycelium:ice-score` (on discard), or `/mycelium:launch-tier` (on launch). This skill is read-only.
+- To RECORD a new cycle outcome → `/mycelium:retrospective` (a finished or discarded cycle), or `/mycelium:launch-tier` (on launch). This skill is read-only.
 - For framework-health full assessment → `/mycelium:framework-health`. cycle-render emits one visualization piece; framework-health is the broader audit.
 
 ## Identifier exposure
@@ -35,7 +35,7 @@ Cycle history is reflection-shaped: `learnings.process` is prose-heavy and often
 
 ### Anon-label convention
 
-Per `engine/render-conventions.md#anon-label-convention`. Numbering shared across the render-fleet session (cohort-tester-N in cycle-003 IS cohort-tester-N in opp-004 evidence if both rendered in one session).
+Per `engine/render-conventions.md#anon-label-convention`. Numbering is consistent within one render and starts again in the next; the mapping footnote says which label is whom.
 
 In gantt output, anon labels appear in `section` names and task IDs. In ascii output, in chronological listings. In json output, in `learnings_process` strings AND a parallel `identifier_map` field for auditability.
 
@@ -53,19 +53,11 @@ Per `engine/render-conventions.md#consent-value-semantics`. `public_ok` → rend
 
 **Identifier not in registry → fail loud**: a future cycle adds a tester never registered → fail-loud per `engine/render-conventions.md`. The upstream fix is in `/mycelium:retrospective` (consult registry on cycle recording); cycle-render is the downstream gate.
 
-### Fixture pointer
-
-- `tests/bash/fixtures/cycle-render/redaction-public-ok-literal-gantt.yml`
-- `tests/bash/fixtures/cycle-render/redaction-generic-only-anon-gantt.yml`
-- `tests/bash/fixtures/cycle-render/redaction-public-maintainer.yml`
-- `tests/bash/fixtures/cycle-render/redaction-no-registry-entry-fail-loud.yml`
-- `tests/bash/fixtures/cycle-render/redaction-carve-out-note-footnote.yml`
-
 ## Preflight: Read sources
 
 1. Read `.claude/canvas/cycle-history.yml` with the Read tool. Full read; not `limit:1`.
 2. Read the attribution registry per path resolution order in `engine/render-conventions.md#registry-path-resolution`: `$MYCELIUM_ATTRIBUTION_REGISTRY` env var first; fall back to `.claude/memory/attribution-registry.yml`. If registry absent, surface a `⚠ no attribution-registry — consent-redaction not enforceable; treat output as roadmap-internal` warning in the render header. **For `--audience external`, an absent registry BLOCKS the render and emits no artifact** (v0.173.0) — same outcome as an unregistered identifier, because an absent registry is that same unresolved-consent condition applied to every identifier at once. The warning-and-emit path is for `founder`/`cohort` only.
-3. Note canvas-state timestamp per `engine/render-conventions.md#canvas-state-timestamp-resolution`: `_meta.last_validated` if present; fall back to top-level `last_updated:`.
+3. Note canvas-state timestamp per `engine/render-conventions.md#canvas-state-timestamp-resolution`: `_meta.last_validated`, or the word `unvalidated` when it is absent. Never another date.
 
 ## Arguments
 
@@ -93,7 +85,7 @@ Per `engine/render-conventions.md#hard-rule-consent--privacy-gate`. For every `l
 - Skip already-anon canvas labels.
 - For name-shaped remaining entries: look up first-name token in `people:`.
 - Apply consent semantics per the engine doc table.
-- Maintain consistent anon-label numbering (same registry entry → same N) shared with concurrent renders.
+- Maintain consistent anon-label numbering (same registry entry → same N).
 
 ### Step 3: Staleness vs pending-retrospective check
 
@@ -232,7 +224,7 @@ Pipe each block you just emitted (gantt and/or pie) through the static validator
 printf '%s' "$DIAGRAM" | python3 ${CLAUDE_PLUGIN_ROOT}/scripts/validate_mermaid.py -
 ```
 
-It checks the two things you cannot check by eye: **state-id consistency** (F11) and **WCAG AA contrast** of every `themeVariables` foreground/background pair (F13, ≥ 4.5:1). This skill carries two `themeVariables` blocks (gantt + pie), so validate both. Add `--cli` to also shell out to `mmdc` for a full parse when present (fail-open when absent).
+It checks the two things you cannot check by eye: **state-id consistency** (F11) and **WCAG AA contrast** of every `themeVariables` foreground/background pair (F13, ≥ 4.5:1). Honest limit: the contrast check pairs a label with its background by name, and the names in a gantt or pie theme do not pair, so on these two it compares nothing. Their palette above is dark text on light fills, checked by hand; keep it as written. Validate both blocks for the rest. Add `--cli` to also shell out to `mmdc` for a full parse when present (fail-open when absent).
 
 Exit 1 means at least one FAIL: **fix the diagram and re-validate before emitting.** Do not show the user a diagram that failed this check.
 
@@ -272,18 +264,9 @@ Before emitting:
 - Does NOT compute calibration aggregates. That's `/mycelium:framework-health`.
 - Does NOT cross-cut to opportunities/solutions. That's the dispatcher's `--view traceability` (deferred).
 
-## Test fixtures (G-V12 / Check 37)
+## What is tested
 
-- `tests/bash/fixtures/cycle-render/empty-history.yml` → assert placeholder
-- `tests/bash/fixtures/cycle-render/single-cycle.yml` → assert gantt + pie with 1 entry
-- `tests/bash/fixtures/cycle-render/since-filter.yml` → assert `--since 2026-06-01` excludes earlier
-- `tests/bash/fixtures/cycle-render/cycle-class-filter.yml` → assert `--cycle-class product-leaf` returns honest-dark placeholder when N=0
-- `tests/bash/fixtures/cycle-render/view-pie-only.yml` → assert `--view pie` does not emit gantt
-- `tests/bash/fixtures/cycle-render/pending-retrospective.yml` → assert informational `ℹ Pending retrospective` shape
-- `tests/bash/fixtures/cycle-render/canvas-stale.yml` → assert `⚠ STALE` shape
-- `tests/bash/fixtures/cycle-render/redaction-public-ok-literal-gantt.yml`
-- `tests/bash/fixtures/cycle-render/redaction-generic-only-anon-gantt.yml`
-- `tests/bash/fixtures/cycle-render/redaction-no-registry-entry-fail-loud.yml`
+Check 43 (`tests/validate-template.sh`) holds the identifier-exposure declaration, and `validate_mermaid.py` checks each diagram as you emit it. How this skill filters and redacts is not covered by a test: until 0.338.6 this section listed fixture files that were never written.
 
 ## Theory citations
 

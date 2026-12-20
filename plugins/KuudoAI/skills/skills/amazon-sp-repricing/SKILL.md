@@ -19,7 +19,7 @@ compatibility: Amazon SP-API MCP (meta-tool pattern) for pricing, fees, listings
 license: PolyForm-Shield-1.0.0 (see LICENSE.txt)
 metadata:
   display-name: "Amazon SP Repricing"
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # Amazon repricing
@@ -35,6 +35,10 @@ costing the Featured Offer, apply different rules to genuinely different parts
 of the catalog, and hand back a change-set a human approves.
 
 ## Start from data, not a questionnaire
+
+For live HTTP calls, confirm the intended seller and marketplace. In each
+`execute` block, select that identity if several exist, then set a marketplace
+it covers. Repeat for later status checks and verification reads.
 
 Most repricing advice opens by asking the seller for numbers the API already
 has. Pull them instead. It is faster, it is accurate, and it means the

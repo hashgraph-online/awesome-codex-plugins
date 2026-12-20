@@ -151,7 +151,11 @@ def status_codes(msg):
     cleaned = "".join(c if c.isalnum() else " " for c in msg)
     return {t for t in cleaned.split() if len(t) == 3 and t.isdigit()}
 
+# Run a separate block for each approved seller and marketplace.
+if not approved or any(o["mp"] != MARKETPLACE_ID for o in approved):
+    return {"error": "Check the approved marketplace before sending"}
 await call_tool("set_active_identity", {"identity_id": SELLER_IDENTITY_ID})
+await call_tool("set_active_marketplace", {"marketplace_id": MARKETPLACE_ID})
 results = []
 for o in approved:          # exactly the orders and bodies the seller approved
     # o["body"]: {"text": ...} or {"attachments": [...], "coverageStartDate": ..., ...}
