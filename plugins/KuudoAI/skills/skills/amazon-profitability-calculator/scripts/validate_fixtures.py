@@ -2,7 +2,7 @@
 """
 Re-run the documented worked examples against the scripts.
 
-Both reference docs say "re-run this case after any change." This is that command.
+Run this developer check after changes to the scripts or fee model.
 The fixtures in fixtures/ carry their own `expected` block, so the numbers quoted in
 references/formulas.md and references/period-pnl.md are checked against the code
 rather than trusted, and a change that silently moves a fee model or a checkpoint

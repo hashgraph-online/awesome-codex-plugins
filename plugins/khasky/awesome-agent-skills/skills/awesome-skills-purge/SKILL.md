@@ -1,6 +1,7 @@
 ---
 name: awesome-skills-purge
 description: "Removes installed agent skills from every AI agent on the machine (Claude Code, Codex, Gemini CLI, Cursor...) behind a keep list, an archive and a confirmation gate. Use when asked to uninstall installed skills."
+disable-model-invocation: true
 license: MIT
 metadata:
   author: Khasky
@@ -29,6 +30,8 @@ Three invariants hold throughout:
 ```
 /awesome-skills-purge [--keep collection|self|none|<name>[,<name>…]] [--scope global|project <path>|all] [--no-backup]
 ```
+
+The command is written as a standalone install names it. Installed as a plugin it carries the plugin's prefix (`/awesome-agent-skills:awesome-skills-purge` in Claude Code), and an agent without slash commands takes the same arguments after the skill's name.
 
 - `--keep` — defaults to `self`, so the skill survives its own run and can be used again.
   - `collection` — every skill belonging to the awesome-agent-skills set (resolved by evidence, see Phase 2).

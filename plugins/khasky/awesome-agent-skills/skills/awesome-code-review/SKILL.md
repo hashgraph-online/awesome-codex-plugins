@@ -1,6 +1,6 @@
 ---
 name: awesome-code-review
-description: "Reviews a diff, patch or pull request for correctness, security and team standards, with severity-ranked findings. Use when asked to review a change or PR, or before merging."
+description: "Reviews a diff, patch or pull request for correctness, security and team standards, with severity-ranked findings. Use when asked to review or check a change, patch or PR, including before a merge or push."
 license: MIT
 metadata:
   author: Khasky

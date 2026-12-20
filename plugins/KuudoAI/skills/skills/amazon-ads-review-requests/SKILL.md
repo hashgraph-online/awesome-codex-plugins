@@ -18,7 +18,7 @@ license: PolyForm-Shield-1.0.0 (see LICENSE.txt)
 compatibility: Requires an Amazon Ads MCP server exposing the unified v1 campaign-management tools (create, query, update, and delete for campaigns, ad groups, targets, and ads); performance reviews also need unified v1 reporting. Servers built from Amazon's spec before the October 30, 2026 beta may reject or drop ENGAGEMENT and customerActionSettings; the skill notes the gap and verifies from Amazon's responses instead.
 metadata:
   display-name: "Amazon Ads Review Requests"
-  version: "0.1.1"
+  version: "0.2.0"
 ---
 
 # Amazon Ads Review Requests
@@ -102,9 +102,9 @@ do when the server's schema predates Review Requests. Key points:
 
 - On the Kuudo Amazon Ads MCP (code mode: `search`, `get_schema`, `execute`),
   call tools inside `execute` with `await call_tool(name, args)`. Arguments
-  are flat (`{"campaigns": [...]}`, no `body` wrapper). Account context comes
-  from the session (`set_active_profile`, `set_active_account`), not from a
-  per-call header argument.
+  are flat (`{"campaigns": [...]}`, no `body` wrapper). In each HTTP `execute` block,
+  including verification, select the confirmed identity if there are several,
+  then use `set_active_profile` or `set_active_account` as required.
 - Use the `allv1_*` family. It is the only one whose schemas include
   `COMPONENT` ads and the `INTERESTED_AUDIENCE` theme target. The SP-only
   `spv1_SP*` tools reject both.

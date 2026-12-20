@@ -4,7 +4,7 @@ description: "Create and launch an Amazon DSP Performance+ (P+) or Brand+ (B+) c
 license: PolyForm-Shield-1.0.0 (see LICENSE.txt)
 metadata:
   display-name: "Amazon Ads Create DSP Campaign"
-  version: "2.2.2"
+  version: "2.3.0"
   visibility: public
 ---
 
@@ -36,67 +36,42 @@ If Amazon account scope, identifier type, marketplace mapping, or account relati
 
  **Read this section before making any tool call** — every payload in the reference files follows these rules.
 
-1. **Tool names use the `allv1_*` prefix.** This server mounts the unified `AdsAPIv1All` spec under the `allv1` prefix, so the hosted MCP's `campaign_management-create_campaign` becomes `allv1_CreateCampaign`, `account_management-query_advertiser_account` becomes `allv1_QueryAdvertiserAccount`, and so on. The full mapping is in the Prerequisites table below.
+1. **Check the connected tools.** Use `get_schema` for the current request shape before each kind of write. Keep the preview and approval gates even if the tool accepts a broader request.
 
-2. **Flat request body, no `body: {...}` wrapper.** FastMCP flattens the OpenAPI request body when it mounts the spec. The hosted MCP shape `{"body": {"campaigns": [...]}}` becomes `{"campaigns": [...]}` here. Path parameters (when present) are also top-level keys, not nested under `pathParameters`.
+2. **Pass flat arguments.** Use top-level request fields such as `campaigns`. Omit `body`, `pathParameters` wrappers and `skill` telemetry.
 
-3. **No `accessRequestedAccount` field in the body.** This repo's v1 ops declare `Amazon-Ads-AccountId` as a header parameter, not a body field. Pass the DSP advertiser ID as the `Amazon-Ads-AccountId` tool argument. If the active profile already covers this advertiser, this server's auth middleware can inject it automatically, but for DSP work pass it explicitly to avoid scope ambiguity.
+3. **No `accessRequestedAccount` field in the body.** Check the connected tool's schema. Where it declares `Amazon-Ads-AccountId`, pass the confirmed DSP advertiser ID explicitly. Where it uses the active account instead, select that advertiser in the same block and omit the undeclared header argument.
 
-4. **No `skill: {skillName, version}` object.** The hosted MCP's per-call skill-telemetry contract is not accepted here. Do not include a `skill` field — it will be rejected as unknown.
-
-5. **Set the active Amazon Ads profile first.** Before any tool call, call `set_active_profile` with the user's `profileId`. This injects the `Amazon-Advertising-API-Scope` header on every downstream request. If you only have an advertiser name or account ID, find the `profileId` with `ac_listProfiles` first.
-
-### Hosted-shape vs this-repo-shape example
-
-Hosted MCP (`campaign_management-create_campaign`):
-```json
-{
-  "body": {
-    "accessRequestedAccount": {"advertiserAccountId": "580455376359067392"},
-    "campaigns": [{"adProduct": "AMAZON_DSP", "name": "...", ...}]
-  },
-  "skill": {"skillName": "create-dsp-pb-campaign", "version": "1.0.1"}
-}
-```
-
-This repo (`allv1_CreateCampaign`):
-```json
-{
-  "Amazon-Ads-AccountId": "580455376359067392",
-  "campaigns": [{"adProduct": "AMAZON_DSP", "name": "...", ...}]
-}
-```
-
-The `campaigns` array element shape is identical — only the wrapping changed.
+4. **Reapply scope in each HTTP block.** Resolve the identity with `list_identities`. A sole identity is automatic. With several, ask if unclear and call `set_active_identity` first in every `execute` block. Confirm the profile against `ac_listProfiles`. Apply `set_active_profile` in each block requiring that scope, including after each approval and during verification. Use `set_active_account` for the confirmed DSP advertiser when the schema requires account selection. Keep the two approval gates independent.
 
 ## Prerequisites
 
-Before executing, verify that the following tools are available. The MCP server may apply its own prefix in some deployment modes; match by suffix.
+Check the connected server for the operations below. Use only exposed names and schemas.
 
-| Step | Tool needed in this repo | Was on hosted MCP as |
-|---|---|---|
-| Profile setup | `set_active_profile` | (this repo only) |
-| 1 | `allv1_QueryAdvertiserAccount` | `account_management-query_advertiser_account` |
-| 2 | `allv1_CreateCampaign` | `campaign_management-create_campaign` |
-| 2 verify | `allv1_QueryCampaign` | `campaign_management-query_campaign` |
-| 3 | `campconv_DspPostProductConversionTrackingV1` | `campaign_management-dsp_create_conversion_tracking_products` |
-| 3 verify | `campconv_DspGetCampaignConversionTrackingProductsV1` | (not on hosted MCP — verification helper from this repo) |
-| 4 | `allv1_QueryCampaign` | `campaign_management-query_campaign` |
-| 5 | `allv1_CreateAdGroup` | `campaign_management-create_ad_group` |
-| 5 verify | `allv1_QueryAdGroup` | `campaign_management-query_ad_group` |
-| 6a | `allv1_CreateAd` (optional) | `campaign_management-create_ad` |
-| 6a verify | `allv1_QueryAd` (optional) | `campaign_management-query_ad` |
-| 6b | `allv1_CreateAdAssociation` (optional) | `campaign_management-create_ad_association` |
-| 6b verify | `allv1_QueryAdAssociation` (optional) | `campaign_management-query_ad_association` |
-| 7 | `allv1_UpdateCampaign`, `allv1_UpdateAdGroup` | `campaign_management-update_campaign`, `campaign_management-update_ad_group` |
-| 7 (if Step 6 ran) | `allv1_UpdateAd`, `allv1_UpdateAdAssociation` | `campaign_management-update_ad`, `campaign_management-update_ad_association` |
+| Step | Operation |
+|---|---|
+| Scope | `list_identities`, `ac_listProfiles`, applicable selection tools |
+| 1 | `allv1_QueryAdvertiserAccount` |
+| 2 | `allv1_CreateCampaign` |
+| 2 verify | `allv1_QueryCampaign` |
+| 3 | `campconv_DspPostProductConversionTrackingV1` |
+| 3 verify | `campconv_DspGetCampaignConversionTrackingProductsV1` |
+| 4 | `allv1_QueryCampaign` |
+| 5 | `allv1_CreateAdGroup` |
+| 5 verify | `allv1_QueryAdGroup` |
+| 6a | `allv1_CreateAd` (optional) |
+| 6a verify | `allv1_QueryAd` (optional) |
+| 6b | `allv1_CreateAdAssociation` (optional) |
+| 6b verify | `allv1_QueryAdAssociation` (optional) |
+| 7 | `allv1_UpdateCampaign`, `allv1_UpdateAdGroup` |
+| 7 (if Step 6 ran) | `allv1_UpdateAd`, `allv1_UpdateAdAssociation` |
 
 If any required tool is missing for a step the user wants to execute, stop and tell the user which step is unavailable.
 
 ## Workflow
 
 ```
-Profile: set_active_profile(profileId)
+Every block: restore confirmed identity and required profile or account
 Step 0:  Gather and validate inputs
 Step 1:  Query advertiser account → extract dspAdvertiserId
 Gate 1:  Show the full plan → wait for the user's explicit yes
@@ -129,7 +104,7 @@ Step 8:  Present summary
 
 ## Step-by-step execution
 
-### Profile setup (do this first)
+### Profile discovery and block setup
 
 Confirm the `profileId` in `ac_listProfiles` before you set it: `set_active_profile` accepts any value without checking it (it answered `Active profile set to 123.` on 2026-10-18), so a wrong ID surfaces only later, as an authorization error on the first Amazon Ads call. Then call `set_active_profile` with that `profileId`.
 
@@ -250,7 +225,7 @@ DSP P+/B+ Campaign created and activated:
 **User:** "Create a DSP Performance+ campaign for the US marketplace with a $5000 budget, starting tomorrow, targeting ASINs B0EXAMPLE1 and B0EXAMPLE2, using DISPLAY inventory. My profile ID is 1939934761669430."
 
 **Agent:**
-1. `set_active_profile("1939934761669430")` — gets back the resolved account name/country.
+1. Resolves the identity, checks the requested US profile in `ac_listProfiles`, then applies `set_active_profile`. Restores confirmed scope at the start of each later block.
 2. Gathers inputs: marketplace=US, budget=$5000, start=tomorrow, ASINs=[B0EXAMPLE1, B0EXAMPLE2], primaryInventoryTypes=[DISPLAY]. Defaults goal_kpi to `ROAS` (P+ conversions).
 3. `allv1_QueryAdvertiserAccount` → extracts dspAdvertiserId from `alternateIds`.
 4. **Gate 1:** shows the advertiser (`displayName`, `dspAdvertiserId`, region), campaign name, $5000 flight with UTC dates, `ROAS`, DISPLAY, both ASINs as `AMAZON_US`/`FEATURED`, the expected DISPLAY tactic ad groups, and that everything is created PAUSED. Waits. User replies "yes".

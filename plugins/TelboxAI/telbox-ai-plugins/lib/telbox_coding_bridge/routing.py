@@ -47,8 +47,8 @@ QUEUE_KEEP = 50
 # Replies a session has taken whose "read" receipt the relay has not sent yet.
 READ_RECEIPTS_KEEP = 200
 HINT_TTL_SECONDS = 120.0
-# A conversation the owner is driving from the phone (a reply reached it, or its agent chose to
-# message them) gets automatic end-of-turn posts for this long; every other session stays quiet.
+# Antigravity requires an actual owner reply. Other hosts also use their outbound
+# check-in as a signal. In either case the recent-conversation scope expires.
 ENGAGED_TTL_SECONDS = 2 * 3600.0
 WAITER_GRACE_SECONDS = 30.0
 
@@ -152,7 +152,7 @@ def clear_account_routing(
 def _empty_state() -> dict[str, Any]:
     return {
         "outbound": [], "hints": {}, "waiters": {}, "seen": [], "queue": [], "last_conversation": None,
-        "engaged": {}, "surfaces": {}, "rewake": {}, "read_receipts": [],
+        "engaged": {}, "phone_replied": {}, "workspaces": {}, "surfaces": {}, "rewake": {}, "read_receipts": [],
     }
 
 
@@ -299,9 +299,16 @@ def note_tool_call(
     ts = time.time() if now is None else now
 
     def apply(state: dict[str, Any]) -> None:
+        bound_mids: set[str] = set()
         for entry in state["outbound"]:
             if entry.get("fp") == fingerprint and not entry.get("conv"):
                 entry["conv"] = conv
+                if mid := clean_id(entry.get("mid")):
+                    bound_mids.add(mid)
+        if bound_mids:
+            for queued in state["queue"]:
+                if isinstance(queued, dict) and not queued.get("conv") and queued.get("reply_to") in bound_mids:
+                    queued["conv"] = conv
         hints = {k: v for k, v in state["hints"].items() if ts - float(v.get("at", 0)) < HINT_TTL_SECONDS}
         hints[fingerprint] = {"conv": conv, "at": ts}
         state["hints"] = dict(list(hints.items())[-50:])
@@ -339,6 +346,9 @@ def record_outbound(
         outbound.append({"mid": mid, "conv": conv, "fp": fingerprint, "at": ts})
         state["outbound"] = outbound[-OUTBOUND_KEEP:]
         if conv:
+            for queued in state["queue"]:
+                if isinstance(queued, dict) and not queued.get("conv") and queued.get("reply_to") == mid:
+                    queued["conv"] = conv
             state["last_conversation"] = conv
             if engaged:
                 _stamp_engaged(state, conv, ts)
@@ -347,12 +357,16 @@ def record_outbound(
 
 
 def _stamp_engaged(state: dict[str, Any], conv: str, ts: float) -> None:
-    engaged = {
-        k: v for k, v in state["engaged"].items()
-        if isinstance(v, (int, float)) and ts - float(v) < ENGAGED_TTL_SECONDS
+    _stamp_recent(state, "engaged", conv, ts)
+
+
+def _stamp_recent(state: dict[str, Any], field: str, conv: str, ts: float) -> None:
+    recent = {
+        key: stamp for key, stamp in state[field].items()
+        if isinstance(stamp, (int, float)) and 0 <= ts - float(stamp) < ENGAGED_TTL_SECONDS
     }
-    engaged[conv] = ts
-    state["engaged"] = engaged
+    recent[conv] = ts
+    state[field] = recent
 
 
 def mark_engaged(
@@ -363,7 +377,8 @@ def mark_engaged(
     if conv is None:
         return
     ts = time.time() if now is None else now
-    _update(host, config_path, lambda state: _stamp_engaged(state, conv, ts))
+    field = "phone_replied" if host == "antigravity" else "engaged"
+    _update(host, config_path, lambda state: _stamp_recent(state, field, conv, ts))
 
 
 def is_engaged(
@@ -373,7 +388,8 @@ def is_engaged(
     conv = clean_id(conversation_id)
     if conv is None:
         return False
-    stamp = _read(host, config_path)["engaged"].get(conv)
+    field = "phone_replied" if host == "antigravity" else "engaged"
+    stamp = _read(host, config_path)[field].get(conv)
     ts = time.time() if now is None else now
     return isinstance(stamp, (int, float)) and 0 <= ts - float(stamp) < ENGAGED_TTL_SECONDS
 
@@ -400,6 +416,7 @@ def note_active_conversation(
     *,
     config_path: Path | None = None,
     surface: str | None = None,
+    workspace_dir: Path | None = None,
 ) -> None:
     """A top-level conversation ran: the fallback target when nothing was ever posted.
 
@@ -417,8 +434,26 @@ def note_active_conversation(
             surfaces = {k: v for k, v in state["surfaces"].items() if k != conv and isinstance(v, str)}
             surfaces[conv] = where
             state["surfaces"] = dict(list(surfaces.items())[-SURFACES_KEEP:])
+        if workspace_dir is not None and workspace_dir.is_absolute():
+            workspaces = {
+                key: entry for key, entry in state["workspaces"].items()
+                if isinstance(entry, dict) and isinstance(entry.get("at"), (int, float))
+            }
+            workspaces[conv] = {"path": str(workspace_dir), "at": time.time()}
+            recent = sorted(workspaces.items(), key=lambda item: item[1]["at"])
+            state["workspaces"] = dict(recent[-SURFACES_KEEP:])
 
     _update(host, config_path, apply)
+
+
+def conversation_workspace(host: str, conversation_id: str | None, *, config_path: Path | None = None) -> Path | None:
+    """Look up the workspace observed by this conversation’s top-level host hook."""
+    conv = clean_id(conversation_id)
+    if not conv:
+        return None
+    record = _read(host, config_path)["workspaces"].get(conv)
+    path = record.get("path") if isinstance(record, dict) else None
+    return Path(path) if isinstance(path, str) and Path(path).is_absolute() else None
 
 
 def conversation_surface(host: str, conversation_id: str | None, *, config_path: Path | None = None) -> str | None:
@@ -486,7 +521,15 @@ def has_queued_for(host: str, conversation_id: str | None, *, config_path: Path 
     """Whether a held reply would be handed to ``conversation_id`` (read only)."""
     conv = clean_id(conversation_id)
     queue = _read(host, config_path)["queue"]
-    return any(isinstance(q, dict) and (not q.get("conv") or q.get("conv") == conv) for q in queue)
+    return any(
+        isinstance(q, dict)
+        and (
+            q.get("conv") == conv
+            if q.get("conv")
+            else (not q.get("reply_to") and not q.get("reply_to_unresolved"))
+        )
+        for q in queue
+    )
 
 
 # ── waiters (a check-in or approval blocked on the owner's answer) ──────────
@@ -527,8 +570,37 @@ def attach_waiter_message(
 
     def apply(state: dict[str, Any]) -> None:
         w = state["waiters"].get(waiter_id)
-        if isinstance(w, dict):
-            w["mid"] = mid
+        if not isinstance(w, dict):
+            return
+        w["mid"] = mid
+        if not mid:
+            return
+        waiter_conv = w.get("conv")
+        promoted: list[dict[str, Any]] = []
+        remaining: list[dict[str, Any]] = []
+        for q in state["queue"]:
+            if (
+                isinstance(q, dict)
+                and q.get("reply_to") == mid
+                and (q.get("conv") is None or waiter_conv is None or q.get("conv") == waiter_conv)
+            ):
+                promoted.append(q)
+            else:
+                remaining.append(q)
+        if promoted:
+            state["queue"] = remaining
+            inbox = w.setdefault("inbox", [])
+            for q in promoted:
+                inbox.append(
+                    {
+                        "message_id": str(q.get("message_id") or ""),
+                        "text": str(q.get("text") or ""),
+                        "content_type": str(q.get("input_kind") or "text"),
+                        "reply_to_message_id": mid,
+                        "sender_kind": "owner",
+                    }
+                )
+            _owe_read_receipts(state, [str(q.get("message_id") or "") for q in promoted])
 
     _update(host, config_path, apply)
 
@@ -730,13 +802,13 @@ def route_inbound(
 
     reply_reference = message.get("reply_to_message_id")
     quoted = clean_id(reply_reference)
-    codex_quote = _tag(host) == "codex" and bool(reply_reference)
+    bound_quote = _tag(host) in ("codex", "antigravity", "claude") and bool(reply_reference)
     tokens = re.findall(r"[A-Za-z0-9]+", str(message.get("text") or ""))
     approvals = {
         wid: w for wid, w in waiters.items()
         if w.get("code") and _carries_code(tokens, str(w["code"]))
     }
-    if approvals and not codex_quote:
+    if approvals and not bound_quote:
         wid, w = next(iter(approvals.items()))
         return Route("waiter", "carries this approval's code", waiter_id=wid, conversation_id=w.get("conv"))
 
@@ -750,8 +822,8 @@ def route_inbound(
                 if w.get("conv") == origin:
                     return Route("waiter", "carries its conversation's approval code", waiter_id=wid, conversation_id=origin)
             return Route("conversation", "quoted a message from this conversation", conversation_id=origin)
-    if codex_quote:
-        return Route("held", "the quoted Codex message has no known originating conversation")
+    if bound_quote:
+        return Route("held", "the quoted message has no known originating conversation")
 
     # A later Codex update must not redirect a reply already sent from the phone.
     reply_at = None
@@ -827,6 +899,7 @@ def enqueue_reply(
     conversation_id: str | None,
     config_path: Path | None = None,
     require_codex_journal: bool = False,
+    reply_to_message_id: str | None = None,
 ) -> bool:
     clean = text.strip()
     if not clean:
@@ -839,18 +912,26 @@ def enqueue_reply(
                 isinstance(entry, dict) and entry.get("discarded")
             ):
                 return False
-        state["queue"] = (
-            state["queue"]
-            + [
-                {
-                    "message_id": message_id or "",
-                    "text": clean,
-                    "input_kind": input_kind,
-                    "conv": clean_id(conversation_id),
-                    "queued_at": time.time(),
-                }
-            ]
-        )[-QUEUE_KEEP:]
+        conv = clean_id(conversation_id)
+        raw_reply_to = str(reply_to_message_id or "").strip()
+        reply_to = clean_id(raw_reply_to)
+        if conv is None and reply_to:
+            for out_entry in reversed(state["outbound"]):
+                if isinstance(out_entry, dict) and out_entry.get("mid") == reply_to and out_entry.get("conv"):
+                    conv = clean_id(out_entry.get("conv"))
+                    break
+        item: dict[str, Any] = {
+            "message_id": message_id or "",
+            "text": clean,
+            "input_kind": input_kind,
+            "conv": conv,
+            "queued_at": time.time(),
+        }
+        if reply_to:
+            item["reply_to"] = reply_to
+        elif raw_reply_to:
+            item["reply_to_unresolved"] = True
+        state["queue"] = (state["queue"] + [item])[-QUEUE_KEEP:]
         return True
 
     saved = bool(_update(host, config_path, apply))
@@ -864,16 +945,28 @@ def drain_replies(
 ) -> list[dict[str, Any]]:
     """Take the queued replies addressed to ``conversation_id`` (plus unaddressed ones).
 
-    Replies addressed to a DIFFERENT conversation stay queued for that conversation.
+    Replies addressed to a DIFFERENT conversation or waiting on an unmapped quoted message
+    stay queued for that conversation.
     """
     conv = clean_id(conversation_id)
 
     def apply(state: dict[str, Any]) -> list[dict[str, Any]]:
-        mine = [q for q in state["queue"] if isinstance(q, dict) and (not q.get("conv") or q.get("conv") == conv)]
+        mine = [
+            q
+            for q in state["queue"]
+            if isinstance(q, dict)
+            and (
+                q.get("conv") == conv
+                if q.get("conv")
+                else (not q.get("reply_to") and not q.get("reply_to_unresolved"))
+            )
+        ]
         state["queue"] = [q for q in state["queue"] if q not in mine]
         # Taking a held reply is the moment the session reads it: its "read" receipt is owed
         # now (the relay sends it), and not before, so a held reply shows only "delivered".
         _owe_read_receipts(state, [str(q.get("message_id") or "") for q in mine])
+        if host == "antigravity" and conv and any(q.get("conv") == conv for q in mine):
+            _stamp_recent(state, "phone_replied", conv, time.time())
         return mine
 
     return list(_update(host, config_path, apply))

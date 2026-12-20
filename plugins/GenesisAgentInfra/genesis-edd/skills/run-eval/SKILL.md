@@ -51,18 +51,24 @@ For a result involving a dynamic choice, trace the observed subject through
 the approvals and effects. Use [receipt inspection](references/observed-subject.md)
 to diagnose a mismatch. Retain the original trial evidence and verdict.
 
-Only when this change has no selected environment, offer **Run locally (Docker)** and **Run in the cloud (InstaBox)** in the user's language. Use the host's choice control when available, or ask in chat, and wait for the answer. Reuse an explicit selection already made for this change. Credentials, a running Docker daemon, a previous unrelated run or a generic “go ahead” do not select a backend. A missing cloud ticket does not authorize a switch to local.
+Only when this change has no selected environment, offer **Run locally (Docker)** and **Run in the cloud (InstaBox)** in the user's language. Use the host's choice control when available, or ask in chat, and wait for the answer. Reuse an explicit selection already made for this change. Credentials, a running Docker daemon, a previous unrelated run or a generic “go ahead” do not select a backend. If Cloud sign-in is missing, show `edd cloud login` as the next step; do not switch to local automatically.
 
 If the app needs a model, use the [model access handoff](references/runs.md#model-access).
-For a direct run with no handoff, inspect the model route and ask for the
-provider, credential source and retention as in write-eval. Default to
-project-specific access. Only use a shared key when the user has chosen it
-for the current project and provider. Never try a different source if the
-chosen key is missing. For InstaBox, confirm permission for this run's cloud
-transfer, number of attempts and spend before adding
-`--model-provider openai|anthropic --model-source environment|keychain|shared-keychain`
-and recording the user's own `--approved-by` and `--ref`. Reuse an explicit
-choice covering this run. Never put a secret in a flag or message.
+Confirm the provider, exact trusted API root, model, data transfer and scope of
+possible charges. Prefer **baseline only** (show cases and attempts per case),
+or offer the proposed loop (show full-run and minute limits) or custom scope.
+Do not require a dollar amount or assume a price per attempt. Explain that one
+attempt may make multiple model calls. Show and respect any existing spend
+limit. A hard cap requires provider enforcement. Do not extend a baseline
+approval to later runs. Reuse explicit approval only within its stated scope.
+
+For one-run access, **start and follow the run yourself** with
+`--env cloud --authorize-upload --model-provider openai|anthropic --model-source prompt`
+and the user's own `--approved-by` and `--ref` after approval. The user enters
+the key once in the local masked dialog. Do not ask them to export variables,
+paste commands in PowerShell or send secrets in chat. If unavailable or
+cancelled, stop. Use `environment`, `keychain` or `shared-keychain` only by
+explicit choice; never switch sources on failure. No saved keys for custom roots.
 For local runs keep the existing Docker host-variable approval flow.
 
 A saved choice is not consent to execute. With fresh approval, use `run start --authorize-upload` for inherited Cloud or `run start --env docker` for local execution. Start the requested run unless an existing host task for it is pending. After an interruption,
@@ -80,7 +86,7 @@ comparisons and retries inherit the target but require their own approval. The h
 runner receives the selected task, its Python adapter and portable build
 inputs. It provisions one isolated VM per attempt and collects the actual
 service records before grading. Use [hosted setup](references/runs.md#instabox)
-and report the cleanup receipt. Users need a Genesis run ticket. Keep
+and report the cleanup receipt. Users sign in with `edd cloud login` before their first hosted run. Keep
 InstaBox and Railway credentials on the controller. Never fall back to a
 local run when a cloud run fails. Explicit `--env daytona` still selects
 [Harbor's Daytona adapter](references/runs.md#daytona). Without a selection, `run start` returns the two choices and starts nothing.
@@ -136,6 +142,12 @@ Within an already authorized implementation loop, continue its iterations
 under the confirmed plan and remaining budget; do not ask again for each
 run. Classify the result and hand code fixes to loop-and-implement or package
 faults to write-eval, preserving the loop's rules about changes to its inputs.
+
+On `cloud_pause`, stop. Already-started concurrent work can finish. Use
+`edd run reconcile <change> --run <id>` for the original direct run, not
+`cloud resume`. Report submission, handoff, remote status, cleanup and usage
+separately. Do not retry uncertain writes, modify the ledger or count a
+technical failure as a business result. See [recovery](references/runs.md#direct-cloud-recovery).
 
 ## First candidate of a parallel workflow
 
@@ -202,8 +214,9 @@ The kinds of run, their flags and what refuses them:
    with how each live one is reached (`access`), `adapters`, `rebound` and
    `carried`, `code_checks`, `judge_checks`, `then_groups`,
    `recorded_choices` and `ledger`. The wording and how many messages it
-   takes are yours. Give your own estimate of what `run_plan.not_counted`
-   names.
+   takes are yours. Explain what `run_plan.not_counted` excludes. Do not
+   guess provider costs. `--max-cost` is an optional Loop stop based only on
+   reported costs after runs; it may overshoot. Unknown is not zero.
 3. Ask one closed question: whether the user confirms the checks and the run
    plan, and whether implementing starts right after. Ask for each decision
    that is the user's (the number of attempts, the access to each live
@@ -246,7 +259,7 @@ of `eval confirm`, what it refuses and what `confirmed.json` keeps:
   baseline; a trial is never a baseline, a loop run or a proof, and its
   failures count. `--affected` is in
   [references/build-identity.md](references/build-identity.md).
-- A run that calls a model before any confirmation needs the user's
+- Hosted model access and any model run before confirmation need the user's
   approval: `--approved-by NAME --ref REF`.
 - Host variables reach Harbor only with the user's consent:
   `--allow-env NAME[,NAME]` for the names they allowed, `--yes` for all. A
@@ -377,7 +390,7 @@ The rest, with unstable baselines and the order of steps:
   `run start --trial` is the recorded way to look, and the user sees it at
   confirmation.
 - Never pass `--yes`, `--allow-env` or `--without-env` without the user's
-  consent to the host variables they pass or go without. A model run costs money: `--approved-by` and `--ref`
+  consent to the host variables they pass or go without. A model run may incur charges: `--approved-by` and `--ref`
   record the user's own approval, never yours.
 - For a user confirmation, run `eval confirm` only after the user's own
   words, with `--by` and `--ref`

@@ -1,7 +1,7 @@
 {
   "name": "macbox",
-  "version": "0.6.3",
-  "description": "A real Mac for your coding agent: build, test, run, and tap through iOS apps on the iOS simulator, from any machine, including Linux and cloud sandboxes.",
+  "version": "0.6.4",
+  "description": "Develop iOS and macOS apps and triage test failures locally. Use a remote Mac for builds, tests and live iOS simulator sessions.",
   "author": {
     "name": "Opslane",
     "email": "abhishek@macbox.build",
@@ -12,6 +12,7 @@
   "license": "MIT",
   "keywords": [
     "ios",
+    "macos",
     "xcode",
     "simulator",
     "swift",
@@ -22,8 +23,8 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "macbox",
-    "shortDescription": "A real Mac for iOS builds",
-    "longDescription": "macbox gives your agent a real Mac mini with the latest Xcode. Your agent builds your app, runs XCTest and UI tests (one PASS/FAIL line per test), takes screenshots, and launches the app on the iOS simulator, where it can read the screen and tap, type, and swipe to check its own work. Every running app gets a live link you can open to watch and use it too.\n\nWorks today: Xcode projects and workspaces, Swift packages, CocoaPods, XcodeGen. Not yet: code signing, TestFlight, React Native, Flutter.\n\nPricing: $0.05 per Mac minute, whole minutes only, so a job under a minute is free. New accounts get $10 of credit. The skill runs the macbox CLI, which sends your project's files to your own macOS VM to build them.",
+    "shortDescription": "iOS and macOS development",
+    "longDescription": "Use free skills for SwiftUI, UIKit, AppKit and Apple test failure analysis. No macbox account is needed for local work. For remote builds and tests, the macbox CLI sends project files to a Mac and uses Mac minutes. Native macOS projects support unsigned builds and tests. For iOS, launch the app on a simulator, inspect controls, tap, type, swipe and share a live link.",
     "developerName": "Opslane",
     "category": "Developer Tools",
     "capabilities": [
@@ -34,8 +35,8 @@
     "websiteURL": "https://macbox.ai",
     "defaultPrompt": [
       "Build this iOS app and run its tests on macbox",
-      "Run the app on macbox and check the login flow works",
-      "Take a screenshot of the app's first screen"
+      "Review my macOS app’s window and menu behavior",
+      "Diagnose the failing XCTest from my CI log"
     ],
     "brandColor": "#4B9BFF",
     "composerIcon": "./logo.png",

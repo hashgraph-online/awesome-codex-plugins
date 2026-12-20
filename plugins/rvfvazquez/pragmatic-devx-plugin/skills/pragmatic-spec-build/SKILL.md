@@ -57,6 +57,7 @@ Before reading anything else, locate the spec and check its `Status` field. If n
 
 The invocation flags only state a preference: `--lean` asks for the Light Path, and the L1 facts still decide; `--full` skips it, so a change with no spec goes to `pragmatic-spec-create`. With a spec present, both are ignored.
 
+- If `Status: Delivered` → **STOP**. Assert: "This spec is **Delivered**: it records a change that was already built and verified (`../pragmatic-spec-create/references/delivered-specs.md`). There is nothing to build from it. To change this feature, use `pragmatic-spec-create` for a change spec with `- **Changes**: <feature-slug>`."
 - If `Status: Draft` → **STOP**. Assert: "This spec is in **Draft** status. Running `pragmatic-spec-build` on an incomplete spec will produce an implementation that does not match the final decisions. Run `pragmatic-spec-validate` and resolve FAIL items first, then use `pragmatic-spec-update` to set the status to Review or Approved."
 - If the spec has open `[TODO: ...]` items in technology decisions or acceptance criteria → **STOP**. Assert: "This spec has **N unresolved TODO item(s)** in critical sections. Implement from an incomplete spec and the result will not conform to `pragmatic-spec-check`. Resolve them with `pragmatic-spec-update` first."
 - If `Status: Review` or `Status: Approved` → proceed.
@@ -75,19 +76,19 @@ For a small change, such as a bug fix, that has no spec and adds no new contract
 4. It adds or changes no external integration or dependency.
 5. No gate in `docs/ai-sdlc-factory.yaml` whose `before` is `pragmatic-spec-build` applies to it, other than the built-in `draft-block`.
 
-If any fact fails, or the code cannot settle it, **STOP** before writing anything. Name the fact and its evidence, and hand off to `pragmatic-spec-create` (its Lean mode fits most of these changes), passing the problem and the draft criteria so nothing is asked twice.
+If any fact fails, or the code cannot settle it, **STOP** before writing anything. Name the fact and its evidence, and hand off to `pragmatic-spec-create` with `premise-check=skip` in its args (its Lean mode fits most of these changes), passing the problem and the draft criteria so nothing is asked twice.
 
 **L2 — Draft the light spec.** Fill `references/light-spec-template.md`: the problem with its evidence, the Scope Boundary with the evidence for each L1 fact, and one to three acceptance criteria. For a bug, AC-1 is the regression criterion: it states the expected behavior, so its test fails on the current code. Derive the slug from the title. If `docs/specs/<slug>.md` already exists, ask whether the change belongs in that spec instead.
 
 **L3 — Confirm.** Show the draft and ask one `AskUserQuestion`: "Confirm these criteria" / "Adjust them" / "Use a full spec instead". ➡️ Confirm, since L1 holds and the criteria come from the stated problem. With no person in the session to answer, stop here: a light spec is approved only by a person confirming its criteria.
 
-**L4 — Write and build.** After confirmation, write `docs/specs/<slug>.md` with `Status: Approved`, `Mode: Light` and the `Approved` line, then continue from Step 0 with these adjustments:
+**L4 — Write and build.** After confirmation, write `docs/specs/<slug>.md` with `Status: Approved`, `Mode: Light` and the `Approved` line (it becomes `Delivered` on the check PASS like any spec), then continue from Step 0 with these adjustments:
 
 - **Step 0.5:** do not ask; use the `➡️` answers for this harness.
 - **Steps 1–4:** the light spec has sections 1, 2, 3 and 7 only. Treat its Scope Boundary as a constraint: the build touches only the files it names. Read arch specs and rules only for the module it touches.
 - **Step 6 onward:** unchanged. The Build Log goes at the end of the light spec, and the checkpoint still stops for confirmation.
 
-If the work turns out to need something L1 excluded, such as a signature change or a new dependency, **STOP**: set the task to `blocked`, report the fact, and hand off to `pragmatic-spec-create` with the light spec as its starting input. Never widen a light spec's Scope Boundary to fit the code.
+If the work turns out to need something L1 excluded, such as a signature change or a new dependency, **STOP**: set the task to `blocked`, report the fact, and hand off to `pragmatic-spec-create` with `premise-check=skip` in its args and the light spec as its starting input. Never widen a light spec's Scope Boundary to fit the code.
 
 ---
 
@@ -359,6 +360,8 @@ Run the check. Show the output. Only then claim completion.
 | "This is a prototype / proof of concept" | The spec defines done. Run the check. |
 
 If `pragmatic-spec-check` returns FAIL or WARN: run the Convergence Loop below, which re-runs the check until PASS. Then close.
+
+**On PASS, mark the spec Delivered.** When the check run by this skill returns PASS, whether right here or as the Convergence Loop's converged exit, set `- **Status**: Delivered` in the spec and commit it together with any pending Build Log change, or alone if there is none (`../pragmatic-spec-create/references/delivered-specs.md`, Who writes it). This applies to Light Path specs too. From then on the spec is a record; a later change to the feature is a change spec. Never write `Delivered` while the check is not passed, including after the Convergence Loop stops at round 3; if a later round the user asks for passes, mark it then.
 </HARD-GATE>
 
 ---
@@ -370,7 +373,7 @@ Entered whenever the check above returns FAIL or WARN. Each pass is a **round**,
 1. **Turn findings into Build Log rows.** For each Recommended Action tagged `[code]`, append a row to the `## Build Log` (never reset, reorder or rewrite an existing row — a task already `done` stays `done`; the new row records that the check disproved it). **Sources** is `spec-check round <N> C-<n> (<gap type>)` plus the spec element the finding is about (e.g. `Spec §7 AC-2`). Apply Step 6's dependency and wave rules to the new rows, and extend the Obligation Coverage table if a finding exposes an obligation that had no coverage.
 2. **Do not turn these into tasks.** A `[pragmatic-spec-update]` action, or an `unrequested` finding whose resolution could go either way (remove the code, or formalize it in the spec), goes to the user as a decision: remove it as a `[code]` task, or use `pragmatic-spec-update`. A `[verification]` action is resolved by running or repairing the test environment, not by writing code.
 3. **Confirm, then execute.** Present only the new rows with the same checkpoint as Step 6 (file targets, dependencies, waves), and stop until the user confirms. Run the confirmed rows through Step 7 (7a–7f; the 7g final review ran once before the first check and is not repeated per round), then re-run `pragmatic-spec-check`.
-4. **Terminate.** Converged means the check returns PASS: close with Step 8. After round 3 without PASS, **stop**: set unresolved rows to `blocked`, and report each remaining finding with its gap type, `file:line`, what each round tried, and the decision needed. Do not start a round 4 on the user's behalf.
+4. **Terminate.** Converged means the check returns PASS: mark the spec `Delivered` as the HARD-GATE above says, then close with Step 8. After round 3 without PASS, **stop**: set unresolved rows to `blocked`, and report each remaining finding with its gap type, `file:line`, what each round tried, and the decision needed. Do not start a round 4 on the user's behalf.
 
 ---
 
@@ -382,20 +385,22 @@ After all tasks are marked complete:
 2. State which acceptance criteria are implemented (by index: AC-1, AC-2, ...)
 3. List any constraint deviations encountered and how they were resolved
 4. List any open items that require human follow-up (unresolved architecture conflicts, missing external dependencies, gaps not covered by the spec, and every row in the Build Log's `### Parked Findings`)
-5. List every **glossary gap** recorded under constraint brief item 9 (from your own work and from implementer reports): the concept, the name used in code, and where. These are candidate terms — the user adds them through `pragmatic-spec-update`, which updates the glossary; this skill never edits it
+5. List every **glossary gap** recorded under constraint brief item 9 (from your own work and from implementer reports): the concept, the name used in code, and where. These are candidate terms — the user adds them through `pragmatic-domain-language`, which edits the glossary directly (not `pragmatic-spec-update`: the spec is `Delivered` by now); this skill never edits it
 6. Under **Rulings I made**, list every row of `### Rulings`, in the order you made them, each with what it costs if wrong. The list is exhaustive: this is the only place the decisions taken on the user's behalf reach them. Under **Deferred Minors**, list those the final review triaged `fix before merge` that are still open
 7. Point to the spec's `## Build Log` as the persisted record of this build — every row should now be `done`, each with its own commit; `TodoWrite` itself is cleared when the session ends.
 8. **Draft the pull request description** — only once `pragmatic-spec-check` has returned PASS (the HARD-GATE above), since the draft cites its result. Assemble it from the spec, the Build Log, and the spec-check report following `references/pr-description.md`: problem, what changes, acceptance criteria with their covering tests, evidence, decisions worth knowing, security, open items, and merge risk (one-way/two-way door and blast radius). If the target repo has its own PR template, fill that instead. Present the draft in chat, ready to paste; write it to a file only if the user asks. Do not open, push, or create the pull request — that stays with the user. If spec-check has not passed yet, skip this item and say the draft comes after PASS.
 
 Close with an explicit next step:
 
-> **Next step:** Run `pragmatic-spec-check` against `docs/specs/<feature-slug>.md` to verify that the implementation conforms to spec. The feature is not complete until `pragmatic-spec-check` returns PASS.
+> **Next step:** `pragmatic-spec-check` returned PASS and `docs/specs/<feature-slug>.md` is now **Delivered**. Open the pull request with the drafted description. Any later change to this feature goes in a change spec (`pragmatic-spec-create`, `- **Changes**: <feature-slug>`), not in this spec.
+
+If the check has not returned PASS, the build is not complete: say so, and give the Convergence Loop's stop report instead of this next step.
 
 ---
 
 ## Output Location
 
-Code files are placed in the locations derived from the constraint brief (component boundaries + codebase layout). No output goes to `docs/` — this skill writes to source and test directories only.
+Code files are placed in the locations derived from the constraint brief (component boundaries + codebase layout). Code files go to source and test directories. In `docs/`, this skill writes only the spec's `## Build Log` and, on PASS, its `Status: Delivered`.
 
 ---
 

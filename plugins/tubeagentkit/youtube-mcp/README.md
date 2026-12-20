@@ -78,7 +78,7 @@ This repo root is also an [Agent Plugins 1.0.0](https://agent-plugins.org/specif
 ```text
 plugin.json                # plugin manifest
 mcp.json                   # hosted MCP server (streamable-http, OAuth, no key in the file)
-skills/youtube/SKILL.md    # when and how to use the 18 tools
+skills/youtube/SKILL.md    # when and how to use the 19 tools
 ```
 
 In VS Code, run **Chat: Install Plugin From Source** and paste `https://github.com/tubeagentkit/youtube-mcp`. Other clients that support Agent Plugins can point at this repo or a local clone. For Cursor there is a separate [plugin repo](https://github.com/tubeagentkit/youtube-transcript-cursor-plugin).
@@ -310,7 +310,7 @@ The agent calls `get_youtube_transcript` and summarizes the result. If you conne
 
 ## Run locally (stdio)
 
-Prefer a local process? [`server/`](./server) is an open-source stdio MCP server with the same 18 tools, built on the official MCP TypeScript SDK. It calls the public [REST API](https://getyoutubetranscript.com/docs?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp) with your API key.
+Prefer a local process? [`server/`](./server) is an open-source stdio MCP server with the same features in 18 tools (AI transcripts are a `mode` of `get_youtube_transcript` there), built on the official MCP TypeScript SDK. It calls the public [REST API](https://getyoutubetranscript.com/docs?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp) with your API key.
 
 ```sh
 git clone https://github.com/tubeagentkit/youtube-mcp
@@ -372,25 +372,38 @@ Fetch the full transcript for a YouTube video, plus its title/author/thumbnail m
 | `send_metadata` | boolean | optional | Include title/author/thumbnail. Defaults to `true` |
 | `timestamps` | boolean | optional | One line per caption, each starting with its `[m:ss]` start time (`[h:mm:ss]` past an hour). Defaults to `false` (one block of text) |
 | `translate` | string | optional | Language code to machine-translate the transcript into, e.g. `es`, `zh-CN`. Timestamps stay aligned, and the header gains `## Translated to: es (machine translation)` |
-| `mode` | string | optional | `native` (default): captions only. `auto`: captions if the video has any, otherwise an AI speech-to-text transcript of the audio. `generate`: always an AI transcript. With `auto` or `generate`, `language` is the language spoken (omit it to use the video's own audio language) and `translate` is not allowed |
 
-**Cost:** 1 credit for captions, with or without `timestamps` or `translate`. An AI transcript costs 3 credits per minute of video (rounded up, minimum 3), for videos up to 4 hours. Reading your own AI transcript again within 24 hours costs 0, and credits are refunded automatically if generation fails. Live and upcoming streams are refused.
+**Cost:** 1 credit, with or without `timestamps` or `translate`. A video without captions returns an error: use `create_ai_transcript` for it.
 
-AI transcripts are labeled `## Source: AI speech-to-text transcript` in the header, with the credits the call took. A long video may answer with a `job_id` instead of text while the transcript is being made: poll it with `get_transcript_job`.
+### 2. `create_ai_transcript`
 
-### 2. `get_transcript_job` <sub>· **FREE**</sub>
-
-Status or result of an AI transcript job that `get_youtube_transcript` (mode `auto` or `generate`) answered with a `job_id`. Returns the transcript when done, says it is still running otherwise (call again in about 5 seconds), or the error if it failed (credits are refunded then). Only jobs started by your account can be read; jobs are kept 7 days.
+Make an AI speech-to-text transcript from a video's audio, for videos without captions.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `job_id` | string | **required** | The `job_id` returned by `get_youtube_transcript` |
+| `video_url` | string | **required** | YouTube URL (full or short) or an 11-character video ID |
+| `language` | string | optional | The language spoken. Defaults to the video's own audio language |
+| `mode` | string | optional | `auto` (default): captions if the video has any, otherwise an AI transcript. `generate`: always an AI transcript |
+| `send_metadata` | boolean | optional | Include title/author. Defaults to `true` |
+| `timestamps` | boolean | optional | One line per segment, each starting with its `[m:ss]` start time. Defaults to `false` |
+
+**Cost:** 3 credits per minute of video (rounded up, minimum 3), for videos up to 4 hours; 1 credit when `auto` finds captions. Reading your own AI transcript again within 24 hours costs 0, and credits are refunded automatically if generation fails. Live and upcoming streams are refused.
+
+AI transcripts are labeled `## Source: AI speech-to-text transcript` in the header, with the credits the call took. A long video may answer with a `job_id` instead of text while the transcript is being made: poll it with `get_transcript_job`.
+
+### 3. `get_transcript_job` <sub>· **FREE**</sub>
+
+Status or result of an AI transcript job that `create_ai_transcript` answered with a `job_id`. Returns the transcript when done, says it is still running otherwise (call again in about 5 seconds), or the error if it failed (credits are refunded then). Only jobs started by your account can be read; jobs are kept 7 days.
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `job_id` | string | **required** | The `job_id` returned by `create_ai_transcript` |
 | `send_metadata` | boolean | optional | Include title/author. Defaults to `true` |
 | `timestamps` | boolean | optional | One line per segment, each starting with its `[m:ss]` start time. Defaults to `false` |
 
 **Cost:** Free. The credits were taken when the job started.
 
-### 3. `get_transcript_languages`
+### 4. `get_transcript_languages`
 
 List the caption languages a video offers, creator-uploaded or auto-generated, and which one a default request returns.
 
@@ -402,7 +415,7 @@ An empty list means the video has captions turned off. Not needed for an ordinar
 
 **Cost:** 1 credit.
 
-### 4. `search_youtube`
+### 5. `search_youtube`
 
 Search YouTube for videos or channels, paginated.
 
@@ -414,7 +427,7 @@ Search YouTube for videos or channels, paginated.
 
 **Cost:** 1 credit/page.
 
-### 5. `get_channel_latest_videos`
+### 6. `get_channel_latest_videos`
 
 Get a channel's metadata plus its most recent uploads.
 
@@ -424,7 +437,7 @@ Get a channel's metadata plus its most recent uploads.
 
 **Cost:** 1 credit.
 
-### 6. `search_channel_videos`
+### 7. `search_channel_videos`
 
 Search within one specific channel's videos.
 
@@ -436,7 +449,7 @@ Search within one specific channel's videos.
 
 **Cost:** 1 credit/page.
 
-### 7. `list_channel_videos`
+### 8. `list_channel_videos`
 
 List a channel's uploads beyond its latest videos: older episodes, its most popular videos, its Shorts, or its past live streams.
 
@@ -449,7 +462,7 @@ List a channel's uploads beyond its latest videos: older episodes, its most popu
 
 **Cost:** 1 credit/page.
 
-### 8. `list_channel_playlists`
+### 9. `list_channel_playlists`
 
 List the playlists a channel has published. Pass a playlist's `id` to `list_playlist_videos` to see its videos.
 
@@ -460,7 +473,7 @@ List the playlists a channel has published. Pass a playlist's `id` to `list_play
 
 **Cost:** 1 credit/page.
 
-### 9. `list_channel_posts`
+### 10. `list_channel_posts`
 
 List a channel's community posts: text, links, likes, comments and any attached image.
 
@@ -471,7 +484,7 @@ List a channel's community posts: text, links, likes, comments and any attached 
 
 **Cost:** 1 credit/page.
 
-### 10. `get_related_videos`
+### 11. `get_related_videos`
 
 The videos YouTube suggests next to a video, each with title, video ID, link, channel, views, age and length.
 
@@ -481,7 +494,7 @@ The videos YouTube suggests next to a video, each with title, video ID, link, ch
 
 **Cost:** 1 credit.
 
-### 11. `get_channel_banner`
+### 12. `get_channel_banner`
 
 A channel's uncropped banner, every crop size YouTube serves, and its avatar. `has_banner` is `false` when the channel has none.
 
@@ -491,7 +504,7 @@ A channel's uncropped banner, every crop size YouTube serves, and its avatar. `h
 
 **Cost:** 1 credit.
 
-### 12. `get_channel_about`
+### 13. `get_channel_about`
 
 A channel's About panel: exact lifetime views, exact video count, subscribers, join date (`YYYY-MM-DD`, as YouTube shows it in UTC), country and the creator's links. Numbers are `null` when YouTube hides them.
 
@@ -501,7 +514,7 @@ A channel's About panel: exact lifetime views, exact video count, subscribers, j
 
 **Cost:** 1 credit.
 
-### 13. `get_channel_history`
+### 14. `get_channel_history`
 
 A channel's daily subscribers, lifetime views and video count, one point per UTC day, oldest first. History starts the first time anyone looks the channel up on getyoutubetranscript.com: for a channel not tracked before, this call records today's numbers as the first point and starts tracking it.
 
@@ -512,7 +525,7 @@ A channel's daily subscribers, lifetime views and video count, one point per UTC
 
 **Cost:** 1 credit.
 
-### 14. `get_video_dislikes`
+### 15. `get_video_dislikes`
 
 A video's likes, dislikes, star rating and view count. YouTube no longer publishes dislikes, so these are estimates.
 
@@ -522,7 +535,7 @@ A video's likes, dislikes, star rating and view count. YouTube no longer publish
 
 **Cost:** 1 credit.
 
-### 15. `get_video_details`
+### 16. `get_video_details`
 
 A video's title, description, channel and subscriber count, views, likes, upload date, length, thumbnails and tags. `views` is exact; `likes` and `subscribers` are the rounded labels YouTube shows ("19M").
 
@@ -532,7 +545,7 @@ A video's title, description, channel and subscriber count, views, likes, upload
 
 **Cost:** 1 credit.
 
-### 16. `get_video_comments`
+### 17. `get_video_comments`
 
 A page of a video's top comments: text, commenter, likes, reply count and age. For the next page, call again with the same `video_url` plus `continuation`.
 
@@ -543,7 +556,7 @@ A page of a video's top comments: text, commenter, likes, reply count and age. F
 
 **Cost:** 1 credit/page.
 
-### 17. `list_playlist_videos`
+### 18. `list_playlist_videos`
 
 Get every video in a YouTube playlist.
 
@@ -554,7 +567,7 @@ Get every video in a YouTube playlist.
 
 **Cost:** 1 credit/page.
 
-### 18. `get_credits` <sub>· **FREE**</sub>
+### 19. `get_credits` <sub>· **FREE**</sub>
 
 Check the remaining credit balance for your key/account. No parameters.
 
@@ -584,7 +597,7 @@ Check the remaining credit balance for your key/account. No parameters.
 Plans, prices and credits are on the [pricing page](https://getyoutubetranscript.com/pricing?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp). Rate limits per plan are in the [API docs](https://getyoutubetranscript.com/docs?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp).
 
 - **1 credit** = 1 successful request. Failed/rate-limited requests don't consume credits.
-- **AI transcripts** (mode `auto` on a video with no captions, or mode `generate`) cost 3 credits per minute of video, rounded up, minimum 3.
+- **AI transcripts** (`create_ai_transcript`) cost 3 credits per minute of video, rounded up, minimum 3.
 - `get_credits` and `get_transcript_job` are free.
 - [Manage billing →](https://getyoutubetranscript.com/dashboard?utm_source=github&utm_medium=readme&utm_campaign=youtube-mcp)
 
@@ -609,7 +622,7 @@ Check your balance and top up or upgrade at the [dashboard](https://getyoutubetr
 <details>
 <summary><b>Video not available (404)</b></summary>
 
-- The video may not have captions enabled: call again with mode `auto` for an AI transcript
+- The video may not have captions enabled: use `create_ai_transcript` for an AI transcript
 - It may be private, age-restricted, or region-locked
 - Confirm it plays in a real browser first
 </details>

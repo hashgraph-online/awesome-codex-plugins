@@ -4,6 +4,9 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE) [![Emojery](https://api.emojery.app/badge/github/khasky/awesome-agent-skills.svg)](https://emojery.app/react?t=github/khasky/awesome-agent-skills)
 
+> [!IMPORTANT]
+> This project moved to **[khasky/agent-skills](https://github.com/khasky/agent-skills)** and this repository is archived. The plugin is now `agent-skills`: uninstall `awesome-agent-skills` and install `agent-skills` from the new repository. Since 2.0.0 the skills carry no `awesome-` prefix: `awesome-code-review` is now `code-review`.
+
 Skills for AI coding agents: code review, test writing, design docs, debugging, security audits, refactoring, and cleaning up AI-written code and text. Each skill is a folder with a `SKILL.md` in the [Agent Skills](https://agentskills.io) format, distilled from public collections and large open-source practice, then sharpened on real repositories.
 
 Works with Claude Code, Claude.ai, OpenAI Codex, Gemini CLI, Cursor, GitHub Copilot, opencode, Amp, Windsurf, Antigravity, Kilo Code, Qwen Code, and any other agent that supports the standard.
@@ -27,6 +30,7 @@ Works with Claude Code, Claude.ai, OpenAI Codex, Gemini CLI, Cursor, GitHub Copi
     - [Writing and text](#writing-and-text)
     - [Content marketing](#content-marketing)
   - [Usage examples](#usage-examples)
+  - [Command-only skills](#command-only-skills)
   - [Skill dependencies](#skill-dependencies)
   - [Skill format](#skill-format)
   - [Contributing](#contributing)
@@ -182,7 +186,18 @@ Skills trigger on intent, so plain requests work. Naming a skill makes the choic
 
 They also chain: implement → **awesome-code-cleanup** → **awesome-code-review** before merge. Or: **awesome-content-campaign** → review the drafts → **awesome-content-publisher**.
 
-The four skills that rewrite a published history or post to live accounts (**awesome-git-history-reset**, **awesome-git-history-rebuild**, **awesome-git-author-rewrite**, **awesome-content-publisher**) run only when you name them explicitly, never on a matching request alone.
+## Command-only skills
+
+Some skills never start on a matching request and run only when you name them. Each one changes something a wrong guess cannot take back, or costs far more than the request that would have set it off:
+
+- **Rewrites a published history or posts to live accounts**: **awesome-git-history-reset**, **awesome-git-history-rebuild**, **awesome-git-author-rewrite**, **awesome-content-publisher**.
+- **Deletes, probes or edits widely**: **awesome-skills-purge**, **awesome-pentest**, **awesome-dependency-upgrade**, **awesome-code-cleanup**.
+- **Long or many-session runs**: **awesome-performance-optimize**, **awesome-code-review-jury**, **awesome-code-docs**, **awesome-git-commit-plan**, **awesome-content-campaign**, **awesome-style-mimic**.
+
+In Claude Code these carry `disable-model-invocation: true`: type `/awesome-agent-skills:<skill>` after a plugin install, `/<skill>` after the Quick start. A skill that needs one of them says so and leaves the run to you. The field is Claude Code's, not part of the Agent Skills specification, so an agent that does not read it still matches these skills by description; there the confirmation gates inside each skill are what holds.
+
+`scripts/lint.py` fails when this list and the skills' frontmatter disagree, and when a skill tells the agent to start one of them itself.
+
 
 ## Skill dependencies
 

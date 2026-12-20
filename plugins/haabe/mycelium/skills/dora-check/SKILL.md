@@ -143,11 +143,11 @@ For each field below, **compute the number first** from the raw artifact, **then
 - Honest framing: when the project is 100% AI (solo + agent), `ai_rework_rate` ≈ project rework_rate; name this in `notes:`.
 
 **`apex.ai_acceptance_rate`** — proportion of agent-proposed actions the user accepts without redirection.
-- Raw artifact (proxy, honest about being a proxy): count of `corrections.md` entries with `detection_origin: user` in the same window ÷ count of total agent actions narrated in the session log if available; otherwise narrative estimate carried forward with `method: "narrative; instrumentation pending"`.
+- Raw artifact (proxy, honest about being a proxy): count of `corrections.md` entries caught by the user in the same window (`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check_correction_attribution.py" --json`, `by_catcher.user`; it reads the "Caught by …" phrase every entry carries) ÷ count of total agent actions narrated in the session log if available; otherwise narrative estimate carried forward with `method: "narrative; instrumentation pending"`.
 - Output: `{ value: <pct>, method: "<exact|proxy|narrative>", notes: "<prior narrative>" }`.
 
 **`apex.hook_detection_rate`** — proportion of corrections that were caught by a hook or validator vs by the user.
-- Raw artifact: `corrections.md` entries' `detection_origin:` field (`user` / `hook` / `evaluator` / `agent`). Count by category in window.
+- Raw artifact: who caught each entry, from the "Caught by …" phrase in `corrections.md` (`check_correction_attribution.py --json`, `by_catcher`). An older entry may carry a `detection_origin:` field instead. Count by category in window, and report how many entries name no catcher.
 - Output: `{ value: <pct>, denom: <total>, user: <n>, hook: <n>, evaluator: <n>, agent: <n>, window: "<7d|30d>", notes: "load-bearing — if hook+evaluator ≈ 0%, the harness-detection-gap signal applies (corrections.md 2026-06-02 audit)" }`.
 - This field is the [S1] + [S5] canary: a harness with rising rework and ~0% hook-detection is the failure mode both reports diagnose.
 
