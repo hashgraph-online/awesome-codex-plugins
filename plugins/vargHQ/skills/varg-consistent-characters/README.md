@@ -10,7 +10,7 @@ Makes multi-scene ad videos on varg in which the same people, outfits and locati
 ```bash
 npx skills add vargHQ/skills --skill varg-consistent-characters                # Claude Code, Codex, Cursor, Grok, Gemini CLI, OpenCode…
 gh skill install vargHQ/skills varg-consistent-characters --agent github-copilot --scope user
-# or all 83 skills as a Claude Code plugin:
+# or all 85 skills as a Claude Code plugin:
 claude plugin marketplace add vargHQ/skills
 claude plugin install varg@varg
 ```
@@ -22,7 +22,7 @@ claude plugin install varg@varg
 | Typical cost | ~$0.65 stills + ~$4–5 video per 5-scene, 22 s ad (estimate) |
 | Uses | varg API, Nano Banana 2.1, Kling 4, Seedance 2.5, Mureka 9.5, Whisper, Bun, FFmpeg |
 | Works in | Claude Code, Codex, Grok, Cursor, Gemini CLI, Copilot, OpenCode and other Agent Skills tools |
-| Agent instructions | [SKILL.md](./SKILL.md) (v1.0.0) |
+| Agent instructions | [SKILL.md](./SKILL.md) (v1.0.1) |
 
 ## Ask your agent
 
@@ -49,4 +49,4 @@ claude plugin install varg@varg
 </tr>
 </table>
 
-More: [all 83 skills](../README.md#all-83-skills) · [this skill on varg how to](https://varg.ai/how-to/skills/varg-consistent-characters) · [varg.ai](https://varg.ai)
+More: [all 85 skills](../README.md#all-85-skills) · [this skill on varg how to](https://varg.ai/how-to/skills/varg-consistent-characters) · [varg.ai](https://varg.ai)

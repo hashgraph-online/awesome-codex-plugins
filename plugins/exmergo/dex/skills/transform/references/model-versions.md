@@ -21,7 +21,9 @@ A green build does not show the difference. `data.model_versions` does.
 | Promotion | a rename and a rewrite of every reader | `latest_version: 2`, one reviewable plan |
 
 In this file, "v2" always means the `- v: 2` item in `dim_teams`'s `versions:`
-list: node `model.<project>.dim_teams.v2`, label `dim_teams.v2`.
+list: node `model.<project>.dim_teams.v2`, label `dim_teams.v2`. Dex names a node
+by its label, so a versioned model's bare name `dim_teams` is never a node of its
+own: as a reference it reads the latest version, and as a selection every version.
 
 ## 1. Version the model, keeping v1 where it is
 

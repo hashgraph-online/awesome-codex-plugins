@@ -9,7 +9,7 @@ Common video workflows. All examples use `varg.*` syntax which works in both loc
 When a character or product appears across multiple clips, use this 3-step workflow to keep them looking the same:
 
 1. **Reference image** -- generate (or receive) a character hero shot
-2. **Scene images via /edit** -- use `nano_banana_2_1` with `{ text, images: [ref] }` to place the character into each scene, always passing the reference via `images: [ref]`
+2. **Scene images via /edit** -- use `nano_banana_3` with `{ text, images: [ref] }` to place the character into each scene, always passing the reference via `images: [ref]`
 3. **Animate via i2v** -- pass each scene image to `Video()` for image-to-video generation
 
 Never generate scene images from scratch -- they won't look like the same character.
@@ -18,19 +18,19 @@ Never generate scene images from scratch -- they won't look like the same charac
 // 1. Character reference
 const ref = Image({
   prompt: "a man in a dark suit, dramatic side lighting, neutral background",
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   aspectRatio: "9:16"
 })
 
 // 2. Scene images -- swap character into different environments
 const scene1 = Image({
   prompt: { text: "same man sitting at a wooden desk, warm lamp light", images: [ref] },
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   aspectRatio: "9:16"
 })
 const scene2 = Image({
   prompt: { text: "same man standing by a tall window, cold grey daylight", images: [ref] },
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   aspectRatio: "9:16"
 })
 
@@ -82,7 +82,7 @@ const { audio, segments } = await Speech({
 
 // 2. Generate a portrait for lipsync
 const portrait = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "friendly female host, studio background, looking at camera",
   aspectRatio: "9:16"
 })
@@ -94,7 +94,7 @@ const talking1 = Video({
   prompt: { images: [portrait], audio: segments[0] },
 })
 const brollImg = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "sleek product dashboard, glowing UI",
   aspectRatio: "9:16"
 })
@@ -132,10 +132,10 @@ const { segments } = await Speech({
   ]
 })
 
-const portrait = Image({ model: varg.imageModel("nano_banana_2_1"), prompt: "male host, studio, looking at camera", aspectRatio: "9:16" })
+const portrait = Image({ model: varg.imageModel("nano_banana_3"), prompt: "male host, studio, looking at camera", aspectRatio: "9:16" })
 
 const talking1 = Video({ model: varg.videoModel("veed_fabric_1_0"), keepAudio: true, prompt: { images: [portrait], audio: segments[0] } })
-const brollImg = Image({ model: varg.imageModel("nano_banana_2_1"), prompt: "city skyline timelapse", aspectRatio: "9:16" })
+const brollImg = Image({ model: varg.imageModel("nano_banana_3"), prompt: "city skyline timelapse", aspectRatio: "9:16" })
 const talking2 = Video({ model: varg.videoModel("veed_fabric_1_0"), keepAudio: true, prompt: { images: [portrait], audio: segments[2] } })
 
 export default (
@@ -163,7 +163,7 @@ export default (
 ```tsx
 // 1. Generate character portrait
 const character = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "friendly female tech host, professional studio background, warm smile, looking at camera",
   aspectRatio: "9:16"
 })
@@ -218,7 +218,7 @@ Generate a slideshow from an array of prompts. Easy to customize for any topic.
 ```tsx
 const slides = ["sunset over ocean", "mountain peak at dawn", "forest path in autumn"]
 const images = slides.map(prompt =>
-  Image({ model: varg.imageModel("nano_banana_2_1"), prompt, aspectRatio: "16:9" })
+  Image({ model: varg.imageModel("nano_banana_3"), prompt, aspectRatio: "16:9" })
 )
 
 export default (
@@ -271,7 +271,7 @@ The `ducking` prop automatically lowers music volume when speech is playing.
 
 ### Pattern: AI Narrator + Subject Character Scenes
 
-Mix a consistent AI narrator character (VEED lipsync) with generated scenes featuring the recipient (nano_banana_2_1 with reference photos).
+Mix a consistent AI narrator character (VEED lipsync) with generated scenes featuring the recipient (nano_banana_3 with reference photos).
 
 **Ingredients:**
 - 1-3 reference photos of the recipient (portrait headshot = most important)
@@ -283,9 +283,9 @@ Mix a consistent AI narrator character (VEED lipsync) with generated scenes feat
 
 1. **Speech first**: Single `await Speech()` call with all narrator lines as array children. Returns `{ audio, segments }` -- each segment has `.duration` for clip timing.
 
-2. **Narrator character**: Generate a base image (`nano_banana_2_1`), then 3-4 angle variants with `nano_banana_2_1` referencing the base. Use VEED lipsync for talking clips.
+2. **Narrator character**: Generate a base image (`nano_banana_3`), then 3-4 angle variants with `nano_banana_3` referencing the base. Use VEED lipsync for talking clips.
 
-3. **Subject scenes**: Use `nano_banana_2_1` with the recipient's portrait headshot as reference image. Add style reference images for environment/aesthetic consistency.
+3. **Subject scenes**: Use `nano_banana_3` with the recipient's portrait headshot as reference image. Add style reference images for environment/aesthetic consistency.
 
 4. **Composition**: Alternate narrator clips and subject scene clips. Narrator clips use VEED `keepAudio: true`. Scene clips use the speech segment as clip child for voiceover.
 
@@ -304,7 +304,7 @@ const { audio, segments } = await Speech({
 })
 
 const narrator = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "friendly AI robot character, warm smile, studio background",
   aspectRatio: "9:16"
 })
@@ -316,7 +316,7 @@ const talking = Video({
 })
 
 const scene1 = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: { text: "same person in a futuristic celebration scene", images: [recipientRef] },
   aspectRatio: "9:16"
 })

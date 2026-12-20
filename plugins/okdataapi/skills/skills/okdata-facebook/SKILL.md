@@ -1,6 +1,6 @@
 ---
 name: okdata-facebook
-description: "Public Facebook data through okdata: posts, pages, comment replies. 5 endpoints, $0.043 a call. Use when a task needs Facebook data. 通过 okdata 取Facebook公开数据：帖子、pages、评论回复。5 个接口，每次 $0.043。"
+description: "Public Facebook data through okdata: posts, pages, comment replies, videos, groups. 9 endpoints, $0.005–$0.075 a call. Use when a task needs Facebook data. 通过 okdata 取Facebook公开数据：帖子、pages、评论回复、视频、groups。9 个接口，每次 $0.005–$0.075。"
 license: MIT
 ---
 
@@ -8,17 +8,21 @@ license: MIT
 
 > Public posts by keyword, a page's posts, and the comments and replies under a post. (Facebook：按关键词搜公开帖子、主页帖子，以及帖子下的评论和回复。)
 
-5 endpoints, $0.043 a call. Nothing here needs a Facebook account, cookie or QR login.
+9 endpoints, $0.005–$0.075 a call. Nothing here needs a Facebook account, cookie or QR login.
 
 ## Which endpoint answers which question
 
 | Question | Endpoint | Needs | Price |
 |---|---|---|---|
-| Facebook post search (Facebook 帖子搜索): Search public Facebook posts by keyword, optionally within dates: text, link, time, reactions, comments and shares, and the page that posted. Date-filtered pages can still include posts outside the range. | `facebook.posts.search` | `query` | $0.043 per call · about 10 posts per page |
-| Facebook page ID lookup (Facebook 主页 ID 查询): The numeric ID of a public Facebook page or profile from its path (the NASA in facebook.com/NASA), which facebook.pages.posts.list takes. | `facebook.pages.get` | `username` | $0.043 per call |
-| Facebook page posts (Facebook 主页帖子): A public Facebook page's posts, newest first: text, link, time, reactions, comments and shares. | `facebook.pages.posts.list` | `id` | $0.043 per call · about 3 posts per page |
-| Coming soon, not callable yet: Facebook post comments (Facebook 帖子评论): Comments under a public Facebook post: text, time, reactions and reply count. Commenters are not named. ext.expansion_token is what facebook.comments.replies.list takes. | `facebook.posts.comments.list` | `id` | $0.043 per call · about 10 comments per page |
-| Coming soon, not callable yet: Facebook comment replies (Facebook 评论回复): Replies under one comment of a public Facebook post: text, time and reactions. Repliers are not named. | `facebook.comments.replies.list` | `post_id`, `id`, `expansion_token` | $0.043 per call · about 10 comments per page |
+| Facebook post search (Facebook 帖子搜索): Search public Facebook posts by keyword, optionally within dates: text, link, time, reactions, comments and shares, and the page that posted. Date-filtered pages can still include posts outside the range. | `facebook.posts.search` | `query` | $0.075 per call · about 10 posts per page |
+| Facebook page ID lookup (Facebook 主页 ID 查询): The numeric ID of a public Facebook page or profile from its path (the NASA in facebook.com/NASA), which facebook.pages.posts.list takes. | `facebook.get.page` | `username` | $0.075 per call |
+| Facebook page posts (Facebook 主页帖子): A public Facebook page's posts, newest first: text, link, time, reactions, comments and shares. | `facebook.list.page_posts` | `id` | $0.075 per call · about 3 posts per page |
+| Coming soon, not callable yet: Facebook post comments (Facebook 帖子评论): Comments under a public Facebook post: text, time, reactions and reply count. Commenters are not named. ext.expansion_token is what facebook.comments.replies.list takes. | `facebook.list.post_comments` | `id` | $0.075 per call · about 10 comments per page |
+| Coming soon, not callable yet: Facebook comment replies (Facebook 评论回复): Replies under one comment of a public Facebook post: text, time and reactions. Repliers are not named. | `facebook.comments.replies.list` | `post_id`, `id`, `expansion_token` | $0.075 per call · about 10 comments per page |
+| Facebook video transcript (Facebook 视频字幕): What is said in a public Facebook video or reel, by link or video number, with timestamps. Taken from the video's captions when it has them, otherwise transcribed from its sound for videos up to two minutes. | `facebook.videos.transcript.get` | `id` or `url` | $0.005 per call |
+| Facebook group posts (Facebook 小组帖子): Posts in a public Facebook group, a few a page, newest or top first: text, picture or video, reactions by kind, comments, views and time. Who posted is left out: group members are private people. | `facebook.list.group_posts` | `id` or `url` | $0.005 per call · about 5 posts per page |
+| Facebook page reels (Facebook 主页 Reels): A public Facebook page's reels, newest first, 10 a page: caption, views, length, cover and video file link, and time posted. | `facebook.list.page_reels` | `username` | $0.005 per call · about 10 posts per page |
+| Facebook post detail (Facebook 帖子详情): One public Facebook post or reel by its link: text, picture or video file, length, reactions by kind, comments, shares, views, music and time posted. | `facebook.get.post` | `url` | $0.005 per call |
 
 ## How to call it
 
@@ -26,11 +30,12 @@ license: MIT
 
 - `find` (free, no key): Describe the data you need in words; get up to five capabilities with what they need, the price and a ready call. It never offers another platform in place of the one asked for.
 - `describe` (free, no key): Read the full contract of one to five capabilities: parameters, links taken, price and the most a call can cost, paging, fields and an example item.
-- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page. max_price caps a call.
+- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page.
+- `collect_items` (each page at the capability’s price, needs the key): Page a list for you in one job: each item once, stopped at the number of items or the money you set; download the result as CSV or JSON lines.
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`facebook.posts.search`, $0.043 per call · about 10 posts per page):
+Use `describe` when unsure of a parameter. A `call` looks like this (`facebook.posts.search`, $0.075 per call · about 10 posts per page):
 
 ```json
 {
@@ -64,8 +69,10 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 ## Task skills that run here
 
-- `okdata-mentions`: What are people saying about this brand or keyword on each platform?
+- `okdata-brand-mentions`: What are people saying about this brand or keyword on each platform?
+- `okdata-viral-post-breakdown`: Why did this post take off?
+- `okdata-video-transcripts`: What does this video say?
 
 Every Facebook endpoint with its full contract: https://okdata.online/apis/facebook/?src=skill-okdata-facebook
 
-Generated from okdata catalog f5d16931041d51aa, price book e49cd4acc780f8c6.
+Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.

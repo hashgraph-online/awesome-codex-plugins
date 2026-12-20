@@ -2,7 +2,7 @@
 
 [![Listed on ClaudePluginHub](https://www.claudepluginhub.com/badge/light5566-lightkeeper)](https://www.claudepluginhub.com/plugins/light5566-lightkeeper?ref=badge)
 
-**A knowledge map of your codebase that your coding agent reads before it edits and updates before it stops.** For Claude Code, Hermes Agent and Codex.
+**A knowledge map of your codebase that your coding agent reads before it edits and updates before it stops.** For Claude Code, Hermes Agent, Codex and OpenClaw.
 
 [English](README.md) · [中文](README.zh.md) · [Live gallery](https://light5566.github.io/claude-lightkeeper/) (interactive maps of Excalidraw, Mastodon, Gitea, Paperless-ngx and BookStack) · [Changelog](CHANGELOG.md)
 
@@ -10,15 +10,17 @@
 
 A coding agent rediscovers your codebase every session, and a long session loses what it read when its context is compacted. Lightkeeper writes down what the agent should know, and hooks put the right note in front of it at the moment it opens the file.
 
+**It is built for systems where one change reaches several places:** several services, a frontend and a backend that repeat the same rule, a second process with its own copy of the logic. Asked to change one such rule in Mastodon, Claude Code changed one file and missed its twin in 23 of 30 runs without the map, and in none of 30 with it. If your project is small, or a change stays inside one file, the agent finds what it needs by reading, and the map is extra reading. [The measurements](#measured-where-the-map-pays-off).
+
 ```
 /plugin marketplace add Light5566/claude-lightkeeper
 /plugin install lightkeeper@claude-lightkeeper
 /lightkeeper:init
 ```
 
-Three lines in Claude Code, the third from inside your project. It makes a map for the repo you are in, then offers to write the first notes from your code. Nothing is written into your repo: the map lives in `~/vaults/<name>`. Using [Hermes Agent or Codex](docs/agents.md)? Their install lines are there.
+Three lines in Claude Code, the third from inside your project. It makes a map for the repo you are in, then offers to write the first notes from your code. Nothing is written into your repo: the map lives in `~/vaults/<name>`. Using [Hermes Agent, Codex or OpenClaw](docs/agents.md)? Their install lines are there.
 
-Lightkeeper is a Claude Code plugin, and runs as a Hermes Agent and a Codex plugin too. It keeps an Obsidian-compatible markdown map of how your system works (modules, flows, integrations, platform traps, decisions, releases, the words it uses in its own way) *outside* the code repo, and wires five behaviours into the agent so the map stays true:
+Lightkeeper is a Claude Code plugin, and runs as a Hermes Agent, a Codex and an OpenClaw plugin too. It keeps an Obsidian-compatible markdown map of how your system works (modules, flows, integrations, platform traps, decisions, releases, the words it uses in its own way) *outside* the code repo, and wires five behaviours into the agent so the map stays true:
 
 - a **session primer** that tells the agent the map exists and how to query it,
 - **prompt hints** that surface the notes relevant to what you just asked,
@@ -48,6 +50,23 @@ When the agent then opens `app/Services/PaymentService.php`, the file pointer sa
 And when it tries to stop without touching the map:
 
 > Knowledge vault not updated. 3 file(s) under app, routes changed in the last 6h, but no note in the vault moved. Affected notes: Payment, Order. Update the note(s): amend 'How it works' / 'Gotchas', bump 'updated:'.
+
+## Measured: where the map pays off
+
+**When the change has a twin in another file.** We gave Claude Code one change to Mastodon's keyword filters, 30 times with the map and 30 times without (Sonnet 5.5, nothing else loaded). The matching logic lives in two places: the Rails model and the streaming server.
+
+| | Changed both files | Changed one and missed the other |
+|---|---|---|
+| Without the map | 7 of 30 | 23 of 30 |
+| With the map | **30 of 30** | 0 of 30 |
+
+Without the map the agent searched inside `app/`, never saw `streaming/index.js`, and did not mention it in its answer. With the map it read the note that names the second copy, then changed both. Those runs cost 16% more.
+
+**When the answer crosses modules.** "What happens when a pull request is merged?" in Gitea cost 35% less with the map and finished 21% faster (two runs each).
+
+**Where it does not pay off.** On three edits where the trap sat right beside the code, the agent avoided it in 9 of 9 runs with or without the map, and the map runs cost 12% to 53% more. Questions that one search answers cost 14% to 28% more.
+
+So the map helps when what matters is not where the agent is looking, and it is extra reading when it is. One model, small samples, and the edit tasks were chosen from traps the maps already name. [Method, every number and the limits](docs/benchmark.md).
 
 ## How this is different
 
@@ -167,6 +186,7 @@ Every command takes `--vault <path>`; without it, the vault covering the current
 | Claude Code (CLI, desktop, IDE extensions) | hooks, skills, commands and the CLI |
 | Hermes Agent | hooks, skills, procedures and the CLI, through the adapter at the repo root; see [docs/agents.md](docs/agents.md) |
 | Codex | hooks, skills and the CLI, through the adapter in `codex/`; see [docs/agents.md](docs/agents.md) |
+| OpenClaw | hooks, skills, procedures and the CLI, through the adapter in `openclaw/`; see [docs/agents.md](docs/agents.md) |
 | Other agents (Cursor, Gemini CLI, …) | the `vault` CLI, the SKILL.md files, and a block for their AGENTS.md from `vault export --agents-md` |
 | macOS, Linux | tested |
 | Windows | untested; hooks call Python directly, so WSL or Git Bash should work |
@@ -177,7 +197,7 @@ Every command takes `--vault <path>`; without it, the vault covering the current
 ## Going further
 
 - **[Configuration, teams and keeping the map honest](docs/guide.md):** `vault.json`, sharing a vault with teammates, the PR comment bot, branch notes, and the checks that say which notes have gone stale.
-- **[Hermes Agent and Codex](docs/agents.md):** install lines and exactly what is wired in each.
+- **[Hermes Agent, Codex and OpenClaw](docs/agents.md):** install lines and exactly what is wired in each.
 
 ## Not included, on purpose
 

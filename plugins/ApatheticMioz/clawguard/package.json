@@ -1,0 +1,58 @@
+{
+  "name": "@apatheticmioz/clawguard",
+  "version": "0.15.3",
+  "main": "bin/clawguard-mcp.js",
+  "exports": {
+    ".": "./bin/clawguard.js",
+    "./server": "./bin/clawguard-mcp.js",
+    "./package.json": "./package.json"
+  },
+  "description": "Security scanner for AI agent harnesses, MCP servers, and skills. You gave your AI a shell — check what it can reach.",
+  "bin": {
+    "clawguard": "bin/clawguard.js",
+    "clawguard-mcp": "bin/clawguard-mcp.js"
+  },
+  "scripts": {
+    "gen": "node scripts/gen-site-data.js",
+    "start": "node bin/clawguard.js"
+  },
+  "keywords": [
+    "ai",
+    "agent",
+    "security",
+    "mcp",
+    "openclaw",
+    "claude",
+    "codex",
+    "cursor",
+    "scanner",
+    "skills",
+    "prompt-injection",
+    "supply-chain"
+  ],
+  "license": "MIT",
+  "files": [
+    "bin",
+    "src",
+    "hooks",
+    "assets",
+    "gemini-extension.json",
+    "cordis.patch.yml",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ApatheticMioz/clawguard.git"
+  },
+  "homepage": "https://apatheticmioz.github.io/clawguard/"
+}

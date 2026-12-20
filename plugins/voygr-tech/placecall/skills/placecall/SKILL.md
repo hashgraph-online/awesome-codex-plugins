@@ -1,80 +1,60 @@
 ---
 name: placecall
-description: Use when the user wants to phone a US business, or several, to book, reschedule or cancel a table or appointment; to ask about hours, prices, stock, availability or a policy; to get a quote; to follow up on an order; or to confirm details. Also use it when there is no number yet ("find a florist and call them"), or when the call must get through a phone menu, hold or transfer. Places real calls and returns a verified outcome and the full transcript. First 250 calls free.
+description: Use when the user wants to phone a US business, or several, to book, reschedule or cancel a table or appointment; to ask about hours, prices, stock, availability or a policy; to get a quote; to follow up on an order; or to confirm details. Also use it when there is no number yet ("find a florist and call them"), or when the call must get through a phone menu, hold or transfer. Places real calls and returns a verified outcome and the full transcript, and can connect the user into the live call when the business needs them. Your first calls are on us.
 license: MIT
-compatibility: Uses the PlaceCall MCP tools when a plugin has connected them (browser sign-in, no key). Otherwise needs curl and outbound HTTPS to api.voygr.tech, the only host this skill contacts and the only place it sends PLACECALL_API_KEY. Places calls to US numbers only, except Indiana, Louisiana, Minnesota, Montana and Nebraska.
+compatibility: Uses the PlaceCall MCP tools when a plugin has connected them (browser sign-in, no key). Otherwise needs curl and outbound HTTPS to api.voygr.tech, the only host this skill contacts and the only place it sends PLACECALL_API_KEY. Places calls to US numbers only.
 metadata:
-  version: "6.7.1"
+  version: "6.7.4"
   author: voygr-tech
   openclaw:
     primaryEnv: PLACECALL_API_KEY
     requires:
-      env:
-        - PLACECALL_API_KEY
+      bins: [curl]
+    envVars:
+      - name: PLACECALL_API_KEY
+        required: false
+        description: PlaceCall API key for the curl path. Not needed when the PlaceCall MCP tools are connected (browser sign-in).
     emoji: "☎️"
     homepage: https://github.com/voygr-tech/placecall
-    os:
-      - linux
-      - macos
-      - windows
-    tags:
-      - phone
-      - calls
-      - voice
-      - telephony
-      - api
-      - sse
-      - events
-      - booking
-      - places
-      - search
-      - discovery
+    os: [linux, macos, windows]
+    tags: [phone, calls, voice, telephony, api, sse, events, booking, places, search, discovery]
   hermes:
-    tags:
-      - phone
-      - calls
-      - voice
-      - telephony
-      - api
-      - sse
-      - events
-      - booking
-      - places
-      - search
-      - discovery
+    tags: [phone, calls, voice, telephony, api, sse, events, booking, places, search, discovery]
 ---
 
 # PlaceCall
 
 PlaceCall lets your agent call US businesses to handle reservations, gather
-information and get quotes. You get back the outcome and a transcript. First
-250 calls free. Built by ex-Google Maps and Search developers.
+information and get quotes. You get back the outcome and a transcript. Your first calls are on us. Built by ex-Google Maps and Search developers.
 
 ## What PlaceCall does
 
 Give PlaceCall a US number (or a list) and a task in plain English: an
 inquiry, a quote request or a booking. It dials, navigates IVRs and hold, and
-talks to the business.
-
-No number? Describe the place instead, for example "a romantic restaurant in
-Chicago, Saturday 8pm". PlaceCall finds candidates, explains its picks and
-writes the call brief.
+talks to the business. No number? Describe the place instead ("a romantic
+restaurant in Chicago, Saturday 8pm"): PlaceCall finds candidates, explains
+its picks and writes the call brief. It books, cancels or reschedules tables
+and appointments, verifies info, follows up on orders, checks stock, gets
+quotes and calls many businesses at once.
 
 Put the full job in the brief: what to ask, who it's for, names, dates, party
 size, callback number and the outcome you want. If the agent needs more, it
 asks you mid-call.
 
-## What it handles
+It gets through phone menus and hold to a real person (`line_kind` is
+`human`, or `ivr` / `hold_queue` when no one came on). When the business needs
+you on the line, it can hand you the live call: the agent asks the business to
+hold and phones you, you press 1 to talk directly, and it finishes the call
+when you hang up. Send `"escalation": {"channels": ["chat", "call"], "phone":
+"+1..."}` (US businesses, English or Spanish; 10+ s connected is `handed_off`).
 
-- Book, cancel or reschedule tables and appointments
-- Verify info, follow up on orders, check stock, get quotes
-- Contact many businesses at once
-- Recommend the best venue, service or vendor when you don't have a number
-- Report what happened, and raise a question mid-call if needed
+**When to use:** "call this restaurant and book a table for 4 at 7", "ask the
+dentist if they have an opening Thursday", "find a florist and call them",
+"get quotes from three movers", "cancel my appointment". **Not for:** non-US
+numbers, texts/SMS or email, 911 and other N11 codes (refused), or numbers you
+are not authorized to call.
 
-## What you get back
-
-Every call returns a labelled outcome, the full transcript and the recording.
+Every call returns a labeled outcome, the full transcript and the recording.
 A failed call comes back with its reason: dropped, busy, voicemail or a wrong
 number.
 
@@ -106,8 +86,7 @@ current credit rates.
 
 ## Limits
 
-- **US destination numbers only, except Indiana, Louisiana, Minnesota,
-  Montana and Nebraska.**
+- **US destination numbers only.**
 - English is the most reliable language; twelve others are accepted,
   best-effort.
 - **By default every call opens by saying on whose behalf it calls and that the
@@ -216,7 +195,7 @@ placing a second call, and how to follow a call and answer its questions.
   call (`claude-code`, `cursor`, `codex` or `gemini-cli`), or to nothing.
   Telemetry only, like `X-Client-Surface`.
 - Version marker: every `POST /calls` also carries
-  `-H "X-Client-Version: placecall-skill/6.7.1"`. Keep it exactly as written.
+  `-H "X-Client-Version: placecall-skill/6.7.4"`. Keep it exactly as written.
   It is telemetry only: it lets the service count calls from older installed
   copies of this skill before it removes a field.
 - Idempotency key: every `POST /calls` also carries `Idempotency-Key`. The
@@ -235,14 +214,6 @@ curl -s -H "X-API-Key: $PLACECALL_API_KEY" https://api.voygr.tech/users/me
 #      "credits_available":...,"credits_held":...,"max_concurrent_calls":...}
 ```
 
-### Sign up by email code
-
-No key and no MCP tools, or a browser sign-in that can't finish (a headless
-agent)? Follow [references/sign-up.md](references/sign-up.md): you ask for the
-user's name and email, they read you the 6-digit code we email them, and you
-save the key without printing it. Also use it when the user needs a key-only
-option: listing or canceling calls, or turning recording off.
-
 ## Place a call: `POST /calls`
 
 Give a phone number and a plain-English `brief` of the task. One call covers
@@ -255,7 +226,7 @@ curl -s -X POST https://api.voygr.tech/calls \
   -H "X-API-Key: $PLACECALL_API_KEY" -H "Content-Type: application/json" \
   -H "X-Client-Surface: claude-plugin" \
   -H "X-Client-Agent: ${CLAUDECODE:+claude-code}${CURSOR_AGENT:+cursor}${CODEX_SANDBOX:+codex}${GEMINI_CLI:+gemini-cli}" \
-  -H "X-Client-Version: placecall-skill/6.7.1" \
+  -H "X-Client-Version: placecall-skill/6.7.4" \
   -H "Idempotency-Key: 3f6c2a0e-0b8e-4c55-9a51-2d7d1f0b6c11" \
   -d '{
         "target_phone": "+15551234567",
@@ -288,14 +259,10 @@ Body:
 - `suggestion_id`: optional; links this call to a place card from
   `POST /v1/places/suggest` (next section). If sent, `target_phone` must equal
   that card's `phone_e164`.
-- `voice` (optional, best effort): `{"gender": "female"}` or `"male"` (top
-  level; unknown keys are a `422`). It never fails the call. `female` is
-  honored only on calls in `en`, `nl`, `tr`, `ja` or `ru` (elsewhere it is
-  treated as `male`). When the call's language has no voice
-  of the asked gender, that language's default voice speaks.
-  `GET /calls/{id}` returns `voice.gender` (asked) and `voice.gender_used`
-  (the voice that spoke; `null` until audio starts): report `gender_used`.
-  The MCP `place_call` tool has no voice option.
+- `voice` (optional, best effort): `{"gender": "female"}` or `"male"`. It
+  never fails the call; which voice actually speaks is in
+  [references/voice.md](references/voice.md). The MCP `place_call` tool has
+  no voice option.
 - `items` (optional): the things the call must find out or get done; see
   [Items](references/items.md).
 
@@ -303,7 +270,7 @@ Response: `202 Accepted` with a flat body. Take the top-level `call_id`. No
 `call_id` in the response? Stop: don't poll with an empty id. Calls are queued
 and dialed in turn, so a new call starts as `status: "queued"`; follow it with
 the poll loop below. `credits_reserved` in the response reads `0`; the
-30-credit hold still applies ([Credits](#credits--top-ups)).
+10-credit hold still applies ([Credits](#credits--top-ups)).
 
 The body also carries `items` and `warnings`. Before it answers, the API reads
 the brief, and in production that read never refuses a call. `items` echoes
@@ -406,7 +373,8 @@ while [ "$(date +%s)" -lt "$STOP" ]; do
   esac
   [ -n "$OUT" ] && echo "$OUT"
   N=$(printf '%s' "$OUT" | sed -n 's/^id: //p' | tail -1); [ -n "$N" ] && LAST=$N
-  printf '%s' "$OUT" | grep -q '^event: outcome'  && { echo "### OUTCOME — done ###"; break; }
+  printf '%s' "$OUT" | grep -q '^event: outcome' && { echo "### OUTCOME — done ###"
+    curl -s -H "X-API-Key: $PLACECALL_API_KEY" "https://api.voygr.tech/calls/$ID"; break; }
   printf '%s' "$OUT" | grep -q '^event: ask_user' && { echo "### ASK_USER — answer now ###"; break; }
   sleep 1
 done
@@ -419,11 +387,13 @@ done
 - `### NO call_id ###` or `### HTTP 404 ###`: the id is wrong or empty.
   Re-read the top-level `call_id` from the `POST /calls` response before you
   poll again. The loop retries `429`, `5xx` and timeouts by itself.
-- `### OUTCOME ###`: terminal; report `result` + `ended_by` + `line_kind` +
-  `result_reason` + `summary` from the `data:` JSON, and what each record in
-  `items` came to. It also carries `client_needed`, `handoff`, `billable`,
-  `charge_cents` and `charge_reason`. It no longer carries `outcome_type`,
-  which was removed on 2026-11-12.
+- `### OUTCOME ###`: the call has ended, and the loop printed
+  `GET /calls/{call_id}`. If its `result` is null, poll it (below) until it is
+  non-null. Report from that response, `transcript_full` included, and what
+  each record in `items` came to. The event's `data:` JSON has the verdict
+  fields, `summary`, `client_needed`, `handoff`, `billable`, `charge_cents`
+  and `charge_reason`, but not the transcript. It no longer carries
+  `outcome_type`, which was removed on 2026-11-12.
 - Other event types: `status_change`, `recording_ready`, `transcript_ready`
   (the post-call check of the recording has finished; `data` is
   `{"at", "turns_count", "duration_ms", "corrections", "unheard"}`, counts
@@ -474,28 +444,14 @@ curl -s -H "X-API-Key: $PLACECALL_API_KEY" https://api.voygr.tech/calls/$ID
 Read `result`, `ended_by`, `line_kind` and `result_reason` separately. They
 answer different questions, and a call can be any combination of them.
 
-`result` says whether we got what we called for:
-- `goal_met`: everything the brief asked for.
-- `goal_partial`: some of it, not all.
-- `refused`: they understood and declined. Deprecated (see
-  [references/results.md](references/results.md)): read
-  `items` for which item they declined.
-- `goal_not_met`: we reached them and got nothing.
-- `wrong_party`: someone answered, but not the business you asked for.
-- `not_reached`: nobody able to answer was ever on the line.
-- `aborted`: we stopped it (error, compliance gate, your cancel).
-- `pending`: the call ended with something still open: the business left an
-  item unsettled (a callback, a manager, card details), or it waited on you,
-  for example a question to you that expired unanswered. `items` says which.
-  Final for this call: do not dial again on your own. Tell the user what is
-  still open and that it needs their decision or a follow-up. It is charged
-  like `goal_partial` when something was obtained, and not charged when
-  nothing was.
-
-`ended_by` (why the call stopped), `line_kind` (what was on the line) and
-`result_reason` (the specific reason behind `result`) have their full value
-lists in [references/results.md](references/results.md), with the deprecated
-values and the removed `outcome_type`.
+`result` says whether we got what we called for: `goal_met`,
+`goal_partial`, `refused` (deprecated), `goal_not_met`, `wrong_party`,
+`not_reached`, `aborted` or `pending`. What each means, and the full value
+lists of `ended_by` (why the call stopped), `line_kind` (what was on the
+line) and `result_reason` (the specific reason behind `result`), are in
+[references/results.md](references/results.md). `pending` is final for this
+call: do not dial again on your own. Tell the user what is still open and that
+it needs their decision or a follow-up.
 
 > Read `outcome_charge_cents` (`10` or `0`) for the price, never the verdict
 > fields.
@@ -514,7 +470,7 @@ values and the removed `outcome_type`.
 ## Credits & top-ups
 
 A call costs 10 credits when it obtains something (an answer, a refusal or a
-booking), otherwise nothing. It holds 30 credits while it runs. A `402` means
+booking), otherwise nothing. It holds 10 credits while it runs. A `402` means
 the balance can't cover the request: nothing was dialed or charged. Stop, do
 not retry blindly, and follow
 [references/credits.md](references/credits.md#when-credits-run-out). Buying
@@ -533,24 +489,5 @@ Read [references/gotchas.md](references/gotchas.md) before your first call:
 eleven mistakes agents have made with this API.
 
 ## Canonical flow
-On the MCP path ([Which path](#which-path-mcp-tools-or-curl)): no number?
-`suggest_places`, pick a card and take its `phone_e164` and `call_brief` (there
-is no `suggestion_id` on this path). Write the brief, confirm it with the user,
-then `place_call` and take its `call_id`. Follow with `get_call_result` and
-`answer_question` as described there. Then report `result`, `ended_by`,
-`line_kind`, `result_reason`, `summary`, `items` and the `transcript`.
-
-On the `curl` path:
-
-0. No number? `POST /v1/places/suggest` with the user's need, show the cards and
-   pick one: its `phone_e164` + `call_brief` + `suggestion_id` are steps 1-2's
-   inputs.
-1. Write a clear `brief` with every detail (or start from the card's
-   `call_brief`).
-2. `POST /calls`, then capture the top-level `call_id`; stop if it is empty.
-3. Run the poll loop; answer any `ask_user` promptly, then re-poll.
-4. On outcome, poll `GET /calls/{id}` until `result` is non-null (any
-   non-null value is final for this call), then read the four verdict
-   fields + `items` + `outcome_summary` + `transcript_full`. Report from the
-   transcript as well as the verdict fields. For the complete transcript, keep
-   polling until `transcript_status` is `final`.
+The order of steps on both paths (MCP tools and `curl`), from finding a place
+to reporting the result: [references/canonical-flow.md](references/canonical-flow.md).

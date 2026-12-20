@@ -8,7 +8,7 @@
   python3 wokify.py --out wokify-out --fix-logo figure --where "the sneakers"
   python3 wokify.py --out wokify-out --gif-only --only card        # re-animate after a fix
 
-Key: VARG_API_KEY, else ~/.varg/credentials {"api_key": ...}. Tiles and prompts: tiles.json next to this file.
+Key: VARG_API_KEY, else ~/.varg/credentials: its {"api_key": ...}, or a browser sign-in (npx -y @vargai/mcp login), whose token `npx -y @vargai/mcp token` renews. Tiles and prompts: tiles.json next to this file.
 Every job is logged to <out>/run.json (job id, credits, output URL, prompt).
 """
 import argparse, concurrent.futures as cf, json, os, shutil, sys, threading, time, urllib.error, urllib.request
@@ -24,10 +24,18 @@ def key():
     k = os.environ.get("VARG_API_KEY")
     if not k:
         p = os.path.expanduser("~/.varg/credentials")
-        if os.path.exists(p):
-            k = json.load(open(p)).get("api_key")
+        saved = json.load(open(p)) if os.path.exists(p) else {}
+        k = saved.get("api_key")
+        if not k and "oauth" in saved:
+            # A browser sign-in: the CLI prints a fresh token (about an hour). VARG_API_KEY must be empty, or the CLI prints it back.
+            import subprocess
+            try:
+                k = subprocess.run(["npx", "-y", "@vargai/mcp", "token"], env={**os.environ, "VARG_API_KEY": ""},
+                                   capture_output=True, text=True, timeout=120).stdout.strip() or None
+            except (OSError, subprocess.SubprocessError):
+                k = None
     if not k:
-        sys.exit("No varg key: set VARG_API_KEY (https://varg.ai/dashboard) or sign in with the varg CLI.")
+        sys.exit("No varg key: set VARG_API_KEY (https://varg.ai/dashboard/api), or sign in with `npx -y @vargai/mcp login`.")
     return k
 
 

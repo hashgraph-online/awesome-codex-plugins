@@ -1,0 +1,35 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "lumio",
+  "version": "1.1.1",
+  "description": "通用开发项目管理 Agent 框架：主 loop 调度、reviewer 对抗审查、方法论技能集、强制在场的红线规则",
+  "author": {
+    "name": "LumioGames",
+    "url": "https://github.com/LumioGames"
+  },
+  "homepage": "https://github.com/LumioGames/LumioAgentSpec",
+  "repository": "https://github.com/LumioGames/LumioAgentSpec",
+  "license": "MIT",
+  "keywords": [
+    "agent",
+    "workflow",
+    "code-review",
+    "tdd",
+    "spec"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "LumioAgentSpec",
+        "shortDescription": "Spec-driven multi-agent workflow & adversarial review",
+        "developerName": "LumioGames",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "composerIcon": "./assets/icon.svg"
+      }
+    }
+  }
+}

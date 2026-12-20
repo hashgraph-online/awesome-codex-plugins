@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "pinnfeed": {
+      "type": "http",
+      "url": "https://pinnfeed.io/mcp",
+      "headers": {
+        "Authorization": "Bearer ${PINNFEED_API_KEY}"
+      }
+    }
+  }
+}

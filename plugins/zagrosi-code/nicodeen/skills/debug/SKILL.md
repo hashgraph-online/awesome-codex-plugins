@@ -25,14 +25,12 @@ substitutes it when loading this skill: `${CLAUDE_PLUGIN_ROOT}`. Literal text th
 means the file was read directly: derive the path; no such shell variable exists.
 Without `scripts/zagrosi_skills.py` there, stop; ask the user to install nicodeen:
 https://github.com/zagrosi-code/nicodeen#install.
-Run every helper command, including returned argv arrays, with the exact prefix
-`python3 "{plugin_root}/scripts/zagrosi_skills.py"` (Python 3.11+; `python` or
-`py -3` on Windows); host pre-approvals match that text.
+Prefix helper calls and returned argv with `python3 "{plugin_root}/scripts/zagrosi_skills.py"`
+(Python 3.11+, `python` or `py -3` on Windows) for host pre-approvals.
+Under `run_workflow.py`, use its supplied Python.
 
-No fix without a proven root cause. Take this route when a failure's cause is
-unknown; a known cause goes straight to [Plan](../plan/SKILL.md), then
-[Implement](../implement/SKILL.md). A request only to diagnose stops at
-the proven cause.
+Prove the root cause before fixing. For diagnosis alone, stop there.
+Known causes go to [Plan](../plan/SKILL.md), then [Implement](../implement/SKILL.md).
 
 ## Record
 
@@ -65,18 +63,20 @@ python3 "{plugin_root}/scripts/zagrosi_skills.py" debug-record --planning-dir "{
    a setup error; nicodeen refuses one that passes, cannot run or times out. A
    symptom may be corrected while it is the case's only entry; after that, only
    after `--escalation` with `--route user`.
-3. When a plan section owns the failing behavior, also save its red checkpoint
-   with `implement-progress --stage red`.
+3. When a plan section owns the failing behavior, activate it, then capture its
+   red run with `implement-verify --section` (state-first: `implement-progress --stage red`).
 4. Without a reproduction, gather evidence (logs, versions, inputs, environment)
    or ask the user; never fix blind.
 
 ## Investigate
 
-Rank two to five hypotheses, each with a falsifier: an observation that would
-rule it out. Change one variable at a time, and
-instrument boundaries (inputs, outputs, configuration, versions) before reading
-deeper code. Record each result as evidence, refutations included;
-observations that test no hypothesis omit `--about`.
+Rank two to five hypotheses with falsifiers. Instrument boundaries first.
+Change one variable per probe. Record refutations too. Omit `--about` for
+unrelated observations. Two failures on the same cause and check block
+another fix. Test the shared premise before editing again. Capture a different
+probe with output on the failed tree using `--evidence`, `--about` and `--verdict`.
+A manual `--failed` counts against the reproduction. A handoff or rewording
+the same hypothesis still requires a probe.
 
 When a known-good commit exists, bisect instead of guessing, in a temporary
 `git worktree`, with a check kept outside the repository that exits 0 when good,
@@ -92,9 +92,8 @@ Remove the worktree, and record the first bad commit and its change as evidence.
 
 ## Prove the root cause
 
-Record `--cause` citing the evidence that shows it, and explain the chain from
-cause to symptom. It must account for every observation, not one supported
-hypothesis. Report it before changing code.
+Record `--cause` and cite the evidence. Explain how it accounts for every
+observation. Report the cause before changing code.
 
 ## Fix
 
@@ -109,28 +108,28 @@ regression check failing, fix, then capture the reproduction again unless it is
 the check. Record `--fix` with `--req` when the plan lists requirements, and the
 check after `--`; it passes only when the reproduction passes too. Record
 `--failed` instead when a fix does not hold or later breaks other checks; retry
-on the [most capable tier](../nicodeen/references/providers.md#model-tiers). Finish through
+on the [most capable tier](../nicodeen/references/providers.md). Finish through
 Implement: green `implement-verify`, the integration receipt, the
 [whole-change review](../implement/references/finish-review.md), then
 postflight.
 
 ## Escalate after three failed fixes
 
-Three failed fixes mean the cause or the design is wrong. nicodeen refuses a fourth
-until `--escalation` records a route:
+After three failures nicodeen blocks further fixes until you record an
+`--escalation` route.
 
 - `design`: question the design, and re-plan rather than patch.
 - `model`: give the record to a fresh
-  [most capable](../nicodeen/references/providers.md#model-tiers) subagent, or to
+  [most capable](../nicodeen/references/providers.md) subagent, or to
   another provider through [provider reviews](../nicodeen/references/providers.md).
-  Wait for [delegated agents](../nicodeen/references/providers.md#delegated-agents) before recording or editing what they inspect.
+  Wait for [delegated agents](../nicodeen/references/providers.md) before recording or editing what they inspect.
 - `user`: report the record and ask how to proceed.
 
 ## Learn
 
 Once fixed, record what would have caught the bug earlier with `--lesson` and
 `--applies-when`. A plan's Finish routes them through
-[Learn](../implement/references/finish-review.md#learn); otherwise apply
+[Learn](../implement/references/finish-review.md); otherwise apply
 them only when the user asks.
 
 ## Report

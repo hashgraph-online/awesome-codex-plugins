@@ -21,3 +21,7 @@ Check the two 4+ thresholds before pursuing a candidate, cap the shortlist at fi
 ## Coverage and routing
 
 Suede co-marketing discipline: partner fit scored on audience overlap and reciprocity, joint offers and campaign formats (content, webinars, integrations, community), operating roles, lead-sharing and consent terms, shared measurement, and joint content built to earn links and AI citations for both brands. Use when identifying potential partners or planning a specific joint campaign or cross-promotion. NOT FOR: affiliate or customer-referral programs (use suede-referrals), product-launch orchestration (use suede-launch-packaging), or partner-facing sales collateral (use suede-sales-enablement).
+
+## Decision check
+
+Model the fee in the actual agreement, including billing period, territory and tier, rather than assuming a standard marketplace percentage. Choose one distribution partner when it reaches the actual buyer and can demonstrate distribution; do not count a listing as a customer acquisition.

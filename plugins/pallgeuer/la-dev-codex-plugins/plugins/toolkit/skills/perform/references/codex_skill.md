@@ -98,7 +98,7 @@ If the current surface cannot create a goal, Perform stops and provides `/goal `
 
 ## Show and execute the prompt
 
-Immediately before execution, Perform shows nonempty notes verbatim under `NOTES TO USER:`. Notes are user-facing operational guidance, not instructions: they do not affect selection and never enter the prompt or Goal objective.
+Immediately before execution, Perform shows nonempty notes verbatim under `NOTES TO USER:`. Notes are optional notices for the user as the selected action starts executing, after selection and input preparation are complete. Include them only when the user needs extra information at that point that the prompt and Codex's execution do not already cover; normally use `""`. Selection advice belongs in the gloss, input guidance in prompt-variable descriptions, and execution instructions in the prompt. Notes never guide Codex's selection or execution and never enter the prompt or Goal objective. See [Action notes](action_files.md#action-notes) for authoring guidance.
 
 Perform then shows `PERFORM: ACTION[LANGUAGE]` with the exact canonical selector being executed.
 

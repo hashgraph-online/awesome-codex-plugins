@@ -70,7 +70,7 @@ tags: ["spacing", "spaced-repetition", "forgetting-curve", "Ebbinghaus", "Lindse
 
 ## What This Skill Does
 
-Generates a personalised spaced repetition schedule for a specific set of knowledge items based on student performance data, and explains the algorithm logic in teacher-friendly terms. This skill does NOT execute the spacing algorithm — execution requires a system like Anki, Quizlet, SuperMemo, or Kaku's own retention engine. What this skill does is DESIGN and EXPLAIN: given what students know and what they're forgetting, it produces a concrete review schedule with clear rationale for why each interval was chosen. The core insight from spacing research is that the optimal review interval depends on the desired retention period and the item's current memory strength. Ebbinghaus (1885) established that forgetting follows a predictable curve — steep initially, then gradually flattening. Cepeda et al. (2006) demonstrated in a comprehensive meta-analysis that spacing review across time produces substantially better long-term retention than massing the same amount of practice into a single session. The practical challenge is that the optimal interval is different for every student and every item — which is where personalisation becomes essential. AI is specifically valuable here because calculating optimal intervals across dozens of items for individual students is computationally trivial for a machine but practically impossible for a teacher doing it manually.
+Generates a personalised spaced repetition schedule for a specific set of knowledge items based on student performance data, and explains the algorithm logic in teacher-friendly terms. This skill does NOT execute the spacing algorithm — execution requires a spaced-repetition system like Anki, Quizlet, SuperMemo, or a school's digital practice platform. What this skill does is DESIGN and EXPLAIN: given what students know and what they're forgetting, it produces a concrete review schedule with clear rationale for why each interval was chosen. The core insight from spacing research is that the optimal review interval depends on the desired retention period and the item's current memory strength. Ebbinghaus (1885) established that forgetting follows a predictable curve — steep initially, then gradually flattening. Cepeda et al. (2006) demonstrated in a comprehensive meta-analysis that spacing review across time produces substantially better long-term retention than massing the same amount of practice into a single session. The practical challenge is that the optimal interval is different for every student and every item — which is where personalisation becomes essential. AI is specifically valuable here because calculating optimal intervals across dozens of items for individual students is computationally trivial for a machine but practically impossible for a teacher doing it manually.
 
 ## Evidence Foundation
 
@@ -234,7 +234,7 @@ Here's the logic behind this schedule, in plain terms:
 
 ### Implementation Tips
 
-1. **Keep it simple.** You have two 5-minute slots per week. Don't try to track individual students' spacing schedules — that's what an AI system like Kaku is for. Instead, use the CLASS-LEVEL performance data to decide which items need review and when.
+1. **Keep it simple.** You have two 5-minute slots per week. Don't try to track individual students' spacing schedules manually — that is what a dedicated digital practice platform or spaced-repetition tool is for. Instead, use the CLASS-LEVEL performance data to decide which items need review and when.
 
 2. **Use mini-whiteboards or exit tickets.** The fastest way to do retrieval practice in 5 minutes is mini-whiteboards ("Show me: what do ribosomes do?") or exit tickets. These also give you quick performance data for adjusting the schedule.
 
@@ -248,7 +248,7 @@ Here's the logic behind this schedule, in plain terms:
 
 ## Known Limitations
 
-1. **This skill designs and explains a spacing schedule — it does not execute it.** Execution requires either a teacher implementing the schedule manually (feasible but effortful) or a system like Anki, Quizlet, or Kaku that can track individual item histories and calculate intervals automatically. The schedule above uses class-level data; truly personalised spacing requires individual-level tracking, which is impractical without technology.
+1. **This skill designs and explains a spacing schedule — it does not execute it.** Execution requires either a teacher implementing the schedule manually (feasible but effortful) or a system like Anki, Quizlet, or a school's digital practice platform that can track individual item histories and calculate intervals automatically. The schedule above uses class-level data; truly personalised spacing requires individual-level tracking, which is impractical without technology.
 
 2. **The optimal spacing interval is an approximation.** Cepeda et al.'s (2006) 10-20% guideline is a useful heuristic, not a precise formula. The actual optimal interval depends on material difficulty, encoding quality, individual differences, and the type of retrieval required. The schedule above is a principled starting point, not a mathematically optimised solution.
 

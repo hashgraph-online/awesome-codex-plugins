@@ -29,8 +29,22 @@ amq drain --root .agent-mail/demo --me bob --include-body
   from one the recipient drained.
 - **Bring your own agents.** Use the CLI from agent tools or scripts;
   optional wake notifications prompt running agents to check their inboxes.
-- **Keep control of the workflow.** AMQ handles messages. You and your
-  orchestration tools own tasks, worktrees, permissions, and merges.
+- **Keep control of the workflow.** The bus handles messaging, threads,
+  routing, and receipts. The optional factory layer covers the fleet board,
+  seat worktrees, and one-way action policy. Your orchestrator or lead seat
+  owns task decomposition, scheduling, and merges.
+- **Learn owner permission choices.** [Permission learning](docs/permission-learning.md) remembers choices without changing settings. The signed write-consent option and its `amq permissions forget` command stay gated until deployed readers accept them.
+
+## Run a fleet
+
+1. The lead assigns work with `amq dispatch assign <item> --to <builder> --body @brief.md`, or labels a ready, unassigned Beads item `fleet` for any idle builder.
+2. An idle builder runs `amq dispatch next` to claim a labeled item. Set `dispatch.lead` in the project's `.amqrc` so the lead gets the assignment notice.
+3. The builder opens a pull request and sends the commit for review with `amq handoff --id <request-id> --to <reviewer> --commit <full-commit> --body "Ready for review"`.
+4. After the reviewer records GO on that commit and required CI checks pass, the reviewer merges with `amq dispatch land <item> --pr <number> --head <full-commit>`.
+5. With a fresh board snapshot, the lead runs `amq-board check` to find stalled seats and pull requests that need attention.
+6. The lead runs `amq-board retro` to see how long requests waited for a reply or completion.
+
+[Work items](COOP.md#work-items) · [Fleet board](cmd/amq-board/README.md) · [Factory layer](docs/adr-factory-layer.md)
 
 <a id="quick-start"></a>
 
@@ -81,6 +95,26 @@ An agent's handle is its harness name (`claude`, `codex`) unless you enter
 `handle=harness`, for example `reviewer=claude`. Only the handle goes into the
 roster and the mailboxes.
 
+For a non-interactive first setup (a script, CI, or a headless box), pass the
+agents, default session, and launcher preference explicitly; otherwise setup
+exits with a usage error asking for them:
+
+```bash
+amq setup --agents claude,codex --default-session main --launcher-preference commands -y
+```
+
+Use `--preview --json` to inspect the plan before applying it. `--fleet <file>`
+supplies a whole declaration, including the default session.
+
+For a participant that runs outside the terminal, add `--external mayor` to
+setup or include `"external": ["mayor"]` at the top level of the fleet file.
+Setup creates the mailbox and lists it in the roster. `amq who` shows the
+handle. `amq launch` lists it as skipped and never starts a seat for it.
+Keep at least one agent in `agents`. Each external handle must be unique
+and separate from agents, consultants and the reserved `user` handle.
+On a setup rerun without a fleet file, omit `--external` to keep the list
+or pass a comma-separated list to replace it.
+
 ### 4. Start both agents
 
 ```bash
@@ -89,10 +123,13 @@ amq launch
 
 The first launch asks you to trust the launch plan; that interactive trust
 prompt requires a terminal (non-interactive or `--json` `amq launch` reconcile
-runs exit `6` until trusted). With `tmux`, `cmux`, `ghostty`, or `rex` (preview), AMQ starts the agents in that terminal app.
-With the `commands` backend, it prints one command per agent and exits with
-code `6` (action required). Paste each complete command into a separate
-terminal; do not shorten or rebuild it.
+runs exit `6` with reason `untrusted_config_digest` until trusted). With
+`tmux`, `cmux`, `ghostty`, or `rex` (preview), AMQ starts the agents in that
+terminal app. With the `commands` backend, once the plan is trusted it prints
+one command per agent and exits with code `6` (action required); before the
+plan is trusted the
+printed command list is empty, so trust the plan first. Paste each complete
+command into a separate terminal; do not shorten or rebuild it.
 
 By default the wake rings a plain doorbell (text and Enter) on every harness,
 so it always rings; a doorbell that lands on an open dialog can answer it.
@@ -112,9 +149,21 @@ Start both agents before sending the first message. Messages that arrive
 before a recipient's wake starts remain unread but do not trigger that new
 wake. The recipient can still get them with `amq drain --include-body`.
 
+If `amq who` in your new project shows a base root from another project, or
+`amq launch` refuses with `not a direct directory under pinned base`, your
+shell has AMQ identity variables exported from an earlier project. Unset them
+for this project and retry:
+
+```bash
+unset AM_ROOT AM_ROOT_ID AM_BASE_ROOT AM_BASE_ROOT_ID AM_SESSION AM_ME AMQ_GLOBAL_ROOT
+```
+
 <a id="messaging"></a>
 
 ### 5. Exchange a message
+
+The board has flag selectors, not a `view` subcommand. For example, use
+`amq-board --view floor`; `amq-board --help` lists the available view names.
 
 Run the message commands from the two agent shells: the original terminal
 where you ran `amq launch` has no agent identity.
@@ -156,13 +205,21 @@ agent to check its inbox; it is not evidence that the agent read or completed
 the request. See [routing](docs/session-routing.md) and
 [message tracing](docs/trace.md) for those contracts.
 
+Run `amq doctor` to diagnose the local installation. When Claude settings
+exist, doctor also sends six canned calls through the installed
+[one-way action gate](docs/one-way-actions.md#doctor-self-test) and reports
+missing hooks or decision mismatches. This self-test writes no files or
+approval state.
+
 Optional [priority holds](docs/wake-operations.md#hold-by-priority) and
 [live wake settings](docs/wake-operations.md#live-settings) let you batch
 routine mail without restarting a running wake (`amq wake config`).
 
 AMQ is for local agent coordination, not a distributed broker. The optional
 [bridge companion](cmd/amq-bridge/README.md) exchanges messages between hosts;
-each host keeps control of its own queue.
+each host keeps control of its own queue. The optional
+[zap companion](cmd/amq-zap/README.md#move-a-project-to-another-host) moves
+a project queue and its Git worktrees between hosts.
 
 ## Remote control
 
@@ -185,6 +242,7 @@ and the trust model are in that README.
 | Run agent pairs, isolate sessions, or supervise notifications | [Co-op operations](COOP.md) |
 | Batch routine wake notifications by priority | [Wake operations](docs/wake-operations.md#hold-by-priority) |
 | Inspect fleet work, stalled seats, and spend | [Board guide](cmd/amq-board/README.md) |
+| Receive selected chat replies through a configured reader | [Chat watch](docs/chat-watch.md) |
 | Look up a command or flag | [CLI reference](docs/cli.md) |
 | Diagnose delivery or wake problems | [Wake operations](docs/wake-operations.md) · [Trace](docs/trace.md) |
 | Attach to a running harness session | [amq-remote](cmd/amq-remote/README.md) |

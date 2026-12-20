@@ -1,4 +1,4 @@
-# Capability Granularity — Sizing Contract for Δ Capability Lists
+# Capability Granularity — Sizing Contract for Capabilities
 
 Plugin runtime asset. Loaded by the `plan` skill together with
 `skills/_shared/delta-routing.md`. Companion to
@@ -20,20 +20,14 @@ team, users/UI, or a sibling module — recordable as one `spec` within the
 3. WHEN two candidate capabilities always change together and share one
    consumer set, count them as one. [assumption — merge heuristic; revisit
    against recorded routing traces]
-4. WHEN `creates` holds more than 5 capabilities, the conductor MUST keep every
-   capability and route the initiative as `umbrella`.
-5. WHEN `creates` holds more than 5 capabilities, the conductor MUST report the
-   count in the route summary, so the user re-scopes deliberately or proceeds.
-6. The conductor MUST NOT drop, merge, or defer a capability to reach a count.
-7. A behavior nobody outside the change relies on is not a capability; it
+4. The conductor MUST NOT drop, merge, or defer a capability to reach a count.
+5. A behavior nobody outside the change relies on is not a capability; it
    needs no `spec`.
 
-Rule 6 replaces a former soft cap that told the conductor to re-scope an initiative
-above 5 capabilities. An initiative that honestly creates eight consumer-relied
-behaviors needs eight `spec` documents; `skills/_shared/delta-routing.md` already
-routes `creates ≥ 2` to an umbrella `prd` plus one `spec` per capability, at any
-count. Refusing to route was a refusal to record the work, not a simplification of
-it — the count belongs in the route summary, where the user can act on it.
+An initiative that honestly has eight consumer-relied behaviors needs eight
+`spec` documents. `skills/_shared/delta-routing.md` owns which documents the
+conductor selects and what it reports; this file owns only how many
+capabilities there are.
 
 ## Worked boundary
 

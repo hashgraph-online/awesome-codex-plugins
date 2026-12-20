@@ -68,6 +68,19 @@ fingerprints of the dbt project and of the semantic layer.
 Sweeps every axis against the snapshot and returns one report ranked by blast
 radius. Read-only. `check` warns when the baseline looks stale.
 
+On MotherDuck, `maintain` reads the database live and priced by default: the
+schema and volume axes are free catalog reads, and the grain axis is offered
+with an estimate. A view has no catalog row count, so volume names it as not
+compared.
+
+On a MotherDuck source read through its local mirror (`motherduck.read_from:
+mirror`, or `duckdb.path` set to `.dex/mirror/<database>.duckdb`), refresh the
+mirror before checking:
+`dex mirror --confirm --budget <seconds>` then `dex maintain check`. The check
+reads the refreshed copy for free, so a fast-moving source costs one priced
+copy per loop. A read-scaling token reads a replica that can lag the primary by
+tens of seconds, so a change made a moment ago may not be in the copy yet.
+
 On a project that runs the Elementary dbt package, the package's own relations
 (`dbt_run_results`, `data_monitoring_metrics`, its `__tmp_` tables and the rest)
 are left out of the schema, volume and grain axes: every run grows their history
@@ -81,6 +94,58 @@ like none of its models is still checked, a relation named in `<objects>` is
 checked whatever it is, and `--include-elementary` checks them with the rest,
 on `check`, `schema`, `volume` and `grain` alike. Whether the package is running
 is `maintain incidents`'s answer, not drift's.
+
+## The orchestration layer
+
+Where `orchestration.vendor` is set, the orchestration project is the third
+project layer. `maintain snapshot` fingerprints it from its files alone, with
+no connection: each entry of `dex_schedule.yml` by the sha256 of its text, and
+each `defs.yaml` under `orchestration.path` by its path and sha256
+(`data.orchestration_layer` counts them). `maintain check` then reads it on its
+own axis, `orchestration`, free on every connector, by deriving the schedule
+from the declarations and the catalog as `transform plan` would and holding
+the file to it. What Dex wrote is the derivation the newest applied plan
+recorded, else each entry as the snapshot pinned it.
+
+- `orchestration_stale` (medium): an entry Dex wrote that the declarations or
+  the catalog would now derive differently, or that they would add or drop.
+  `data.fields` names what differs (`cron`, `freshness.deadline_cron`, ...); a
+  probe that would now take another rung names it under `data.rung`, with the
+  derivation's `probe_reason`, so a source repartitioned on its
+  `loaded_at_field` reads `rung: pruned`.
+- `schedule_hand_edited` (low): an entry that differs from what Dex wrote,
+  edited, added or removed by hand. A person owns it.
+- `orchestration_definition_changed` (low): a `defs.yaml` added, removed or
+  changed since the snapshot.
+- `deadline_at_risk`: where `orchestration.instance` names a Dagster
+  instance, each `materialized_by` entry is held to its model's successful
+  runs among the newest 100. A run's transit is the time from the trigger tick
+  at or before its start to its end, or from its own start where it started
+  more than 15 minutes after that tick (a run an earlier cron triggered); the
+  lead is the time the schedule as it stands leaves from a trigger tick to the
+  next deadline tick. Medium where the 95th percentile of the transits
+  (`data.transit_seconds`: `value`, `percentile`, `sample_size`) exceeds the
+  lead (`data.lead_seconds`), high where a run already ended after its
+  deadline (`data.late`). The declaration's basis changes nothing.
+- `deadline_unchecked` (low): a deadline whose runs were not read, or fewer
+  than five successful ones (`too_few_runs`): unknown, never safe. No instance
+  configured is a warning instead.
+
+`maintain reconcile orchestration` derives the schedule again and stores the
+stale entries' re-derivation as a plan of its own (`data.orchestration_plan_id`),
+recording the derivation as `transform plan` does, so the next check reads it
+as what Dex wrote. Every hand edit is kept as written and proposed as advisory,
+and so is a `defs.yaml` change. An at-risk deadline gets a longer lead
+(`data.proposed_lead`: the percentile rounded up past itself to the next 15
+minutes), declared as the deadline's own `lead` on the model's column and
+stored as a plan of its own (`data.deadline_plan_id`), which derives the
+entry's trigger in the same plan and carries any stale entry with it. No lead
+is proposed at or past the deadline's smallest interval between ticks (or a
+day): the finding then says the deadline cannot be met by moving the trigger,
+names the declaration (`data.declaration`), and its proposal is advisory. A
+baseline pinned before the layer existed says
+so in a warning and still compares the schedule against the last plan's
+derivation.
 
 ## `maintain schema [<objects>]`: structural drift
 
@@ -232,7 +297,7 @@ Needs no baseline. The classes of finding:
   nodes that warned rather than failed (`node_warned`, ranked low, because a
   project running relationship tests at `severity: warn` has warnings by design);
   and models the project declares that built no relation. Each node is judged
-  by the latest dated run that attempted it (#1524): every building
+  by the latest dated run that attempted it: every building
   `run_results.json` in the project's target path and in Dex's artifact
   directory, ordered by dbt's `generated_at`, plus the per-node record each
   `transform build` keeps in `dex_node_runs.json` (statuses only), since Dex's
@@ -269,7 +334,7 @@ Needs no baseline. The classes of finding:
   the project's time spine (a `time_spine:` config, or the
   `metricflow_time_spine` name) or a model generated in SQL
   (`dbt_utils.date_spine` included) is not compared either, since the spine
-  supplies anchors rather than a population, and `notes` names it (#988). A
+  supplies anchors rather than a population, and `notes` names it. A
   model that only joins a spine keeps its check. A real parent relation that is
   absent from the warehouse is still a warning.
 - **Column contract**: `column_missing`, `column_undeclared` and
@@ -280,7 +345,7 @@ Needs no baseline. The classes of finding:
   `unique_combination_of_columns` test, a semantic model's primary entity,
   then a naming guess. `data.source` says which one. A declared grain is
   counted in the declared-fact statement below, so it is priced with it.
-  `data.grain_coverage` (#1223) holds one record per declared key, whichever
+  `data.grain_coverage` holds one record per declared key, whichever
   source declared it (`model`, `columns`, `source`, `status`, `reason`,
   `measured`), so a key that held is stated rather than read out of an absent
   finding. `status` is `proven` (the exact distinct count reached the row
@@ -294,13 +359,13 @@ Needs no baseline. The classes of finding:
   naming guess has no record, and the field is absent when the grain class is
   suppressed. Only `proven` is a pass. `measured` carries the row and distinct
   counts where both were read; the warehouse's own words stay in `notes`.
-- **Join contract** (#228, #857): every equality join's coverage, measured
+- **Join contract**: every equality join's coverage, measured
   with one aggregate probe per driving relation and recorded under
   `data.join_coverage`, one record per join:
   - `declared`: what the declaration says about the join. It is `required` when
     a column it supplies is declared `null_rule: never` on a LEFT join, or the
     column carrying the driving key declares a `references` that names the
-    joined relation, whatever its `role` and on a LEFT join too (#1459): a
+    joined relation, whatever its `role` and on a LEFT join too: a
     `references` means every non-null value exists in the parent, which is how
     the `relationships` test it renders reads it, so a missing reference is
     written as a NULL and passes both. A version label
@@ -311,13 +376,13 @@ Needs no baseline. The classes of finding:
   - `measured` and `coverage`: eligible, matched and unmatched rows and
     distinct keys, NULL-key rows apart. Coverage is `null` when nothing is
     eligible.
-  - `key_conversion` (#861), on a join that compares a key through a cast or a
+  - `key_conversion`, on a join that compares a key through a cast or a
     `lower`, `upper` or `trim` (`try_cast(a.k as int) = b.k`): each side's keys
     as the probe applied them, a hard cast measured as its safe form. Keys the
     conversion fails on stay eligible and unmatched, and are counted apart as
     `measured.conversion_failed_rows` and `conversion_failed_keys`, so a failed
     cast reads differently from a missing parent.
-  - `effective_input` (#1085, #1324), on a join one of whose sides is read
+  - `effective_input`, on a join one of whose sides is read
     through a filtering or grouped CTE or subquery: per side, the physical
     `relation`, the scopes it was read `through` and the `filters` the probe
     applied to it. The measured counts are over those rows, so a key present
@@ -366,7 +431,7 @@ Needs no baseline. The classes of finding:
     row (`threshold_source: contract`, high). With `declarations.render_tests`
     on, an INNER join so required also renders `dex_join_coverage`, a build
     test reading the same two inputs and failing with the same
-    `unmatched_rows` (#1456); a LEFT one to the whole parent leaves that to
+    `unmatched_rows`; a LEFT one to the whole parent leaves that to
     `relationships`.
     Otherwise the stated defaults,
     0.2 and 0.9 of eligible rows (`threshold_source: default`). On a LEFT join
@@ -378,13 +443,13 @@ Needs no baseline. The classes of finding:
     record is `satisfied`, keeps its measured counts, and names the entry
     under `unmatched_accounted_for` (`by`: `assumption` or
     `population_filter`, the `column`, and the `withheld_finding` the default
-    would have raised). `join_no_match` still stands (#1162).
+    would have raised). `join_no_match` still stands.
   - `join_field_all_null` (high): a column the join supplies, declared
     `null_rule: never`, NULL on every row. `join_field_newly_null` (medium):
     one with no rule, NULL on every row, where the exploration cache profiled
     the same relation with values in it. Otherwise the column is listed on the
     record as `derived_columns_all_null`, not reported.
-- **Declared facts** (#496), each an aggregate-only statement against the
+- **Declared facts**, each an aggregate-only statement against the
   built relation:
   - `unit_out_of_range` (medium): a column declared `fraction` with values
     outside 0 to 1, or declared `percent` whose values all sit within 0 to 1.
@@ -398,20 +463,20 @@ Needs no baseline. The classes of finding:
     excludes still present (for `includes`, any other value or NULL), as a
     count and never as rows.
   - `parent_population_missing` (high) and `parent_population_unexpected`
-    (high), for a model declaring `population.parent` (#857): eligible parent
+    (high), for a model declaring `population.parent`: eligible parent
     keys with no row in the model, and model keys the parent does not have,
     as distinct-key counts. A population filter whose column the parent also
     has is applied to the parent first (`excluded_by_filters`); one it lacks is
     named in `filters_unapplied` and drops the missing finding to medium.
     Unexpected keys are never the population. Each declared parent has a
     record under `data.parent_population` with the same statuses as a join.
-    The parent may be an installed package's model (#1155), measured on the
+    The parent may be an installed package's model, measured on the
     relation the manifest names for it; with `--target dev` (and on a build's
     `--verify`) a package that sets `+schema` is read in the
     `<dev schema>_<name>` namespace dbt built it into.
   - `population_delta` (high with orphan keys, medium with missing parents,
     low for parents kept with no children), on `transform build --verify`
-    only, for a built model that declares no `population.parent` (#1228): the
+    only, for a built model that declares no `population.parent`: the
     same counts against the parent dex drafts for it, plus the rows whose child
     columns are all NULL or zero (a sign of parents kept with no children, not
     proof: children whose amounts sum to zero read the same). It asks which rows the model is for rather
@@ -427,14 +492,14 @@ Needs no baseline. The classes of finding:
     and `temporal_first_attainment_mismatch` (high), `temporal_population_missing`
     and `temporal_population_unexpected` (high), and
     `temporal_provenance_contradicted` (medium), for a model declaring `history`
-    (#1027): its columns against what the snapshot's versions and the declared
+   : its columns against what the snapshot's versions and the declared
     policy give, as entity counts. Each contract has a record under
     `data.temporal_contracts`, keeping the snapshot's execution, the assertions
     checked, and what stayed unchecked apart. `no_history_observed` and every
     `unchecked` reason are not clean: see the transform skill's `declarations.md`,
     "Temporal contracts".
   - `freshness_exceeded` (high on a `capture` basis, medium on `business`), for
-    a time column declaring `freshness` (#1460): its newest value trails the
+    a time column declaring `freshness`: its newest value trails the
     warehouse's clock by more than `max_lag`, read in one statement as whole
     epoch seconds, or it holds no value at all (`reason: no_rows` or
     `all_null`), since no rows is not fresh. Each declared freshness has a
@@ -462,7 +527,7 @@ Needs no baseline. The classes of finding:
   NULL or aggregated away, too few observations to call, or the scan is
   offered.
 - **Declared foreign keys, on a project format with no dbt artifacts**
-  (#1197). dbt runs a `relationships` test itself and build status reads its
+ . dbt runs a `relationships` test itself and build status reads its
   result, so on dbt this does not run. Any other project format (one named
   under `project.format`) has each declared foreign key measured against its
   parent with the join contract's coverage probe, priced in the same single
@@ -487,6 +552,38 @@ Needs no baseline. The classes of finding:
   format declares none (in scope), declares nothing readable, or the warehouse
   is unreachable.
 
+- **Orchestration contract**: where `orchestration.vendor` is set,
+  whether the project runs when it says, read from the repository alone (the
+  schedule file, the project's graph and its declarations; no warehouse, no
+  run history):
+  - `deadline_unreachable` (high): a declared `freshness.deadline` whose model
+    no trigger in `dex_schedule.yml` reaches in the window before it
+    (`lower_bound_delta`, as the plan derives it) on some day of the coming
+    year, in the declaration's zone. The triggers are the model's own
+    `on_cron` entry, or the `on_cron` entries below a `downstream` one. Every
+    declared deadline is judged, one listed under `not_carried` (one policy
+    per asset) included, against the trigger that carries the other
+    (`data.not_carried: true`), and the finding names the declaration. An
+    `on_cron` entry whose ticks miss its own `freshness` window (a hand edit)
+    is the same finding, with `data.policy` and `data.day`. One per model.
+  - `root_untriggered` (high): a model with no model above it that no trigger
+    reaches (no entry, `trigger: none`, or `downstream` with no `on_cron`
+    model below), where it or a model below it declares freshness. An
+    `on_cron` consumer waits for every model it reads to be built, so it waits
+    on a root nothing runs. `data.consumers` names them.
+  - `schedule_entry_dangling` (medium): an entry naming a model or source the
+    project no longer defines (a disabled or ephemeral model still exists; a
+    bare name matches a versioned model).
+  - `orchestration_unloadable` (high): the code location does not load (`dg
+    check defs` on a copy of the tree, as before a plan is stored).
+
+  `data.suppressed` names `orchestration` where no orchestration project is
+  configured, the schedule file is missing or does not load, or there is no
+  dbt project, so an unconfigured project is never read as clean; and
+  `orchestration_load` where the load was not run (no `[dagster]` extra, or a
+  sweep of chosen models). A caller that selects classes (the Dagster asset
+  checks) gets both as `not_selected`.
+
 A project that does not compile is reported first and suppresses everything
 else. `data.suppressed` names every class that did not run and why.
 
@@ -504,9 +601,13 @@ it refreshes stale and missing mutation scores, and that runs dbt (see below).
   names them with the reason, and counts disabled tests and tests on an excluded
   resource.
 - **Own tests.** `own_tests` counts `generic` (attached to the resource),
-  `singular` (a test file that reads it), `unit` (a unit test on that model) and
-  `freshness` (a source's declared check) apart, and `severity` splits its data
-  tests into `error` and `warn`. `tested` is true when any own test exists.
+  `singular` (a test file that reads it), `unit` (a unit test on that model),
+  `freshness` (a source's declared check) and `monitor` (an Elementary history
+  test, which judges this run against earlier runs' history and asserts neither
+  the model nor any column) apart, and `severity` splits its data tests other
+  than monitors into `error` and `warn`. A monitor counts toward no assertion
+  figure: `tested` is true when any own test other than a monitor exists, so a
+  model whose only tests are monitors reads `tested: false`.
 - **Downstream.** `downstream_tests.count` is the data tests on the resources
   that read this one, and `on` names those resources. They never count as its
   own coverage. A unit test on a downstream model is not one: it reads fixtures.
@@ -590,6 +691,25 @@ one coverage number.
   (`no_mutable_sql`) is a model a run refused for its SQL alone: no comparison,
   filter, join, CASE, division, window frame or aggregate to plant a defect in.
   It reads `missing` again once its SQL or tests change.
+- **Schedule.** Where `orchestration.vendor` is set, `data.schedule` says which
+  selected models `dex_schedule.yml` reaches, read from the repository
+  alone as `maintain verify`'s orchestration contract reads it. Each record
+  names the `model`, its own entry's `trigger` (`null` with no entry), `cron`,
+  `tz`, `evidence` and `line`, `reached`, and `reached_by`, the `on_cron`
+  entries whose runs build it (its own, or those below a `downstream` entry;
+  10 at most, the rest in `reached_by_elided`). Orphans come first, each with
+  a `reason` (`no_entry`, `trigger_none`, `no_scheduled_model_below`) and the
+  `declaration` that would schedule it; 25 records at most, the rest counted
+  in `data.elided.schedule`, and `--full` lists them all. `by_trigger` counts
+  the entries, and `summary.models.scheduled` is the models reached over the
+  models the schedule can name, `complete` when every one is reached. An
+  ephemeral model builds no asset and is listed under `not_assets`, outside
+  the ratio. Where the file was not read, `status` is `not_read` with a
+  `reason_code` (`orchestration_unconfigured`, `no_dbt_project`,
+  `no_schedule_file`, `schedule_unreadable`, `schedule_does_not_load`,
+  `graph_unreadable`, or `no_inventory` where coverage stopped before its
+  inventory) and no ratio is given: never a project with nothing to
+  schedule.
 - **Refresh (`--mutate`).** Runs `transform test --mutate` for each `stale` and
   `missing` model, then reports the sections as they now stand. Models run in
   the order the selector names them; with no selector, `missing` before
@@ -645,7 +765,7 @@ one coverage number.
   `claim`, the id of the fact it checks, on its entry in the resource's `tests`
   list, and is matched to that fact by the claim, whatever its kind or column,
   except that a single-column grain's `not_null` carries the grain's claim but
-  is never its check: only its `unique` is. A test with no claim (hand-written, or rendered before #1448) and a generated
+  is never its check: only its `unique` is. A test with no claim (hand-written, or rendered before tests carried claims) and a generated
   test such as `dex_freshness` are matched by kind and column, and a generated
   test is never listed as stale. A fact with tests says
   which under `matched_by`: `claim` or `kind_and_column`. A test whose claim
@@ -653,14 +773,15 @@ one coverage number.
   column renamed since, which keeps its claim) is listed apart under
   `data.declarations.stale_claims`, and still counts where its kind and column
   match. Where the declared fact changed, remove the test and declare the fact
-  again to render it with a current claim (#1498). A test of a renamed model or
+  again to render it with a current claim. A test of a renamed model or
   column keeps its claim on purpose, so its history stays with it: leave it as
   it is.
 
 ## `maintain reconcile [<class>]`
 
 Proposes the dbt edits that bring the project back in sync, as reviewable diffs,
-optionally scoped to `schema`, `volume`, `grain`, or `semantic`. It composes every
+optionally scoped to `schema`, `volume`, `grain`, `semantic` or `orchestration`
+(the last re-derives a stale schedule; see the orchestration layer above). It composes every
 layer's declarations first, so a grain the semantic layer already declares is not
 proposed as though nothing declared it.
 
@@ -740,7 +861,7 @@ with none, without a Snowflake connection to read it. The wrapper installs the
 | Axis | On Semantic Views |
 |---|---|
 | `snapshot` | fingerprints each logical table (`view.table`, with its members' columns and its primary and unique keys, each key's claim recorded under `key_claims`: `primary` for `primary_key`, `unique` for each `unique_keys` entry), each table and view-level metric, and each key-equality relationship with its ordered pairs and arity (`many_to_one`, `one_to_one` or `many_to_many`); records `vendor: snowflake` and Dex's rule-set revision as `format_version`, and each table's primary key as its declaration (`declarations`), since a Semantic View has no metadata key. The hash covers a canonical form, so a view read back from Snowflake (upper-case names, defaulted `access_modifier` and `data_type`) fingerprints as its file |
-| `schema` | adds the four `declared_*` codes, each naming the view, the element (`tables['orders'].dimensions['region']`, `tables['orders'].primary_key`, `relationships['orders_customers']`, `tables['paid'].base_table.definition`, `metrics['aov']`) and the column, from the metadata Dex captured with no Snowflake object created (#1293). `declared_column_missing`: a dimension, time dimension, fact or metric, a relationship's columns on either side, a `primary_key` or `unique_keys` entry, or a `base_table.definition` query reads a column its table no longer has. `declared_relation_missing`: a logical table's `base_table` gone since the baseline. `declared_type_conflict`: `SUM`/`AVG` over text (`high`: Snowflake creates the view and fails every query reading it), a time dimension over a column that is not temporal (`medium`: Snowflake answers with the column's values, so it is advised and never cut), and a declared `data_type` in another family than the warehouse's (`low`: Snowflake ignores it and records the column's own). `declared_dependency_dropped`: everything the reader would then refuse, to a fixpoint: a member reading a removed member, a member reading across a removed relationship, a derived metric reading a removed metric. A relation neither the connection nor the baseline lists, a `definition` Dex cannot read, and an expression the reader refused are named in `warnings` as unchecked |
+| `schema` | adds the four `declared_*` codes, each naming the view, the element (`tables['orders'].dimensions['region']`, `tables['orders'].primary_key`, `relationships['orders_customers']`, `tables['paid'].base_table.definition`, `metrics['aov']`) and the column, from the metadata Dex captured with no Snowflake object created. `declared_column_missing`: a dimension, time dimension, fact or metric, a relationship's columns on either side, a `primary_key` or `unique_keys` entry, or a `base_table.definition` query reads a column its table no longer has. `declared_relation_missing`: a logical table's `base_table` gone since the baseline. `declared_type_conflict`: `SUM`/`AVG` over text (`high`: Snowflake creates the view and fails every query reading it), a time dimension over a column that is not temporal (`medium`: Snowflake answers with the column's values, so it is advised and never cut), and a declared `data_type` in another family than the warehouse's (`low`: Snowflake ignores it and records the column's own). `declared_dependency_dropped`: everything the reader would then refuse, to a fixpoint: a member reading a removed member, a member reading across a removed relationship, a derived metric reading a removed metric. A relation neither the connection nor the baseline lists, a `definition` Dex cannot read, and an expression the reader refused are named in `warnings` as unchecked |
 | `volume` | unchanged: it reads the warehouse, not the layer |
 | `grain` | measures each primary and unique key and each relationship's arity, worded as the view's claim with `declared_by: snowflake` and `claim` (`primary` or `unique` for a key, the arity for a relationship), since Snowflake trusts a declared key without checking it and a query through a relationship to a duplicated key counts its rows more than once. A key that never held is `declared_grain_not_unique`; one measurement proved unique at the baseline lapses as `key_lost_uniqueness` and names the claim too. `join_cardinality_exceeded` says Snowflake infers the arity from the referenced table's key. An ASOF or range relationship states no arity and is named unchecked |
 | `semantic` | definition drift free as everywhere: a table, member, metric or relationship added, removed or changed. A changed primary key is `declaration_changed` on `grain`. A move to a newer pinned rule set is `semantic_format_changed`, not every definition changed |
@@ -825,7 +946,7 @@ for each source the failing test's lineage reads.
 
 `maintain diagnose` takes each open incident to a cause. One field of a
 diagnosis answers the question a person reading a metric asks first: does this reach me?
-`data.diagnoses[].semantic_readers` (#1478) names the semantic-layer objects
+`data.diagnoses[].semantic_readers` names the semantic-layer objects
 that read the failing test's columns, read from dbt's semantic layer the way
 `maintain snapshot` fingerprints it, with no warehouse query.
 
@@ -859,6 +980,7 @@ that no metric downstream reads the column.
 | Axis | Cost |
 |---|---|
 | `schema`, `volume`, semantic definitions | free metadata, everywhere |
+| `orchestration` | free: repository files and the catalog's partitioning metadata |
 | `grain`, semantic dimension cardinality | scans; billed handshake on a metered connector |
 | `verify` build status | free (artifacts on disk) |
 | `verify` row counts | free object metadata, except a view, which keeps no count: those are batched into one aggregate-only statement, priced, and returned in `data.offer` |

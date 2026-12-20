@@ -1,0 +1,27 @@
+{
+  "note": "Dropbox API v2 scoped to a single isolated app folder. Seed folders with path and files containing name and content or content_base64. File uploads use Dropbox-API-Arg and binary request bodies. No external account access.",
+  "url_env": "DROPBOX_API_URL",
+  "token_env": "DROPBOX_TOKEN",
+  "headers": {
+    "authorization": "Bearer genesis-test-dropbox"
+  },
+  "seed_protocol": "dropbox",
+  "collections": {
+    "folders": []
+  },
+  "routes": [
+    {"method":"POST","path":"/2/files/create_folder_v2","action":"create","collection":"files","key":"id","protocol":"dropbox"},
+    {"method":"POST","path":"/2/files/upload","action":"create","collection":"files","key":"id","binary_in":true,"protocol":"dropbox"},
+    {"method":"POST","path":"/2/files/copy_v2","action":"create","collection":"files","key":"id","protocol":"dropbox"},
+    {"method":"POST","path":"/2/files/list_folder","action":"list","collection":"files","key":"id","protocol":"dropbox"},
+    {"method":"POST","path":"/2/files/list_folder/continue","action":"list","collection":"files","key":"id","protocol":"dropbox"},
+    {"method":"POST","path":"/2/files/list_revisions","action":"list","collection":"files","key":"id","protocol":"dropbox"},
+    {"method":"POST","path":"/2/files/search_v2","action":"list","collection":"files","key":"id","protocol":"dropbox"},
+    {"method":"POST","path":"/2/files/search/continue_v2","action":"list","collection":"files","key":"id","protocol":"dropbox"},
+    {"method":"POST","path":"/2/files/get_metadata","action":"get","collection":"files","key":"id","protocol":"dropbox"},
+    {"method":"POST","path":"/2/files/download","action":"get","collection":"files","key":"id","protocol":"dropbox"},
+    {"method":"POST","path":"/2/files/move_v2","action":"update","collection":"files","key":"id","protocol":"dropbox"},
+    {"method":"POST","path":"/2/files/restore","action":"update","collection":"files","key":"id","protocol":"dropbox"},
+    {"method":"POST","path":"/2/files/delete_v2","action":"delete","collection":"files","key":"id","protocol":"dropbox"}
+  ]
+}

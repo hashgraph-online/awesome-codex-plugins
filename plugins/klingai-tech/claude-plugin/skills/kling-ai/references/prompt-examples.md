@@ -4,21 +4,23 @@
 
 **English**
 
-- Use Kling Image 4.0 to generate a series of three 8K images in one request. Show the same red panda in a vintage spacesuit exiting a space station through an airlock, drifting past a porthole, and turning to look at the blue Earth. Keep the panda's appearance and spacesuit consistent across all three images.
-- Use Kling 4.0 to generate a 20-second cinematic video. A mech warrior drops from high above and slams into the ground. The shockwave instantly sends rubble and dust flying as the camera pushes in fast to emphasize the impact.
-- Use Kling 4.0 Flash to create a 20-second, 720p video with my sneaker product photo as the first frame. Have the camera slowly orbit the shoe and hold on a close-up of the upper.
-- Open my Kling AI motion library and show me previews of my saved motions. After I pick one, use a compatible motion control model to apply it to the subject image I provided and generate a video.
-- Use Kling AI to create my first reusable Element named “Xiaobai” from the front and side views of my character, so I can keep the character consistent in future projects.
+- Use Kling 4.5 Preview to create a cinematic explainer on the ancient Egyptian pyramids with narration, music, and SFX.
+- Use Kling 4.5 Preview to turn my uploaded outfit photo into a natural, realistic UGC video in a modern home.
+- Use Kling 4.0 Omni-Ref with my reference video to recreate the viral Chinese Celestial Palace aesthetic and keep its BGM.
+- Use Kling 4.0 Omni-Ref with Girl A and Girl B from my Kling Elements to create a cohesive Japanese story music video.
+- Use Kling Image 4.0 to create 3 cinematic concept stills for a claymation explainer on Odysseus's journey.
 
 **简体中文**
 
-- 使用可灵图片 4.0 一次生成 3 张 8K 连续组图。让同一只身穿复古宇航服的小熊猫依次从空间站出舱、掠过舷窗、转身望向蓝色地球
-- 使用可灵 4.0 生成一段 20 秒电影感视频：机甲战士从高空重砸地面，冲击波瞬间震开碎石与尘雾，镜头快速推近，充满力量感
-- 使用可灵 4.0 Flash，把我提供的运动鞋商品图作为首帧，生成一段 20 秒、720p 的视频，镜头缓慢绕过鞋身，最后停在鞋面细节上
-- 使用可灵AI查看动作库，预览已保存的动作；选定后，用可用的动作控制模型将该动作应用到我提供的主体图片生成视频
-- 使用可灵AI将我提供的角色正面图和侧面图保存为第一个可复用主体，命名为“小白”，方便后续创作时保持角色一致
+- 使用可灵 4.5 Preview 生成一条写实电影风的古埃及金字塔知识科普视频，同步生成旁白、背景乐和音效。
+- 使用可灵 4.5 Preview 把我的穿搭图片生成一条自然逼真的电商 UGC 视频，女主在时尚现代的家里展示服装。
+- 使用可灵 4.0 全能参考，参考我提供的视频复刻爆火的中式天宫美学大片，并保留原视频的 BGM。
+- 使用可灵 4.0 全能参考，调用我主体库里的两个角色制作一条日系双女主剧情 MV 视频，保持角色形象一致。
+- 使用可灵图片 4.0 生成 3 张爆火中式天宫美学概念组图：云海宫阙、仙雾长阶与金殿日出。
 
-The 8K image example requires live support for the requested resolution, Series Mode, and image count together. If 8K is unavailable, explain the supported options before generation.
+Kling 4.5 Preview availability and per-tier defaults/caps (such as `1080p` + `30s` for members and `480p` + `10s` for non-members) are governed strictly by live `who_am_i`. Only when a requested model or higher-tier setting (such as `kling-video-v4_5_preview` omitted from `who_am_i`, or a non-member requesting `1080p`, `30s`/`31`–`45`s, or `draft_to_final_video` and hitting a live cap or `AUTH.MembershipNeed`) is unavailable on the account, do not silently swap models/settings—present two options: (1) subscribe or upgrade membership at `https://kling.ai/app/membership/membership-plan?r=26`, or (2) use the account's live-supported `kling-video-v4_5_preview` settings (such as `480p`/`10s`) or confirm a compatible model in live `who_am_i` such as Kling 4.0 (`kling-video-v4_0`, up to 30s/1080p) or Kling 4.0 Flash (`kling-video-v4_0_flash`, up to 20s/720p).
+
+The image series example requires live support from `who_am_i` for Series Mode and the requested image count and resolution together. If a requested resolution such as `4K` or `8K` is unavailable, explain the limit and ask before changing resolution rather than silently downgrading.
 
 ## Natural-language requests
 
@@ -65,6 +67,18 @@ Element update:
 Element reuse:
 
 > Use my "Blue sneaker" Element in a product image. Check its resource type and model compatibility first, and tell me if another source image is required.
+
+Text-to-audio (professional mode with saved voice):
+
+> Browse my Kling AI voice library, pick a calm female narrator voice, and prepare a professional-mode Audio 1.0 generation where she says "Welcome to today's show" over soft piano music so we can download separated stems or edit it later.
+
+Audio edit and stem ZIP download:
+
+> Take the completed professional audio work from that task, replace the narrator with a warm male official voice saying the same line while keeping the soft piano background, and once it finishes give me the WAV four-track ZIP download.
+
+Personal voice creation and Omni video voice binding:
+
+> Create a reusable personal voice named "Brand Host" from my attached 10-second voice clip, then prepare a 5-second Kling 4.0 Omni Reference video where the character in my portrait image speaks using that saved voice ID.
 
 ## Prompt construction
 

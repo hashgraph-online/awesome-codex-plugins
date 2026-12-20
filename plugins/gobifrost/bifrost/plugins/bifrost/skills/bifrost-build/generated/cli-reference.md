@@ -14,7 +14,8 @@ Options:
   --help  Show this message and exit.
 
 Commands:
-  authz  Inspect runtime credentials and the authority version.
+  authz                Inspect runtime credentials and the authority...
+  workload-identities  Manage outbound OAuth workload identities.
 ```
 
 ### `admin authz`
@@ -46,6 +47,102 @@ Usage: admin authz legacy-status [OPTIONS]
 Options:
   --json  Emit JSON instead of human-readable output.
   --help  Show this message and exit.
+```
+
+### `admin workload-identities`
+
+```
+Usage: admin workload-identities [OPTIONS] COMMAND [ARGS]...
+
+  Manage outbound OAuth workload identities.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+
+Commands:
+  create    Register a JWT for Global integrations or an organization's...
+  delete    Delete an unused workload identity.
+  discover  Show available JWT files and identity hints from the API mount.
+  list      List registered identities and their approved token endpoints.
+  update    Rename an identity in use or edit an unused identity's settings.
+```
+
+#### `admin workload-identities create`
+
+```
+Usage: admin workload-identities create [OPTIONS]
+
+  Register a JWT for Global integrations or an organization's MCP endpoint.
+
+Options:
+  --name TEXT             Display name in connection editors.  [required]
+  --file TEXT             Relative JWT file shown by discover.  [required]
+  --client-id TEXT        OAuth client ID approved for this JWT.  [required]
+  --token-endpoint TEXT   HTTPS endpoint approved to receive the JWT.
+                          [required]
+  --scope TEXT            Space-separated OAuth scopes.
+  --organization-id UUID  Organization ID for an MCP connection.
+  --resource-url TEXT     Approved HTTPS MCP endpoint.
+  --json                  Emit JSON instead of human-readable output.
+  --help                  Show this message and exit.
+```
+
+#### `admin workload-identities delete`
+
+```
+Usage: admin workload-identities delete [OPTIONS] SOURCE_ID
+
+  Delete an unused workload identity.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+```
+
+#### `admin workload-identities discover`
+
+```
+Usage: admin workload-identities discover [OPTIONS]
+
+  Show available JWT files and identity hints from the API mount.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+```
+
+#### `admin workload-identities list`
+
+```
+Usage: admin workload-identities list [OPTIONS]
+
+  List registered identities and their approved token endpoints.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+```
+
+#### `admin workload-identities update`
+
+```
+Usage: admin workload-identities update [OPTIONS] SOURCE_ID
+
+  Rename an identity in use or edit an unused identity's settings.
+
+Options:
+  --name TEXT             New display name.
+  --file TEXT             Relative JWT file shown by discover.
+  --client-id TEXT        OAuth client ID approved for this JWT.
+  --token-endpoint TEXT   HTTPS endpoint approved to receive the JWT.
+  --scope TEXT            Space-separated OAuth scopes; an empty value clears
+                          scopes.
+  --resource-url TEXT     Approved HTTPS MCP endpoint.
+  --global-integration    Allow the Global integration target.
+  --organization-id UUID  Allow this organization's MCP connection.
+  --json                  Emit JSON instead of human-readable output.
+  --help                  Show this message and exit.
 ```
 
 ## `agents`
@@ -347,19 +444,22 @@ Usage: apps create [OPTIONS]
   in place — there is no rollback.
 
 Options:
-  --name TEXT          name  [required]
-  --description TEXT   description
-  --slug TEXT          slug  [required]
-  --access-level TEXT  access_level
-  --app-model TEXT     app_model
-  --role-ids TEXT      role_ids (repeat for multiple; comma-split also
-                       accepted).
-  --organization TEXT  org ref (UUID or name) for organization_id.
-  --deps TEXT          Dependencies as a JSON literal or @path to a
-                       package.json / {name: version} file. Triggers a follow-
-                       up PUT to /dependencies after the app is created.
-  --json               Emit JSON instead of human-readable output.
-  --help               Show this message and exit.
+  --name TEXT                     name  [required]
+  --description TEXT              description
+  --slug TEXT                     slug  [required]
+  --access-level TEXT             access_level
+  --app-model TEXT                app_model
+  --connection-requirements TEXT  JSON object, array, or @path to YAML/JSON.
+                                  Repeat to add items. Use [] to clear.
+  --role-ids TEXT                 role_ids (repeat for multiple; comma-split
+                                  also accepted).
+  --organization TEXT             org ref (UUID or name) for organization_id.
+  --deps TEXT                     Dependencies as a JSON literal or @path to a
+                                  package.json / {name: version} file.
+                                  Triggers a follow-up PUT to /dependencies
+                                  after the app is created.
+  --json                          Emit JSON instead of human-readable output.
+  --help                          Show this message and exit.
 ```
 
 ### `apps delete`
@@ -550,19 +650,22 @@ Usage: apps update [OPTIONS] REF
   leaves the metadata change in place — there is no rollback.
 
 Options:
-  --name TEXT          name
-  --slug TEXT          slug
-  --description TEXT   description
-  --scope TEXT         scope
-  --access-level TEXT  access_level
-  --role-ids TEXT      role_ids (repeat for multiple; comma-split also
-                       accepted).
-  --deps TEXT          Dependencies as a JSON literal or @path to a
-                       package.json / {name: version} file. Triggers a follow-
-                       up PUT to /dependencies after the metadata patch.
-                       Mirrors `apps create --deps`.
-  --json               Emit JSON instead of human-readable output.
-  --help               Show this message and exit.
+  --name TEXT                     name
+  --slug TEXT                     slug
+  --description TEXT              description
+  --scope TEXT                    scope
+  --access-level TEXT             access_level
+  --connection-requirements TEXT  JSON object, array, or @path to YAML/JSON.
+                                  Repeat to add items. Use [] to clear.
+  --role-ids TEXT                 role_ids (repeat for multiple; comma-split
+                                  also accepted).
+  --deps TEXT                     Dependencies as a JSON literal or @path to a
+                                  package.json / {name: version} file.
+                                  Triggers a follow-up PUT to /dependencies
+                                  after the metadata patch. Mirrors `apps
+                                  create --deps`.
+  --json                          Emit JSON instead of human-readable output.
+  --help                          Show this message and exit.
 ```
 
 ## `audit`
@@ -888,6 +991,49 @@ Options:
   --config-type [string|int|bool|json|secret]
                                   config_type
   --description TEXT              description
+  --json                          Emit JSON instead of human-readable output.
+  --help                          Show this message and exit.
+```
+
+## `connections`
+
+```
+Usage: connections [OPTIONS] COMMAND [ARGS]...
+
+  Inspect and manage administrative connection field overrides.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+
+Commands:
+  get-mcp     Inspect one MCP connection's field sources and non-secret...
+  update-mcp  Replace MCP field overrides; use an empty object to clear...
+```
+
+### `connections get-mcp`
+
+```
+Usage: connections get-mcp [OPTIONS] CONNECTION_ID
+
+  Inspect one MCP connection's field sources and non-secret overrides.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+```
+
+### `connections update-mcp`
+
+```
+Usage: connections update-mcp [OPTIONS] CONNECTION_ID
+
+  Replace MCP field overrides; use an empty object to clear them.
+
+Options:
+  --connection-field-overrides TEXT
+                                  JSON object or @YAML/JSON file. Pass '{}' to
+                                  clear every override.  [required]
   --json                          Emit JSON instead of human-readable output.
   --help                          Show this message and exit.
 ```
@@ -1636,15 +1782,18 @@ Options:
 ```
 Usage: git connections [OPTIONS] COMMAND [ARGS]...
 
-  List, create, or delete Git connections.
+  Set up GitHub access and manage Git connections.
 
 Options:
   --help  Show this message and exit.
 
 Commands:
-  create  Connect an existing workspace or Solution to a repository.
-  delete  Disconnect Git from Workspace Sync or a Solution install.
-  list    List Workspace Sync and visible Solution Git connections.
+  create        Connect an existing workspace or Solution to a repository.
+  delete        Disconnect Git from Workspace Sync or a Solution install.
+  list          List Workspace Sync and visible Solution Git connections.
+  saved         List saved GitHub connections available in the current...
+  setup         Open GitHub setup in Bifrost.
+  setup-status  Show the latest GitHub App setup for the signed-in...
 ```
 
 ### `git connections create`
@@ -1659,9 +1808,12 @@ Options:
   --solution TEXT                 Solution install ID or slug.
   --ref, --branch TEXT            Git ref for the connection.  [default: main]
   --subpath TEXT                  Path to the Solution in the repository.
+  --connection TEXT               Saved GitHub connection name or ID.
   --git-source-id UUID            Authorized Solution Git source ID.
   --public                        Connect a public Solution repository without
                                   an App.
+  --personal-token                Use a saved Personal Access Token for
+                                  Workspace Sync.
   --strategy [publish-local|start-from-remote|reconcile]
                                   Workspace connection strategy.
   --decision TEXT                 Resolve a Workspace conflict as PATH=local
@@ -1693,6 +1845,52 @@ Usage: git connections list [OPTIONS]
 
 Options:
   --source [workspace|solution]  Omit to list both connection types.
+  --json                         Emit JSON instead of human-readable output.
+  --help                         Show this message and exit.
+```
+
+### `git connections saved`
+
+```
+Usage: git connections saved [OPTIONS]
+
+  List saved GitHub connections available in the current workspace.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+```
+
+### `git connections setup`
+
+```
+Usage: git connections setup [OPTIONS]
+
+  Open GitHub setup in Bifrost. GitHub approvals happen in the browser.
+
+Options:
+  --source [workspace|solution]  [default: workspace]
+  --personal-token               Open personal token setup for the selected
+                                 source.
+  --reuse-workspace-app          Start private Solution access using the
+                                 workspace App.
+  --org TEXT                     Solution organization ID or name. Defaults to
+                                 your organization.
+  --global                       Use the Global Solution scope.
+  --no-browser                   Print the setup URL without opening a
+                                 browser.
+  --help                         Show this message and exit.
+```
+
+### `git connections setup-status`
+
+```
+Usage: git connections setup-status [OPTIONS]
+
+  Show the latest GitHub App setup for the signed-in Bifrost account.
+
+Options:
+  --source [workspace|solution]  [default: workspace]
   --json                         Emit JSON instead of human-readable output.
   --help                         Show this message and exit.
 ```
@@ -1736,14 +1934,19 @@ Usage: integrations add-mapping [OPTIONS] INTEGRATION_REF
   managed OAuth handshake data as a writable CLI field.
 
 Options:
-  --organization TEXT    org ref (UUID or name) for organization_id.
-                         [required]
-  --entity-id TEXT       entity_id  [required]
-  --entity-name TEXT     entity_name
-  --config TEXT          config as JSON literal or @path to a YAML/JSON file.
-  --oauth-token-id TEXT  OAuth token UUID (opt-in; empty means leave unset).
-  --json                 Emit JSON instead of human-readable output.
-  --help                 Show this message and exit.
+  --connection-field-overrides TEXT
+                                  connection_field_overrides as JSON literal
+                                  or @path to a YAML/JSON file.
+  --organization TEXT             org ref (UUID or name) for organization_id.
+                                  [required]
+  --entity-id TEXT                entity_id  [required]
+  --entity-name TEXT              entity_name
+  --config TEXT                   config as JSON literal or @path to a
+                                  YAML/JSON file.
+  --oauth-token-id TEXT           OAuth token UUID (opt-in; empty means leave
+                                  unset).
+  --json                          Emit JSON instead of human-readable output.
+  --help                          Show this message and exit.
 ```
 
 ### `integrations create`
@@ -1758,11 +1961,18 @@ Usage: integrations create [OPTIONS]
   ``config_schema`` / ``items`` list.
 
 Options:
-  --workflow-links TEXT           workflow_links (repeat for multiple).
+  --connection-fields TEXT        JSON object, array, or @path to YAML/JSON.
+                                  Repeat to add items. Use [] to clear.
+  --allow-personal-connections / --no-allow-personal-connections
+                                  allow_personal_connections (tri-state; omit
+                                  to leave unchanged).
+  --workflow-links TEXT           JSON object, array, or @path to YAML/JSON.
+                                  Repeat to add items. Use [] to clear.
   --name TEXT                     name  [required]
   --description TEXT              description
   --notes TEXT                    notes
-  --config-schema TEXT            config_schema (repeat for multiple).
+  --config-schema TEXT            JSON object, array, or @path to YAML/JSON.
+                                  Repeat to add items. Use [] to clear.
   --entity-id TEXT                entity_id
   --entity-id-name TEXT           entity_id_name
   --default-entity-id TEXT        default_entity_id
@@ -1853,14 +2063,21 @@ Options:
                                   drops keys currently present on the
                                   integration (cascade-deletes related
                                   configs).
-  --workflow-links TEXT           workflow_links (repeat for multiple).
+  --connection-fields TEXT        JSON object, array, or @path to YAML/JSON.
+                                  Repeat to add items. Use [] to clear.
+  --allow-personal-connections / --no-allow-personal-connections
+                                  allow_personal_connections (tri-state; omit
+                                  to leave unchanged).
+  --workflow-links TEXT           JSON object, array, or @path to YAML/JSON.
+                                  Repeat to add items. Use [] to clear.
   --name TEXT                     name
   --description TEXT              description
   --notes TEXT                    notes
   --list-entities-data-provider TEXT
                                   workflow ref (UUID or name) for
                                   list_entities_data_provider_id.
-  --config-schema TEXT            config_schema (repeat for multiple).
+  --config-schema TEXT            JSON object, array, or @path to YAML/JSON.
+                                  Repeat to add items. Use [] to clear.
   --entity-id TEXT                entity_id
   --entity-id-name TEXT           entity_id_name
   --default-entity-id TEXT        default_entity_id
@@ -1899,15 +2116,19 @@ Usage: integrations update-mapping [OPTIONS] INTEGRATION_REF
   updates (it's set by the OAuth flow, not by CLI users).
 
 Options:
-  --organization TEXT    organization ref (UUID or name) — identifies the
-                         mapping to update.  [required]
-  --entity-id TEXT       entity_id
-  --entity-name TEXT     entity_name
-  --config TEXT          config as JSON literal or @path to a YAML/JSON file.
-  --oauth-token-id TEXT  OAuth token UUID (opt-in; omitted means leave
-                         unchanged).
-  --json                 Emit JSON instead of human-readable output.
-  --help                 Show this message and exit.
+  --organization TEXT             organization ref (UUID or name) — identifies
+                                  the mapping to update.  [required]
+  --connection-field-overrides TEXT
+                                  connection_field_overrides as JSON literal
+                                  or @path to a YAML/JSON file.
+  --entity-id TEXT                entity_id
+  --entity-name TEXT              entity_name
+  --config TEXT                   config as JSON literal or @path to a
+                                  YAML/JSON file.
+  --oauth-token-id TEXT           OAuth token UUID (opt-in; omitted means
+                                  leave unchanged).
+  --json                          Emit JSON instead of human-readable output.
+  --help                          Show this message and exit.
 ```
 
 ## `orgs`
@@ -1994,12 +2215,15 @@ Usage: orgs update [OPTIONS] REF
   :class:`RefResolver`; ambiguous names fail loudly with the candidate list.
 
 Options:
-  --name TEXT                   name
-  --is-active / --no-is-active  is_active (tri-state; omit to leave
-                                unchanged).
-  --tags TEXT                   tags (repeat for multiple).
-  --json                        Emit JSON instead of human-readable output.
-  --help                        Show this message and exit.
+  --name TEXT                     name
+  --personal-routines-enabled / --no-personal-routines-enabled
+                                  personal_routines_enabled (tri-state; omit
+                                  to leave unchanged).
+  --is-active / --no-is-active    is_active (tri-state; omit to leave
+                                  unchanged).
+  --tags TEXT                     tags (repeat for multiple).
+  --json                          Emit JSON instead of human-readable output.
+  --help                          Show this message and exit.
 ```
 
 ## `permissions`
@@ -2159,6 +2383,218 @@ Options:
   --help        Show this message and exit.
 ```
 
+## `reports`
+
+```
+Usage: reports [OPTIONS] COMMAND [ARGS]...
+
+  Explore on-demand usage, storage, and workflow reporting.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+
+Commands:
+  activity
+  ai
+  overview
+  reconciliation
+  storage
+  workflows
+```
+
+### `reports activity`
+
+```
+Usage: reports activity [OPTIONS]
+
+Options:
+  --start-date TEXT
+  --end-date TEXT
+  --org-id TEXT
+  --source [all|executions|chat|agents]
+  --group-by TEXT                 Comma-separated grouping dimensions.
+  --resource-id TEXT
+  --resource-type TEXT
+  --kind [tables|knowledge|files|archives|database]
+  --coverage [observed|unknown]
+  --solution-id TEXT
+  --model TEXT
+  --provider TEXT
+  --agent-id TEXT
+  --workflow-id TEXT
+  --workflow TEXT
+  --initiator-id TEXT
+  --status TEXT
+  --sort TEXT
+  --inactive-days INTEGER RANGE   [1<=x<=366]
+  --include-unknown
+  --page INTEGER RANGE            [x>=1]
+  --page-size INTEGER RANGE       [1<=x<=100]
+  --json                          Emit JSON instead of human-readable output.
+  --help                          Show this message and exit.
+```
+
+### `reports ai`
+
+```
+Usage: reports ai [OPTIONS]
+
+Options:
+  --start-date TEXT
+  --end-date TEXT
+  --org-id TEXT
+  --source [all|executions|chat|agents]
+  --group-by TEXT                 Comma-separated grouping dimensions.
+  --resource-id TEXT
+  --resource-type TEXT
+  --kind [tables|knowledge|files|archives|database]
+  --coverage [observed|unknown]
+  --solution-id TEXT
+  --model TEXT
+  --provider TEXT
+  --agent-id TEXT
+  --workflow-id TEXT
+  --workflow TEXT
+  --initiator-id TEXT
+  --status TEXT
+  --sort TEXT
+  --inactive-days INTEGER RANGE   [1<=x<=366]
+  --include-unknown
+  --page INTEGER RANGE            [x>=1]
+  --page-size INTEGER RANGE       [1<=x<=100]
+  --json                          Emit JSON instead of human-readable output.
+  --help                          Show this message and exit.
+```
+
+### `reports overview`
+
+```
+Usage: reports overview [OPTIONS]
+
+Options:
+  --start-date TEXT
+  --end-date TEXT
+  --org-id TEXT
+  --source [all|executions|chat|agents]
+  --group-by TEXT                 Comma-separated grouping dimensions.
+  --resource-id TEXT
+  --resource-type TEXT
+  --kind [tables|knowledge|files|archives|database]
+  --coverage [observed|unknown]
+  --solution-id TEXT
+  --model TEXT
+  --provider TEXT
+  --agent-id TEXT
+  --workflow-id TEXT
+  --workflow TEXT
+  --initiator-id TEXT
+  --status TEXT
+  --sort TEXT
+  --inactive-days INTEGER RANGE   [1<=x<=366]
+  --include-unknown
+  --page INTEGER RANGE            [x>=1]
+  --page-size INTEGER RANGE       [1<=x<=100]
+  --json                          Emit JSON instead of human-readable output.
+  --help                          Show this message and exit.
+```
+
+### `reports reconciliation`
+
+```
+Usage: reports reconciliation [OPTIONS]
+
+Options:
+  --start-date TEXT
+  --end-date TEXT
+  --org-id TEXT
+  --source [all|executions|chat|agents]
+  --group-by TEXT                 Comma-separated grouping dimensions.
+  --resource-id TEXT
+  --resource-type TEXT
+  --kind [tables|knowledge|files|archives|database]
+  --coverage [observed|unknown]
+  --solution-id TEXT
+  --model TEXT
+  --provider TEXT
+  --agent-id TEXT
+  --workflow-id TEXT
+  --workflow TEXT
+  --initiator-id TEXT
+  --status TEXT
+  --sort TEXT
+  --inactive-days INTEGER RANGE   [1<=x<=366]
+  --include-unknown
+  --page INTEGER RANGE            [x>=1]
+  --page-size INTEGER RANGE       [1<=x<=100]
+  --json                          Emit JSON instead of human-readable output.
+  --help                          Show this message and exit.
+```
+
+### `reports storage`
+
+```
+Usage: reports storage [OPTIONS]
+
+Options:
+  --start-date TEXT
+  --end-date TEXT
+  --org-id TEXT
+  --source [all|executions|chat|agents]
+  --group-by TEXT                 Comma-separated grouping dimensions.
+  --resource-id TEXT
+  --resource-type TEXT
+  --kind [tables|knowledge|files|archives|database]
+  --coverage [observed|unknown]
+  --solution-id TEXT
+  --model TEXT
+  --provider TEXT
+  --agent-id TEXT
+  --workflow-id TEXT
+  --workflow TEXT
+  --initiator-id TEXT
+  --status TEXT
+  --sort TEXT
+  --inactive-days INTEGER RANGE   [1<=x<=366]
+  --include-unknown
+  --page INTEGER RANGE            [x>=1]
+  --page-size INTEGER RANGE       [1<=x<=100]
+  --json                          Emit JSON instead of human-readable output.
+  --help                          Show this message and exit.
+```
+
+### `reports workflows`
+
+```
+Usage: reports workflows [OPTIONS]
+
+Options:
+  --start-date TEXT
+  --end-date TEXT
+  --org-id TEXT
+  --source [all|executions|chat|agents]
+  --group-by TEXT                 Comma-separated grouping dimensions.
+  --resource-id TEXT
+  --resource-type TEXT
+  --kind [tables|knowledge|files|archives|database]
+  --coverage [observed|unknown]
+  --solution-id TEXT
+  --model TEXT
+  --provider TEXT
+  --agent-id TEXT
+  --workflow-id TEXT
+  --workflow TEXT
+  --initiator-id TEXT
+  --status TEXT
+  --sort TEXT
+  --inactive-days INTEGER RANGE   [1<=x<=366]
+  --include-unknown
+  --page INTEGER RANGE            [x>=1]
+  --page-size INTEGER RANGE       [1<=x<=100]
+  --json                          Emit JSON instead of human-readable output.
+  --help                          Show this message and exit.
+```
+
 ## `requirements`
 
 ```
@@ -2231,10 +2667,26 @@ Options:
   --help  Show this message and exit.
 
 Commands:
+  export   Download archived workflow payloads as a private gzip JSONL file.
   preview  Show what a retention run would do now, without changing...
   run      Run retention now: delete expired runs and events, or archive...
   set      Change a retention window.
   show     Show the retention windows, what the oldest data is, and the...
+```
+
+### `retention export`
+
+```
+Usage: retention export [OPTIONS]
+
+  Download archived workflow payloads as a private gzip JSONL file.
+
+Options:
+  --start-date TEXT  First UTC completion date, YYYY-MM-DD.  [required]
+  --end-date TEXT    Last UTC completion date, YYYY-MM-DD.  [required]
+  --output FILE      [required]
+  --json             Emit JSON instead of human-readable output.
+  --help             Show this message and exit.
 ```
 
 ### `retention preview`
@@ -2275,7 +2727,7 @@ Options:
 
 Commands:
   audit  Set the audit database window, the archive window, or both.
-  runs   Set how long finished runs and their events are kept.
+  runs   Set run history and archived-payload retention.
 ```
 
 #### `retention set audit`
@@ -2305,17 +2757,28 @@ Options:
 ```
 Usage: retention set runs [OPTIONS]
 
-  Set how long finished runs and their events are kept.
+  Set run history and archived-payload retention.
 
   Examples:
     bifrost retention set runs --days 60
     bifrost retention set runs --forever
+    bifrost retention set runs --payload-days 7
+    bifrost retention set runs --archive-days forever
 
 Options:
-  --days INTEGER  Keep finished runs and events this many days (30 to 3650).
-  --forever       Keep finished runs and events forever.
-  --json          Emit JSON instead of human-readable output.
-  --help          Show this message and exit.
+  --days INTEGER               Keep finished runs and events this many days
+                               (30 to 3650).
+  --forever                    Keep finished runs and events forever.
+  --payload-days INTEGER       Archive completed run payloads after this many
+                               days.
+  --disable-payload-archive    Keep completed run payloads in the database
+                               until the run is deleted.
+  --archive-days DAYS|FOREVER  Keep archived run payloads this many days, or
+                               'forever'.
+  --archive-follow-retention   Expire archived payloads when their run
+                               retention window ends.
+  --json                       Emit JSON instead of human-readable output.
+  --help                       Show this message and exit.
 ```
 
 ### `retention show`
@@ -2343,11 +2806,14 @@ Options:
   --help  Show this message and exit.
 
 Commands:
-  create  Create a new role.
-  delete  Delete a role.
-  get     Get a single role by UUID or name.
-  list    List all roles.
-  update  Update a role.
+  create      Create a new role.
+  delete      Delete a role.
+  exclude     Stop including INCLUDED_REF in REF.
+  get         Get a single role by UUID or name.
+  include     Include INCLUDED_REF in REF.
+  inclusions  Show roles directly and transitively included by REF.
+  list        List all roles.
+  update      Update a role.
 ```
 
 ### `roles create`
@@ -2378,12 +2844,57 @@ Options:
   --help  Show this message and exit.
 ```
 
+### `roles exclude`
+
+```
+Usage: roles exclude [OPTIONS] REF INCLUDED_REF
+
+  Stop including INCLUDED_REF in REF.
+
+  Both arguments accept a UUID or role name. Repeating the command is
+  idempotent.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+```
+
 ### `roles get`
 
 ```
 Usage: roles get [OPTIONS] REF
 
   Get a single role by UUID or name.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+```
+
+### `roles include`
+
+```
+Usage: roles include [OPTIONS] REF INCLUDED_REF
+
+  Include INCLUDED_REF in REF.
+
+  Both arguments accept a UUID or role name. Repeating the command is
+  idempotent.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+```
+
+### `roles inclusions`
+
+```
+Usage: roles inclusions [OPTIONS] REF
+
+  Show roles directly and transitively included by REF.
+
+  ``REF`` is a UUID or role name. The response includes direct inclusions,
+  roles that include this role, and effective roles (excluding REF itself).
 
 Options:
   --json  Emit JSON instead of human-readable output.
@@ -2762,6 +3273,7 @@ Commands:
   connect        Connect an existing install; repository updates become...
   delete-source  Delete a disconnected Git source and its saved...
   disconnect     Disconnect Git so future updates are manual Solution...
+  refs           List branches, tags and GitHub releases.
   sources        List saved private repository sources, including...
 ```
 
@@ -2773,11 +3285,21 @@ Usage: solution git connect [OPTIONS] SOLUTION_REF REPOSITORY_URL
   Connect an existing install; repository updates become its sole writer.
 
 Options:
-  --subpath TEXT        Solution workspace path inside the repository.
-  --ref TEXT            Git ref to update from.  [default: main]
-  --git-source-id TEXT  Authorized Solution GitHub App source UUID. Omit for a
-                        public repository.
-  --help                Show this message and exit.
+  --subpath TEXT                  Solution workspace path inside the
+                                  repository.
+  --ref TEXT                      Keep a fixed tag or legacy Git ref (default
+                                  main).
+  --branch TEXT                   Follow commits on this branch.
+  --latest-release                Follow GitHub's latest stable release,
+                                  excluding drafts and prereleases.
+  --auto-deploy [off|webhook|15m|hourly|6h|daily]
+                                  Opt into automatic updates for a branch or
+                                  latest stable release.
+  --connection TEXT               Saved GitHub connection name or ID in the
+                                  install organization.
+  --git-source-id TEXT            Authorized Solution GitHub App source UUID.
+                                  Omit for a public repository.
+  --help                          Show this message and exit.
 ```
 
 #### `solution git delete-source`
@@ -2806,6 +3328,26 @@ Usage: solution git disconnect [OPTIONS] SOLUTION_REF
 
 Options:
   --help  Show this message and exit.
+```
+
+#### `solution git refs`
+
+```
+Usage: solution git refs [OPTIONS] REPOSITORY_URL
+
+  List branches, tags and GitHub releases. Pass the desired value to --ref.
+
+Options:
+  --connection TEXT               Saved GitHub connection name or ID. Omit for
+                                  public repositories.
+  --global                        Target global scope (org=NULL). Alias for
+                                  --org global.
+  --org, --organization, --scope TEXT
+                                  Org UUID/name, or 'none'/'global' for global
+                                  scope. Omit = your org. (--organization /
+                                  --scope are synonyms.)
+  --json                          Emit JSON instead of human-readable output.
+  --help                          Show this message and exit.
 ```
 
 #### `solution git sources`
@@ -2921,7 +3463,16 @@ Usage: solution install-repo [OPTIONS] REPOSITORY_URL
 Options:
   --subpath TEXT                  Solution workspace path inside the
                                   repository.
-  --ref TEXT                      Git ref to install.  [default: main]
+  --ref TEXT                      Keep a fixed tag or legacy Git ref (default
+                                  main).
+  --branch TEXT                   Follow commits on this branch.
+  --latest-release                Follow GitHub's latest stable release,
+                                  excluding drafts and prereleases.
+  --auto-deploy [off|webhook|15m|hourly|6h|daily]
+                                  Opt into automatic updates for a branch or
+                                  latest stable release.
+  --connection TEXT               Saved GitHub connection name or ID in the
+                                  install organization.
   --git-source-id TEXT            Authorized Solution GitHub App source UUID.
   --global                        Target global scope (org=NULL). Alias for
                                   --org global.
@@ -3521,6 +4072,51 @@ Options:
   --no-roles            Remove every additional role.
   --json                Emit JSON instead of human-readable output.
   --help                Show this message and exit.
+```
+
+## `workers`
+
+```
+Usage: workers [OPTIONS] COMMAND [ARGS]...
+
+  Inspect and drain platform worker instances.
+
+Options:
+  --json  Emit JSON instead of human-readable output.
+  --help  Show this message and exit.
+
+Commands:
+  drain  Request a worker drain by durable instance ID.
+  list   List all retained worker instances, including live pool hostnames.
+```
+
+### `workers drain`
+
+```
+Usage: workers drain [OPTIONS] INSTANCE_ID
+
+  Request a worker drain by durable instance ID.
+
+Options:
+  --wait                 Wait until the worker has acknowledged its drain and
+                         retired.
+  --timeout FLOAT RANGE  Maximum seconds to wait; requires --wait.  [default:
+                         300; x>=0.1]
+  --json                 Emit JSON instead of human-readable output.
+  --help                 Show this message and exit.
+```
+
+### `workers list`
+
+```
+Usage: workers list [OPTIONS]
+
+  List all retained worker instances, including live pool hostnames.
+
+Options:
+  --form [external|job|static]  Filter worker instances by launch form.
+  --json                        Emit JSON instead of human-readable output.
+  --help                        Show this message and exit.
 ```
 
 ## `workflows`

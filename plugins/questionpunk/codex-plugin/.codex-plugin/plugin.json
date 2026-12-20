@@ -1,7 +1,7 @@
 {
   "name": "questionpunk",
-  "version": "1.2.0",
-  "description": "Create and review survey drafts, publish requested studies, and analyze authorized QuestionPunk results.",
+  "version": "1.3.0",
+  "description": "Plan usability tests from a diff, test public previews, build surveys and analyze authorized QuestionPunk results.",
   "author": {
     "name": "QuestionPunk",
     "email": "jake@questionpunk.com",
@@ -17,8 +17,8 @@
   "license": "MIT",
   "interface": {
     "displayName": "QuestionPunk",
-    "shortDescription": "Create and review studies",
-    "longDescription": "Connect your QuestionPunk account to create saved survey drafts, refine questions, review studies, and analyze results you can access. Before you sign in, Codex can still draft a survey and give you a link that opens it in QuestionPunk. Publication requires your explicit request.",
+    "shortDescription": "Test builds and run surveys",
+    "longDescription": "Turn a code change into usability tasks. Test a public preview with AI personas or publish a study for real participants on request. Compare results across builds and see where each persona got stuck. AI walkthroughs use credits. Before sign-in, plan a test or get a guest survey draft link. Connect your account separately to run tests, save work and read results.",
     "developerName": "QuestionPunk",
     "category": "Productivity",
     "capabilities": [
@@ -30,7 +30,7 @@
     "termsOfServiceURL": "https://www.questionpunk.com/legal",
     "defaultPrompt": [
       "Create a short customer feedback survey and keep it unpublished.",
-      "Review my onboarding study for unclear or leading questions.",
+      "Read my diff and propose three usability tasks with success criteria. Do not run them yet.",
       "Summarize my study results with sample sizes and supporting evidence."
     ],
     "brandColor": "#8A2BAE",

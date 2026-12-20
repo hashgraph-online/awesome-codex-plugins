@@ -1,6 +1,6 @@
 {
   "name": "dchub",
-  "version": "2.12.67",
+  "version": "2.12.70",
   "description": "DC Hub is the orchestration layer for data center and energy intelligence. Find power. Find land. Find fiber. Find capacity. Call execute_plan first. It also publishes the Data Center Power Index (DCPI). Remote MCP at https://dchub.cloud/mcp.",
   "author": {
     "name": "DC Hub",
@@ -8,7 +8,7 @@
     "email": "jonathan@dchub.cloud"
   },
   "homepage": "https://dchub.cloud",
-  "repository": "https://github.com/azmartone67/dchub-mcp-server",
+  "repository": "https://gitlab.com/azmartone671/dchub-mcp-server",
   "license": "MIT",
   "keywords": [
     "mcp",

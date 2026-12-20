@@ -208,13 +208,13 @@ curl -s "https://api.getchord.xyz/v1/chains/bnb/token/0x55d398326f99059ff7754852
 
 The first address is not Tether's USDT on BNB Chain; the canonical one is `0x55d3...7955` (18 decimals).
 
-### B3. Unsupported chain, Solana swap, too many decimals
+### B3. Unsupported chain, Solana swap on the EVM route, too many decimals
 
 ```bash
 python3 scripts/chord.py quote optimism USDC WETH 1
-{"error": "unsupported chain 'optimism'. Chord covers: Monad (143), Robinhood Chain (4663), Arc (5042), Avalanche (43114), Base (8453), BNB Chain (56), Arbitrum One (42161), Ethereum (1), plus Solana data (read-only). It does not cover Optimism, Polygon or other chains."}
+{"error": "unsupported chain 'optimism'. Chord covers: Monad (143), Robinhood Chain (4663), Arc (5042), Avalanche (43114), Base (8453), BNB Chain (56), Arbitrum One (42161), Ethereum (1), plus Solana (data, and swaps under /v1/sol/trade/*). It does not cover Optimism, Polygon or other chains."}
 python3 scripts/chord.py quote solana USDC SOL 1
-{"error": "Solana is read-only in Chord: use 'token solana QUERY', 'price solana MINT', 'board solana' or 'get /v1/chains/solana/...'. Chord does not quote, route or build Solana swaps."}
+{"error": "Solana swaps are not on /v1/quote or /v1/meta: quote one with 'get \"/v1/sol/trade/quote?mint=MINT&side=buy|sell&amount=BASE_UNITS&wallet=WALLET&slippageBps=100\"' (amount = lamports for a buy, the token's smallest unit for a sell; references/solana.md); the user's wallet signs quote.tx unchanged. Solana data: 'token solana QUERY', 'price solana MINT', 'board solana'."}
 python3 scripts/chord.py quote bnb USDT CAKE 10.1234567890123456789
 {"error": "amount '10.1234567890123456789' has 19 decimal places; this token has 18. Ask the user, do not round silently."}
 ```
@@ -877,72 +877,7 @@ curl -s "https://api.getchord.xyz/v1/chains/base/wallet/0xd05ec60c2ddaaa1f2bb1b0
 }
 ```
 
-### D20. LP pools (Arc)
-
-```bash
-curl -s "https://api.getchord.xyz/v1/lp/pools?chain=5042&sort=fee_tvl&limit=10"
-```
-
-```json
-{
- "chain": 5042,
- "sort": "fee_tvl",
- "interval": "24h",
- "minTvl": 10000,
- "hidden": 2211,
- "total": 100,
- "pools": [
-   {
-    "pool": "0x6b849ecb360d69a31bb1e972bbe048a32e25c324e4235b1d87911e16d1e857f2",
-    "dex": "uniswap_v4",
-    "kind": "v4",
-    "feeBps": 400,
-    "lpAccess": "open",
-    "tvlUsd": 10084.06,
-    "vol": {"h1": 76.056094, "h6": 804.6717819999999, "h24": 7554.068175, "d7": 142037.00204300004},
-    "fees": {"h1": 3.0422437600000003, "h6": 32.18687128, "h24": 302.162727},
-    "feeTvlPct": {"h1": 0.030168838344873, "h6": 0.31918563832424635, "h24": 2.9964392020674215},
-    "aprPct": 1093.7003087546088,
-    "suspect": false,
-    "token0": {"address": "0x3600000000000000000000000000000000000000", "symbol": "USDC"},
-    "token1": {"address": "0x4c9b47dbd5933aa4574b2c27f82419e4dbbd0222", "symbol": "ASTOCK"}
-   },
-   "... 9 more"
-  ]
-}
-```
-
-### D21. LP positions of a wallet (Arc)
-
-```bash
-curl -s "https://api.getchord.xyz/v1/lp/positions?chain=5042&owner=0x048bd1eeda0d2465255e7d9fa2b30bfe9ec4e0f9&status=open"
-```
-
-```json
-{
- "chain": 5042,
- "owner": "0x048bd1eeda0d2465255e7d9fa2b30bfe9ec4e0f9",
- "status": "open",
- "summary": {"open": 1, "closed": 0, "wins": 0, "winRatePct": null, "realizedPnlUsd": 0, "feesUsd": 42040.68143034718, "openValueUsd": 62212.1828041179},
- "positions": [
-   {
-    "pool": "0xd86a9e58d668acc7c13bd547f9fa5cc113ae0083a9fc39f97aab857349ee343d",
-    "dex": "uniswap_v4",
-    "symbol": "DUKE",
-    "anchorSymbol": "USDC",
-    "inUsd": 176482.0998002338,
-    "valueUsd": 62212.1828041179,
-    "feesUsd": 42040.68143034718,
-    "pnlUsd": -72229.2355657687,
-    "pnlPct": -40.92723038060374,
-    "inRange": true,
-    "ageHours": 386.57916666666665
-   }
-  ]
-}
-```
-
-### D22. Ask status
+### D20. Ask status
 
 ```bash
 curl -s "https://api.getchord.xyz/v1/ask/status"
@@ -952,7 +887,7 @@ curl -s "https://api.getchord.xyz/v1/ask/status"
 {"enabled": true, "chain": 5042, "guest": true, "privy": true, "budget": {"used": 3294264, "total": 50000000}}
 ```
 
-### D23. Ask picks
+### D21. Ask picks
 
 ```bash
 curl -s "https://api.getchord.xyz/v1/ask/picks"

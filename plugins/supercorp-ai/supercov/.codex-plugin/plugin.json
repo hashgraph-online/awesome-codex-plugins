@@ -1,7 +1,7 @@
 {
   "name": "supercov",
-  "version": "4.30.3",
-  "description": "Coverage, security and code quality for coding agents.",
+  "version": "5.2.6",
+  "description": "Review PRs for security and code quality. Find untested code, write missing tests and run mutation testing. See code coverage per test in Vitest, Jest, pytest, Playwright, Go, Rust and Java.",
   "author": {
     "name": "Supercorp",
     "url": "https://supercorp.ai"
@@ -11,14 +11,31 @@
   "license": "MIT",
   "keywords": [
     "coverage",
+    "test-coverage",
+    "code-coverage",
     "testing",
+    "unit-testing",
+    "e2e-testing",
     "mutation-testing",
+    "mcdc",
+    "vitest",
+    "jest",
+    "pytest",
+    "playwright",
+    "junit",
+    "typescript",
+    "python",
+    "go",
+    "rust",
+    "java",
+    "kotlin",
+    "ruby",
     "code-quality",
     "security"
   ],
   "interface": {
     "displayName": "Supercov",
-    "shortDescription": "Coverage, security and code quality for coding agents",
+    "shortDescription": "Test coverage for coding agents",
     "longDescription": "Runs your project's existing tests, measures line, branch and MC/DC coverage, runs the tests against mutants to check they would catch bugs, and hands the agent the untested code to test next. Finds risky lines and code smells file by file, on the whole repository or only on the change. JavaScript, TypeScript, Python, Ruby, Rust, Go, Java and Kotlin.",
     "developerName": "Supercorp",
     "category": "Developer Tools",

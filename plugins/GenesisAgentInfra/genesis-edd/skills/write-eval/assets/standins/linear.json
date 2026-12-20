@@ -1,0 +1,35 @@
+{
+  "note": "Linear GraphQL at /graphql and Streamable HTTP at /mcp or /mcp/readonly. Seed teams with key and name, projects and issues with team_key. SDK uses apiUrl and personal API key. MCP uses Bearer auth. No real workspace, OAuth, webhooks or file uploads. The official SDK permits HTTP only on localhost. Use LINEAR_API_URL + \"/graphql\".",
+  "url_env": "LINEAR_API_URL",
+  "token_env": "LINEAR_API_KEY",
+  "headers": {
+    "authorization": [
+      "genesis-test-linear",
+      "Bearer genesis-test-linear"
+    ]
+  },
+  "seed_protocol": "linear",
+  "collections": {
+    "users": [],
+    "teams": [],
+    "projects": [],
+    "cycles": [],
+    "issues": [],
+    "labels": [],
+    "comments": []
+  },
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/graphql",
+      "protocol": "linear"
+    },
+    {
+      "method": "POST",
+      "path": "/mcp/readonly",
+      "protocol": "linear"
+    }
+  ],
+  "mcp": "linear",
+  "sdk_loopback": true
+}

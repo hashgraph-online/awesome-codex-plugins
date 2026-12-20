@@ -1,0 +1,16 @@
+{
+  "name": "lemryn",
+  "version": "0.6.18",
+  "description": "Lean 4 proof workflow for AI agents and pull requests. Pin claims, trace dependencies and check axioms.",
+  "license": "MIT",
+  "bin": {
+    "lemryn": "dist/cli.cjs"
+  },
+  "files": [
+    "dist/cli.cjs"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": "github:erangeles/lemryn-action"
+}

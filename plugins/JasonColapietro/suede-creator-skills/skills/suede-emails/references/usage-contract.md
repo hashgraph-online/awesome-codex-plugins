@@ -13,3 +13,7 @@ Return a sequence with signup entry, project_created and unsubscribe exits, wait
 ## Failure and validation
 
 Replay signup twice and verify it does not create duplicate enrollment. Unsubscribe exits before every send; project creation stops setup reminders. If a required event is unavailable, document the dependency rather than pretend the automation is installed.
+
+## Decision check
+
+Use open rate only as a within-list trend under comparable measurement settings. Anchor a performance comparison in delivered volume, clicks, qualified replies or attributable conversions; distinguish privacy prefetch and bot activity from human engagement.

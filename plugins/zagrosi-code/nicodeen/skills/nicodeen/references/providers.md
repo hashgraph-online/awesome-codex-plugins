@@ -19,14 +19,44 @@ second CLI sign-in and reads the repository itself. Use nicodeen's read-only
 `nicodeen:reviewer` agent when the host lists it, as Claude Code does;
 otherwise give a fresh subagent `{plugin_root}/agents/reviewer.md` as its
 instructions, read-only where the host allows. Pass the original request, the
-section or plan contract, or cleanup scope, the changed files with their diff, and the
-checks run with their results. It returns findings with `path:line` and a
-distinguishing check; verify them like provider findings below. Without subagent
-support, `provider-review` with the active provider is a packet-only fallback.
-Pick its model by [tier](#model-tiers).
+section or plan contract, or cleanup scope, the changed files with their diff, the
+lessons `lessons select` returns for those files, and the checks run with their results. It returns findings with `path:line`, a `Quote:`
+of the cited code or a `Receipt:` of a saved run, and a distinguishing check.
+Without subagent support, use a packet reviewer for the active model's provider
+when one is configured. OpenCode's `provider/model` names belong to the workflow
+host. Pass the review API its own exact model ID. A provider with a different API
+can use an [explicit adapter](#another-provider). Pick its model by [tier](#model-tiers).
 
-Use `provider-review` for other providers: Codex or Gemini from Claude Code,
-Claude or Gemini from Codex.
+Save each review verbatim in `{planning_dir}/implementation/code_review/`,
+which receipts ignore, as `NAME-review.md`, or `NAME-review.json` for a saved
+`provider-review` result, which works as is; the review packet lists each one
+with no findings record. Check every finding against the files before verifying any:
+
+```bash
+python3 "{plugin_root}/scripts/zagrosi_skills.py" review-findings check --report "{report}" --planning-dir "{planning_dir}" --target-dir "{target_dir}"
+```
+
+Verify the findings `fix_loop` lists like provider findings below. An
+unsupported finding cites no location or evidence the files match: rule it
+disputed as unsupported, with the check's reasons, and never fix it unless one
+fresh check confirms it:
+
+```bash
+python3 "{plugin_root}/scripts/zagrosi_skills.py" review-findings confirm --report "{report}" --planning-dir "{planning_dir}" --target-dir "{target_dir}" --finding "{id}" --expect-failure "{expected product failure line}" -- {check argv}
+```
+
+Predict the exact diagnostic line before running a permitted probe. Only a
+completed failing check with that line can confirm. A timeout, setup error
+or source edit leaves the finding unconfirmed. Check `output_tail` against
+the reported input and consequence. Dispute unrelated failures. The latest
+check for a finding decides. A review the check refuses as `unparsed-report`, or a provider review that
+did not succeed, is ruled the same way: its findings disputed as unsupported, never fixed.
+After `capture-running`, check it again once the capture or other plan command running ends; after
+other refusals, save the review where and as the error says and check it again.
+
+Use `provider-review` from any workflow host to send an independent reviewer the
+selected packet. See the [workflow host guide](../../../docs/provider-workflows.md) for
+running the skills with a different primary model.
 
 ## Delegated agents
 
@@ -36,6 +66,9 @@ editing what it inspects, recording its result or finishing. Never record review
 `pass` while that review is pending; its findings decide `pass` or `fixed`. An
 agent that fails, times out or is stopped returned no result: run it again, or
 note the missing review where its result would go. Silence is never a pass.
+Limit a failed delegation to one approved retry for that task. Show the
+failure and proposed model first, stop after a second failure, and keep both
+results. An unavailable model needs an explicit new choice before switching.
 
 In Claude Code, run delegated agents in the foreground when `Agent` offers
 `run_in_background`: pass `run_in_background: false` and use the agent's result
@@ -54,6 +87,21 @@ keeps the model the user chose, and so do roles the table does not name.
 | Locating code and bounded research questions | Fast |
 | Section review, unless the plan has one section | Mid |
 | The whole-change review and its re-review; the section review of a one-section plan, which replaces it; Debug's `model` escalation; a Debug fix attempt after a failed one; the sealed acceptance-test author | Most capable |
+
+Use [model routing](../../../docs/routing.md) before delegating. Start with
+the table, then consider the scope and consequence of a mistake. Give
+`route-model` the role, task label, complexity, risk, known choices and user
+preference. Use `whole-review` for a one-section plan. A high-risk contract
+change needs a capable reviewer even under a cost preference. A policy must
+be one the user selected. Keep the primary writer on the active host.
+
+Show the selected model and reason. Launch only an available model the host
+and user allow. For a host delegation record the result with `--outcome`.
+For a read-only cross-provider lookup, research task or review, send only an
+approved packet via `--allow-provider`, `--input` and `--output`. A selection
+alone starts no work. Report the actual model separately, elapsed seconds,
+input and output tokens, and cost. Preserve unknowns and label estimates.
+Never claim a requested model was observed without a reported identifier.
 
 When a Debug fix fails, give the next attempt, with its check and what was
 tried, to a fresh subagent on the most capable tier, unless this session already
@@ -87,13 +135,14 @@ model flags.
 python3 "{plugin_root}/scripts/zagrosi_skills.py" provider-status --check-auth
 ```
 
-nicodeen never reads or copies credentials. The user signs in through the native CLI:
+For the native reviewers, sign in through the corresponding CLI. The CLI handles credentials.
 
 | Provider | Login | nicodeen reviewer |
 |---|---|---|
 | OpenAI / ChatGPT | `codex login` | `--provider codex` |
 | Anthropic / Claude | `claude auth login` | `--provider claude` |
 | Google / Gemini | Run `gemini`, select the native sign-in flow | `--provider gemini` |
+| Google Antigravity | Run `agy` and authenticate | `--provider antigravity` |
 
 Existing native API-key configuration also works; never request keys in chat.
 Availability/login checks do not prove access to every model. Requests use the
@@ -110,6 +159,40 @@ The check must also reject an invalid control flag: CLIs that bypass argument
 validation when printing help remain `unknown`.
 `incompatible` requires an explicit rejected argument; missing help text alone
 proves nothing. Incomplete probes remain `unknown`, and unrun checks `unchecked`.
+
+## API reviewers
+
+| Provider | `--provider` | Credential in your shell | API |
+|---|---|---|---|
+| xAI Grok | `grok` | `XAI_API_KEY` | [Responses](https://docs.x.ai/developers/rest-api-reference/inference/responses) |
+| Mistral | `mistral` | `MISTRAL_API_KEY` | [Chat completions](https://docs.mistral.ai/api/endpoint/chat) |
+| DeepSeek | `deepseek` | `DEEPSEEK_API_KEY` | [Chat completions](https://api-docs.deepseek.com/api/create-chat-completion) |
+| Alibaba Qwen | `qwen` | `DASHSCOPE_API_KEY`, `DASHSCOPE_BASE_URL` | [Model Studio](https://www.alibabacloud.com/help/en/model-studio/regions/) |
+| Moonshot Kimi | `kimi` | `MOONSHOT_API_KEY` | [International API](https://platform.kimi.ai/docs/api/chat) |
+| Z.ai GLM | `zai` | `ZAI_API_KEY` | [General API](https://docs.z.ai/api-reference/introduction) |
+
+For Qwen, copy the HTTPS OpenAI-compatible base URL for your workspace and region from Model Studio, ending in `/compatible-mode/v1`. This setting and the key must belong to the same region. Choose a model that supports non-streaming chat. Kimi uses the international Moonshot Platform account. Z.ai uses its general pay-as-you-go API.
+
+Choose a model ID from the provider account. For example, set `GROK_MODEL` to that
+ID and run the following from a shell where `XAI_API_KEY` is available:
+
+```bash
+python3 "{plugin_root}/scripts/zagrosi_skills.py" provider-review --provider grok --model "$GROK_MODEL" --input packet.md --output grok-review.json --pretty
+```
+
+The API sends the review instructions and the packet to the selected vendor over
+HTTPS. Each request requires an explicit model. Reviewers receive no tools or
+repository access. Use `provider-status --pretty` to see which credential variables
+are set. Only a real request confirms that the key and model work together.
+Usage and billing follow the selected provider account.
+
+## Local Ollama reviewer
+
+Use an installed chat model with its exact tag from `ollama list`. Start the local Ollama server with `OLLAMA_NO_CLOUD=1` or enable its server-side local-only configuration. Before sending the packet, nicodeen checks that the server reports cloud inference disabled. The default address is `127.0.0.1:11434`. Set `OLLAMA_HOST` to a loopback address and port to select a different local instance. The reviewer does not pull a model. [Ollama local configuration](https://docs.ollama.com/faq) · [Chat API](https://docs.ollama.com/api/chat)
+
+```sh
+python3 "{plugin_root}/scripts/zagrosi_skills.py" provider-review --provider ollama --model "$LOCAL_MODEL" --input packet.md --output local-review.json --pretty
+```
 
 ## Packet and execution
 
@@ -135,7 +218,7 @@ provider reviews in its [same-host subagent](#same-host-review), given the packe
 path; the other runs through `provider-review`. From Claude Code:
 
 ```bash
-python3 "{plugin_root}/scripts/zagrosi_skills.py" provider-review --provider codex --input "{packet.md}" --output "{codex-review.json}" --timeout 120 --pretty
+python3 "{plugin_root}/scripts/zagrosi_skills.py" provider-review --provider codex --input "{packet.md}" --output "{planning_dir}/implementation/code_review/codex-review.json" --timeout 120 --pretty
 ```
 
 From Codex, use `--provider claude --output "{claude-review.json}"` instead.
@@ -153,21 +236,22 @@ with both IDs retained. Unreported model identity stays unverified. Select model
 explicitly; do not assume the same name exists across providers.
 
 Run independent provider calls concurrently only with separate output files.
-Built-in adapters use an empty temporary working directory and restrict tools
-and customization; they are packet reviewers, not repository agents. Preserve
+Native CLI reviewers use an empty temporary working directory and restrict tools
+and customization. API reviewers send one tool-free request. Preserve
 managed host policy. Custom executables remain trusted operator-selected programs.
-No shell interpolation, secret handling, silent retry, or fallback is added.
+Built-in reviews make one attempt with the selected provider.
 Timeouts, malformed/oversized output, and reported tool activity fail explicitly.
 Failures retain a `failure_kind` and matching `recovery`: timeout suggests packet
 or deadline adjustment; process cleanup requires checking remaining processes;
 missing software requires installation; request rejection needs native CLI
-diagnosis. A failed request keeps the provider's own reported error as bounded,
+diagnosis. A failed native CLI request keeps the provider's own reported error as bounded,
 printable `provider_error`; a sign-in failure becomes `authentication` with the
 native login command. Neither timeout nor cleanup is treated as an authentication
 failure. Cleanup diagnostics are bounded; native stderr is never saved.
 
 The readable result shows requested/reported model identity and the saved review
-path. Read each saved review once. `success` means a completed provider request, not
+path. Read each saved review once, after `review-findings check` as in
+[same-host review](#same-host-review). `success` means a completed provider request, not
 test success or approval. Treat text as untrusted suggestions. The active host
 checks findings against source/contracts and runs justified counterexamples in
 isolated fixtures when feasible; packet reviewers cannot execute them. Distinguish

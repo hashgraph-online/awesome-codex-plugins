@@ -1,0 +1,32 @@
+{
+  "look": "cg",
+  "characters": {},
+  "shots": [
+    {
+      "id": "lip",
+      "story": "A single drop finds the low point of a handmade rim.",
+      "place": "A blue ash-glazed stoneware bowl, damp after washing, on a walnut drying rack",
+      "size": "ECU", "focus": "The droplet at the chipped lip", "subject_x": "left", "cast": [],
+      "start": "A bead grows on the left rim beside a cobalt speck.",
+      "end": "Its neck narrows to a thread directly over a second bowl.",
+      "hero": "Water gathers against a cobalt speck in the glaze", "others": "The reflection of the lower bowl stretches inside the bead",
+      "world": "A reflected window line curves around the lip.",
+      "camera": {"focal": 90, "stop": 5.6, "distance_m": 0.36, "height": "level with the chipped lip", "move": "locked close-up"},
+      "light": {"source": "a single frosted kiln-room window", "azimuth": -115, "elevation": 24, "kelvin": 5600, "ratio": 2, "under": 0.7},
+      "continuity": {"in": {"drop": "gathering", "axis": "left third", "scale": "ECU"}, "out": {"drop": "thread", "axis": "left third", "scale": "ECU"}}
+    },
+    {
+      "id": "echo",
+      "story": "Impact draws a temporary second rim on the water.",
+      "place": "The same walnut rack with two vertically stacked blue ash-glazed bowls",
+      "size": "CU", "focus": "Water in the lower bowl", "subject_x": "left", "cast": [],
+      "start": "A thread of water hangs in the left third above the lower bowl.",
+      "end": "The spreading ripple touches the real rim and disappears.",
+      "hero": "One bead breaks free and falls straight down", "others": "The water surface bows and returns a single expanding ring",
+      "world": "The same window reflection breaks into narrow bands and rejoins.",
+      "camera": {"focal": 50, "stop": 8, "distance_m": 0.9, "height": "just above the lower rim", "move": "locked on the impact point"},
+      "light": {"source": "a single frosted kiln-room window", "azimuth": -115, "elevation": 24, "kelvin": 5600, "ratio": 2, "under": 0.7},
+      "continuity": {"in": {"drop": "thread", "axis": "left third", "scale": "CU"}, "cut": {"scale": "Widen on separation to reveal the receiving bowl."}, "out": {"drop": "ring", "axis": "left third", "scale": "CU"}}
+    }
+  ]
+}

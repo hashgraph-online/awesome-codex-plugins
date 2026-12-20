@@ -8,10 +8,10 @@ must reach the conversation the owner is answering, so routing never guesses fro
 The rule, in order:
 
 1. The owner quote-replied to a message (``reply_to_message_id``): it goes to the
-   conversation that sent that message, or to the check-in waiting on it.
-2. Otherwise it answers the most recent message the plugin posted: a check-in still
-   waiting for its answer receives it directly; otherwise it goes to the conversation
-   that posted that message.
+   conversation that sent that message, or to the check-in waiting on it. Codex
+   keeps an unmatched quote for local recovery instead of choosing a different chat.
+2. Otherwise it answers the most recent message the plugin posted. Codex uses the
+   time the phone sent its reply when available, so a later post cannot steal it.
 3. Nothing was ever posted from a known conversation: the host's default (the last
    top-level conversation that ran), and only with no conversation at all, a new one.
 
@@ -28,14 +28,16 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import tempfile
 import threading
 import time
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
-from telbox_coding_bridge.config import default_config_path, restrict_fd
+from telbox_coding_bridge.config import BridgeConfig, default_config_path, load_config, restrict_fd
 
 from telbox_coding_bridge import filelock
 
@@ -45,8 +47,8 @@ QUEUE_KEEP = 50
 # Replies a session has taken whose "read" receipt the relay has not sent yet.
 READ_RECEIPTS_KEEP = 200
 HINT_TTL_SECONDS = 120.0
-# A conversation the owner is driving from the phone (a reply reached it, or its agent chose to
-# message them) gets automatic end-of-turn posts for this long; every other session stays quiet.
+# Antigravity requires an actual owner reply. Other hosts also use their outbound
+# check-in as a signal. In either case the recent-conversation scope expires.
 ENGAGED_TTL_SECONDS = 2 * 3600.0
 WAITER_GRACE_SECONDS = 30.0
 
@@ -65,7 +67,7 @@ def routing_path(host: str, config_path: Path | None = None) -> Path:
 def _write_json_atomic(path: Path, data: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     encoded = (json.dumps(data, indent=2, sort_keys=True) + "\n").encode("utf-8")
-    fd, tmp_name = tempfile.mkstemp(prefix=".route-", suffix=".tmp", dir=str(path.parent))
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent))
     try:
         restrict_fd(fd)
         os.write(fd, encoded)
@@ -98,10 +100,59 @@ def _locked(path: Path) -> Iterator[None]:
             fh.close()
 
 
+def _generation_path(config_path: Path | None) -> Path:
+    return routing_path("codex", config_path).with_name("routing.codex.generation.json")
+
+
+def _read_codex_generation(config_path: Path | None) -> str:
+    try:
+        return str(json.loads(_generation_path(config_path).read_text(encoding="utf-8")))
+    except FileNotFoundError:
+        return "initial"
+
+
+def codex_account_generation(config_path: Path | None = None) -> str:
+    """Snapshot the account boundary before asking Telbox for replies."""
+    with _locked(routing_path("codex", config_path)):
+        return _read_codex_generation(config_path)
+
+
+def codex_account_config(
+    config_path: Path | None, *, workspace_dir: Path | None = None
+) -> tuple[str, BridgeConfig]:
+    """Read credentials and routing generation together across an account switch."""
+    with _locked(routing_path("codex", config_path)):
+        return _read_codex_generation(config_path), load_config(config_path, workspace_dir=workspace_dir)
+
+
+def clear_account_routing(
+    config_path: Path | None = None, *, persist_credentials: Callable[[], None] | None = None,
+) -> None:
+    """Remove account data under the same stable locks used by delivery writers."""
+    base_dir = routing_path("codex", config_path).parent
+    hosts = {"codex"}
+    for entry in base_dir.iterdir():
+        if match := re.fullmatch(r"(?:routing|queued_replies)\.([a-z0-9_-]+)\.json", entry.name):
+            hosts.add(match[1])
+    for host in (*sorted(hosts - {"codex"}), "codex"):
+        path = routing_path(host, config_path)
+        with _locked(path):
+            paths = [path, base_dir / f"queued_replies.{host}.json"]
+            if host == "codex":
+                _write_json_atomic(_generation_path(config_path), secrets.token_hex(16))
+                paths.append(codex_journal_path(config_path))
+            for entry in paths:
+                entry.unlink(missing_ok=True)
+                for abandoned in base_dir.glob(f".{entry.name}.*.tmp"):
+                    abandoned.unlink(missing_ok=True)
+            if host == "codex" and persist_credentials is not None:
+                persist_credentials()
+
+
 def _empty_state() -> dict[str, Any]:
     return {
         "outbound": [], "hints": {}, "waiters": {}, "seen": [], "queue": [], "last_conversation": None,
-        "engaged": {}, "surfaces": {}, "rewake": {}, "read_receipts": [],
+        "engaged": {}, "phone_replied": {}, "workspaces": {}, "surfaces": {}, "rewake": {}, "read_receipts": [],
     }
 
 
@@ -248,9 +299,16 @@ def note_tool_call(
     ts = time.time() if now is None else now
 
     def apply(state: dict[str, Any]) -> None:
+        bound_mids: set[str] = set()
         for entry in state["outbound"]:
             if entry.get("fp") == fingerprint and not entry.get("conv"):
                 entry["conv"] = conv
+                if mid := clean_id(entry.get("mid")):
+                    bound_mids.add(mid)
+        if bound_mids:
+            for queued in state["queue"]:
+                if isinstance(queued, dict) and not queued.get("conv") and queued.get("reply_to") in bound_mids:
+                    queued["conv"] = conv
         hints = {k: v for k, v in state["hints"].items() if ts - float(v.get("at", 0)) < HINT_TTL_SECONDS}
         hints[fingerprint] = {"conv": conv, "at": ts}
         state["hints"] = dict(list(hints.items())[-50:])
@@ -288,6 +346,9 @@ def record_outbound(
         outbound.append({"mid": mid, "conv": conv, "fp": fingerprint, "at": ts})
         state["outbound"] = outbound[-OUTBOUND_KEEP:]
         if conv:
+            for queued in state["queue"]:
+                if isinstance(queued, dict) and not queued.get("conv") and queued.get("reply_to") == mid:
+                    queued["conv"] = conv
             state["last_conversation"] = conv
             if engaged:
                 _stamp_engaged(state, conv, ts)
@@ -296,12 +357,16 @@ def record_outbound(
 
 
 def _stamp_engaged(state: dict[str, Any], conv: str, ts: float) -> None:
-    engaged = {
-        k: v for k, v in state["engaged"].items()
-        if isinstance(v, (int, float)) and ts - float(v) < ENGAGED_TTL_SECONDS
+    _stamp_recent(state, "engaged", conv, ts)
+
+
+def _stamp_recent(state: dict[str, Any], field: str, conv: str, ts: float) -> None:
+    recent = {
+        key: stamp for key, stamp in state[field].items()
+        if isinstance(stamp, (int, float)) and 0 <= ts - float(stamp) < ENGAGED_TTL_SECONDS
     }
-    engaged[conv] = ts
-    state["engaged"] = engaged
+    recent[conv] = ts
+    state[field] = recent
 
 
 def mark_engaged(
@@ -312,7 +377,8 @@ def mark_engaged(
     if conv is None:
         return
     ts = time.time() if now is None else now
-    _update(host, config_path, lambda state: _stamp_engaged(state, conv, ts))
+    field = "phone_replied" if host == "antigravity" else "engaged"
+    _update(host, config_path, lambda state: _stamp_recent(state, field, conv, ts))
 
 
 def is_engaged(
@@ -322,7 +388,8 @@ def is_engaged(
     conv = clean_id(conversation_id)
     if conv is None:
         return False
-    stamp = _read(host, config_path)["engaged"].get(conv)
+    field = "phone_replied" if host == "antigravity" else "engaged"
+    stamp = _read(host, config_path)[field].get(conv)
     ts = time.time() if now is None else now
     return isinstance(stamp, (int, float)) and 0 <= ts - float(stamp) < ENGAGED_TTL_SECONDS
 
@@ -349,6 +416,7 @@ def note_active_conversation(
     *,
     config_path: Path | None = None,
     surface: str | None = None,
+    workspace_dir: Path | None = None,
 ) -> None:
     """A top-level conversation ran: the fallback target when nothing was ever posted.
 
@@ -366,8 +434,26 @@ def note_active_conversation(
             surfaces = {k: v for k, v in state["surfaces"].items() if k != conv and isinstance(v, str)}
             surfaces[conv] = where
             state["surfaces"] = dict(list(surfaces.items())[-SURFACES_KEEP:])
+        if workspace_dir is not None and workspace_dir.is_absolute():
+            workspaces = {
+                key: entry for key, entry in state["workspaces"].items()
+                if isinstance(entry, dict) and isinstance(entry.get("at"), (int, float))
+            }
+            workspaces[conv] = {"path": str(workspace_dir), "at": time.time()}
+            recent = sorted(workspaces.items(), key=lambda item: item[1]["at"])
+            state["workspaces"] = dict(recent[-SURFACES_KEEP:])
 
     _update(host, config_path, apply)
+
+
+def conversation_workspace(host: str, conversation_id: str | None, *, config_path: Path | None = None) -> Path | None:
+    """Look up the workspace observed by this conversation’s top-level host hook."""
+    conv = clean_id(conversation_id)
+    if not conv:
+        return None
+    record = _read(host, config_path)["workspaces"].get(conv)
+    path = record.get("path") if isinstance(record, dict) else None
+    return Path(path) if isinstance(path, str) and Path(path).is_absolute() else None
 
 
 def conversation_surface(host: str, conversation_id: str | None, *, config_path: Path | None = None) -> str | None:
@@ -435,7 +521,15 @@ def has_queued_for(host: str, conversation_id: str | None, *, config_path: Path 
     """Whether a held reply would be handed to ``conversation_id`` (read only)."""
     conv = clean_id(conversation_id)
     queue = _read(host, config_path)["queue"]
-    return any(isinstance(q, dict) and (not q.get("conv") or q.get("conv") == conv) for q in queue)
+    return any(
+        isinstance(q, dict)
+        and (
+            q.get("conv") == conv
+            if q.get("conv")
+            else (not q.get("reply_to") and not q.get("reply_to_unresolved"))
+        )
+        for q in queue
+    )
 
 
 # ── waiters (a check-in or approval blocked on the owner's answer) ──────────
@@ -476,17 +570,55 @@ def attach_waiter_message(
 
     def apply(state: dict[str, Any]) -> None:
         w = state["waiters"].get(waiter_id)
-        if isinstance(w, dict):
-            w["mid"] = mid
+        if not isinstance(w, dict):
+            return
+        w["mid"] = mid
+        if not mid:
+            return
+        waiter_conv = w.get("conv")
+        promoted: list[dict[str, Any]] = []
+        remaining: list[dict[str, Any]] = []
+        for q in state["queue"]:
+            if (
+                isinstance(q, dict)
+                and q.get("reply_to") == mid
+                and (q.get("conv") is None or waiter_conv is None or q.get("conv") == waiter_conv)
+            ):
+                promoted.append(q)
+            else:
+                remaining.append(q)
+        if promoted:
+            state["queue"] = remaining
+            inbox = w.setdefault("inbox", [])
+            for q in promoted:
+                inbox.append(
+                    {
+                        "message_id": str(q.get("message_id") or ""),
+                        "text": str(q.get("text") or ""),
+                        "content_type": str(q.get("input_kind") or "text"),
+                        "reply_to_message_id": mid,
+                        "sender_kind": "owner",
+                    }
+                )
+            _owe_read_receipts(state, [str(q.get("message_id") or "") for q in promoted])
 
     _update(host, config_path, apply)
 
 
-def post_to_waiter(host: str, waiter_id: str, message: dict[str, Any], *, config_path: Path | None = None) -> bool:
+def post_to_waiter(
+    host: str,
+    waiter_id: str,
+    message: dict[str, Any],
+    *,
+    config_path: Path | None = None,
+    account_generation: str | None = None,
+) -> bool:
     """Hand a reply to a waiter. False if the waiter is gone: the caller delivers it to the
     waiter's conversation instead. Same lock as ``unregister_waiter``, so a reply can
     never land in an inbox that is no longer read."""
     def apply(state: dict[str, Any]) -> bool:
+        if account_generation is not None and account_generation != _read_codex_generation(config_path):
+            return False
         w = state["waiters"].get(waiter_id)
         if not isinstance(w, dict):
             return False
@@ -524,8 +656,89 @@ def unregister_waiter(host: str, waiter_id: str, *, config_path: Path | None = N
 # ── claiming + routing ───────────────────────────────────────────────────────
 
 
-def claim_message(host: str, message_id: str, *, config_path: Path | None = None) -> bool:
-    """True exactly once per message id across every process of ``host``."""
+def codex_journal_path(config_path: Path | None = None) -> Path:
+    # Older bridges rewrite routing.codex.json with a fixed set of fields. Keep
+    # in-flight replies in a separate file under the same routing lock.
+    return routing_path("codex", config_path).with_name("routing.codex.in-flight.json")
+
+
+def _read_codex_journal(config_path: Path | None) -> dict[str, Any]:
+    path = codex_journal_path(config_path)
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    if not isinstance(value, dict):
+        raise ValueError("Invalid Codex delivery journal")
+    return value
+
+
+def saved_codex_replies(config_path: Path | None = None) -> list[dict[str, Any]]:
+    """Inspect private recovery records locally without consuming or acknowledging them."""
+    with _locked(routing_path("codex", config_path)):
+        state = _read_state(routing_path("codex", config_path))
+        journal = _read_codex_journal(config_path)
+        discarded = {mid for mid, entry in journal.items() if isinstance(entry, dict) and entry.get("discarded")}
+        replies = {
+            mid: {**entry, "handoff": "unconfirmed"}
+            for mid, entry in journal.items()
+            if isinstance(entry, dict) and mid not in discarded
+        }
+        for entry in state["queue"]:
+            mid = clean_id(entry.get("message_id")) if isinstance(entry, dict) else None
+            if mid and mid not in discarded:
+                replies[mid] = {**entry, "handoff": "held"}
+        return sorted(replies.values(), key=lambda entry: float(entry.get("queued_at") or 0))
+
+
+def discard_saved_codex_reply(message_id: str, *, config_path: Path | None = None) -> bool:
+    """Discard this explicit local recovery copy, without owing a read receipt."""
+    mid = clean_id(message_id)
+    if not mid:
+        return False
+    path = routing_path("codex", config_path)
+    with _locked(path):
+        state = _read_state(path)
+        journal = _read_codex_journal(config_path)
+        keep = [entry for entry in state["queue"] if not isinstance(entry, dict) or entry.get("message_id") != mid]
+        removed_from_queue = len(keep) != len(state["queue"])
+        entry = journal.get(mid)
+        removed_from_journal = isinstance(entry, dict) and not entry.get("discarded")
+        if removed_from_journal:
+            # The launch may still fail after the user clears the saved copy.
+            # Keep the message ID until its outcome arrives, with no reply text.
+            journal[mid] = {"discarded": True}
+            _write_json_atomic(codex_journal_path(config_path), journal)
+        if removed_from_queue:
+            state["queue"] = keep
+            _write_json_atomic(path, state)
+        return removed_from_queue or removed_from_journal
+
+
+@contextlib.contextmanager
+def pending_codex_launch(message_id: str, config_path: Path | None) -> Iterator[bool]:
+    """Hold the routing lock for process start so sign-out can close the launch boundary."""
+    with _locked(routing_path("codex", config_path)):
+        entry = _read_codex_journal(config_path).get(message_id)
+        yield isinstance(entry, dict) and not entry.get("discarded")
+
+
+def _clear_codex_journal_entry(message_id: str, config_path: Path | None) -> None:
+    with _locked(routing_path("codex", config_path)):
+        entries = _read_codex_journal(config_path)
+        if entries.pop(message_id, None) is not None:
+            _write_json_atomic(codex_journal_path(config_path), entries)
+
+
+def claim_message(
+    host: str,
+    message_id: str,
+    *,
+    config_path: Path | None = None,
+    codex_reply: dict[str, Any] | None = None,
+    account_generation: str | None = None,
+) -> bool:
+    """True once per message ID. Journal a Codex reply in the same locked update."""
     mid = clean_id(message_id)
     if not mid:
         return False
@@ -533,15 +746,34 @@ def claim_message(host: str, message_id: str, *, config_path: Path | None = None
     def apply(state: dict[str, Any]) -> bool:
         if mid in state["seen"]:
             return False
+        if _tag(host) == "codex":
+            if account_generation is not None and account_generation != _read_codex_generation(config_path):
+                return False
+            journal = _read_codex_journal(config_path)
+            if mid in journal:
+                return False
+            if codex_reply is not None:
+                journal[mid] = _queue_entry(codex_reply, codex_reply.get("conv"))
+                _write_json_atomic(codex_journal_path(config_path), journal)
         state["seen"] = (state["seen"] + [mid])[-SEEN_KEEP:]
         return True
 
     return bool(_update(host, config_path, apply))
 
 
+def confirm_codex_reply(message_id: str, *, config_path: Path | None = None) -> None:
+    """Owe Read before clearing the durable copy of a successful handoff."""
+    def apply(state: dict[str, Any]) -> None:
+        if message_id in _read_codex_journal(config_path):
+            _owe_read_receipts(state, [message_id])
+
+    _update("codex", config_path, apply)
+    _clear_codex_journal_entry(message_id, config_path)
+
+
 @dataclass(frozen=True)
 class Route:
-    kind: str  # "waiter" | "conversation" | "default"
+    kind: str  # "waiter" | "conversation" | "default" | "held"
     reason: str
     waiter_id: str | None = None
     conversation_id: str | None = None
@@ -568,21 +800,40 @@ def route_inbound(
     waiters = {k: v for k, v in state["waiters"].items() if isinstance(v, dict) and float(v.get("expires", 0)) > ts}
     by_mid = {str(e.get("mid")): e for e in state["outbound"] if isinstance(e, dict) and e.get("mid")}
 
+    reply_reference = message.get("reply_to_message_id")
+    quoted = clean_id(reply_reference)
+    bound_quote = _tag(host) in ("codex", "antigravity", "claude") and bool(reply_reference)
     tokens = re.findall(r"[A-Za-z0-9]+", str(message.get("text") or ""))
-    for wid, w in waiters.items():
-        if w.get("code") and _carries_code(tokens, str(w["code"])):
-            return Route("waiter", "carries this approval's code", waiter_id=wid, conversation_id=w.get("conv"))
+    approvals = {
+        wid: w for wid, w in waiters.items()
+        if w.get("code") and _carries_code(tokens, str(w["code"]))
+    }
+    if approvals and not bound_quote:
+        wid, w = next(iter(approvals.items()))
+        return Route("waiter", "carries this approval's code", waiter_id=wid, conversation_id=w.get("conv"))
 
-    quoted = clean_id(message.get("reply_to_message_id"))
     if quoted:
         for wid, w in waiters.items():
             if w.get("mid") == quoted:
                 return Route("waiter", "quoted a check-in that is waiting", waiter_id=wid, conversation_id=w.get("conv"))
         entry = by_mid.get(quoted)
-        if entry and entry.get("conv"):
-            return Route("conversation", "quoted a message from this conversation", conversation_id=entry["conv"])
+        if entry and (origin := entry.get("conv")):
+            for wid, w in approvals.items():
+                if w.get("conv") == origin:
+                    return Route("waiter", "carries its conversation's approval code", waiter_id=wid, conversation_id=origin)
+            return Route("conversation", "quoted a message from this conversation", conversation_id=origin)
+    if bound_quote:
+        return Route("held", "the quoted message has no known originating conversation")
 
-    # Unquoted (or quoting something we cannot place): it answers the newest thing posted.
+    # A later Codex update must not redirect a reply already sent from the phone.
+    reply_at = None
+    created_at = message.get("created_at")
+    if _tag(host) == "codex" and isinstance(created_at, str):
+        with contextlib.suppress(ValueError, OverflowError):
+            parsed = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+            if parsed.tzinfo is not None:
+                reply_at = parsed.timestamp()
+
     # A waiter whose message is still being sent counts as posted at its creation time.
     events: list[tuple[float, str, Any]] = []
     for entry in state["outbound"]:
@@ -590,6 +841,10 @@ def route_inbound(
             events.append((float(entry.get("at", 0)), "outbound", entry))
     for wid, w in waiters.items():
         events.append((float(w.get("created", 0)), "waiter", wid))
+    if reply_at is not None and events:
+        events = [entry for entry in events if entry[0] <= reply_at]
+        if not events:
+            return Route("held", "no known Codex message had been sent before the phone reply")
     events.sort(key=lambda item: item[0])
 
     if events:
@@ -643,26 +898,46 @@ def enqueue_reply(
     message_id: str | None,
     conversation_id: str | None,
     config_path: Path | None = None,
-) -> None:
+    require_codex_journal: bool = False,
+    reply_to_message_id: str | None = None,
+) -> bool:
     clean = text.strip()
     if not clean:
-        return
+        return False
 
-    def apply(state: dict[str, Any]) -> None:
-        state["queue"] = (
-            state["queue"]
-            + [
-                {
-                    "message_id": message_id or "",
-                    "text": clean,
-                    "input_kind": input_kind,
-                    "conv": clean_id(conversation_id),
-                    "queued_at": time.time(),
-                }
-            ]
-        )[-QUEUE_KEEP:]
+    def apply(state: dict[str, Any]) -> bool:
+        if _tag(host) == "codex" and message_id:
+            entry = _read_codex_journal(config_path).get(message_id)
+            if (require_codex_journal and not isinstance(entry, dict)) or (
+                isinstance(entry, dict) and entry.get("discarded")
+            ):
+                return False
+        conv = clean_id(conversation_id)
+        raw_reply_to = str(reply_to_message_id or "").strip()
+        reply_to = clean_id(raw_reply_to)
+        if conv is None and reply_to:
+            for out_entry in reversed(state["outbound"]):
+                if isinstance(out_entry, dict) and out_entry.get("mid") == reply_to and out_entry.get("conv"):
+                    conv = clean_id(out_entry.get("conv"))
+                    break
+        item: dict[str, Any] = {
+            "message_id": message_id or "",
+            "text": clean,
+            "input_kind": input_kind,
+            "conv": conv,
+            "queued_at": time.time(),
+        }
+        if reply_to:
+            item["reply_to"] = reply_to
+        elif raw_reply_to:
+            item["reply_to_unresolved"] = True
+        state["queue"] = (state["queue"] + [item])[-QUEUE_KEEP:]
+        return True
 
-    _update(host, config_path, apply)
+    saved = bool(_update(host, config_path, apply))
+    if _tag(host) == "codex" and message_id:
+        _clear_codex_journal_entry(message_id, config_path)
+    return saved
 
 
 def drain_replies(
@@ -670,16 +945,28 @@ def drain_replies(
 ) -> list[dict[str, Any]]:
     """Take the queued replies addressed to ``conversation_id`` (plus unaddressed ones).
 
-    Replies addressed to a DIFFERENT conversation stay queued for that conversation.
+    Replies addressed to a DIFFERENT conversation or waiting on an unmapped quoted message
+    stay queued for that conversation.
     """
     conv = clean_id(conversation_id)
 
     def apply(state: dict[str, Any]) -> list[dict[str, Any]]:
-        mine = [q for q in state["queue"] if isinstance(q, dict) and (not q.get("conv") or q.get("conv") == conv)]
+        mine = [
+            q
+            for q in state["queue"]
+            if isinstance(q, dict)
+            and (
+                q.get("conv") == conv
+                if q.get("conv")
+                else (not q.get("reply_to") and not q.get("reply_to_unresolved"))
+            )
+        ]
         state["queue"] = [q for q in state["queue"] if q not in mine]
         # Taking a held reply is the moment the session reads it: its "read" receipt is owed
         # now (the relay sends it), and not before, so a held reply shows only "delivered".
         _owe_read_receipts(state, [str(q.get("message_id") or "") for q in mine])
+        if host == "antigravity" and conv and any(q.get("conv") == conv for q in mine):
+            _stamp_recent(state, "phone_replied", conv, time.time())
         return mine
 
     return list(_update(host, config_path, apply))

@@ -21,3 +21,7 @@ Recalculate absolute versus relative uplift and sample-size inputs independently
 ## Coverage and routing
 
 Suede experimentation discipline: hypotheses, sample size and power, test duration, guardrail metrics, significance and readouts, sequential designs, and an ICE-ranked experiment backlog with a reusable playbook. Use when comparing variants, deciding whether a result is reliable, or building an experiment program and cadence. NOT FOR: analytics instrumentation (use suede-analytics), post-click conversion diagnosis (use suede-site-alchemy), writing the variant copy (use suede-copy), or channel-level incrementality and geo holdouts (use suede-attribution).
+
+## Decision check
+
+Predeclare the eligible exposure event in both arms. A video test might trigger when the player becomes visible, not when someone clicks play: the treatment can change who clicks. Report the full randomized group as well. If the sample cannot power the outcome, label viewer-only engagement directional, not a conversion win.

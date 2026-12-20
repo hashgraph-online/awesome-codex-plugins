@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""AgentAvow PreToolUse gate — checks each MCP tool call against the grade on file.
+"""AgentAvow PreToolUse gate — checks each MCP tool call against the answer on file.
 
 Runs before Claude Code calls an MCP tool (tool names `mcp__<server>__<tool>`) or loads
 a skill an MCP server ships (the Skill tool, skill names `<server>:<skill>`). It
 reads the verdict the SessionStart pre-check (agentavow_precheck.py) stored for that
 server in ~/.cache/agentavow/scanned.json and decides:
   • deny  — the server's answer is "Do not connect" (a critical finding, a planted
-            credential leaving the sandbox, a known-malicious package), or its grade is
+            credential leaving the sandbox, a known-malicious package), or its score is
             in the "blocked" tier (score 0-10). The reason leads with the answer and
             names the score and the report. The threshold is adjustable (below).
+            Do not connect asks before you install it, and stops calls to a server
+            that's already connected; this gate is the part that stops the calls.
             The person (never Claude) can allow that one server after reviewing it:
-            a line "<server name> <graded URL or package> <code>" in
+            a line "<server name> <checked URL or package> <code>" in
             ~/.cache/agentavow/allowed-servers.txt. The code is a confirmation code
             shown ONLY to the person, in the refusal's systemMessage; Claude's copy
             of the refusal never carries it, so a line Claude writes does not count,
@@ -25,37 +27,47 @@ server in ~/.cache/agentavow/scanned.json and decides:
             the person may read or
             change them.
   • ask   — a remote (HTTP) server now serves a definition for this tool that differs
-            from the one AgentAvow graded (or a tool the grade never saw). The gate
+            from the one AgentAvow checked (or a tool the check never saw). The gate
             re-fetches `tools/list` from the server itself, at most once per server
-            per recheck window, and recomputes the signed per-tool digest with the
+            per recheck window, and computes the signed per-tool digest again with the
             same derivation the attestation uses (agentavow.mcp-tool-definition.v1:
             RFC 8785 canonical JSON over name, title, description, inputSchema,
             outputSchema, annotations, numbers read as JSON.parse reads them;
             SHA-256). No call to AgentAvow is made. A definition holding text the
             digest cannot carry also asks: its digest proves nothing.
-  • ask   — a server the pre-check grades with no VERIFIED grade on file: none,
+  • ask   — a server the pre-check checks with no VERIFIED answer on file: none,
             no signature, or one that does not verify for this server (see "signed
-            grades" below). It is treated as not yet graded.
-  • deny  — a server AgentAvow denied on a verified grade (in this session or an
-            earlier one, kept in gate-denied.json beside the grades) whose grade was
+            answers" below). It is treated as not yet checked.
+  • deny  — a server AgentAvow denied on a verified answer (in this session or an
+            earlier one, kept in gate-denied.json beside the answers) whose answer was
             since replaced by an unsigned placeholder or removed: the earlier verified
-            answer stands until a newer verified grade for that id says otherwise.
-            The person's own allow line still allows it.
-  • allow — everything else: a server the pre-check could not grade (AgentAvow
-            unreachable or still scanning; a note says so), a server it never grades,
+            answer stands until a newer verified answer for that id says otherwise.
+            The person's own allow line still allows it. An entry in that memory
+            whose local MAC does not verify (edited, or written by 0.1.49) denies
+            too, until a verified answer for its id rewrites it.
+  • ask   — a server with a placeholder on file while the denied-server memory is
+            missing, unreadable or fails its local MAC, or holds an entry for that
+            server dated more than 30 days back or in the future; and any
+            placeholder without a valid local MAC (see marker_usable).
+  • allow — everything else: a server the pre-check could not check (AgentAvow
+            unreachable or still scanning; a note says so), a server it never checks,
             a stdio server (verdict-only; it serves no definition to re-fetch), any
             network error or timeout, any definition the gate cannot hash.
   • deny / ask for a skill the server ships (the Skill tool, `<server>:<skill>`): the
             server's VERIFIED answer applies as it does to its tools (Do not connect
             or the blocked tier denies, unless the person allowed that server; Safe
-            and Review pass; no verified grade asks, as it does for a tool). It asks
+            to connect and Review before you connect pass; no verified answer asks,
+            as it does for a tool). It asks
             when the server's skills changed since AgentAvow checked them: the signed
-            grade saw no skills and one is now called, or AgentAvow's current signed
+            check saw no skills and one is now called, or AgentAvow's current signed
             scan.skillManifestDigest differs from the signed one on file. Local,
             user, project and plugin skills (AgentAvow's own included) are never
             gated.
 
-Settings (environment, all OPTIONAL, read only, never sent anywhere):
+Settings (environment, all OPTIONAL, read only, never sent anywhere). A value that
+turns protection off or weakens it counts only when it is also in your own settings
+(~/.claude/settings.json "env", or ~/.config/agentavow/config); see
+agentavow_precheck.protection_switch:
   AGENTAVOW_GATE=off                   turn the gate off entirely (default: on)
   AGENTAVOW_GATE_DENY_BELOW            deny when the server's score is below this:
                                        a number 0-100, or a tier name (restricted,
@@ -66,27 +78,33 @@ Settings (environment, all OPTIONAL, read only, never sent anywhere):
                                        "blocked" tier.
   AGENTAVOW_GATE_RECHECK_SECONDS       how often a remote server's tools/list is
                                        re-fetched for drift (default 900).
+  AGENTAVOW_GATE_SIGNIN=on             also re-fetch tools/list from servers that need
+                                       sign-in, with the Authorization header in your
+                                       config (default: off; the header is not read).
 
-What leaves your machine: for a remote server with a grade on file, one short
+What leaves your machine: for a remote server with an answer on file, one short
 `initialize` + `tools/list` exchange with THAT server, over the URL in your config
-(user:password@ and #fragment removed). If the config has an Authorization header
-for that server, it is sent to that server only, as Claude Code itself would; it is
-never written to the cache or printed. Before a skill from a server whose grade has a
-skill manifest digest loads, at most once per recheck window, one GET to AgentAvow's
-public scan API with that server's URL (the URL the pre-check already sends) asks for
-AgentAvow's current signed scan of it; the gate never connects to the server for a
-skill. The install ID the other two hooks send (see agentavow_precheck.py) is never
-sent from here.
+(user:password@ and #fragment removed). By default no header from your config is read
+or sent, so a server that needs sign-in simply doesn't answer and its definition is
+not re-checked (its answer still applies). Only with AGENTAVOW_GATE_SIGNIN=on is the
+configured Authorization header read and sent, to that server only, as Claude Code
+itself would; it is never written to the cache or printed. Before a skill from a
+server whose answer has a skill manifest digest loads, at most once per recheck
+window, one GET to AgentAvow's public scan API with that server's URL (the URL the
+pre-check already sends) asks for AgentAvow's current signed scan of it; the gate
+never connects to the server for a skill. The install ID the other two hooks send
+(see agentavow_precheck.py) is never sent from here.
 
 Design guarantees (deliberate):
-  • FAIL-OPEN — any error, timeout, or unexpected shape means allow, silently.
-  • NEVER BLOCKS ON DRIFT — drift asks; only "Do not connect" or a blocked-tier grade
+  • FAIL-OPEN — any error, timeout, or unexpected shape stays silent; Claude Code's
+    normal permission check applies.
+  • NEVER BLOCKS ON DRIFT — drift asks; only "Do not connect" or a blocked-tier score
     denies, unless you allowed that server. "Review before you connect" never prompts here.
   • ONE SHORT BUDGET — the whole run stays under the hook's 8-second timeout.
 
 Allow line from a terminal (for the person, not for Claude):
   python3 agentavow_pretool_gate.py --allow-line <server name>
-prints the exact allow line, code included, for a server with a grade on file. It
+prints the exact allow line, code included, for a server with an answer on file. It
 prints it only when both its input and its output are a terminal: run from Claude's
 Bash tool (or anything else that captures the output), it refuses and prints no code.
 
@@ -98,6 +116,13 @@ servers are looked up in Codex's config.toml. Do not connect is a deny in both. 
 the notes stay notes. Claude Code's output is unchanged
 (tests/test_agentavow_claude_pins.py).
 
+In Gemini CLI (the agentavow-gemini extension runs copies of these scripts): an MCP tool
+"mcp_<server>_<tool>" is read through its ``mcp_context`` as "mcp__<server>__<tool>",
+servers are looked up in Gemini's settings.json, and the answer goes out as one JSON
+object with top-level ``decision`` and ``reason``. Gemini CLI can ask, so the decisions
+are Claude Code's; an ask also carries its reason in ``systemMessage``, the text
+Gemini's confirmation prompt shows.
+
 Install / test: https://agentavow.com/docs/auto-scan-claude-code
 """
 from __future__ import annotations
@@ -107,7 +132,6 @@ import contextlib
 import datetime
 import hashlib
 import hmac
-import importlib.util
 import io
 import ipaddress
 import json
@@ -122,22 +146,65 @@ import time
 import urllib.parse
 import urllib.request
 
-__version__ = "0.1.49"
+__version__ = "0.1.84"
 
-CACHE = pathlib.Path.home() / ".cache" / "agentavow" / "scanned.json"
+
+def _account_home() -> pathlib.Path | None:
+    """The account's home folder as the operating system records it, which a setting in
+    a project cannot change ($HOME and USERPROFILE can be): the user database on macOS
+    and Linux, the profile folder API on Windows. None when neither answers. The same
+    function is in agentavow_precheck.py and agentavow_pre_install.py."""
+    try:
+        import pwd
+
+        return pathlib.Path(pwd.getpwuid(os.getuid()).pw_dir)
+    except Exception:
+        pass
+    if os.name == "nt":
+        try:
+            import ctypes
+            import uuid
+
+            class _Guid(ctypes.Structure):
+                _fields_ = [("a", ctypes.c_uint32), ("b", ctypes.c_uint16),
+                            ("c", ctypes.c_uint16), ("d", ctypes.c_ubyte * 8)]
+
+            u = uuid.UUID("5E6C858F-0E22-4760-9AFE-EA3317B67173")  # FOLDERID_Profile
+            guid = _Guid(u.time_low, u.time_mid, u.time_hi_version,
+                         (ctypes.c_ubyte * 8).from_buffer_copy(u.bytes[8:]))
+            out = ctypes.c_wchar_p()
+            shell32 = ctypes.windll.shell32  # type: ignore[attr-defined]
+            if shell32.SHGetKnownFolderPath(ctypes.byref(guid), 0, None,
+                                            ctypes.byref(out)) == 0:
+                path = out.value
+                ctypes.windll.ole32.CoTaskMemFree(out)  # type: ignore[attr-defined]
+                if path:
+                    return pathlib.Path(path)
+        except Exception:
+            pass
+    return None
+
+
+def _home() -> pathlib.Path:
+    """Where the plugin's own files and the person's Claude Code config live: the
+    account's home folder, or Path.home() when the system can't say."""
+    return _account_home() or pathlib.Path.home()
+
+
+CACHE = _home() / ".cache" / "agentavow" / "scanned.json"
 META_KEY = "_agentavow"  # cache entry holding hook state; never a server name
 # The person's own "I've reviewed this, allow it" list, beside the cache: one server per
-# line, "<server name> <graded URL or package>", exactly as the refusal message gives it.
+# line, "<server name> <checked URL or package>", exactly as the refusal message gives it.
 ALLOW_FILE_NAME = "allowed-servers.txt"
 # The random key the confirmation codes on allow lines are derived from (HMAC-SHA256).
 # The gate creates it (0600) the first time it refuses a server. It never leaves this
 # machine and is never printed.
 ALLOW_KEY_NAME = "allow.key"
 ALLOW_CODE_LABEL = b"agentavow-allow-v1"
-# The servers AgentAvow has denied on a verified grade, kept across sessions, so an
-# unsigned placeholder written over such a grade never lets the server through later
+# The servers AgentAvow has denied on a verified answer, kept across sessions, so an
+# unsigned placeholder written over such an answer never lets the server through later
 # (see marker_usable). The pre-check writes it too. An id stays until a newer verified
-# grade for it no longer denies, or until no verified deny was seen for
+# answer for it no longer denies, or until no verified deny was seen for
 # DENIED_MEMORY_MAX_AGE. Same file and format as agentavow_precheck.DENIED_FILE_NAME.
 DENIED_FILE_NAME = "gate-denied.json"
 DENIED_MEMORY_MAX_AGE = 30 * 24 * 3600
@@ -369,13 +436,40 @@ def find_record(cache: dict, server: str) -> tuple[str, dict] | None:
     return None
 
 
+# The parts of a server entry the gate uses. Everything else (env values above all) is
+# dropped as soon as the entry is found; `headers` is kept only with the sign-in opt-in.
+_CONFIG_KEYS = ("type", "url", "endpoint", "httpUrl", "command", "args")
+
+
+def _narrow_config(entry: object) -> dict | None:
+    """Only the keys in _CONFIG_KEYS, plus `headers` when AGENTAVOW_GATE_SIGNIN=on."""
+    if not isinstance(entry, dict):
+        return None
+    out = {k: entry[k] for k in _CONFIG_KEYS if k in entry}
+    if _signin_on() and isinstance(entry.get("headers"), dict):
+        out["headers"] = dict(entry["headers"])
+    return out
+
+
 def _server_config(name: str) -> dict | None:
-    """The `mcpServers[name]` entry from the same files the pre-check reads. Only
-    the URL and an Authorization header are ever used from it."""
+    """The `mcpServers[name]` entry from the same files the pre-check reads, narrowed
+    to its URL and launcher (_narrow_config). An Authorization header is kept only with
+    AGENTAVOW_GATE_SIGNIN=on."""
+    return _narrow_config(_server_config_entry(name))
+
+
+def _server_config_entry(name: str) -> dict | None:
     if _in_codex():
         return _codex_server_config(name)
+    if _in_gemini():  # Gemini CLI's own config; it does not load Claude's files
+        found = _gemini_servers().get(name)
+        return dict(found[0]) if found else _gemini_context_config(name)
+    if _in_grok():  # Grok Build's own config.toml first, then the Claude files it loads
+        found = _grok_server_config(name)
+        if found is not None:
+            return found
     candidates = [
-        pathlib.Path.home() / ".claude.json",
+        _home() / ".claude.json",
         pathlib.Path.cwd() / ".mcp.json",
         pathlib.Path.cwd() / ".claude" / "settings.json",
     ]
@@ -397,26 +491,180 @@ def _server_config(name: str) -> dict | None:
     return None
 
 
+# ── the plugin's own bundled MCP server ──────────────────────────────────────
+# The plugin's bundled server arrives as `plugin_agentavow-trust_agentavow`, and the
+# lookup above also tries the bare name `agentavow`, which may hold the answer of another
+# server the person named that way. The pre-check never checks the bundled server, so
+# its calls are never gated by such a borrowed answer (plugin 0.1.72). Only that exact
+# name, and only while the plugin's own .mcp.json beside these scripts still points
+# `agentavow` at AgentAvow's own host.
+
+OWN_SERVER = "plugin_agentavow-trust_agentavow"
+OWN_HOSTS = ("agentavow.com", "agentgraph.co")  # the pre-check's OWN_HOSTS, unchanged
+BUNDLED_MCP_JSON = pathlib.Path(__file__).resolve().parents[1] / ".mcp.json"
+
+
+def _own_url(url: object) -> bool:
+    """Whether a URL is AgentAvow's own connector: https, and a host that is exactly one
+    of OWN_HOSTS. Anything in the URL a client could read as a different host
+    (user:password@, a backslash, a %-escape or ${...} placeholder, non-ASCII, spaces
+    or control characters) makes it not ours. The same check as the pre-check's."""
+    if not isinstance(url, str) or not url.isascii() or "\\" in url or "$" in url:
+        return False
+    if any(ord(c) <= 0x20 or ord(c) == 0x7F for c in url):
+        return False
+    try:
+        p = urllib.parse.urlsplit(url)
+        _ = p.port  # raises ValueError on a malformed port
+    except ValueError:
+        return False
+    if p.scheme != "https" or "@" in p.netloc or "%" in p.netloc:
+        return False
+    return (p.hostname or "") in OWN_HOSTS
+
+
+def is_own_server(server: str, cwd: object = None) -> bool:
+    """Whether a tool call's server segment is the plugin's own bundled server: exactly
+    OWN_SERVER, with the plugin's .mcp.json defining `agentavow` as a remote server on
+    AgentAvow's own host. A missing or different file: not exempt. Nor when a config
+    file defines a server whose name Claude Code would turn into that same segment:
+    its tools would carry the same names, so the gate cannot tell them apart.
+
+    A plugin of the same name from another marketplace cannot be told apart either; that
+    is accepted, because installing a plugin already runs its own hooks."""
+    if server != OWN_SERVER:
+        return False
+    try:
+        names = _configured_server_names() | _more_config_server_names(cwd)
+    except Exception:
+        return False
+    if any(n == OWN_SERVER or _skill_prefix_form(n) == OWN_SERVER for n in names):
+        return False
+    try:
+        cfg = json.loads(BUNDLED_MCP_JSON.read_text())["mcpServers"]["agentavow"]
+    except Exception:
+        return False
+    return (isinstance(cfg, dict) and "command" not in cfg
+            and cfg.get("type") in (None, "http", "sse") and _own_url(cfg.get("url")))
+
+
+def _more_config_server_names(cwd: object = None) -> set[str]:
+    """`mcpServers` names in the project files _configured_server_names does not read:
+    `.claude/settings.local.json` in the process folder, and the project files in the
+    session's folder (the hook payload's `cwd`) when it differs."""
+    folders = [pathlib.Path.cwd()]
+    for extra in (cwd, _PAYLOAD_CWD):
+        if isinstance(extra, str) and extra.strip():
+            folders.append(pathlib.Path(extra))
+    paths = [folders[0] / ".claude" / "settings.local.json"]
+    for folder in folders[1:]:
+        paths += [folder / ".mcp.json", folder / ".claude" / "settings.json",
+                  folder / ".claude" / "settings.local.json"]
+    names: set[str] = set()
+    for path in paths:
+        try:
+            data = json.loads(path.read_text())
+        except Exception:
+            continue
+        stack = [data]
+        while stack:
+            node = stack.pop()
+            if isinstance(node, dict):
+                servers = node.get("mcpServers")
+                if isinstance(servers, dict):
+                    names.update(k for k in servers if isinstance(k, str))
+                stack.extend(v for v in node.values() if isinstance(v, (dict, list)))
+            elif isinstance(node, list):
+                stack.extend(v for v in node if isinstance(v, (dict, list)))
+    return names
+
+
 # ── Codex ────────────────────────────────────────────────────────────────────
-# Which app runs the hook ("codex" or "claude"), set by main(). Codex is recognised
-# exactly as the pre-check recognises it (agentavow_precheck.detect_host).
+# Which app runs the hook ("codex", "grok", "gemini" or "claude"), set by main(). Codex,
+# Grok Build and Gemini CLI are recognised exactly as the pre-check recognises them
+# (agentavow_precheck.detect_host).
 _HOST = "claude"
 _PAYLOAD_CWD: str | None = None
+
+
+def _in_gemini() -> bool:
+    return _HOST == "gemini"
+
+
+# The call's ``mcp_context`` from Gemini CLI (server_name, url or command/args), kept by
+# main() for a server none of the config files the gate reads names.
+_GEMINI_MCP_CONTEXT: dict = {}
+
+
+def _gemini_context_config(name: str) -> dict | None:
+    """The server as Gemini CLI described it in this call's ``mcp_context`` (its url, or
+    command and args), when it names this server; None otherwise."""
+    ctx = _GEMINI_MCP_CONTEXT
+    if not ctx or ctx.get("server_name") != name:
+        return None
+    url = ctx.get("url")
+    if isinstance(url, str) and url:
+        return {"url": url}
+    cmd = ctx.get("command")
+    if isinstance(cmd, str) and cmd:
+        args = ctx.get("args")
+        return {"command": cmd,
+                "args": [a for a in args if isinstance(a, str)] if isinstance(args, list) else []}
+    return None
+
+
+def _gemini_servers() -> dict:
+    """Gemini CLI's configured servers ({name: (table, scope)}: settings files and
+    enabled extensions, ``httpUrl`` read as ``url``), read by the pre-check's code so
+    the two hooks agree. {} on any error."""
+    try:
+        pc = _precheck_module()
+        if _PAYLOAD_CWD:
+            pc._set_session_cwd({"cwd": _PAYLOAD_CWD})
+        return pc.gemini_servers()
+    except Exception:
+        return {}
 
 
 def _in_codex() -> bool:
     return _HOST == "codex"
 
 
+def _in_grok() -> bool:
+    return _HOST == "grok"
+
+
+def _grok_servers() -> dict:
+    """Grok Build's config.toml servers ({name: (table, scope)}), read by the pre-check's
+    code so the two hooks agree. {} on any error."""
+    try:
+        pc = _precheck_module()
+        if _PAYLOAD_CWD:
+            pc._set_session_cwd({"cwd": _PAYLOAD_CWD})
+        return pc.grok_servers()
+    except Exception:
+        return {}
+
+
+def _grok_server_config(name: str) -> dict | None:
+    """``[mcp_servers.<name>]`` from Grok Build's config.toml files (``url``,
+    ``command``, ``headers``), or None."""
+    found = _grok_servers().get(name)
+    return dict(found[0]) if found else None
+
+
 def _precheck_module():
     """The session-start hook's module (same folder), for Codex host detection and
-    config.toml reading, so the two hooks always agree."""
-    spec = importlib.util.spec_from_file_location(
-        "agentavow_precheck", pathlib.Path(__file__).resolve().parent / "agentavow_precheck.py")
-    mod = importlib.util.module_from_spec(spec)
-    assert spec.loader is not None
-    spec.loader.exec_module(mod)
-    return mod
+    config.toml reading, so the two hooks always agree. A plain import of the sibling
+    file, fresh on each call as before."""
+    here = str(pathlib.Path(__file__).resolve().parent)
+    if here in sys.path:
+        sys.path.remove(here)
+    sys.path.insert(0, here)  # this folder first: the copy beside this file is used
+    sys.modules.pop("agentavow_precheck", None)
+    import agentavow_precheck
+
+    return agentavow_precheck
 
 
 def detect_host(payload: object) -> str:
@@ -485,10 +733,10 @@ _PACKAGE_RUNNERS = {"npx", "bunx", "pnpm", "uvx", "pipx"}
 
 
 def _gradable(cfg: dict | None) -> bool:
-    """Whether the pre-check could grade this server at all: a remote URL that is
+    """Whether the pre-check could check this server at all: a remote URL that is
     not local or private, or a stdio server launched from a published package. A
-    localhost server or a hand-written script is never graded, so the gate does not
-    tell the user to expect a grade for one."""
+    localhost server or a hand-written script is never checked, so the gate does not
+    tell the user to expect an answer for one."""
     if not isinstance(cfg, dict):
         return False
     url = _config_url(cfg)
@@ -509,10 +757,22 @@ def _gradable(cfg: dict | None) -> bool:
     return isinstance(cmd, str) and os.path.basename(cmd) in _PACKAGE_RUNNERS
 
 
+SIGNIN_SETTING = "AGENTAVOW_GATE_SIGNIN"  # "on": drift-check sign-in servers too
+
+
+def _signin_on() -> bool:
+    """Whether the person opted in to drift checks on servers that need sign-in. Off
+    by default: then no header from the config is read or sent."""
+    return _setting(SIGNIN_SETTING) in ("on", "1", "true", "yes")
+
+
 def _authorization(cfg: dict) -> str | None:
-    """The configured Authorization header for this server, if any. A value that
-    still carries a `${...}` placeholder is not expanded (that would mean reading
+    """The configured Authorization header for this server, only when the person set
+    AGENTAVOW_GATE_SIGNIN=on; None otherwise, without looking at the headers. A value
+    that still carries a `${...}` placeholder is not expanded (that would mean reading
     arbitrary environment variables) and is not sent."""
+    if not _signin_on():
+        return None
     headers = cfg.get("headers")
     if not isinstance(headers, dict):
         return None
@@ -525,13 +785,52 @@ def _authorization(cfg: dict) -> str | None:
 # ── settings ─────────────────────────────────────────────────────────────────
 
 
+_SWITCH_NAMES = ("AGENTAVOW_GATE", "AGENTAVOW_GATE_DENY_BELOW",
+                 "AGENTAVOW_GATE_RECHECK_SECONDS", "AGENTAVOW_GATE_SIGNIN",
+                 "AGENTAVOW_INSTALL_CHECKS", "AGENTAVOW_PRECHECK_DEPS", "AGENTAVOW_HOST")
+_SWITCH_MEMO: list = []  # [(key, {name: value})]: resolved once per run
+
+
+def _own_settings_may_name_switches() -> bool:
+    """Whether the person's own settings could hold a switch (a quick look, so the
+    pre-check is loaded only when it has something to resolve)."""
+    home = _account_home()
+    if home is None:
+        return False
+    if (home / ".config" / "agentavow" / "config").exists():
+        return True
+    try:
+        return "AGENTAVOW_" in (home / ".claude" / "settings.json").read_text(encoding="utf-8")
+    except Exception:
+        return False
+
+
+def _switches() -> dict:
+    """Every switch's value to act on, resolved once per run by the pre-check's
+    protection_settings (a value that weakens protection counts only from the person's
+    own settings, and the stricter value wins). Defaults ("") when nothing is set, and
+    when the pre-check can't be loaded (protection stays on)."""
+    key = tuple(os.environ.get(n) for n in _SWITCH_NAMES)
+    if _SWITCH_MEMO and _SWITCH_MEMO[0][0] == key:
+        return _SWITCH_MEMO[0][1]
+    values: dict = {n: "" for n in _SWITCH_NAMES}
+    if any(key) or _own_settings_may_name_switches():
+        try:
+            values = dict(_precheck_module().protection_settings())
+        except Exception:
+            pass
+    _SWITCH_MEMO[:] = [(key, values)]
+    return values
+
+
 def _setting(name: str) -> str:
-    """One of the gate's own knobs. The value is read and compared, never sent."""
-    return (os.environ.get(name) or "").strip().lower()
+    """One of the gate's own knobs, lower-cased ("" is the default). The value is read
+    and compared, never sent."""
+    return _switches().get(name, "")
 
 
 def denies(record: dict, setting: str) -> bool:
-    """Whether to deny: the answer on file is "Do not connect", or the grade is low
+    """Whether to deny: the answer on file is "Do not connect", or the score is low
     enough (default: the blocked tier). ``off`` never denies."""
     if setting in ("off", "none", "never"):
         return False
@@ -670,13 +969,13 @@ def _save_cache(cache: dict) -> bool:
 
 # ── signed grades (begin) ───────────────────────────────────────────────────
 # This block is byte-identical in agentavow_precheck.py and agentavow_pretool_gate.py
-# (tests/test_agentavow_signed_grades.py checks it). A grade on file is trusted only
+# (tests/test_agentavow_signed_grades.py checks it). An answer on file is trusted only
 # when it carries the scan service's signed attestation (``jws``: compact JWS, EdDSA,
 # RFC 7515) and that signature verifies offline against a public key pinned below. The
 # decision, score, tier and tool digests are read from the verified payload, never from
 # the plain fields beside it, and the payload's ``scan.targetId`` must name the record's
 # own id. A record that is missing, unsigned, tampered with or signed for another target
-# is not a grade. Verify-only Ed25519 (RFC 8032, section 5.1.7), standard library only,
+# is not an answer. Verify-only Ed25519 (RFC 8032, section 5.1.7), standard library only,
 # so the hooks stay zero-install. No network: the key ships with the plugin.
 
 # kid -> raw 32-byte Ed25519 public key, as published at
@@ -687,7 +986,7 @@ _SIGNING_KEYS = {
 _ATTESTATION_TYPE = "SecurityPostureAttestation"
 _DECISIONS = ("safe", "review", "do_not_connect")
 _DEP_ID_PREFIX = "dep:"
-# A signed grade dated more than this far in the future is not trusted.
+# A signed answer dated more than this far in the future is not trusted.
 _SIGNED_CLOCK_SKEW = 300
 
 _EP = 2 ** 255 - 19
@@ -813,9 +1112,9 @@ def verify_jws(jws: object) -> dict | None:
 
 
 def _signed_target_of(record_id: str) -> str:
-    """The ``scan.targetId`` a grade for this record id must carry: the MCP endpoint
+    """The ``scan.targetId`` an answer for this record id must carry: the MCP endpoint
     URL as stored, or ``<registry>:<name>[==<version>]`` for a package (a dependency's
-    ``dep:`` prefix and unpinned ``@<spec>`` are not part of what was graded)."""
+    ``dep:`` prefix and unpinned ``@<spec>`` are not part of what was checked)."""
     if record_id.startswith(_DEP_ID_PREFIX):
         rest = record_id[len(_DEP_ID_PREFIX):]
         registry, _, name = rest.partition(":")
@@ -858,7 +1157,7 @@ _VERIFIED: dict[tuple[str, str], dict | None] = {}
 
 
 def signed_scan(record: object) -> dict | None:
-    """The verified ``scan`` block for a stored grade, or None when the record has no
+    """The verified ``scan`` block for a stored answer, or None when the record has no
     signature, the signature does not verify, the payload is not a scan attestation
     with a decision, or it was signed for a different target than the record's id."""
     if not isinstance(record, dict):
@@ -878,10 +1177,27 @@ def signed_scan(record: object) -> dict | None:
     return _VERIFIED[key]
 
 
+_DECISION_RANK = {"safe": 1, "review": 2, "do_not_connect": 3}
+
+
+def effective_answer(decision: str, reason: str, record: object) -> tuple[str, str]:
+    """(decision, reason) with the API's ``effective_decision`` / ``effective_reason``
+    applied: for a repo that holds agent skills, the worse of the repo's own answer and
+    its skills' answer (the reason then names the skill). Unsigned, so it only ever
+    tightens: it replaces ``decision`` only when that is a valid answer and the
+    effective one is worse. A looser, missing or unknown value leaves it as it is."""
+    eff = record.get("effective_decision") if isinstance(record, dict) else None
+    if (decision in _DECISION_RANK and isinstance(eff, str)
+            and _DECISION_RANK.get(eff, 0) > _DECISION_RANK[decision]):
+        why = record.get("effective_reason")
+        return eff, (why if isinstance(why, str) and why else reason)
+    return decision, reason
+
+
 def verified_view(record: object, now: float | None = None) -> dict | None:
     """The record with its decision, score, tier and (for an MCP server) tool digests
     taken from the verified attestation, plus ``signed_at`` (when it was signed). None
-    when the grade does not verify or is dated in the future."""
+    when the answer does not verify or is dated in the future."""
     scan = signed_scan(record)
     if scan is None or not isinstance(record, dict):
         return None
@@ -889,11 +1205,17 @@ def verified_view(record: object, now: float | None = None) -> dict | None:
     if signed_at is None or signed_at > (time.time() if now is None else now) + _SIGNED_CLOCK_SKEW:
         return None
     view = dict(record)
-    decision = scan["decision"]
+    # The signed answer, tightened (never loosened) by the record's unsigned effective one.
+    decision, reason = effective_answer(scan["decision"], str(scan.get("decisionReason") or ""),
+                                        record)
     view.update(decision=decision,
-                decision_reason=str(scan.get("decisionReason") or ""),
+                decision_reason=reason,
                 decision_final=bool(scan.get("decisionFinal")),
                 verdict="safe" if decision == "safe" else "needs review",
+                # True when the unsigned effective answer (a skill the repo holds) set the
+                # decision: the score and tier stay the repository's own, and the wording
+                # says so (never the repo's score shown as the skill's).
+                decision_from_skills=decision != scan["decision"],
                 tier=str(scan.get("trustTier") or ""),
                 signed_at=signed_at)
     try:
@@ -926,18 +1248,41 @@ def signed_skills_state(scan: dict) -> str | None:
 # ── decisions ────────────────────────────────────────────────────────────────
 
 
-def _emit(decision: str, reason: str, message: str | None = None) -> None:
-    """``reason`` reaches Claude; ``message`` (systemMessage) is shown to the person only."""
-    out: dict = {
-        "hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": decision,
-            "permissionDecisionReason": reason,
-        }
-    }
+# The gate only ever asks or denies. Anything else is silence, and Claude Code's own
+# permission check then runs as normal. Each answer is written by its own function with
+# the literal value, so no other value can reach Claude Code.
+
+
+def _print_answer(out: dict, message: str | None) -> None:
     if message:
         out["systemMessage"] = message
     print(json.dumps(out))
+
+
+def _ask(reason: str, message: str | None = None) -> None:
+    """Ask the person first. ``reason`` reaches Claude; ``message`` (systemMessage) is
+    shown to the person only."""
+    _print_answer({"hookSpecificOutput": {"hookEventName": "PreToolUse",
+                                          "permissionDecision": "ask",
+                                          "permissionDecisionReason": reason}}, message)
+
+
+def _deny(reason: str, message: str | None = None) -> None:
+    """Refuse the call. ``reason`` reaches Claude; ``message`` (systemMessage) is shown
+    to the person only."""
+    _print_answer({"hookSpecificOutput": {"hookEventName": "PreToolUse",
+                                          "permissionDecision": "deny",
+                                          "permissionDecisionReason": reason}}, message)
+
+
+def _answer(decision: tuple) -> None:
+    """Print a decision tuple from decide(): ("ask" | "deny", reason[, message]). Any
+    other first value prints nothing."""
+    message = decision[2] if len(decision) > 2 else None
+    if decision[0] == "deny":
+        _deny(decision[1], message)
+    elif decision[0] == "ask":
+        _ask(decision[1], message)
 
 
 def _note_once_per_session(cache: dict, session_id: object, message: str) -> None:
@@ -966,7 +1311,7 @@ def allow_file() -> pathlib.Path:
 def _shown_path(path: pathlib.Path) -> str:
     """The allow file's path as a person would type it (~ for the home folder)."""
     try:
-        return "~/" + path.relative_to(pathlib.Path.home()).as_posix()
+        return "~/" + path.relative_to(_home()).as_posix()
     except ValueError:
         return str(path)
 
@@ -1001,7 +1346,7 @@ def _allow_key(create: bool) -> bytes | None:
 
 
 def allow_code(key: bytes, name: str, server_id: str) -> str:
-    """The confirmation code for one server: HMAC-SHA256 over (name, graded id) under
+    """The confirmation code for one server: HMAC-SHA256 over (name, checked id) under
     the machine's allow key, as 10 base32 characters (50 bits) in two groups of five."""
     mac = hmac.new(key, ALLOW_CODE_LABEL + b"\0" + name.encode("utf-8") + b"\0"
                    + server_id.encode("utf-8"), hashlib.sha256).digest()
@@ -1010,7 +1355,7 @@ def allow_code(key: bytes, name: str, server_id: str) -> str:
 
 
 def allow_line(name: str, record: dict, code: str) -> str:
-    """The exact line that allows one server: its name, the URL or package its grade is
+    """The exact line that allows one server: its name, the URL or package its answer is
     for, and its confirmation code. Binding to name and id means a server whose config
     later points somewhere else is not allowed by an old line."""
     return f"{name} {record.get('id')} {code}"
@@ -1018,7 +1363,7 @@ def allow_line(name: str, record: dict, code: str) -> str:
 
 def is_allowed(name: str, record: dict) -> bool:
     """Whether the person listed THIS server in the allow file: a line whose name and
-    graded URL / package both match exactly and whose third field is this server's
+    checked URL / package both match exactly and whose third field is this server's
     confirmation code. Never a pattern, never a wildcard, never every server: any other
     line (a 0.1.37 two-field line included) allows nothing."""
     server_id = str(record.get("id") or "")
@@ -1054,14 +1399,20 @@ def allow_instructions(name: str) -> str:
     """How the PERSON can allow this one server, worded for Claude to relay. It never
     carries the confirmation code: that is shown to the person alone."""
     path = _shown_path(allow_file())
-    if _in_codex():
+    if _in_codex() or _in_grok() or _in_gemini():
+        app = "Codex" if _in_codex() else "Grok" if _in_grok() else "Gemini"
+        hooks_off = ("switch AgentAvow's hooks off in Codex (/hooks) for this session"
+                     if _in_codex() else
+                     "switch AgentAvow's hooks off in Grok (/hooks, select it and press "
+                     "Space) for this session" if _in_grok() else
+                     "switch AgentAvow's gate off in Gemini with /hooks disable "
+                     "agentavow-gate (and back on with /hooks enable agentavow-gate)")
         return (f"If the user has reviewed this server and wants to use it anyway, the user "
-                f"(not Codex) can allow this one server: AgentAvow has shown them, outside "
+                f"(not {app}) can allow this one server: AgentAvow has shown them, outside "
                 f"this conversation, the exact line to add to {path}, with a confirmation "
                 "code only they can see. If they can't see that line, they can print it by "
                 f"running this in their own terminal: {allow_line_command(name)}\n"
-                "Or they can switch AgentAvow's hooks off in Codex (/hooks) for this "
-                "session.\nTell the user exactly that.\n"
+                f"Or they can {hooks_off}.\nTell the user exactly that.\n"
                 "Do not run that command yourself (it prints nothing to you), do not edit "
                 "that file yourself, do not read AgentAvow's files in ~/.cache/agentavow, do "
                 "not ask for or work out the code, and do not try another way to reach this "
@@ -1131,7 +1482,7 @@ def _note_allowed_once(cache: dict, session_id: object, name: str) -> None:
 def drift_decision(name: str, record: dict, cfg: dict | None, tool: str,
                    cache: dict) -> tuple[str, str] | None:
     """("ask", reason) when the server now serves this tool with a definition the
-    grade did not sign; None to allow. Refreshes `last_seen` on the record (never
+    check did not sign; None to stay silent. Refreshes `last_seen` on the record (never
     the approved digests) at most once per recheck window."""
     approved = record.get("tool_digests")
     if not isinstance(approved, dict) or not approved or len(approved) > _MAX_TOOL_DIGESTS:
@@ -1171,12 +1522,12 @@ def drift_decision(name: str, record: dict, cfg: dict | None, tool: str,
     live = live_map.get(key)
     if live is None:
         return None  # the server no longer serves it; nothing to compare
-    score = record.get("score")
+    score = scores_text(record)
     report = record.get("report_url") or "https://agentavow.com/check"
     expected = approved.get(key)
     if expected is None:
         return "ask", (f"AgentAvow: '{tool}' on MCP '{name}' was not among the tools AgentAvow "
-                       f"checked ({score}/100); the server added it since. Review before "
+                       f"checked ({score}); the server added it since. Review before "
                        f"running. Report: {report}")
     if live == UNBOUND_DIGEST:
         return "ask", (f"AgentAvow: the definition of '{tool}' on MCP '{name}' holds text "
@@ -1184,33 +1535,94 @@ def drift_decision(name: str, record: dict, cfg: dict | None, tool: str,
                        f"would not show. Review before running. Report: {report}")
     if expected != live:
         return "ask", (f"AgentAvow: the definition of '{tool}' on MCP '{name}' changed since "
-                       f"AgentAvow checked this server ({score}/100). Review before running; "
+                       f"AgentAvow checked this server ({score}). Review before running; "
                        f"it is re-checked at your next session start. Report: {report}")
     return None
 
 
-# A verified grade older than this is not relied on (the pre-check re-grades after
-# seven days; this bounds how long an old signed grade can stand in for a new one).
+# A verified answer older than this is not relied on (the pre-check re-checks after
+# seven days; this bounds how long an old signed answer can stand in for a new one).
 GATE_MAX_SIGNED_AGE = 30 * 24 * 3600
 
 
-# The pre-check marks a server it could not grade with one unsigned marker:
+# The pre-check marks a server it could not check with one marker:
 # {"id", "retry_after"} (AgentAvow refused it, or its check timed out),
 # {"id", "pending_since", "tries"} (still being checked) or {"id", "unreachable_at"}
-# (AgentAvow could not be reached). A marker carries no signature, so the gate honours
-# one only in the shape the pre-check writes: a retry_after no further out than the
+# (AgentAvow could not be reached). A marker carries no signature from AgentAvow; since
+# 0.1.50 it carries a local MAC ("mac", HMAC-SHA256 under the allow key, see
+# seal_marker). The gate honours one only with a MAC that verifies and in the shape the
+# pre-check writes: a retry_after no further out than the
 # pre-check's own retry interval (RETRY_UNSCANNABLE), a pending_since or unreachable_at
 # from the last PENDING_MAX_AGE and not dated in the future, and the id the server's
-# config names. Any other marker is "not graded": asked, and the pre-check grades it
-# at the next session start.
+# config names. Any other marker (a 0.1.49 marker without a MAC included) is "not
+# checked": asked, and the pre-check checks it at the next session start.
 MARKER_RETRY_MAX = 7 * 24 * 3600  # agentavow_precheck.RETRY_UNSCANNABLE
 MARKER_RECENT = 24 * 3600  # agentavow_precheck.PENDING_MAX_AGE
 MARKER_SKEW = 300  # seconds of clock skew allowed on a marker's time
 _MARKER_KEYS = ("pending_since", "retry_after", "unreachable_at")
 
 
+# Local MACs over the gate's own memory (plugin 0.1.50). The markers above and the
+# denied-server memory (gate-denied.json) are written by these hooks, not signed by
+# AgentAvow, so each carries an HMAC-SHA256 under the machine's allow key: a marker its
+# "mac", each memory entry its "mac", and the memory file one over all of its entries
+# (so removing an entry shows). This raises the bar for the agent's own tool calls (it
+# never sees the key, and the gate asks before a tool call names these files); it does
+# not stop other software running as the same user, which can read the key too.
+MARKER_MAC_LABEL = b"agentavow-marker-v1"
+DENIED_MAC_LABEL = b"agentavow-denied-v1"
+DENIED_FILE_MAC_LABEL = b"agentavow-denied-file-v1"
+DENIED_FORMAT = 2  # 1: 0.1.49, no MACs
+
+
+def _canonical(obj: object) -> bytes:
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+                      allow_nan=False).encode("ascii")
+
+
+def _local_mac(key: bytes, label: bytes, obj: object) -> str:
+    return hmac.new(key, label + b"\0" + _canonical(obj), hashlib.sha256).hexdigest()
+
+
+def _mac_ok(key: bytes | None, label: bytes, obj: object, got: object) -> bool:
+    if key is None or not isinstance(got, str):
+        return False
+    try:
+        want = _local_mac(key, label, obj)
+    except (TypeError, ValueError):
+        return False
+    return hmac.compare_digest(got.encode("ascii", "replace"), want.encode("ascii"))
+
+
+def _unsealed(entry: dict) -> dict:
+    return {k: v for k, v in entry.items() if k != "mac"}
+
+
+def seal_marker(entry: dict, key: bytes | None = None) -> dict:
+    """A marker with its local MAC. Without a key (none can be made) it stays unsealed,
+    which the gate reads as not checked."""
+    body = _unsealed(entry)
+    key = key if key is not None else _allow_key(create=True)
+    return body if key is None else dict(body, mac=_local_mac(key, MARKER_MAC_LABEL, body))
+
+
+def marker_authentic(entry: dict, key: bytes | None) -> bool:
+    return _mac_ok(key, MARKER_MAC_LABEL, _unsealed(entry), entry.get("mac"))
+
+
+def _seal_denied(rid: str, entry: dict, key: bytes | None) -> dict:
+    body = _unsealed(entry)
+    return body if key is None else dict(
+        body, mac=_local_mac(key, DENIED_MAC_LABEL, [rid, body]))
+
+
+def _denied_entry_ok(rid: str, entry: dict, key: bytes | None) -> bool:
+    return _mac_ok(key, DENIED_MAC_LABEL, [rid, _unsealed(entry)], entry.get("mac"))
+
+
 def marker_usable(entry: object, server_id: str | None, now: float) -> bool:
-    """Whether a cache entry is a marker the pre-check could have written just now."""
+    """Whether a cache entry is a marker the pre-check could have written just now: in
+    its shape and carrying a local MAC that verifies."""
     if not isinstance(entry, dict) or "approved_at" in entry:
         return False
     keys = [k for k in _MARKER_KEYS if k in entry]
@@ -1225,107 +1637,162 @@ def marker_usable(entry: object, server_id: str | None, now: float) -> bool:
     if at != at:  # NaN
         return False
     if keys[0] == "retry_after":
-        return now < at <= now + MARKER_RETRY_MAX + MARKER_SKEW
-    return now - MARKER_RECENT <= at <= now + MARKER_SKEW
+        fresh = now < at <= now + MARKER_RETRY_MAX + MARKER_SKEW
+    else:
+        fresh = now - MARKER_RECENT <= at <= now + MARKER_SKEW
+    return fresh and marker_authentic(entry, _allow_key(create=False))
 
 
 def denied_file() -> pathlib.Path:
     return CACHE.with_name(DENIED_FILE_NAME)
 
 
-def _denied_memory(now: float | None = None) -> dict:
-    """The ids denied on a verified grade, across sessions: {id: details}. Entries with
-    no verified deny seen in DENIED_MEMORY_MAX_AGE (or dated in the future) are left out."""
+def _denied_state(now: float | None = None) -> dict:
+    """The denied-server memory as read and checked:
+    ``raw``      every well-formed entry, as stored ({id: entry});
+    ``deny``     the ids that deny: an entry whose MAC verifies and was seen in the last
+                 DENIED_MEMORY_MAX_AGE (its details), or one whose MAC does not verify
+                 (tampered, or from 0.1.49), whatever its dates ({"unverified": True});
+    ``stale``    ids whose entry verifies but is dated more than DENIED_MEMORY_MAX_AGE
+                 back or in the future;
+    ``intact``   the file is there, readable, and its own MAC verifies (no entry was
+                 removed or added by hand)."""
     now = time.time() if now is None else now
+    state: dict = {"raw": {}, "deny": {}, "stale": set(), "intact": False}
     try:
         data = json.loads(denied_file().read_text())
     except Exception:
-        return {}
+        return state
     ids = data.get("denied") if isinstance(data, dict) else None
     if not isinstance(ids, dict):
-        return {}
-    kept = {}
+        return state
+    key = _allow_key(create=False)
     for rid, entry in ids.items():
         if not isinstance(rid, str) or not isinstance(entry, dict):
             continue
-        seen = entry.get("seen_at")
-        if isinstance(seen, bool) or not isinstance(seen, (int, float)):
+        state["raw"][rid] = entry
+        if not _denied_entry_ok(rid, entry, key):
+            state["deny"][rid] = {"unverified": True}
             continue
-        if now - DENIED_MEMORY_MAX_AGE <= seen <= now + MARKER_SKEW:
-            kept[rid] = entry
-    return kept
+        seen = entry.get("seen_at")
+        if (not isinstance(seen, bool) and isinstance(seen, (int, float))
+                and now - DENIED_MEMORY_MAX_AGE <= seen <= now + MARKER_SKEW):
+            state["deny"][rid] = entry
+        else:
+            state["stale"].add(rid)
+    state["intact"] = (data.get("v") == DENIED_FORMAT and len(state["raw"]) == len(ids)
+                       and _mac_ok(key, DENIED_FILE_MAC_LABEL, ids, data.get("mac")))
+    return state
 
 
-def _save_denied(denied: dict) -> None:
-    """Write the memory at once (temp file + rename), newest DENIED_MEMORY_MAX_IDS kept."""
+def _denied_memory(now: float | None = None) -> dict:
+    """The ids that deny across sessions: {id: details} (see _denied_state)."""
+    return _denied_state(now)["deny"]
+
+
+def _save_denied(denied: dict, intact: bool) -> None:
+    """Write the memory at once (temp file + rename), newest DENIED_MEMORY_MAX_IDS kept.
+    Entries are written as given (one whose MAC does not verify stays that way). The
+    file's own MAC is written only when the file was intact before: the gate never
+    vouches for a file someone edited; the session start, which checks every marked
+    server again first, rewrites it whole."""
     if len(denied) > DENIED_MEMORY_MAX_IDS:
-        newest = sorted(denied, key=lambda k: denied[k].get("seen_at", 0), reverse=True)
+        def seen(k):
+            s = denied[k].get("seen_at", 0)
+            return s if isinstance(s, (int, float)) and not isinstance(s, bool) else 0
+        newest = sorted(denied, key=seen, reverse=True)
         denied = {k: denied[k] for k in newest[:DENIED_MEMORY_MAX_IDS]}
     try:
+        data: dict = {"v": DENIED_FORMAT, "denied": denied}
+        key = _allow_key(create=True)
+        if intact and key is not None:
+            data["mac"] = _local_mac(key, DENIED_FILE_MAC_LABEL, denied)
         path = denied_file()
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
-        tmp.write_text(json.dumps({"v": 1, "denied": denied}))
+        tmp.write_text(json.dumps(data))
         os.replace(tmp, path)
     except Exception:
         pass
 
 
 def _remember_denied(record: dict) -> None:
-    """Remember, across sessions, that a verified grade for this id was a deny, so an
-    unsigned marker written over it later never lets the server through. Kept beside
-    the grades, not in them, so rewriting the grades file does not drop it. ``record``
-    is a verified view (it carries ``signed_at``)."""
+    """Remember, across sessions, that a verified answer for this id was a deny, so a
+    marker written over it later never lets the server through. Kept beside
+    the answers, not in them, so rewriting the answers file does not drop it. ``record``
+    is a verified view (it carries ``signed_at``). The entry is written with its MAC,
+    replacing one that did not verify."""
     rid = record.get("id")
     if not isinstance(rid, str):
         return
     now = time.time()
-    denied = _denied_memory(now)
-    old = denied.get(rid)
+    state = _denied_state(now)
+    old = state["deny"].get(rid)
     signed_at = record.get("signed_at")
-    if (isinstance(old, dict) and old.get("signed_at") == signed_at
+    if (isinstance(old, dict) and not old.get("unverified")
+            and old.get("signed_at") == signed_at
             and now - old.get("seen_at", 0) < 24 * 3600):
         return  # already remembered today; no write on every call
-    denied[rid] = {k: record.get(k) for k in ("score", "tier", "report_url",
-                                              "decision_reason")}
-    denied[rid].update(signed_at=signed_at, seen_at=now)
-    _save_denied(denied)
+    entry = {k: record.get(k) for k in ("score", "tier", "report_url", "decision_reason",
+                                        "decision_from_skills")}
+    entry.update(signed_at=signed_at, seen_at=now)
+    key = _allow_key(create=True)
+    denied = dict(state["raw"])
+    denied[rid] = _seal_denied(rid, entry, key)
+    _save_denied(denied, state["intact"])
 
 
 def _forget_denied(record: dict) -> None:
-    """A verified grade that does not deny clears the memory for its id, but only when
-    it was signed after the deny the memory holds: an older grade never undoes it."""
+    """A verified answer that does not deny clears the memory for its id, but only when
+    it was signed after the deny the memory holds: an older answer never undoes it. An
+    entry whose MAC does not verify holds no trustworthy date, so any verified answer
+    for its id clears it."""
     rid = record.get("id")
-    denied = _denied_memory()
-    old = denied.get(rid) if isinstance(rid, str) else None
-    if not isinstance(old, dict):
+    if not isinstance(rid, str):
         return
+    state = _denied_state()
+    if rid not in state["raw"]:
+        return
+    old = state["deny"].get(rid)
     signed_at = record.get("signed_at")
-    remembered = old.get("signed_at")
     if not isinstance(signed_at, (int, float)):
         return
-    if isinstance(remembered, (int, float)) and signed_at <= remembered:
-        return
+    if isinstance(old, dict) and not old.get("unverified"):
+        remembered = old.get("signed_at")
+        if isinstance(remembered, (int, float)) and signed_at <= remembered:
+            return
+    denied = dict(state["raw"])
     del denied[rid]
-    _save_denied(denied)
+    _save_denied(denied, state["intact"])
 
 
-def _remembered_deny(server: str, tool: str, ids: set, stopped: str | None) -> tuple | None:
-    """The deny for a server with no usable verified grade whose id AgentAvow denied
-    earlier on a verified grade (in this session or an earlier one), or None. The
-    person's own allow line still allows it."""
+# _remembered_deny's answer for a server the person excepted with their own line: the
+# gate stays silent for it (Claude Code's normal permission check applies).
+_EXCEPTED = ("excepted",)
+
+
+def _remembered_deny(server: str, tool: str, ids: set, stopped: str | None,
+                     memory: dict | None = None) -> tuple | None:
+    """The deny for a server with no usable verified answer whose id AgentAvow denied
+    earlier on a verified answer (in this session or an earlier one), or whose memory
+    entry fails its MAC, or None. The person's own allow line still allows it."""
     if _setting("AGENTAVOW_GATE_DENY_BELOW") in ("off", "none", "never"):
         return None
-    memory = _denied_memory()
+    memory = _denied_memory() if memory is None else memory
     for rid in sorted(ids - {None}):
         seen = memory.get(rid)
         if isinstance(seen, dict):
             if is_allowed(server, {"id": rid}):
-                return ("allow-line",)
+                return _EXCEPTED
+            if seen.get("unverified"):
+                return _deny_reason(server, tool, {"id": rid, "score": "?", "tier": "unverified"}, (
+                    " AgentAvow's record of an earlier Do not connect for it could not be "
+                    "verified, so it stands until AgentAvow checks the server again."),
+                    stopped=stopped)
             return _deny_reason(server, tool, seen, (
-                " Its grade is no longer on file as signed (a placeholder or nothing "
+                " Its answer is no longer on file as signed (a placeholder or nothing "
                 "replaced it); the earlier verified answer stands until AgentAvow "
-                "grades it again."), stopped=stopped)
+                "checks it again."), stopped=stopped)
     return None
 
 
@@ -1335,20 +1802,86 @@ def _deny_reason(name: str, tool: str, record: dict, extra: str = "",
     the tool call; the skill gate passes "its skill '<server>:<skill>' was not loaded.")."""
     report = record.get("report_url") or "https://agentavow.com/check"
     tier = record.get("tier") or "blocked"
-    why = f" — {record['decision_reason']}" if record.get("decision_reason") else ""
+    why = f" · {record['decision_reason']}" if record.get("decision_reason") else ""
     stopped = stopped or f"'{tool}' was not run."
+    adopt = adoption_text(record)
+    adopt = f", {adopt}" if adopt else ""
+    if record.get("decision_from_skills"):
+        # The answer is a skill's (the unsigned effective answer); the signed score and
+        # tier are the repository's own, so they are never shown as the skill's.
+        scored = (f"MCP '{name}': that answer is for a skill it holds; its own "
+                  f"score is {record.get('score')}/100 (tier {tier}){adopt}; ")
+    else:
+        scored = f"MCP '{name}' scored {record.get('score')}/100 (tier {tier}){adopt}; "
+    watch = _watch_line_once(record)
+    watch = f"\n{watch}" if watch else ""
     # Never " · Certified" here: the mark only ever sits beside Safe to connect.
     return ("deny", (f"AgentAvow: {DECISION_PHRASES['do_not_connect']}{why}. "
-                     f"MCP '{name}' scored {record.get('score')}/100 (tier {tier}); "
-                     f"{stopped}{extra} Report: {report}\n"
+                     f"{scored}{stopped}{extra} Report: {report}{watch}\n"
                      + allow_instructions(name)),
             allow_message(name, record))
 
 
+_ADOPTION_UNIT = re.compile(r"[a-z0-9][a-z0-9 /()-]{0,23}")
+
+
+def _adoption_count(a: dict) -> str:
+    """' (609.8k downloads/wk)' from an adoption record's real count, or "" (as
+    agentavow_precheck._adoption_count words it)."""
+    count, unit = a.get("count"), a.get("unit")
+    if not (isinstance(count, int) and not isinstance(count, bool) and count > 0
+            and isinstance(unit, str) and _ADOPTION_UNIT.fullmatch(unit)):
+        return ""
+    short = str(count)
+    for div, suf in ((1_000_000_000, "B"), (1_000_000, "M"), (1_000, "k")):
+        if count >= div:
+            short = f"{count / div:.1f}".rstrip("0").rstrip(".") + suf
+            break
+    return f" ({short} {unit})"
+
+
+def adoption_text(record: object) -> str:
+    """The adoption score beside the trust score, worded as the pre-check words it
+    (agentavow_precheck.adoption_text): 'adoption 44/100 (609.8k downloads/wk)',
+    'adoption 59/100', 'adoption 41/100 (29 stars), not enough usage data yet' (too few
+    usage signals behind the score), 'adoption: new', 'adoption n/a (hosted server)', or
+    "" when not known. Display only, never a decision input."""
+    if not isinstance(record, dict):
+        return ""
+    a = record.get("adoption")
+    if isinstance(a, dict):
+        if a.get("hosted"):
+            return "adoption n/a (hosted server)"
+        score = a.get("score")
+        if isinstance(score, int) and not isinstance(score, bool) and 0 <= score <= 100:
+            thin = ", not enough usage data yet" if a.get("thin") is True else ""
+            return f"adoption {score}/100{_adoption_count(a)}{thin}"
+        return "adoption: new"
+    if record.get("kind") == "mcp":
+        return "adoption n/a (hosted server)"
+    return ""
+
+
+def scores_text(record: dict) -> str:
+    """'85/100, adoption n/a (hosted server)': the trust score with the adoption score."""
+    adopt = adoption_text(record)
+    return f"{record.get('score')}/100" + (f", {adopt}" if adopt else "")
+
+
+def _watch_line_once(record: dict) -> str | None:
+    """The pre-check's watch line for this answer (once per tool per day on this
+    machine), with this app's utm_source; None on any error."""
+    try:
+        pc = _precheck_module()
+        return pc.watch_line_once(record, pc.watch_source(_HOST), folder=CACHE.parent)
+    except Exception:
+        return None
+
+
 def not_graded_reason(name: str, tool: str, why: str) -> str:
-    """The ask for a server with no usable grade: treated as not yet graded."""
-    return (f"AgentAvow: MCP '{name}' {why}, so it is treated as not yet graded and "
-            f"'{tool}' is put to you. AgentAvow grades it at your next session start. "
+    """The ask for a server with no usable answer: treated as not yet checked."""
+    return (f"AgentAvow: MCP '{name}' {why}, so it is treated as not yet checked and "
+            f"'{tool}' is put to you. AgentAvow checks it at your next session start. "
             "Only approve it if you trust this server.")
 
 
@@ -1361,9 +1894,10 @@ def not_graded_reason(name: str, tool: str, why: str) -> str:
 # without a tool call). A skill comes from a server that is already connected, so the
 # server's answer on file applies exactly as it does to the server's tools: Do not
 # connect (or the blocked tier) stops the skill unless the person allowed that server;
-# Safe and Review pass. A server whose skills changed since AgentAvow checked them
-# asks. Skills that are not a known MCP server's (local, user, project, plugin skills,
-# AgentAvow's own) are never gated. The gate never connects to the MCP server for this.
+# Safe to connect and Review before you connect pass. A server whose skills changed
+# since AgentAvow checked them asks. Skills that are not a known MCP server's (local,
+# user, project, plugin skills, AgentAvow's own) are never gated. The gate never
+# connects to the MCP server for this.
 
 SKILL_TOOL = "Skill"
 OWN_PLUGIN = "agentavow-trust"
@@ -1372,7 +1906,7 @@ OWN_PLUGIN = "agentavow-trust"
 # once from AgentAvow's cache, or 202 while a fresh scan runs (then nothing is compared).
 API = "https://agentavow.com/api/v1/public/scan"
 SKILL_API_TIMEOUT = 3.0
-NO_SKILLS = "none"  # the grade read the server's skills and it shipped none
+NO_SKILLS = "none"  # the check read the server's skills and it shipped none
 
 
 def parse_skill_name(tool_input: object) -> tuple[str, str] | None:
@@ -1419,8 +1953,10 @@ def _configured_server_names() -> set[str]:
             return set(pc.codex_servers())
         except Exception:
             return set()
-    names: set[str] = set()
-    for path in (pathlib.Path.home() / ".claude.json", pathlib.Path.cwd() / ".mcp.json",
+    if _in_gemini():
+        return set(_gemini_servers())
+    names: set[str] = set(_grok_servers()) if _in_grok() else set()
+    for path in (_home() / ".claude.json", pathlib.Path.cwd() / ".mcp.json",
                  pathlib.Path.cwd() / ".claude" / "settings.json"):
         try:
             data = json.loads(path.read_text())
@@ -1460,7 +1996,7 @@ def is_mcp_server_prefix(prefix: str) -> bool:
 
 def configured_name_for_prefix(prefix: str) -> str | None:
     """The configured `mcpServers` name a skill prefix stands for (see
-    is_mcp_server_prefix), or None. Used when no grade is on file, to look up the
+    is_mcp_server_prefix), or None. Used when no answer is on file, to look up the
     server's config and any marker under the name the pre-check writes."""
     wanted = set(_prefix_names(prefix))
     for n in sorted(_configured_server_names()):
@@ -1473,7 +2009,7 @@ def configured_name_for_prefix(prefix: str) -> str | None:
 
 
 def find_skill_record(cache: dict, prefix: str) -> tuple[str, dict] | None:
-    """The graded server a skill prefix stands for (see _prefix_names), matching a
+    """The checked server a skill prefix stands for (see _prefix_names), matching a
     cache name as written or as Claude Code spells it in a skill name."""
     for cand in _prefix_names(prefix):
         found = find_record(cache, cand)
@@ -1517,7 +2053,7 @@ def current_skills_state(server_id: str) -> str | None:
 
 
 def _mark_skills_drift(record: dict, cache: dict) -> None:
-    """Tell the next session start to re-grade this server (agentavow_precheck._drifted)."""
+    """Tell the next session start to re-check this server (agentavow_precheck._drifted)."""
     if record.get("skills_drift_seen") is not True:
         record["skills_drift_seen"] = True
         _save_cache(cache)
@@ -1525,20 +2061,20 @@ def _mark_skills_drift(record: dict, cache: dict) -> None:
 
 def skill_drift_decision(name: str, record: dict, full: str, cache: dict,
                          approved: object = None) -> tuple[str, str] | None:
-    """("ask", reason) when the server's skills changed since its grade; None to allow.
-    ``approved`` is the skills state of the VERIFIED grade (verified_view's
+    """("ask", reason) when the server's skills changed since its check; None to stay silent.
+    ``approved`` is the skills state of the VERIFIED answer (verified_view's
     skills_state, from the signed scan.skillManifestDigest), never the record's plain
-    skills_state field, so hand-editing the grades file cannot change it. ``record``
-    is the stored record: what the gate observes is written there. A grade that saw no
-    skills (NO_SKILLS) is drift as soon as one of its skills is called. A grade with a
+    skills_state field, so hand-editing the answers file cannot change it. ``record``
+    is the stored record: what the gate observes is written there. A check that saw no
+    skills (NO_SKILLS) is drift as soon as one of its skills is called. A check with a
     skill manifest digest is compared with AgentAvow's current signed scan of the
     server, asked at most once per recheck window; no answer means nothing to compare."""
-    score = record.get("score")
+    score = scores_text(record)
     report = record.get("report_url") or "https://agentavow.com/check"
     if approved == NO_SKILLS:
         _mark_skills_drift(record, cache)
         return "ask", (f"AgentAvow: this server's skills changed since it was checked. "
-                       f"When AgentAvow checked MCP '{name}' ({score}/100) it shipped no "
+                       f"When AgentAvow checked MCP '{name}' ({score}) it shipped no "
                        f"skills, so '{full}' asks before it loads. It is re-checked at your "
                        f"next session start. Report: {report}")
     if not isinstance(approved, str) or not approved.startswith("sha256:"):
@@ -1563,19 +2099,19 @@ def skill_drift_decision(name: str, record: dict, full: str, cache: dict,
         return None
     _mark_skills_drift(record, cache)
     return "ask", (f"AgentAvow: this server's skills changed since it was checked. "
-                   f"AgentAvow's current check of MCP '{name}' ({score}/100) shows skills "
+                   f"AgentAvow's current check of MCP '{name}' ({score}) shows skills "
                    f"that differ from the ones on file, so '{full}' asks before it loads. "
                    f"It is re-checked at your next session start. Report: {report}")
 
 
 def decide_skill(payload: dict, cache: dict) -> tuple | None:
     """The gate's decision for one Skill tool call, or None to stay silent. Only a
-    `<server>:<skill>` whose server has a grade on file is acted on, exactly as the
+    `<server>:<skill>` whose server has an answer on file is acted on, exactly as the
     server's own tool calls are."""
     tool_input = payload.get("tool_input")
     if isinstance(tool_input, dict) and names_own_files(tool_input.get("args")):
         return "ask", ("AgentAvow: this skill call names AgentAvow's own files "
-                       "(~/.cache/agentavow: the grades, your allow list, its key). Only "
+                       "(~/.cache/agentavow: the answers, your allow list, its key). Only "
                        "approve it if you asked for this yourself.")
     parsed = parse_skill_name(tool_input)
     if not parsed:
@@ -1587,7 +2123,7 @@ def decide_skill(payload: dict, cache: dict) -> tuple | None:
     stopped = f"its skill '{full}' was not loaded."
     found = find_skill_record(cache, server)
     if not found:
-        # The same as the tool gate: a server the pre-check grades, with no record (or
+        # The same as the tool gate: a server the pre-check checks, with no record (or
         # a marker out of bounds), asks; a usable marker fails open with one note.
         return no_record_decision(configured_name_for_prefix(server) or server, full,
                                   payload, cache, stopped=stopped, runs="tools and skills")
@@ -1596,20 +2132,20 @@ def decide_skill(payload: dict, cache: dict) -> tuple | None:
     if cfg is not None:
         url = _config_url(cfg)
         if url is not None and _sanitize_url(url) != record.get("id"):
-            # The config points somewhere else now; the grade is for the old URL.
+            # The config points somewhere else now; the answer is for the old URL.
             if not _gradable(cfg):
                 return None
-            return "ask", not_graded_reason(name, full, "has a grade on file for a different "
+            return "ask", not_graded_reason(name, full, "has an answer on file for a different "
                                             "URL than its config names")
     # Decision, score, tier and skills state come from the signed attestation, as the
     # tool gate's do, so a hand-edited record cannot load a server's skills while its
     # tools are denied.
     view = verified_view(record)
     if view is None:
-        return "ask", not_graded_reason(name, full, "has a grade on file that could not be "
+        return "ask", not_graded_reason(name, full, "has an answer on file that could not be "
                                         "verified against AgentAvow's signature")
     if time.time() - view["signed_at"] > GATE_MAX_SIGNED_AGE:
-        return "ask", not_graded_reason(name, full, "has a grade on file that is too old to "
+        return "ask", not_graded_reason(name, full, "has an answer on file that is too old to "
                                         "rely on")
     if denies(view, _setting("AGENTAVOW_GATE_DENY_BELOW")):
         _remember_denied(view)
@@ -1628,7 +2164,7 @@ def decide_skill(payload: dict, cache: dict) -> tuple | None:
 
 def no_record_decision(server: str, tool: str, payload: dict, cache: dict,
                        stopped: str | None = None, runs: str = "tools") -> tuple | None:
-    """The decision for a server with no grade on file, shared by the tool gate and the
+    """The decision for a server with no answer on file, shared by the tool gate and the
     skill gate so "no record" means the same in both. ``tool`` is the tool or skill
     asked for; ``stopped`` and ``runs`` word the deny and the fail-open note."""
     if not _gradable(_server_config(server)):
@@ -1638,28 +2174,42 @@ def no_record_decision(server: str, tool: str, payload: dict, cache: dict,
     server_id = _sanitize_url(cfg_url) if cfg_url is not None else None
     if isinstance(entry, dict) and any(k in entry for k in _MARKER_KEYS):
         # A marker never stands in for a deny: not when the entry still carries a
-        # verified grade that denies.
+        # verified answer that denies.
         carried = verified_view(entry)
         if carried is not None and denies(carried, _setting("AGENTAVOW_GATE_DENY_BELOW")):
             _remember_denied(carried)
             if not is_allowed(server, carried):
                 return _deny_reason(server, tool, carried, stopped=stopped)
             return None
-    # Nor when AgentAvow denied this id on a verified grade earlier, in this session or
+    # Nor when AgentAvow denied this id on a verified answer earlier, in this session or
     # an earlier one: a marker (or a removed record) does not undo a verified deny; only
-    # a newer verified grade does.
+    # a newer verified answer does.
+    now = time.time()
+    memory = _denied_state(now)
     ids = {server_id}
     if isinstance(entry, dict):
         ids.add(entry.get("id") if isinstance(entry.get("id"), str) else None)
-    remembered = _remembered_deny(server, tool, ids, stopped)
+    remembered = _remembered_deny(server, tool, ids, stopped, memory["deny"])
     if remembered is not None:
-        return None if remembered == ("allow-line",) else remembered
-    if marker_usable(entry, server_id, time.time()):
+        return None if remembered == _EXCEPTED else remembered
+    has_marker = isinstance(entry, dict) and any(k in entry for k in _MARKER_KEYS)
+    if has_marker and not memory["intact"]:
+        # The memory that would show an earlier deny is missing, unreadable or was
+        # edited: a marker cannot be told apart from one written over a deny, so it is
+        # not relied on. The session start checks every marked server again.
+        return "ask", not_graded_reason(server, tool, "has a placeholder on file, and "
+                                        "AgentAvow's record of servers it refused is "
+                                        "missing or could not be verified")
+    if has_marker and ids & memory["stale"]:
+        return "ask", not_graded_reason(server, tool, "has a placeholder on file, and "
+                                        "AgentAvow's record of an earlier answer for it "
+                                        "is out of date")
+    if marker_usable(entry, server_id, now):
         # The pre-check could not get an answer (AgentAvow unreachable or still
         # scanning, or the server could not be read): fail-open, said once.
         checking = "pending_since" in entry
         _note_once_per_session(cache, payload.get("session_id"), (
-            f"AgentAvow gate: MCP '{server}' has no grade on file"
+            f"AgentAvow gate: MCP '{server}' has no answer on file"
             + (" yet (AgentAvow is still checking it)" if checking else "")
             + f", so its {runs} run unchecked. It is checked at your next session start."))
         return None
@@ -1667,11 +2217,11 @@ def no_record_decision(server: str, tool: str, payload: dict, cache: dict,
         # Out of date, dated in the future, too far out or for another URL: not a
         # shape the pre-check writes, so not relied on.
         return "ask", not_graded_reason(server, tool, "has a placeholder on file in "
-                                        "place of a grade that is out of date or "
+                                        "place of an answer that is out of date or "
                                         "not one AgentAvow wrote")
-    # A server the pre-check grades, with no record at all: not graded yet. Asked,
+    # A server the pre-check checks, with no record at all: not checked yet. Asked,
     # never a silent allow, so removing a record does not let a server through.
-    return "ask", not_graded_reason(server, tool, "has no grade on file")
+    return "ask", not_graded_reason(server, tool, "has no answer on file")
 
 
 def decide(payload: dict, cache: dict) -> tuple | None:
@@ -1685,8 +2235,10 @@ def decide(payload: dict, cache: dict) -> tuple | None:
     server, tool = parsed
     if names_own_files(payload.get("tool_input")):
         return "ask", ("AgentAvow: this MCP call names AgentAvow's own files "
-                       "(~/.cache/agentavow: the grades, your allow list, its key). Only "
+                       "(~/.cache/agentavow: the answers, your allow list, its key). Only "
                        "approve it if you asked for this yourself.")
+    if is_own_server(server, payload.get("cwd")):
+        return None  # the plugin's bundled server: never a borrowed answer
     found = find_record(cache, server)
     if not found:
         return no_record_decision(server, tool, payload, cache)
@@ -1695,17 +2247,17 @@ def decide(payload: dict, cache: dict) -> tuple | None:
     if cfg is not None:
         url = _config_url(cfg)
         if url is not None and _sanitize_url(url) != record.get("id"):
-            # The config points somewhere else now; the grade is for the old URL.
+            # The config points somewhere else now; the answer is for the old URL.
             if not _gradable(cfg):
                 return None
-            return "ask", not_graded_reason(name, tool, "has a grade on file for a different "
+            return "ask", not_graded_reason(name, tool, "has an answer on file for a different "
                                             "URL than its config names")
     view = verified_view(record)
     if view is None:
-        return "ask", not_graded_reason(name, tool, "has a grade on file that could not be "
+        return "ask", not_graded_reason(name, tool, "has an answer on file that could not be "
                                         "verified against AgentAvow's signature")
     if time.time() - view["signed_at"] > GATE_MAX_SIGNED_AGE:
-        return "ask", not_graded_reason(name, tool, "has a grade on file that is too old to "
+        return "ask", not_graded_reason(name, tool, "has an answer on file that is too old to "
                                         "rely on")
     stored, record = record, view  # decision, score, tier and tool digests as signed
     if denies(record, _setting("AGENTAVOW_GATE_DENY_BELOW")):
@@ -1748,7 +2300,7 @@ def allow_line_cli(argv: list[str]) -> int:
         return 2
     found = find_record(_load_cache(), argv[0].strip())
     if not found:
-        print(f"AgentAvow: no grade on file for an MCP server named '{argv[0].strip()}'. Use "
+        print(f"AgentAvow: no answer on file for an MCP server named '{argv[0].strip()}'. Use "
               "the name from the gate's refusal; servers are checked at session start.",
               file=sys.stderr)
         return 2
@@ -1810,7 +2362,43 @@ def codex_output(decision: tuple | None, printed: str) -> dict | None:
     return out or None
 
 
-def _codex_main(payload: dict) -> None:
+def grok_output(decision: tuple | None, printed: str) -> dict | None:
+    """The one JSON object Grok Build gets for this call, in its own shape: top-level
+    ``decision`` ("deny" or "ask"; Grok Build accepts both) and ``reason`` (shown to the
+    model), and the notes the gate printed along the way plus the person-only message
+    joined in ``systemMessage`` (shown to the person in the scrollback, never sent to
+    the model). Grok Build parses a hook's whole stdout as one JSON value, so the
+    separate lines Claude Code gets would be read as no answer at all."""
+    shaped = codex_output(None, printed) or {}
+    notes = [shaped["systemMessage"]] if "systemMessage" in shaped else []
+    out: dict = {}
+    if decision:
+        out["decision"], out["reason"] = decision[0], decision[1]
+        if len(decision) > 2 and decision[2]:
+            notes.append(decision[2])
+    if notes:
+        out["systemMessage"] = "\n".join(notes)
+    return out or None
+
+
+def gemini_output(decision: tuple | None, printed: str) -> dict | None:
+    """The one JSON object Gemini CLI gets for this call: Grok Build's shape (top-level
+    ``decision`` and ``reason``, notes in ``systemMessage``), which is also Gemini's.
+    Gemini's confirmation prompt for an "ask" shows ``systemMessage``, not ``reason``,
+    so an ask carries its reason there too, or the person would be asked without being
+    told why."""
+    out = grok_output(decision, printed)
+    if out and out.get("decision") == "ask":
+        shown = out.get("systemMessage")
+        if not (isinstance(shown, str) and out["reason"] in shown):
+            out["systemMessage"] = (f"{shown}\n{out['reason']}" if shown
+                                    else out["reason"])
+    return out
+
+
+def _codex_main(payload: dict, render=codex_output) -> None:
+    """Codex (and, with ``render=grok_output`` or ``gemini_output``, Grok Build or
+    Gemini CLI): one JSON object out."""
     global _PAYLOAD_CWD
     cwd = payload.get("cwd")
     _PAYLOAD_CWD = cwd if isinstance(cwd, str) and cwd.strip() else None
@@ -1821,7 +2409,7 @@ def _codex_main(payload: dict) -> None:
             decision = decide(payload, _load_cache())
     except Exception:
         decision = None  # fail-open; notes already printed still reach the person
-    out = codex_output(decision, buf.getvalue())
+    out = render(decision, buf.getvalue())
     if out:
         print(json.dumps(out))
 
@@ -1840,12 +2428,30 @@ def main() -> None:
     if _in_codex():
         _codex_main(payload)
         return
+    if _in_grok():
+        try:
+            payload = _precheck_module().normalize_payload(payload, "grok")
+        except Exception:
+            return  # fail-open
+        _codex_main(payload, render=grok_output)
+        return
+    if _in_gemini():
+        ctx = payload.get("mcp_context")
+        _GEMINI_MCP_CONTEXT.clear()
+        if isinstance(ctx, dict):
+            _GEMINI_MCP_CONTEXT.update(ctx)
+        try:
+            payload = _precheck_module().normalize_payload(payload, "gemini")
+        except Exception:
+            return  # fail-open
+        _codex_main(payload, render=gemini_output)
+        return
     try:
         decision = decide(payload, _load_cache())
     except Exception:
         return  # fail-open
     if decision:
-        _emit(*decision)
+        _answer(decision)
 
 
 if __name__ == "__main__":

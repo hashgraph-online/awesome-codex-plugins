@@ -42,7 +42,8 @@ with copy-ready prompts and guidance on when each helps.
 > **Status:** active. Latest release: [v0.6.0](https://github.com/Phelan164/codex-howto/releases/tag/v0.6.0).
 > Content was checked against official Codex documentation on 2026-07-31.
 > Codex changes quickly; verify settings and commands through the links marked
-> **Official source**.
+> **Official source**. See [compatibility tracking](COMPATIBILITY.md) for current
+> checks, historical runtime evidence, and untested behavior.
 
 ## Choose the smallest workflow that fits
 

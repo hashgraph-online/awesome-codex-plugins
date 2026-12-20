@@ -9,7 +9,7 @@
 | Mode | Requested output | Typical words | Mode contract |
 |---|---|---|---|
 | `readme` | A project `README.md`, or a package `README.md` inside a monorepo, written from the codebase | README, 리드미, "프로젝트 소개 문서", install/usage section | `rules/readme/mode-contract.md` |
-| `agents-md` | A root or nested `AGENTS.md`, its adjacent `rules/*.md` split, and its `AGENTS.ko.md` mirror | AGENTS.md, "에이전트 지침 파일", nested AGENTS.md | `rules/agents-md/mode-contract.md` |
+| `agents-md` | A root or nested `AGENTS.md`, its adjacent `rules/*.md` split, or an explicitly requested `AGENTS.ko.md` translation | AGENTS.md, "에이전트 지침 파일", nested AGENTS.md | `rules/agents-md/mode-contract.md` |
 | `prompt` | A reusable role, system, developer, agent, or task prompt; a prompt template or prompt pack; a prompt eval fixture, judge contract, or regression suite | prompt, 프롬프트, system prompt, template, prompt pack, eval fixture | `rules/prompt/mode-contract.md` |
 | `docs` | Any other AI-readable document: an instruction base, agent guide, runbook, operating procedure, specification, policy or rule pack, or harness documentation | 런북, 가이드, 운영 절차, 명세, 규칙 팩, runbook, rule pack | `rules/docs/mode-contract.md` |
 | `memory` | The files an agent reads to remember across sessions: a `MEMORY.md` index with topic files, a memory bank, a lessons or learned file, a user-profile file, and the rules for writing, pruning, and deleting them | 메모리 파일, MEMORY.md, memory bank, 교훈 파일, 기억 규칙, agent memory | `rules/memory/mode-contract.md` |
@@ -19,8 +19,8 @@
 Apply these in order; the first match wins.
 
 1. The request names `README.md` as the output: `readme`.
-2. The request names `AGENTS.md`, `AGENTS.ko.md`, a nested `AGENTS.md`, or the `rules/*.md` split of one: `agents-md`.
-3. The request names `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` as the output: `agents-md`, boundary only. State that this skill produces `AGENTS.md` and `AGENTS.ko.md` alone, offer that output, and do not create, edit, symlink, rename, or delete the requested file.
+2. The requested output is `AGENTS.md`, a nested `AGENTS.md`, the `rules/*.md` split of one, or an explicitly named `AGENTS.ko.md` translation: `agents-md`.
+3. The request names `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` as the output: `agents-md`, boundary only. State that this mode defaults to `AGENTS.md`, offer it only if the user wants it, and do not create, edit, symlink, rename, or delete the requested file.
 4. The output is a memory file set or the rules for one (`MEMORY.md`, a memory bank, a lessons file, a user profile, a memory directory): `memory`.
 5. The output will be reused as an instruction contract or an eval target: `prompt`.
 6. The output is any other structured document that an agent or maintainer loads and follows: `docs`.

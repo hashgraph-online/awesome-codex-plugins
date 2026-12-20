@@ -2,8 +2,6 @@
 
 How to design what an MCP server exposes — tools, resources, prompts, errors, state, and server instructions — so a model can use it correctly and a host can afford to load it. The normative rules come from the `2026-07-28` specification; the design guidance comes from host vendors' published evaluations and is labeled as such.
 
-> Korean version: [`server-design.ko.md`](server-design.ko.md)
-
 ## Contents
 
 - Pick the primitive by who controls it

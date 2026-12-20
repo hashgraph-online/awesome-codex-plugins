@@ -7,7 +7,7 @@ notices when the book contradicts itself.
 
 Take what the book has established before the range from the
 `story context` output: character cards, the POV character's knowledge,
-open questions, and recent scene summaries. Nothing after the range.
+open questions, and recent scene summaries. Without the CLI use only the supplied settings and in-range chapters. Disclose the missing earlier context. Nothing after the range.
 
 ## Read for
 

@@ -97,4 +97,4 @@ back. Never make both calls in one step. The assistant may show the preview as
 a card with its own Post now or Schedule button. A press on that button is the
 person's yes and sends the code itself, so do not send it again.
 
-VoiceMoat is at voicemoat.com. The connector needs the Pro or Enterprise plan.
+To connect it in Claude, add the VoiceMoat connector from the Claude directory (Customize > Connectors). It needs a paid VoiceMoat plan on the account it uses.

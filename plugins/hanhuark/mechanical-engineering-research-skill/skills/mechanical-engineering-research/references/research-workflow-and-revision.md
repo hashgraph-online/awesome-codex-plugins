@@ -46,7 +46,7 @@ Do not use prose to hide an unfinished calculation, weak validation, missing dia
 
 Draft each section from its evidence map and reader takeaway. A paragraph normally begins with its central technical purpose; later sentences add evidence, mechanism, comparison, limitation, or implication. Explain equations through the governing balance or process, not by listing variables. Explain figures through description, observation, physical explanation, and comparison with prior work where relevant.
 
-Use the smallest relevant specialist skill, especially `research-writing-literature`, `research-data-analysis`, and `thermal-fluid-analysis`. Use the reader-focused clarity audit only after the technical content exists; clarity editing cannot supply missing physics or evidence.
+Use the smallest relevant specialist skill, especially `research-data-analysis` and `thermal-fluid-analysis` from this plugin and `research-writing-literature` from the companion writing plugin. Use the reader-focused clarity audit only after the technical content exists; clarity editing cannot supply missing physics or evidence.
 
 ### 6. Audit And Revise
 
@@ -60,7 +60,7 @@ Run separate checks for:
 
 For external review comments, convert each comment into a revision roadmap before changing the prose. A useful row contains: comment or issue, severity, scientific diagnosis, required action, evidence needed, manuscript location, response wording, owner, and verification condition. A response is complete only when the revision and evidence address the diagnosed concern, or the response explains a defensible boundary that the available evidence cannot cross.
 
-Use `reviewer-author-loop` for a deliberate critique-revision-verification cycle. It is a specialist stage in this workflow, not a competing end-to-end alternative.
+Use `reviewer-author-loop`, from the companion writing plugin, for a deliberate critique-revision-verification cycle. It is a specialist stage in this workflow, not a competing end-to-end alternative.
 
 ### 7. Package And Verify
 

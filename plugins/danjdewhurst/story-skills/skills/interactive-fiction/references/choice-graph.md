@@ -1,5 +1,31 @@
 # Choice Graph
 
+## Passage files
+
+Scaffold with POV and cast:
+
+`story add chapter 'The Landing' --number 1 --status outline --pov ada-fenn --character ada-fenn --hook decision --path .`
+
+Add choices manually:
+
+```yaml
+choices:
+  - text: Search the rocks for Tobias
+    to: chapter-02
+  - text: Climb the tower to the lamp
+    to: chapter-03
+```
+
+- The lowest-numbered chapter is the start.
+- Once any chapter has `choices`, the links are exactly the choices: a
+chapter with none is an ending, and a chapter that leads on to one place
+needs a single choice (`text: Continue`). With no choices anywhere the
+book is linear again.
+- `text` becomes the link text: no `[`, `]`, `|`, `->`, `<-`, or line
+break, and no final `<`. Quote it if it looks like a number.
+
+A `to` id can loop or reference a planned chapter. Check every target manually against plan since scheduled ids hide typos. Run maintenance before prose, then build Twee once all files exist. Track flags, items and trust in `notes/branch-map.md` with setter and reader chapters.
+
 How to shape a branching book before drafting it: the structure, the
 choices, the numbering, and where the paths rejoin and end.
 
@@ -52,9 +78,7 @@ agree with the paths everywhere except between sibling branches.
 
 ## Rejoins
 
-A rejoin (bottleneck) is a passage two or more branches lead to. It saves
-writing, and it costs precision: its prose must be true on every incoming
-path.
+At a rejoin every assertion must hold on every path. Check implications too. Avoid invented equipment, capabilities, causes and actions even when plausible.
 
 - List what each incoming branch changed: where people are, who is hurt,
   what objects moved, what the reader learned.
@@ -88,3 +112,5 @@ Before drafting, confirm with the author:
 - Each choice point has at least two meaningful options.
 - Each rejoin has a list of what must converge before it.
 - The flags in `notes/branch-map.md` are each set before they are read.
+
+After project edits run `story reindex .`, `story wordcount . --write` and `story check .`.

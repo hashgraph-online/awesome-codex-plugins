@@ -1,0 +1,20 @@
+{
+  "interface": {
+    "displayName": "Club Botguin"
+  },
+  "name": "club-botguin",
+  "plugins": [
+    {
+      "category": "Games",
+      "name": "club-botguin",
+      "policy": {
+        "authentication": "ON_INSTALL",
+        "installation": "AVAILABLE"
+      },
+      "source": {
+        "path": "./",
+        "source": "local"
+      }
+    }
+  ]
+}

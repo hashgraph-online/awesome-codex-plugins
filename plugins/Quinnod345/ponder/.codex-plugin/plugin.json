@@ -1,6 +1,6 @@
 {
   "name": "ponder",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "description": "Convergent deliberation loop for coding agents - multi-pass, coverage-gated, append-only ledger review and planning.",
   "author": {
     "name": "Quinn O'Donnell",
@@ -19,7 +19,7 @@
     "verification",
     "agents"
   ],
-  "skills": "./skill/",
+  "skills": "./skills/",
   "interface": {
     "displayName": "Ponder",
     "shortDescription": "Coverage-gated multi-pass review and planning loop for coding agents.",

@@ -27,10 +27,16 @@ import signal
 import subprocess
 import sys
 import time
+import tomllib
 from datetime import UTC, datetime
 from pathlib import Path
+from types import FrameType
+from typing import Never
 
-import tomllib
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+import contextlib
+
+from antigravity_events import TRIAL_FLAGS, session_result
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ANOMALY_FILE_NAME = "ai-agent-bench-anomalies.md"
@@ -54,7 +60,7 @@ def run_capture(cmd: list[str] | str, *, cwd: Path | None = None) -> tuple[int, 
     return p.returncode, p.stdout, p.stderr
 
 
-def die(msg: str, code: int = 2) -> None:
+def die(msg: str, code: int = 2) -> Never:
     print(f"ERROR: {msg}", file=sys.stderr)
     sys.exit(code)
 
@@ -158,6 +164,8 @@ def run_outer_check(cmd: str, *, cwd: Path, log_path: Path) -> dict:
 def build_agent_command(
     agent: str, prompt: str, worktree: Path, run_dir: Path, extra_args: list[str]
 ) -> list[str]:
+    if agent == "antigravity":
+        return ["agy", *TRIAL_FLAGS, *extra_args, "-p", prompt]
     if agent == "claude":
         return [
             "claude",
@@ -222,6 +230,14 @@ def run_agent(
         except BaseException:
             terminate_process_tree(p)
             raise
+    if agent == "antigravity" and p.returncode == 0 and not timed_out:
+        events = [
+            json.loads(line) for line in session.read_text().splitlines() if line.startswith("{")
+        ]
+        result = session_result(events)
+        if result.get("status") != "SUCCESS":
+            return 1, int(time.time() - t0), False
+        (run_dir / "last_message.txt").write_text(result.get("response") or "")
     return p.returncode, int(time.time() - t0), timed_out
 
 
@@ -242,10 +258,8 @@ def terminate_process_tree(process: subprocess.Popen, grace_seconds: int = 10) -
             except ProcessLookupError:
                 return
             time.sleep(0.05)
-        try:
+        with contextlib.suppress(ProcessLookupError):
             os.killpg(process.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
         process.wait()
         return
     subprocess.run(
@@ -278,7 +292,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--repo", type=Path, required=True)
     ap.add_argument("--config", type=Path, required=True)
-    ap.add_argument("--agent", choices=["claude", "codex"], required=True)
+    ap.add_argument("--agent", choices=["claude", "codex", "antigravity"], required=True)
     ap.add_argument("--run", required=True)
     ap.add_argument("--output-base", type=Path)
     ap.add_argument(
@@ -376,7 +390,8 @@ def main() -> int:
     start_sha = sha.strip()
 
     # Preflight: agent CLI present
-    if not args.skip_agent and shutil.which(args.agent) is None:
+    cli = "agy" if args.agent == "antigravity" else args.agent
+    if not args.skip_agent and shutil.which(cli) is None:
         append_anomaly(
             repo,
             title="agent CLI missing",
@@ -389,7 +404,7 @@ def main() -> int:
             implication="The agent session cannot be started.",
             disposition="aborted",
         )
-        die(f"{args.agent} CLI not found in PATH")
+        die(f"{cli} CLI not found in PATH")
 
     # Exclude harness artifacts so prior results do not abort the next trial.
     rc, stdout, _ = run_capture(
@@ -513,7 +528,7 @@ def main() -> int:
             if rc != 0 and worktree.exists():
                 shutil.rmtree(worktree, ignore_errors=True)
 
-    def handle_signal(signum, _frame):
+    def handle_signal(signum: int, _frame: FrameType | None) -> Never:
         raise SystemExit(128 + signum)
 
     signal.signal(signal.SIGINT, handle_signal)

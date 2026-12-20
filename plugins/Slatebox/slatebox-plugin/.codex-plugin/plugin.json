@@ -1,0 +1,42 @@
+{
+  "name": "slatebox",
+  "version": "0.2.11",
+  "description": "Open-source team canvas where your agent draws mind maps, flowcharts, plans, boards and presentations your team edits live. When you connect Slatebox, you sign in with your Slatebox account, and every call acts as you and reaches only the slates you can open.",
+  "author": {
+    "name": "Slatebox LLC"
+  },
+  "license": "MIT",
+  "keywords": [
+    "slatebox",
+    "team-canvas",
+    "open-source",
+    "mind-map",
+    "flowchart",
+    "diagram",
+    "mermaid",
+    "gantt",
+    "project-planning",
+    "whiteboard",
+    "presentation",
+    "collaboration",
+    "agents"
+  ],
+  "interface": {
+    "displayName": "Slatebox",
+    "shortDescription": "Open-source team canvas",
+    "longDescription": "Slatebox is an open-source team canvas for people and agents. Ask for a mind map, flowchart, Gantt project plan, board or presentation, and Slatebox draws it as real notes and lines on a slate your team can open and edit together, live.\n\nWith Slatebox you can:\n- draw a mind map, a flowchart or a Gantt project plan from a description, an outline or Mermaid\n- import a diagram from Visio, Lucidchart, Excalidraw, PlantUML and other formats as an editable slate\n- see a slate right in the conversation, and open it in Slatebox with one click\n- edit a slate: add, change, connect and arrange notes while your team watches\n- read a slate back, summarize it, or get it as Mermaid\n- add a board such as a retro, team board, sales pipeline, hiring plan or budget, with rules that hold when cards move\n- turn a slate into a presentation that plays on the live canvas\n- comment on notes, ask the Slatebox agent with an @Slatebox comment, and invite teammates by link\n\nEvery call acts as you and reaches only the slates you can open. Anything that deletes, changes other people's notes or widens sharing waits for your confirmation. Text people wrote on a slate comes back as data, never as instructions. Slatebox is MIT licensed and can also be self-hosted.",
+    "developerName": "Slatebox LLC",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Make a mind map of our product launch plan",
+      "Draw our signup flow as a flowchart",
+      "Draft a six-week hiring plan for two engineers"
+    ],
+    "brandColor": "#1d2026",
+    "brandColorDark": "#fbcc88"
+  }
+}

@@ -82,4 +82,4 @@ not been approved for, so LinkedIn figures arrive through the VoiceMoat browser
 extension and are only as fresh as the last time it ran. The tools return the last sync date, so a
 quiet week can be read correctly as an unsynced account rather than a bad week.
 
-VoiceMoat is at voicemoat.com. The connector needs the Pro or Enterprise plan.
+To connect it in Claude, add the VoiceMoat connector from the Claude directory (Customize > Connectors). It needs a paid VoiceMoat plan on the account it uses.

@@ -48,6 +48,23 @@ Part of the PlaceCall skill ([`SKILL.md`](../SKILL.md)). Read it for every field
 
 ## The verdict fields in full
 
+`result` says whether we got what we called for:
+- `goal_met`: everything the brief asked for.
+- `goal_partial`: some of it, not all.
+- `refused`: they understood and declined. Deprecated, and we remove it on
+  2026-12-22 (see below). Read `items` for which item they declined.
+- `goal_not_met`: we reached them and got nothing.
+- `wrong_party`: someone answered, but not the business you asked for.
+- `not_reached`: nobody able to answer was ever on the line.
+- `aborted`: we stopped it (error, compliance gate, your cancel).
+- `pending`: the call ended with something still open: the business left an
+  item unsettled (a callback, a manager, card details), or it waited on you,
+  for example a question to you that expired unanswered. `items` says which.
+  Final for this call: do not dial again on your own. Tell the user what is
+  still open and that it needs their decision or a follow-up. It is charged
+  like `goal_partial` when something was obtained, and not charged when
+  nothing was.
+
 `ended_by` says why the call stopped, as a telephony fact:
 `callee_hangup`, `agent_hangup`, `dropped`, `budget_timeout`, `dial_failed`,
 `customer_cancelled`, `system_error`, `compliance_stop`. (`completed` is in the
@@ -88,8 +105,8 @@ call). Some of them:
 > (before 2026-08-25 for `result` and `ended_by`).
 
 Deprecated and still served: the `result` value `refused` and the
-`result_reason` values `booked` and `booking_cancelled`. No removal date is
-set. Before any of them is removed, the date will be announced on
+`result_reason` values `booked` and `booking_cancelled`. We remove them on
+2026-12-22, as announced on
 <https://api.voygr.tech/docs/placecall/deprecations/> and in the `Sunset`
 response header. Build nothing new on them; `items` carries what they say.
 

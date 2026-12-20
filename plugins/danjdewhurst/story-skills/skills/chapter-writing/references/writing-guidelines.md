@@ -1,70 +1,17 @@
-# Writing Guidelines
+# Chapter prose
 
-Guidelines for writing chapter prose. Adapt to the story's genre, tone, and POV as defined in `story.md`.
+Check prior ending, injuries, emotions, knowledge, travel, time, season and arc beats against allowed context. Match genre and tone.
 
-## Show, Don't Tell
+For a bounded scene:
 
-- Convey emotion through action, dialogue, and sensory detail rather than stating feelings
-- BAD: "She was angry."
-- GOOD: "Her fingers whitened around the hilt. She spoke through her teeth."
+- Start at the requested action. Use the exact supplied terms for places and objects on first mention, including materials and qualifiers. Show the immediate consequence. Verify the last line matches the requested endpoint.
+- Add texture through present action and sensory detail. Dramatize a past summary only on request. Elsewhere retain only stated facts. Omit backstory, new conversations, intervals, habits and causes unless stated.
+- Verify who did what, where and when. Ownership proves neither action nor motive. Never narrow the possibilities with invented clues. Cut plausible but unsupported lore.
+- For a single new beat without a target, use a few short paragraphs. For rewrites keep the original scale, sequence and pace. Never summarize.
 
-## POV Consistency
-
-- **First person:** Everything filtered through narrator's voice, knowledge, and bias
-- **Third-person limited:** Stay in one character's head per scene. Only describe what they perceive, think, and feel
-- **Third-person omniscient:** Can reveal any character's thoughts, but maintain a consistent narrative voice
-
-Do NOT shift POV mid-scene. If a POV shift is needed, use a scene break (marked with `---`).
-
-## Dialogue
-
-- Dialogue should reveal character, advance plot, or both
-- Each character should have a distinct voice (reference their Voice & Speech Patterns)
-- Use dialogue tags sparingly - in English, "said" is invisible and fancy tags distract. Other languages have their own neutral tags and dialogue punctuation (see `../../line-editing/references/language-conventions.md`)
-- Break up long speeches with action beats
-- Avoid exposition dumps disguised as conversation
-
-## Pacing
-
-- Short sentences and paragraphs = fast pace, tension, action
-- Longer sentences and paragraphs = slower pace, reflection, atmosphere
-- Vary sentence length for rhythm
-- Scene length should match importance - don't over-write minor moments
-
-## Scene Structure
-
-Each scene should have:
-- **Goal:** What the POV character wants in this scene
-- **Conflict:** What opposes them
-- **Outcome:** What happens (often a setback that drives the next scene)
-
-Not every scene needs explosive conflict - quiet character moments matter too. But every scene should change something.
-
-## Sensory Detail
-
-Ground scenes in the physical world:
-- Sight, sound, smell, touch, taste
-- Choose 2-3 senses per scene, not all five
-- Use details specific to the location (reference the location file)
-- Sensory details should reflect the POV character's state of mind
-
-## Chapter Openings
-
-- Orient the reader quickly: who, where, when
-- Hook with tension, mystery, or voice
-- Avoid opening with weather or waking up (unless deliberately subverting the cliche)
-
-## Chapter Endings
-
-- End on a moment of change, revelation, or tension
-- Cliffhangers work for action chapters
-- Quiet resonance works for character chapters
-- The last line should make the reader want to continue
-
-## Continuity
-
-Before writing, check:
-- Previous chapter's ending (pick up threads, don't contradict)
-- Character states (injuries, emotional state, knowledge)
-- Timeline consistency (time of day, travel times, seasons)
-- Plot arc progress (what beats need to land)
+- Open with who, where, when and tension, mystery or voice. Subvert weather or wake-up clichés if used.
+- Filter first person through the narrator's voice, knowledge and bias, limited third through one character's perceptions. Keep omniscient voice consistent across minds. Change POV only across `---`.
+- Give even quiet scenes a goal, resistance and change. Choose two or three senses that suit place and mood. Show emotion through action and speech (“Her grip tightened.”).
+- Let dialogue reveal character or move plot. Match speech profiles. Avoid disguised exposition. Break speeches with action. Prefer sparse neutral tags (English “said”). Use the sheet for tags and punctuation. For gaps consult only the relevant language in `../../line-editing/references/language-conventions.md`.
+- Vary rhythm. Short sentences and paragraphs accelerate action, longer ones slow reflection. Give important moments more space.
+- End on change, revelation or tension. Try a cliffhanger for action or quiet resonance for character. Leave reason to read on.

@@ -146,8 +146,11 @@ function brandLink(raw, base) {
     const kind = /\/developer\//.test(url.pathname) ? "developer" : "app";
     return { type: "appstore", url: `https://apps.apple.com/${kind}/id${id[1]}` };
   }
+  // A package name is letters, digits, dots and underscores, as stores.js
+  // classify takes it: anything else, as a line break, a < or a > the address
+  // carries escaped, is not a listing.
   const pkg = url.searchParams.get("id");
-  if (host === "play.google.com" && url.pathname.startsWith("/store/apps/details") && pkg) {
+  if (host === "play.google.com" && url.pathname.startsWith("/store/apps/details") && /^[\w.]+$/.test(pkg || "")) {
     return { type: "googleplay", url: `https://play.google.com/store/apps/details?id=${pkg}` };
   }
   const page = noEndSlashes(url.pathname);
@@ -658,7 +661,7 @@ async function readWords(cdp, targets) {
         break;
       }
       const { result } = await cdp.send("Runtime.callFunctionOn", { objectId: object.objectId, functionDeclaration: INNER_TEXT, returnByValue: true }, waitLeft());
-      text = sayOnce(plainText((result && result.value) || "", 2_000)).slice(0, 200);
+      text = plainText(sayOnce(plainText((result && result.value) || "", 2_000)), 200);
     } catch (err) {
       if (err.timedOut || err.closed) {
         unread = outOfTime() ? "time" : "tab";

@@ -12,23 +12,68 @@
 
 import { planRewrite, type RewriteReport } from "../../../core/plan.ts";
 import type { Lang } from "../../../core/lang.ts";
-import { autoNote, codexCompactedNote, compactList, featureNote, includedLabel, omissionNote, type Described } from "../../../core/words.ts";
+import { autoNote, codexCompactedNote, compactRows, featureNote, includedLabel, omissionNote, uploadBatchNote, type Described } from "../../../core/words.ts";
 import { findImages, type ImageRef } from "./images.ts";
 
 type Json = Record<string, any>;
+
+// A file name or a note is a single data field, never another developer row.
+// Bound the work before splitting into code points. Keep the original metadata
+// in the index and panel. compactRows further limits features and ratings.
+function manifestEntry(image: Described): Described {
+  const field = (value: string) => Array.from(value.slice(0, 320)
+    .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, " ")
+    .replace(/[|｜]/gu, "¦").replace(/[<>“”"]/gu, " ")).slice(0, 160).join("").trim();
+  const notes = image.notes;
+  // CAM's own annotation syntax uses a bar between the subject, optional
+  // characters, and features. Preserve those well-formed lines byte for byte.
+  const feature = (line: string) => {
+    const parts = line.length <= 160 ? line.split(/[|｜]/u) : [];
+    return parts.length > 0 && parts.length <= 3 && parts.every(part => {
+      const value = part.trim();
+      return value && field(value) === value && !/IMG-\d{3,}/i.test(value) && !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(part);
+    }) ? line : field(line);
+  };
+  return { ...image, name: image.name ? field(image.name) || null : null,
+    ...(notes ? { notes: { line: notes.line ? feature(notes.line) : null,
+      ratings: notes.ratings.slice(-3).map(r => ({ ...r, text: field(r.text) })) } } : {}) };
+}
+
+// Group membership is established by the adapter from the unabridged snapshot.
+// Check again after sanitizing, resolving duplicates and excluding resent IDs.
+export function codexManifest(missing: Described[], lang: Lang, groups: string[][] = []) {
+  const [header, ...rows] = compactRows(missing.map(manifestEntry), lang);
+  const starts = new Map(groups.map(ids => [ids[0], ids]));
+  const output = [header], used: string[][] = [];
+  for (let i = 0; i < rows.length; i++) {
+    const first = missing[i].id, ids = starts.get(first);
+    const suffix = rows[i].slice(first.length);
+    if (!ids || ids.length < 2 || !ids.every((id,j) => missing[i+j]?.id === id && rows[i+j] === id + suffix)) {
+      output.push(rows[i]);
+      continue;
+    }
+    used.push(ids);
+    output.push(ids.join(" ") + suffix);
+    i += ids.length - 1;
+  }
+  return { text: output.join("\n"), used };
+}
 
 // v0.10, Codex: right after its compaction item, the images that compaction did not keep (thread-index.ts,
 // compacted): a developer message with the note and the list, then the ones still sent (pinned, or checked in manual
 // mode) as originals with their labels, in a user message. The same selection gives the same items, so the cached
 // prefix holds. No compaction item in the request: nothing changes.
-export function addCodexCompacted(items: Json[], listed: Described[], resend: Array<{ image: Described; url: string }>, options: { lang?: Lang; auto?: boolean } = {}): { items: Json[]; at: number | null } {
+export function addCodexCompacted(items: Json[], listed: Described[], resend: Array<{ image: Described; url: string }>,
+  options: { lang?: Lang; auto?: boolean; groups?: string[][] } = {}): { items: Json[]; at: number | null } {
   const { lang = "zh", auto = false } = options;
   let at = -1;
   items.forEach((item, position) => { if (item?.type === "compaction") at = position; });
   if (at < 0 || !listed.length) return { items, at: null };
   const sent = new Set(resend.map(({ image }) => image.id));
   const missing = listed.filter((image) => !sent.has(image.id));
-  const text = [codexCompactedNote(listed.length, resend.length, auto, lang), ...(missing.length ? ["", compactList(missing, lang)] : [])].join("\n");
+  const manifest = missing.length ? codexManifest(missing, lang, auto ? options.groups : undefined) : null;
+  const text = [codexCompactedNote(listed.length, resend.length, auto, lang, !!manifest?.used.length),
+    ...(manifest ? ["", manifest.text] : [])].join("\n");
   const added: Json[] = [{ type: "message", role: "developer", content: [{ type: "input_text", text }] }];
   if (resend.length) added.push({ type: "message", role: "user", content: resend.flatMap(({ image, url }) => [{ type: "input_text", text: includedLabel(image, lang) }, { type: "input_image", image_url: url }]) });
   return { items: [...items.slice(0, at + 1), ...added, ...items.slice(at + 1)], at };
@@ -38,10 +83,22 @@ export type RewriteOptions = {
   lang?: Lang;
   // Copies the model fetched in an earlier turn (key → the id they copy): left out in either mode.
   copies?: Map<string, string>;
+  // An in-turn generation wave can add its first note at a complete tool group.
+  generated?: {
+    anchors: ReadonlyMap<string, { at: number; previousEnd: number }>;
+    earlierTools: (end: number) => ReadonlySet<string>;
+  };
+  // Start the same-turn feature instructions with the compacted batch, even
+  // when all of its originals have moved out of the input.
+  restoredBatch?: boolean;
   // Automatic selection: the turn the request belongs to (core/plan.ts).
   auto?: { currentTurn: number };
   // v0.8: the feature line note and an id label on every image sent.
   features?: boolean;
+  // WS append mode must reconstruct the same position on a full replay.
+  featureAfterTools?: boolean;
+  // Only the host can verify an opening batch. Never infer it from a delta.
+  uploadBatch?: boolean;
   allowRef?: boolean;
 };
 
@@ -52,11 +109,12 @@ export function rewriteItems(
   pixelHash: (ref: ImageRef) => string | null,
   options: Lang | RewriteOptions = "zh",
 ): { items: Json[]; report: RewriteReport } {
-  const { lang = "zh", copies = new Map<string, string>(), auto, features = false, allowRef = false }: RewriteOptions = typeof options === "string" ? { lang: options } : options;
+  const { lang = "zh", copies = new Map<string, string>(), auto, features = false, allowRef = false, generated, restoredBatch, featureAfterTools }: RewriteOptions = typeof options === "string" ? { lang: options } : options;
   const refs = findImages(items, allowRef);
   // A copy the model fetched this turn is known by the line our fetch tool writes before it.
   const plan = planRewrite(refs, describe, unchecked, pixelHash, { lang, copies, auto, features, fetched: (ref) => !!ref.fetchedId });
-  if (!plan.changed) return { items, report: plan.report };
+  const marker = restoredBatch && features ? items.findLastIndex(i => i?.type === "compaction") : -1;
+  if (!plan.changed && marker < 0) return { items, report: plan.report };
 
   // Each edit puts one text part at `at`, in place of `remove` parts (none for a label).
   const edits = new Map<number, Array<{ at: number; remove: number; text: string }>>();
@@ -84,13 +142,71 @@ export function rewriteItems(
   };
   const developer = (text: string) => ({ type: "message", role: "developer", content: [{ type: "input_text", text }] });
   const { report } = plan;
-  const noteAt = plan.plain.length ? turnStart(refs[plan.plain[0].slot].item) : null;
-  const featureAt = plan.first !== null ? turnStart(refs[plan.first].item) : null;
+  const first = plan.plain.length ? refs[plan.plain[0].slot] : null;
+  let noteAt = first ? turnStart(first.item) : null;
+  if (auto && generated?.anchors.size && first) {
+    // Keep the note already in use for screenshots or an earlier turn. When
+    // generations came first, later screenshots share that note in place.
+    const plain = new Set(plan.plain.map(p => refs[p.slot].key));
+    for (const [key, anchor] of generated.anchors) {
+      if (!plain.has(key)) continue;
+      const earlier = generated.earlierTools(anchor.previousEnd);
+      const prior = plan.plain.find(p => p.image.turn !== auto.currentTurn || earlier.has(refs[p.slot].key));
+      noteAt = prior ? turnStart(refs[prior.slot].item) : anchor.at;
+      break;
+    }
+  }
+  let featureAt = marker >= 0 && (plan.first === null || refs[plan.first].item > marker)
+    ? marker + 1 : plan.first !== null ? turnStart(refs[plan.first].item) : null;
+  if (featureAfterTools && marker < 0 && plan.first !== null) {
+    const output = (i: number) => next[i]?.type === "function_call_output" || next[i]?.type === "custom_tool_call_output";
+    const at = refs[plan.first].item;
+    if (output(at)) {
+      featureAt = at + 1;
+      while (output(featureAt)) featureAt++;
+    }
+  }
+  const batch = typeof options !== "string" && options.uploadBatch && auto && features && featureAt !== null && marker < 0;
+  if (batch) {
+    // The same instructions already explain retrieval on the first upload.
+    noteAt = null;
+    // Drop only a verbatim copy of CAM's own metadata on the outgoing wire.
+    // Keep original replies, corrections, ratings, grouped or clipped lines
+    // and anything that can't be proven to be present in its placeholder.
+    const represented = new Map<number, string[]>();
+    const placeholders = new Map(plan.actions.filter(a => a.what === "placeholder").map(a => [a.slot, a.text]));
+    for (const {slot, image} of plan.plain) {
+      const ref = refs[slot], line = image.notes?.line;
+      if (ref.kind !== "upload" || !line || line.length > 160 || /[()\r\n]/.test(line) ||
+          image.notes?.run || image.now || image.notes?.ratings.length ||
+          placeholders.get(slot)?.split("\n")[1] !== (lang === "zh" ? "特征：" : "Features: ") + line) continue;
+      const list = represented.get(ref.item) ?? [];
+      list.push("[//]: # (cam " + image.id + " " + line + ")");
+      represented.set(ref.item, list);
+    }
+    for (const [at, lines] of represented) {
+      // Codex can place a configuration_update between the first upload
+      // and the assistant's reply. Never cross another message or a tool.
+      const after = at + (next[at+1]?.type === "configuration_update" ? 2 : 1);
+      const parent = next[at], reply = next[after];
+      if (lines.length < 4 || parent.role !== "user" || reply?.role !== "assistant" ||
+          reply.type !== "message" || !Array.isArray(reply.content) || reply.content.length !== 1) continue;
+      const part = reply.content[0];
+      if (part?.type !== "output_text" || typeof part.text !== "string" ||
+          Object.keys(part).some(k => k !== "text" && k !== "type" &&
+            (!(k === "annotations" || k === "logprobs") ||
+              !(part[k] == null || (Array.isArray(part[k]) && !part[k].length))))) continue;
+      const prefix = lines.join("\n") + "\n\n";
+      if (!part.text.startsWith(prefix) || !part.text.slice(prefix.length).trim()) continue;
+      next[after] = { ...reply, content: [{ ...part, text: part.text.slice(prefix.length) }] };
+    }
+  }
   if (noteAt !== null) next.splice(noteAt, 0, developer(auto ? autoNote(lang) : omissionNote(lang)));
   if (featureAt !== null) {
-    next.splice(featureAt, 0, developer(featureNote(lang)));
-    report.featureAt = featureAt;
+    const at = featureAt + Number(noteAt !== null && noteAt < featureAt);
+    next.splice(at, 0, developer(batch ? uploadBatchNote(lang) : featureNote(lang)));
+    report.featureAt = at;
   }
-  if (noteAt !== null) report.noteAt = noteAt + (featureAt !== null ? 1 : 0);
+  if (noteAt !== null) report.noteAt = noteAt + Number(featureAt !== null && featureAt <= noteAt);
   return { items: next, report };
 }

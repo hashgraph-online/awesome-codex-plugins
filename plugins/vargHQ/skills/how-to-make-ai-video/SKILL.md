@@ -16,7 +16,7 @@ description: >-
 license: MIT
 metadata:
   author: vargHQ
-  version: "1.0.2"
+  version: "1.0.3"
   openclaw:
     requires:
       anyBins:
@@ -116,6 +116,7 @@ Anonymous search is enough to find and run anything. If a varg key is already on
 
 ```bash
 [ -n "${VARG_API_KEY:-}" ] || export VARG_API_KEY=$(grep -o '"api_key"[^,}]*' ~/.varg/credentials 2>/dev/null | head -1 | cut -d'"' -f4)
+[ -z "${VARG_API_KEY:-}" ] && grep -q '"oauth"' ~/.varg/credentials 2>/dev/null && export VARG_API_KEY=$(VARG_API_KEY= npx -y @vargai/mcp token 2>/dev/null)
 [ -n "$VARG_API_KEY" ] && curl -s -H "Authorization: Bearer $VARG_API_KEY" "https://api.varg.ai/v2/skills/me/search?q=<request>&client=<your agent>"
 ```
 

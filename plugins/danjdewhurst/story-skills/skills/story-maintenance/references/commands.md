@@ -1,6 +1,18 @@
-# Command Catalogue
+# Command catalogue
 
-Example command lines for every `story` command, for when you need the exact form of one. `SKILL.md` says when to run each command, and the other references hold their rules. `story --help` lists every command and `story <command> --help` its flags, and `docs/cli-reference.md` documents every flag.
+Use `story <command> --help` for all flags. Examples follow the task notes.
+
+## Reports and project settings
+
+- For CI, use `check --format github` for GitHub Actions annotations or `check --format gitlab` for GitLab Code Quality. Omit `--json` for both. GitLab Code Quality and GitLab issue prefills (`build --format html --note-url`) require a release after 0.27.0. Check `story --version` and the `STORY_VERSION` pin in `.gitlab-ci.yml` first.
+- `report` for inventory and health, `next` for priorities before drafting, `doctor` for stale or broken records. When requested repair with `doctor --fix` (interrupted edits, migration, counts, indexes). Use `migrate` for old schema or missing v2 paths. Inspect remaining issues.
+- `--json` gives apiVersion, command, ok, data, diagnostics and writes. Inspect severity, file, message, code and check. Successful exit alone cannot clear the book. For report, next and doctor inspect data.checks or error diagnostics. Doctor with fix reports data.fix and fails on remaining errors.
+- `story list chapters --where status=draft --where pov=ilse` combines all filters. Equality includes list membership. Use `!=` for exclusion, key for presence, '!key' for absence. Extend saved `--query` filters with `--where`. Read `data.items[].file`.
+- `progress` for targets, deadlines, session streaks and release dates. Use `--weeks` (1–52) for history and `--log` only if progress.md exists or requested (`--date YYYY-MM-DD` to backfill). Prioritize release-undrafted warnings. `submissions` reports tracker status and overdue responses. `passes` lists revision checks, `--init` creates ladder and `--start` or `--done` updates status.
+- `story context <chapter-or-scene-id> --budget 6000` for filtered drafting context, `story knowledge <character-id> --at <chapter-id>` for known facts. Respect do not reveal. Use timeline for story order, pacing for hooks and outcomes, clues for fair play, prose and voices for style and dialogue, series for linked books. Check skipped language rules manually.
+- `story diagram <kind>` for Mermaid relationships, locations, timeline, clues or arcs. Regenerate with `--out`. Use compare for draft changes and old paragraph labels, similarity for verbatim overlap only.
+
+Only by request set `cli-defaults` (list entries such as `- command: build` with `format: html`, explicit flags win), `severity` (list entries such as `- warning: todo-markers` with `level: error` or `level: off`, never override native errors) or `checks` in story.md. For custom checks supply id, kind, where filters as for list, level (warning/error) and message. Check and continuity report custom-<id>. Validate first. Invalid `cli-defaults` or `severity` block most commands. Continuity skips malformed custom checks. Run check to inspect results.
 
 <!-- command-reference -->
 ```shell
@@ -8,6 +20,8 @@ story reindex .
 story wordcount . --write
 story check .
 story check . --strict
+story check . --format github
+story check . --format gitlab
 story validate .
 story links .
 story continuity .
@@ -22,6 +36,7 @@ story passes .
 story passes . --init
 story passes . --start structure
 story passes . --done structure
+story passes . --chapter 2 --done line
 story names 'Mira' 'Kelvos'
 story mentions character sera-voss --path .
 story mentions --path .
@@ -37,8 +52,9 @@ story compare . --ref draft-1
 story compare . --against ../book-draft-1
 story snapshot draft-1 --path .
 story snapshot --list --path .
-story compare . --snapshot draft-1
+story compare . --snapshot draft-1 --diff
 story snapshot --restore draft-1 --dry-run --path .
+story snapshot --restore draft-1 --only chapters/chapter-02.md --dry-run --path .
 story compare . --ref beta-round-1 --anchor ch03-p12
 story notes returned.docx --path .
 story apply returned.docx --path . --ref sent-to-editor-1 --dry-run

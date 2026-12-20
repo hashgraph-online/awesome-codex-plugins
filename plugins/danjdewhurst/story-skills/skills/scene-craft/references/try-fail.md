@@ -1,78 +1,32 @@
-# Try/Fail Cycles and the Five Commandments
+# Try/fail and scene structure
 
-Two scene-grain structure tools for pacing the middle of chapters and giving
-every scene a checkable shape. Both are widely-published craft concepts;
-this is a summary, not a reproduction of any commercial methodology.
+## Try/fail cycles
 
-## Try/Fail cycles
+Use Dwight Swain's *Techniques of the Selling Writer* for escalating attempts. Let the attempt cause the setback. Coincidence can complicate but never rescue. Record each attempt, failure and new complication in the outline. Between failures show reaction, dilemma and decision per `scene-sequel.md`.
 
-From Dwight Swain's *Techniques of the Selling Writer*: most scenes in a
-chapter should be **attempt scenes** — the POV character tries something and
-fails. Escalate across attempts within the chapter:
-
-1. **First attempt fails** — the obvious solution doesn't work.
-2. **Second attempt fails worse** — the clever solution backfires, and the
-   situation is now worse than before the attempt.
-3. **Third attempt leads to a setback or disaster** — partial progress at best,
-   or the worst outcome, which forces the next scene.
-
-Rules for planning try/fail chains:
-
-- Each failure must be **caused by the attempt itself**, not by random bad
-  luck. The reader should feel the POV character earned the worse situation.
-- Never resolve an attempt with a **coincidence that saves** the character
-  (deus ex machina). Coincidences may *complicate*, never *rescue*.
-- Between failed attempts, insert sequel material (reaction/dilemma/decision —
-  see `scene-sequel.md`) so the reader feels the rising cost, not just rising
-  noise.
-- Track each attempt in the chapter outline as `try-1`, `try-2`, `try-3` with
-  its failure and its new complication.
+1. `try-1` — obvious solution fails.
+2. `try-2` — clever solution backfires.
+3. `try-3` — partial gain at a price or disaster forces next scene.
 
 ## Scene outcomes
 
-Record each scene's result in the scene file's `outcome` field, using
-four answers to "Does the POV character get what they want?". Swain's
-scene ends in disaster; the yes-but and no-and outcomes are a later
-extension of his scene outcomes, common in current craft teaching, not
-Swain's own terms:
+Does the POV character get the goal? The last two labels extend Swain's model.
 
-| `outcome` | Meaning | Effect on pressure |
-|-----------|---------|--------------------|
-| `yes` | Goal achieved cleanly | Releases pressure; use sparingly |
-| `no` | Goal blocked | Holds pressure |
-| `yes-but` | Goal achieved at a cost or with a new problem | Complicates; raises pressure |
-| `no-and` | Goal blocked and things get worse | Complicates; raises pressure most |
+- `yes` releases pressure. Use sparingly. `story pacing .` warns at three consecutive clean wins.
+- `no` holds pressure.
+- `yes-but` adds cost or a new problem.
+- `no-and` worsens the situation on failure.
 
-A try/fail chain usually reads `no`, `no-and`, then `yes-but` or `no-and`.
-`story pacing .` lists outcomes per chapter and warns after three or more
-consecutive `yes` outcomes, where the story has stopped pushing back.
+A typical sequence is no → no-and → yes-but or no-and. Record each scene's `outcome`.
 
 ## The Five Commandments (Story Grid)
 
-Shawn Coyne's *Story Grid* describes every complete story unit — including a
-single scene — as moving through five stages (attributed here as a summary of
-the widely-discussed framework, not its full methodology):
+Check a complete scene against Shawn Coyne's *Story Grid*:
 
-1. **Inciting incident** — something disrupts the scene's status quo.
-2. **Progressive complications** — the situation worsens or the goal gets
-   harder to reach (this is where try/fail cycles live).
-3. **Crisis** — the POV character faces an irreversible choice between two
-   bad options (or a best-bad-choice).
-4. **Climax** — the decision, and the action taken on it.
-5. **Resolution** — the new state: what changed, what it costs, what the
-   character now knows.
+1. Open on a disruption or its aftermath.
+2. Complicate the goal at least once.
+3. Force an irreversible choice between costly alternatives.
+4. Show the POV acting on the decision.
+5. Record the resulting change, price and new knowledge in `state-changes`.
 
-## Scene-grain checklist
-
-For each scene in a chapter, verify:
-
-- [ ] An inciting incident opens the scene or the scene opens on its aftermath
-- [ ] At least one complication makes the goal harder before the outcome
-- [ ] The crisis presents a genuine either/or (no cost-free choice)
-- [ ] The climax shows the POV character acting on their decision
-- [ ] The resolution states the change: what is different now than at the
-      scene's start (record in `state-changes` in the scene file)
-
-If a scene fails the checklist, it is either a transition (keep it short),
-a sequel beat (see `scene-sequel.md`), or it needs a complication and a
-crisis added before drafting.
+If incomplete, keep transitions brief, identify sequel beats, or add complication and crisis before prose.

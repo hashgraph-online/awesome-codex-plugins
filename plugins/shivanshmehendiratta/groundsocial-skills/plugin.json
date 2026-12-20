@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "groundsocial-skills",
-  "version": "1.0.0",
-  "description": "Social media research skills on the Groundsocial API: brand mention scans, competitor social audits, creator vetting, subreddit research, TikTok trend scans, YouTube transcript research and comment mining, on public data from Reddit, X, TikTok, Instagram, YouTube and 70+ more platforms.",
+  "version": "1.1.0",
+  "description": "Nineteen social media research workflows on public data from 82 platforms: viral outliers, Reddit pain points, competitor ad teardowns, influencer shortlists, app review insights, trend radar, launch buzz, lead signals, hashtag and music trends, Telegram channels, brand mentions, creator vetting and more.",
   "author": {
     "name": "Groundsocial",
     "email": "support@groundsocial.dev",
@@ -17,8 +17,11 @@
     "reddit",
     "tiktok",
     "youtube",
+    "instagram",
     "influencer",
     "social-listening",
+    "ad-library",
+    "trends",
     "groundsocial"
   ]
 }

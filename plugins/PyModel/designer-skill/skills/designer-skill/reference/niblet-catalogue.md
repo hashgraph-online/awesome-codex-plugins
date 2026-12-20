@@ -10,9 +10,9 @@ Account keys (`niblet_at_…`) authorize catalogue access. To get one: sign up a
 | --- | --- | --- |
 | Niblet MCP package (`npx -y @pymodel/niblet`) | `find_ui_references`, `find_ui_materials`, `get_design_reference` | Local stdio adapter; images arrive as MCP image content |
 | Hosted MCP (`https://niblet-api.pymodel.com/mcp`) | all four, including `get_ui_component` | Account key header or OAuth |
-| designer-skill MCP (this server) | all four, passed through from the hosted MCP | Needs `NIBLET_TOKEN`; text and images, marked untrusted and size-bounded; without a key, disabled or unreachable it answers guidance text, never a tool error |
+| designer-skill MCP (this server) | all four, passed through from the hosted MCP | Needs `NIBLET_TOKEN`; text and images, marked untrusted and size-bounded; without a key or when unreachable it answers guidance text. With `NIBLET_DISABLED=1` the four tools are omitted |
 
-Discover capabilities on the connected server rather than treating installation or an older skill's tool count as proof. Hosted MCP has a fourth tool that the local adapter does not expose. When a Niblet server is also connected directly the names collide: use the host's server-qualified tool identity and pick one provider per question; both reach the same catalogue. Do not query both for the same question.
+Discover capabilities on the connected server rather than treating installation or an older skill's tool count as proof. Hosted MCP has a fourth tool that the local adapter does not expose. When using a separate Niblet server, set `NIBLET_DISABLED=1` on designer-skill and restart the client. If both still list the same tools, use the server-qualified name and pick one provider per question. Both reach the same catalogue. Do not query both for the same question.
 
 **When the catalogue is off.** A catalogue tool that answers "not configured", "disabled", "unavailable" or "skipped" has sent nothing useful and proves nothing about the catalogue: do not retry it in a loop (the server already retried a transient failure three times and then skips the catalogue for 60 seconds), do not report it as a failure of the task, and continue from the product brief, the local design system and the bundled references.
 

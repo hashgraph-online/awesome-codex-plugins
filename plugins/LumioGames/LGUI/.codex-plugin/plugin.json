@@ -1,0 +1,36 @@
+{
+  "name": "lgui",
+  "version": "0.6.0",
+  "description": "Agent-authored, browser-first FairyGUI UI workflows with shared TypeScript and Unity/PuerTS migration.",
+  "author": {
+    "name": "LumioGames",
+    "url": "https://github.com/LumioGames"
+  },
+  "homepage": "https://github.com/LumioGames/LGUI#readme",
+  "repository": "https://github.com/LumioGames/LGUI",
+  "license": "PolyForm-Shield-1.0.0",
+  "keywords": [
+    "fairygui",
+    "ui",
+    "typescript",
+    "unity",
+    "puerts"
+  ],
+  "interface": {
+    "displayName": "LGUI",
+    "shortDescription": "Create UI in the browser, migrate to Unity",
+    "developerName": "LumioGames",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "composerIcon": "./assets/icon.svg"
+  },
+  "skills": "./skills/",
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/lgui-setup/SKILL.md"
+    }
+  }
+}

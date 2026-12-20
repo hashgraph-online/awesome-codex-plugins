@@ -1,0 +1,40 @@
+{
+  "name": "mr-feedback",
+  "version": "0.21.1",
+  "description": "Helps you work through code review and remembers what your team cares about. Drafts replies and fixes from PR/MR comments, posts the replies you pick, keeps the team conventions you approve as rules, shares them with your team in the repo and checks your next PR against them.",
+  "author": {
+    "name": "Arkadiusz Komarnicki",
+    "url": "https://github.com/arekom"
+  },
+  "homepage": "https://arekom.github.io/mr-feedback/",
+  "repository": "https://github.com/arekom/mr-feedback",
+  "license": "MIT",
+  "keywords": [
+    "code-review",
+    "pull-request",
+    "merge-request",
+    "review-comments",
+    "team-conventions"
+  ],
+  "skills": "./plugins/mr-feedback/skills/",
+  "interface": {
+    "displayName": "Mr. Feedback",
+    "shortDescription": "Learns from your PR reviews",
+    "longDescription": "Mr. Feedback helps you work through code review and remembers what your team cares about.\n\nGive him the review comments on your pull or merge request, as a link, a screenshot or pasted text. He quotes each comment, drafts a reply in your writing style and makes the fixes in your working tree. He commits, pushes and posts the replies only when you say so. Comments that point to a team convention become rules for that repo, and you decide which ones to keep. An AI reviewer's words never become a rule, but what people do about its comments counts: a fix someone pushed at that spot, or a reply saying why not.\n\nBefore you open the next pull request, the check command goes through your changes using those rules and shows which one a change conflicts with, who asked for it and why. It fixes nothing without your OK. On a colleague's pull request it drafts review comments in your style and posts only the ones you pick. The rules command lists what's saved and lets you edit, move or retire a rule. When people say the team does something differently now, it marks the rule as maybe outdated and asks what to do.\n\nRules your team agrees on can be shared in the repo, one small file per rule, so everyone gets them with a git pull. A shared rule holds only what to look for and why: reviewers' names, tickets and clients stay on your machine. Anyone can mute a shared rule just for themselves.\n\nRules, history and your writing style are plain Markdown files on your machine, in ~/mr-feedback. There's no server and no telemetry. He works with any code host.",
+    "developerName": "Arkadiusz Komarnicki",
+    "category": "Developer Tools",
+    "capabilities": [],
+    "websiteURL": "https://arekom.github.io/mr-feedback/",
+    "supportURL": "https://github.com/arekom/mr-feedback/issues",
+    "privacyPolicyURL": "https://arekom.github.io/mr-feedback/privacy.html",
+    "termsOfServiceURL": "https://arekom.github.io/mr-feedback/terms.html",
+    "defaultPrompt": [
+      "Go through the review comments on my PR",
+      "Check my branch against our review rules",
+      "Show the review rules saved for this repo"
+    ],
+    "brandColor": "#d9301a",
+    "composerIcon": "./scripts/codex/assets/icon.svg",
+    "logo": "./scripts/codex/assets/logo.png"
+  }
+}

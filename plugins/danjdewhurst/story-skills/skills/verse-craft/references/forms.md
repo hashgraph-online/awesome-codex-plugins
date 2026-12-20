@@ -1,5 +1,11 @@
 # Verse Forms
 
+## Story and collection layout
+
+Use chapter body or `story add matter 'Epigraph' --heading=false`. Set verse apart from prose with Markdown blockquotes (`>`). End each nonfinal stanza line with a backslash, including blockquotes. Separate stanzas with blank lines. For all-verse chapters use `verse: true` instead. Track recurring songs as motifs and prophecies as promises.
+
+For poetry collections ask title then run `story init 'Tide Tables' --form poetry-collection` (poetry, no word target). Use `story add chapter 'Poem Title'` per poem under `## Chapter Text`. Breaks survive without escapes. Set `verse: false` on prose. Poems need no scenes, POV or hook. Link only tracked people and places. Check lines and words with wordcount and progress. Put dedication, notes and acknowledgements in matter, escaping verse breaks there. See `examples/tide-tables` in the Story Skills repository. Exclude nonfiction projects.
+
 Each form lists its rules, a short original example, and the faults to
 check for. State the rules you are following before drafting; when the
 user bends a form on purpose, follow the user.
@@ -138,3 +144,5 @@ Rules).
 Faults: a word chosen for rhyme that a child would not know and the story
 does not need; meter that only works in the author's accent; a refrain
 that changes.
+
+After project edits run `story reindex .`, `story wordcount . --write` and `story check .`.

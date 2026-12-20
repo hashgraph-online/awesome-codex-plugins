@@ -69,7 +69,7 @@ worked before:
 - `suggest_hooks` generates openings in your own trained voice, from
   deliberately different angles, rather than in the register of whoever wrote
   the most viral post that week.
-- `score_voice_match` scores a rewritten opening against your voice profile,
+- `score_voice_match` scores a rewritten opening against your Profile DNA,
   which catches the common trap: a punchy hook that is punchy in somebody
   else's style.
 - `list_posts` and `get_post` show how your own best-performing posts actually
@@ -78,4 +78,4 @@ worked before:
 - `improve_post` runs the whole post through a deeper pass when the opening
   turns out not to be the only problem.
 
-VoiceMoat is at voicemoat.com. The connector needs the Pro or Enterprise plan.
+To connect it in Claude, add the VoiceMoat connector from the Claude directory (Customize > Connectors). It needs a paid VoiceMoat plan on the account it uses.

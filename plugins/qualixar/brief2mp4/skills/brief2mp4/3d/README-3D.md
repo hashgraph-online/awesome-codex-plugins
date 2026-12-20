@@ -49,7 +49,7 @@ b2m3d material linear "#2a6f4e"            # sRGB hex -> linear triple
 b2m3d optimize in.glb out.glb [--simplify 0.5] [--join] [--no-compress]
 b2m3d physics scene.json track.json        # Jolt WASM bake, deterministic
 b2m3d hf shot.json project/                # self-contained HyperFrames project
-b2m3d blender in.glb frames/ --mp4 out.mp4 --look studio|dramatic|soft [--transparent] [--frames 120] [--samples 128]
+b2m3d blender in.glb frames/ --preset preview|animation|fast-cycles|hero [--mp4 out.mp4] --look studio|dramatic|soft [--transparent] [--frames 120]
 b2m3d recipe list                           # Blender motion recipes (below)
 b2m3d recipe run cloth -- --object sphere --out frames
 b2m3d doctor
@@ -65,7 +65,7 @@ b2m3d doctor
 
 **hf.** Turns a shot JSON into a HyperFrames project folder with three.js, GSAP, fonts and every GLB copied in. A render never touches the network. The page holds the first frame until models are loaded and shaders compiled (`window.__hf.buildReady`). Unknown keys in the shot are reported in `warnings`.
 
-**blender.** Uses the system Blender (never bundled; it is GPL software run as an external program). It is found on the PATH, in `/Applications/Blender.app/Contents/MacOS/Blender`, in `C:\Program Files\Blender Foundation\Blender *\blender.exe`, or at `B2M3D_BLENDER`. GPU: Metal on macOS, OptiX then CUDA then HIP then oneAPI on Windows and Linux, else CPU (the result JSON says which). Encode: `hevc_videotoolbox` on macOS when ffmpeg has it, else `libx264`; with `--transparent` the output is ProRes 4444 (`prores_ks`, `.mov`) and the floor defaults to a shadow catcher. Run one Blender render at a time: it takes the whole GPU.
+**blender.** Uses the system Blender (never bundled; it is GPL software run as an external program). It is found on the PATH, in `/Applications/Blender.app/Contents/MacOS/Blender`, in `C:\Program Files\Blender Foundation\Blender *\blender.exe`, or at `B2M3D_BLENDER`. Presets (`--preset`, overridden by explicit flags): `preview` (EEVEE 960×540, 16 spp), `animation` (EEVEE 1080p, 32 spp with raytracing enabled — fast multi-frame animations), `fast-cycles` (Cycles 1080p, 48 spp + OIDN + persistent data), and `hero` (Cycles 1080p, 128 spp for glass and beauty stills). GPU: Metal on macOS, OptiX then CUDA then HIP then oneAPI on Windows and Linux, else CPU (the result JSON says which). Encode: `hevc_videotoolbox` on macOS when ffmpeg has it, else `libx264`; with `--transparent` the output is ProRes 4444 (`prores_ks`, `.mov`) and the floor defaults to a shadow catcher. Run one Blender render at a time: it takes the whole GPU.
 
 ## Blender motion recipes, live Blender, generators
 

@@ -21,7 +21,7 @@ Default all user-facing deliverables, saved artifacts, reports, plans, generated
 
 Preserve source code identifiers, CLI commands, file paths, schema keys, JSON/YAML field names, API names, package names, proper nouns, and quoted source excerpts in their required or original language.
 
-Use a different language only when the user explicitly requests it, an existing target artifact must stay in another language for consistency, or a machine-readable contract requires exact English tokens. If a localized template or reference exists (for example `*.ko.md` or `*.ko.json`), prefer it for user-facing artifacts.
+Use a different language only when the user explicitly requests it, an existing target artifact must stay in another language for consistency, or a machine-readable contract requires exact English tokens.
 
 </output_language>
 
@@ -108,7 +108,7 @@ Boundary examples:
 ## Available scripts
 
 - `scripts/validate-architecture.sh`
-  - Purpose: validate the skill folder itself — every stack guide with its rule set, every local Markdown path, every English/Korean sibling pair, code-fence balance, guide size caps, and eval fixture parsing.
+  - Purpose: validate the skill folder itself — every stack guide with its rule set, every local Markdown path, code-fence balance, guide size caps, and eval fixture parsing.
   - Usage: `bash "$skill_dir/scripts/validate-architecture.sh"` with `skill_dir` set to the installed skill directory.
   - Requires: bash 3.2+ and jq 1.6+.
   - Output: a JSON summary with `ok`, line and file counts, and the executed check names; non-zero exit on failure.
@@ -124,7 +124,7 @@ Boundary examples:
 
 <language_and_translation_default>
 
-Write findings, reviews, and change summaries in Korean. Keep identifiers, file paths, route segments, plugin names, and the rule labels `BLOCKED` and `WARNING` in their source form so a report maps onto the gate tables. `stacks/vite/core.ko.md` mirrors this file section by section; a rule changed here is changed there in the same edit.
+Write findings, reviews, and change summaries in Korean. Keep identifiers, file paths, route segments, plugin names, and the rule labels `BLOCKED` and `WARNING` in their source form so a report maps onto the gate tables.
 
 </language_and_translation_default>
 

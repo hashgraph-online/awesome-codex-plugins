@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Pro Motion / 动效实验室</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #151515;
+      color: #eeeade;
+      font: 14px system-ui;
+    }
+    main {
+      height: 360vh;
+    }
+    article {
+      position: sticky;
+      top: 0;
+      height: 100dvh;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+      padding: clamp(12px, 3vw, 42px);
+      max-width: 1700px;
+      margin: auto;
+    }
+    header,
+    nav,
+    footer,
+    section {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    header {
+      justify-content: space-between;
+    }
+    strong,
+    output {
+      font: 600 13px monospace;
+      letter-spacing: 0.08em;
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+      color: inherit;
+      background: none;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: 10px 3px;
+    }
+    button[aria-pressed="true"] {
+      border-color: #e9fc73;
+      color: #e9fc73;
+    }
+    #stage {
+      position: relative;
+      overflow: hidden;
+      background: #262625;
+      min-height: 0;
+      isolation: isolate;
+    }
+    #space,
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    #space {
+      transform-style: preserve-3d;
+    }
+    i {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      aspect-ratio: 1/1.3;
+      display: grid;
+      place-items: center;
+      color: #151515;
+      font: 900 8vw/0.9 Arial;
+      letter-spacing: -0.1em;
+      padding-right: 0.1em;
+      box-shadow: inset 0 0 0 1px #151515;
+    }
+    i:after {
+      content: "";
+      position: absolute;
+      inset: 6%;
+      border-top: 2px solid;
+      border-bottom: 2px solid;
+    }
+    footer {
+      flex-wrap: wrap;
+    }
+    section {
+      width: 100%;
+    }
+    input[type="range"] {
+      accent-color: #e9fc73;
+      flex: 1;
+      min-width: 60px;
+    }
+    p {
+      margin: 0;
+      color: #cbc9c0;
+      line-height: 1.55;
+    }
+    label {
+      white-space: nowrap;
+    }
+    output {
+      min-width: 44px;
+      text-align: right;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 700px) {
+      header {
+        align-items: start;
+        flex-direction: column;
+        gap: 6px;
+      }
+      nav {
+        width: 100%;
+        justify-content: space-between;
+        gap: 4px;
+      }
+      body {
+        font-size: 13px;
+      }
+      article,
+      footer {
+        gap: 10px;
+      }
+    }
+    @media (max-height: 500px) {
+      article,
+      header,
+      footer {
+        gap: 4px;
+      }
+      article {
+        padding: 6px 16px;
+      }
+      p {
+        font-size: 11px;
+      }
+      button {
+        padding: 3px;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      main {
+        height: auto;
+      }
+      article {
+        position: relative;
+      }
+    }
+
+    #listen {
+      position: absolute;
+      left: 50%;
+      bottom: 4%;
+      transform: translateX(-50%);
+      background: #191918;
+      color: #f9e9ca;
+      padding: 8px 17px;
+      border: 1px solid;
+      white-space: nowrap;
+      border-radius: 40px;
+    }
+    @media (min-aspect-ratio: 1/1) {
+      #listen {
+        left: 14px;
+        transform: none;
+      }
+    }
+    @media (max-width: 700px) {
+      nav button {
+        font-size: 12px;
+        padding-inline: 0;
+      }
+      nav {
+        gap: 0;
+      }
+      section {
+        gap: 6px;
+      }
+    }
+    @media (max-width: 374px) {
+      nav button {
+        font-size: 11px;
+      }
+    }
+    @media (max-height: 500px) {
+      #listen {
+        left: 8px;
+        transform: none;
+      }
+    }
+  </style>
+  <main>
+    <article>
+      <header>
+        <strong>PRO MOTION / STUDIES</strong>
+        <nav aria-label="实验">
+          <button>01　离环</button><button>02　网点</button
+          ><button>03　切镜</button><button>04　解构</button
+          ><button>05　刻音</button>
+        </nav>
+      </header>
+      <div id="stage" aria-hidden="true">
+        <div id="space"></div>
+        <canvas></canvas><button id="listen" hidden>▶ 试听</button>
+      </div>
+      <footer>
+        <section>
+          <button id="reset">起点</button
+          ><input
+            type="range"
+            min="0"
+            max="1000"
+            value="450"
+            aria-label="动效进度"
+          /><output></output><button id="finish">终点</button
+          ><label><input id="clear" type="checkbox" checked />先滑出</label>
+        </section>
+        <p></p>
+      </footer>
+    </article>
+  </main>
+  <script src="motion.js"></script>
+  <script>
+    const {
+      pose,
+      ink,
+      seam,
+      particle,
+      clamp,
+      score,
+      beat,
+      amplitude,
+      groove,
+      ease,
+    } = motionKit();
+    const $ = (s) => document.querySelector(s),
+      stage = $("#stage"),
+      space = $("#space"),
+      canvas = $("canvas"),
+      ctx = canvas.getContext("2d");
+    const bar = $("[type=range]"),
+      toggle = $("#clear"),
+      tabs = [...document.querySelectorAll("nav button")];
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const notes = [
+      "跟踪橙色 03，从环形转向网格。拖至 55% 左右，切换「先滑出」比较离环路径。",
+      "网点控制覆盖率。停在 50% 看边缘，反向拖动时每个点按原顺序熄灭。",
+      "遮罩最厚时切换字形。在 49% 和 51% 间来回拖动，观察底图有没有提前跳变。",
+      "网格先失去颜色，再松开、迁移，最后重新着色。随机偏移只取决于粒子编号。",
+      "试听八个音符，拖动进度把声波刻成唱片。橙色标记始终对应第三个音。",
+    ];
+    const pool = Array.from({ length: 24 }, (_, i) => {
+      const tile = document.createElement("i");
+      const face = document.createElement("span");
+      face.textContent = String(i + 1).padStart(2, "0");
+      tile.append(face);
+      tile.style.background =
+        i === 2
+          ? "#ff542a"
+          : ["#ebe8db", "#bdc6ef", "#e9fc73", "#aca3f2"][i % 4];
+      space.append(tile);
+      return tile;
+    });
+    let mode = 0,
+      p = 0.45;
+
+    const listen = $("#listen");
+    let audio,
+      playing = null,
+      raf;
+    function stop() {
+      if (playing) {
+        playing.onended = null;
+        playing.stop();
+        playing = null;
+      }
+      cancelAnimationFrame(raf);
+      listen.textContent = "▶ 试听";
+    }
+    listen.onclick = async () => {
+      if (playing) {
+        stop();
+        draw();
+        return;
+      }
+      try {
+        audio ??= new AudioContext();
+        await audio.resume();
+        if (mode !== 4 || playing) return;
+        const rate = audio.sampleRate,
+          duration = score.length * beat;
+        const buffer = audio.createBuffer(1, Math.round(rate * duration), rate);
+        const samples = buffer.getChannelData(0);
+        for (let j = 0; j < samples.length; j++) {
+          const t = j / rate;
+          samples[j] =
+            0.23 *
+            amplitude(t / duration) *
+            Math.sin(Math.PI * 2 * score[Math.floor(t / beat)] * (t % beat));
+        }
+        playing = audio.createBufferSource();
+        playing.buffer = buffer;
+        playing.connect(audio.destination);
+        playing.onended = () => {
+          playing = null;
+          stop();
+          draw();
+        };
+        playing.start();
+        listen.textContent = "Ⅱ 停止";
+        const start = audio.currentTime;
+        function tick() {
+          if (!playing) return;
+          draw((audio.currentTime - start) / duration);
+          raf = requestAnimationFrame(tick);
+        }
+        tick();
+      } catch {
+        stop();
+        listen.textContent = "音频不可用";
+      }
+    };
+    addEventListener("pagehide", stop);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        stop();
+        draw();
+      }
+    });
+    function draw(head) {
+      if (typeof head !== "number" || reduced.matches) head = -1;
+      listen.hidden = mode !== 4;
+      const w = stage.clientWidth,
+        h = stage.clientHeight;
+      if (!w || !h) return;
+      bar.value = Math.round(p * 1000);
+      $("output").textContent = (p * 100).toFixed(1) + "%";
+      space.hidden = mode !== 0;
+      canvas.hidden = !mode;
+      $("label").hidden = mode !== 0;
+      if (!mode) {
+        space.style.perspective = Math.max(720, w * 1.35, h * 1.5) + "px";
+        const n = w < 700 || h < 350 ? 12 : 24;
+        pool.forEach((el, i) => {
+          el.hidden = i >= n;
+          if (el.hidden) return;
+          const a = pose(i, n, p, w, h, toggle.checked);
+          el.firstChild.style.transform =
+            Math.cos(a.ry) < 0 ? "scaleX(-1)" : "none";
+          el.style.width = a.width + "px";
+          el.style.fontSize = a.width * 0.69 + "px";
+          el.style.transform =
+            "translate3d(" +
+            a.x +
+            "px," +
+            a.y +
+            "px," +
+            a.z +
+            "px) translate(-50%,-50%) rotateX(" +
+            a.rx +
+            "rad) rotateY(" +
+            a.ry +
+            "rad) rotateZ(" +
+            a.rz +
+            "rad)";
+        });
+        return;
+      }
+      const d = Math.min(devicePixelRatio, 2);
+      if (
+        canvas.width !== Math.round(w * d) ||
+        canvas.height !== Math.round(h * d)
+      ) {
+        canvas.width = Math.round(w * d);
+        canvas.height = Math.round(h * d);
+      }
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      function fill(c) {
+        ctx.fillStyle = c;
+        ctx.fillRect(0, 0, w, h);
+      }
+      function type(s, x, c) {
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = "900 " + Math.min(w * 0.31, h * 0.7) + "px Arial";
+        ctx.fillStyle = c;
+        ctx.fillText(s, x, h * 0.54);
+      }
+      if (mode === 4) {
+        fill("#ede3ce");
+        const m = Math.min(w, h);
+        function disk(x, y, r, color) {
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        const reveal = ease(p, 0.76, 0.97);
+        disk(w / 2, h / 2, m * 0.431 * reveal, "#1a2525");
+        disk(w / 2, h / 2, m * 0.106 * reveal, "#f64c26");
+        disk(w / 2, h / 2, m * 0.012 * reveal, "#ede3ce");
+        const n = Math.max(900, Math.round(m * 3));
+        ctx.lineWidth = Math.max(1.4, m * 0.0032);
+
+        for (let j = 0; j < n; j++) {
+          const u = j / n,
+            a = groove(u, p, w, h);
+          ctx.strokeStyle =
+            Math.abs(head - u) < 0.024
+              ? "#52bc9d"
+              : a.note === 2
+                ? "#ff5026"
+                : Math.hypot(a.x - w / 2, a.y - h / 2) < m * 0.431 * reveal
+                  ? "#eee4cb"
+                  : "#17282a";
+          ctx.beginPath();
+          ctx.moveTo(a.x - a.dx, a.y - a.dy);
+          ctx.lineTo(a.x + a.dx + 1, a.y + a.dy + 1);
+          ctx.stroke();
+        }
+        if (head >= 0) {
+          const a = groove(clamp(head), p, w, h);
+          disk(a.x, a.y, m * 0.013, "#52bc9d");
+        }
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillStyle = "#1a2525";
+        ctx.font = "bold " + Math.max(11, m * 0.025) + "px monospace";
+        ctx.fillText("A / 08    02.80 s", 14, 14);
+      } else if (mode === 1) {
+        fill("#eae6da");
+        type("INK", w / 2, "#1d1d20");
+        ctx.fillStyle = "#ff542a";
+        const size = Math.ceil(Math.max(w, h) / 170);
+        for (let y = 0; y < h / size; y++)
+          for (let x = 0; x < w / size; x++)
+            if (ink(x, y, Math.ceil(w / size), Math.ceil(h / size), p))
+              ctx.fillRect(x * size, y * size, size + 0.5, size + 0.5);
+      } else if (mode === 2) {
+        const a = seam(p);
+        fill(a.side ? "#bdb3ff" : "#e9fc73");
+        type(a.side ? "B" : "A", w * (0.5 + a.offset), "#171716");
+        ctx.fillStyle = "#ff542a";
+        ctx.fillRect(0, (h * (1 - a.cover)) / 2, w, h * a.cover);
+      } else {
+        fill("#20201f");
+        const m = Math.min(w, h),
+          r = m * 0.36;
+        for (let i = 0; i < 2304; i++) {
+          const { x, y, t, sat, seed } = particle(i, p);
+          ctx.fillStyle =
+            "hsl(" +
+            (34 + 197 * t) +
+            " " +
+            sat * 93 +
+            "% " +
+            (70 + 14 * seed) +
+            "%)";
+          const size = Math.max(1, r * (0.032 - 0.013 * Math.sin(Math.PI * t)));
+          ctx.fillRect(w / 2 + 1.85 * r * x, h / 2 + 1.85 * r * y, size, size);
+        }
+      }
+    }
+    function seek(v) {
+      p = clamp(v);
+      if (!reduced.matches) {
+        scrollTo(0, p * (document.documentElement.scrollHeight - innerHeight));
+        sync();
+        return;
+      }
+      draw();
+    }
+    function select(i) {
+      stop();
+      mode = i;
+      tabs.forEach((b, j) => b.setAttribute("aria-pressed", i === j));
+      $("p").textContent = notes[i];
+      draw();
+    }
+    tabs.forEach((b, i) => (b.onclick = () => select(i)));
+    toggle.onchange = draw;
+    bar.oninput = () => seek(bar.value / 1000);
+    $("#reset").onclick = () => seek(0);
+    $("#finish").onclick = () => seek(1);
+    function sync() {
+      if (!reduced.matches)
+        p = clamp(
+          scrollY /
+            Math.max(1, document.documentElement.scrollHeight - innerHeight),
+        );
+      p = Math.round(p * 1000) / 1000;
+      draw();
+    }
+    addEventListener("scroll", sync, { passive: true });
+    new ResizeObserver(draw).observe(stage);
+    reduced.addEventListener("change", () => seek(p));
+    history.scrollRestoration = "manual";
+    select(0);
+    seek(0.45);
+  </script>
+</html>

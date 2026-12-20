@@ -15,12 +15,17 @@ for `analytics.overview.v4`, and use the input fields of its schema.
 | 3. Funnel by source | `analytics.funnel.v2`: `project_id`, `since`, `steps`, `analysis_unit`, `breakdown_property` |
 | 3. Compare sources | `analytics.segments.compare.v3`: `project_id`, `since`, `target`, `segments` (the CLI uses `--breakdown`) |
 | 3. Journeys around a page | `analytics.paths.v2`: `project_id`, `since`, `direction`, `anchor` |
-| 4. Returning users | `analytics.retention.v3`: `project_id`, `since`, `start_event`, `return_event`, `interval` |
+| 4. Returning users | `analytics.retention.v4`: `project_id`, `since`, `start_event`, `return_event`, `interval` |
 | 5. One example session | `actions.list.v1`: `project_id`, `session_id`, `since` |
 | 5. Page views of a visit | `traces.investigate.v3`: `trace_id` |
 
 ## More CLI commands
 
+- Default project resolution: omitting `--project` resolves
+  `LOGBREW_PROJECT_ID` or `LOGBREW_PROJECT` from the process environment, then
+  `.env.local` or `.env` upward to the Git repository root. Explicit
+  `--project` wins; invalid UUIDs or conflicting values in the same scope fail
+  before any network request.
 - The pages that users open after a page in step 3:
   `logbrew analytics paths following --project "$PROJECT_ID" --since 24h --anchor-kind page-view --anchor-event /signup --json`
 
@@ -43,6 +48,40 @@ Funnel group keys are `step:N` (units that reached step N) and `stopped:N`
 starts with the property and its value, such as
 `tag.utm_source=newsletter:step:2`. Units with any other value form the
 `tag.utm_source other values` group.
+
+## Campaign visit source attribution
+
+Browser SDKs attach `tag.utm_source`, `tag.utm_medium`, `tag.utm_campaign`, and
+`tag.referrer_domain` automatically from the landing URL and referring web page.
+Mobile and Unity apps emit the same tags once they call their opt-in visit
+source API on app open and deep links:
+
+- React Native (`@logbrew/react-native` 0.1.55+): call
+  `createReactNativeVisitSourceListener(client, Linking)` to track
+  `Linking.getInitialURL()` and `url` events, or `setReactNativeVisitSource(client, url, { referrer })`
+  when passing a link and optional referring web URL directly.
+- Kotlin and Android (`logbrew-kotlin`): call
+  `LogBrewClient.setVisitSource(link, referrer)` with `intent.dataString` and
+  `Activity.getReferrer()` in `onCreate` and `onNewIntent` (an `android-app://`
+  referrer is not a web site and sets no `referrer_domain`).
+- Unity (`logbrew-unity`): call `LogBrewClient.SetVisitSource(link, referrer)`
+  with `Application.absoluteURL` at startup and on `Application.deepLinkActivated`.
+
+Each SDK reads only those 3 UTM keys and the host name of an outside web
+referrer (max 100 characters, no other query values or paths), replaces the
+previous link source on each call, lets explicit app tags win, and leaves
+launches without a link unchanged.
+
+To verify campaign conversion after you wire these calls, run
+`logbrew analytics overview` for exact event names,
+`logbrew analytics properties` to confirm `tag.utm_source` and
+`tag.referrer_domain`, `logbrew analytics funnel` with
+`--breakdown tag.utm_source` and `--breakdown tag.referrer_domain`, and
+`logbrew read actions --session` to inspect example sessions. Include all 6
+lines of the report (`Answer`, `Breakdown`, `Evidence`, `Change`, `Sample`,
+`Next`) even when LogBrew is not connected (marking unsupported parts as
+unavailable), flag any group under 30 units as low confidence, and call a
+period change real only when `rate_change_significant` is true.
 
 ## Limits
 

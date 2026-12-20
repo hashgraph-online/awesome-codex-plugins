@@ -35,4 +35,5 @@ only-include = [
 [dependency-groups]
 dev = [
     "pytest>=9.1.1",
+    "pillow>=11",
 ]

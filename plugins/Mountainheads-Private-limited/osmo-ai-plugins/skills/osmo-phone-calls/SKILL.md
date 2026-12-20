@@ -13,7 +13,7 @@ the hosted OsmO MCP server. There is no API key: the user signs in once with the
 - MCP server: `https://api.getosmo.app/mcp` (Streamable HTTP, OAuth 2.1 with PKCE and dynamic
   client registration)
 - New users get 50 free credits at https://getosmo.app/login (US, Canada, UK, Australia).
-  With free credits, OsmO calls businesses and toll-free numbers; calling your contacts and scheduling calls need an OsmO app plan.
+  With signed-in web credits, a connected call to a listed business or toll-free number costs 3 credits. An eligible domestic personal number costs 6 credits when connected. Unanswered calls are free.
 - Terms: https://getosmo.app/terms · Privacy: https://getosmo.app/privacy
 
 ## Connect (once)
@@ -60,9 +60,7 @@ repeat it.
 
 1. Read the tool list the server returns and use only those tools. Call `osmo_help` when unsure
    what OsmO can do for this account.
-   With free credits, OsmO calls businesses (shops, clinics, restaurants, helplines) and
-   toll-free numbers; calling the user's contacts, calling back recent callers and scheduling
-   calls need an OsmO app plan. If a tool says something needs the OsmO app, tell the user that
+   Guests can call a listed business or customer-care number found by OsmO, up to twice a day. A personal number requires phone sign-in. If a tool says something needs the OsmO app, tell the user that
    and do not retry.
 2. **Find the number; never guess it.**
    - A shop, clinic, restaurant or other place: `find_business` (what and where, in plain words).
@@ -70,17 +68,15 @@ repeat it.
      It does not know current opening hours, so ask on the call.
    - A company's customer care or helpline: `find_customer_care`. Call only numbers marked
      `callable`; if it answers `choose`, ask the user which company they mean.
-   - A person (OsmO app plan): `find_contact` searches the call history by name and returns a
+   - For a personal number the signed-in user supplies, use the eligible domestic number directly. For a stored contact (OsmO app): `find_contact` searches the call history by name and returns a
      `contactId`; if nobody matches, `search_contacts` searches the phone contacts synced from
      the OsmO app. OsmO can call saved contacts and people who called the user in the last
      30 days ("call back the person who rang this morning": `list_calls` with
      `callType: "inbound"`, then call that number).
 3. **Before any call:** state who will be called (name and number) and exactly what OsmO will say
    or ask. Place the call only after the user says yes. A call reaches a real person.
-   `place_call` without `confirmed: true` returns that preview and dials nothing; send
-   `confirmed: true` with the same arguments only after the yes, plus the `confirmKey` the
-   preview returned when it returns one. A confirmed call is placed once, even if the request is
-   sent twice (a repeat answers `already_placed` with the same callId). `reason` (what OsmO says the
+   A signed-in call can dial immediately. Follow the active tool schema. If it returns a preview, confirm it only after user approval.
+   A confirmed request is idempotent when sent twice (a repeat answers `already_placed` with the same callId). `reason` (what OsmO says the
    call is for) is at most 300 characters; `context` (names, booking numbers, questions it uses
    without reading out) at most 700. Up to 5 numbers go in one request as `recipients`.
 4. After placing a call, follow it with `get_call_status` until `resultState` is `ready`, waiting
@@ -107,7 +103,7 @@ repeat it.
    placed.
 8. **Account:** `get_account_status` gives the plan and renewal or trial end, the OsmO number and
    forwarding status, and calls handled; a web account gets its call credits left instead.
-   An answered call uses 3 credits; an unanswered one is free.
+   Web credits are charged only when a call connects. See the rates above.
 9. Changes to settings or screening rules: show the change first, apply only after a yes. For the
    AI receptionist side (settings, rules, bookings), see the `osmo-ai-receptionist` skill.
 10. If the account has no credits or no plan, say so and pass on the link the tool result gives

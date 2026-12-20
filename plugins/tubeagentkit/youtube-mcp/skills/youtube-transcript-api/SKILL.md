@@ -52,6 +52,8 @@ If the user has no key, set one up in the conversation instead of sending them t
 | `/channel/playlists` | `channel` or `continuation` | the channel's playlists (`id`, `title`, `video_count`), paginated |
 | `/channel/posts` | `channel` or `continuation` | the channel's community posts, paginated |
 | `/channel/banner` | `channel` | `banner` (`original`, `largest`, `sizes`), `avatar`, `has_banner` |
+| `/channel/about` | `channel` | `channel_id`, `handle`, `subscribers`, `total_views` (exact), `videos` (exact), `joined_date` (`YYYY-MM-DD`, UTC), `joined_text`, `country`, `links`; numbers `null` when hidden; 404 for an unknown channel (not charged) |
+| `/channel/history` | `channel`, `days` (1-3650, default 365) | `tracking_since` and `points` (`date`, `subscribers`, `total_views`, `videos`), one per UTC day, oldest first; for a channel not tracked before, this call records today's numbers as the first point and starts tracking it |
 | `/video/related` | `v` | `related`: the videos YouTube suggests next to the video |
 | `/video/dislikes` | `v` | estimated `likes`, `dislikes`, `rating`, `view_count` (`estimated` is always true) |
 | `/video` | `v` | `title`, `description`, `channel`, `views` (exact), `likes` (rounded label), `upload_date`, `duration`, `thumbnails`, `keywords` |
@@ -88,8 +90,10 @@ Success: `{"success": true, "data": {...}}`. Failure: `{"success": false, "code"
 | 502 | `AI_FAILED` | The AI transcript could not be made; credits were refunded. Retry once later. |
 | 404 | `TRANSCRIPT_NOT_FOUND`, `TRANSCRIPT_DISABLED`, `VIDEO_UNAVAILABLE`, `LANGUAGE_NOT_AVAILABLE` | That video has no usable transcript. Record it and move on to the next video. |
 | 429 | `RATE_LIMITED` | Too many requests this minute. Back off (wait, then retry with exponential delay). |
+| 429 | `UPSTREAM_RATE_LIMITED` | Temporary capacity limit on our side, not the key's plan limit. Retry with backoff (no `Retry-After` header). Not charged. |
 | 429 | `TOO_MANY_BATCHES` | 5 batches still running. Wait for one to complete before submitting another. |
-| 5xx | `UPSTREAM_*` | Temporary. Retry a few times with backoff. |
+| 503 | `UPSTREAM_UNAVAILABLE` | Temporary problem reaching YouTube. Retry a few times with backoff (no `Retry-After` header). Not charged. From `/transcript/jobs` it means the AI job failed and credits were refunded; start a new job later. |
+| 504 | `UPSTREAM_TIMEOUT` | YouTube did not answer within 25 seconds. Retry a few times with backoff. Not charged. |
 
 ## Pagination
 

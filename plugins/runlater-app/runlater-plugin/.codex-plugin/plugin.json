@@ -1,7 +1,7 @@
 {
   "name": "runlater",
   "version": "1.2.0",
-  "description": "Schedule HTTP requests from Codex: call any URL once at an exact time or on a cron schedule, with retries and a log of every run, through the RunLater remote MCP server.",
+  "description": "Call any URL at an exact time or on a cron schedule from your coding agent, with retries and a log of every run, through the RunLater MCP server.",
   "author": {
     "name": "Great Work LLC",
     "email": "hello@greatwork.company",
@@ -11,15 +11,13 @@
   "repository": "https://github.com/runlater-app/runlater-plugin",
   "license": "MIT",
   "keywords": [
+    "runlater",
     "cron",
     "scheduler",
     "webhooks",
     "scheduled-jobs",
-    "http-requests",
     "mcp"
   ],
-  "skills": "./skills/",
-  "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "RunLater",
     "shortDescription": "Schedule HTTP requests and webhooks from your agent",
@@ -41,5 +39,7 @@
     "brandColor": "#25262B",
     "composerIcon": "./assets/icon.png",
     "logo": "./assets/icon.png"
-  }
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
 }

@@ -90,7 +90,7 @@ If no, the post is not for them. Either rewrite or skip it.
 
 Once connected, use these tools to ground this skill in real LinkedIn data instead of guessing.
 
-1. Call `get_me` first, always. Read `ai_settings` for the user's target audience, keywords, and description, plus the account language. Use this as the starting answer to the "who are you posting for" questions, then push the user to make it sharper.
+1. Call `get_me` first, always. Read the AI context for the user's target audience, keywords, and description, plus the account language. Use this as the starting answer to the "who are you posting for" questions, then push the user to make it sharper.
 2. Cross-check the persona against real posts. Call `search_inspiration(query=audience role or pain, lang=the account language, max_followers, min_likes, limit)`, using the persona's role and core pains as the query. Read the top results to verify the vocabulary, the actual pains, and the objections you are about to attribute to this persona, and correct the card where the real posts disagree with the assumptions.
 3. Output the post-ready persona card plus the 10 post topics, with the vocabulary and pains validated against what real posts in that audience actually say.
 

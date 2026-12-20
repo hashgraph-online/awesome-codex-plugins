@@ -112,6 +112,8 @@ explicitly takes the document skill's Named type path instead of this track.
 - Exit checks:
   - blocking: a draft of the chosen type exists, created via `create_document`.
   - blocking: a `spec` draft carries the sections `skills/_shared/spec-contract.md` requires, composed after reading that contract and `skills/_shared/precision-rules.md`.
+  - blocking: a new `spec` draft carries under Surface the `###` subsections of one selected value, per "Surface profiles" (rules 2–5) in `skills/_shared/spec-contract.md`.
+  - blocking: an update of an existing `spec` leaves its `surface` as it is.
   - blocking: a `spec` draft over that contract's body cap was decomposed by separable sub-surface, or kept whole with the excess reported, per its "Over the cap" rules. Normative content is never deleted to fit the cap.
   - blocking: a `doc` draft covers Overview, Content, and Examples — a ported v1 composition target; no shared contract exists for this type.
   - blocking: a `guide` draft carries every section `skills/_shared/guide-contract.md` requires, composed after reading that contract.

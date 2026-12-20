@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import functools
 import re
 import secrets
 import time
@@ -174,6 +175,26 @@ def parse_approval_reply(
     return "ambiguous", "Reply did not clearly approve or reject."
 
 
+
+@functools.lru_cache(maxsize=1)
+def _device_label() -> str:
+    """This computer's name as its owner knows it, at most 40 characters. On a Mac that is the
+    name in System Settings ("Will's MacBook Pro"), not the network host name
+    ("Wills-MacBook-Pro-7.local")."""
+    import platform
+    import subprocess
+    import sys
+
+    if sys.platform == "darwin":
+        with contextlib.suppress(OSError, subprocess.SubprocessError):
+            name = subprocess.run(
+                ["scutil", "--get", "ComputerName"], capture_output=True, text=True, timeout=2, check=True
+            ).stdout.strip()
+            if name:
+                return name[:40]
+    return platform.node().split(".")[0].replace("-", " ").strip()[:40]
+
+
 class CheckinCoordinator:
     """Orchestrates bot setup, milestone check-ins, walkie synthesis, and approvals."""
 
@@ -229,6 +250,8 @@ class CheckinCoordinator:
             and cached.get("bot_id")
             and cached.get("status") == "active"
             and cached.get("avatar_sha") == current_sha
+            # A bot cached before the device name existed registers once more to send it.
+            and cached.get("device_label") == _device_label()
         ):
             # Known active bot: no register round-trip per check-in. A revoked or deleted
             # bot surfaces on send (bot_revoked / bot_not_found), which drops this cache.
@@ -251,6 +274,9 @@ class CheckinCoordinator:
                 "description": self.brand.description,
                 "avatar_image": img_payload,
                 "avatar_color": self.brand.avatar_color,
+                # Shown beside the bot's name ("Claude Code on Will's MacBook"); a label the
+                # server cannot show is dropped there.
+                "device_label": _device_label(),
             },
         )
         bot_id = str(reg["bot_id"])
@@ -273,6 +299,7 @@ class CheckinCoordinator:
             "status": status,
             "thread_id": str(thread_id or ""),
             "avatar_sha": current_sha,
+            "device_label": _device_label(),
         }
         if status != "active":
             desired_cache["checked_at"] = str(int(time.time()))
@@ -385,7 +412,10 @@ class CheckinCoordinator:
         host = self.brand.key
         cfg_path = self.client.config_path
         bootstrapped = False
+        account_generation = routing.codex_account_generation(cfg_path) if host == "codex" else None
         while True:
+            if account_generation is not None and account_generation != routing.codex_account_generation(cfg_path):
+                return None
             got = routing.take_mailbox(host, waiter_id, config_path=cfg_path)
             if got:
                 return got[0]
@@ -406,6 +436,7 @@ class CheckinCoordinator:
                         cfg=self.client.config,
                         config_path=cfg_path,
                         workspace_dir=None,
+                        account_generation=account_generation,
                     )
                     bootstrapped = True
                     continue
@@ -442,6 +473,7 @@ class CheckinCoordinator:
                         cfg=self.client.config,
                         config_path=cfg_path,
                         workspace_dir=None,
+                        account_generation=account_generation,
                     )
 
     def _send_bot_message_compat(
@@ -495,6 +527,8 @@ class CheckinCoordinator:
         effective_mode: CheckinMode = (
             mode if mode in VALID_MODES else cfg.mode  # type: ignore[assignment]
         )
+        if self.brand.key == "antigravity" and VALID_MODES.index(effective_mode) > VALID_MODES.index(cfg.mode):
+            effective_mode = cfg.mode
         upgraded_from_silent = False
         if effective_mode == "silent" and expect_reply:
             # Never leave a coding agent blocked on a silent message that never alerted the user
@@ -604,7 +638,7 @@ class CheckinCoordinator:
 
         sent, stripped_fields = self._send_bot_message_compat(send_args)
         self._record_sent(sent, waiter_id)
-        if bot_status == "active" and cfg.live_activity_enabled:
+        if bot_status == "active" and cfg.live_activity_for(self.brand.key):
             explicit_rx = (reaction_emoji or "").strip()
             for entry in answered:
                 mid = str(entry.get("message_id") or "").strip()
@@ -679,6 +713,37 @@ class CheckinCoordinator:
                 result["receipt_posted"] = False
 
         return result
+
+    def draft_message(self, *, content: str = "", chat: str = "") -> dict[str, Any]:
+        """Prepare a draft for one of the chats the owner picked for this bot. Nothing is sent:
+        the owner approves, edits or rejects it in Telbox. With no ``chat`` (or one that does
+        not match exactly one picked chat) it returns the chats instead."""
+        bot = self.ensure_bot()
+        bot_id = str(bot["bot_id"])
+        if bot.get("status") != "active":
+            return {"error": "bot_not_active", "message": f"Telbox bot '{self.bot_name}' is not active yet."}
+        bots = self.client.call_tool("list_my_bots", {}).get("bots") or []
+        chats = next((b.get("draft_chats") or [] for b in bots if b.get("bot_id") == bot_id), [])
+        want = chat.strip()
+        picked = [c for c in chats
+                  if want and (c.get("thread_id") == want or str(c.get("title", "")).casefold() == want.casefold())]
+        if len(picked) != 1 or not content.strip():
+            return {
+                "draft_chats": chats,
+                "message": (
+                    "Pass chat (one of these titles or thread_ids) and content."
+                    if chats else
+                    "The user has not picked any chats for drafts. They choose them in Telbox: "
+                    "Settings, Connected apps, this bot, Draft messages."
+                ),
+            }
+        out = self.client.call_tool("send_bot_message", {
+            "bot_id": bot_id,
+            "content": content,
+            "draft_for_thread_id": picked[0]["thread_id"],
+            "client_message_id": f"draft-{uuid4().hex[:24]}",
+        })
+        return {**out, "chat": picked[0].get("title")}
 
     def request_approval(
         self,
@@ -939,9 +1004,9 @@ def bridge_status_report(
         "inbound_wake_mode": cfg.inbound_wake_mode,
         "reply_fallback_conversation_id": routing.fallback_conversation(brand.key, config_path=config_path),
         "wait_timeout_seconds": cfg.wait_timeout_seconds,
-        "auto_stop_checkin": cfg.auto_stop_checkin,
-        "gate_destructive_commands": cfg.gate_destructive_commands,
-        "live_activity_enabled": cfg.live_activity_enabled,
+        "auto_stop_checkin": cfg.auto_stop_for(brand.key),
+        "gate_destructive_commands": cfg.remote_approval_for(brand.key),
+        "live_activity_enabled": cfg.live_activity_for(brand.key),
         "local_tts_backend": tts_backend,
         "tts_enabled": cfg.tts_enabled,
         "next_step": next_step,

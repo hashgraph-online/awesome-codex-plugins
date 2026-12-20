@@ -1,0 +1,43 @@
+{
+  "name": "viewlify",
+  "version": "1.0.1",
+  "description": "Public TikTok data for Codex: videos that beat their creator's usual views, trends, hashtags and sounds by niche, plus three skills for research, video ideas and a weekly trend watch.",
+  "author": {
+    "name": "Viewlify",
+    "url": "https://viewlify.app"
+  },
+  "homepage": "https://viewlify.app/tiktok-data-api?utm_source=github&utm_medium=readme&utm_campaign=viewlify-mcp",
+  "repository": "https://github.com/benjaminb10/viewlify-mcp",
+  "license": "MIT",
+  "keywords": [
+    "tiktok",
+    "mcp",
+    "tiktok-analytics",
+    "trends",
+    "content-ideas",
+    "creators",
+    "social-media",
+    "marketing"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json",
+  "interface": {
+    "displayName": "Viewlify TikTok data",
+    "shortDescription": "TikTok outliers, trends, hashtags and sounds in Codex",
+    "longDescription": "Find the TikTok videos beating their creator's usual views right now, check what is trending in a niche (hashtags, sounds) and turn it into video ideas. Works without a key with a free 5-result preview; a Viewlify API key unlocks full results.",
+    "developerName": "Viewlify",
+    "category": "Marketing",
+    "capabilities": [
+      "Read"
+    ],
+    "defaultPrompt": [
+      "Which TikTok videos are beating their creator's usual views in my niche?",
+      "Give me 5 TikTok video ideas from what is working this week",
+      "What hashtags and sounds are trending on TikTok for fitness?"
+    ],
+    "brandColor": "#111111",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/logo-400.png",
+    "privacyPolicyURL": "https://viewlify.app/privacy"
+  }
+}

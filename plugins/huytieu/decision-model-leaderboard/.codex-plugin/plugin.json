@@ -1,0 +1,38 @@
+{
+  "name": "decision-land",
+  "version": "0.4.1",
+  "description": "YOLO or no YOLO? Decision models read your diff in about a second and return the verdict, risk by area and likely bug types, with the skill to run on each hotspot. Also picks the right decision model for classify, route, gate and score jobs.",
+  "author": {
+    "name": "Huy Tieu",
+    "url": "https://github.com/huytieu"
+  },
+  "homepage": "https://decision.land/pr/",
+  "repository": "https://github.com/huytieu/decision-model-leaderboard",
+  "license": "MIT",
+  "keywords": [
+    "code-review",
+    "pull-request",
+    "risk",
+    "decision-model"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Decision Land",
+    "shortDescription": "YOLO or no YOLO?",
+    "longDescription": "Decision models read your diff and answer fixed reviewer questions with probabilities, in about a second.\n\nYou get:\n\n• YOLO or NO YOLO: merge it, merge after a skim, read it line by line, or do not merge.\n\n• Risk by area: auth, payments, data and migrations, API contract, concurrency, infra, dependencies, UI.\n\n• Hotspots: likely bug types pinned to file and line, with the skill to run on each.\n\n• Tests needed.\n\nStart with: Can I yolo merge this branch?\n\nLocal diffs use your own OPENROUTER_API_KEY. For a GitHub check on every PR with no key, install the app at https://decision.land/pr/ (free for public repos).",
+    "developerName": "Huy Tieu",
+    "category": "Coding",
+    "capabilities": [],
+    "defaultPrompt": [
+      "Can I yolo merge this branch?",
+      "Use Decision Land to check owner/repo#123 and tell me where to look first.",
+      "Use Decision Land to pick a decision model for routing support tickets."
+    ],
+    "websiteURL": "https://decision.land/pr/",
+    "supportURL": "https://github.com/huytieu/decision-model-leaderboard/issues",
+    "privacyPolicyURL": "https://decision.land/privacy/",
+    "termsOfServiceURL": "https://decision.land/terms/",
+    "logo": "./assets/logo.png",
+    "composerIcon": "./assets/logo.png"
+  }
+}

@@ -1,7 +1,8 @@
 # Whole-change review
 
 Ordinary plans only; state-first and detached runs keep their own rules.
-[Direct](direct.md) follows this review but saves the diff and rulings with its own stages.
+[Direct](direct.md) follows this review but saves the diff and rulings with its own stages
+and runs no [rules check](#rulings).
 Section reviews cannot see how sections interact. Once the integration receipt
 is current, and before the final postflight, review the whole change once.
 Skip it for a plan with one section whose fresh-context review saw the final
@@ -59,6 +60,9 @@ commits the diff includes. List new untracked files, which the diff omits; the
 reviewer reads them whole. Without Git, give the reviewer the changed files whole.
 Keep every review file, such as a packet or provider output, in that folder:
 receipts ignore it, and a file saved elsewhere in the target stales them.
+Name each saved review `NAME-review.md`, or `NAME-review.json` for a saved
+`provider-review` result, such as `whole-change-review.md`: the review packet
+lists each one with no findings record from `review-findings check`.
 
 Then scan the same change for weakened checks, even when the review is skipped:
 
@@ -79,10 +83,23 @@ Give the reviewer:
 - the original request
 - the plan contract with its `REQ-*` list
 - the contracts of `deferred` sections, which no section review saw
-- material deviations recorded with sections
+- material deviations recorded with sections, and each contract amendment
+  `whole_change_review.amendments` lists with its finding: an amendment can
+  loosen a contract after the code exists, so name the request it must still meet
+- each compatibility re-anchor `whole_change_review.reanchors` lists with its
+  finding: it changes what the checks protect after work started and binds the
+  contract as it stands, so ask whether the checks still protect what callers
+  rely on and the contract still meets the request; both lists read each
+  section's compatibility pair as well as progress, so a lost event hides neither
 - the saved diff, the new-file list and any edits left out
 - the checks run, with results
+- the lessons `lessons select` returns with one `--touched` per changed file and
+  the plan review's key words
 - the integrity scan's flags
+- the rules that `rules select --planning-dir "{planning_dir}" --target-dir "{target_dir}" --stage finish --words "{key words}"`
+  selects with the plan review's key words, and its larger `--limit` if it
+  raised one, asking one verdict per MUST or MUST NOT rule; raise the limit the
+  same way while `omitted` lists a MUST rule
 - a review focus you write: the section interactions and input classes no test exercises, named concretely
 
 Withhold your own claims that the change is correct or complete.
@@ -92,8 +109,29 @@ Withhold your own claims that the change is correct or complete.
 Write `--result`, `--notes` and `--justify` values in your own words, free of
 quotation marks, apostrophes, `$` and backticks.
 
-1. Verify each finding against source and contracts, as in section review.
-   A flagged loosening the reviewer rejects is a finding.
+1. Save the reviewer's report verbatim as
+   `{planning_dir}/implementation/code_review/whole-change-review.md` (a saved
+   provider-review JSON as is) and check that each finding cites its evidence:
+
+   ```bash
+   python3 "{plugin_root}/scripts/zagrosi_skills.py" review-findings check --report "{report}" --planning-dir "{planning_dir}" --target-dir "{target_dir}"
+   ```
+
+   Verify each finding `fix_loop` lists against source and contracts, as in
+   section review. Mark each unsupported finding disputed as unsupported, with
+   its reasons, and never fix it unless one fresh check confirms it:
+
+   ```bash
+   python3 "{plugin_root}/scripts/zagrosi_skills.py" review-findings confirm --report "{report}" --planning-dir "{planning_dir}" --target-dir "{target_dir}" --finding "{id}" --expect-failure "{expected product failure line}" -- {check argv}
+   ```
+
+   Predict the exact failure line before running the probe. Check `output_tail`
+   against the finding. Setup errors, timeouts and unrelated failures confirm
+   nothing. The latest run decides. If check refuses the
+   review as `unparsed-report`, or a provider review that did not succeed, rule
+   all its findings disputed as unsupported; after `capture-running`, check it
+   again once the capture or other plan command running ends; after other
+   refusals, save the review where and as the error says and check it again. A flagged loosening the reviewer rejects is a finding.
    Ordinary plans save every finding, marked confirmed or disputed with
    evidence, under the last section before fixing anything (with none, go to
    the rulings):
@@ -137,6 +175,35 @@ Give each finding one ruling: fixed, disputed with evidence, or deferred with a
 reason. Include deferrals that section records' notes keep, and name fixed files
 no section owns.
 
+After the fix wave, if any, run the rules check on the rules that cover the
+change, even when this review was skipped: one verdict per selected MUST or MUST NOT rule, as
+[plan review](../../plan/references/review.md) gives them, except that
+`followed` quotes an added or removed line of the change, or, when the check
+warns that it cannot read the change, a current line of a touched file. Start
+from the reviewer's verdicts, if a review ran. Change a blocking verdict only
+through a fix in the wave or the user's ruling: one you dispute is a disputed
+finding and still blocks. Save the verdicts as
+`{planning_dir}/implementation/code_review/rule-verdicts.json` and give the
+check the same `--words` and `--limit` as `rules select`; it records them in
+`rules.json` beside that file:
+
+```bash
+python3 "{plugin_root}/scripts/zagrosi_skills.py" rules check --planning-dir "{planning_dir}" --target-dir "{target_dir}" --stage finish --words "{key words}" --verdicts "{planning_dir}/implementation/code_review/rule-verdicts.json"
+```
+
+Report each warning, such as a skipped rule source, as a finding, and report
+not checked, no rules apply and conforming apart; only `conforming` and `ruled`
+mean each rule was checked. A `conflicting` or `requires_decision` verdict left
+after the fix wave blocks until the user rules, or lets you fix it with one more
+capture. Ask them, log their ruling in
+`{planning_dir}/implementation/code_review/rule-decisions.md`, a
+[decision log](../../nicodeen/references/elicitation.md#log) whose row is
+`Decided by: user` and quotes their words, name its id in `ruling`, and check
+again; a standing delegation or another agent's message never rules. The final
+postflight's `rules` gate checks the recorded verdicts against the change it
+then reads, and fails while a rule file or ADR holds text nicodeen could not read:
+ask the user to fix each file its `unread` warnings name, as nicodeen never edits one.
+
 After the fix wave's last capture, if any, save the rulings once under the last
 section, with the reviewer's model as [model tiers](../../nicodeen/references/providers.md#model-tiers) records it:
 
@@ -166,44 +233,87 @@ a reverted flag needs none. Report each justified flag and its reason with the
 Finish summary.
 
 Findings and rulings become `review` events in
-`implementation/nicodeen-progress.json` (Forge-era plans: `forge-progress.json`). Report the rulings with the Finish summary.
+`implementation/nicodeen-progress.json` (Forge-era plans: `forge-progress.json`). Report the rulings, and
+each contract amendment and compatibility re-anchor with its finding, with the Finish summary.
 
 A passing final postflight also records the [provenance map](../../../docs/intent-blame.md)
 that `why` reads, and reports it under `provenance`; a map failure never fails Finish.
 
 ## Learn
 
-After the rulings, on every path, including a skipped or finding-free review,
+Unless a [rules check](#rulings) ran after the last edit to the target, run one
+first: the [lean route](../../nicodeen/references/lean-route.md) and a resumed
+Finish can reach Learn without it. After the rulings, on every path,
+including a skipped or finding-free review,
 route what the run taught to the cheapest durable form that would have caught
-it earlier: each confirmed finding, each fix the wave reverted, each lesson in
-this plan's debug record, and each surprise while building, such as a check that
-failed for an unexpected reason or an assumption the source contradicted. Skip
-what an existing check already catches. Take the first form that fits:
+it earlier. Consider each confirmed finding, reverted fix, lesson in the
+debug record and surprise during implementation. Keep the regression test
+for a confirmed defect. Look for a correction that covers the class of mistakes.
+Reuse working checks.
 
-1. a regression test; a fixed finding's red check usually is one already
-2. a rule in a lint or static check the repository already runs; rerun that check
-3. one line in a standards file the repository already keeps, such as `AGENTS.md`
+1. Remove the invalid state or duplicate path through design or types when in
+   scope. Check existing callers, including a nearby valid use.
+2. Otherwise use an existing compiler, architecture, lint or static check.
+   Name the supported replacement in the diagnostic. In both local and CI runs,
+   rerun that check on a counterexample and an allowed control. If only
+   behaviour distinguishes them, use the regression test.
+   For a confirmed review finding, use [`prevention record`](../../../docs/prevention.md)
+   to link the original failure and control when available. Confirm the
+   intended assertion failed. An import or tool error proves nothing. Keep
+   uncovered cases explicit. Use `prevention status` for repeated causes and
+   `prevention ratchet` for existing debt. Keep judgement in the remaining forms.
+3. one line in a standards file the repository already keeps, such as `AGENTS.md`,
+   never an ADR or a rule file in `.actual/rules/` or `.nicodeen/rules/`
 4. an entry in `{target_dir}/.nicodeen/lessons.md`, or in the Forge-era
-   `.forge/lessons.md` when the target already keeps one:
+   `.forge/lessons.md` when the target keeps its lessons in `.forge/`, as
+   `lessons.md` or `lessons/`, for a lesson that applies across the project;
+   one whose `paths` name an area goes in a file directly in that state
+   folder's `lessons/` folder, never a subfolder,
+   named for that area, such as `.nicodeen/lessons/jobs.md` for `jobs/**` or
+   `.nicodeen/lessons/src-api.md` for `src/api/**`:
 
    ```markdown
    ## Retry jobs must be idempotent
+   id: retry-idempotent
+   level: MUST
+   paths: jobs/**, !jobs/legacy/**
    applies_when: changing jobs/ or the retry queue
    retire_when: the queue deduplicates deliveries itself
    ```
 
+   Write `paths` whenever a lesson concerns specific paths: globs relative to
+   the target folder, `!` to exclude. Add `level` (MUST, MUST NOT, SHOULD or
+   SHOULD NOT) with a unique `id` only when the lesson states a rule; without
+   them it stays advisory. Keep these lines directly under the title. A new
+   rule binds from the next run's check; after changing an existing lesson's
+   `level` or `paths`, run the rules check again.
+
 A deferred finding, a reverted fix, and every lesson once a verification
 allowance cannot cover one more capture take only an entry: a check for an open
 defect fails the suite. The first three forms change the target, so capture
-integration again after them; the final postflight rejects a stale receipt.
-Receipts ignore the lessons file, so an entry needs no capture. Under
+integration again after them, then run the rules check again; the final
+postflight rejects a stale receipt.
+Receipts ignore the lessons file and the `*.md` files directly in `lessons/`,
+so an entry needs no capture. Under
 [team coordination](../../nicodeen/references/collaboration.md), expand
-your reservation to each file Learn edits, the lessons file included.
+your reservation to each file Learn edits, the lessons files included.
 
-Retire each entry whose `retire_when` holds, and merge overlapping entries
-before adding: keep the file to 30 entries and 12,000 bytes. The final
-postflight's `lessons` gate fails on a missing field or an exceeded cap.
-Report what you added and retired with the Finish summary.
+Before adding, run `lessons select` once for the files the new lessons concern
+and their key words to find overlapping entries. Retire each entry whose
+`retire_when` holds, among those and the entries the plan noted, and merge
+overlapping entries before adding: keep each file to 30 entries and 12,000
+bytes. When one is full, move whole entries out of it: path-scoped ones to the
+file for their area, then unscoped ones on one topic to a file named for it,
+whose title and `applies_when` words select them. Keep project-wide lessons in
+`lessons.md`, which older releases read. The store has no total cap. The final
+postflight's `lessons` gate fails on a missing field, a malformed `id`, `level`
+or `paths`, an `id` two entries share, or an exceeded cap. Report what you
+added, moved and retired with the Finish summary.
+
+Once the user accepts a supersession, retire the lesson it supersedes or add
+`superseded_by:` directly under its title, naming what replaces it. Leave ADR
+and rule files untouched, those project wrote in `.nicodeen/rules/` included:
+name each one the user should update in the Finish summary.
 
 ## Review map
 
@@ -214,10 +324,31 @@ and mutation results may have arrived since. When you write a PR body under
 existing authorization, add the map's PR snippet. The map reports proof; it
 never gates completion.
 
+## Review packet
+
+Compact plans only. After the review map, build the
+[review packet](../../../docs/review-packet.md), and again whenever you build the
+map again: one page for the person who approves the change, composed from saved
+records without capturing.
+
+```bash
+python3 "{plugin_root}/scripts/zagrosi_skills.py" review-packet --planning-dir "{planning_dir}" --target-dir "{target_dir}"
+```
+
+It refuses without a current integration receipt; capture again only when that
+receipt is stale. Build it before the commit, so a committed planning folder
+carries it and the attestation covers it, and link it from a PR body you write
+under existing authorization. When the commit leaves the planning folder out,
+give the user the packet's path instead; for a plan outside the target, first
+build the packet again after that commit, which it then names. Removing a linked
+worktree deletes a team plan prepared in it, packet included. User-test exhibits
+it lists verify nothing; share them only through its opt-in `--bundle`.
+
 ## Attest
 
-Compact plans only. Once the final postflight succeeds and the user has
-authorized commits, commit the change, then build and verify its
+Compact plans below the target root only, where verifiers reread their records;
+`attest-build` refuses one kept elsewhere. Once the final postflight succeeds and
+the user has authorized commits, commit the change, then build and verify its
 [attestation](../../../docs/attestations.md) and commit the statement it writes:
 
 ```bash

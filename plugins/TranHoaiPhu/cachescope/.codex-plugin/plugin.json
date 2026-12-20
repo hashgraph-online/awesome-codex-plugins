@@ -1,0 +1,53 @@
+{
+  "name": "cachescope",
+  "displayName": "cachescope",
+  "version": "0.2.0",
+  "description": "Audit prompt cache hit rate, diagnose token waste by root cause, and simulate 5m vs 1h TTL ROI across Claude Code, Pi, and Codex CLI sessions.",
+  "logo": "assets/icon.png",
+  "category": "Developer Tools",
+  "keywords": [
+    "prompt-caching",
+    "prompt-cache",
+    "token-savings",
+    "claude-code",
+    "codex",
+    "pi-package",
+    "mcp-server",
+    "llm-cost",
+    "cache-audit"
+  ],
+  "suggestedPrompts": [
+    "Audit my local Claude Code, Pi, and Codex sessions with cachescope for the last 7 days and rank the biggest sources of prompt cache waste.",
+    "Run a 5m vs 1h prompt cache TTL break-even simulation on my recent sessions and tell me whether extended retention saves money.",
+    "Diagnose the top 10 individual prompt cache misses and identify concrete fixes for prefix mutations or uncached tails."
+  ],
+  "author": {
+    "name": "TranHoaiPhu",
+    "url": "https://github.com/TranHoaiPhu"
+  },
+  "homepage": "https://github.com/TranHoaiPhu/cachescope",
+  "repository": "https://github.com/TranHoaiPhu/cachescope",
+  "license": "MIT",
+  "interface": {
+    "displayName": "cachescope",
+    "shortDescription": "Prompt cache forensics, waste attribution, and 5m vs 1h TTL ROI simulator",
+    "longDescription": "Zero-dependency prompt cache analyzer for Claude Code, Pi, and OpenAI Codex CLI transcripts. Attributes every cache miss to ttl_expired, prefix_mutation, uncached_tail, or model_switch and simulates 5m vs 1h cache retention break-even.",
+    "developerName": "TranHoaiPhu",
+    "category": "Developer Tools",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.png",
+    "brandColor": "#2563EB",
+    "capabilities": [
+      "Read"
+    ],
+    "websiteURL": "https://github.com/TranHoaiPhu/cachescope",
+    "supportURL": "https://github.com/TranHoaiPhu/cachescope/issues",
+    "termsOfServiceURL": "https://github.com/TranHoaiPhu/cachescope/blob/main/LICENSE",
+    "defaultPrompt": [
+      "Audit my prompt cache hit rate and waste over the last 7 days with cachescope.",
+      "Diagnose my top 10 cache misses and check whether 1h cache TTL saves money."
+    ]
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

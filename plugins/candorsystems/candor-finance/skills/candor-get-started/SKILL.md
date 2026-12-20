@@ -1,15 +1,15 @@
 ---
 name: candor-get-started
-description: "Runs the first conversation after the person connects Candor: a first look at their money from the real records, what is worth a closer look, and what they want, saved in their words, so the next conversation starts from a plan. Use when Candor was just connected or installed, when the person says set up, get started, take a look, or what can you do with my money, when the workspace has records but no goals or notes yet, or when it is a free start with no accounts yet."
-compatibility: Requires Candor CLI 0.3.165 or newer, or the Candor MCP server, and an authenticated Candor workspace.
+description: "Runs the first conversation after the person connects Candor: a first look at their money from the real records, what is worth a closer look, and what they want, saved in their words, so the next conversation starts from a plan. Use when Candor was just connected or installed, when the person says set up, get started, take a look, or what can you do with my money, when the workspace has records but no goals or notes yet, when it is a free start with no accounts yet, or when a business owner asks to set up their business."
+compatibility: Requires Candor CLI 0.3.182 or newer, or the Candor MCP server, and an authenticated Candor workspace.
 metadata:
-  candor-package-version: "1.3.13"
+  candor-package-version: "1.3.19"
   author: Candor
   version: "0.3.0"
   candor-domain-id: get-started
-  candor-intents: get started, set up candor, first look, just connected, take a look at my finances, what can you do, new account review, onboarding, first review, first pass, free start, no bank connected, switching from another app
+  candor-intents: get started, set up candor, first look, just connected, take a look at my finances, what can you do, new account review, onboarding, first review, first pass, free start, no bank connected, switching from another app, set up my business, first look at my business
   candor-introduced-in: "2026-10-22"
-  candor-updated-in: "2026-11-11"
+  candor-updated-in: "2026-12-09"
 ---
 
 > The calls below are Candor MCP tool calls. Replace placeholders such as `TRANSACTION_ID` with values from earlier responses; where an `input` names an operation instead of showing an object, `candor_schema` lists its fields.
@@ -21,6 +21,18 @@ The first conversation decides whether Candor is useful. Leave the person
 with a short, true picture of their money from their own records, one or two
 things worth a closer look that you checked yourself, and what they want from
 their money saved in their words. Setup itself takes one line.
+
+**A business workspace** (`workspace_setup.kind` is `business`): load
+[Business first session](references/business-first-session.md) and follow
+`agent_brief` in order alongside steps 1, 2, 3, and 7 below. Preserve a
+cushion in months with `measure.kind` set to `cover` and `measure.target_months`.
+The goal uses monthly spending including owner pay. Confirm that basis
+and count each draw once. Read `first_pass.accounts` using its column
+names before asking about any card rate, required payment or due date.
+Preview the complete change before
+each save, including edits, and save the identical input. Tell the owner
+what changed and where to find it. Leave report keys, processing steps
+and opening acknowledgments out of the conversation.
 
 ## Working in Candor
 
@@ -149,11 +161,10 @@ records in with `candor-add-records` (its migration reference for a move):
 
 Sort what landed with no category, then give the first look from the
 records. Candor works from records kept by hand the same way it works from a
-bank's. Connected banks (US institutions, on the Personal plan, set up on the
-web) keep every account and transaction current on their own; records kept
-by hand suit trying Candor first. Every opening names the page where a bank
-connection starts (`financial_position.coverage.accounts_url`), for when the
-person wants that.
+bank's. You can start free with records kept by hand and connect US banks on
+a paid plan (set up on the web) to keep every account and transaction current
+on their own. Every opening names the page where a bank connection starts
+(`financial_position.coverage.accounts_url`), for when the person wants that.
 
 **2. Read what they already told Candor.** During signup the person chose a
 starting point and may have answered up to seven household questions (work,
@@ -172,10 +183,13 @@ candor_write({
 ```
 
 **3. Give the first look.** If this is not the workspace's first opening,
-`first_pass` is absent: build the same picture from
+`first_pass` is absent: on a personal workspace, build the same picture from
 `candor_get({"operation":"budget.context","reason":"Read monthly income and spending for a first look"})`,
 `candor_get({"operation":"debts.list","reason":"Read what is owed for a first look"})`, and
 `candor_get({"operation":"recurring.list","reason":"Read what repeats for a first look","args":{"limit":100}})`.
+On a business workspace, read `data.query` (`cashflow`, whose `business`
+result carries `runway`, `tax_set_aside`, and monthly figures), `taxes.get`,
+`reports.list`, and `templates.list` instead of calling personal budget tools.
 The first opening carries `first_pass`: monthly
 income, spending, debt payments, and net; each account with its balance and
 debt terms; and the recurring series. Turn it into three or four plain lines
@@ -300,7 +314,8 @@ What do you want your money to do in the next year or two?
   through the exact `safe_url` or `recovery_url` and say what to do there.
   Banks, plans, and payment are handled only on `https://app.candor.money`.
 - No bank connected: you keep their records with `candor-add-records`, and
-  Candor works from them, amounts stored as entered with no conversion. Connecting US banks on the Personal plan, on the web, keeps
+  Candor works from them, amounts stored as entered with no conversion.
+  Connecting US banks on the web (on the Personal or Business plan) keeps
   every account and transaction current with no statements to send; mention
   it once, when it fits.
 
@@ -325,3 +340,6 @@ What do you want your money to do in the next year or two?
 - [First look in detail](references/first-look.md): reading `first_pass`,
   partial coverage, empty or balances-only workspaces, and the household
   answers each adviser area depends on.
+- [Business first session](references/business-first-session.md): following
+  `agent_brief`, settling `saved_state.settings` with typed writes, reading
+  business figures, and picking initial report templates.

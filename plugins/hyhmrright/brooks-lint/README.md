@@ -4,10 +4,10 @@
 
 **English** · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md)
 
-![Source version](https://img.shields.io/badge/version-2.1.0-blue.svg)
+![Source version](https://img.shields.io/badge/version-2.2.0-blue.svg)
 ![MIT](https://img.shields.io/badge/license-MIT-green.svg)
 
-Six focused workflows for code review, architecture, technical debt, test quality, a health dashboard, and scoped repairs — grounded in twelve classic engineering books. The seventh skill checks explicit code contracts with Lean 4.
+Six focused workflows for code review, architecture, technical debt, test quality, a health dashboard, and scoped repairs — grounded in fourteen classic engineering books. The seventh skill checks explicit code contracts with Lean 4.
 
 Published versions: [npm](https://www.npmjs.com/package/brooks-lint) · [GitHub Releases](https://github.com/hyhmrright/brooks-lint/releases)
 
@@ -15,6 +15,8 @@ Published versions: [npm](https://www.npmjs.com/package/brooks-lint) · [GitHub 
 brooks-lint is a collection of Agent Skills, shared guidance and small deterministic reporting tools. Your coding agent performs the diagnosis; the project supplies a repeatable workflow, risk vocabulary and reporting contract. It is not a static analyzer and it does not guarantee that a model finds every defect.
 
 ## Quick start: Codex
+
+The Codex installer creates `~/.codex/AGENTS.md` for review guidance when no instructions exist there. With `--project`, it checks the current directory instead. Use `--skills-only` to skip this step.
 
 ```bash
 # Source checkout: Git + Bash
@@ -32,7 +34,7 @@ This installs the current source into the global Codex skills directory. Start a
 
 Install the latest published package with Node.js 20+: `npx brooks-lint@latest install codex`. See [getting started](docs/getting-started.md) for other installation targets.
 
-Install from npm 2.1.0 or from `main` for all seven skills, including `brooks-verify`. Verify needs Python 3, a trusted Lean 4 executable on PATH and a writable temporary directory.
+Install from npm 2.2.0 or from `main` for all seven skills, including `brooks-verify`. Verify needs Python 3, a trusted Lean 4 executable on PATH and a writable temporary directory.
 
 ## Choose the smallest workflow that fits
 
@@ -71,7 +73,7 @@ Sweep defaults to **three total repair rounds**, including the initial and Criti
 | R5 — Dependency Disorder | T5 — Coverage Illusion |
 | R6 — Domain Model Distortion | T6 — Architecture Mismatch |
 
-## The Twelve Books
+## The Fourteen Books
 
 | Book | Author |
 |---|---|
@@ -79,6 +81,7 @@ Sweep defaults to **three total repair rounds**, including the initial and Criti
 | *Code Complete* | Steve McConnell |
 | *Refactoring* | Martin Fowler |
 | *Clean Architecture* | Robert C. Martin |
+| *Clean Code* | Robert C. Martin |
 | *The Pragmatic Programmer* | Andrew Hunt & David Thomas |
 | *Domain-Driven Design* | Eric Evans |
 | *A Philosophy of Software Design* | John Ousterhout |
@@ -87,6 +90,7 @@ Sweep defaults to **three total repair rounds**, including the initial and Criti
 | *How Google Tests Software* | James Whittaker, Jason Arbon & Jeff Carollo |
 | *Working Effectively with Legacy Code* | Michael Feathers |
 | *xUnit Test Patterns* | Gerard Meszaros |
+| *Design Patterns* | Erich Gamma, Richard Helm, Ralph Johnson & John Vlissides |
 
 The detailed [source coverage matrix](skills/_shared/source-coverage.md) records concepts, tradeoffs and false-positive guards. These risks are this project’s synthesis, not an official taxonomy authored jointly by the books’ writers.
 
@@ -174,7 +178,7 @@ Copy [`.brooks-lint.example.yaml`](.brooks-lint.example.yaml). The shared contra
 The shipped GitHub Action uses an **Anthropic-compatible API**, not Codex login. It supports **review of the collected diff only**, without interactive repository tools or repairs. This historical provider path is not part of current maintainer live verification. Use the example below after its matching tag appears in GitHub Releases.
 
 ```yaml
-- uses: hyhmrright/brooks-lint/.github/actions/brooks-lint@v2.1.0
+- uses: hyhmrright/brooks-lint/.github/actions/brooks-lint@v2.2.0
   with:
     mode: review
     anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}

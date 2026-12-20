@@ -17,7 +17,8 @@ def check(proj):
     bad = []
     for r in rows[1:]:
         r += [""] * (5 - len(r))
-        cands = [c for c in re.split(r"\s*[/、,，;；]\s*", r[1]) if c]
+        sep = r"\s+/\s+|[、,，;；]" if "://" in r[1] else r"[/、,，;；]"
+        cands = {c.strip().casefold() for c in re.split(sep, r[1]) if c.strip()}
         if len(cands) < 3:
             bad.append(f"“{r[0]}”只有 {len(cands)} 个候选，至少 3 个（先查本机和已连接的工具，再查 GitHub 开源，再查付费）")
         if not r[2] or not r[3]:

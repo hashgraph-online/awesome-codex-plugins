@@ -1,0 +1,26 @@
+{
+  "note": "Graph workbook operations. Seed files with id, name ending in .xlsx, and worksheets keyed by sheet name with row matrices. Bounded A1 ranges, arithmetic and local aggregates. When hosted with OneDrive the same file is downloadable. No UI, tables, charts or arbitrary XLSX import.",
+  "url_env": "EXCEL_API_URL",
+  "token_env": "EXCEL_TOKEN",
+  "headers": {
+    "authorization": "Bearer genesis-test-excel"
+  },
+  "seed_protocol": "excel",
+  "collections": {
+    "identity": [],
+    "files": []
+  },
+  "routes": [
+    {"method":"POST","path":"/v1.0/me/drive/items/{itemId}/workbook/createSession","action":"create","collection":"sessions","key":"id","protocol":"excel"},
+    {"method":"POST","path":"/v1.0/me/drive/items/{itemId}/workbook/closeSession","action":"delete","collection":"sessions","key":"id","protocol":"excel"},
+    {"method":"GET","path":"/v1.0/me/drive/items/{itemId}/workbook/worksheets","action":"list","collection":"files","key":"id","protocol":"excel"},
+    {"method":"POST","path":"/v1.0/me/drive/items/{itemId}/workbook/worksheets/add","action":"update","collection":"files","key":"id","protocol":"excel"},
+    {"method":"POST","path":"/v1.0/me/drive/items/{itemId}/workbook/worksheets","action":"update","collection":"files","key":"id","protocol":"excel"},
+    {"method":"GET","path":"/v1.0/me/drive/items/{itemId}/workbook/worksheets/{sheet}","action":"get","collection":"files","key":"id","protocol":"excel"},
+    {"method":"PATCH","path":"/v1.0/me/drive/items/{itemId}/workbook/worksheets/{sheet}","action":"update","collection":"files","key":"id","protocol":"excel"},
+    {"method":"GET","path":"/v1.0/me/drive/items/{itemId}/workbook/worksheets/{sheet}/{range}","action":"get","collection":"files","key":"id","protocol":"excel"},
+    {"method":"PATCH","path":"/v1.0/me/drive/items/{itemId}/workbook/worksheets/{sheet}/{range}","action":"update","collection":"files","key":"id","protocol":"excel"},
+    {"method":"DELETE","path":"/v1.0/me/drive/items/{itemId}/workbook/worksheets/{sheet}","action":"update","collection":"files","key":"id","protocol":"excel"},
+    {"method":"POST","path":"/v1.0/me/drive/items/{itemId}/workbook/worksheets/{sheet}/{range}/clear","action":"update","collection":"files","key":"id","protocol":"excel"}
+  ]
+}

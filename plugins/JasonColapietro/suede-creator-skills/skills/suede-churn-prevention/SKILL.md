@@ -218,11 +218,11 @@ Track these leading indicators of churn:
 | Billing page visits increase | High | Days before cancel |
 | Team seats removed | High | 1-2 weeks before cancel |
 | Data export initiated | Critical | Days before cancel |
-| NPS score drops below 6 | Medium | 1-3 months before cancel |
+| Individual recommendation rating is 0–6 | Medium | 1-3 months before cancel |
 
 ### Health Score Model
 
-Build a simple health score (0-100) from weighted signals:
+Normalize observed components to 0–100, with higher always healthier. Define the freshness and coverage thresholds first. For a partial score use sum(weight × score) / sum(observed weights); below minimum coverage return unknown. The example weights for complete data are:
 
 ```
 Health Score = (

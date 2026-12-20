@@ -1,0 +1,24 @@
+{
+  "name": "lemryn",
+  "version": "0.6.18",
+  "description": "Solve and review Lean 4 proofs against a pinned theorem.",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Lemryn",
+    "shortDescription": "Keep the theorem fixed while editing Lean proofs.",
+    "longDescription": "Select an open theorem, trace changed definitions and unresolved dependencies, then ask Lean for axiom evidence.",
+    "developerName": "Lemryn",
+    "category": "Developer Tools",
+    "websiteURL": "https://www.lemryn.com/?ref=codex-plugin",
+    "defaultPrompt": [
+      "Find an open Lean theorem in this checkout.",
+      "Review my proof against the original statement."
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png",
+    "brandColor": "#48D597"
+  },
+  "repository": "https://github.com/erangeles/lemryn-action",
+  "license": "MIT",
+  "requires_local_executor": true
+}

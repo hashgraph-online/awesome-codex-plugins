@@ -18,7 +18,7 @@ the files it did not change. A model file the payload's `declarations` name is
 kept, so resending a model's SQL beside its declaration still puts the model in
 the plan. A declaration whose rendered YAML is already the file is skipped the
 same way, and a payload whose every edit matches stores no plan and returns
-`plan_id: null`, as `transform declare` does (#1415). So a re-plan whose every
+`plan_id: null`, as `transform declare` does. So a re-plan whose every
 edit matches returns `plan_id: null`, `plan_path: null` and no `declarations`
 block.
 
@@ -45,13 +45,13 @@ Packages: dbt parses or compiles nothing whose declared packages are not
 installed, so a plan that needs dbt's parse (a `schema_yml`, `project_yml`,
 snapshot, seed or semantic edit, a declaration, a delete) or a control-flow
 compile is refused first, in Dex's words, naming each missing package and
-`transform deps`. The check reads the tree as the plan leaves it (#1166): a
+`transform deps`. The check reads the tree as the plan leaves it: a
 package the plan's own `packages_yml` edit declares is checked too, and one it
 stops declaring is not. A plan never installs anything, so declaring a package
 and using it is two plans: the `packages_yml` edit on its own (it needs no parse,
 so it is stored), applied, then `transform deps`, then the plan that uses it.
 
-`--no-parse` (`DexEngine.plan(..., no_parse=True)`, #1517) stores the plan
+`--no-parse` (`DexEngine.plan(..., no_parse=True)`) stores the plan
 without starting dbt: no parse of the post-change project, none of a declared
 mart's derived semantic model, no compile, and so no package check. It is for a
 host that must not run repository-controlled code where it authors and parses
@@ -99,7 +99,7 @@ See the cost-controls reference for the shared budget mechanism.
   `package`, and `package`), and `why` and `data.next` lead with the repair: a
   plan of its own, applied and built (`--cold-deps` for a package's node),
   with this plan left unapplied until it is compared. Read free from the run
-  results and manifest already on disk (#1114). `mixed_with_repair` names the
+  results and manifest already on disk. `mixed_with_repair` names the
   blocked inputs this plan itself repairs (it edits them, or edits the project,
   packages, the profiles or a macro while one is blocked), with a warning: such a plan's
   comparison can only read the failed build, so the repair has to be split out. If the change should keep the model's results, run it
@@ -115,7 +115,7 @@ See the cost-controls reference for the shared budget mechanism.
   jinja conditional, a renamed CTE, a changed `UNION`, `INTERSECT` or `EXCEPT`
   whose branches are not compared, an unprofiled parent). Advisory: nothing here
   refuses a plan.
-- `data.change_scope` (#1115): on each model that already exists, what the edit
+- `data.change_scope`: on each model that already exists, what the edit
   changes beside its request, read statically from both versions with no query.
   `population` is `changed` when an authored predicate, join, driving relation,
   `DISTINCT` or `GROUP BY` can move rows (row attribution's own reading), `kept`
@@ -140,7 +140,7 @@ See the cost-controls reference for the shared budget mechanism.
   (same filters, grouping, row DISTINCT and joins, each column read as the
   table it comes from, the same tables, no outer join, LIMIT, sample, window
   or QUALIFY on the way); any other move, and a column that cannot be
-  followed, is compared as written (#1253), except that an output whose text
+  followed, is compared as written, except that an output whose text
   is unchanged but reads a differently named CTE is compared through it, so
   a calculation changed there is still reported. A population change, a removed
   column and a changed type, aggregate or NULL treatment get a `status`:
@@ -158,14 +158,14 @@ See the cost-controls reference for the shared budget mechanism.
   changes the cap cut or that `beyond_cap` names, so a capped report never reads
   as complete. A change of the relations driving a model, or a declared
   `population.parent` removed or replaced, is `kind: redriven` (`reason:
-  redriven`, #1228), judged against the applied model or, for a model only an
+  redriven`), judged against the applied model or, for a model only an
   earlier unapplied plan wrote, that plan (the entry's `against` says which). It
   is `declared` only by an assumption at `request` or `contract` tier; any
-  other leaves it `undeclared` with a `note`. `downstream` (#1231) names, per
+  other leaves it `undeclared` with a `note`. `downstream` names, per
   rewritten model, the unedited models below it in the `ref()` graph (`count`
   and up to 10 `models`): what the plan can move without editing, which a
   `--verify --for-plan` build measures under `data.completion.impact`.
-  `removed_tests` (#1420) lists each test the plan removes, on any plan that
+  `removed_tests` lists each test the plan removes, on any plan that
   removes one, whether or not it rewrites a model: a `unit_test` (by `name`,
   with the `model` it targeted), a `singular_test` (a SQL file under the test
   paths, deleted, with the `models` it `ref()`s) or a `data_test` (a generic
@@ -181,7 +181,7 @@ See the cost-controls reference for the shared budget mechanism.
   (its files are named for its versions) and any source, snapshot or seed. A YAML file that does
   not parse is left out. Keep the test, or say the request asks to drop it.
   Advisory: nothing here refuses a plan.
-- `data.identifier_conversions` (#861): each conversion the plan adds to an
+- `data.identifier_conversions`: each conversion the plan adds to an
   identifier column, on a new model or an edited one. A conversion is a `cast`, a
   safe cast (`try_cast`, BigQuery `safe_cast`, Snowflake `try_to_number`) or a
   `lower`, `upper` or `trim`, in a filter, a join or a projection. An identifier
@@ -197,9 +197,9 @@ See the cost-controls reference for the shared budget mechanism.
     `collided_keys` and `colliding_source_entities` (`7` and `007` become one
     key), `representation_changed_entities` (`007` read back as `7`), and on a
     join `matched_entities` against the other side's distinct keys that pass
-    its own `WHERE` and `ON` conjuncts (`partner_filters`, #1073).
+    its own `WHERE` and `ON` conjuncts (`partner_filters`).
     `denominator` states the population in words.
-  - `own_filters` (#1171): on a join, the converted side's own filters applied
+  - `own_filters`: on a join, the converted side's own filters applied
     to the rows counted: its `WHERE` conjuncts and, where the join drops its
     rows (an inner join, or the side a `LEFT` or `RIGHT` join does not keep),
     its `ON` conjuncts. On the kept side of an outer join an `ON` conjunct
@@ -209,7 +209,7 @@ See the cost-controls reference for the shared budget mechanism.
     `ON` conjunct that narrows neither side's rows in the counts because it
     reads both sides, another relation, or a column whose relation is not
     stated.
-  - `later_filters_applied` (#1073): a row-by-row `WHERE` conjunct in a later
+  - `later_filters_applied`: a row-by-row `WHERE` conjunct in a later
     CTE, on the one chain of scopes that read the conversion's scope as their
     `FROM`, carried back onto the rows counted, as `scope: predicate`. A
     conjunct reading the conversion's own output is its effect and stays
@@ -255,7 +255,7 @@ See the cost-controls reference for the shared budget mechanism.
   says what the project's other models do with each column this one filters,
   branches on or aggregates, grouped and counted. `drafted.population_parent`
   is the entity dex drafts a model with no declared `population.parent` is
-  about, with its evidence and whether the SQL is driven from it (#1228), and a
+  about, with its evidence and whether the SQL is driven from it, and a
   warning names it; see declarations.md, "A drafted parent".
 - Contradiction warnings: on a model that already exists, a declared rule the
   edit breaks, also listed under `data.declarations.<model>.contradictions`
@@ -318,7 +318,7 @@ See the cost-controls reference for the shared budget mechanism.
   - `verdict`: `satisfied`, `contradicted` or `unchecked`.
   - `completeness` and `limits`, for example a disabled model that reads the
     flag. The reference scan's "could not parse the SQL for columns" is not one:
-    the compiled SQL is the judge (#1156).
+    the compiled SQL is the judge.
   - `models`: each producer and each model with a problem, with its `branches`
     and `checks`. A model that does not compile at either value is `unchecked`
     (`compile_failed`) on its own record; the rest are still judged.
@@ -341,6 +341,13 @@ See the cost-controls reference for the shared budget mechanism.
   also a warning. The last two carry the `path` and `line` they name; a semantic
   `expr` the index cannot resolve is a limit. A plan whose tree never reads the
   variable is refused. Recipe: [feature-toggles.md](feature-toggles.md).
+- **`data.orchestration`**, where `orchestration.vendor` is set and the plan
+  edits the dbt project or the orchestration project: the `dex_schedule.yml`
+  the declarations derive, written into the same plan, each entry's `status`,
+  the `divergences` a person's hand edits leave, the `orphans`, the probe price
+  (`probe_cost`), and the code-location load the plan passed before it was
+  stored. A load that fails refuses the plan. Recipe:
+  [orchestration.md](orchestration.md).
 
 ## `transform apply [plan-id]` and `transform plans`
 
@@ -381,13 +388,13 @@ unverified says so in the envelope rather than in nobody's memory.
 Apply records each model file it replaces or deletes, as it read just before
 the write, on the stored plan as `baseline_sources`, outside the digest: the
 pre-plan SQL a `--verify --for-plan` build re-executes to measure what the plan
-did to the models below its edits (#1231).
+did to the models below its edits.
 
 A stored plan whose `change_scope` holds an `undeclared` population change (an
 added or changed predicate, join, driving relation, `DISTINCT` or `GROUP BY`, or
 a re-drive, with no assumption naming its `column`) is refused with `reason:
 request`, nothing written, and each change under
-`data.undeclared_population_changes` as `{model, kind, column, reason}` (#1230).
+`data.undeclared_population_changes` as `{model, kind, column, reason}`.
 A general filter changes aggregates; whether a roster or lookup also loses
 those rows is a decision to record, never a side effect. Settle it one of two
 ways:
@@ -440,6 +447,70 @@ macros, semantic YAML, seed headers, and installed packages. Repo-only and free.
   refused, because a column of the same name on another relation is a different
   column. `--full` lifts its caps too.
 
+## `transform orchestration eject [--component <folder>]`
+
+The Dex Dagster component written out as Python, once, for a team that needs run
+logic the component cannot express. One stored plan: delete the component's
+`defs.yaml`, write `dex_dbt_assets.py` beside it (`@dbt_assets` with a translator
+reading `dex_schedule.yml`), write `dex_ejected.yml` at the orchestration
+project's root. Apply it with `transform apply <plan-id>`; after that the module
+is the team's own and a second eject is refused. Repo-only and free.
+
+- `data.eject` leads: the `component`, the file `removed`, the `module`, the
+  `marker`, the `schedule` as the component names it, the `environment`
+  variables the module reads, and what is `carried`
+  and `not_carried` (diagnosis and observation sensors, Dex verify asset
+  checks, graph file, values-free engine, template rule) with why. Relay `not_carried` to the person: the eject gives them up.
+- A refusal carries `data.code`: `several_components` asks for `--component
+  <folder>` (relative to the orchestration project); `unsupported_attribute`
+  names a component attribute the eject cannot write as the same Python. That
+  one is the person's to settle, not yours: they may take the attribute out of
+  `defs.yaml` themselves, eject, and write its behaviour into the module
+  afterwards. `dev_target`, `no_target` and `no_schedule` are a component that
+  would not load. Do not edit `defs.yaml` or write the module yourself to get
+  past any refusal.
+- The eject kind (`orchestration_eject`) is admitted on this route only:
+  `transform plan` refuses it.
+
+The module, once applied, is the team's own: Dex no longer writes it. It reads
+`dex_schedule.yml` at load, and that file stays Dex's: each plan still derives
+it from the declarations, so a changed declaration reaches the ejected assets at
+their next load. What the module gives up (the sensors, Dex's verify checks) is
+under `data.eject.not_carried`.
+
+## `transform graph-check [--graph-file <f>] [--full]`
+
+The reference index compared with the graph that runs. The index (what
+`references`, `rename` and a plan's `change_scope.downstream` read) answers for a
+plan not yet applied; the manifest answers for what dbt runs; run this where
+something derived on the first is run on the second. Repo-only and free: it opens
+no connection and runs no dbt.
+
+- With no flag it reads the manifest on disk. Run `dbt parse` first when the
+  project changed: a project file newer than the manifest is a `data.limits` line.
+- `--graph-file` reads a graph file an orchestrator wrote instead: JSON with
+  `schema: dex.project_graph`, `schema_version: 1`, `writer`, `generated_at`,
+  an optional `project`, and `nodes[]`, each an `id`, a `kind` (`model`, `seed`,
+  `snapshot` or `source`) and its `depends_on` ids. A model id may be its label
+  (`dim_customers.v2`), unique id, file stem or warehouse relation; a source is
+  `source_name.table` or its unique id, never an asset key such as `raw/orders`.
+  Write a version as its label or unique id: dagster-dbt's `<name>_v<N>` key is
+  no file stem when `defined_in` builds the version. A file Dex cannot vouch
+  for, another `schema_version` included, is refused.
+- `data.status` is `agree` or `disagree`, and `data.counts` leads with the totals.
+- `data.disagreements[]`: each edge on one side only, `only_in_index` or
+  `only_in_graph`. `reason: child_disabled` means the manifest disables the
+  model (often `config(enabled=var(...))`, which the index cannot evaluate).
+  `reason: child_unresolved_in_index` pairs with an `indeterminate_ref` entry,
+  such as a `ref(var('x'))`.
+- `data.nodes`: models, seeds and snapshots one side builds and the other lacks,
+  and under `kind_differs` an id the two build as different kinds.
+- `data.unresolved[]`: an endpoint that names no node. `bare_name` is a versioned
+  model's base name, which the check never reads as the latest version.
+- `data.contracted`: ephemeral models taken out of the index's graph, because the
+  graph file (like dagster-dbt's asset graph) does not list them.
+- Capped at 100 entries per list; `--full` lifts the cap.
+
 ## `transform rename <kind> <old> <new> [--edits-file <f>]`
 
 Generates every edit a rename needs (the definition, every model that selects
@@ -478,8 +549,8 @@ On `var`, a `retirement` key in the payload states which behavior survives the
 flag, and the plan, `transform compare` and `build --verify --for-plan` hold the
 change to it: [feature-retirement.md](feature-retirement.md). Stars over untouched
 models, seeds and profiled sources are resolved with the toggle check's catalog
-(#1170). A reference scan whose only limits are column parses runs the full
-contract (#1172): `data.retirement.column_reads` reports how far
+. A reference scan whose only limits are column parses runs the full
+contract: `data.retirement.column_reads` reports how far
 `removed_column_still_read` reached (`complete`, `partial` with the `unchecked`
 files, or `not_applicable`), reading unparsed files from compiled SQL where it
 can. Where the scan cannot finish for another reason (unread YAML, an unreadable
@@ -516,7 +587,7 @@ reasons and the cap: `declarations.md`, "Declaring models that already exist".
 ## `transform repair <node> [<node>...]`
 
 Drafts the project override that repairs each package model whose latest build
-attempt failed, and stores them as one ordinary plan (#1229). Nothing is applied.
+attempt failed, and stores them as one ordinary plan. Nothing is applied.
 Name every failed package model in one call: each override disables its node in
 the same `dbt_project.yml`, so separate plans would conflict when applied.
 Run it when a blocker's `next` (in `data.completion.blockers[]` or
@@ -592,7 +663,11 @@ Recipe: `prerequisite-repairs.md`.
 
 ## `transform build --target dev [--select <s>] [--full-refresh] [--verify] [--for-plan <id>] [--no-install-deps]`
 
-Runs `dbt build` against a dev target, with a cost preflight first.
+Runs `dbt build` against a dev target, with a cost preflight first. A plan
+that holds an `orchestration_yml` edit builds through Dagster instead, in the
+component's `dev_build` mode on the same dev target, and reports what Dagster
+built under `data.completion.orchestration`
+([orchestration.md](orchestration.md#building-through-dagster-on-the-dev-target)).
 
 - dbt has no dry-run, so the engine compiles the project and prices each node
   itself. On BigQuery the first unconfirmed call returns `needs_confirmation`
@@ -616,7 +691,7 @@ Runs `dbt build` against a dev target, with a cost preflight first.
   means nothing was left out. Whenever the list is not empty, tell the user the
   estimate leaves that work out. It is a floor unless `data.upper_bounds` names
   lines that overstate it; a warm rebuild prices what the cold one could not.
-- `cost.unpriced` says the estimate leaves work out (#1309): where the Elementary
+- `cost.unpriced` says the estimate leaves work out: where the Elementary
   package runs its hooks (`elementary_hooks`), its monitoring tests
   (`elementary_monitoring_tests`, each with the `days_back` window it reads) or
   its test materialization's failed-row count and sample query
@@ -625,7 +700,7 @@ Runs `dbt build` against a dev target, with a cost preflight first.
   release outside the range from the oldest release the fixture runs to the
   newest, or one Dex cannot read, its
   `release_reason_code` (`elementary_release_untested` or
-  `elementary_release_unknown`, #1445) says each kind is counted wherever it
+  `elementary_release_unknown`) says each kind is counted wherever it
   may run, and a warning names the release and the newest tested. Tell the user the
   estimate leaves that work out before they choose a budget (a floor, unless
   `data.upper_bounds` names lines that overstate it): `budget.ceiling` admits the
@@ -657,7 +732,7 @@ Runs `dbt build` against a dev target, with a cost preflight first.
   `partial`, `skipped`, `indeterminate` (nothing failed, but a node reported a
   status dex does not recognize, such as `partial success`), `stale`, `failed`,
   `built_unverified` (every deliverable built, and part of the change is still
-  open: see `unverified` below, #1230) or `validated`. `data.evidence.outcome`
+  open: see `unverified` below) or `validated`. `data.evidence.outcome`
   keeps what the dbt evidence alone establishes, so it reads `validated` where
   `data.outcome` reads `built_unverified`. `data.evidence.generated` lists only the relations this run's
   successful nodes produced. `--for-plan <id>` adds `coverage`; an empty one is
@@ -681,19 +756,19 @@ failed-build envelope carries it too, and Python callers get the same typed
 | Field | What it says |
 |---|---|
 | `outcome` | `data.outcome`, repeated so the block stands alone |
-| `unverified` | why a build that validated is `built_unverified` (#1230): per model, `comparison_not_run` (a rewrite applied with no `transform compare` verdict while its baseline was ready, as apply read it; a comparison of another rewrite excuses it only when that one held), `comparison_contradicted` (a recorded `different` or `unexpected` verdict), `undeclared_population_change` (with its `detail`, the change-scope kind, unless apply accepted it), `introduced_high_finding` (with the finding code), `unattributed_high_finding` (a high finding on a model the plan edited that no baseline places before the plan) or `downstream_population_changed` (an unedited model below the plan's edits whose rows or keys moved with nothing recording that population, with `detail` its rows before and after, #1231). Absent when nothing is open. It is not done: settle each one and build again |
+| `unverified` | why a build that validated is `built_unverified`: per model, `comparison_not_run` (a rewrite applied with no `transform compare` verdict while its baseline was ready, as apply read it; a comparison of another rewrite excuses it only when that one held), `comparison_contradicted` (a recorded `different` or `unexpected` verdict), `undeclared_population_change` (with its `detail`, the change-scope kind, unless apply accepted it), `introduced_high_finding` (with the finding code), `unattributed_high_finding` (a high finding on a model the plan edited that no baseline places before the plan) or `downstream_population_changed` (an unedited model below the plan's edits whose rows or keys moved with nothing recording that population, with `detail` its rows before and after). Absent when nothing is open. It is not done: settle each one and build again |
 | `process` | dbt's own `success`, `returncode` and `node_counts` by status. A process result, not a check |
 | `change` | the `plan_id` and `source` (`for_plan`, `for_plan_file`) the build was asked to validate, and the `selector` (cut at 200 characters; the whole one is in `data.evidence.selection`) |
 | `deliverables` | `coverage`: `known`, `unknown` (no plan named, so nothing says what the build was for) or `undetermined` (the plan's edits name no buildable node). Then `required`, and `built`, `failed`, `skipped`, `missing` and `stale` as `{count, names, elided}`. `blocked` names each required deliverable that did not build and the node that `cause`d it, walked back through skipped parents, a failing data test on a parent included. A skipped or failed deliverable is never counted as built: whatever relation it has in dev predates this run, and `note` says so |
-| `blockers` | the failed nodes, with the ones that stopped a deliverable first, and dbt's message cut to 160 characters (the whole message is in `data.evidence.nodes`). `next` is the one command that repairs it: `repair: dex transform repair <node>` for a package model the project can override, `repair: transform plan on <path>` for the project's own (#1229) |
-| `assurance` | over the required deliverables, or over every built model with no plan: `asserted` (a passing data test reads it, or a verification record judged it `satisfied`), `failed_checks` (a data test on it failed or warned, or a record was `contradicted`; `checks` lists each failure with its `kind`, `data_test` with the test's `name` or the record list such as `join_coverage` with its `finding` and `join`, so a join measured against a default threshold is not read as a failed test, #1162) and `build_only` (it built and nothing checked its rows; a unit test reads fixtures, so it does not count). `unchecked_tests`, present only when there is one, lists, at most five with the rest counted under `elided`, each passing test on a model the assurance covers whose pass is not counted, with its `models` and `reason_code`, and its pass makes no model `asserted` (#1308): an Elementary test whose compiled SQL is the package's no-results query (`package_disabled` where the package's models are disabled for the target, `compiled_to_no_results` where they are not, as `collect_metrics` always is), or, with the package enabled, an anomaly test, `schema_changes`, `volume_threshold`, `metric_stability` or `execution_sla`, which judge the run against history earlier runs stored and pass where it is missing (`history_unmeasured`, whenever the package is enabled: dex does not count that history, so the code says the pass is not counted, not that the test read no rows). A failing one still counts as a failed check. dbt's own tests are never listed; on a release the fixture runs, the `*_with_context` tests are not either, and `json_schema`, `schema_changes_from_baseline` and `data_freshness_sla` are never `history_unmeasured`, though like any Elementary test they are listed where they compiled to the no-results query. Where the installed Elementary release is outside the releases the fixture runs (from the oldest to the newest, a patch above the newest included), every Elementary test, those included, whose compiled SQL is not the no-results query is `elementary_release_untested`, and `elementary_release_unknown` where Dex cannot read the release; a warning names the release read and the newest tested (#1445) |
+| `blockers` | the failed nodes, with the ones that stopped a deliverable first, and dbt's message cut to 160 characters (the whole message is in `data.evidence.nodes`). `next` is the one command that repairs it: `repair: dex transform repair <node>` for a package model the project can override, `repair: transform plan on <path>` for the project's own |
+| `assurance` | over the required deliverables, or over every built model with no plan: `asserted` (a passing data test reads it, or a verification record judged it `satisfied`), `failed_checks` (a data test on it failed or warned, or a record was `contradicted`; `checks` lists each failure with its `kind`, `data_test` with the test's `name` or the record list such as `join_coverage` with its `finding` and `join`, so a join measured against a default threshold is not read as a failed test) and `build_only` (it built and nothing checked its rows; a unit test reads fixtures, so it does not count). `unchecked_tests`, present only when there is one, lists, at most five with the rest counted under `elided`, each passing test on a model the assurance covers whose pass is not counted, with its `models` and `reason_code`, and its pass makes no model `asserted`: an Elementary test whose compiled SQL is the package's no-results query (`package_disabled` where the package's models are disabled for the target, `compiled_to_no_results` where they are not, as `collect_metrics` always is), or, with the package enabled, an anomaly test, `schema_changes`, `volume_threshold`, `metric_stability` or `execution_sla`, which judge the run against history earlier runs stored and pass where it is missing (`history_unmeasured`, whenever the package is enabled: dex does not count that history, so the code says the pass is not counted, not that the test read no rows). A failing one still counts as a failed check. dbt's own tests are never listed; on a release the fixture runs, the `*_with_context` tests are not either, and `json_schema`, `schema_changes_from_baseline` and `data_freshness_sla` are never `history_unmeasured`, though like any Elementary test they are listed where they compiled to the no-results query. Where the installed Elementary release is outside the releases the fixture runs (from the oldest to the newest, a patch above the newest included), every Elementary test, those included, whose compiled SQL is not the no-results query is `elementary_release_untested`, and `elementary_release_unknown` where Dex cannot read the release; a warning names the release read and the newest tested |
 | `verification` | `ran` (and `reason` when it did not), on a `--for-plan` build `introduced` (the first five findings the plan introduced, ahead of everything else) and `by_attribution` (every finding counted as `introduced`, `unattributed` or `existing`), `finding_count` including the ones past the 50-finding cap (`findings_dropped`), `by_severity`, the `top` five as `{code, identifier, severity}` (with `attribution` on a `--for-plan` build, introduced first), the `suppressed` class names, and `offered` when the sweep's scan was offered rather than run |
-| `impact` | with `--verify` and a plan named, what the plan did to the models it rewrote and the unedited models below them (#1231): `ran` (and `reason_code` when nothing could be measured), `measured`, `changed` and `unchecked` counts, `top`, the changed models largest first (`model`, `role`, `rows` as `before -> after`, `keys_removed`, `keys_added`, `columns_changed` on a mart, `upstream`, `finding`, `settled`), and `unchecked_reasons` counted by code. The records are under `data.verification.impact` |
-| `obligations` | the declared contracts the sweep held the build to (`join_coverage`, `parent_population`, `temporal_contracts`, `population_delta`, and the column contract's unchecked models), counted `by_status`, with the `contradicted` ones named with their `finding`, the `unchecked` ones with their `reason_code`, and a drafted population that asks which rows belong under `needs_decision` (#1228), and the models that declare no columns under `no_declared_columns`. `checked: false` when the sweep did not run. An empty `by_status` from a sweep that ran means nothing declared a contract it could hold the build to, which is not the same as every contract holding |
-| `obligations.identifier_conversions`, `obligations.change_scope` | the plan's identifier conversions and change-scope entries that are not settled, on the required models (#861, #1115). A population change `transform apply --accept-population-change` accepted is listed as `accepted` (#1230) |
-| `obligations.incremental_replay` | each required incremental model the plan edited: `satisfied` when a unit test overriding `is_incremental` to true passed in this build, `contradicted` (`incremental_test_failed`) when one failed, otherwise `unchecked` with `full_refresh_only` (the build only full-refreshed it, which never runs the next incremental run) or `no_incremental_test`. Absent when the plan edits no incremental model (#1130) |
-| `obligations.comparison` | with `--for-plan`, each required model the plan rewrote, held to its recorded `transform compare` verdict: `equivalent` or `as_expected` is `satisfied`, `different` or `unexpected` is `contradicted`, and no verdict is `unchecked` with `not_compared` (or `compared_elsewhere` where another rewrite in the plan was compared), as is a `not_checked` verdict with its own code. A `--for-plan-file` build carries none, since verdicts are recorded on the stored plan (#1157) |
-| `obligations.repair` | with `--for-plan` on a plan `transform repair` drafted, per override: one `repair: satisfied` entry when every check holds, otherwise each open one of `repair_built`, `repair_tests`, `repair_cold_deps`, `repair_row_count` and `repair_conversion`, `contradicted` (with its `finding`) or `unchecked` (with its `reason_code`) (#1229) |
+| `impact` | with `--verify` and a plan named, what the plan did to the models it rewrote and the unedited models below them: `ran` (and `reason_code` when nothing could be measured), `measured`, `changed` and `unchecked` counts, `top`, the changed models largest first (`model`, `role`, `rows` as `before -> after`, `keys_removed`, `keys_added`, `columns_changed` on a mart, `upstream`, `finding`, `settled`), and `unchecked_reasons` counted by code. The records are under `data.verification.impact` |
+| `obligations` | the declared contracts the sweep held the build to (`join_coverage`, `parent_population`, `temporal_contracts`, `population_delta`, and the column contract's unchecked models), counted `by_status`, with the `contradicted` ones named with their `finding`, the `unchecked` ones with their `reason_code`, and a drafted population that asks which rows belong under `needs_decision`, and the models that declare no columns under `no_declared_columns`. `checked: false` when the sweep did not run. An empty `by_status` from a sweep that ran means nothing declared a contract it could hold the build to, which is not the same as every contract holding |
+| `obligations.identifier_conversions`, `obligations.change_scope` | the plan's identifier conversions and change-scope entries that are not settled, on the required models. A population change `transform apply --accept-population-change` accepted is listed as `accepted` |
+| `obligations.incremental_replay` | each required incremental model the plan edited: `satisfied` when a unit test overriding `is_incremental` to true passed in this build, `contradicted` (`incremental_test_failed`) when one failed, otherwise `unchecked` with `full_refresh_only` (the build only full-refreshed it, which never runs the next incremental run) or `no_incremental_test`. A model declaring `partitions` is `satisfied` only where a window test (both `min_date` and `max_date` in its `overrides.vars`) and a watermark test (neither) both passed, otherwise `unchecked` with `no_window_test` or `no_watermark_test`. Absent when the plan edits no incremental model |
+| `obligations.comparison` | with `--for-plan`, each required model the plan rewrote, held to its recorded `transform compare` verdict: `equivalent` or `as_expected` is `satisfied`, `different` or `unexpected` is `contradicted`, and no verdict is `unchecked` with `not_compared` (or `compared_elsewhere` where another rewrite in the plan was compared), as is a `not_checked` verdict with its own code. A `--for-plan-file` build carries none, since verdicts are recorded on the stored plan |
+| `obligations.repair` | with `--for-plan` on a plan `transform repair` drafted, per override: one `repair: satisfied` entry when every check holds, otherwise each open one of `repair_built`, `repair_tests`, `repair_cold_deps`, `repair_row_count` and `repair_conversion`, `contradicted` (with its `finding`) or `unchecked` (with its `reason_code`) |
 | `refactor_comparison` | with `--for-plan`, each model the plan rewrote and any model compared on it (a downstream mart included), with its recorded `transform compare` verdict, or `not_compared` |
 | `details` | where the full evidence is, in reading order |
 | `elided` | every cut the budget forced, counted. Counts are never cut, and each unfinished list keeps at least one name |
@@ -827,7 +902,7 @@ test over the smaller result.
   ranks it, `scope` names the models covered, and `suppressed` names each class
   that could not run and why.
 - With `--for-plan` or `--for-plan-file`, every finding carries `attribution`
-  and `attribution_basis` (#1230), and `findings` lists the `introduced` ones
+  and `attribution_basis`, and `findings` lists the `introduced` ones
   first, then `unattributed`, then `existing`, each class in its own ranking, so
   the 50-finding cap cuts inherited findings before new ones.
   `data.verification.introduced` names the introduced ones, and
@@ -852,7 +927,7 @@ test over the smaller result.
   `attribution.lineage` is `unbounded` where an edit (a macro, the project
   config, packages, a semantic YAML, a delete) can reach any model.
 - With a plan named, `data.verification.impact` measures what the plan did to
-  the models it rewrote and to every unedited model below them (#1231), the
+  the models it rewrote and to every unedited model below them, the
   repair at staging that moves a mart nobody edited. Nothing before the plan
   survives a build, so the baseline is re-executed: each side compiles in a
   throwaway copy, the baseline with the edited files as they read before the
@@ -898,7 +973,7 @@ test over the smaller result.
   in the build covers (`grain_broken`, `source: declaration`). See
   declarations.md, "Checked against the built relation".
 - A built model that declares no parent is measured against the one dex drafts
-  for it (#1228): `data.verification.population_delta` holds one record per
+  for it: `data.verification.population_delta` holds one record per
   model with `orphan_keys`, `missing_parents` and `empty_rows` (rows whose
   child columns are all NULL, or zero where numeric: a sign of parents kept with
   no children, not proof, since children can sum to zero), and a `status` of `satisfied`, `needs_decision` (a
@@ -910,7 +985,7 @@ test over the smaller result.
 - It reads the dev namespace, and the namespaces dbt derived from it for this
   build's manifest (`<dev schema>_<name>`, where a package or a folder sets
   `+schema`), so a package parent or a joined package model built there is
-  judged rather than reported unbuilt (#1155). `notes` names each one read.
+  judged rather than reported unbuilt. `notes` names each one read.
 - It measures the coverage of every equality join the built models write, as
   `maintain verify` does: `data.verification.join_coverage` holds one record
   per join, and `join_no_match`, `join_orphans`, `join_zero_overlap`,
@@ -969,9 +1044,10 @@ changes them only as stated (see [below](#an-intended-change---expect)). Use it 
 the plan names the command. A green build and a matching row count do not establish
 this, since a join rewrite can keep both and still change a measure.
 
-Each verdict except `awaiting_confirmation` and `plan_applied` is recorded on the
-stored plan, keyed by model, so `transform apply` and a `transform build
---for-plan` report whether each rewrite was compared and what came back. The
+Each verdict except `awaiting_confirmation`, `plan_applied`, `invalid_expectation`
+and `dev_target_locked` is recorded on the stored plan, keyed by model, so
+`transform apply` and a `transform build --for-plan` report whether each rewrite
+was compared and what came back. The
 latest comparison of a model replaces the earlier one. Recording moves no plan
 digest: the portable document carries the edits alone.
 
@@ -1000,7 +1076,7 @@ come from earlier builds, so `cold: true` does not mean every input came from a
 cold build. It is recorded on the plan with the verdict.
 
 A verdict also carries `baseline_never_built` where an input changed after the
-compared model's last build (#1387): the baseline is then the current SQL on
+compared model's last build: the baseline is then the current SQL on
 today's inputs, a state no build wrote, and the verdict is computed against it.
 It holds `model_built_at` (`null` when the latest run did not build the model)
 and the evidence: `rebuilt_after`, the untouched upstream models a later run
@@ -1030,7 +1106,8 @@ or `different` beside it before calling it a defect of the change.
 |---|---|
 | `plan_applied`, `plan_stale` | plan the change again against the tree as it is |
 | `baseline_not_compilable`, `proposed_not_compilable` | the model does not compile on that side; `detail` quotes a compile error, and a connection failure says to run `dbt compile` |
-| `inputs_unsynchronized` | build the named parents on dev; one the last build left `error` or `skipped` needs its failure repaired first, in a plan of its own, applied and built (`--cold-deps` where a package owns it). A cold build counts. A plan that changes a seed or snapshot the proposed model reads (through any upstream model; one that does not read it compares as usual, #1429), or a macro or project setting that changes how an untouched parent compiles, cannot be compared, because dev holds the old rows. For a seed or snapshot, plan it on its own, apply and build it, then plan the model edits again and compare them. This plan stays uncompared: once it is applied the baseline is gone (`plan_applied`). After applying and building, a further change needs its own new, unapplied plan to compare |
+| `dev_target_locked` | the dev DuckDB file is locked by another open connection, so dbt could not open it to compile: another process (the duckdb CLI, a notebook), or another `DexEngine` in this process that still holds its handle. Close it (`engine.close()` on that engine) and compare again. On DuckDB, `transform build` releases the engine's handle when it finishes, with or without `--verify`; an engine that ran another command (`explore`, `transform plan`, `transform repair`, `transform test`) holds its handle until it is closed. `detail` is fixed text, with no path or PID, and the verdict is not recorded on the plan, since it says nothing about the model |
+| `inputs_unsynchronized` | build the named parents on dev; one the last build left `error` or `skipped` needs its failure repaired first, in a plan of its own, applied and built (`--cold-deps` where a package owns it). A cold build counts. A plan that changes a seed or snapshot the proposed model reads (through any upstream model; one that does not read it compares as usual), or a macro or project setting that changes how an untouched parent compiles, cannot be compared, because dev holds the old rows. For a seed or snapshot, plan it on its own, apply and build it, then plan the model edits again and compare them. This plan stays uncompared: once it is applied the baseline is gone (`plan_applied`). After applying and building, a further change needs its own new, unapplied plan to compare |
 | `nondeterministic_expression` | the model calls a random, uuid or current-time function, or samples, so two runs can differ on their own |
 | `unsupported_type` | the named column cannot be grouped on this connector; `detail` names it and its type |
 | `baseline_refused`, `proposed_refused` | before anything reaches the warehouse, that side's compiled SQL is not a single SELECT; fix the model |
@@ -1073,7 +1150,7 @@ entities, pick up late arrivals. Compared without an expectation they read
 `different`, which says nothing about whether only the intended rows moved.
 `--expect '<json>'` (or `--expect-file <f>`, `-` for stdin) states the change,
 and the verdict becomes `as_expected` (`matches_expected_change`) or `unexpected`
-(`unexpected_change`) (#1157):
+(`unexpected_change`):
 
 ```json
 {"added":   "none" | "any" | {"where": "<predicate>"},
@@ -1178,6 +1255,16 @@ than one input reads the watermark column, or the column is text or boolean),
 the input gets the single example row the full test has: read the fixture, and
 add the boundary rows yourself. Recipe: [incremental-repairs.md](incremental-repairs.md).
 
+On a model whose branch holds the partition window (the shape the plan
+that declares `partitions` writes), the branch is two runs, and the scaffold
+plans three tests: the two above, the watermark one passing no vars, and
+`test_<model>_window`, with `overrides: vars:` passing a window at the grain
+the model's `partitions` declares and, on the window column's input, a row just
+before `min_date`, on it, just before `max_date` and on it, plus a NULL. It
+carries a `this` input, which dbt requires on an incremental test.
+`data.incremental` adds `window`: `{column, input, vars, edges}`, `edges`
+`placed` or `not_placed`. Any other nesting in the branch is refused as before.
+
 ## `transform test --mutate <model> [--max-mutants <n>] [--check-equivalence|--no-check-equivalence] [--downstream|--no-downstream]`
 
 Plants one standard analytics defect at a time in the model's compiled SQL (a
@@ -1189,7 +1276,7 @@ the model's own tests against each, and reports which defects nothing caught.
   as `transform declare` does. The bare name measures the version an
   unversioned `ref()` resolves to (`latest_version`), with a warning, and
   `data.model` names the version measured; its record and its downstream
-  routing are that version's alone (#1374).
+  routing are that version's alone.
 - Read `data.counts`, then the survivors, listed first. Each carries `defect` (what
   would now be wrong) and `suggested_test` (the test that would catch it).
 - Each survivor's `equivalence.status` says which test to suggest, and
@@ -1230,7 +1317,7 @@ the model's own tests against each, and reports which defects nothing caught.
   nothing else refers to them (and otherwise has dbt run the tests under its own
   test materialization, refusing where a project materialization still hands
   them to Elementary's), and keeps these tests out, so the run writes nothing to
-  the dev target (#1307). A project's own test that wraps one of them is kept
+  the dev target. A project's own test that wraps one of them is kept
   out too. A model whose only tests are these is refused, since nothing would
   measure it, and none of them counts as a test of an incremental model's full
   build. A run where a package installed outside the project (an absolute
@@ -1238,7 +1325,7 @@ the model's own tests against each, and reports which defects nothing caught.
   cannot strip it.
 - An incremental model's `{% if is_incremental() %}` branch is compiled a second
   time with the branch taken, and its own comparisons and filters are planted
-  there (#1132). Only unit tests overriding `is_incremental` to true run against
+  there. Only unit tests overriding `is_incremental` to true run against
   them. `data.incremental` holds the branch's `mutants`, `counts`, `score`,
   `baseline`, `tests` and `cap` share, apart from the full build's; with no such
   test every branch mutant survives and `suggested_test` names one.

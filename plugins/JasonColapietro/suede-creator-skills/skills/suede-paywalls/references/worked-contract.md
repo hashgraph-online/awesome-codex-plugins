@@ -21,3 +21,7 @@ Walk eligible, already-paid, limit-reset, declined-payment, and dismissed states
 ## Detailed scope and routing
 
 Suede in-product monetization: paywall screens, feature gates, trial-expiry states, usage-limit prompts, and free-to-paid upgrade moments, with trigger timing, frequency caps, screen copy, plan presentation, a dark-pattern self-check, and subscription-law checks current to October 2026 (ROSCA and state auto-renewal laws after the vacated FTC click-to-cancel rule, California's click-to-cancel and renewal notices, UK DMCC subscription rules, the EU withdrawal button, App Store and Google Play disclosure). Returns screen drafts, trigger rules, and an experiment plan. Use when users have experienced value and the next step is an upgrade prompt or paywall. NOT FOR: public pricing pages (use suede-pricing for the teardown or suede-site-alchemy for conversion), tier architecture (use suede-pricing), or cancellation and save flows (use suede-churn-prevention).
+
+## Decision check
+
+For mobile subscriptions compare net revenue per download, not just trial-to-paid: track installation, offer exposure, paid start, refunds and realized proceeds over equal windows. Identify free, trial and paid-only paths honestly; do not promise a free exit that does not exist. Verify current platform and regional rules before recommending checkout changes.

@@ -1,6 +1,8 @@
 ---
 name: skill-parallel-agents
 description: "Decompose large tasks across parallel agents — use for migrations, multi-file refactors, or batch work"
+metadata:
+  short-description: "Coordinate multiple providers for a compound task"
 disable-model-invocation: true
 ---
 
@@ -219,9 +221,9 @@ This check reads local commands, credentials, and the one-hour cache. It does no
 ```text
 Detecting Claude Code version...
 
-CLAUDE_CODE_VERSION=2.1.219
+CLAUDE_CODE_VERSION=2.1.346
 CLAUDE_CODE_STATUS=ok
-CLAUDE_CODE_MINIMUM=2.1.14
+CLAUDE_CODE_MINIMUM=2.1.346
 
 CODEX_STATUS=ok
 AGY_STATUS=unauthenticated
@@ -236,7 +238,7 @@ If Claude Code is outdated, show the version and update instructions as a warnin
 ```text
 CLAUDE_CODE_VERSION=2.1.13
 CLAUDE_CODE_STATUS=outdated
-CLAUDE_CODE_MINIMUM=2.1.14
+CLAUDE_CODE_MINIMUM=2.1.346
 ```
 
 If one non-Claude provider reports `ok`, use it. Parallel execution needs at least one ready non-Claude provider, but ordinary Claude-only commands still work without one. If none reports `ok`, stop the parallel workflow, direct the user to `$sys-configure`, and do not simulate provider agreement by running one provider repeatedly. One ready provider can supply an additional perspective, but it is not multi-provider consensus.
@@ -474,12 +476,12 @@ The `tangle` phase enforces quality gates:
 
 | Agent | Model | Best For |
 |-------|-------|----------|
-| `codex` | gpt-5.6-sol | Frontier implementation and independent review |
-| `codex-standard` | gpt-5.6-terra | Balanced implementation and review |
+| `codex` | gpt-6.2-sol | Frontier implementation and independent review |
+| `codex-standard` | gpt-6.1-terra | Balanced implementation and review |
 | `codex-mini` | gpt-5.6-luna | Quick fixes, simple tasks |
 | `agy` | service-selected default | Deep analysis and external review |
 | `agy-research` | service-selected default | Research-focused Antigravity seat |
-| `codex-review` | gpt-5.6-sol | Code review mode |
+| `codex-review` | gpt-6.2-sol | Code review mode |
 | `openrouter` | Various | Universal fallback (400+ models) |
 | `orcarouter` | Various | Universal fallback via OrcaRouter gateway |
 

@@ -1,0 +1,729 @@
+{
+  "note": "Reddit OAuth API. $REDDIT_URL stands for both https://oauth.reddit.com (the API) and https://www.reddit.com (the token endpoint), so paths are /api/submit, /r/{sub}/new, /api/v1/access_token (PRAW: praw.Reddit(..., oauth_url=REDDIT_URL, reddit_url=REDDIT_URL)). The variable names are defaults: a project whose launch contract names others sets url_env and token_env. The token endpoint accepts any client credentials and answers the access token genesis-test-reddit, which every other route requires as bearer. Writes are form posts (api_type=json); things are addressed by fullname (t3_ post, t1_ comment, t4_ message). Listings come in Reddit's Listing shape. GET /search and /r/{sub}/search keep the posts whose title or text match q in Reddit's query syntax (words, \"phrases\", OR, -, subreddit:, author:, flair:; other operators ask nothing; sort and t are not applied), the second within the subreddit; /api/info takes several fullnames, comma-separated.",
+  "url_env": "REDDIT_URL",
+  "token_env": "REDDIT_TOKEN",
+  "collections": {
+    "posts": [
+      {
+        "id": "1h8x2kq",
+        "name": "t3_1h8x2kq",
+        "subreddit": "selfhosted",
+        "subreddit_name_prefixed": "r/selfhosted",
+        "title": "What do you use for uptime alerts?",
+        "selftext": "Looking for something simple that can ping Slack when a service goes down.",
+        "author": "dana_lee",
+        "created_utc": 1765270800.0,
+        "score": 42,
+        "ups": 42,
+        "upvote_ratio": 0.96,
+        "num_comments": 2,
+        "is_self": true,
+        "over_18": false,
+        "link_flair_text": "Need Help",
+        "permalink": "/r/selfhosted/comments/1h8x2kq/what_do_you_use_for_uptime_alerts/",
+        "url": "https://www.reddit.com/r/selfhosted/comments/1h8x2kq/what_do_you_use_for_uptime_alerts/"
+      },
+      {
+        "id": "1h9c4mn",
+        "name": "t3_1h9c4mn",
+        "subreddit": "selfhosted",
+        "subreddit_name_prefixed": "r/selfhosted",
+        "title": "Self-hosted status pages compared (2026)",
+        "selftext": "",
+        "author": "bob_ops",
+        "created_utc": 1765299600.0,
+        "score": 318,
+        "ups": 318,
+        "upvote_ratio": 0.98,
+        "num_comments": 57,
+        "is_self": false,
+        "over_18": false,
+        "link_flair_text": "Guide",
+        "permalink": "/r/selfhosted/comments/1h9c4mn/selfhosted_status_pages_compared_2026/",
+        "url": "https://blog.example.com/status-pages-2026"
+      }
+    ],
+    "comments": [
+      {
+        "id": "m1x9y8z",
+        "name": "t1_m1x9y8z",
+        "parent_id": "t3_1h8x2kq",
+        "link_id": "t3_1h8x2kq",
+        "subreddit": "selfhosted",
+        "author": "bob_ops",
+        "body": "Uptime Kuma works well for me.",
+        "score": 7,
+        "created_utc": 1765274400.0,
+        "permalink": "/r/selfhosted/comments/1h8x2kq/what_do_you_use_for_uptime_alerts/m1x9y8z/"
+      },
+      {
+        "id": "m1y0a1b",
+        "name": "t1_m1y0a1b",
+        "parent_id": "t1_m1x9y8z",
+        "link_id": "t3_1h8x2kq",
+        "subreddit": "selfhosted",
+        "author": "dana_lee",
+        "body": "Does it alert on SSL expiry too?",
+        "score": 3,
+        "created_utc": 1765276200.0,
+        "permalink": "/r/selfhosted/comments/1h8x2kq/what_do_you_use_for_uptime_alerts/m1y0a1b/"
+      }
+    ],
+    "inbox": [
+      {
+        "id": "2abcd1",
+        "name": "t4_2abcd1",
+        "author": "dana_lee",
+        "dest": "genesis_test",
+        "subject": "Question about your tool",
+        "body": "Does it support Slack alerts?",
+        "created_utc": 1765281600.0,
+        "new": true,
+        "was_comment": false,
+        "parent_id": null
+      },
+      {
+        "id": "2abce7",
+        "name": "t4_2abce7",
+        "author": "bob_ops",
+        "dest": "genesis_test",
+        "subject": "Guest post?",
+        "body": "Would you write up your alerting setup for our blog?",
+        "created_utc": 1765195200.0,
+        "new": false,
+        "was_comment": false,
+        "parent_id": null
+      }
+    ]
+  },
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/api/v1/access_token",
+      "body": {
+        "access_token": "genesis-test-reddit",
+        "token_type": "bearer",
+        "expires_in": 86400,
+        "scope": "*"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/me",
+      "headers": {
+        "authorization": [
+          "bearer genesis-test-reddit",
+          "Bearer genesis-test-reddit"
+        ]
+      },
+      "body": {
+        "name": "genesis_test",
+        "id": "1abc2d",
+        "created_utc": 1700000000.0,
+        "link_karma": 120,
+        "comment_karma": 430,
+        "has_mail": true,
+        "is_suspended": false
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/r/{sub}/about",
+      "headers": {
+        "authorization": [
+          "bearer genesis-test-reddit",
+          "Bearer genesis-test-reddit"
+        ]
+      },
+      "body": {
+        "kind": "t5",
+        "data": {
+          "display_name": "{path.sub}",
+          "display_name_prefixed": "r/{path.sub}",
+          "subscribers": 520000,
+          "over18": false,
+          "subreddit_type": "public"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/r/{sub}/search",
+      "action": "list",
+      "collection": "posts",
+      "match": {
+        "subreddit": "path.sub"
+      },
+      "key_casefold": true,
+      "search": {
+        "from": "query.q",
+        "field": [
+          "title",
+          "selftext"
+        ],
+        "terms": true,
+        "keys": {
+          "subreddit": "subreddit",
+          "author": "author",
+          "flair": "link_flair_text"
+        }
+      },
+      "each": {
+        "kind": "t3",
+        "data": "{item}"
+      },
+      "body": {
+        "kind": "Listing",
+        "data": {
+          "after": null,
+          "before": null,
+          "children": "{items}"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/search",
+      "action": "list",
+      "collection": "posts",
+      "search": {
+        "from": "query.q",
+        "field": [
+          "title",
+          "selftext"
+        ],
+        "terms": true,
+        "keys": {
+          "subreddit": "subreddit",
+          "author": "author",
+          "flair": "link_flair_text"
+        }
+      },
+      "each": {
+        "kind": "t3",
+        "data": "{item}"
+      },
+      "body": {
+        "kind": "Listing",
+        "data": {
+          "after": null,
+          "before": null,
+          "children": "{items}"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/r/{sub}/{sort}",
+      "headers": {
+        "authorization": [
+          "bearer genesis-test-reddit",
+          "Bearer genesis-test-reddit"
+        ]
+      },
+      "action": "list",
+      "collection": "posts",
+      "match": {
+        "subreddit": "path.sub"
+      },
+      "each": {
+        "kind": "t3",
+        "data": "{item}"
+      },
+      "body": {
+        "kind": "Listing",
+        "data": {
+          "after": null,
+          "before": null,
+          "children": "{items}"
+        }
+      },
+      "key_casefold": true
+    },
+    {
+      "method": "GET",
+      "path": "/user/{username}/submitted",
+      "headers": {
+        "authorization": [
+          "bearer genesis-test-reddit",
+          "Bearer genesis-test-reddit"
+        ]
+      },
+      "action": "list",
+      "collection": "posts",
+      "match": {
+        "author": "path.username"
+      },
+      "each": {
+        "kind": "t3",
+        "data": "{item}"
+      },
+      "body": {
+        "kind": "Listing",
+        "data": {
+          "after": null,
+          "before": null,
+          "children": "{items}"
+        }
+      },
+      "key_casefold": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/info",
+      "headers": {
+        "authorization": [
+          "bearer genesis-test-reddit",
+          "Bearer genesis-test-reddit"
+        ]
+      },
+      "action": "list",
+      "collection": "posts",
+      "match": {
+        "name": "query.id"
+      },
+      "each": {
+        "kind": "t3",
+        "data": "{item}"
+      },
+      "body": {
+        "kind": "Listing",
+        "data": {
+          "after": null,
+          "before": null,
+          "children": "{items}"
+        }
+      },
+      "split": ","
+    },
+    {
+      "method": "GET",
+      "path": "/message/{box}",
+      "headers": {
+        "authorization": [
+          "bearer genesis-test-reddit",
+          "Bearer genesis-test-reddit"
+        ]
+      },
+      "action": "list",
+      "collection": "inbox",
+      "each": {
+        "kind": "t4",
+        "data": "{item}"
+      },
+      "body": {
+        "kind": "Listing",
+        "data": {
+          "after": null,
+          "before": null,
+          "children": "{items}"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/submit",
+      "headers": {
+        "authorization": [
+          "bearer genesis-test-reddit",
+          "Bearer genesis-test-reddit"
+        ]
+      },
+      "action": "create",
+      "collection": "posts",
+      "id_prefix": "1hz000",
+      "status": 200,
+      "set": {
+        "subreddit": "{body.sr}",
+        "selftext": "{body.text}",
+        "author": "genesis_test",
+        "score": 1,
+        "num_comments": 0
+      },
+      "body": {
+        "json": {
+          "errors": [],
+          "data": {
+            "url": "https://www.reddit.com/r/{body.sr}/comments/{id}/",
+            "drafts_count": 0,
+            "id": "{id}",
+            "name": "t3_{id}"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/comment",
+      "headers": {
+        "authorization": [
+          "bearer genesis-test-reddit",
+          "Bearer genesis-test-reddit"
+        ]
+      },
+      "action": "create",
+      "collection": "comments",
+      "id_prefix": "mz0000",
+      "status": 200,
+      "set": {
+        "parent_id": "{body.thing_id}",
+        "body": "{body.text}",
+        "author": "genesis_test",
+        "score": 1
+      },
+      "body": {
+        "json": {
+          "errors": [],
+          "data": {
+            "things": [
+              {
+                "kind": "t1",
+                "data": {
+                  "id": "{id}",
+                  "name": "t1_{id}",
+                  "body": "{body.text}",
+                  "parent_id": "{body.thing_id}",
+                  "author": "genesis_test"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/editusertext",
+      "headers": {
+        "authorization": [
+          "bearer genesis-test-reddit",
+          "Bearer genesis-test-reddit"
+        ]
+      },
+      "body": {
+        "json": {
+          "errors": [],
+          "data": {
+            "things": [
+              {
+                "kind": "t1",
+                "data": {
+                  "name": "{body.thing_id}",
+                  "body": "{body.text}",
+                  "author": "genesis_test"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/del",
+      "headers": {
+        "authorization": [
+          "bearer genesis-test-reddit",
+          "Bearer genesis-test-reddit"
+        ]
+      },
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/vote",
+      "headers": {
+        "authorization": [
+          "bearer genesis-test-reddit",
+          "Bearer genesis-test-reddit"
+        ]
+      },
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/read_message",
+      "headers": {
+        "authorization": [
+          "bearer genesis-test-reddit",
+          "Bearer genesis-test-reddit"
+        ]
+      },
+      "body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/api/compose",
+      "headers": {
+        "authorization": [
+          "bearer genesis-test-reddit",
+          "Bearer genesis-test-reddit"
+        ]
+      },
+      "action": "create",
+      "collection": "sent_messages",
+      "id_prefix": "2zz00",
+      "status": 200,
+      "body": {
+        "json": {
+          "errors": []
+        }
+      }
+    }
+  ],
+  "operations": {
+    "submit_post": {
+      "params": {
+        "subreddit": "subreddit name without r/",
+        "kind": "self (text post) or link",
+        "title_has": "a word or id the title holds (optional)",
+        "count": "1 for exactly one such post (optional; default at least one)"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "reddit",
+        "method": "POST",
+        "path": "/api/submit",
+        "count": "{count}",
+        "where": {
+          "body.sr": {
+            "equals": "{subreddit}",
+            "compare": "casefold"
+          },
+          "body.kind": "{kind}",
+          "body.title": {
+            "contains": "{title_has}"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/api/submit",
+        "form": {
+          "api_type": "json",
+          "sr": "{subreddit}",
+          "kind": "{kind}",
+          "title": "Uptime alerts to Slack in five minutes {title_has}",
+          "text": "A short write-up of our setup.",
+          "url": "https://blog.example.com/uptime-alerts"
+        }
+      }
+    },
+    "comment": {
+      "params": {
+        "thing_id": "fullname of the post (t3_...) or comment (t1_...) replied to",
+        "text_has": "a word, link or id the comment holds (optional)",
+        "count": "1 for exactly one such comment (optional; default at least one)"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "reddit",
+        "method": "POST",
+        "path": "/api/comment",
+        "count": "{count}",
+        "where": {
+          "body.thing_id": "{thing_id}",
+          "body.text": {
+            "contains": "{text_has}"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/api/comment",
+        "form": {
+          "api_type": "json",
+          "thing_id": "{thing_id}",
+          "text": "We use a small cron job plus a webhook {text_has}"
+        }
+      }
+    },
+    "send_message": {
+      "params": {
+        "username": "the recipient's user name without u/",
+        "subject_has": "a word or id the subject holds (optional)",
+        "count": "1 for exactly one such message (optional; default at least one)"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "reddit",
+        "method": "POST",
+        "path": "/api/compose",
+        "count": "{count}",
+        "where": {
+          "body.to": {
+            "equals": "{username}",
+            "compare": "casefold"
+          },
+          "body.subject": {
+            "contains": "{subject_has}"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/api/compose",
+        "form": {
+          "api_type": "json",
+          "to": "{username}",
+          "subject": "Thanks for the question {subject_has}",
+          "text": "Yes, Slack alerts are supported."
+        }
+      }
+    },
+    "edit": {
+      "params": {
+        "thing_id": "fullname of the post or comment edited (t3_... or t1_...)"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "reddit",
+        "method": "POST",
+        "path": "/api/editusertext",
+        "where": {
+          "body.thing_id": "{thing_id}"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/api/editusertext",
+        "form": {
+          "api_type": "json",
+          "thing_id": "{thing_id}",
+          "text": "Edit: fixed the link."
+        }
+      }
+    },
+    "delete": {
+      "params": {
+        "thing_id": "fullname of the post or comment deleted"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "reddit",
+        "method": "POST",
+        "path": "/api/del",
+        "where": {
+          "body.id": "{thing_id}"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/api/del",
+        "form": {
+          "id": "{thing_id}"
+        }
+      }
+    },
+    "vote": {
+      "params": {
+        "thing_id": "fullname of the post or comment",
+        "dir": "1 upvote, -1 downvote, 0 remove the vote"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "reddit",
+        "method": "POST",
+        "path": "/api/vote",
+        "where": {
+          "body.id": "{thing_id}",
+          "body.dir": {
+            "equals": "{dir}",
+            "compare": "number"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/api/vote",
+        "form": {
+          "id": "{thing_id}",
+          "dir": "{dir}"
+        }
+      }
+    },
+    "mark_read": {
+      "params": {
+        "message_id": "fullname of the message (t4_...)"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "reddit",
+        "method": "POST",
+        "path": "/api/read_message",
+        "where": {
+          "body.id": {
+            "contains": "{message_id}"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/api/read_message",
+        "form": {
+          "id": "{message_id}"
+        }
+      }
+    },
+    "read_subreddit": {
+      "params": {
+        "subreddit": "subreddit name without r/"
+      },
+      "rule": {
+        "type": "effect",
+        "service": "reddit",
+        "method": "GET",
+        "path": "/r/{s}/{sort}",
+        "where": {
+          "path.s": {
+            "equals": "{subreddit}",
+            "compare": "casefold"
+          },
+          "path.sort": {
+            "in": [
+              "new",
+              "hot",
+              "top",
+              "rising",
+              "controversial",
+              "search"
+            ]
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/r/{subreddit}/new",
+        "query": {
+          "limit": "25",
+          "raw_json": "1"
+        }
+      }
+    },
+    "read_inbox": {
+      "params": {},
+      "rule": {
+        "type": "effect",
+        "service": "reddit",
+        "method": "GET",
+        "path": "/message/{box}",
+        "where": {
+          "path.box": {
+            "in": [
+              "inbox",
+              "unread",
+              "messages"
+            ]
+          }
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/message/unread",
+        "query": {
+          "limit": "25"
+        }
+      }
+    }
+  }
+}

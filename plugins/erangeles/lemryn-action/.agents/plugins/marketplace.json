@@ -1,0 +1,12 @@
+{
+  "name": "lemryn-tools",
+  "interface": { "displayName": "Lemryn" },
+  "plugins": [
+    {
+      "name": "lemryn",
+      "source": { "source": "local", "path": "./" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Developer Tools"
+    }
+  ]
+}

@@ -1,15 +1,15 @@
 ---
 name: candor-weekly-check-in
 description: "Runs a returning check-in on the person's money: what changed since last time, how each goal moved, notes and watches that came due, and each area Candor's latest review raised, looked into and recorded. Also sets up recurring check-ins on hosts that can schedule them. Use when the person comes back, asks what changed, how they are doing, how things are going, or what the latest review raised, or asks for a weekly or regular money check-in."
-compatibility: Requires Candor CLI 0.3.165 or newer, or the Candor MCP server, and an authenticated Candor workspace.
+compatibility: Requires Candor CLI 0.3.182 or newer, or the Candor MCP server, and an authenticated Candor workspace.
 metadata:
-  candor-package-version: "1.3.13"
+  candor-package-version: "1.3.19"
   author: Candor
   version: "0.3.0"
   candor-domain-id: weekly-check-in
   candor-intents: what changed, check in, weekly check in, how am i doing, latest review, what did the review raise, anything i should know, weekly briefing, monthly check in, schedule a check in, recurring check
   candor-introduced-in: "2026-10-22"
-  candor-updated-in: "2026-11-18"
+  candor-updated-in: "2026-12-09"
 ---
 
 > The calls below are Candor MCP tool calls. Replace placeholders such as `TRANSACTION_ID` with values from earlier responses; where an `input` names an operation instead of showing an object, `candor_schema` lists its fields.
@@ -18,12 +18,17 @@ metadata:
 # Check-in
 
 On its own schedule, Candor
-reviews the household's records and every note you and the person have kept,
+reviews the workspace's records and every note you and the person have kept,
 and raises up to five areas worth talking through (a problem, an
 opportunity, or a question) and up to three gaps that keep its picture wrong. A check-in turns that, plus what changed since last time, into
 a short conversation: what moved, what you found in each area, and what needs
 their answer. Every area you look into gets an outcome recorded, so the next
 review builds on it.
+
+**A business workspace** (`workspace_setup.kind` is `business`): load
+[Business reviews and period closings](references/business-reviews.md) for
+monthly, quarterly, and year-end `review.period` closings, standing decisions,
+attached Candor figures, and business report templates.
 
 ## Working in Candor
 
@@ -153,8 +158,11 @@ change to the plan: a new pace or date on the goal (with the person's say
 on which), a budget line, or the goal's next step. Say it in one line.
 
 **3. Look into each area.** Each `review.area` names a topic, why it matters
-for this household, what is not known, and the records behind it. It states
-no figures on purpose. Read those records before you raise it:
+for this workspace, what is not known, and the records behind it. The
+review's own words state no figures. On a business review an area may carry
+`figure`, one of Candor's own figures that code attached, as it reads now;
+when its `no_longer` is set, the figure no longer supports the area. A
+personal review's areas carry none. Read the records before you raise it:
 
 ```text
 candor_get({
@@ -230,6 +238,13 @@ Earlier reviews and what came of them: `candor_get({"operation":"reviews.list","
 
 ## How to answer
 
+When the person checks the same figures regularly, answer in chat and offer
+to keep a live report they can reopen, or save one and link it. Check
+`templates.list`, read a match with `templates.get`, and preview the page
+before saving. For a money-in, money-out question, use the cashflow months.
+Show transfers between their own accounts separately. Subtracting those
+transfers from net cashflow would count money they still own as spent.
+
 What changed first, then each area in a line or two with what you found,
 then the one thing that needs their answer.
 
@@ -254,7 +269,8 @@ Should your partner's card count toward the household budget?
   a return visit missed a $684 payment that had landed in between.
 - `found` is for the person: "Your phone bill went up $20 in October", not
   "recurring item r4 price_changed_at".
-- Areas state no figures. The figures come from the records you read.
+- The review's words state no figures. A business area's `figure` is
+  Candor's own; any other figure comes from the records you read.
 - A note or answer that settles an area is how the next review learns it;
   an area you set aside stays out of later reviews.
 
@@ -262,3 +278,6 @@ Should your partner's card count toward the household budget?
 
 - [Scheduled check-ins](references/scheduled-check-ins.md): the person asks
   for a recurring or later check, and how each host runs one.
+- [Business reviews and period closings](references/business-reviews.md):
+  monthly, quarterly, and year-end period reviews, attached Candor figures,
+  standing decisions, and closing a period review with `reviews.update`.

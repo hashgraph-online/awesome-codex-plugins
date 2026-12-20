@@ -1,11 +1,11 @@
 ---
 name: kling-ai-generate-image
-description: Write or refine Kling AI image prompts, including prompt-only requests, or generate and edit images through the Kling AI MCP. Use for Kling Image 4.0 / 可灵图片 4.0, 8K images, continuous image series, posters, product photography, portraits, covers, advertising stills, visual concepts, and controlled variants.
+description: Write or refine Kling AI image prompts, including prompt-only requests, or generate and edit images through the Kling AI MCP. Use for Kling Image 4.0 / 可灵图片 4.0, continuous image series, posters, product photography, portraits, covers, advertising stills, visual concepts, and controlled variants.
 ---
 
 # Kling AI image generation
 
-First follow the core [creative workflow router](../kling-ai/references/workflow-routing.md), even when this Skill is invoked directly. Reuse the selected workflow and save continuation state. A loaded remote workflow owns creative guidance; bypass preserves the original plan. The local prompt, scene, model-preference, quality, and creative QA rules below apply only to the local route. Shared asset, live-capability/schema, authorization, billing, single-submission, and result checks apply to every generation route.
+For an explicit verbatim bypass, return only the original text, whitespace intact, without tool calls. Wait for a confirmed bundled route before opening creative guides. Never preload them during routing. First follow the core [creative workflow router](../kling-ai/references/workflow-routing.md), even when this Skill is invoked directly. Reuse the selected workflow and save continuation state. After remote entry load, stop reading local Skills and references. Bypass preserves the original plan without local model routing. The local prompt, scene, model-preference, quality, and creative QA rules below apply only to the local route. Shared asset, live-capability/schema, authorization, billing, single-submission, and result checks apply to every generation route.
 
 For prompt-only work on the local route, use [prompt construction](references/prompt-construction.md)
 to decide whether the prompt needs edits. Return the requested prompt and preserve
@@ -37,7 +37,7 @@ For a request to continue after a top-up, start with [resuming a paused generati
 
 - For a named model such as Kling Image 4.0 / 可灵图片 4.0, match the live name or declared alias and pass the exact returned model ID. If the requested model or an explicitly requested `defaultModel` is unavailable or incompatible, report the limitation before submission.
 - When the user leaves the model open, prefer Kling Image 4.0 for image generation and editing whenever the current account returns a compatible tool/model pair. If it is unavailable or incompatible, prefer a compatible live `defaultModel`, then another compatible live model.
-- The [Kling Image 4.0 guide](https://kling.ai/quickstart/kling-image-4-user-guide) documents native 8K and up to 10 related images from one prompt in Series Mode. For a series, verify that the same live tool/model supports series mode, the requested count and resolution together, and any required references. Set the declared series, count, and resolution controls. Multiple outputs alone do not establish series support. If the requested combination is unavailable, explain the specific limitation and preserve the request for review.
+- For a continuous image series (such as Kling Image 4.0 Series Mode), verify from `who_am_i` that the same live tool/model supports series mode, the requested count and resolution together, and any required references. Do not assume `4K` or `8K` is supported without live `who_am_i` declaration. Set the declared series, count, and resolution controls. Multiple outputs alone do not establish series support. If the requested resolution (such as `4K` or `8K`) or combination is unavailable, explain the specific limitation and ask before changing resolution or settings—never silently downgrade.
 - Element support follows the selected model's declared resource types and binding argument, not the entry point name.
 - Image-to-image may use one or more images with explicit roles. State the purpose of every image when multiple references are present.
 - Before using an Element subject, follow the core asset workflow, call `element_get`, and choose a model that explicitly supports the resource type and binding argument. Check individual and combined reference caps, and bind the exact ID with the model's declared prompt and structured syntax.
@@ -46,7 +46,7 @@ For a request to continue after a top-up, start with [resuming a paused generati
 
 ## Quality defaults
 
-- Prefer live-supported `2k` for normal delivery, `4k` for commercial work, advertising, fine materials, or crop-heavy post-production, and `1k` only for drafts, speed, or credit savings. Never lower a higher live default.
+- Use `2k` for normal delivery when supported, even if the model defaults higher. Reserve `1k` for drafts, speed or cost savings. Use `4k` or `8k` only when the user explicitly requests or approves that resolution and `who_am_i` supports it. Explain unsupported settings and ask before changing them.
 - Infer ratio from destination: `1:1` for square social or product media, `4:5` for portrait feeds, `9:16` for stories or vertical covers, and `16:9` for banners or thumbnails.
 - Generate one image unless the user requests more.
 - Unless the user explicitly requests text inside the generated image, prefer a clean image with intentional copy-safe space.

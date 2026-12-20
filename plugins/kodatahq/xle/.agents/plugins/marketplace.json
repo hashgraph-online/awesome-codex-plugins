@@ -1,0 +1,20 @@
+{
+  "name": "xle",
+  "interface": {
+    "displayName": "xle"
+  },
+  "plugins": [
+    {
+      "name": "xle",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

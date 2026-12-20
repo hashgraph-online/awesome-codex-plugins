@@ -5,7 +5,8 @@ Retrieval is only as good as the text underneath it. This script turns a PDF (or
 `pdftotext`, where form feeds separate pages) into one Markdown file per paper with
 `<!-- page: N -->` markers, so every passage can be cited to a page, and writes a sidecar
 `<name>.quality.json` that `paper_index.py` stores with the paper. Nothing is repaired silently:
-each fix is listed in the sidecar with its before and after text.
+every fix (each ligature normalization and each symbol-font repair) is listed in the sidecar
+`repairs` list with its page, before, after and reason.
 
 Grades (worst first):
     scan-poor    pages with almost no text layer: needs OCR (or a vision parser) before it can be searched
@@ -55,9 +56,16 @@ NUMBER_RE = re.compile(r"(?<![\w.])[-−]?\d+(?:\.\d+)?%?")
 
 
 def repair_page(text: str, page: int) -> tuple[str, list[dict]]:
-    """Fix ligatures and symbol-font statistics; return the new text and a list of logged repairs."""
-    text = text.translate(str.maketrans(LIGATURES))
+    """Fix ligatures and symbol-font statistics; return the new text and a list of logged repairs.
+
+    Every change is logged: one entry per distinct ligature on the page, plus one entry per
+    symbol-font replacement, each with page, before, after and reason.
+    """
     repairs: list[dict] = []
+    for lig, plain in LIGATURES.items():
+        if lig in text:
+            repairs.append({"page": page, "before": lig, "after": plain, "why": "ligature normalized"})
+    text = text.translate(str.maketrans(LIGATURES))
     for pattern, repl, why in SYMBOL_FONT_REPAIRS:
         def sub(m: re.Match, repl=repl, why=why) -> str:
             after = m.expand(repl)
@@ -140,8 +148,8 @@ def convert(path: Path, out_dir: Path, engine: str, abstract: str | None) -> dic
         repairs += r
     grade, flags, stats = grade_pages(pages)
     if repairs:
-        flags.append(f"{len(repairs)} symbol-font repairs applied (listed in the sidecar): "
-                     "verify the statistics against the PDF")
+        flags.append(f"{len(repairs)} repairs applied (each listed in the sidecar with page, before, after "
+                     "and reason): verify the repaired passages against the PDF")
     report = {"schema": SCHEMA, "source": path.name, "engine": used, "pages": len(pages), "grade": grade,
               "flags": flags, "repairs": repairs, "stats": stats}
     if abstract is not None:

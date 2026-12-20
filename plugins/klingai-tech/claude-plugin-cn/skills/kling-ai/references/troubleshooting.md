@@ -63,3 +63,22 @@ For a provider failure, return the sanitized message and preserve task IDs. Trea
 ## Result link expired
 
 Query the original `generationId` for current outputs immediately before reuse. Do not treat signed URLs as permanent asset identifiers or log them. If the task cannot be queried in the current region, explain the limitation rather than creating a replacement task.
+
+## Kling 4.5 Preview, draft upgrade, or video modification rejected
+
+- **Membership-tier gate (`"This feature is not available for the current account tier."` / `AUTH.MembershipNeed`) or capability omitted/capped in `who_am_i`:** model availability is determined strictly by live `who_am_i.availableModels` (server authority)—never locally pre-block `kling-video-v4_5_preview` solely because `query_membership_and_credits` shows a non-member, and never submit a model ID omitted from `who_am_i`. When `kling-video-v4_5_preview` is absent from live `who_am_i` and the model was unspecified, automatically fall back to a compatible model in live `who_am_i` (`kling-video-v4_0` or `kling-video-v4_0_flash`) and state it in the proposed settings. Only when a requested model or higher-tier setting is omitted from `who_am_i` or gated by the server (e.g., `kling-video-v4_5_preview` absent from `who_am_i`, or a non-member explicitly requesting `1080p`, `30s`/`31`–`45`s, `imageCount > 1`, or `draft_to_final_video` and hitting a live `who_am_i` cap or `AUTH.MembershipNeed`), do not silently switch models/settings and do not stop with no alternative (and do not re-login, switch regions, retry, or call `feedback`)—explain the account-tier limit and present **two clear options**: (1) upgrade/subscribe to Kling Membership on the official website (preferring any dynamic official URL from MCP `tools/list` / `query_membership_and_credits`, or `https://klingai.com/app/membership/membership-plan?r=26`) and continue in this session, or (2) use the account's live-supported `kling-video-v4_5_preview` settings (such as `480p`/`10s` when present in live `who_am_i`) or a compatible model in live `who_am_i` (such as `kling-video-v4_0` up to `30s` / `1080p` or `kling-video-v4_0_flash` up to `20s` / `720p`, noting any duration/resolution cap or regenerating if `draft_to_final_video` was requested) and submit once the user confirms.
+- **Kling 4.5 Preview frame rejection:** `image_to_video` on `kling-video-v4_5_preview` requires `first_image` (`first_image` alone or `first_image` + `tail_image`; tail-frame-only `tail_image` without `first_image` is unsupported). 支持的输入组合与远端工作流指引一律以实时 `who_am_i`（`description`、`inputs[].description`、`arguments[]`）为准，若声明了 `skill_catalog` 工作流 ID 则按该精确 ID 调用并透传 `workflowSource`（当 schema 声明时）；未声明对应指引或槽位时，再将多模态混合参考、中间关键帧 `keyframe_*`、参考音视频或主体库 Elements 路由至实时 `who_am_i` 中兼容的工具/模型（如 `kling-video-v4_0`）。
+- **480p draft upgrade (`draft_to_final_video`) rejected:** refresh `query_tasks` on the source task first. Verify the work succeeded, `canUpscaleFinal` is `true`, and `sampleInfo.isExpired` is not `true`. Pass the latest `workRef` in `arguments: [{"name": "source_work", "value": "<workRef>"}]` with `model: "kling-video-v4_5_preview"`, omitting `prompt` and `inputs` (never pass `works[].url` or `generationId` as `source_work`).
+- **Video modification (`omni_ref_video`) rejected:** there is no `video_edit` tool—video modification uses `omni_ref_video` (`kling-video-v4_0` with `video_1` `URL` from `works[].url`, never `workRef`), requiring short edge `>= 700px` (`inputs.video_*:shortEdgePx >= 700`) and `3`–`30`s duration. A `480p` draft cannot be modified directly (upgrade to `1080p` via `draft_to_final_video` first); `1080p` videos `<= 30s` can be modified; `1080p` videos `> 30s` cannot be modified.
+
+## 音频 / 音色功能暂未开通（灰度放量）
+
+- 可灵 Audio 1.0（`text_to_audio`、`audio_edit`）、音色库工具（`voice_*`）以及 `omni_ref_video` 中的 `VOICE_ID` 绑定正在按账号灰度放量。
+- 若目标工具未出现在 `tools/list`（`tool_list`）、`who_am_i` 未返回该工具的可用模型或 `VOICE_ID` 能力，或服务端返回灰度/白名单/权限拒绝，请明确告知用户该功能正在灰度放量中、当前账号暂未开通，随即停止。
+- 遇到灰度未开通拒绝时，**不要**重新登录、不要切换区域或渠道、不要自动重试、不要无谓上传本地音色文件，也不要提交 `feedback`。
+
+## 音频编辑或下载失败
+
+- 编辑前重新查询原任务并定位目标作品。任务未完成或 `canEdit=false` 时说明当前作品不支持编辑。作品可编辑时使用最新 `workRef`；不要拿混音 URL 当作 `source_work`。
+- 遇到无效音色时从 `voice_list` 刷新目标音色的 ID，再检查输入类型、连续槽位和提示词标签。编辑时新增音色从 `voice_2` 开始。
+- 下载限流时等上一格式完成并按服务端给出的时间重试下载查询。重新确认可用格式和作品引用，保留原任务，无需重新生成。

@@ -4,6 +4,12 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com); versions are semver and
 must match `metadata.version` in SKILL.md.
 
+## [0.6.0] - 2026-12-19
+
+### Changed
+
+- Restore confirmed scope in separate creation and polling blocks and test reuse of the report ID.
+
 ## [0.5.4] - 2026-11-02
 
 ### Fixed

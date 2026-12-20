@@ -37,7 +37,7 @@ See `${CLAUDE_PLUGIN_ROOT}/engine/agent-operating-contract.md` *Canvas writes â€
 
 ### Building a New OST
 
-1. **Define the desired outcome** at the top of the tree. This comes from the north star metric or current strategic goal.
+1. **Define the desired outcome** at the top of the tree. This comes from the north star metric or current strategic goal. Write it from the start as an entry in the `desired_outcomes` list: an `id`, the outcome in one line as `metric`, the L1 that set it as `set_by`, and, when it is an input to the North Star, that input as `north_star_input_ref`.
 
    **If the outcome you are about to write is NOT a north-star input, say so in the root**
    via `north_star_input_ref: off_north_star` rather than leaving it blank. A blank reads as
@@ -46,7 +46,7 @@ See `${CLAUDE_PLUGIN_ROOT}/engine/agent-operating-contract.md` *Canvas writes â€
 
    **When a second kind of outcome appears â€” typically the project's own users surfacing
    opportunities alongside internal/dogfood ones â€” add a SECOND ROOT rather than starting a
-   second FILE.** Move `desired_outcome` to a `desired_outcomes:` list, give each root an `id`,
+   second FILE.** Add it to `desired_outcomes` (an older file may still hold a single `desired_outcome`: move it into the list), give each root an `id`,
    and tag every opportunity with `rolls_up_to: <root id>`. A separate file breaks every
    `opportunities.yml#opp-NNN` reference pointing into this canvas, and is read by no script,
    gate or render â€” the built-not-wired failure. `validate_canvas.py` enforces that each
@@ -95,10 +95,10 @@ See `${CLAUDE_PLUGIN_ROOT}/engine/agent-operating-contract.md` *Canvas writes â€
 
 1. Review new research data since last update.
 2. Add new opportunities with evidence citations.
-3. Refine or remove opportunities that evidence no longer supports.
+3. Refine opportunities, and set `status: discarded` with the reason on those the evidence no longer supports. Do not delete them.
 4. Add new solutions for validated opportunities.
 5. Update confidence scores based on new evidence.
-6. Prune solutions that have been invalidated.
+6. Move invalidated solutions to `.claude/canvas/archived-solutions.yml` with the verdict and why; what was ruled out is part of the record.
 
 ## Purpose stance on every solution (v0.120.0)
 
@@ -162,7 +162,7 @@ Flow: Opportunity (research) -> Solution hypothesis (Lean UX) -> Assumption test
 - Christensen: Competing Against Luck (JTBD informing opportunities)
 - Gilad: Evidence-Guided (ICE as Impact x Confidence x Ease with the Confidence Meter, for solutions; the version `/mycelium:ice-score` uses since 0.319.0). Ellis: the inventor of ICE
 - Gothelf: Lean UX (hypothesis-driven solution framing)
-- Hoskins: Scenarios as connective primitive (motivation + persona + simulation). Source: *The Product-Minded Engineer* (O'Reilly), ch. 1. (Corrected 2026-07-30: an earlier version of this line cited a "SAP talk, April 2026" that **does not exist** and listed a "means" element Hoskins never proposed. Both were recorded as fabricated in `docs/theories.md` on 2026-07-01; the correction never reached this file, so an agent reading this skill would have propagated an invented citation for four weeks.)
+- Hoskins: Scenarios as connective primitive (motivation + persona + simulation). Source: *The Product-Minded Engineer* (O'Reilly), ch. 1. (Corrected 2026-07-30: an earlier version of this line cited a "SAP talk, April 2026" that **does not exist** and listed a "means" element Hoskins never proposed. Both were recorded as fabricated in [docs/theories.md](https://github.com/haabe/mycelium/blob/main/docs/theories.md) on 2026-07-01; the correction never reached this file, so an agent reading this skill would have propagated an invented citation for four weeks.)
 
 ## Handling User-Supplied Content
 

@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import os
 import stat
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Callable, List, Optional, Tuple
 
@@ -160,6 +161,20 @@ def _walk(pin: PhasePin) -> int:
     except BaseException:
         os.close(current)
         raise
+
+
+@contextmanager
+def hold_phase(pin: PhasePin):
+    """Hold the pinned phase directory for a lock or an atomic ledger write."""
+    if not FD_RELATIVE:
+        _walk_by_path(pin)
+        yield None
+        return
+    descriptor = _walk(pin)
+    try:
+        yield descriptor
+    finally:
+        os.close(descriptor)
 
 
 def _walk_by_path(pin: PhasePin) -> str:

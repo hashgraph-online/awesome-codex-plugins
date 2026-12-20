@@ -105,9 +105,7 @@ Open `/extensions`, go to the Marketplaces tab, choose Add marketplace and paste
 
 ### Any client that reads Agent Skills
 
-```sh
-npx skills add exadel-inc/agentic-readiness-assessment
-```
+Install the skills with the [skills CLI](https://skills.sh), following its own instructions, and give it this repository: `exadel-inc/agentic-readiness-assessment`.
 
 For Zed, Warp, Windsurf, Amp and anything else that discovers skills on the filesystem, copy `skills/agentic-readiness-assessment/` into the client's skills directory, usually `.agents/skills/` in the repository you want to assess. `skills/agent-tool-call-latency/` audits the machine rather than one repository, so it belongs in the user-level skills directory, such as `~/.agents/skills/`.
 

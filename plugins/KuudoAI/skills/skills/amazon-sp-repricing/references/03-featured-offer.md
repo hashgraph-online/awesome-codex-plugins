@@ -47,7 +47,9 @@ competing on that ASIN, not to keep cutting.
 priced competitively against its reference. The page then pushes buyers into
 the offer list, and conversion drops for everyone. If your monitoring shows no
 winner rather than a competitor winning, the fix is a price move toward the
-reference, not a fight with a rival.
+reference, not a fight with a rival. Which reference price, whether meeting
+it clears the floor, and what to do when it doesn't:
+[`06-reference-prices-and-pricing-health.md`](06-reference-prices-and-pricing-health.md).
 
 **It rotates.** More than one seller can share the offer over time. A snapshot
 showing you losing may be a moment inside a rotation you partly win. This is

@@ -13,7 +13,7 @@ compatibility: Needs python3 and HTTPS to api.getchord.xyz. Set CHORD_API_KEY (f
 metadata:
   author: Chord (getchord.xyz)
   homepage: https://chordsi.xyz/s/daily-brief
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Daily Brief
@@ -42,14 +42,14 @@ Example: `python3 scripts/daily_brief.py crypto`
 - `briefs`: one per market, with `day` (UTC), `writtenAt` (UTC) and `headlinesRead`.
 - Each story: `title`, `summary` (one or two sentences), `tickers`, `assets` and `headlines` (`source`, `title`, `url`,
   `timeUtc`); `headlineCount` is how many headlines tell it.
-- `assets`: `priceUsdAtWriting` and `change24hPctAtWriting` (percent) are from when the story was written, not now.
-  `onChord` is the token Chord trades for the asset, or null.
+- `assets`: `priceUsd` and `change24hPct` (percent) are the figures now, not from when the story was written; null when
+  there is no live price. `onChord` is the token Chord trades for the asset, or null.
 - `news` (with a search): `items`, newest first, each with `timeUtc`, `source`, `kind`, `title`, `url`, `tickers`.
 - An error `WARMING` means today's stories are not written yet.
 
 ## How to answer the user
 
-1. Give each story in a sentence or two, in your words, then name the assets and their move with the time it is from.
+1. Give each story in a sentence or two, in your words, then name the assets and their move over the last 24 hours.
 2. Attribute claims to the outlet ("CoinDesk reported"). Link at least one headline per story.
 3. Say when the brief was written (`writtenAt`, UTC); for anything later, use the news search.
 4. No predictions, no buy or sell advice, no price targets.

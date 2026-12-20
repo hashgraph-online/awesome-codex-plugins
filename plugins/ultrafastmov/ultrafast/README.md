@@ -10,7 +10,7 @@
 <a href="#license"><img src="https://img.shields.io/badge/licence-Apache--2.0%20or%20MIT-ffe800?style=flat-square&labelColor=1d1b19" alt="Apache-2.0 or MIT"></a>
 <a href="docs/MCP.md"><img src="https://img.shields.io/badge/MCP-20%20tools-ff48b0?style=flat-square&labelColor=1d1b19" alt="MCP: 20 tools"></a>
 <a href="https://www.opensourcealternatives.to"><img src="https://www.opensourcealternatives.to/badge-osa.svg" height="20" alt="As seen on Open Source Alternatives"></a>
-<a href="https://alternativeto.net/software/ultrafast/about/?utm_source=badge&utm_medium=referral"><img src="https://alternativeto.net/static/badges/badge-wide-dark.svg" height="20" alt="You can find us on AlternativeTo"></a>
+<a href="https://alternativeto.net/software/ultrafast/about/?utm_source=badge&utm_medium=referral"><img src="https://alternativeto.net/static/badges/badge-wide-dark.svg" height="20" alt="ultrafast on AlternativeTo"></a>
 <a href="https://glama.ai/mcp/servers/ultrafastmov/ultrafast"><img src="https://glama.ai/mcp/servers/ultrafastmov/ultrafast/badges/score.svg" height="20" alt="ultrafast MCP server on Glama"></a>
 </p>
 
@@ -198,6 +198,10 @@ agy plugin install https://github.com/ultrafastmov/ultrafast          # Antigrav
 gemini extensions install https://github.com/ultrafastmov/ultrafast   # Gemini CLI
 ```
 
+For `codex exec`, also put `default_tools_approval_mode = "approve"` under
+`[mcp_servers.ultrafast]` in `~/.codex/config.toml`: with no one to ask, it
+refuses the tools that write files.
+
 Since June 2026 Gemini CLI takes only paid Gemini API keys, Vertex AI and Code
 Assist Standard or Enterprise; personal Google accounts use Antigravity CLI.
 
@@ -265,7 +269,8 @@ mixed into exports, with params driven by a soundtrack's loudness.
 (proxy to 4444 XQ) and transparent ProRes 4444, VP9 WebM with alpha, GIFs, PNG
 and EXR sequences and sound alone; rendered at any size, so 720p and a sharp
 4K come from the same 1080p document; any frame rate; four quality levels from
-a fast draft to a master.
+a fast draft to a master (more motion-blur samples, and more rays a pixel in a
+`raymarch`, most where it meets glass).
 
 **Made for agents.** Write JSON or call MCP tools. `uf check` finds mistakes
 before rendering; `uf review` renders the film and reports text that is

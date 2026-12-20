@@ -1,0 +1,7 @@
+.git/
+.github/
+__pycache__/
+*.pyc
+.DS_Store
+.env
+*.udf

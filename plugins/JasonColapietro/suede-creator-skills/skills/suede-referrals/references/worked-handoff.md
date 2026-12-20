@@ -32,3 +32,7 @@ Recalculate the example from the supplied values. Trace every payout condition
 to a named event and owner. Verify negative cases: self-referral, duplicate
 customer, cancellation before month two, refund after eligibility, and disputed
 attribution. The spec should state what each does to eligibility and appeal.
+
+## Decision check
+
+Calculate program return from incremental contribution, net of refunds and service costs, minus program costs, divided by program costs. Count rewards, tooling and labor once within the same cohort and observation window. At zero program cost report contribution instead of dividing by zero; absent an incrementality baseline label the result attributed, not causal.

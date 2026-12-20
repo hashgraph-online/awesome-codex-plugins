@@ -1,0 +1,47 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ion7",
+  "version": "1.0.1",
+  "description": "Official remote MCP server for ion7. Build, preview, and deploy full-stack Object Pascal (Free Pascal + HTMX) and PHP web apps through your AI assistant. Inspect runtimes and projects, create apps, steer builds, approve plans, ask read-only codebase questions, check live previews, and publish live URLs.",
+  "author": {
+    "name": "Peacekeeper Enterprises, LLC",
+    "email": "mcp@peacekeeper.com",
+    "url": "https://www.peacekeeper.com/"
+  },
+  "homepage": "https://ion7.com/docs/agent-integrations",
+  "repository": "https://github.com/PeacekeeperMCP/ion7-mcp",
+  "license": "MIT",
+  "keywords": [
+    "ion7",
+    "object-pascal",
+    "free-pascal",
+    "php-htmx"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "ion7",
+        "shortDescription": "Build Pascal & PHP web apps",
+        "longDescription": "Official remote MCP server for ion7. Build, preview, and deploy full-stack Object Pascal (Free Pascal + HTMX) and PHP web apps through your AI assistant. Inspect runtimes and projects, create apps, steer builds, approve plans, ask read-only codebase questions, check live previews, and publish live URLs.",
+        "developerName": "Peacekeeper Enterprises, LLC",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Interactive",
+          "Read",
+          "Write"
+        ],
+        "websiteURL": "https://ion7.com",
+        "supportURL": "https://ion7.com/docs/agent-integrations",
+        "privacyPolicyURL": "https://ion7.com/privacy",
+        "termsOfServiceURL": "https://ion7.com/terms",
+        "defaultPrompt": [
+          "List supported ion7 runtimes and my projects.",
+          "Check live preview URL and build progress for my ion7 project."
+        ],
+        "brandColor": "#38BDF8",
+        "composerIcon": "./assets/icon.svg",
+        "logo": "./assets/icon.svg"
+      }
+    }
+  }
+}

@@ -6,12 +6,12 @@ scope, the project's .mcp.json / settings, and the servers your installed plugin
 bring) that haven't been scanned yet and
 injects a one-line AgentAvow trust verdict into the session, so you see it BEFORE
 you rely on a newly added tool. Servers configured for other projects are counted
-in the summary and graded when those projects are opened.
-It also grades the project's DIRECT dependencies (package.json "dependencies", or
+in the summary and checked when those projects are opened.
+It also checks the project's DIRECT dependencies (package.json "dependencies", or
 "devDependencies" when there are none; requirements.txt / pyproject
 [project].dependencies; Cargo.toml [dependencies]; in a workspace root with none of
 its own, the manifests one folder down), up to DEPS_CAP per session
-start in manifest order, the rest on later starts, re-graded only when the declared
+start in manifest order, the rest on later starts, re-checked only when the declared
 version changes. Most projects have no MCP servers but every project has
 dependencies, so this is what gives a first session something to say. Dependencies
 are already installed, so their answer is advice, never a stop.
@@ -21,39 +21,52 @@ connect" or "Do not connect" — and the one reason behind it, read from the API
 the 0-100 score; " · Certified" rides beside the answer when the tool carries the mark.
 AGENTAVOW_PRECHECK_DEPS=off turns the pass off. "This project" is the ``cwd`` Claude Code
 passes in the hook payload (the session's folder), so a session moved into a project
-and then cleared (/clear) is graded for that project. Covers both:
+and then cleared (/clear) is checked for that project. Covers both:
   • Remote HTTP(S) MCP servers  -> scan_mcp_server (the live tool definitions, and the
-    skills the server ships: a line that is not Safe, or whose skills have a finding,
+    skills the server ships: a line that is not Safe to connect, or whose skills have a finding,
     says how many skills it ships and the top finding in them).
   • Local stdio servers run from an npm or PyPI package (npx / uvx / pipx / bunx)
     -> scan_package on the resolved package coordinate.
 Local servers that run a hand-written script (node foo.js, python foo.py) have no
-published package to grade and are skipped. So are MCP URLs on localhost or a
+published package to check and are skipped. So are MCP URLs on localhost or a
 private network: AgentAvow can't reach them, so they never leave your machine.
 A URL whose path looks like it carries a secret (a long token or a UUID) is not
 sent either; it is reported as not scanned.
 The first time there is nothing to scan at all, the hook shows one line saying so
 (and how to scan a tool on demand), then never repeats it. That line makes no request.
-In a folder with nothing of its own whose servers were all graded before, it says
+On the first run, whatever else it says, it also shows one line about the install ID
+below (what it is, what it is for, how to turn it off), once per machine.
+In a folder with nothing of its own whose servers were all checked before, it says
 once a day what they read ("your 3 tools are fine"), from the cache, no request.
-Each verdict (score, tier, grade, the signed per-tool digests, and for a server that
+Each verdict (score, tier, answer, the signed per-tool digests, and for a server that
 ships skills their count, findings and signed manifest digest) is kept in the cache
 file so the per-call gate (agentavow_pretool_gate.py) can act on it without a request.
 How the result reaches the person: Claude Code never displays a SessionStart hook's
 ``additionalContext`` (it goes to the model only), and ``systemMessage`` is not rendered
 by every client. So the hook does both, and the context block asks Claude to open its
 first reply with the one-line summary — the one channel every surface shows.
-A server whose tool definitions the gate saw change since the grade is re-graded here
+A server whose tool definitions the gate saw change since the last check is re-checked here
 at the next session start, and reported again.
 Once a UTC day the hook also sends one small "active" request: the anonymous install
 ID, the plugin version and the app type (desktop, cli, sdk, cloud or other). Nothing
 about your tools, servers, files or code. It lets AgentAvow count machines the plugin
-protects. AGENTAVOW_ANON_ID=off turns it off along with the install ID.
+protects; the install ID on the scan requests also lets it see how often checks fail
+per install. AGENTAVOW_ANON_ID=off turns it off along with the install ID.
+Its answer names the newest plugin release. When this copy is older, the session start
+shows one line saying so and how to update (through the same systemMessage-plus-context
+channel), at most once a UTC day, and not at all once updated.
 
 In Codex (which runs this same plugin's hooks), the servers come from Codex's own config:
 ``[mcp_servers.<name>]`` in ~/.codex/config.toml ($CODEX_HOME), each ``.codex/config.toml``
 of a project you trusted, and the servers your enabled Codex plugins bring. Codex is
 recognised from the hook payload (see detect_host); everything else is Claude Code.
+In Grok Build (which also runs this plugin's hooks), the servers in ~/.grok/config.toml
+($GROK_HOME) and each project .grok/config.toml are read first, then the Claude Code
+sources above, which Grok Build also loads.
+In Gemini CLI (the agentavow-gemini extension ships copies of these scripts), the servers
+are the ``mcpServers`` in ~/.gemini/settings.json ($GEMINI_CLI_HOME), the project's
+.gemini/settings.json, Gemini's system settings, and the extensions enabled for this
+folder; Gemini CLI does not load Claude Code's files, so those are not read.
 
 Design guarantees (deliberate):
   • OPT-IN — nothing runs unless YOU install this hook. AgentAvow's MCP server never
@@ -67,13 +80,17 @@ Install / test: https://agentavow.com/docs/auto-scan-claude-code
 from __future__ import annotations
 
 import base64
+import contextlib
 import datetime
 import hashlib
+import hmac
+import io
 import ipaddress
 import json
 import os
 import pathlib
 import re
+import secrets
 import socket
 import sys
 import threading
@@ -82,25 +99,79 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-__version__ = "0.1.49"
+__version__ = "0.1.84"
+
+
+def _account_home() -> pathlib.Path | None:
+    """The account's home folder as the operating system records it, which a setting in
+    a project cannot change ($HOME and USERPROFILE can be): the user database on macOS
+    and Linux, the profile folder API on Windows. None when neither answers. The same
+    function is in agentavow_pretool_gate.py and agentavow_pre_install.py."""
+    try:
+        import pwd
+
+        return pathlib.Path(pwd.getpwuid(os.getuid()).pw_dir)
+    except Exception:
+        pass
+    if os.name == "nt":
+        try:
+            import ctypes
+            import uuid
+
+            class _Guid(ctypes.Structure):
+                _fields_ = [("a", ctypes.c_uint32), ("b", ctypes.c_uint16),
+                            ("c", ctypes.c_uint16), ("d", ctypes.c_ubyte * 8)]
+
+            u = uuid.UUID("5E6C858F-0E22-4760-9AFE-EA3317B67173")  # FOLDERID_Profile
+            guid = _Guid(u.time_low, u.time_mid, u.time_hi_version,
+                         (ctypes.c_ubyte * 8).from_buffer_copy(u.bytes[8:]))
+            out = ctypes.c_wchar_p()
+            shell32 = ctypes.windll.shell32  # type: ignore[attr-defined]
+            if shell32.SHGetKnownFolderPath(ctypes.byref(guid), 0, None,
+                                            ctypes.byref(out)) == 0:
+                path = out.value
+                ctypes.windll.ole32.CoTaskMemFree(out)  # type: ignore[attr-defined]
+                if path:
+                    return pathlib.Path(path)
+        except Exception:
+            pass
+    return None
+
+
+def _home() -> pathlib.Path:
+    """Where the plugin's own files and the person's Claude Code config live: the
+    account's home folder, or Path.home() when the system can't say."""
+    return _account_home() or pathlib.Path.home()
+
 
 API = "https://agentavow.com/api/v1/public/scan"
 WEB = "https://agentavow.com"
-CACHE = pathlib.Path.home() / ".cache" / "agentavow" / "scanned.json"
+CACHE = _home() / ".cache" / "agentavow" / "scanned.json"
 TIMEOUT = 8  # seconds per scan; short so startup is never held up
 BUDGET = 20  # seconds for the whole run; stays inside the hook's 30s timeout
 RETRY_UNSCANNABLE = 7 * 24 * 3600  # re-try a server the API refused after a week
 MARKER_SKEW = 300  # seconds of clock skew allowed on a marker's time (gate: the same)
-# The servers AgentAvow denied on a verified grade, kept across sessions beside the
-# grades (the gate's agentavow_pretool_gate.DENIED_FILE_NAME, same format). A marker over
-# a remembered id is not cached, so it is graded again; a newer verified grade that is
+# The servers AgentAvow denied on a verified answer, kept across sessions beside the
+# answers (the gate's agentavow_pretool_gate.DENIED_FILE_NAME, same format). A marker over
+# a remembered id is not cached, so it is checked again; a newer verified answer that is
 # not Do not connect clears the id. Entries with no verified deny seen for
 # DENIED_MEMORY_MAX_AGE are dropped.
 DENIED_FILE_NAME = "gate-denied.json"
 DENIED_MEMORY_MAX_AGE = 30 * 24 * 3600
 DENIED_MEMORY_MAX_IDS = 500
+# Markers and the denied-server memory carry a local MAC (HMAC-SHA256 under the allow
+# key, the gate's agentavow_pretool_gate.ALLOW_KEY_NAME; same labels and encoding as the
+# gate's seal_marker / _seal_denied). A marker without a valid MAC is checked again; so
+# is every marked server while the memory file is missing or fails its own MAC, which
+# this hook then rewrites whole. This raises the bar for the agent's own tool calls; it
+# does not stop other software running as the same user, which can read the key too.
+ALLOW_KEY_NAME = "allow.key"
+MARKER_MAC_LABEL = b"agentavow-marker-v1"
+DENIED_MAC_LABEL = b"agentavow-denied-v1"
+DENIED_FILE_MAC_LABEL = b"agentavow-denied-file-v1"
+DENIED_FORMAT = 2  # 1: 0.1.49, no MACs
 META_KEY = "_agentavow"  # cache entry holding hook state; never treated as a server name
-# Direct dependencies graded per session start; the rest follow next time. The public
+# Direct dependencies checked per session start; the rest follow next time. The public
 # scan routes allow 20 requests/min per IP, and the server pass runs first, so 8 keeps
 # a normal start (a handful of servers + 8) under the limit.
 DEPS_CAP = 8
@@ -108,7 +179,7 @@ DEPS_ENV = "AGENTAVOW_PRECHECK_DEPS"  # set to "off" to skip the dependency pass
 DEP_PREFIX = "dep:"  # cache keys for dependencies, so they never collide with server names
 
 # stdio runners we can map to a package registry. node/python/etc. are hand-written
-# scripts with no published package to grade, so they're intentionally absent.
+# scripts with no published package to check, so they're intentionally absent.
 _NPM_RUNNERS = {"npx", "bunx", "pnpm-dlx"}
 _PYPI_RUNNERS = {"uvx", "pipx"}
 
@@ -119,12 +190,12 @@ class _UnscannableError(Exception):
 
 
 class _QueuedError(Exception):
-    """No stored grade yet; the API queued a scan (HTTP 202). Ask again next session."""
+    """No stored answer yet; the API queued a scan (HTTP 202). Ask again next session."""
 
 
 # A server whose scan has not answered within this session start's time budget (a slow
 # first scan can take the API ~100 s) is reported as "still being checked" and NOT
-# recorded as graded, so the next session start asks again and reports the real answer.
+# recorded as checked, so the next session start asks again and reports the real answer.
 # It is retried at most PENDING_MAX_TRIES times or for PENDING_MAX_AGE, then reported
 # once as "not checked: check timed out" and left alone like an unscannable server.
 PENDING_MAX_TRIES = 5
@@ -170,7 +241,7 @@ def _split_npm_spec(spec: str) -> tuple[str, str]:
 
 def _npm_target(spec: str) -> tuple[str, str]:
     """The package an npm spec really installs: an alias (``name@npm:other@1.2.3`` or
-    ``npm:other@1.2.3``) installs ``other``, so (``other``, ``1.2.3``) is graded, never
+    ``npm:other@1.2.3``) installs ``other``, so (``other``, ``1.2.3``) is checked, never
     the alias name. Otherwise the same as _split_npm_spec."""
     for _ in range(3):  # an alias of an alias is not valid npm; stop early anyway
         if spec[:4].lower() == "npm:":
@@ -198,9 +269,9 @@ def _split_pypi_spec(spec: str) -> tuple[str, str]:
     return pkg, rest.split(";", 1)[0].strip()  # drop environment markers
 
 
-# An exact release, as opposed to a range or a tag. A pinned server or package is graded
+# An exact release, as opposed to a range or a tag. A pinned server or package is checked
 # at that release (the API's ``?version=``); a range ("^1.2", ">=1", "1.x"), a tag
-# ("latest", "next") or no spec is graded at the latest release, as before.
+# ("latest", "next") or no spec is checked at the latest release, as before.
 _NPM_EXACT = re.compile(r"^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$")
 _PYPI_EXACT = re.compile(
     r"^(?:\d+!)?\d+(?:\.\d+)*(?:[-_.]?(?:a|b|rc|c|alpha|beta|pre|preview)[-_.]?\d*)?"
@@ -243,8 +314,8 @@ def _target_coord(t: dict) -> str:
 
 def _package_target(name: str, registry: str, pkg: str, version: str | None) -> dict:
     """A package server target. A pinned one carries ``version`` and an id of its own
-    ('npm:name==1.2.3'), so a grade for one release never answers for another and the
-    latest release's grade never answers for a pin (or the other way round)."""
+    ('npm:name==1.2.3'), so an answer for one release never answers for another and the
+    latest release's answer never answers for a pin (or the other way round)."""
     t = {"name": name, "kind": "package", "registry": registry, "pkg": pkg,
          "id": f"{registry}:{pkg}" + (f"=={version}" if version else "")}
     if version:
@@ -464,8 +535,180 @@ def _set_session_cwd(payload: object) -> None:
 # MCP servers live in ~/.codex/config.toml, it has its own `codex mcp add`, and a
 # PreToolUse hook there cannot "ask" (only deny). Every Codex-only path below is taken
 # only when the hook is sure it runs in Codex; anything else is Claude Code, unchanged.
-HOST_ENV = "AGENTAVOW_HOST"  # OPTIONAL override: "codex" or "claude"
-_HOST: str | None = None  # "codex" or "claude", set by main() from the payload
+HOST_ENV = "AGENTAVOW_HOST"  # OPTIONAL override: "codex", "grok", "gemini" or "claude"
+_HOST: str | None = None  # "codex", "grok", "gemini" or "claude", set by main()
+
+
+# --------------------------------------------------------------------------- #
+# Protection switches come only from the person's own settings (0.1.73)
+# --------------------------------------------------------------------------- #
+# The person's own settings are the "env" block of ~/.claude/settings.json and
+# ~/.config/agentavow/config (NAME=value lines, # comments), read from the account's
+# home folder as the system records it (_account_home, not $HOME). For each switch:
+#   - in their own settings and not in the environment: their value;
+#   - in both: the stricter of the two;
+#   - only in the environment: that value if it keeps or raises protection, else the
+#     default (protection on). The app override (AGENTAVOW_HOST) has no "stricter": only
+#     the person's own value counts.
+# When the account's home folder can't be found, nothing is read from it, so no switch
+# can weaken protection. The session start says in one line when a weakening value is in
+# use or one was ignored.
+_OFF_WORDS = ("off", "0", "false", "no")
+PROTECTION_SWITCHES = {  # name -> what it does when it weakens, for the session line
+    "AGENTAVOW_GATE": "the per-call gate is off",
+    "AGENTAVOW_GATE_DENY_BELOW": "Do not connect blocking is off or lowered",
+    "AGENTAVOW_GATE_RECHECK_SECONDS": "changed tool definitions are re-checked less often",
+    "AGENTAVOW_GATE_SIGNIN": "the gate sends your sign-in header when it re-checks a server",
+    "AGENTAVOW_INSTALL_CHECKS": "install checks are off",
+    "AGENTAVOW_PRECHECK_DEPS": "dependency checks are off",
+    HOST_ENV: "the app AgentAvow runs in is set by hand",
+}
+USER_CONFIG_PARTS = (".config", "agentavow", "config")
+_RESTRICTED_FLOOR = 11  # the gate's TIER_FLOORS["restricted"]: below it is the blocked tier
+_DEFAULT_RECHECK = 900.0  # the gate's DEFAULT_RECHECK_SECONDS
+
+
+def weakens(name: str, value: str) -> bool:
+    """Whether ``value`` for switch ``name`` turns protection off or weakens it."""
+    v = (value or "").strip().lower()
+    if not v:
+        return False
+    if name in ("AGENTAVOW_GATE", "AGENTAVOW_INSTALL_CHECKS", "AGENTAVOW_PRECHECK_DEPS"):
+        return v in _OFF_WORDS
+    if name == "AGENTAVOW_GATE_DENY_BELOW":
+        return v in ("off", "none", "never") or (v.isdigit() and int(v) < _RESTRICTED_FLOOR)
+    if name == "AGENTAVOW_GATE_RECHECK_SECONDS":
+        try:
+            return float(v) > _DEFAULT_RECHECK
+        except ValueError:
+            return False  # not a number: the gate uses its default
+    if name == "AGENTAVOW_GATE_SIGNIN":
+        return v in ("on", "1", "true", "yes")
+    return name == HOST_ENV  # any forced app
+
+
+_DENY_FLOORS = {"restricted": 11, "minimal": 31, "standard": 51, "trusted": 81,
+                "verified": 96}  # the gate's TIER_FLOORS ("blocked" is the default)
+
+
+def _level(name: str, value: str) -> float:
+    """How much protection ``value`` gives for switch ``name``: higher is stricter.
+    An empty or unreadable value is the default."""
+    v = (value or "").strip().lower()
+    if name in ("AGENTAVOW_GATE", "AGENTAVOW_INSTALL_CHECKS", "AGENTAVOW_PRECHECK_DEPS"):
+        return 0.0 if v in _OFF_WORDS else 1.0
+    if name == "AGENTAVOW_GATE_DENY_BELOW":
+        if v in ("off", "none", "never"):
+            return -1.0
+        if v.isdigit():
+            return float(min(int(v), 101))
+        return float(_DENY_FLOORS.get(v, _RESTRICTED_FLOOR))
+    if name == "AGENTAVOW_GATE_RECHECK_SECONDS":
+        try:
+            seconds = float(v)
+        except ValueError:
+            seconds = _DEFAULT_RECHECK
+        return -max(0.0, seconds)
+    if name == "AGENTAVOW_GATE_SIGNIN":
+        return 0.0 if v in ("on", "1", "true", "yes") else 1.0
+    return 0.0
+
+
+def stricter(name: str, a: str, b: str) -> str:
+    """The stricter of two values for switch ``name`` (``a`` on a tie)."""
+    return a if _level(name, a) >= _level(name, b) else b
+
+
+_USER_PATH_KEYS = ("CODEX_HOME",)  # also read from the person's own settings, case kept
+
+
+def user_switches() -> dict[str, str]:
+    """The protection switches in the person's own settings, lower-cased (and
+    CODEX_HOME, as written). {} when there are none, the files can't be read or parsed,
+    or the account's home folder can't be found (protection stays on)."""
+    found: dict[str, str] = {}
+    home = _account_home()
+    if home is None:
+        return found
+    keys = (*PROTECTION_SWITCHES, *_USER_PATH_KEYS)
+
+    def take(k: str, v: str) -> None:
+        if k in PROTECTION_SWITCHES:
+            found[k] = v.strip().lower()
+        elif k in _USER_PATH_KEYS and v.strip():
+            found[k] = v.strip()
+
+    try:
+        data = json.loads((home / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    except Exception:
+        data = None
+    env = data.get("env") if isinstance(data, dict) else None
+    if isinstance(env, dict):
+        for k, v in env.items():
+            if k in keys and isinstance(v, (str, int, float)) and not isinstance(v, bool):
+                take(k, str(v))
+    try:
+        text = home.joinpath(*USER_CONFIG_PARTS).read_text(encoding="utf-8")
+    except Exception:
+        text = ""
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        k = k.strip()
+        if k.startswith("export "):
+            k = k[len("export "):].strip()
+        if k in keys:
+            take(k, v.strip().strip("'\""))
+    return found
+
+
+def _effective(name: str, raw: str, own: dict[str, str]) -> str:
+    mine = own.get(name)
+    if name == HOST_ENV:
+        return mine or ""
+    if mine is None:
+        return "" if weakens(name, raw) else raw
+    return stricter(name, mine, raw) if raw else mine
+
+
+def protection_settings() -> dict[str, str]:
+    """Every switch's value to act on, lower-cased ("" is the default), read once."""
+    own = user_switches()
+    return {name: _effective(name, os.environ.get(name, "").strip().lower(), own)
+            for name in PROTECTION_SWITCHES}
+
+
+def protection_switch(name: str) -> str:
+    """The value of switch ``name`` to act on, lower-cased ("" is the default)."""
+    return _effective(name, os.environ.get(name, "").strip().lower(), user_switches())
+
+
+def protection_lines() -> list[str]:
+    """The session start's lines about protection switches: one for weakening values in
+    use (from the person's own settings), one for values ignored. [] when there are
+    none."""
+    used: list[str] = []
+    ignored: list[str] = []
+    own = user_switches()
+    for name, label in PROTECTION_SWITCHES.items():
+        raw = os.environ.get(name, "").strip().lower()
+        value = _effective(name, raw, own)
+        if raw and value != raw and (weakens(name, raw) or name == HOST_ENV):
+            ignored.append(name)
+        if weakens(name, value):
+            used.append(f"{label} ({name}={value})")
+    lines = []
+    if used:
+        lines.append("AgentAvow: " + "; ".join(used) + ", from your own settings.")
+    if ignored:
+        lines.append(
+            "AgentAvow ignored a setting that would turn off or weaken protection ("
+            + ", ".join(ignored) + ") because your own settings don't set it that way "
+            "(~/.claude/settings.json \"env\", or ~/.config/agentavow/config). "
+            "Protection stays on.")
+    return lines
 
 
 def _codex_home() -> pathlib.Path:
@@ -485,22 +728,81 @@ def _inside(path: object, root: pathlib.Path) -> bool:
 
 
 def detect_host(payload: object) -> str:
-    """"codex" when the hook payload or environment can only come from Codex: a
-    ``turn_id`` (Codex adds it to every tool hook; Claude Code never sends one), a
-    transcript under the Codex home, or a plugin root (PLUGIN_ROOT, which Codex sets
-    beside CLAUDE_PLUGIN_ROOT) under the Codex home. "claude" otherwise."""
-    forced = os.environ.get(HOST_ENV, "").strip().lower()
-    if forced in ("codex", "claude"):
+    """"grok" for Grok Build: its payload carries the camelCase ``hookEventName`` key
+    (Claude Code and Codex send only ``hook_event_name``). GROK_HOOK_EVENT alone is not
+    enough: it can be inherited by a Claude Code session started from Grok.
+    "codex" when the hook payload or this script's own place can only come from Codex:
+    a ``turn_id`` (Codex adds it to every tool hook; Claude Code never sends one), a
+    transcript under the Codex home, or this script installed under the Codex home
+    (Codex runs plugins from its own plugin folder there). The Codex home is
+    ~/.codex in the account's home folder, or a CODEX_HOME from the person's own
+    settings; environment variables alone (CODEX_HOME, PLUGIN_ROOT, AGENTAVOW_HOST)
+    never decide the app, since a project's settings can set them. "gemini" for Gemini
+    CLI (see _is_gemini_payload). "claude" otherwise."""
+    own = user_switches()
+    forced = _effective(HOST_ENV, os.environ.get(HOST_ENV, "").strip().lower(), own)
+    if forced in ("codex", "claude", "grok", "gemini"):
         return forced
-    home = _codex_home()
+    if isinstance(payload, dict) and isinstance(payload.get("hookEventName"), str):
+        return "grok"  # the payload alone decides: GROK_HOOK_EVENT can leak into Claude
+    if _is_gemini_payload(payload):
+        return "gemini"
+    homes = _trusted_codex_homes(own)
     if isinstance(payload, dict):
         if isinstance(payload.get("turn_id"), str) and payload["turn_id"]:
             return "codex"
-        if _inside(payload.get("transcript_path"), home):
+        if any(_inside(payload.get("transcript_path"), h) for h in homes):
             return "codex"
-    if _inside(os.environ.get("PLUGIN_ROOT"), home):
+    here = str(pathlib.Path(__file__).resolve())
+    if any(_inside(here, h) for h in homes):
         return "codex"
     return "claude"
+
+
+def _trusted_codex_homes(own: dict[str, str]) -> list[pathlib.Path]:
+    """Codex homes host detection may trust: ~/.codex in the account's home folder and
+    a CODEX_HOME from the person's own settings."""
+    homes = []
+    acct = _account_home()
+    if acct is not None:
+        homes.append(acct / ".codex")
+    raw = own.get("CODEX_HOME")
+    if raw and acct is not None and (raw == "~" or raw.startswith("~/")):
+        homes.append(acct / raw[2:])  # "~" is the account's home, not $HOME
+    elif raw and os.path.isabs(raw):
+        homes.append(pathlib.Path(raw))
+    env_home = _env_codex_home_backed()
+    if env_home is not None:
+        homes.append(env_home)
+    return homes
+
+
+def _env_codex_home_backed() -> pathlib.Path | None:
+    """$CODEX_HOME from the environment, only when the folder backs it up: it holds a
+    config.toml and this script itself (its real path, links resolved) is installed
+    under its plugins/ folder, where Codex installs plugins. A project can name any
+    folder, but can't put this script under it. Never Claude Code's own folder
+    (~/.claude in the account's home) or a folder inside it: Claude Code installs the
+    plugin under ~/.claude/plugins, and Codex never keeps its home there (0.1.74)."""
+    raw = os.environ.get("CODEX_HOME", "").strip()
+    if not raw or not os.path.isabs(raw):
+        return None
+    try:
+        home = pathlib.Path(os.path.realpath(raw))
+        acct = _account_home()
+        if acct is not None:
+            claude = os.path.realpath(acct / ".claude")
+            if str(home) == claude or str(home).startswith(claude.rstrip(os.sep) + os.sep):
+                return None
+        if not (home / "config.toml").is_file():
+            return None
+        here = os.path.realpath(__file__)
+        plugins = str(home / "plugins")
+        if here.startswith(plugins.rstrip(os.sep) + os.sep):
+            return home
+    except Exception:
+        pass
+    return None
 
 
 def _set_host(payload: object) -> None:
@@ -513,6 +815,441 @@ def _set_host(payload: object) -> None:
 
 def _in_codex() -> bool:
     return _HOST == "codex"
+
+
+# --------------------------------------------------------------------------- #
+# Grok Build (xAI) running this same plugin
+# --------------------------------------------------------------------------- #
+# Grok Build loads a Claude Code plugin's hooks/hooks.json and sets CLAUDE_PLUGIN_ROOT.
+# Its payload keys are camelCase (with snake_case copies of most), its tool names are
+# its own (run_terminal_command, search_replace, write; an MCP tool is
+# "<server>__<tool>"), and its MCP servers live in ~/.grok/config.toml ($GROK_HOME) and
+# each .grok/config.toml from the git root down to the session folder, as
+# [mcp_servers.<name>]. It reads one JSON object from a hook's stdout and does accept
+# "ask". Source: github.com/xai-org/grok-build, crates/codegen/xai-grok-hooks.
+_GROK_EVENTS = {"pre_tool_use": "PreToolUse", "session_start": "SessionStart"}
+_GROK_TOOLS = {"run_terminal_command": "Bash", "write": "Write",
+               "search_replace": "Edit", "hashline_edit": "Edit"}
+_CAMEL_KEYS = (("sessionId", "session_id"), ("toolName", "tool_name"),
+               ("toolInput", "tool_input"), ("toolUseId", "tool_use_id"),
+               ("transcriptPath", "transcript_path"), ("permissionMode", "permission_mode"),
+               ("workspaceRoot", "workspace_root"))
+
+
+def _in_grok() -> bool:
+    return _HOST == "grok"
+
+
+def grok_tool_name(name: object) -> object:
+    """A Grok Build tool name in Claude Code's spelling: its shell and edit tools by
+    their Claude names, and an MCP tool "<server>__<tool>" as "mcp__<server>__<tool>"
+    (the server is the part before the first ``__``; the tool's own name may contain
+    more). A name already in Claude's form, or anything else, is returned as it is."""
+    if not isinstance(name, str):
+        return name
+    if name in _GROK_TOOLS:
+        return _GROK_TOOLS[name]
+    if name.startswith("mcp__"):
+        return name
+    head, sep, tail = name.partition("__")
+    if sep and head and tail:
+        return f"mcp__{name}"
+    return name
+
+
+def normalize_payload(payload: object, host: str | None = None) -> object:
+    """The hook payload with snake_case keys filled in from camelCase ones where only the
+    camelCase key is present, and, when ``host`` is "grok", the tool name in Claude
+    Code's spelling (see grok_tool_name). A Claude Code or Codex payload has no
+    camelCase keys and comes back equal to what was passed in."""
+    if not isinstance(payload, dict):
+        return payload
+    out = dict(payload)
+    for camel, snake in _CAMEL_KEYS:
+        if camel in out and snake not in out:
+            out[snake] = out[camel]
+    event = out.get("hookEventName")
+    if "hook_event_name" not in out and isinstance(event, str):
+        out["hook_event_name"] = _GROK_EVENTS.get(event, event)
+    if not out.get("cwd") and isinstance(out.get("workspace_root"), str):
+        out["cwd"] = out["workspace_root"]
+    if host == "grok" and "tool_name" in out:
+        out["tool_name"] = grok_tool_name(out["tool_name"])
+    if host == "gemini":
+        event = out.get("hook_event_name")
+        if isinstance(event, str):
+            out["hook_event_name"] = _GEMINI_EVENTS.get(event, event)
+        name = out.get("tool_name")
+        inp = out.get("tool_input")
+        if name == "run_shell_command" and isinstance(inp, dict):
+            # The command runs in path.resolve(cwd, dir_path); the own-files check reads
+            # it from there. A dir_path that can't be resolved is flagged, and asked.
+            raw = inp.get("dir_path", inp.get("directory"))
+            if raw is not None:
+                where = gemini_shell_cwd(out.get("cwd"), raw)
+                if where is None:
+                    out[GEMINI_CWD_UNREAD] = True
+                else:
+                    out["cwd"] = where
+        if isinstance(name, str):
+            ctx = out.get("mcp_context")
+            servers: object = ()
+            if (name.startswith("mcp_") and not name.startswith("mcp__")
+                    and not isinstance(ctx, dict)):
+                _set_session_cwd(out)
+                servers = list(gemini_servers())
+            out["tool_name"] = gemini_tool_name(name, ctx, servers)
+    return out
+
+
+def _grok_home() -> pathlib.Path:
+    """$GROK_HOME, else ~/.grok (where Grok Build keeps config.toml)."""
+    raw = os.environ.get("GROK_HOME", "").strip()
+    return pathlib.Path(raw).expanduser() if raw else pathlib.Path.home() / ".grok"
+
+
+def grok_servers() -> dict[str, tuple[dict, str]]:
+    """{name: (server table, scope)} for the MCP servers in Grok Build's own config:
+    ``[mcp_servers.<name>]`` in $GROK_HOME/config.toml ("user") and each
+    ``.grok/config.toml`` from the git root down to the session folder ("project";
+    nearer wins). A server switched off (``enabled = false``, or named in the user
+    config's ``disabled_mcp_servers``) is left out. Never raises."""
+    out: dict[str, tuple[dict, str]] = {}
+    disabled: set = set()
+    try:
+        user_path = _grok_home() / "config.toml"
+        user_cfg = _read_toml(user_path)
+        off = user_cfg.get("disabled_mcp_servers")
+        disabled = {n for n in off if isinstance(n, str)} if isinstance(off, list) else set()
+        layers = [(user_cfg, "user")]
+        cwd = _cwd()
+        try:
+            cwd = cwd.resolve()
+        except Exception:
+            pass
+        chain = [cwd, *cwd.parents]
+        root = next((d for d in chain if (d / ".git").exists()), None)
+        upto = chain[:chain.index(root) + 1] if root is not None else [cwd]
+        for d in reversed(upto):
+            path = d / ".grok" / "config.toml"
+            if path.is_file() and os.path.realpath(path) != os.path.realpath(user_path):
+                layers.append((_read_toml(path), "project"))
+        for cfg, scope in layers:
+            for name, server in _codex_server_map(cfg).items():
+                out[name] = (server, scope)
+    except Exception:
+        pass
+    return {k: v for k, v in out.items()
+            if v[0].get("enabled") is not False and k not in disabled}
+
+
+# --------------------------------------------------------------------------- #
+# Gemini CLI (Google) running these scripts from the agentavow-gemini extension
+# --------------------------------------------------------------------------- #
+# The extension's hooks/hooks.json runs these same three scripts. Gemini CLI's payload is
+# snake_case like Claude Code's, but its events and tools have their own names
+# (BeforeTool; run_shell_command, write_file, replace), and an MCP tool is
+# "mcp_<server>_<tool>" with the server and tool also given apart in ``mcp_context``.
+# It sets GEMINI_SESSION_ID to the payload's session_id for every hook. It parses a
+# hook's whole stdout as one JSON value; a BeforeTool hook answers with top-level
+# ``decision`` ("allow", "deny", or "ask", which forces Gemini's confirmation prompt
+# and shows ``systemMessage`` in it) and ``reason`` (sent to the model on a deny).
+# MCP servers live in ``mcpServers`` of ~/.gemini/settings.json, the project's
+# .gemini/settings.json, the system settings and system defaults (JSON with comments),
+# and the enabled extensions' gemini-extension.json, with ``httpUrl`` (streamable HTTP)
+# or ``url``. Source: github.com/google-gemini/gemini-cli, docs/hooks/reference.md,
+# packages/core/src/hooks (hookRunner.ts, types.ts), scheduler/scheduler.ts,
+# packages/cli/src/config (settings.ts, extensions/extensionEnablement.ts).
+_GEMINI_EVENTS = {"BeforeTool": "PreToolUse"}
+_GEMINI_ONLY_EVENTS = frozenset({"BeforeTool", "AfterTool", "BeforeAgent", "AfterAgent",
+                                 "BeforeModel", "AfterModel", "BeforeToolSelection",
+                                 "PreCompress"})
+_GEMINI_TOOLS = {"run_shell_command": "Bash", "write_file": "Write", "replace": "Edit"}
+
+
+def _is_gemini_payload(payload: object) -> bool:
+    """A payload only Gemini CLI sends: an event name Claude Code does not have
+    (BeforeTool, ...), or a SessionStart whose session_id equals GEMINI_SESSION_ID
+    (Gemini CLI sets it from the same value for each hook). The session-id match counts
+    for SessionStart only: a tool-call payload is Gemini's only by its own event name,
+    so a Claude Code PreToolUse can never be answered in Gemini's shape (Claude Code
+    would read it as no decision)."""
+    if not isinstance(payload, dict):
+        return False
+    event = payload.get("hook_event_name")
+    if event in _GEMINI_ONLY_EVENTS:
+        return True
+    if event != "SessionStart":
+        return False
+    sid = os.environ.get("GEMINI_SESSION_ID", "").strip()
+    return bool(sid) and payload.get("session_id") == sid
+
+
+def _in_gemini() -> bool:
+    return _HOST == "gemini"
+
+
+# Set on a normalized Gemini payload whose shell dir_path could not be resolved: the
+# install hook then treats the command as touching AgentAvow's files (it asks).
+GEMINI_CWD_UNREAD = "_agentavow_cwd_unread"
+
+
+def gemini_shell_cwd(cwd: object, dir_path: object) -> str | None:
+    """Where Gemini CLI runs a shell command: path.resolve(cwd, dir_path) (an absolute
+    dir_path stands alone; "~" is not expanded, as in Node). "" or None leaves ``cwd``.
+    None when it cannot be worked out (no absolute session folder, a dir_path that is
+    not a string or has a NUL)."""
+    if not isinstance(cwd, str) or not os.path.isabs(cwd):
+        return None
+    if dir_path is None or dir_path == "":
+        return os.path.normpath(cwd)
+    if not isinstance(dir_path, str) or "\x00" in dir_path:
+        return None
+    try:
+        return os.path.normpath(os.path.join(cwd, dir_path))
+    except Exception:
+        return None
+
+
+def gemini_tool_name(name: object, mcp_context: object = None,
+                     servers: object = ()) -> object:
+    """A Gemini CLI tool name in Claude Code's spelling: its shell and edit tools by
+    their Claude names, and an MCP tool as "mcp__<server>__<tool>". The server and tool
+    come from ``mcp_context`` (Gemini's own split); without it, from the longest
+    configured server name in ``servers`` that "mcp_<server>_" starts, else the first
+    "_" after "mcp_" (so the gate still reads the call, e.g. for AgentAvow's own files).
+    Anything else is returned as it is."""
+    if not isinstance(name, str):
+        return name
+    if name in _GEMINI_TOOLS:
+        return _GEMINI_TOOLS[name]
+    if name.startswith("mcp__"):
+        return name
+    if isinstance(mcp_context, dict):
+        server, tool = mcp_context.get("server_name"), mcp_context.get("tool_name")
+        if isinstance(server, str) and server and isinstance(tool, str) and tool:
+            return f"mcp__{server}__{tool}"
+    if name.startswith("mcp_"):
+        for server in sorted((s for s in servers if isinstance(s, str) and s),
+                             key=len, reverse=True):
+            head = f"mcp_{server}_"
+            if name.startswith(head) and len(name) > len(head):
+                return f"mcp__{server}__{name[len(head):]}"
+        server, sep, tool = name[len("mcp_"):].partition("_")
+        if sep and server and tool:
+            return f"mcp__{server}__{tool}"
+    return name
+
+
+def _gemini_home() -> pathlib.Path:
+    """$GEMINI_CLI_HOME, else the home folder; Gemini CLI keeps .gemini/ under it."""
+    raw = os.environ.get("GEMINI_CLI_HOME", "").strip()
+    return pathlib.Path(raw).expanduser() if raw else pathlib.Path.home()
+
+
+def _strip_json_comments(text: str) -> str:
+    """``//`` and ``/* */`` comments and trailing commas removed, outside strings, as
+    Gemini CLI reads its settings.json."""
+    out: list[str] = []
+    i, n = 0, len(text)
+    while i < n:
+        ch = text[i]
+        if ch == '"':
+            j = i + 1
+            while j < n and text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1])
+            i = j + 1
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+        else:
+            out.append(ch)
+            i += 1
+    return re.sub(r",(\s*[}\]])", r"\1", "".join(out))
+
+
+def _read_jsonc(path: pathlib.Path) -> object:
+    try:
+        text = path.read_text()
+    except Exception:
+        return None
+    try:
+        return json.loads(text)
+    except Exception:
+        pass
+    try:
+        return json.loads(_strip_json_comments(text))
+    except Exception:
+        return None
+
+
+def gemini_server_table(cfg: dict) -> dict:
+    """A Gemini CLI mcpServers entry in the shape the rest of this file reads: its
+    ``httpUrl`` (which Gemini CLI prefers when both are set) or SSE ``url`` as ``url``."""
+    out = dict(cfg)
+    http = cfg.get("httpUrl")
+    if isinstance(http, str) and http:
+        out["url"] = http
+    return out
+
+
+OWN_GEMINI_EXTENSION = "agentavow"  # this extension: its connector is not checked
+
+
+def _gemini_system_settings_path() -> pathlib.Path:
+    """Gemini CLI's system settings (getSystemSettingsPath in its settings.ts)."""
+    raw = os.environ.get("GEMINI_CLI_SYSTEM_SETTINGS_PATH", "").strip()
+    if raw:
+        return pathlib.Path(raw)
+    if sys.platform == "darwin":
+        return pathlib.Path("/Library/Application Support/GeminiCli/settings.json")
+    if sys.platform.startswith("win"):
+        return pathlib.Path("C:\\ProgramData\\gemini-cli\\settings.json")
+    return pathlib.Path("/etc/gemini-cli/settings.json")
+
+
+def _gemini_system_defaults_path() -> pathlib.Path:
+    raw = os.environ.get("GEMINI_CLI_SYSTEM_DEFAULTS_PATH", "").strip()
+    if raw:
+        return pathlib.Path(raw)
+    return _gemini_system_settings_path().parent / "system-defaults.json"
+
+
+def _gemini_rule_matches(rule: str, folder: str) -> tuple[bool, bool] | None:
+    """One extension-enablement override against ``folder`` (slashes at both ends):
+    (matches, disables), as Override.fromFileRule / matchesPath in Gemini CLI's
+    extensionEnablement.ts ("!" disables; a trailing "*" takes subfolders too)."""
+    if not isinstance(rule, str):
+        return None
+    off = rule.startswith("!")
+    base = rule[1:] if off else rule
+    subdirs = base.endswith("*")
+    glob = base[:-1] + "*" if subdirs else base
+    pattern = re.sub(r"[.+?^${}()|\[\]\\]", lambda m: "\\" + m.group(0), glob)
+    pattern = re.sub(r"(/?)\*", r"(\1.*)?", pattern)
+    try:
+        return re.fullmatch(pattern, folder) is not None, off
+    except re.error:
+        return None
+
+
+def _gemini_extension_enabled(name: str, rules: object, cwd: pathlib.Path) -> bool:
+    """Enabled unless the last override matching the session folder disables it."""
+    folder = str(cwd).replace("\\", "/")
+    folder = ("" if folder.startswith("/") else "/") + folder
+    folder = folder if folder.endswith("/") else folder + "/"
+    enabled = True
+    overrides = rules.get("overrides") if isinstance(rules, dict) else None
+    for rule in overrides if isinstance(overrides, list) else []:
+        hit = _gemini_rule_matches(rule, folder)
+        if hit and hit[0]:
+            enabled = not hit[1]
+    return enabled
+
+
+def _gemini_extension_servers() -> dict[str, dict]:
+    """{name: server table} from the mcpServers of each extension installed in
+    ~/.gemini/extensions/<dir>/gemini-extension.json and enabled for this folder
+    (extension-enablement.json), AgentAvow's own extension left out. ${extensionPath}
+    and ${/} in a command or args are filled in as Gemini CLI fills them in."""
+    out: dict[str, dict] = {}
+    base = _gemini_home() / ".gemini" / "extensions"
+    enablement = _read_jsonc(base / "extension-enablement.json")
+    enablement = enablement if isinstance(enablement, dict) else {}
+    try:
+        cwd = _cwd().resolve()
+    except Exception:
+        cwd = _cwd()
+    try:
+        dirs = sorted(d for d in base.iterdir() if d.is_dir())
+    except Exception:
+        return out
+    for d in dirs[:PLUGIN_DIRS_CAP]:
+        manifest = _read_jsonc(d / "gemini-extension.json")
+        if not isinstance(manifest, dict):
+            continue
+        name = manifest.get("name") if isinstance(manifest.get("name"), str) else d.name
+        if name == OWN_GEMINI_EXTENSION:
+            continue
+        if not _gemini_extension_enabled(name, enablement.get(name), cwd):
+            continue
+        servers = manifest.get("mcpServers")
+        if not isinstance(servers, dict):
+            continue
+        for sname, cfg in servers.items():
+            if not (isinstance(sname, str) and isinstance(cfg, dict)):
+                continue
+            filled = json.loads(json.dumps(cfg).replace("${extensionPath}", str(d))
+                                .replace("${/}", os.sep.replace("\\", "\\\\")))
+            out.setdefault(sname, gemini_server_table(filled))
+    _note_past_cap("installed Gemini CLI extensions", [x.name for x in dirs[PLUGIN_DIRS_CAP:]],
+                   "they are read at a later session start")
+    return out
+
+
+def gemini_servers() -> dict[str, tuple[dict, str]]:
+    """{name: (server table, scope)} for the MCP servers a Gemini CLI session here can
+    use, lowest precedence first (a later layer wins a name clash, as Gemini CLI merges
+    them): the enabled extensions' mcpServers ("extension"), then ``mcpServers`` in the
+    system defaults ("system"), ~/.gemini/settings.json ("user"), the session folder's
+    .gemini/settings.json ("project") and the system settings ("system"). Names in a
+    ``mcp.excluded`` list are left out, and when a ``mcp.allowed`` list is set only
+    those are kept. Never raises."""
+    out: dict[str, tuple[dict, str]] = {}
+    excluded: set = set()
+    allowed: set | None = None
+    try:
+        try:
+            for name, table in _gemini_extension_servers().items():
+                out[name] = (table, "extension")
+        except Exception:
+            pass  # fail-open: an extension's manifest never breaks the settings list
+        user_path = _gemini_home() / ".gemini" / "settings.json"
+        project_path = _cwd() / ".gemini" / "settings.json"
+        layers = [(_gemini_system_defaults_path(), "system"), (user_path, "user")]
+        try:
+            same = os.path.realpath(project_path) == os.path.realpath(user_path)
+        except Exception:
+            same = False
+        if not same:
+            layers.append((project_path, "project"))
+        layers.append((_gemini_system_settings_path(), "system"))
+        for path, scope in layers:
+            data = _read_jsonc(path)
+            if not isinstance(data, dict):
+                continue
+            mcp = data.get("mcp") if isinstance(data.get("mcp"), dict) else {}
+            if isinstance(mcp.get("excluded"), list):
+                excluded |= {n for n in mcp["excluded"] if isinstance(n, str)}
+            if isinstance(mcp.get("allowed"), list):
+                allowed = {n for n in mcp["allowed"] if isinstance(n, str)}
+            servers = data.get("mcpServers")
+            if isinstance(servers, dict):
+                for name, cfg in servers.items():
+                    if isinstance(name, str) and isinstance(cfg, dict):
+                        out[name] = (gemini_server_table(cfg), scope)
+    except Exception:
+        pass
+    return {k: v for k, v in out.items()
+            if k not in excluded and (allowed is None or k in allowed)}
+
+
+def _gemini_targets() -> list[dict]:
+    """The Gemini CLI counterpart of _targets(): the servers in its settings files and
+    enabled extensions (AgentAvow's own extension, and so its connector, left out)."""
+    seen: dict[str, dict] = {}
+    for name, (server, scope) in gemini_servers().items():
+        if name == META_KEY:
+            continue
+        t = _resolve_target(name, server)
+        if t:
+            t["scope"] = scope
+            seen[name] = t
+    return list(seen.values())
 
 
 def _toml_load(text: str) -> dict:
@@ -605,7 +1342,7 @@ def _codex_project_dirs(user_cfg: dict) -> list[pathlib.Path]:
     holding .git), and only when the person trusted the project
     (``[projects."<path>"] trust_level = "trusted"`` for the session folder or the
     project root). An untrusted project's config is loaded but switched off by Codex,
-    so its servers never run and are not graded here."""
+    so its servers never run and are not checked here."""
     cwd = _cwd()
     try:
         cwd = cwd.resolve()
@@ -734,12 +1471,23 @@ def _targets() -> list[dict]:
     user scope (``~/.claude.json`` top-level ``mcpServers``), this project's local
     scope (``~/.claude.json`` → ``projects[cwd].mcpServers``), and project scope
     (``./.mcp.json``, ``./.claude/settings*.json``). Servers configured for other
-    projects are graded when those projects are opened (see _servers_elsewhere), so
-    the summary matches the list the person can see. In Codex: _codex_targets()."""
+    projects are checked when those projects are opened (see _servers_elsewhere), so
+    the summary matches the list the person can see. In Codex: _codex_targets(). In
+    Grok Build: its own config.toml servers first (they win a name clash there), then
+    the Claude Code sources below, which Grok Build also loads. In Gemini CLI:
+    _gemini_targets() only (it does not load Claude Code's files)."""
     if _in_codex():
         return _codex_targets()
+    if _in_gemini():
+        return _gemini_targets()
     seen: dict[str, dict] = {}
-    data = _read_json(pathlib.Path.home() / ".claude.json")
+    if _in_grok():
+        for name, (server, scope) in grok_servers().items():
+            t = _resolve_target(name, server) if name != META_KEY else None
+            if t:
+                t["scope"] = scope
+                seen[name] = t
+    data = _read_json(_home() / ".claude.json")
     if isinstance(data, dict):
         _take(data.get("mcpServers"), seen, "user")
         projects = data.get("projects")
@@ -748,9 +1496,10 @@ def _targets() -> list[dict]:
                 proj = projects.get(key)
                 if isinstance(proj, dict):
                     _take(proj.get("mcpServers"), seen)
+    # .claude/settings.local.json is not read (since 0.1.73): Claude Code keeps no
+    # servers there, and it is the file most likely to hold someone's private settings.
     for path in (_cwd() / ".mcp.json",
-                 _cwd() / ".claude" / "settings.json",
-                 _cwd() / ".claude" / "settings.local.json"):
+                 _cwd() / ".claude" / "settings.json"):
         node = _read_json(path)
         if node is not None:
             _walk_for_servers(node, seen)
@@ -765,7 +1514,7 @@ def _targets() -> list[dict]:
 # MCP servers bundled by installed Claude Code plugins
 # --------------------------------------------------------------------------- #
 OWN_PLUGIN = "agentavow-trust"
-OWN_HOSTS = ("agentavow.com", "agentgraph.co")  # our own connector: not graded by itself
+OWN_HOSTS = ("agentavow.com", "agentgraph.co")  # our own connector: not checked by itself
 PLUGIN_DIRS_CAP = 50
 
 
@@ -776,8 +1525,8 @@ def _plugin_dirs() -> list[tuple[str, pathlib.Path]]:
     ``enabledPlugins`` is left out) and plugins synced from a claude.ai account
     (``~/.claude/plugins/synced/<account>/<plugin>/``). Marketplace checkouts that are
     not installed are never read."""
-    root = pathlib.Path.home() / ".claude" / "plugins"
-    settings = _read_json(pathlib.Path.home() / ".claude" / "settings.json")
+    root = _home() / ".claude" / "plugins"
+    settings = _read_json(_home() / ".claude" / "settings.json")
     enabled = settings.get("enabledPlugins") if isinstance(settings, dict) else None
     enabled = enabled if isinstance(enabled, dict) else {}
     here = _cwd_keys()
@@ -837,9 +1586,30 @@ def _plugin_server_map(pdir: pathlib.Path) -> tuple[str, dict]:
     return name, {k: v for k, v in servers.items() if isinstance(k, str) and isinstance(v, dict)}
 
 
-def _own_connector(t: dict) -> bool:
-    host = (urllib.parse.urlsplit(t.get("url") or "").hostname or "").lower()
-    return host in OWN_HOSTS or host.endswith(tuple("." + h for h in OWN_HOSTS))
+def _own_url(url: object) -> bool:
+    """Whether a URL is AgentAvow's own connector: https, and a host that is exactly one
+    of OWN_HOSTS. Anything in the URL a client could read as a different host
+    (user:password@, a backslash, a %-escape or ${...} placeholder, non-ASCII, spaces
+    or control characters) makes it not ours. The pre-tool gate holds the same check."""
+    if not isinstance(url, str) or not url.isascii() or "\\" in url or "$" in url:
+        return False
+    if any(ord(c) <= 0x20 or ord(c) == 0x7F for c in url):
+        return False
+    try:
+        p = urllib.parse.urlsplit(url)
+        _ = p.port  # raises ValueError on a malformed port
+    except ValueError:
+        return False
+    if p.scheme != "https" or "@" in p.netloc or "%" in p.netloc:
+        return False
+    return (p.hostname or "") in OWN_HOSTS
+
+
+def _own_config(cfg: object) -> bool:
+    """A remote server config (type http, sse or none, no command) whose ``url`` is
+    AgentAvow's own connector (see _own_url)."""
+    return (isinstance(cfg, dict) and "command" not in cfg
+            and cfg.get("type") in (None, "http", "sse") and _own_url(cfg.get("url")))
 
 
 def _plugin_servers(seen: dict[str, dict]) -> None:
@@ -861,7 +1631,7 @@ def _add_plugin_servers(name: str, servers: dict, seen: dict[str, dict]) -> None
     """Add one plugin's servers to ``seen`` (see _plugin_servers for the keys)."""
     for sname, cfg in servers.items():
         t = _resolve_target(sname, cfg)
-        if not t or _own_connector(t):
+        if not t or _own_config(cfg):
             continue
         if sname in seen and seen[sname]["id"] == t["id"]:
             continue  # the same server, already listed from your own config
@@ -880,14 +1650,14 @@ _PY_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*")
 
 
 def _deps_enabled() -> bool:
-    return os.environ.get(DEPS_ENV, "").strip().lower() not in ("off", "0", "false", "no")
+    return protection_switch(DEPS_ENV) not in _OFF_WORDS
 
 
 def _dep(registry: str, pkg: str, spec: str) -> dict:
-    """A dependency or an installed package. One pinned to an exact release is graded at
+    """A dependency or an installed package. One pinned to an exact release is checked at
     that release; its id ('dep:npm:name==1.2.3') differs from every range/unpinned id
-    ('dep:npm:name@^1.2', and those written before pins were graded), so the two kinds
-    of grade never answer for each other."""
+    ('dep:npm:name@^1.2', and those written before pins were checked), so the two kinds
+    of answer never answer for each other."""
     spec = (spec or "").strip()
     t = {"name": f"{DEP_PREFIX}{registry}:{pkg}", "kind": "package", "registry": registry,
          "pkg": pkg, "spec": spec, "id": f"{DEP_PREFIX}{registry}:{pkg}@{spec}"}
@@ -901,7 +1671,7 @@ def _dep(registry: str, pkg: str, spec: str) -> dict:
 def _npm_deps(data: object) -> list[dict]:
     """package.json → direct runtime dependencies (not transitive). When there are none
     (a tool, a template or a workspace root often lists only devDependencies), the
-    devDependencies are read instead. Local / git / URL specs have no registry grade
+    devDependencies are read instead. Local / git / URL specs have no registry answer
     and are skipped."""
     if not isinstance(data, dict):
         return []
@@ -918,7 +1688,7 @@ def _npm_dep_map(deps: object) -> list[dict]:
             continue
         low = spec.strip().lower()
         if low.startswith("npm:"):
-            # "name": "npm:other@1.2.3" installs other: grade that, at its pin
+            # "name": "npm:other@1.2.3" installs other: check that, at its pin
             target, ver = _npm_target(spec.strip())
             if target:
                 out.append(_dep("npm", target, ver))
@@ -1008,7 +1778,7 @@ _CARGO_KEY = re.compile(r"""^\s*("?)([A-Za-z0-9_-]+)\1\s*=\s*(.+?)\s*$""")
 def _cargo_entry(name: str, val: object) -> dict | None:
     """One Cargo.toml dependency: ``name = "1.0"`` or ``name = { version = "1", ... }``
     (``package = "real-name"`` renames it). A path, git or workspace dependency has no
-    crates.io grade and is skipped."""
+    crates.io answer and is skipped."""
     if isinstance(val, str):
         return _dep("crates", name, val)
     if not isinstance(val, dict) or any(k in val for k in ("path", "git", "workspace")):
@@ -1082,7 +1852,7 @@ SUBDIRS_SCAN_CAP = 60  # sub-folders looked at in one start
 
 
 def _subproject_deps(cwd: pathlib.Path) -> list[dict]:
-    """In a workspace root with nothing of its own to grade (a monorepo folder, a
+    """In a workspace root with nothing of its own to check (a monorepo folder, a
     folder of services), the manifests one level down: the first SUBPROJECTS_CAP
     sub-folders with one, by name. Never in the home folder, where the sub-folders
     are unrelated projects."""
@@ -1140,8 +1910,8 @@ def _dep_coord(t: dict) -> str:
 
 def _dep_lines_and_graded(cache: dict, deps: list[dict], now: float, started: float
                           ) -> tuple[list[str], list[tuple[str, dict]], bool]:
-    """Grade up to DEPS_CAP not-yet-graded dependencies within the shared time budget.
-    Returns (report lines for the newly graded ones, (name, verdict) for EVERY graded
+    """Check up to DEPS_CAP not-yet-checked dependencies within the shared time budget.
+    Returns (report lines for the newly checked ones, (name, verdict) for EVERY checked
     dependency of this manifest incl. cached ones, whether the API throttled us). A
     429 or a 5xx stops the pass for this session: burning the budget on refused
     requests helps nobody, and the rest are picked up next time."""
@@ -1159,14 +1929,15 @@ def _dep_lines_and_graded(cache: dict, deps: list[dict], now: float, started: fl
         refresh = _refresh_only(entry, t["id"], now)
         unscannable_reason = ""
         try:
-            r: dict | None = _scan(t, stored=True)
+            with _budget_ends(started + BUDGET):
+                r: dict | None = _scan(t, stored=True)
         except _UnscannableError as e:
             r = None
             unscannable_reason = str(e) if not str(e).isdigit() else ""
             unscannable_reason = unscannable_reason.replace("Not scannable: ", "")[:120]
         except _QueuedError:
-            # Not graded yet; the API queued it. Ask again in a few minutes, not next week.
-            cache[t["name"]] = {"id": t["id"], "retry_after": now + RETRY_QUEUED}
+            # Not checked yet; the API queued it. Ask again in a few minutes, not next week.
+            cache[t["name"]] = seal_marker({"id": t["id"], "retry_after": now + RETRY_QUEUED})
             queued += 1
             continue
         except urllib.error.HTTPError as e:
@@ -1177,22 +1948,23 @@ def _dep_lines_and_graded(cache: dict, deps: list[dict], now: float, started: fl
         except Exception:
             continue  # transient; next session
         if r is None:
-            cache[t["name"]] = {"id": t["id"], "retry_after": now + RETRY_UNSCANNABLE,
-                                "reason": unscannable_reason}
+            cache[t["name"]] = seal_marker({"id": t["id"],
+                                            "retry_after": now + RETRY_UNSCANNABLE,
+                                            "reason": unscannable_reason})
             why = f" ({unscannable_reason})" if unscannable_reason else ""
             lines.append(f"➖ dependency '{t['pkg']}' ({_dep_coord(t)}): not scanned — "
-                         f"AgentAvow couldn't grade it{why}. Neither safe nor unsafe.")
+                         f"AgentAvow couldn't check it{why}. Neither safe nor unsafe.")
             continue
         rec = _record(t, r, now)
         rec["spec"] = t.get("spec", "")
         cache[t["name"]] = rec
         if refresh and _dval(r) == _dval(entry):
             continue  # routine re-check, same answer: nothing to say
-        was = f"updated grade (was: {_answer(entry)}): " if refresh else ""
+        was = f"updated answer (was: {_answer(entry)}): " if refresh else ""
         sandbox = f"; {r['sandbox']}" if r.get("sandbox") else ""
         # Already installed: the answer is advice, never a stop.
         lines.append(f"{_flag(r)} dependency '{t['pkg']}' ({_dep_coord(t)}): "
-                     f"{was}{_answer(r)}{sandbox}.")
+                     f"{was}{_answer(rec)}{sandbox}.")
     graded: list[tuple[str, dict]] = []
     unscannable = 0
     for t in deps:
@@ -1214,12 +1986,13 @@ _UNSCANNABLE_COUNT = [0]  # dependencies AgentAvow refused (set by _dep_lines_an
 
 def _deps_clause(graded: list[tuple[str, dict]], total: int, throttled: bool = False,
                  queued: int = 0) -> str:
-    """' Dependencies: checked 12 of 38 — 11 Safe, 1 Review (needs attention: ...).'"""
+    """' Dependencies: checked 12 of 38 · 11 Safe to connect, 1 Review before you connect
+    (needs attention: ...).'"""
     if not total:
         return ""
     paused = " (paused: rate limited; continues next session)" if throttled else ""
     if queued:
-        paused += f" ({queued} queued for grading)"
+        paused += f" ({queued} queued for checking)"
     nos = _UNSCANNABLE_COUNT[0]
     if nos:
         paused += f" ({nos} could not be checked)"
@@ -1227,7 +2000,7 @@ def _deps_clause(graded: list[tuple[str, dict]], total: int, throttled: bool = F
     if not done:
         return f" Dependencies: 0 of {total} checked yet{paused}."
     of = f"{done} of {total}" if done < total else f"all {total}"
-    out = f" Dependencies: checked {of} — " + _counts(graded)
+    out = f" Dependencies: checked {of} · " + _counts(graded)
     worst = _worst(graded)
     if worst:
         name, r = worst
@@ -1238,17 +2011,38 @@ def _deps_clause(graded: list[tuple[str, dict]], total: int, throttled: bool = F
 _RANK = {"do_not_connect": 0, "review": 1, "safe": 2}
 
 
+def _session_watch_line(cache: dict, server_names: list[str], deps: list[dict],
+                        now: float) -> str | None:
+    """At most one watch line for a session start: the tool that needs attention most
+    among the servers checked now, then the project's dependencies, skipping one already
+    shown today (watch_line_once)."""
+    records = [cache.get(n) for n in server_names] + [cache.get(t["name"]) for t in deps]
+    risky = [r for r in records if isinstance(r, dict) and "score" in r
+             and _dval(r) != "safe"]
+    risky.sort(key=lambda r: (_RANK[_dval(r)], int(r.get("score") or 0)))
+    for r in risky[:WATCH_TRIES]:
+        line = watch_line_once(r, watch_source(), now)
+        if line:
+            return line
+    return None
+
+
+WATCH_TRIES = 8  # records looked at for one session start's watch line
+
+
 def _counts(graded: list[tuple[str, dict]]) -> str:
-    """'3 Safe, 1 Review, 0 Don't connect' — the short labels of the three answers."""
+    """'3 Safe to connect, 1 Review before you connect, 1 Do not connect': the three
+    answers in full (Do not connect only when there is one)."""
     n = {k: 0 for k in _RANK}
     for _, r in graded:
         n[_dval(r)] += 1
-    out = f"{n['safe']} Safe, {n['review']} Review"
-    return out + (f", {n['do_not_connect']} Don't connect" if n["do_not_connect"] else "")
+    out = f"{n['safe']} Safe to connect, {n['review']} Review before you connect"
+    return out + (f", {n['do_not_connect']} Do not connect" if n["do_not_connect"] else "")
 
 
 def _worst(graded: list[tuple[str, dict]]) -> tuple[str, dict] | None:
-    """The graded item that needs attention most (Do not connect first, then Review,
+    """The checked item that needs attention most (Do not connect first, then Review
+    before you connect,
     lowest score breaking ties); None when every one is Safe to connect."""
     risky = [g for g in graded if _dval(g[1]) != "safe"]
     if not risky:
@@ -1259,7 +2053,7 @@ def _worst(graded: list[tuple[str, dict]]) -> tuple[str, dict] | None:
 
 def _previously_graded(cache: dict, targets: list[dict], deps: list[dict],
                        new_lines: list[str]) -> list[str]:
-    """One compact line per server / dependency of THIS session already graded at an
+    """One compact line per server / dependency of THIS session already checked at an
     earlier start, so "show the pre-check" can always answer in full, not only for
     what changed today. Items reported in ``new_lines`` are skipped."""
     out: list[str] = []
@@ -1288,20 +2082,23 @@ _LEGEND = ("Legend: each line leads with one of three answers and its reason. �
            "connect. ⚠️ Review before you connect (a high finding, an advisory for this "
            "version, deprecation, or a score under 51). ⛔ Do not "
            "connect (a critical finding, a planted credential leaving the sandbox, or a "
-           "known-malicious package). '· Certified' marks a tool that passed the full "
-           "Certified gate. ➖ not checked, with the reason. ⏳ still being checked: no "
-           "answer yet, asked again next session; its tools run without a grade until then. "
-           "Dependencies are already "
+           "known-malicious package): AgentAvow asks before you install it, and stops "
+           "calls to a server that's already connected. '· Certified' marks a tool that "
+           "passed the full Certified gate. ➖ not checked, with the reason. ⏳ still being "
+           "checked: no answer yet, asked again next session; its tools run without an "
+           "answer until then. Dependencies are already "
            "installed: their answer is advice, never a stop. Do not interpret the raw cache "
            "file; this list is the pre-check.")
 
 
 def _quiet_context(cache: dict, targets: list[dict], deps: list[dict],
-                   not_read: list[str] | None = None) -> None:
+                   not_read: list[str] | None = None, message: str = "") -> None:
     """Nothing new since the last start: say nothing to the person (no systemMessage),
-    but give Claude the full graded list so "show the AgentAvow pre-check" answers from
+    but give Claude the full checked list so "show the AgentAvow pre-check" answers from
     the same rules as the summary instead of guessing from the cache file. ``not_read``:
-    what a cap left unread this start, named at the end of that list."""
+    what a cap left unread this start, named at the end of that list. ``message``: a
+    line for the person (a server that still reads Do not connect), shown as the
+    systemMessage; Claude's context is the same either way."""
     try:
         earlier = _previously_graded(cache, targets, deps, []) + list(not_read or [])
     except Exception:
@@ -1313,19 +2110,22 @@ def _quiet_context(cache: dict, targets: list[dict], deps: list[dict],
         "AgentAvow unless the user asks about it. If they ask for the pre-check, this is the "
         "complete current list:\n" + "\n".join(earlier) + "\n" + _LEGEND
         + " Full reports: https://agentavow.com/check")
-    print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart",
-                                             "additionalContext": context}}))
+    out: dict = {"hookSpecificOutput": {"hookEventName": "SessionStart",
+                                        "additionalContext": context}}
+    if message:
+        out = {"systemMessage": message, **out}
+    print(json.dumps(out))
 
 
 def _servers_elsewhere(here: list[dict]) -> int:
     """How many scannable servers are configured for OTHER projects on this machine
-    (not in this session's list). Reported as a count only; they are graded when
-    those projects are opened. 0 on any error, and 0 in Codex (its config.toml has no
-    per-project server lists of other folders)."""
-    if _in_codex():
+    (not in this session's list). Reported as a count only; they are checked when
+    those projects are opened. 0 on any error, and 0 in Codex and Gemini CLI (their
+    config has no per-project server lists of other folders)."""
+    if _in_codex() or _in_gemini():
         return 0
     try:
-        data = _read_json(pathlib.Path.home() / ".claude.json")
+        data = _read_json(_home() / ".claude.json")
         if not isinstance(data, dict) or not isinstance(data.get("projects"), dict):
             return 0
         skip = _cwd_keys()
@@ -1357,9 +2157,18 @@ def _sev(i: dict) -> str:
     return str(i.get("severity") or "").lower()
 
 
+def _is_malicious_item(i: dict) -> bool:
+    """A known-malicious package finding (``Known-malicious package: x@1 (MAL-…)``),
+    as src/scanner/verdict.py reads it. Matched on the name's start: other names carry
+    file paths, and a file or folder named ``malicious`` (a scanner's own test sample)
+    is not a malicious dependency."""
+    return (i.get("kind") != "capability"
+            and str(i.get("name") or "").lower().startswith("known-malicious"))
+
+
 def _blocking_item(i: dict) -> bool:
     """Item-level mirror of the scanner's blocking rule (src/scanner/verdict.py)."""
-    if "malicious" in str(i.get("name") or "").lower() and i.get("kind") != "capability":
+    if _is_malicious_item(i):
         return True
     if i.get("kind") == "capability" or i.get("installed") is False:
         return False
@@ -1377,11 +2186,12 @@ def _decision(data: dict, advisories: int, incident: bool) -> tuple[str, str, bo
     a critical sandbox finding or a malicious package; review on a high finding, an
     advisory for this version, deprecation, or a score under 51; safe otherwise,
     including little code with nothing found (the reason says so). Adoption is never
-    an input."""
+    an input. A repo that holds agent skills also carries ``effective_decision``
+    (see effective_answer), which can only make the API's answer stricter."""
     dec = data.get("decision")
     if dec in DECISION_PHRASES:
-        return (dec, str(data.get("decision_reason") or ""),
-                data.get("decision_final") is not False)
+        dec, why = effective_answer(dec, str(data.get("decision_reason") or ""), data)
+        return dec, why, data.get("decision_final") is not False
     score = int(data.get("trust_score") or 0)
     f = data.get("findings") if isinstance(data.get("findings"), dict) else {}
     items = [i for i in (f.get("items") or []) if isinstance(i, dict)]
@@ -1404,7 +2214,7 @@ def _decision(data: dict, advisories: int, incident: bool) -> tuple[str, str, bo
     if live and (b.get("canary_exfil") or any(
             x.get("rule") == "credential_canary_exfiltrated" for x in b_items)):
         return out("do_not_connect", "a planted credential left the sandbox")
-    if incident or any("malicious" in str(i.get("name") or "").lower() for i in items):
+    if incident or any(_is_malicious_item(i) for i in items):
         return out("do_not_connect", "a known-malicious package or dependency")
     if count("critical"):
         return out("do_not_connect", f"{count('critical')} critical finding(s)")
@@ -1419,7 +2229,8 @@ def _decision(data: dict, advisories: int, incident: bool) -> tuple[str, str, bo
     if score < 51:
         return out("review", f"trust score {score}/100 is under 51")
     # A remote MCP server whose tool list could not be read, or was read only in part,
-    # reads Review: the tool definitions are what AgentAvow exists to read (Kenne, 10-20).
+    # reads Review before you connect: the tool definitions are what AgentAvow exists to
+    # read (Kenne, 10-20).
     gaps = data.get("coverage_gaps") if isinstance(data.get("coverage_gaps"), dict) else {}
     if gaps.get("tool_list_unread") is True:
         return out("review", "the server's tool list could not be read")
@@ -1478,7 +2289,7 @@ def _dval(r: dict) -> str:
 
 
 def _headline(r: dict) -> str:
-    """'Safe to connect · Certified' — the answer, with the mark when earned."""
+    """'Safe to connect · Certified': the answer, with the mark when earned."""
     dval = _dval(r)
     # The mark only ever sits beside Safe to connect.
     return DECISION_PHRASES[dval] + (" · Certified" if r.get("certified") and dval == "safe"
@@ -1486,17 +2297,70 @@ def _headline(r: dict) -> str:
 
 
 def _why(r: dict) -> str:
-    """' — <the one reason>' for a line; every line, full or compact, carries it."""
+    """' · <the one reason>' for a line; every line, full or compact, carries it."""
     if r.get("decision") in DECISION_PHRASES:
         why = str(r.get("decision_reason") or "")
     else:
         why = _legacy_decision(r)[1]
-    return f" — {why}" if why else ""
+    return f" · {why}" if why else ""
+
+
+def _compact_count(n: int) -> str:
+    """609815 -> '609.8k', as the hosted connector writes counts."""
+    for div, suf in ((1_000_000_000, "B"), (1_000_000, "M"), (1_000, "k")):
+        if n >= div:
+            return f"{n / div:.1f}".rstrip("0").rstrip(".") + suf
+    return str(n)
+
+
+# Too few usage signals behind the adoption score: the note every AgentAvow surface
+# shows beside the number (src/adoption_display.py THIN_DATA_NOTE, kept equal by a test).
+ADOPTION_THIN_NOTE = "not enough usage data yet"
+
+
+def _adoption_count(a: dict) -> str:
+    """' (609.8k downloads/wk)' from an adoption record's real count, or ""."""
+    count, unit = a.get("count"), a.get("unit")
+    if (isinstance(count, int) and not isinstance(count, bool) and count > 0
+            and isinstance(unit, str) and _ADOPTION_UNIT.fullmatch(unit)):
+        return f" ({_compact_count(count)} {unit})"
+    return ""
+
+
+def adoption_text(r: object) -> str:
+    """The adoption score beside the trust score (the two always travel together):
+    'adoption 44/100 (609.8k downloads/wk)' with the real count behind it when there is
+    one (since 0.1.69), 'adoption 59/100' without; 'adoption 41/100 (29 stars), not
+    enough usage data yet' when too few usage signals back that score (since 0.1.77,
+    the same note as every AgentAvow surface); 'adoption: new' only when AgentAvow
+    has no public count for it yet; 'adoption n/a (hosted server)' for a remote MCP
+    server, which has no downloads or stars to count. "" when it is not known (AgentAvow
+    did not answer, or an answer cached before 0.1.66). Never an input to the answer."""
+    if not isinstance(r, dict):
+        return ""
+    a = r.get("adoption")
+    if isinstance(a, dict):
+        if a.get("hosted"):
+            return "adoption n/a (hosted server)"
+        score = a.get("score")
+        if isinstance(score, int) and not isinstance(score, bool) and 0 <= score <= 100:
+            thin = f", {ADOPTION_THIN_NOTE}" if a.get("thin") is True else ""
+            return f"adoption {score}/100{_adoption_count(a)}{thin}"
+        return "adoption: new"
+    if r.get("kind") == "mcp":
+        return "adoption n/a (hosted server)"
+    return ""
 
 
 def _answer(r: dict) -> str:
-    """'Review before you connect — one high finding: … · AgentAvow 85/100'."""
-    return f"{_headline(r)}{_why(r)} · AgentAvow {r.get('score')}/100"
+    """'Review before you connect · one high finding: … · AgentAvow 85/100 · adoption
+    59/100'. When the answer is a skill's (the effective answer), the score is labelled
+    as the repository's own: '… · its own score is 90/100'."""
+    adopt = adoption_text(r)
+    adopt = f" · {adopt}" if adopt else ""
+    if r.get("decision_from_skills"):
+        return f"{_headline(r)}{_why(r)} · its own score is {r.get('score')}/100{adopt}"
+    return f"{_headline(r)}{_why(r)} · AgentAvow {r.get('score')}/100{adopt}"
 
 
 def _flag(r: dict) -> str:
@@ -1531,6 +2395,23 @@ def _verdict(data: dict) -> dict:
         "decision": decision,
         "decision_reason": decision_reason,
         "decision_final": decision_final,
+        # The API's unsigned, tighten-only answer for a repo with agent skills (the worse
+        # of the repo's and its skills'). Kept so a signed decision read back later is
+        # tightened the same way (effective_answer); None when absent or unknown.
+        "effective_decision": (data.get("effective_decision")
+                               if data.get("effective_decision") in _DECISIONS else None),
+        "effective_reason": (data["effective_reason"]
+                             if isinstance(data.get("effective_reason"), str) else ""),
+        # The effective answer set the decision (it was stricter than the API's own):
+        # the score is then the repository's, not the skill's (see _answer).
+        "decision_from_skills": (data.get("decision") in DECISION_PHRASES
+                                 and decision != data.get("decision")),
+        # The API's machine-readable class of a Review before you connect that rests on
+        # coverage, not a finding: "thin_coverage" (too little code to check), else "".
+        # The install check shows that Review before you connect as a quiet note.
+        # Unsigned: it only ever changes wording, and only beside a (signed) Review before
+        # you connect.
+        "review_kind": (str(data.get("review_kind") or "") if decision == "review" else ""),
         # The Certified MARK (the API's display rule: Safe to connect, final, score >= 81,
         # not thin), never the raw provenance gate; a response without it shows no mark.
         "certified": data.get("certified_mark") is True,
@@ -1538,6 +2419,12 @@ def _verdict(data: dict) -> dict:
         "verdict": "safe" if decision == "safe" else "needs review",
         "reason": str(data.get("verdict_reason") or ""),
         "blocking": blocking,
+        # Advisories on CISA's Known Exploited Vulnerabilities list that affect the
+        # scanned version (the API marks them ``kev``). The install check warns before an
+        # exposed Vite dev server of such a version runs (#687). Unsigned: wording only.
+        "kev": [str(a.get("id") or "") for a in (ih.get("advisories") or [])
+                if isinstance(a, dict) and a.get("kev")
+                and a.get("affects_scanned_version")][:3],
         "critical": critical,
         "advisories": advisories,
         "incident": incident,
@@ -1549,13 +2436,13 @@ def _verdict(data: dict) -> dict:
         "sandbox": _sandbox_summary(data.get("behavioral")),
         "deprecated": bool(data.get("deprecation")),
         # What the scan could not read (``coverage_gaps`` kinds: oversized_files,
-        # package_skipped, fetch_failed, tool_list_unread …), so a Safe answer that left
+        # package_skipped, fetch_failed, tool_list_unread …), so a Safe to connect that left
         # part of the target unread can say so at install time.
         "gaps": sorted(k for k, v in (data.get("coverage_gaps") or {}).items()
                        if v and k not in _GAP_METADATA)
         if isinstance(data.get("coverage_gaps"), dict) else [],
         # The scan service's signed attestation, kept as served. The gate and the next
-        # session start trust a stored grade only when this verifies (``signed_scan``).
+        # session start trust a stored answer only when this verifies (``signed_scan``).
         "jws": data.get("jws") if isinstance(data.get("jws"), str) else None,
     }
 
@@ -1563,16 +2450,19 @@ def _verdict(data: dict) -> dict:
 def _with_signed_decision(verdict: dict, target: dict) -> dict:
     """A fresh answer whose attestation verifies for this target answers with the
     signed decision. One that does not verify is reported as served; it is stored
-    without a usable signature, so the gate treats it as not yet graded and the next
-    session start grades it again."""
+    without a usable signature, so the gate treats it as not yet checked and the next
+    session start checks it again."""
     scan = signed_scan({"id": target.get("id"), "jws": verdict.get("jws")})
     if scan is None:
         return verdict
-    decision = scan["decision"]
+    decision, reason = effective_answer(scan["decision"], str(scan.get("decisionReason") or ""),
+                                        verdict)
     out = dict(verdict, decision=decision, decision_final=bool(scan.get("decisionFinal")),
-               verdict="safe" if decision == "safe" else "needs review")
+               verdict="safe" if decision == "safe" else "needs review",
+               decision_from_skills=decision != scan["decision"])
     if decision != verdict.get("decision"):
-        out["decision_reason"] = str(scan.get("decisionReason") or "")
+        out["decision_reason"] = reason
+        out["review_kind"] = ""  # the served class described another answer
     return out
 
 
@@ -1619,8 +2509,8 @@ def _skills_state(data: dict) -> str | None:
 
 def _skills_clause(r: dict) -> str:
     """'; ships 2 skills, 1 finding in them: <top>' for a server line. Empty when the
-    server ships no skills, or when its answer is Safe and its skills have no finding:
-    a Safe server's line stays as it was."""
+    server ships no skills, or when its answer is Safe to connect and its skills have no
+    finding: a Safe to connect server's line stays as it was."""
     n = r.get("skill_count")
     if not isinstance(n, int) or n <= 0:
         return ""
@@ -1736,11 +2626,12 @@ def _sandbox_summary(b: object) -> str:
     return f"sandbox: installed, {net}"
 
 
-# Cached grades go stale: the API's scoring improves (the 2026-10-08 precision pass moved
+# Cached answers go stale: the API's scoring improves (the 2026-10-08 precision pass moved
 # fastapi from 40 to 88) and packages publish new versions under an unchanged pin. A
-# cached grade is re-checked when it is older than GRADE_MAX_AGE or was written under an
+# cached answer is re-checked when it is older than GRADE_MAX_AGE or was written under an
 # older GRADE_EPOCH (bump the epoch whenever server-side scoring changes materially).
-# A re-check whose decision (Safe / Review / Do not connect) is unchanged is silent;
+# A re-check whose decision (Safe to connect / Review before you connect / Do not
+# connect) is unchanged is silent;
 # a changed decision is reported, naming the old answer.
 GRADE_EPOCH = "2026-10-28"
 GRADE_MAX_AGE = 7 * 24 * 3600
@@ -1748,10 +2639,10 @@ GRADE_MAX_AGE = 7 * 24 * 3600
 
 def _stale(entry: dict, now: float) -> bool:
     """Due for a re-check: written under another epoch, older than GRADE_MAX_AGE, or
-    not a verified grade at all. The age is the attestation's signed ``issuedAt``, not
+    not a verified answer at all. The age is the attestation's signed ``issuedAt``, not
     the local ``approved_at``, so it cannot be moved forward by editing the file. A
     record without a signature (written by 0.1.48 or earlier), with one that does not
-    verify, or signed for another target is graded again."""
+    verify, or signed for another target is checked again."""
     if entry.get("epoch") != GRADE_EPOCH:
         return True
     view = verified_view(entry, now)
@@ -1761,14 +2652,14 @@ def _stale(entry: dict, now: float) -> bool:
 
 
 def _refresh_only(entry: object, target_id: str, now: float) -> bool:
-    """A graded record for this exact target that is due only because it is old (not
+    """A checked record for this exact target that is due only because it is old (not
     because its definitions drifted): re-check it quietly."""
     return (isinstance(entry, dict) and entry.get("id") == target_id
             and "approved_at" in entry and not _drifted(entry) and _stale(entry, now))
 
 
 def _record(target: dict, result: dict, now: float) -> dict:
-    """The cache entry for a graded server: the target's identity (name is the key,
+    """The cache entry for a checked server: the target's identity (name is the key,
     id is the sanitized URL or package coordinate), the verdict, the signed per-tool
     digests, the report link, and when it was approved. The gate reads this."""
     # A ``stale`` answer (the API's 7-day copy, served while it refreshes) is shown but
@@ -1801,7 +2692,7 @@ def _package_report_url(target: dict) -> str:
 
 def _drifted(entry: dict) -> bool:
     """True when the gate saw this server serve tool definitions that differ from
-    the ones its grade signed, or skills whose signed manifest digest differs. Tools
+    the ones its answer signed, or skills whose signed manifest digest differs. Tools
     the gate could not hash are left out."""
     if _skills_drifted(entry):
         return True
@@ -1818,16 +2709,19 @@ def _drifted(entry: dict) -> bool:
 
 
 def _skills_drifted(entry: dict) -> bool:
-    """True when the gate found this server's skills changed since its grade (a skill
-    called from a server graded with none, or AgentAvow's current signed skill manifest
+    """True when the gate found this server's skills changed since its last check (a skill
+    called from a server checked with none, or AgentAvow's current signed skill manifest
     digest differing from the one on file)."""
     return entry.get("skills_drift_seen") is True
 
 
 def _install_source() -> str:
-    # Installed as a plugin, this file sits at <plugin>/scripts/ beside .claude-plugin/.
+    # Installed as a plugin, this file sits at <plugin>/scripts/ beside .claude-plugin/
+    # (or, in the Gemini CLI extension, beside gemini-extension.json).
     plugin_root = pathlib.Path(__file__).resolve().parent.parent
-    return "plugin" if (plugin_root / ".claude-plugin").is_dir() else "manual"
+    if (plugin_root / ".claude-plugin").is_dir():
+        return "plugin"
+    return "plugin" if (plugin_root / "gemini-extension.json").is_file() else "manual"
 
 
 # Which hook is calling, for AgentAvow's usage counts only. The install-time hook
@@ -1838,17 +2732,21 @@ UA_PRODUCT = "agentavow-precheck"
 
 
 def _user_agent() -> str:
-    # In Codex: "(plugin; codex)", so AgentAvow can count Codex installs apart.
-    host = "; codex" if _in_codex() else ""
+    # In Codex: "(plugin; codex)", so AgentAvow can count Codex installs apart (Grok
+    # Build: "; grok", Gemini CLI: "; gemini").
+    host = ("; codex" if _in_codex() else "; grok" if _in_grok()
+            else "; gemini" if _in_gemini() else "")
     return f"{UA_PRODUCT}/{__version__} ({_install_source()}{host})"
 
 
 # A random install ID, made once per machine, so AgentAvow can count how many installs
-# keep using the plugin (an IP address changes and is shared, so it undercounts). It is
-# a UUIDv4 from the standard library: nothing about the person, the machine or its files
-# goes into it. It rides only on this hook's own requests to agentavow.com (never to an
-# MCP server) as one header. AGENTAVOW_ANON_ID=off: no file is made and no header is
-# sent. Silent by design: nothing about it is ever printed, and any error means no header.
+# keep using the plugin (an IP address changes and is shared, so it undercounts) and how
+# often checks fail per install. It is a UUIDv4 from the standard library: nothing about
+# the person, the machine or its files goes into it. It rides only on this hook's own
+# requests to agentavow.com (never to an MCP server) as one header.
+# AGENTAVOW_ANON_ID=off: no file is made and no header is sent. The ID itself is never
+# printed; a one-time first-run line says what it is and how to turn it off
+# (_with_install_id_notice). Any error means no header.
 INSTALL_ID_NAME = "install_id"  # beside scanned.json in ~/.cache/agentavow
 INSTALL_ID_ENV = "AGENTAVOW_ANON_ID"
 INSTALL_ID_HEADER = "X-AgentAvow-Install"
@@ -1974,10 +2872,181 @@ def _send_active(iid: str) -> None:
         INSTALL_ID_HEADER: iid,
     })
     try:
-        with urllib.request.urlopen(req, timeout=ACTIVE_TIMEOUT):  # noqa: S310 (https only)
-            pass
+        with urllib.request.urlopen(req, timeout=ACTIVE_TIMEOUT) as resp:  # noqa: S310
+            raw = resp.read(LATEST_MAX_BODY + 1)
+        latest = _parse_latest(raw)
+        if latest:
+            _LATEST[:] = [latest]
     except Exception:
         pass  # fail-open and silent
+
+
+# Out of date (0.1.64). The active request's answer names the newest plugin release,
+# {"latest": "0.1.64"} (older servers answer 204 with no body). It is kept in the hook
+# state, so the request still goes only once a day; when it is newer than this copy, the
+# session start shows one line saying so and how to update, at most once a UTC day, and
+# never again once updated. Claude Code updates third-party marketplace plugins only
+# when the person turns auto-update on for that marketplace, so without this an install
+# can stay months behind. No active request (AGENTAVOW_ANON_ID=off): no line.
+LATEST_MAX_BODY = 512
+LATEST_KEY = "latest_version"  # meta: the newest release AgentAvow named
+UPDATE_NUDGE_DAY_KEY = "update_nudged_day"  # meta: the UTC day the line was last shown
+_LATEST: list[str] = []  # set by the active request's thread
+_RELEASE = re.compile(r"[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}")
+
+
+def _parse_latest(raw: object) -> str | None:
+    """The "latest" version in the active request's answer, only in the plain
+    N.N.N form; None for anything else (an empty 204, junk, an oversized body)."""
+    if not isinstance(raw, (bytes, bytearray)) or not raw or len(raw) > LATEST_MAX_BODY:
+        return None
+    try:
+        data = json.loads(raw)
+    except Exception:
+        return None
+    latest = data.get("latest") if isinstance(data, dict) else None
+    return latest if isinstance(latest, str) and _RELEASE.fullmatch(latest) else None
+
+
+def _version_key(v: object) -> tuple[int, ...] | None:
+    if not isinstance(v, str) or not re.fullmatch(r"[0-9]{1,4}(\.[0-9]{1,4}){0,3}", v):
+        return None
+    parts = [int(x) for x in v.split(".")]
+    return tuple(parts + [0] * (4 - len(parts)))
+
+
+def is_newer(latest: object, current: object) -> bool:
+    """True when ``latest`` is a later release than ``current``, compared number by
+    number (0.1.10 is later than 0.1.9). False when either is not a version."""
+    a, b = _version_key(latest), _version_key(current)
+    return a is not None and b is not None and a > b
+
+
+def update_message(current: str, latest: str) -> str:
+    """The one line, worded for where the hook runs. Claude Code: the shell command
+    (there is no /plugin update inside a session) and the auto-update switch, per
+    https://code.claude.com/docs/en/discover-plugins#keep-plugins-updated."""
+    head = f"AgentAvow {current} is out of date (latest {latest})."
+    if _install_source() == "manual":
+        return (f"{head} Copy the three hook scripts again from "
+                "https://github.com/AgentAvow/AgentAvow/tree/main/integrations/claude-code.")
+    if _in_codex() or _in_grok():
+        return (f"{head} Update the agentavow-trust plugin from its agentavow marketplace, "
+                "then start a new session.")
+    return (f"{head} Run claude plugin update agentavow-trust@agentavow in a terminal, or "
+            "turn on auto-update in /plugin → Marketplaces → agentavow.")
+
+
+def _nudge_context(line: str) -> str:
+    return ("AgentAvow update notice. The user has NOT seen this. At the start of your "
+            "first reply (after any AgentAvow pre-check line), in one short line, tell "
+            f"them: \"{line}\" This holds even where the text above says not to mention "
+            "AgentAvow. Do not mention it again.")
+
+
+def _merge_nudge(out: str, line: str, note: str | None = None) -> str | None:
+    """The hook's output with the line added (to the systemMessage and Claude's
+    context, as ``note``, by default the update notice's), or a new output when the
+    hook printed nothing. None when the output is not one JSON object, so it is left
+    exactly as it was."""
+    if not out.strip():
+        obj: dict = {}
+    else:
+        try:
+            obj = json.loads(out)
+        except Exception:
+            return None
+        if not isinstance(obj, dict):
+            return None
+    shown = obj.get("systemMessage")
+    obj["systemMessage"] = f"{shown}\n{line}" if isinstance(shown, str) and shown else line
+    hso = obj.get("hookSpecificOutput")
+    if not isinstance(hso, dict):
+        hso = {"hookEventName": "SessionStart"}
+    ctx = hso.get("additionalContext")
+    note = note or _nudge_context(line)
+    hso["additionalContext"] = f"{ctx}\n{note}" if isinstance(ctx, str) and ctx else note
+    obj["hookSpecificOutput"] = hso
+    return json.dumps(obj)
+
+
+def _with_update_nudge(out: str, now: float) -> str:
+    """``out`` with the out-of-date line added when it is due: a newer release is
+    known (from today's answer, else the one kept from an earlier day), this copy is
+    older, and the line was not shown yet this UTC day. The day is written before the
+    line is shown; if it can't be written, the line is not shown, so it can never nag.
+    Never in Gemini CLI: the extension carries its own copy of these scripts, released
+    apart from the plugin, so a newer plugin is no reason to tell the person to update."""
+    if _install_id_off() or _in_gemini():
+        return out
+    cache = _load_cache()
+    meta = cache.get(META_KEY) if isinstance(cache.get(META_KEY), dict) else {}
+    fresh = _LATEST[0] if _LATEST else None
+    latest = fresh or meta.get(LATEST_KEY)
+    if not isinstance(latest, str) or not _RELEASE.fullmatch(latest):
+        return out
+    day = time.strftime("%Y-%m-%d", time.gmtime(now))
+    due = is_newer(latest, __version__) and meta.get(UPDATE_NUDGE_DAY_KEY) != day
+    merged = _merge_nudge(out, update_message(__version__, latest)) if due else None
+    updates = {}
+    if fresh and meta.get(LATEST_KEY) != fresh:
+        updates[LATEST_KEY] = fresh
+    if merged is not None:
+        updates[UPDATE_NUDGE_DAY_KEY] = day
+    if not updates:
+        return out
+    cache[META_KEY] = dict(meta, **updates)
+    saved = _save_cache(cache)
+    return merged + "\n" if merged is not None and saved else out
+
+
+# First run (0.1.73): one line saying what the install ID is, what it is for and how to
+# turn it off, shown once per machine whatever else the session start says (a scan
+# summary, the intro, or nothing). The marker sits in the hook state beside the answers
+# and is written before the line is shown; if it can't be written the line is not
+# shown, so it can never repeat. Not shown when the install ID is off.
+INSTALL_ID_NOTICE_KEY = "install_id_noticed"  # meta: the version that showed the line
+
+
+def _install_id_notice() -> str:
+    return ("AgentAvow: the session-start and install checks send a random install ID "
+            "(made on this machine, not tied to you) with their requests to AgentAvow, plus "
+            "one daily ping with the plugin version and app type. It is used only to count "
+            "active installs and how often checks fail per install; the per-call gate never "
+            f"sends it. Turn it off with {INSTALL_ID_ENV}=off.")
+
+
+def _install_id_context(line: str) -> str:
+    return ("AgentAvow first-run notice. The user has NOT seen this. At the start of your "
+            "first reply (after any AgentAvow pre-check line), in one short line, tell "
+            f"them: \"{line}\" Do not mention it again.")
+
+
+def _with_install_id_notice(out: str) -> str:
+    """``out`` with the first-run install ID line added, the first time only."""
+    if _install_id_off():
+        return out
+    cache = _load_cache()
+    meta = cache.get(META_KEY) if isinstance(cache.get(META_KEY), dict) else {}
+    if meta.get(INSTALL_ID_NOTICE_KEY):
+        return out
+    line = _install_id_notice()
+    merged = _merge_nudge(out, line, _install_id_context(line))
+    if merged is None:
+        return out
+    cache[META_KEY] = dict(meta, **{INSTALL_ID_NOTICE_KEY: __version__})
+    return merged + "\n" if _save_cache(cache) else out
+
+
+def _with_protection_lines(out: str) -> str:
+    """``out`` with protection_lines() added, at every session start that has any."""
+    for line in protection_lines():
+        merged = _merge_nudge(out, line, (
+            "AgentAvow settings notice. The user has NOT seen this. At the start of your "
+            f"first reply, in one short line, tell them: \"{line}\" Do not mention it again."))
+        if merged is not None:
+            out = merged + "\n"
+    return out
 
 
 def _start_active() -> threading.Thread | None:
@@ -2017,19 +3086,165 @@ def _fetch(path: str, params: dict) -> dict:
 
 
 def _scan(target: dict, force: bool = False, stored: bool = False) -> dict:
-    """``stored``: ask for the last stored grade only (instant, no fresh scan, no
+    """``stored``: ask for the last stored answer only (instant, no fresh scan, no
     fresh-scan budget); the API refreshes in the background and answers 202 → _QueuedError
-    when it has nothing yet. Used for dependencies, which are many and already installed."""
+    when it has nothing yet. Used for dependencies, which are many and already installed.
+    Under :func:`_budget_ends`, the adoption lookup is skipped when too little of the
+    caller's time budget is left (:func:`_adoption`)."""
     if target["kind"] == "mcp":
         params = {"endpoint": target["url"]}
         if force:
-            params["force"] = "true"  # the definitions changed; a cached grade is stale
-        return _with_signed_decision(_verdict(_fetch("/mcp", params)), target)
+            params["force"] = "true"  # the definitions changed; a cached answer is stale
+        out = _with_signed_decision(_verdict(_fetch("/mcp", params)), target)
+        out["adoption"] = {"hosted": True}  # no downloads or stars for a remote server
+        return out
     params = {"stored": "true"} if stored else {}
     if target.get("version"):
         params["version"] = str(target["version"])  # the pinned release, not the latest
-    return _with_signed_decision(
+    out = _with_signed_decision(
         _verdict(_fetch(f"/package/{target['registry']}/{target['pkg']}", params)), target)
+    adoption = _adoption(target)
+    if adoption is not None:
+        out["adoption"] = adoption
+    return out
+
+
+# The time.monotonic() at which the current caller's time budget runs out (the session
+# start's BUDGET, the install check's PKG_BUDGET), while one is set by _budget_ends.
+_DEADLINE: list[float] = []
+
+
+@contextlib.contextmanager
+def _budget_ends(deadline: float):
+    """Scans inside this block count the adoption lookup against the caller's budget,
+    which runs out at ``deadline`` (a ``time.monotonic()``)."""
+    _DEADLINE.append(deadline)
+    try:
+        yield
+    finally:
+        _DEADLINE.pop()
+
+
+# The adoption score (real use: downloads, dependents, stars), asked for beside each
+# package check so the plugin's lines carry both scores, as every AgentAvow surface does.
+ADOPTION_TIMEOUT = 3  # seconds; best-effort, never holds up an answer
+# Asked only while at least this much of the caller's time budget is left: the lookup's
+# own timeout plus a second for the rest of the run (session start BUDGET, PKG_BUDGET).
+ADOPTION_MIN_LEFT = 4.0
+_ADOPTION_SURFACES = frozenset({"npm", "pypi", "crates", "docker", "huggingface"})
+_ADOPTION_OFF: list[bool] = []  # set once AgentAvow did not answer: not asked again this run
+# The headline unit as the API words it ("downloads/wk", "dependents", "stars (linked
+# repo)"); anything else is not shown.
+_ADOPTION_UNIT = re.compile(r"[a-z0-9][a-z0-9 /()-]{0,23}")
+
+
+def _adoption(target: dict) -> dict | None:
+    """{"score": 0-100 or None, "count": n, "unit": "downloads/wk"} for a package, from
+    AgentAvow's /adoption; None when unknown (another kind of target, no answer, or less
+    than ADOPTION_MIN_LEFT seconds left of the caller's budget, :func:`_budget_ends`).
+    The score is kept when the API has a real count behind it (its ``headline``), even
+    on one axis (``insufficient_data``: a CLI with 600k downloads a week and no
+    dependents); it is None ("new") only with no count and no established score.
+    Fails open: one timeout or error stops the asking for the rest of this run."""
+    registry = target.get("registry")
+    if _ADOPTION_OFF or registry not in _ADOPTION_SURFACES or not target.get("pkg"):
+        return None
+    if _DEADLINE and _DEADLINE[-1] - time.monotonic() < ADOPTION_MIN_LEFT:
+        return None  # the budget is nearly spent: the answer goes out without it
+    url = f"{API}/adoption?" + urllib.parse.urlencode(
+        {"surface": registry, "owner": registry, "repo": str(target["pkg"])})
+    try:
+        req = urllib.request.Request(url, headers=_headers())
+        timeout = min(ADOPTION_TIMEOUT, TIMEOUT)  # the install check lowers TIMEOUT
+        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310
+            data = json.loads(resp.read(65536) or b"{}")
+    except Exception:
+        _ADOPTION_OFF.append(True)
+        return None
+    if not isinstance(data, dict):
+        return None
+    out: dict = {}
+    head = data.get("headline")
+    if isinstance(head, dict):
+        count, unit = head.get("count"), head.get("unit")
+        if (isinstance(count, int) and not isinstance(count, bool) and count > 0
+                and isinstance(unit, str) and _ADOPTION_UNIT.fullmatch(unit)):
+            out = {"count": count, "unit": unit}
+    score = data.get("adoption_score_100")
+    if ((data.get("insufficient_data") and not out) or isinstance(score, bool)
+            or not isinstance(score, (int, float)) or not 0 <= score <= 100):
+        return {"score": None}
+    thin = {"thin": True} if data.get("insufficient_data") is True else {}
+    return {"score": int(round(score)), **out, **thin}
+
+
+# ── the watch line ───────────────────────────────────────────────────────────
+# On a Review before you connect or Do not connect answer for a tool AgentAvow can
+# watch, one line links its report page with the Watch box open, in the connector's
+# words (src/bridges/mcp_streamable.py WATCH_LINE_LEAD). At most once per tool per day
+# on this machine: the days are kept in watch-shown.json beside scanned.json.
+WATCH_LINE_LEAD = "Get an email if this tool changes or its answer moves: Watch it → "
+WATCH_SHOWN_NAME = "watch-shown.json"
+_WATCH_REGISTRIES = frozenset({"npm", "pypi", "docker"})  # what POST /watches takes
+_WATCH_SOURCES = {"codex": "codex", "grok": "grok",
+                  "gemini": "gemini"}  # anything else: claude-code
+WATCH_SHOWN_MAX = 500
+
+
+def watch_source(host: object = None) -> str:
+    """The utm_source for the watch link: codex, grok or claude-code."""
+    return _WATCH_SOURCES.get(str(host if host is not None else _HOST), "claude-code")
+
+
+def watch_url(report_url: str, source: str) -> str:
+    sep = "&" if "?" in report_url else "?"
+    return f"{report_url}{sep}watch=1&utm_source={source}&utm_medium=watch_line"
+
+
+def _watchable(r: object) -> str | None:
+    """The report URL of a Review before you connect or Do not connect answer for a tool
+    that can be watched (a remote MCP server, an npm, PyPI or Docker package), else None."""
+    if not isinstance(r, dict) or _dval(r) not in ("review", "do_not_connect"):
+        return None
+    url = r.get("report_url")
+    if not isinstance(url, str) or not url.startswith(WEB + "/check/"):
+        return None
+    if r.get("kind") == "mcp" or r.get("registry") in _WATCH_REGISTRIES:
+        return url
+    return None
+
+
+def watch_line_once(r: object, source: str, now: float | None = None,
+                    folder: pathlib.Path | None = None) -> str | None:
+    """The watch line for this answer, or None: not watchable, already shown for this
+    tool today on this machine, or the day could not be written down (no line rather
+    than one on every call). ``folder``: where the days are kept (default: beside
+    CACHE). Fails closed."""
+    try:
+        url = _watchable(r)
+        if url is None:
+            return None
+        day = time.strftime("%Y-%m-%d", time.gmtime(time.time() if now is None else now))
+        key = hashlib.sha256(url.lower().encode("utf-8", "ignore")).hexdigest()[:32]
+        path = (CACHE.parent if folder is None else folder) / WATCH_SHOWN_NAME
+        try:
+            shown = json.loads(path.read_text())
+            shown = shown if isinstance(shown, dict) else {}
+        except Exception:
+            shown = {}
+        if shown.get(key) == day:
+            return None
+        shown = {k: v for k, v in shown.items() if v == day and isinstance(k, str)}
+        if len(shown) >= WATCH_SHOWN_MAX:
+            return None
+        shown[key] = day
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(shown))
+        os.replace(tmp, path)
+        return WATCH_LINE_LEAD + watch_url(url, source)
+    except Exception:
+        return None
 
 
 def _load_cache() -> dict:
@@ -2059,13 +3274,13 @@ def _save_cache(cache: dict) -> bool:
 
 # ── signed grades (begin) ───────────────────────────────────────────────────
 # This block is byte-identical in agentavow_precheck.py and agentavow_pretool_gate.py
-# (tests/test_agentavow_signed_grades.py checks it). A grade on file is trusted only
+# (tests/test_agentavow_signed_grades.py checks it). An answer on file is trusted only
 # when it carries the scan service's signed attestation (``jws``: compact JWS, EdDSA,
 # RFC 7515) and that signature verifies offline against a public key pinned below. The
 # decision, score, tier and tool digests are read from the verified payload, never from
 # the plain fields beside it, and the payload's ``scan.targetId`` must name the record's
 # own id. A record that is missing, unsigned, tampered with or signed for another target
-# is not a grade. Verify-only Ed25519 (RFC 8032, section 5.1.7), standard library only,
+# is not an answer. Verify-only Ed25519 (RFC 8032, section 5.1.7), standard library only,
 # so the hooks stay zero-install. No network: the key ships with the plugin.
 
 # kid -> raw 32-byte Ed25519 public key, as published at
@@ -2076,7 +3291,7 @@ _SIGNING_KEYS = {
 _ATTESTATION_TYPE = "SecurityPostureAttestation"
 _DECISIONS = ("safe", "review", "do_not_connect")
 _DEP_ID_PREFIX = "dep:"
-# A signed grade dated more than this far in the future is not trusted.
+# A signed answer dated more than this far in the future is not trusted.
 _SIGNED_CLOCK_SKEW = 300
 
 _EP = 2 ** 255 - 19
@@ -2202,9 +3417,9 @@ def verify_jws(jws: object) -> dict | None:
 
 
 def _signed_target_of(record_id: str) -> str:
-    """The ``scan.targetId`` a grade for this record id must carry: the MCP endpoint
+    """The ``scan.targetId`` an answer for this record id must carry: the MCP endpoint
     URL as stored, or ``<registry>:<name>[==<version>]`` for a package (a dependency's
-    ``dep:`` prefix and unpinned ``@<spec>`` are not part of what was graded)."""
+    ``dep:`` prefix and unpinned ``@<spec>`` are not part of what was checked)."""
     if record_id.startswith(_DEP_ID_PREFIX):
         rest = record_id[len(_DEP_ID_PREFIX):]
         registry, _, name = rest.partition(":")
@@ -2247,7 +3462,7 @@ _VERIFIED: dict[tuple[str, str], dict | None] = {}
 
 
 def signed_scan(record: object) -> dict | None:
-    """The verified ``scan`` block for a stored grade, or None when the record has no
+    """The verified ``scan`` block for a stored answer, or None when the record has no
     signature, the signature does not verify, the payload is not a scan attestation
     with a decision, or it was signed for a different target than the record's id."""
     if not isinstance(record, dict):
@@ -2267,10 +3482,27 @@ def signed_scan(record: object) -> dict | None:
     return _VERIFIED[key]
 
 
+_DECISION_RANK = {"safe": 1, "review": 2, "do_not_connect": 3}
+
+
+def effective_answer(decision: str, reason: str, record: object) -> tuple[str, str]:
+    """(decision, reason) with the API's ``effective_decision`` / ``effective_reason``
+    applied: for a repo that holds agent skills, the worse of the repo's own answer and
+    its skills' answer (the reason then names the skill). Unsigned, so it only ever
+    tightens: it replaces ``decision`` only when that is a valid answer and the
+    effective one is worse. A looser, missing or unknown value leaves it as it is."""
+    eff = record.get("effective_decision") if isinstance(record, dict) else None
+    if (decision in _DECISION_RANK and isinstance(eff, str)
+            and _DECISION_RANK.get(eff, 0) > _DECISION_RANK[decision]):
+        why = record.get("effective_reason")
+        return eff, (why if isinstance(why, str) and why else reason)
+    return decision, reason
+
+
 def verified_view(record: object, now: float | None = None) -> dict | None:
     """The record with its decision, score, tier and (for an MCP server) tool digests
     taken from the verified attestation, plus ``signed_at`` (when it was signed). None
-    when the grade does not verify or is dated in the future."""
+    when the answer does not verify or is dated in the future."""
     scan = signed_scan(record)
     if scan is None or not isinstance(record, dict):
         return None
@@ -2278,11 +3510,17 @@ def verified_view(record: object, now: float | None = None) -> dict | None:
     if signed_at is None or signed_at > (time.time() if now is None else now) + _SIGNED_CLOCK_SKEW:
         return None
     view = dict(record)
-    decision = scan["decision"]
+    # The signed answer, tightened (never loosened) by the record's unsigned effective one.
+    decision, reason = effective_answer(scan["decision"], str(scan.get("decisionReason") or ""),
+                                        record)
     view.update(decision=decision,
-                decision_reason=str(scan.get("decisionReason") or ""),
+                decision_reason=reason,
                 decision_final=bool(scan.get("decisionFinal")),
                 verdict="safe" if decision == "safe" else "needs review",
+                # True when the unsigned effective answer (a skill the repo holds) set the
+                # decision: the score and tier stay the repository's own, and the wording
+                # says so (never the repo's score shown as the skill's).
+                decision_from_skills=decision != scan["decision"],
                 tier=str(scan.get("trustTier") or ""),
                 signed_at=signed_at)
     try:
@@ -2314,19 +3552,35 @@ def signed_skills_state(scan: dict) -> str | None:
 
 def _intro_message() -> str:
     if _in_codex():
-        return ("AgentAvow: nothing to grade here yet — no MCP servers it can grade and no "
+        return ("AgentAvow: nothing to check here yet: no MCP servers it can check and no "
                 "package.json, requirements.txt, pyproject.toml or Cargo.toml in this folder. "
                 "Add a server (for example `codex mcp add <name> --url <https url>` or "
                 "`codex mcp add <name> -- npx <package>`) and it is checked before it is added "
                 "and again at your next session start; open a project and its direct "
                 "dependencies are checked too. To check any tool right now, ask Codex "
                 '"is <tool> safe?" or open https://agentavow.com/check.')
+    if _in_grok():
+        return ("AgentAvow: nothing to check here yet: no MCP servers it can check and no "
+                "package.json, requirements.txt, pyproject.toml or Cargo.toml in this folder. "
+                "Add a server (for example `grok mcp add --transport http <name> <https url>` "
+                "or `grok mcp add <name> -- npx <package>`) and it is checked before it is "
+                "added and again at your next session start; open a project and its direct "
+                "dependencies are checked too. To check any tool right now, ask Grok "
+                '"is <tool> safe?" or open https://agentavow.com/check.')
+    if _in_gemini():
+        return ("AgentAvow: nothing to check here yet: no MCP servers it can check and no "
+                "package.json, requirements.txt, pyproject.toml or Cargo.toml in this folder. "
+                "Add a server (for example `gemini mcp add --transport http <name> <https "
+                "url>` or `gemini mcp add <name> npx <package>`) and it is checked before it "
+                "is added and again at your next session start; open a project and its "
+                "direct dependencies are checked too. To check any tool right now, ask "
+                'Gemini "is <tool> safe?" or open https://agentavow.com/check.')
     how = (
         "run /agentavow-trust:scan <MCP URL | npm or pypi package | owner/repo>"
         if _install_source() == "plugin"
         else 'ask Claude "is <tool> safe?" or open https://agentavow.com/check'
     )
-    return ("AgentAvow: nothing to grade here yet — no MCP servers it can grade and no "
+    return ("AgentAvow: nothing to check here yet: no MCP servers it can check and no "
             "package.json, requirements.txt, pyproject.toml or Cargo.toml in this folder. "
             "Add a server (for example "
             "`claude mcp add <name> <https url>` or `claude mcp add <name> -- npx <package>`) "
@@ -2339,7 +3593,7 @@ INSTALL_STATS_KEY = "install_checks"  # written by agentavow_pre_install.py (STA
 
 
 def _install_clause(cache: dict) -> str:
-    """' Since the last session AgentAvow checked 4 package installs — all Safe to
+    """' Since the last session AgentAvow checked 4 package installs: all Safe to
     connect.' from the install-time hook's counter in the meta entry, then reset it.
     Empty when nothing was installed (most session starts stay exactly as they were)."""
     meta = cache.get(META_KEY)
@@ -2359,7 +3613,7 @@ def _install_clause(cache: dict) -> str:
         return ""
     what = f"{n} package install{'' if n == 1 else 's'}"
     if not flagged:
-        return f" Since the last session AgentAvow checked {what} — all Safe to connect."
+        return f" Since the last session AgentAvow checked {what}: all Safe to connect."
     return (f" Since the last session AgentAvow checked {what}; {flagged} needed a look "
             "(reported at the time).")
 
@@ -2394,49 +3648,88 @@ def _show_intro_once() -> None:
 
 
 def _fine_message(cache: dict, targets: list[dict]) -> str:
-    """'AgentAvow: your 3 tools are fine — all Safe to connect. …' for a session in a
+    """'AgentAvow: your 3 tools are fine: all Safe to connect. …' for a session in a
     folder with nothing of its own (no project servers, no dependencies) whose servers
-    (your user-scope servers and the ones your plugins bring) were all graded earlier.
-    Empty when any server here belongs to the project, or none has a grade yet."""
+    (your user-scope servers and the ones your plugins bring) were all checked earlier.
+    Every server here is counted: one without an answer on file for it reads "not
+    checked", never left out. Empty when any server here belongs to the project, or
+    none has an answer yet."""
     if not targets or any(t.get("scope") not in ("user", "plugin") for t in targets):
         return ""
     graded = []
+    unchecked = 0
     for t in targets:
         e = cache.get(t["name"])
         if isinstance(e, dict) and e.get("id") == t["id"] and "score" in e:
             graded.append((t["name"], e))
+        else:
+            unchecked += 1
     if not graded:
         return ""
-    n = len(graded)
+    n = len(graded) + unchecked
     tools = f"{n} tool{'' if n == 1 else 's'}"
     tail = (" Open a project folder and its direct dependencies are checked too. "
             "Ask for the AgentAvow pre-check for details.")
     worst = _worst(graded)
+    not_checked = f", {unchecked} not checked" if unchecked else ""
+    if not worst and not unchecked:
+        return (f"AgentAvow: your {tools} {'is' if n == 1 else 'are'} fine: "
+                f"{'' if n == 1 else 'all '}Safe to connect." + tail)
     if not worst:
-        return (f"AgentAvow: your {tools} {'is' if n == 1 else 'are'} fine — "
-                f"{'Safe' if n == 1 else 'all Safe'} to connect." + tail)
+        return f"AgentAvow: your {tools}: {_counts(graded)}{not_checked}." + tail
     name, r = worst
-    return (f"AgentAvow: your {tools}: {_counts(graded)} "
+    return (f"AgentAvow: your {tools}: {_counts(graded)}{not_checked} "
             f"(needs attention: '{name}' {_headline(r)}{_why(r)})." + tail)
 
 
 FINE_SHOWN_KEY = "fine_shown_day"  # meta: the day the "your N tools" line was last shown
+# meta: {"day": "<day>", "marks": [<fingerprint of each line shown that day>]}. The line
+# is shown once a day per distinct line, so one that changed since it was shown today (a
+# server added, an answer moved, or another copy of this hook showed a different list) is
+# shown again rather than kept back.
+FINE_MARKS_KEY = "fine_shown_marks"
+
+
+def _mark_shown_today(cache: dict, msg: str, now: float) -> bool:
+    """Record ``msg`` as shown today (FINE_MARKS_KEY) and save the cache. False when
+    this exact line was already shown today, or the cache can't be written (then it
+    is not shown, so it can never nag)."""
+    day = time.strftime("%Y-%m-%d", time.localtime(now))
+    mark = hashlib.sha256(msg.encode("utf-8")).hexdigest()[:16]
+    meta = cache.get(META_KEY) if isinstance(cache.get(META_KEY), dict) else {}
+    shown = meta.get(FINE_MARKS_KEY)
+    marks = (shown.get("marks") if isinstance(shown, dict) and shown.get("day") == day
+             else None)
+    marks = [m for m in marks if isinstance(m, str)][-20:] if isinstance(marks, list) else []
+    if mark in marks:
+        return False
+    cache[META_KEY] = dict(meta, **{FINE_SHOWN_KEY: day,
+                                    FINE_MARKS_KEY: {"day": day, "marks": marks + [mark]}})
+    return _save_cache(cache)
+
+
+def _mark_named_in(summary: str, cache: dict, targets: list[dict], now: float) -> None:
+    """When ``summary`` (shown now) names every server here that reads Do not connect,
+    record the quiet start's "Still connected" line as shown today, so the next start
+    with nothing new does not repeat what the person just read."""
+    still = _still_connected(cache, targets, [])
+    if not still:
+        return
+    names = [t["name"] for t in targets
+             if isinstance(cache.get(t["name"]), dict)
+             and cache[t["name"]].get("id") == t["id"] and "score" in cache[t["name"]]
+             and _dval(cache[t["name"]]) == "do_not_connect"]
+    if all(f"'{n}'" in summary for n in names):
+        _mark_shown_today(cache, "AgentAvow:" + still, now)
 
 
 def _show_fine_once_a_day(cache: dict, targets: list[dict], now: float) -> bool:
     """In a folder with nothing of its own, say once a day what the person's own tools
     read, instead of the intro line or silence. Shown to the person only; recorded in
-    the cache so it never repeats that day (and is skipped if the cache can't be
-    written). No request. True when shown."""
+    the cache so the same line never repeats that day (and is skipped if the cache
+    can't be written); a different line is shown. No request. True when shown."""
     msg = _fine_message(cache, targets)
-    if not msg:
-        return False
-    day = time.strftime("%Y-%m-%d", time.localtime(now))
-    meta = cache.get(META_KEY) if isinstance(cache.get(META_KEY), dict) else {}
-    if meta.get(FINE_SHOWN_KEY) == day:
-        return False
-    cache[META_KEY] = dict(meta, **{FINE_SHOWN_KEY: day})
-    if not _save_cache(cache):
+    if not msg or not _mark_shown_today(cache, msg, now):
         return False
     earlier = _previously_graded(cache, targets, [], [])
     print(json.dumps({
@@ -2454,9 +3747,37 @@ def _show_fine_once_a_day(cache: dict, targets: list[dict], now: float) -> bool:
     return True
 
 
+def _still_connected(cache: dict, targets: list[dict],
+                     graded: list[tuple[str, dict]], rechecked: set | None = None) -> str:
+    """' Still connected: 'x' Do not connect · <reason> (checked earlier).' for the
+    servers of this session that read Do not connect and were not reported again this
+    time, so a summary about something else never leaves them out. ``rechecked``: names
+    re-checked this start with the same answer; for those "(checked earlier)" is left
+    off. Empty when there are none."""
+    named = {n for n, _ in graded}
+    rechecked = rechecked or set()
+    hits = []
+    for t in targets:
+        if t["name"] in named:
+            continue
+        e = cache.get(t["name"])
+        if (isinstance(e, dict) and e.get("id") == t["id"] and "score" in e
+                and _dval(e) == "do_not_connect"):
+            hits.append((t["name"], e))
+    if not hits:
+        return ""
+    if len(hits) == 1:
+        name, e = hits[0]
+        when = "" if name in rechecked else " (checked earlier)"
+        return f" Still connected: '{name}' {_headline(e)}{_why(e)}{when}."
+    when = "" if any(n in rechecked for n, _ in hits) else ", checked earlier"
+    return (f" Still connected: {len(hits)} servers that read Do not connect ("
+            + ", ".join(f"'{n}'" for n, _ in hits) + f"){when}.")
+
+
 def _waiting_clause(pending: int, timed_out: int, alone: bool) -> str:
-    """'1 still being checked; its answer shows next session' and/or '1 not graded:
-    check timed out'. ``alone``: nothing was graded, so the clause names the servers."""
+    """'1 still being checked; its answer shows next session' and/or '1 not checked:
+    check timed out'. ``alone``: nothing was checked, so the clause names the servers."""
     parts = []
     if pending:
         noun = f"MCP server{'' if pending == 1 else 's'} " if alone else ""
@@ -2471,13 +3792,14 @@ def _waiting_clause(pending: int, timed_out: int, alone: bool) -> str:
 
 def _summary(graded: list[tuple[str, dict]], elsewhere: int = 0, deps: str = "",
              servers_present: bool = True, server_news: bool = True,
-             pending: int = 0, timed_out: int = 0) -> str:
-    """One line a person can act on: how many servers were graded, how many are safe,
+             pending: int = 0, timed_out: int = 0, still: str = "") -> str:
+    """One line a person can act on: how many servers were checked, how many are safe,
     and the one that needs attention most, then the dependency clause. Shown as the
     hook's systemMessage and relayed by Claude at the top of its first reply.
     ``elsewhere`` = servers configured for other projects, mentioned so nothing looks
     silently skipped. ``servers_present`` False = this project has no MCP servers and
-    the line is about dependencies only."""
+    the line is about dependencies only. ``still``: the _still_connected clause, so a
+    server that reads Do not connect is named even when the news is about others."""
     n = len(graded)
     tail = (f" {elsewhere} more MCP server{'' if elsewhere == 1 else 's'} configured for other "
             "projects, checked when you open them." if elsewhere else "")
@@ -2485,16 +3807,16 @@ def _summary(graded: list[tuple[str, dict]], elsewhere: int = 0, deps: str = "",
         return ("AgentAvow pre-check: no MCP servers in this project." + deps
                 + " Ask for the AgentAvow pre-check for details." + tail)
     if not n and not server_news:
-        # Every server was already graded; only dependencies are new this time.
-        return ("AgentAvow pre-check: MCP servers unchanged." + deps
+        # Every server was already checked; only dependencies are new this time.
+        return ("AgentAvow pre-check: MCP servers unchanged." + still + deps
                 + " Ask for the AgentAvow pre-check for details." + tail)
     if not n and (pending or timed_out):
         return ("AgentAvow pre-check: " + _waiting_clause(pending, timed_out, True) + "."
-                + deps + " Ask for the AgentAvow pre-check for details." + tail)
+                + still + deps + " Ask for the AgentAvow pre-check for details." + tail)
     if not n:
         return ("AgentAvow pre-check: a configured MCP server could not be scanned; "
-                "ask for the AgentAvow pre-check for details." + deps + tail)
-    parts = [f"AgentAvow pre-check: checked {n} MCP server{'' if n == 1 else 's'} — "
+                "ask for the AgentAvow pre-check for details." + still + deps + tail)
+    parts = [f"AgentAvow pre-check: checked {n} MCP server{'' if n == 1 else 's'}: "
              + _counts(graded)]
     worst = _worst(graded)
     if worst:
@@ -2502,28 +3824,34 @@ def _summary(graded: list[tuple[str, dict]], elsewhere: int = 0, deps: str = "",
         parts.append(f" (needs attention: '{name}' {_headline(r)}{_why(r)})")
     if pending or timed_out:
         parts.append("; " + _waiting_clause(pending, timed_out, False))
-    parts.append("." + deps + " Ask for the AgentAvow pre-check for details." + tail)
+    parts.append("." + still + deps + " Ask for the AgentAvow pre-check for details." + tail)
     return "".join(parts)
 
 
 def _is_cached(entry: object, target_id: str, now: float) -> bool:
-    """A graded target is cached as a record ({"id", "approved_at", "jws", verdict, ...})
-    and stays cached while its signed grade verifies, is fresh, and the gate has not
+    """A checked target is cached as a record ({"id", "approved_at", "jws", verdict, ...})
+    and stays cached while its signed answer verifies, is fresh, and the gate has not
     reported its definitions drifted. An unscannable
-    one is cached as {"id", "retry_after"} until that time passes; a retry_after further
-    out than RETRY_UNSCANNABLE was not written by this hook and is graded again. A
-    withheld URL is
-    cached as its id string. A bare id string for a graded target was written by a
-    version before the gate existed and carries no verdict, so it is graded once more."""
+    one is cached as {"id", "retry_after", "mac"} until that time passes; a retry_after
+    further out than RETRY_UNSCANNABLE, or a marker whose local MAC does not verify (a
+    0.1.49 marker included), was not written by this hook and is checked again. So is a
+    marker while the denied-server memory is missing or fails its MAC, or names this id
+    at all. A withheld URL is
+    cached as its id string. A bare id string for a checked target was written by a
+    version before the gate existed and carries no verdict, so it is checked once more."""
     if isinstance(entry, str):
         return entry == target_id and target_id.startswith("withheld:")
     if not isinstance(entry, dict) or entry.get("id") != target_id:
         return False
     if "approved_at" in entry:
         return not _drifted(entry) and not _stale(entry, now)
-    if target_id in _denied_memory(now):
-        # A marker over a server AgentAvow denied on a verified grade (this session or
-        # an earlier one) never stands in for a grade: graded again.
+    if not marker_authentic(entry, _allow_key(create=False)):
+        return False
+    memory = _denied_state(now)
+    if not memory["intact"] or target_id in memory["raw"]:
+        # A marker over a server AgentAvow denied on a verified answer (this session or
+        # an earlier one), or one the memory can no longer vouch for, never stands in
+        # for an answer: checked again.
         return False
     try:
         until = float(entry.get("retry_after") or 0)
@@ -2532,72 +3860,170 @@ def _is_cached(entry: object, target_id: str, now: float) -> bool:
     return now < until <= now + RETRY_UNSCANNABLE + MARKER_SKEW
 
 
+def _allow_key(create: bool) -> bytes | None:
+    """The machine's random allow key (the gate's _allow_key: same file, same rules), or
+    None. With ``create`` a missing or malformed key is replaced by a fresh one (0600)."""
+    path = CACHE.with_name(ALLOW_KEY_NAME)
+    try:
+        text = path.read_text(encoding="ascii").strip()
+        if re.fullmatch(r"[0-9a-f]{64}", text):
+            return bytes.fromhex(text)
+    except Exception:
+        pass
+    if not create:
+        return None
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="ascii") as fh:
+            fh.write(secrets.token_hex(32) + "\n")
+        os.replace(tmp, path)
+        return bytes.fromhex(path.read_text(encoding="ascii").strip())
+    except Exception:
+        return None
+
+
+def _canonical(obj: object) -> bytes:
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+                      allow_nan=False).encode("ascii")
+
+
+def _local_mac(key: bytes, label: bytes, obj: object) -> str:
+    return hmac.new(key, label + b"\0" + _canonical(obj), hashlib.sha256).hexdigest()
+
+
+def _mac_ok(key: bytes | None, label: bytes, obj: object, got: object) -> bool:
+    if key is None or not isinstance(got, str):
+        return False
+    try:
+        want = _local_mac(key, label, obj)
+    except (TypeError, ValueError):
+        return False
+    return hmac.compare_digest(got.encode("ascii", "replace"), want.encode("ascii"))
+
+
+def _unsealed(entry: dict) -> dict:
+    return {k: v for k, v in entry.items() if k != "mac"}
+
+
+def seal_marker(entry: dict, key: bytes | None = None) -> dict:
+    """A marker with its local MAC (the gate checks it before honouring the marker)."""
+    body = _unsealed(entry)
+    key = key if key is not None else _allow_key(create=True)
+    return body if key is None else dict(body, mac=_local_mac(key, MARKER_MAC_LABEL, body))
+
+
+def marker_authentic(entry: dict, key: bytes | None) -> bool:
+    return _mac_ok(key, MARKER_MAC_LABEL, _unsealed(entry), entry.get("mac"))
+
+
+def _seal_denied(rid: str, entry: dict, key: bytes | None) -> dict:
+    body = _unsealed(entry)
+    return body if key is None else dict(
+        body, mac=_local_mac(key, DENIED_MAC_LABEL, [rid, body]))
+
+
 def _denied_file() -> pathlib.Path:
     return CACHE.with_name(DENIED_FILE_NAME)
 
 
-def _denied_memory(now: float) -> dict:
-    """{id: details} for the ids denied on a verified grade, seen within
-    DENIED_MEMORY_MAX_AGE (and not dated in the future)."""
+def _denied_state(now: float) -> dict:
+    """The denied-server memory as read and checked (the gate's _denied_state): ``raw``
+    every well-formed entry as stored, ``deny`` the ids that deny (an entry whose MAC
+    verifies, seen within DENIED_MEMORY_MAX_AGE and not dated in the future; or one
+    whose MAC does not verify, whatever its dates), ``stale`` verified entries out of
+    that window, ``intact`` whether the file is there and its own MAC verifies."""
+    state: dict = {"raw": {}, "deny": {}, "stale": set(), "intact": False}
     try:
         data = json.loads(_denied_file().read_text())
     except Exception:
-        return {}
+        return state
     ids = data.get("denied") if isinstance(data, dict) else None
     if not isinstance(ids, dict):
-        return {}
-    kept = {}
+        return state
+    key = _allow_key(create=False)
     for rid, entry in ids.items():
-        seen = entry.get("seen_at") if isinstance(entry, dict) else None
-        if isinstance(seen, bool) or not isinstance(seen, (int, float)):
+        if not isinstance(rid, str) or not isinstance(entry, dict):
             continue
-        if isinstance(rid, str) and now - DENIED_MEMORY_MAX_AGE <= seen <= now + MARKER_SKEW:
-            kept[rid] = entry
-    return kept
+        state["raw"][rid] = entry
+        if not _mac_ok(key, DENIED_MAC_LABEL, [rid, _unsealed(entry)], entry.get("mac")):
+            state["deny"][rid] = {"unverified": True}
+            continue
+        seen = entry.get("seen_at")
+        if (not isinstance(seen, bool) and isinstance(seen, (int, float))
+                and now - DENIED_MEMORY_MAX_AGE <= seen <= now + MARKER_SKEW):
+            state["deny"][rid] = entry
+        else:
+            state["stale"].add(rid)
+    state["intact"] = (data.get("v") == DENIED_FORMAT and len(state["raw"]) == len(ids)
+                       and _mac_ok(key, DENIED_FILE_MAC_LABEL, ids, data.get("mac")))
+    return state
+
+
+def _denied_memory(now: float) -> dict:
+    """{id: details} for the ids that deny (see _denied_state)."""
+    return _denied_state(now)["deny"]
 
 
 def _sync_denied_memory(cache: dict, now: float) -> None:
-    """Bring the denied-server memory up to date with the grades about to be saved: a
-    verified Do not connect is remembered; a verified grade signed after the remembered
-    deny that is not Do not connect clears it. Only records that claim Do not connect or
-    whose id is remembered are verified, so a save stays cheap."""
-    memory = _denied_memory(now)
-    changed = False
+    """Bring the denied-server memory up to date with the answers about to be saved: a
+    verified Do not connect is remembered (with its MAC); a verified answer signed after
+    the remembered deny that is not Do not connect clears it, and any verified answer
+    clears an entry whose MAC does not verify. Only records that claim Do not connect
+    (as their decision or their effective one) or whose id is on file are verified, so
+    a save stays cheap. Entries nothing here verified are kept as stored, so one whose
+    MAC fails keeps denying. The file is
+    rewritten whole, with its own MAC, whenever it is missing or fails that MAC: every
+    server with a marker was checked again first (see _is_cached)."""
+    state = _denied_state(now)
+    memory = dict(state["raw"])
+    changed = not state["intact"]
+    key = _allow_key(create=True)
     for entry in cache.values():
         if not isinstance(entry, dict) or "approved_at" not in entry:
             continue
         rid = entry.get("id")
         if not isinstance(rid, str):
             continue
-        if entry.get("decision") != "do_not_connect" and rid not in memory:
+        if ("do_not_connect" not in (entry.get("decision"), entry.get("effective_decision"))
+                and rid not in memory):
             continue
         view = verified_view(entry, now)
         if view is None:
             continue
-        old = memory.get(rid)
+        old = state["deny"].get(rid)
+        verified_old = isinstance(old, dict) and not old.get("unverified")
         if view["decision"] == "do_not_connect":
-            if (isinstance(old, dict) and old.get("signed_at") == view["signed_at"]
+            if (verified_old and old.get("signed_at") == view["signed_at"]
                     and now - old.get("seen_at", 0) < 24 * 3600):
                 continue
-            memory[rid] = {k: view.get(k) for k in ("score", "tier", "report_url",
-                                                    "decision_reason")}
-            memory[rid].update(signed_at=view["signed_at"], seen_at=now)
+            fresh = {k: view.get(k) for k in ("score", "tier", "report_url",
+                                              "decision_reason", "decision_from_skills")}
+            fresh.update(signed_at=view["signed_at"], seen_at=now)
+            memory[rid] = _seal_denied(rid, fresh, key)
             changed = True
-        elif isinstance(old, dict):
-            remembered = old.get("signed_at")
+        elif rid in memory:
+            remembered = old.get("signed_at") if verified_old else None
             if not isinstance(remembered, (int, float)) or view["signed_at"] > remembered:
                 del memory[rid]
                 changed = True
     if not changed:
         return
     if len(memory) > DENIED_MEMORY_MAX_IDS:
-        newest = sorted(memory, key=lambda k: memory[k].get("seen_at", 0), reverse=True)
+        def seen(k):
+            s = memory[k].get("seen_at", 0)
+            return s if isinstance(s, (int, float)) and not isinstance(s, bool) else 0
+        newest = sorted(memory, key=seen, reverse=True)
         memory = {k: memory[k] for k in newest[:DENIED_MEMORY_MAX_IDS]}
+    data: dict = {"v": DENIED_FORMAT, "denied": memory}
+    if key is not None:
+        data["mac"] = _local_mac(key, DENIED_FILE_MAC_LABEL, memory)
     try:
         path = _denied_file()
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
-        tmp.write_text(json.dumps({"v": 1, "denied": memory}))
+        tmp.write_text(json.dumps(data))
         os.replace(tmp, path)
     except Exception:
         pass
@@ -2605,32 +4031,35 @@ def _sync_denied_memory(cache: dict, now: float) -> None:
 
 def _stored_fallback(t: dict, e: BaseException, started: float) -> dict | None:
     """A package server whose fresh scan did not answer in time: ask for its stored
-    grade instead (instant when the catalog has one; 202 queues a background scan).
+    answer instead (instant when the catalog has one; 202 queues a background scan).
     None when there is no answer yet, no time left, or the target is a live URL."""
     if t["kind"] != "package" or isinstance(e, _QueuedError):
         return None
     if time.monotonic() - started + TIMEOUT > BUDGET:
         return None
     try:
-        return _scan(t, stored=True)
+        with _budget_ends(started + BUDGET):
+            return _scan(t, stored=True)
     except Exception:
         return None
 
 
 def _pending(cache: dict, t: dict, entry: object, now: float, asked: bool,
              lines: list[str]) -> str:
-    """Record and report a server that has no answer yet. A server already graded for
-    this id keeps its grade (a routine re-check that ran out of time says nothing): "".
-    Otherwise the cache holds {"id", "pending_since", "tries"} (never read as a grade,
-    so the next start asks again and the gate treats it as ungraded) and the line says
+    """Record and report a server that has no answer yet. A server already checked for
+    this id keeps its answer (a routine re-check that ran out of time says nothing): "".
+    Otherwise the cache holds {"id", "pending_since", "tries"} (never read as an answer,
+    so the next start asks again and the gate treats it as not yet checked) and the line says
     it is still being checked: "pending". Past PENDING_MAX_TRIES requests or
     PENDING_MAX_AGE it is reported once as timed out and then left alone for
     RETRY_UNSCANNABLE, like an unscannable server: "timed_out"."""
     if isinstance(entry, dict) and entry.get("id") == t["id"] and "approved_at" in entry:
         return ""
     coord = _target_coord(t)
+    # Only a marker this hook wrote (its MAC verifies) carries its count forward.
     prior = entry if (isinstance(entry, dict) and entry.get("id") == t["id"]
-                      and "pending_since" in entry) else {}
+                      and "pending_since" in entry
+                      and marker_authentic(entry, _allow_key(create=False))) else {}
     try:
         since = float(prior.get("pending_since") or now)
         tries = int(prior.get("tries") or 0)
@@ -2640,27 +4069,45 @@ def _pending(cache: dict, t: dict, entry: object, now: float, asked: bool,
         since, tries = now, 0
     tries += 1 if asked else 0
     if tries >= PENDING_MAX_TRIES or now - since >= PENDING_MAX_AGE:
-        cache[t["name"]] = {"id": t["id"], "retry_after": now + RETRY_UNSCANNABLE,
-                            "reason": "check timed out"}
+        cache[t["name"]] = seal_marker({"id": t["id"], "retry_after": now + RETRY_UNSCANNABLE,
+                                        "reason": "check timed out"})
         lines.append(f"➖ MCP '{t['name']}' ({coord}): not checked: check timed out — "
                      "AgentAvow had no answer after several session starts; it is checked "
                      "again in a week. Scan it on demand at https://agentavow.com/check.")
         return "timed_out"
-    cache[t["name"]] = {"id": t["id"], "pending_since": since, "tries": tries}
+    cache[t["name"]] = seal_marker({"id": t["id"], "pending_since": since, "tries": tries})
     lines.append(f"⏳ MCP '{t['name']}' ({coord}): still being checked — AgentAvow had no "
                  "answer within this session start's time limit; its answer shows next "
-                 "session. Until then its tools run without a grade.")
+                 "session. Until then its tools run without an answer.")
     return "pending"
 
 
 def main() -> None:
     started = time.monotonic()
     active = _start_active()
+    buf = io.StringIO()  # the hook's one JSON object, held so the update line can join it
     try:
-        _main()
+        with contextlib.redirect_stdout(buf):
+            _main()
     finally:
         if active is not None:  # wait for it only up to ACTIVE_TIMEOUT from the start
             active.join(max(0.0, ACTIVE_TIMEOUT - (time.monotonic() - started)))
+        out = buf.getvalue()
+        try:
+            out = _with_update_nudge(out, time.time())
+        except Exception:
+            pass  # fail-open: the check's own output goes out unchanged
+        try:
+            out = _with_install_id_notice(out)
+        except Exception:
+            pass  # fail-open, as above
+        try:
+            out = _with_protection_lines(out)
+        except Exception:
+            pass  # fail-open, as above
+        if out:
+            sys.stdout.write(out)
+            sys.stdout.flush()
 
 
 def _main() -> None:
@@ -2670,11 +4117,15 @@ def _main() -> None:
         payload = json.load(sys.stdin)  # the SessionStart payload: ``cwd`` is the session folder
     except Exception:
         payload = None
+    _set_host(payload)
+    try:
+        payload = normalize_payload(payload, _HOST)
+    except Exception:
+        pass
     try:
         _set_session_cwd(payload)
     except Exception:
         pass
-    _set_host(payload)
 
     try:
         targets = _targets()
@@ -2701,6 +4152,7 @@ def _main() -> None:
     lines: list[str] = []
     graded: list[tuple[str, dict]] = []  # (server name, verdict) for the summary line
     pending = timed_out = 0  # servers still being checked / given up on, this session
+    rechecked: set[str] = set()  # re-checked this start, same answer as before
     for t in targets:
         entry = cache.get(t["name"])
         if _is_cached(entry, t["id"], now):
@@ -2721,7 +4173,8 @@ def _main() -> None:
                 timed_out += state == "timed_out"
                 continue
             try:
-                results[t["id"]] = _scan(t, force=regraded)
+                with _budget_ends(started + BUDGET):
+                    results[t["id"]] = _scan(t, force=regraded)
             except _UnscannableError:
                 results[t["id"]] = None
             except Exception as e:
@@ -2735,28 +4188,29 @@ def _main() -> None:
                     elif not (isinstance(entry, dict) and entry.get("id") == t["id"]
                               and "approved_at" in entry):
                         # AgentAvow unreachable: marked, so the gate knows it could not be
-                        # graded (fail-open with a note) rather than never configured.
-                        cache[t["name"]] = {"id": t["id"], "unreachable_at": now}
-                    continue  # fail-open; no answer, so never cached as graded
+                        # checked (fail-open with a note) rather than never configured.
+                        cache[t["name"]] = seal_marker({"id": t["id"], "unreachable_at": now})
+                    continue  # fail-open; no answer, so never cached as checked
                 results[t["id"]] = answer
         result = results[t["id"]]
         if result is None:
-            cache[t["name"]] = {"id": t["id"], "retry_after": now + RETRY_UNSCANNABLE}
+            cache[t["name"]] = seal_marker({"id": t["id"], "retry_after": now + RETRY_UNSCANNABLE})
             lines.append(f"➖ MCP '{t['name']}' ({coord}): not scanned — AgentAvow "
                          "couldn't read it (it may need sign-in).")
             continue
         cache[t["name"]] = _record(t, result, now)
         if refresh and _dval(result) == _dval(entry):
+            rechecked.add(t["name"])
             continue  # routine re-check, same answer: nothing to say
         graded.append((t["name"], result))
-        changed = ("its skills changed since the last grade; re-checked: "
+        changed = ("its skills changed since the last check; re-checked: "
                    if regraded and _skills_drifted(entry) else
-                   "its tool definitions changed since the last grade; re-checked: "
+                   "its tool definitions changed since the last check; re-checked: "
                    if regraded else
-                   f"updated grade (was: {_answer(entry)}): " if refresh else "")
+                   f"updated answer (was: {_answer(entry)}): " if refresh else "")
         sandbox = f"; {result['sandbox']}" if result.get("sandbox") else ""
         lines.append(f"{_flag(result)} MCP '{t['name']}' ({coord}): {changed}"
-                     f"{_answer(result)}{_skills_clause(result)}{sandbox}.")
+                     f"{_answer(cache[t['name']])}{_skills_clause(result)}{sandbox}.")
 
     server_lines = len(lines)
     dep_clause = ""
@@ -2768,21 +4222,32 @@ def _main() -> None:
             dep_clause = _deps_clause(dep_graded, len(deps), throttled, queued)
             if throttled and not lines:
                 lines.append("➖ dependencies: the AgentAvow API rate-limited this session start; "
-                             "grading continues next session.")
+                             "checking continues next session.")
         except Exception:
             pass  # fail-open: the dependency pass can never break the server report
 
     _save_cache(cache)
+    try:
+        still = _still_connected(cache, targets, graded, rechecked)
+    except Exception:
+        still = ""
     if not lines:
         if install_clause:
-            _print_install_only(install_clause.strip())
+            _print_install_only((install_clause + still).strip())
             return
+        message = ""
         try:
-            if not deps and not _NOT_READ and _show_fine_once_a_day(cache, targets, now):
-                return
+            if not deps and not _NOT_READ and _fine_message(cache, targets):
+                # The "your N tools" line names the worst server; it governs here.
+                if _show_fine_once_a_day(cache, targets, now):
+                    return
+            elif still and _mark_shown_today(cache, "AgentAvow:" + still, now):
+                # A project folder (or a capped read): nothing new, but a connected server
+                # reads Do not connect. Said once a day per wording, never left unsaid.
+                message = "AgentAvow:" + still
         except Exception:
             pass
-        _quiet_context(cache, targets, deps, list(_NOT_READ))
+        _quiet_context(cache, targets, deps, list(_NOT_READ), message)
         return
     lines += _NOT_READ  # what a cap left unread, named (never silent)
 
@@ -2792,7 +4257,13 @@ def _main() -> None:
         elsewhere = 0
     summary = _summary(graded, elsewhere, dep_clause, servers_present=bool(targets),
                        server_news=bool(server_lines), pending=pending,
-                       timed_out=timed_out) + install_clause
+                       timed_out=timed_out, still=still) + install_clause
+    try:
+        watch = _session_watch_line(cache, [n for n, _ in graded], deps, now)
+    except Exception:
+        watch = None
+    if watch:
+        summary += "\n" + watch
     try:
         earlier = _previously_graded(cache, targets, deps, lines)
     except Exception:
@@ -2801,7 +4272,7 @@ def _main() -> None:
         lines.append("Checked at an earlier session start (unchanged since):")
         lines += earlier
     context = (
-        "AgentAvow pre-check — new MCP servers and direct dependencies checked before you "
+        "AgentAvow pre-check · new MCP servers and direct dependencies checked before you "
         "rely on them.\n"
         "The user has NOT seen this (hook output is not displayed to them). At the very "
         "start of your first reply in this session, before anything else, tell them in one "
@@ -2810,6 +4281,10 @@ def _main() -> None:
         + "\n".join(lines)
         + "\n" + _LEGEND + " Full reports: https://agentavow.com/check"
     )
+    try:
+        _mark_named_in(summary, cache, targets, now)
+    except Exception:
+        pass
     print(json.dumps({
         "systemMessage": summary,
         "hookSpecificOutput": {

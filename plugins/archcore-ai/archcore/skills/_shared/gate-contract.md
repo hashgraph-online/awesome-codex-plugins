@@ -235,11 +235,13 @@ contract inside a gate. A gate states only what is specific to it.
 9. IF the state block names a track that the executing command does not run, THEN the executing skill MUST name the command that resumes it.
 10. WHEN a resume finds more than one draft with a state block and the request names none of them, the executing skill MUST list them and ask one question, recommending the most recently modified draft.
 
-Commands that resume a track: `/archcore:plan` — `sdd`, `requirements-cascade`,
+Commands that resume a track: `/archcore:plan` — `sdd`,
 `research`, and `decision` as a conductor instrument; `/archcore:document` —
 `decision`, `describe`, and `research`, recommended for an `evidence` draft;
 `/archcore:init import` — `import`. The `actualize` and
-`closeout` tracks write no state block.
+`closeout` tracks write no state block. A state block of the retired
+`requirements-cascade` track resumes nowhere: `/archcore:plan` reports that the
+track is retired and writes nothing to that draft.
 
 ## Authoring rules for track files
 

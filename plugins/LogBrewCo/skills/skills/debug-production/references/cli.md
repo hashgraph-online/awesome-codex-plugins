@@ -17,12 +17,30 @@ Read access comes from one of 2 sources:
   project only, so commands do not need `--project`. `logbrew status`
   checks account access only, so test a read key with a read command.
 
+## Default project resolution
+
+When you omit `--project` (or `--project-id`) on project-scoped commands
+(`read logs`, `read issues`, `read actions`, `read releases`, `read metrics`,
+`traces`, `read trace`, `explain span|release|metric`, `deploy`, `analytics`,
+`doctor`, `issues ownership`, `issues assignees`, bulk issue updates, and
+`debug-artifacts`), the CLI resolves a default project UUID in this order:
+
+1. Explicit `--project` or `--project-id` flag.
+2. Process environment variable `LOGBREW_PROJECT_ID` or `LOGBREW_PROJECT`.
+3. Repository `.env.local` or `.env` (written by `logbrew setup`), searching
+   upward from the current directory to the Git repository root.
+
+Invalid UUIDs and conflicting `LOGBREW_PROJECT_ID` and `LOGBREW_PROJECT`
+values in the same scope fail before any network request. With a project read
+key in `LOGBREW_TOKEN`, optional telemetry reads keep the read key's
+single-project scope unchanged.
+
 ## Commands by step
 
 | Step | Command | Read in the JSON |
 | --- | --- | --- |
 | Access | `logbrew status --json` | Authentication state |
-| 1. Find the issue | `logbrew read issues --project "$PROJECT_ID" --environment production --status unresolved --since 24h --json` | Issue IDs, titles, counts, release |
+| 1. Find the issue | `logbrew read issues --project "$PROJECT_ID" --environment production --status unresolved --since "$SYMPTOM_START" --json` | Issue IDs, titles, counts, release |
 | 1. Start with urgent issues | `logbrew read issues --project "$PROJECT_ID" --status unresolved --priority high --since 24h --json` | Same, filtered by priority |
 | 2. Stack and first release | `logbrew investigate issue "$ISSUE_ID" --occurrence recommended --json` | `subject.first_seen_at`, `event.id`, `event.occurred_at`, `occurrence_selection.reason`, `cause.status`, `fix.status`, `correlations.trace`, `impact.user_impact.status`, `evidence.status`, `next_actions` |
 | 2. First occurrence | `logbrew investigate issue "$ISSUE_ID" --occurrence first --json` | The earliest retained occurrence |
@@ -39,7 +57,9 @@ Read access comes from one of 2 sources:
 
 `--since` takes a duration such as `30m`, `24h`, or `7d`, or an RFC 3339
 time. `--until` is an RFC 3339 time and is exclusive. Severity values are
-`info`, `warning`, `error`, and `critical`.
+`info`, `warning`, `error`, and `critical`. LogBrew stores OpenTelemetry OTLP
+logs, traces, and metrics in the same way as SDK data
+([OpenTelemetry guide](https://docs.logbrew.co/guides/opentelemetry)).
 
 ## Read every page
 

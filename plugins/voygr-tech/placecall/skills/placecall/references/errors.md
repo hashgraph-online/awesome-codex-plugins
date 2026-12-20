@@ -12,8 +12,8 @@ JSON `{"detail":{...}}` with the HTTP status:
   `status: "queued"` until one of yours finishes (raise it via
   `PUT /users/me/limits`).
 - `422` validation (see `error_code` inside `detail`). `422 region_not_supported`
-  means we do not call that country or state (`blocked_code` names it, e.g.
-  `US-IN`): do not retry, tell the user.
+  means we do not call that country (`blocked_code` names it, e.g.
+  `PK`): do not retry, tell the user.
 - `429` rate limit (10 req/s, 120 req/min on free and paid keys) or daily call
   ceiling reached (distinguish by `detail.error`). The ceiling counts calls
   created per UTC day, depends on your tier, and resets at UTC midnight

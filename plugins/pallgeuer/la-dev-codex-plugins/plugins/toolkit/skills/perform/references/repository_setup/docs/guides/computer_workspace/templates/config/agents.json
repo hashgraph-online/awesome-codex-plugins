@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "document_review": {
+    "lines": 1000,
+    "size_kib": 128
+  },
+  "spring_clean": {
+    "interval_months": 6,
+    "word_change_threshold": 50000,
+    "task_file": "tasks/spring-clean.md"
+  }
+}

@@ -1,6 +1,6 @@
 ---
 name: okdata-xiaohongshu
-description: "Public Xiaohongshu (RedNote) data through okdata: notes, accounts, trending board, Pugongying creators, shop products and reviews, images, comment replies, topics, keywords, videos. 30 endpoints, $0.02–$0.04 a call. Use when a task needs Xiaohongshu (RedNote) data. 通过 okdata 取小红书公开数据：笔记、账号、热榜、蒲公英达人、店铺商品和评价、images、评论回复、topics、keywords、视频。30 个接口，每次 $0.02–$0.04。"
+description: "Public Xiaohongshu (RedNote) data through okdata: notes, accounts, trending board, Pugongying creators, shop products and reviews, images, comment replies, topics, keywords, videos. 36 endpoints, $0.016–$0.095 a call. Use when a task needs Xiaohongshu (RedNote) data. 通过 okdata 取小红书公开数据：笔记、账号、热榜、蒲公英达人、店铺商品和评价、images、评论回复、topics、keywords、视频。36 个接口，每次 $0.016–$0.095。"
 license: MIT
 ---
 
@@ -8,42 +8,48 @@ license: MIT
 
 > Lifestyle notes, creators and what people search for. (小红书：笔记、博主和大家在搜什么。)
 
-30 endpoints, $0.02–$0.04 a call. Nothing here needs a Xiaohongshu (RedNote) account, cookie or QR login.
+36 endpoints, $0.016–$0.095 a call. Nothing here needs a Xiaohongshu (RedNote) account, cookie or QR login.
 
 ## Which endpoint answers which question
 
 | Question | Endpoint | Needs | Price |
 |---|---|---|---|
-| Xiaohongshu note search (小红书笔记搜索): Notes matching keywords, newest or most popular first, with images and the author. | `xiaohongshu.notes.search` | `query` | $0.02 per call · about 20 notes per page |
-| Xiaohongshu note detail (小红书笔记详情): Full text, all images (a video note gives its cover, not the video file), likes, saves and comments count of one note. | `xiaohongshu.notes.get` | `id` or `url` | $0.02 per call |
-| Xiaohongshu note comments (小红书笔记评论): Comments on a note with likes and reply counts. | `xiaohongshu.notes.comments.list` | `id` | $0.02 per call · about 10 comments per page |
-| Xiaohongshu account profile (小红书博主信息): Followers, likes and saves, note count and bio of an account. | `xiaohongshu.users.get` | `id` or `url` | $0.02 per call |
-| Xiaohongshu account notes (小红书博主笔记列表): An account's notes, newest first. | `xiaohongshu.users.notes.list` | `id` | $0.02 per call · about 20 notes per page |
-| Xiaohongshu hot topics (小红书热点话题): The hot topics Xiaohongshu suggests to creators right now, with heat. | `xiaohongshu.trends.list` | nothing | $0.02 per call · about 20 board entries per page |
-| Xiaohongshu PGY creator search (小红书蒲公英达人搜索): Find Xiaohongshu creators on PGY (蒲公英), the official creator marketplace, by what their notes are about or by name, filtered by followers and note type, sorted by followers, engagement, reads or rate. Each with followers, median reads and engagements of everyday notes, content categories and what an image note and a video note cost (in yuan). | `xiaohongshu.pgy.creators.search` | `query` | $0.04 per call · about 20 creators per page |
-| Xiaohongshu PGY creator detail (小红书蒲公英达人详情): A Xiaohongshu creator's PGY profile: followers, likes and saves, median reads and engagements, content and feature tags, and what an image note and a video note cost (in yuan) and whether each is open. | `xiaohongshu.pgy.creators.get` | `id` | $0.04 per call |
-| Xiaohongshu shop product search (小红书商城商品搜索): Search products in Xiaohongshu's shop by keyword: title, current and original price in yuan, image and shop. Units sold are not shown as a number. | `xiaohongshu.shop.products.search` | `query` | $0.02 per call · about 20 products per page |
-| Xiaohongshu shop product reviews (小红书商城商品评价): The first page of buyers' reviews of a product in Xiaohongshu's shop: stars, text, the variant bought, photos and likes. The app gives no further page. | `xiaohongshu.shop.products.reviews.list` | `id` | $0.02 per call · about 12 reviews per page |
-| Xiaohongshu image search (小红书图片搜索): Pictures matching keywords, each with the note it comes from: the picture at full size, the note’s title, text, author, likes, comments and saves. Shares are not given here; the note detail has them. | `xiaohongshu.images.search` | `query` | $0.02 per call · about 20 posts per page |
-| Xiaohongshu comment replies (小红书评论回复): The replies under a top-level comment, by the comment’s ID and its note’s ID: text, replier, likes and time posted. A comment that does not exist reads as one without replies. | `xiaohongshu.comments.replies.list` | `id`, `post_id` | $0.02 per call · about 5 comments per page |
-| Xiaohongshu topic notes (小红书话题笔记): The hottest notes under a topic (hashtag) page, about 10 in one answer: title, text, author, likes, comments, saves, shares, pictures and hashtags. | `xiaohongshu.topics.notes.list` | `id` | $0.02 per call · about 10 notes per page |
-| Xiaohongshu topic detail (小红书话题详情): A topic (hashtag) page by its ID: name, description, views and the number of people its page says are discussing it, with its link. | `xiaohongshu.topics.get` | `id` | $0.02 per call |
-| Xiaohongshu account search (小红书账号搜索): Find accounts by keyword: user ID, Xiaohongshu ID, name, avatar, followers (as the app rounds them) and official verification. | `xiaohongshu.users.search` | `query` | $0.02 per call · about 20 accounts per page |
-| Xiaohongshu shop product detail (小红书商城商品详情): A product in Xiaohongshu’s shop by its ID: title, current and original price in yuan, pictures, units sold, rating, reviews and shop. It is the product page an overseas app user sees, so promotions may differ from what users in China see. | `xiaohongshu.shop.products.get` | `id` | $0.02 per call |
-| Xiaohongshu search suggestions (小红书搜索联想词): What Xiaohongshu’s search box suggests as a keyword is typed, in its order, about 10 at a time. Words and places only, no index. | `xiaohongshu.keywords.related` | `keyword` | $0.02 per call · about 10 results per page |
-| Xiaohongshu video note with its video (小红书视频笔记详情（视频地址）): A video note by ID or link: title, text, author, likes, comments, saves and shares, plus the video file, its length and cover, the subtitles the platform made where it has them, and whether the note is a reported brand partnership. Video notes only; an image note is the note detail’s. | `xiaohongshu.videos.get` | `id` or `url` | $0.02 per call |
-| Xiaohongshu PGY keyword search index (小红书蒲公英关键词搜索指数): A keyword’s search index on Xiaohongshu day by day over about the last three months (the platform sets the period), with each day’s notes about it and how often they were shown, read and engaged with. The index is the platform’s measure, not a count of searches. | `xiaohongshu.pgy.keywords.history` | `keyword` | $0.04 per call |
-| Xiaohongshu PGY related keywords (小红书蒲公英关联词): What people search on Xiaohongshu before and after a keyword, up to about 100 words in one answer, each with its place by relevance, its search index, the notes about it and their reads. For widening a seed keyword. | `xiaohongshu.pgy.keywords.related` | `keyword` | $0.04 per call · about 98 results per page |
-| Xiaohongshu PGY creator audience (小红书蒲公英达人粉丝画像): Who follows a Xiaohongshu creator, by PGY creator ID: the share of each gender, age group, province, city, interest and phone brand, and the day the figures are of. | `xiaohongshu.pgy.creators.audience.get` | `id` | $0.04 per call |
-| Xiaohongshu PGY creator note metrics (小红书蒲公英达人数据表现): How a creator’s everyday or sponsored notes did over the last 30 or 90 days, by PGY creator ID: notes and video notes, median impressions, reads, interactions and follows, engagement and completion rates, the share of notes past 100 and 1,000 likes, the standing among comparable creators, and where impressions and reads came from. The full view adds each note’s figures and long-term reads of notes from about half a year back. | `xiaohongshu.pgy.creators.metrics` | `id` | $0.04 per call |
-| Xiaohongshu PGY creator notes (小红书蒲公英达人笔记): A page of a creator’s notes as PGY shows them (笔记案例), by PGY creator ID: reads, likes, saves, shop visitors, whether it was sponsored and for which brand. Sponsored or cross-domain sponsored notes alone, image or video notes alone, newest, most read or most engaged first, by content feature or category, with reads of organic traffic alone if wanted. | `xiaohongshu.pgy.creators.notes.list` | `id` | $0.04 per call · about 8 notes per page |
-| Xiaohongshu PGY creator follower history (小红书蒲公英达人粉丝趋势): A creator’s follower count for each of the last 30 or 60 days, by PGY creator ID, with the net gain over the period and the gain as a share. Shows steady growth, sudden drops or bought followers. | `xiaohongshu.pgy.creators.followers.history` | `id` | $0.04 per call |
-| Xiaohongshu PGY similar creators (小红书蒲公英相似达人): The creators PGY recommends as similar to one, by PGY creator ID: ID, name, Xiaohongshu ID, location, content categories, followers, median reads and engagements, and what an image note and a video note cost (in yuan). Four a page, usually a handful to a few dozen in all. | `xiaohongshu.pgy.creators.related` | `id` | $0.04 per call · about 4 creators per page |
-| Xiaohongshu PGY trending notes (小红书蒲公英内容广场热门笔记): The trending notes of PGY’s content square: eight boards (Xiaohongshu hot, product seeding, e-commerce promotion, PGY sponsored, lead collection, e-commerce hot, seeding to shop, app promotion), whole or narrowed to some words, over the last 3, 7, 14 or 30 days, image or video notes alone if wanted. Each with title, time published, reads, likes, saves, comments, pictures and the creator’s ID, name and followers. Each board holds its top 100. | `xiaohongshu.pgy.notes.trending` | nothing | $0.04 per call · about 34 notes per page |
-| Xiaohongshu PGY creator costs and summary (小红书蒲公英达人合作成本概览): What a creator is expected to cost, by PGY creator ID: the estimated CPM, cost per interaction, per read and per shop visitor of an image note and of a video note, each against comparable creators; median impressions, reads, interactions and shop visitors of a note; follower growth and notes over 30 days; invitation reply rate and the easy-to-reach and active marks; PGY’s highlight, the content mix and the industries worked with. Of everyday or sponsored notes. | `xiaohongshu.pgy.creators.costs.metrics` | `id` | $0.04 per call |
-| Xiaohongshu PGY creator follower quality (小红书蒲公英达人粉丝概览): How much a creator’s followers are worth, by PGY creator ID: followers and the net gain over 30 days, and how many are active, engaged, reading and buying, each as a share of all followers and against comparable creators. | `xiaohongshu.pgy.creators.followers.metrics` | `id` | $0.04 per call |
-| Xiaohongshu PGY creator core figures history (小红书蒲公英达人核心数据趋势): A creator’s core figures for each of the last 30 or 90 days, by PGY creator ID: CPM, cost per interaction, per read and per shop visitor, and the median impressions, reads, interactions and shop visitors of a note, with the same figures for the whole period. Of everyday or sponsored notes. | `xiaohongshu.pgy.creators.costs.history` | `id` | $0.04 per call |
-| Xiaohongshu PGY note figures (小红书蒲公英笔记数据): The figures PGY shows a brand for one note, by note ID: impressions, reads, likes, saves, comments, shares and the follows it brought, the brand it was reported for, the click-through band of the brand’s components, and its title, text, pictures, time published and creator. PGY has figures for its creators’ notes only; a note without them is not found. | `xiaohongshu.pgy.notes.get` | `id` | $0.04 per call |
+| Xiaohongshu note search (小红书笔记搜索): Notes matching keywords, newest or most popular first, with images and the author. | `xiaohongshu.search.notes` | `query` | $0.045 per call · about 20 notes per page |
+| Xiaohongshu note detail (小红书笔记详情): Full text, all images (a video note gives its cover, not the video file), likes, saves and comments count of one note. | `xiaohongshu.get.note` | `id` or `url` | $0.045 per call |
+| Xiaohongshu note comments (小红书笔记评论): Comments on a note with likes and reply counts. | `xiaohongshu.list.note_comments` | `id` | $0.045 per call · about 10 comments per page |
+| Xiaohongshu account profile (小红书博主信息): Followers, likes and saves, note count and bio of an account. | `xiaohongshu.get.user` | `id` or `url` | $0.022 per call |
+| Xiaohongshu account notes (小红书博主笔记列表): An account's notes, newest first. | `xiaohongshu.list.user_notes` | `id` | $0.035 per call · about 20 notes per page |
+| Xiaohongshu hot topics (小红书热点话题): The hot topics Xiaohongshu suggests to creators right now, with heat. | `xiaohongshu.list.trends` | nothing | $0.035 per call · about 20 board entries per page |
+| Xiaohongshu PGY creator search (小红书蒲公英达人搜索): Find Xiaohongshu creators on PGY (蒲公英), the official creator marketplace, by what their notes are about or by name, filtered by followers and note type, sorted by followers, engagement, reads or rate. Each with followers, median reads and engagements of everyday notes, content categories and what an image note and a video note cost (in yuan). | `xiaohongshu.search.pgy_creators` | `query` | $0.045 per call · about 20 creators per page |
+| Xiaohongshu PGY creator detail (小红书蒲公英达人详情): A Xiaohongshu creator's PGY profile: followers, likes and saves, median reads and engagements, content and feature tags, and what an image note and a video note cost (in yuan) and whether each is open. | `xiaohongshu.get.pgy_creator` | `id` | $0.045 per call |
+| Xiaohongshu shop product search (小红书商城商品搜索): Search products in Xiaohongshu's shop by keyword: title, current and original price in yuan, image and shop. Units sold are not shown as a number. | `xiaohongshu.search.shop_products` | `query` | $0.022 per call · about 20 products per page |
+| Xiaohongshu shop product reviews (小红书商城商品评价): The first page of buyers' reviews of a product in Xiaohongshu's shop: stars, text, the variant bought, photos and likes. The app gives no further page. | `xiaohongshu.list.shop_product_reviews` | `id` | $0.022 per call · about 12 reviews per page |
+| Xiaohongshu image search (小红书图片搜索): Pictures matching keywords, each with the note it comes from: the picture at full size, the note’s title, text, author, likes, comments and saves. Shares are not given here; the note detail has them. | `xiaohongshu.search.images` | `query` | $0.022 per call · about 20 posts per page |
+| Xiaohongshu comment replies (小红书评论回复): The replies under a top-level comment, by the comment’s ID and its note’s ID: text, replier, likes and time posted. A comment that does not exist reads as one without replies. | `xiaohongshu.list.comment_replies` | `id`, `post_id` | $0.035 per call · about 5 comments per page |
+| Xiaohongshu topic notes (小红书话题笔记): The hottest notes under a topic (hashtag) page, about 10 in one answer: title, text, author, likes, comments, saves, shares, pictures and hashtags. | `xiaohongshu.list.topic_notes` | `id` | $0.035 per call · about 16 notes per page |
+| Xiaohongshu topic detail (小红书话题详情): A topic (hashtag) page by its ID: name, description, views and the number of people its page says are discussing it, with its link. | `xiaohongshu.get.topic` | `id` | $0.022 per call |
+| Xiaohongshu account search (小红书账号搜索): Find accounts by keyword: user ID, Xiaohongshu ID, name, avatar, followers (as the app rounds them) and official verification. | `xiaohongshu.search.users` | `query` | $0.035 per call · about 20 accounts per page |
+| Xiaohongshu shop product detail (小红书商城商品详情): A product in Xiaohongshu’s shop by its ID: title, current and original price in yuan, pictures, units sold, rating, reviews and shop. It is the product page an overseas app user sees, so promotions may differ from what users in China see. | `xiaohongshu.get.shop_product` | `id` | $0.022 per call |
+| Xiaohongshu search suggestions (小红书搜索联想词): What Xiaohongshu’s search box suggests as a keyword is typed, in its order, about 10 at a time. Words and places only, no index. | `xiaohongshu.related.keywords` | `keyword` | $0.022 per call · about 10 results per page |
+| Xiaohongshu video note with its video (小红书视频笔记详情（视频地址）): A video note by ID or link: title, text, author, likes, comments, saves and shares, plus the video file, its length and cover, the subtitles the platform made where it has them, and whether the note is a reported brand partnership. Video notes only; an image note is the note detail’s. | `xiaohongshu.get.video` | `id` or `url` | $0.06 per call |
+| Xiaohongshu PGY keyword search index (小红书蒲公英关键词搜索指数): A keyword’s search index on Xiaohongshu day by day over about the last three months (the platform sets the period), with each day’s notes about it and how often they were shown, read and engaged with. The index is the platform’s measure, not a count of searches. | `xiaohongshu.history.pgy_keyword` | `keyword` | $0.045 per call |
+| Xiaohongshu PGY related keywords (小红书蒲公英关联词): What people search on Xiaohongshu before and after a keyword, up to about 100 words in one answer, each with its place by relevance, its search index, the notes about it and their reads. For widening a seed keyword. | `xiaohongshu.related.pgy_keywords` | `keyword` | $0.045 per call · about 98 results per page |
+| Xiaohongshu PGY creator audience (小红书蒲公英达人粉丝画像): Who follows a Xiaohongshu creator, by PGY creator ID: the share of each gender, age group, province, city, interest and phone brand, and the day the figures are of. | `xiaohongshu.get.pgy_creator_audience` | `id` | $0.045 per call |
+| Xiaohongshu PGY creator note metrics (小红书蒲公英达人数据表现): How a creator’s everyday or sponsored notes did over the last 30 or 90 days, by PGY creator ID: notes and video notes, median impressions, reads, interactions and follows, engagement and completion rates, the share of notes past 100 and 1,000 likes, the standing among comparable creators, and where impressions and reads came from. The full view adds each note’s figures and long-term reads of notes from about half a year back. | `xiaohongshu.metrics.pgy_creator` | `id` | $0.045 per call |
+| Xiaohongshu PGY creator notes (小红书蒲公英达人笔记): A page of a creator’s notes as PGY shows them (笔记案例), by PGY creator ID: reads, likes, saves, shop visitors, whether it was sponsored and for which brand. Sponsored or cross-domain sponsored notes alone, image or video notes alone, newest, most read or most engaged first, by content feature or category, with reads of organic traffic alone if wanted. | `xiaohongshu.list.pgy_creator_notes` | `id` | $0.075 per call · about 8 notes per page |
+| Xiaohongshu PGY creator follower history (小红书蒲公英达人粉丝趋势): A creator’s follower count for each of the last 30 or 60 days, by PGY creator ID, with the net gain over the period and the gain as a share. Shows steady growth, sudden drops or bought followers. | `xiaohongshu.history.pgy_creator_follower` | `id` | $0.045 per call |
+| Xiaohongshu PGY similar creators (小红书蒲公英相似达人): The creators PGY recommends as similar to one, by PGY creator ID: ID, name, Xiaohongshu ID, location, content categories, followers, median reads and engagements, and what an image note and a video note cost (in yuan). Four a page, usually a handful to a few dozen in all. | `xiaohongshu.related.pgy_creators` | `id` | $0.045 per call · about 4 creators per page |
+| Xiaohongshu PGY trending notes (小红书蒲公英内容广场热门笔记): The trending notes of PGY’s content square: eight boards (Xiaohongshu hot, product seeding, e-commerce promotion, PGY sponsored, lead collection, e-commerce hot, seeding to shop, app promotion), whole or narrowed to some words, over the last 3, 7, 14 or 30 days, image or video notes alone if wanted. Each with title, time published, reads, likes, saves, comments, pictures and the creator’s ID, name and followers. Each board holds its top 100. | `xiaohongshu.trending.pgy_notes` | nothing | $0.045 per call · about 34 notes per page |
+| Xiaohongshu PGY creator costs and summary (小红书蒲公英达人合作成本概览): What a creator is expected to cost, by PGY creator ID: the estimated CPM, cost per interaction, per read and per shop visitor of an image note and of a video note, each against comparable creators; median impressions, reads, interactions and shop visitors of a note; follower growth and notes over 30 days; invitation reply rate and the easy-to-reach and active marks; PGY’s highlight, the content mix and the industries worked with. Of everyday or sponsored notes. | `xiaohongshu.metrics.pgy_creator_cost` | `id` | $0.045 per call |
+| Xiaohongshu PGY creator follower quality (小红书蒲公英达人粉丝概览): How much a creator’s followers are worth, by PGY creator ID: followers and the net gain over 30 days, and how many are active, engaged, reading and buying, each as a share of all followers and against comparable creators. | `xiaohongshu.metrics.pgy_creator_follower` | `id` | $0.045 per call |
+| Xiaohongshu PGY creator core figures history (小红书蒲公英达人核心数据趋势): A creator’s core figures for each of the last 30 or 90 days, by PGY creator ID: CPM, cost per interaction, per read and per shop visitor, and the median impressions, reads, interactions and shop visitors of a note, with the same figures for the whole period. Of everyday or sponsored notes. | `xiaohongshu.history.pgy_creator_cost` | `id` | $0.045 per call |
+| Xiaohongshu PGY note figures (小红书蒲公英笔记数据): The figures PGY shows a brand for one note, by note ID: impressions, reads, likes, saves, comments, shares and the follows it brought, the brand it was reported for, the click-through band of the brand’s components, and its title, text, pictures, time published and creator. PGY has figures for its creators’ notes only; a note without them is not found. | `xiaohongshu.get.pgy_note` | `id` | $0.045 per call |
+| Xiaohongshu low-follower breakout notes (小红书低粉爆文榜): Xiaohongshu notes that took off from small accounts, up to 50 for a category since a day: title, text, author and their followers, publish time, likes, saves, comments and shares (as Xiaohongshu shows them, 1w+ read as 10000). Updated daily around 18:00 China time with the day before. | `xiaohongshu.notes.breakouts.list` | nothing | $0.016 per call · about 50 posts per page |
+| RedNote video transcript (小红书视频转文字): What is said in a RedNote (Xiaohongshu) video note, by note ID: the whole text and timed segments, transcribed from the video's sound by speech recognition. Video notes up to 30 minutes; image notes have no transcript. A share link works in place of the ID. Asking again for the same note returns the transcript already made. | `xiaohongshu.get.video_transcript` | `id` or `url` | $0.095 per call |
+| RedNote image note text (小红书图文笔记图片取文字): The words on the images of a RedNote (Xiaohongshu) image note, by note ID: the text of each image (up to the first 18) and all of it joined, read by text recognition, with the note's own title and caption. Asking again for the same note returns the text already read. | `xiaohongshu.notes.text.get` | `id` | $0.075 per call |
+| RedNote video on-screen text (小红书视频画面文字): The words shown on screen in a RedNote (Xiaohongshu) video note, by note ID: burned-in subtitles, captions and titles, read from frames (one every 2 seconds; 60 frames spread over longer videos) with the times they show, repeats merged. For what is said, use xiaohongshu.videos.transcript.get. Asking again returns the text already read. | `xiaohongshu.videos.screen_text.get` | `id` | $0.06 per call |
+| RedNote image note files (小红书图文笔记图片地址): Where an image note's pictures can be downloaded, by note ID or link: every image at full size, in the note's order, with its size. Video notes: xiaohongshu.videos.media.get. The links expire, mostly within hours: download soon after asking. | `xiaohongshu.get.note_media` | `id` or `url` | $0.06 per call |
+| RedNote video note files (小红书视频笔记文件地址): Where a video note can be downloaded, by note ID or link: each rendition (H.264 and H.265, width, height, bitrate, size) with mirror links, a separate audio track where the note has one, the cover and length. Image notes: xiaohongshu.notes.media.get. The links expire, mostly within hours: download soon after asking. | `xiaohongshu.get.video_media` | `id` or `url` | $0.06 per call |
 
 ## How to call it
 
@@ -51,17 +57,18 @@ license: MIT
 
 - `find` (free, no key): Describe the data you need in words; get up to five capabilities with what they need, the price and a ready call. It never offers another platform in place of the one asked for.
 - `describe` (free, no key): Read the full contract of one to five capabilities: parameters, links taken, price and the most a call can cost, paging, fields and an example item.
-- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page. max_price caps a call.
+- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page.
+- `collect_items` (each page at the capability’s price, needs the key): Page a list for you in one job: each item once, stopped at the number of items or the money you set; download the result as CSV or JSON lines.
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`xiaohongshu.notes.search`, $0.02 per call · about 20 notes per page):
+Use `describe` when unsure of a parameter. A `call` looks like this (`xiaohongshu.search.notes`, $0.045 per call · about 20 notes per page):
 
 ```json
 {
   "name": "call",
   "arguments": {
-    "capability": "xiaohongshu.notes.search",
+    "capability": "xiaohongshu.search.notes",
     "query": "防晒霜 推荐"
   }
 }
@@ -70,7 +77,7 @@ Use `describe` when unsure of a parameter. A `call` looks like this (`xiaohongsh
 **Over HTTP** (no MCP): the path is the endpoint id with dots as slashes under `https://api.okdata.online/v1`, parameters go in the query string and the key comes from `OKDATA_API_KEY`, never from the chat:
 
 ```bash
-curl -G "https://api.okdata.online/v1/xiaohongshu/notes/search" \
+curl -G "https://api.okdata.online/v1/xiaohongshu/search/notes" \
   -H "Authorization: Bearer $OKDATA_API_KEY" \
   --data-urlencode 'query=防晒霜 推荐'
 ```
@@ -89,15 +96,21 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 ## Task skills that run here
 
-- `okdata-comments`: What are people praising and complaining about under this post?
-- `okdata-competitors`: What did competitors post lately, and which post took off?
-- `okdata-mentions`: What are people saying about this brand or keyword on each platform?
-- `okdata-trends`: What is trending right now?
+- `okdata-comment-analysis`: What are people praising and complaining about under this post?
+- `okdata-competitor-monitoring`: What did competitors post lately, and which post took off?
+- `okdata-brand-mentions`: What are people saying about this brand or keyword on each platform?
+- `okdata-trending-topics`: What is trending right now?
 - `okdata-account-audit`: How is this account doing?
-- `okdata-viral`: Why did this post take off?
-- `okdata-creators`: Which accounts should we work with in this category?
-- `okdata-products`: What sells, and what do buyers say about it?
+- `okdata-viral-post-breakdown`: Why did this post take off?
+- `okdata-influencer-search`: Which accounts should we work with in this category?
+- `okdata-video-transcripts`: What does this video say?
+- `okdata-product-research`: What sells, and what do buyers say about it?
+- `okdata-viral-topic-finder`: What is taking off on Douyin and Xiaohongshu right now, even for small accounts?
+- `okdata-comments-export`: Can I have every comment under this post in a spreadsheet?
+- `okdata-account-videos-to-text`: What does this account say across its videos?
+- `okdata-creator-report`: Is this creator worth sponsoring, and at what price?
+- `okdata-keyword-heat-compare`: Which of these keywords is hotter, and is it rising or falling?
 
 Every Xiaohongshu (RedNote) endpoint with its full contract: https://okdata.online/apis/xiaohongshu/?src=skill-okdata-xiaohongshu
 
-Generated from okdata catalog f5d16931041d51aa, price book e49cd4acc780f8c6.
+Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.

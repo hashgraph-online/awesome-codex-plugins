@@ -11,7 +11,7 @@ Prints ✓ or exits 1 with what is missing and the command to run next. promo-gu
 (PreToolUse hook) calls this and blocks the render when it fails. Stills (--stills) are not gated.
 Why: 2026-10-26 港乐 EP.01 was rendered six times with no shotmap, no events.json and an
 unreferenced style ("我补"); every round was rejected as ugly."""
-import glob, json, os, re, sys
+import math, glob, json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -63,7 +63,12 @@ def gate(proj):
     ok = False
     if os.path.exists(ev):
         try:
-            ok = bool(json.load(open(ev)))
+            with open(ev) as stream:
+                events = json.load(stream)
+            levels = events.get("level_30fps", [])
+            ok = (isinstance(levels, list) and len(levels) >= 3 and
+                  all(type(x) in (int, float) and math.isfinite(x) and 0 <= x <= 1 for x in levels)
+                  and max(levels) > 0)
         except Exception:
             pass
     if not ok:

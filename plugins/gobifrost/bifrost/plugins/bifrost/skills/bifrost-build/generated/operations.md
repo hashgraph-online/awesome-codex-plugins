@@ -28,6 +28,7 @@ caller's own items.
 | `tables.delete` | `bifrost tables delete` | `bifrost_table_delete` | `tables.readwrite` |
 | `apps.list` | `bifrost apps list` | `bifrost_app_list` | `apps.readbasic` |
 | `apps.get` | `bifrost apps get` | `bifrost_app_get` | `apps.readbasic` |
+| `apps.connection_requirements` | — | — | `apps.readbasic` |
 | `apps.create` | `bifrost apps create` | `bifrost_app_create` | `apps.readwrite` |
 | `apps.update` | `bifrost apps update` | `bifrost_app_update` | `apps.readwrite` |
 | `apps.delete` | `bifrost apps delete` | `bifrost_app_delete` | `apps.readwrite` |
@@ -102,6 +103,9 @@ caller's own items.
 | `roles.create` | `bifrost roles create` | `bifrost_role_create` | `roles.readwrite` |
 | `roles.update` | `bifrost roles update` | `bifrost_role_update` | `roles.readwrite` |
 | `roles.delete` | `bifrost roles delete` | `bifrost_role_delete` | `roles.readwrite` |
+| `roles.inclusions.get` | `bifrost roles inclusions` | `bifrost_role_inclusion_list` | `roles.read` |
+| `roles.inclusions.add` | `bifrost roles include` | `bifrost_role_inclusion_grant` | `roles.readwrite` |
+| `roles.inclusions.remove` | `bifrost roles exclude` | `bifrost_role_inclusion_revoke` | `roles.readwrite` |
 | `roles.users.list` | — | — | `roleassignments.read` |
 | `roles.users.assign` | — | — | `roleassignments.readwrite` |
 | `roles.users.remove` | — | — | `roleassignments.readwrite` |
@@ -123,6 +127,8 @@ caller's own items.
 | `users.list` | — | — | `users.read` |
 | `users.get` | — | — | `users.read` |
 | `users.create` | — | — | `users.readwrite`, `userlifecycle.readwrite` |
+| `users.magic_login_links.create` | — | — | `users.issueloginlinks` |
+| `users.magic_login_links.revoke` | — | — | `users.issueloginlinks` |
 | `users.update` | — | — | `userlifecycle.readwrite` |
 | `users.delete` | — | — | `userlifecycle.readwrite` |
 | `users.bulk_update` | — | — | `userlifecycle.readwrite` |

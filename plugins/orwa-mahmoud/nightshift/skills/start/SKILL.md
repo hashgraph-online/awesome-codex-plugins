@@ -29,7 +29,10 @@ and no other. Not before a verdict names it.
 
 **With work in the selected punch list, this command asks nothing.** It reads the list, arms
 the site and works. A scheduled start or revival already selects its run. When no run is
-selected and named runs have open work, preflight reports their state and open item counts.
+selected and one run has open work, preflight resumes that run, the only one it could mean: it
+prints one `ok run` line naming it, and every later verdict in that preflight is for that run. Set
+`NIGHTSHIFT_RUN` to that name for every command after it (native Windows: `$env:NIGHTSHIFT_RUN`).
+When several runs have open work, preflight lists only those. Finished runs are never listed.
 When there is no open work, Start looks at waiting plans, staged drafts and pending Hunt orders
 and asks which to promote.
 
@@ -50,10 +53,18 @@ Exit status 0 means the shift may arm; non-zero is a refusal; 2 is a usage error
 just made. An `explain` line says what the verdict means and a `repair` line is the exact action —
 relay them, do not restate them, and never invent an explanation the helper did not print.
 
-On `refuse run-selection`, show each `ok run` line and ask which available run with open work to
-resume. If all runs with open work are armed, report that and stop. Once the owner names a run,
-rerun preflight and all subsequent commands with `NIGHTSHIFT_RUN=<name>` set. On native Windows,
-set `$env:NIGHTSHIFT_RUN` to the name. The usual preflight checks decide whether that run can arm.
+On `refuse run-selection`, show each `ok run` line and ask once which of those runs to resume.
+If every listed run is armed, report that and stop. Once the owner names a run, rerun preflight
+and all subsequent commands with `NIGHTSHIFT_RUN=<name>` set. On native Windows, set
+`$env:NIGHTSHIFT_RUN` to the name. The usual preflight checks decide whether that run can arm.
+A run the caller already named stays the run this Start checks.
+
+Before relying on an approval the punch list or its plan carries, run
+`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" verify`. Relay each `enforced` line verbatim and do not arm
+while the command exits 3: an action the rules' `signing.require` names does not verify. Report
+`unknown`, `invalid`, `revoked`, `disputed` and `stale` lines once in plain English and arm
+anyway; an `unsigned` line is ordinary unless the rules require that action signed. Never read a
+verified line as proof that the clone holds every approval or revocation.
 
 Two rules are policy rather than mechanics, so they are yours to hold whatever a verdict says:
 never kill a live watchman and never start a second shift beside one; and never clear `STOP` or
@@ -68,10 +79,9 @@ only; no detector is required.
 **Permission gaps are parked, never asked.** Run
 `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" preflight-needs` against every item now in
 `## Items`. For each item with a gap, run
-`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" park-needs` to add its entry to
-`$NS/inbox/parking-lot.md` naming the missing category, then append one `$NS/run/shift-log.md` line listing
-every gapped item. Work everything else. If either helper exits because no JSON parser is
-installed, park the gaps in the skill and continue; neither is on the armed path.
+`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" park-needs` to record the missing category as a decision,
+then append one `$NS/run/shift-log.md` line listing
+every gapped item. Work everything else.
 
 If `$NS/punch-list.md` has at least one open `- [ ]` under `## Items`, that is the work — start it.
 Do not promote, cut, or add anything: parked orders and drafts stay exactly where the owner left
@@ -85,9 +95,10 @@ one building entry is inconsistent state: keep the earliest one active, mark the
 `candidate`, record the repair in `$NS/run/shift-log.md`, and continue.
 
 **Only when the punch list is empty, offer what is staged.** The `ok staged` verdict already counts
-the plans in `$NS/staging/plans/`, `$NS/staging/work-orders.md` and `$NS/staging/drafting-table.md`.
-Read them (a file that is not there holds nothing), show what they hold in one short list, plans
-first by name with their open items, and ask which to work now.
+the plans in `$NS/staging/plans/`, the orders in `$NS/staging/work-orders.md` and the drafts
+`ns draft list` prints, most urgent first. Read them (a file that is not there holds nothing), show
+what they hold in one short list, plans first by name with their open items, and ask which to work
+now. An idea is not worked out yet: offer it to the plan room, never to a shift.
 
 **A plan is cut whole.** A plan file is a complete punch list: its contract, gates, plan notes and
 items. The plan's title line, `# Punch List — <name>`, names the shift, and Archive files it under
@@ -130,14 +141,16 @@ In a workspace that keeps one shift, the plan replaces `$NS/punch-list.md` and i
 holds ticked items that Archive has not filed, run Archive first so they are filed with their
 shift; nothing in the old list is dropped.
 
-For a draft or an order, on the owner's choice, **cut it — move, never copy**: the item goes under `## Items` and is removed from the file it came from, so it never exists in two places. An
-imported draft (`Status: proposed` and a canonical `Source:` GitHub URL) is cut the same way in the
-skill — move the item under `## Items` and remove it from the drafting table. The import-issues
-helper is optional. Do not require Python. A flagged import stays refused unless the owner
-overrides after seeing the flags. From a work order, remove the whole `## Work order` section
+For drafts, on the owner's choice, put them into a plan and start that plan:
+`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" draft plan <id>,<id> --plan "<name>"`. It carries every line of each
+draft, marks it planned and links the two, so nothing waits in two places. In a workspace that keeps
+one shift, `--punch-list` puts them under `## Items` instead. An imported draft (`Status: proposed`
+and a canonical `Source:` GitHub URL) goes the same way. A flagged import stays refused unless the
+owner overrides after seeing the flags. An order is **cut — moved, never copied**: the item goes
+under `## Items` and leaves the file it came from. From a work order, remove the whole `## Work order` section
 (heading, hours, and item), not just the checkbox, then write `$NS/run/deadline` as a UNIX epoch from
-the recorded hours (`now + hours*3600`; compute now with `date +%s` on POSIX, or `Get-NSUnixTime`
-after importing the module on native Windows); an order marked finite with no hours writes no
+the recorded hours (`now + hours*3600`; compute now with `date +%s` on POSIX, or
+`[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()` on native Windows); an order marked finite with no hours writes no
 deadline. A product-evolution item gets its notebook first: `ns scaffold product` creates
 `$NS/product/opportunity-map.md` and `$NS/product/product-research.md` and keeps any already there.
 
@@ -186,8 +199,10 @@ a shift with `shift.isolation` set to `worktree` its own worktree:
 
 `ok worktree <path> branch <branch>` names where this shift works: do every item there, with
 commands run inside that path and files edited under it, never in the owner's checkout. `ok worktree
-none`, `host` or `not-applicable` means the shift works in the work target as usual. A `refuse` arms
-nothing: relay its lines and stop. Then create the marker:
+none`, `host` or `not-applicable` means the shift works in the work target as usual. A `refuse` whose
+detail says `prepare exited` left the worktree and its branch in place: read that output, fix the
+failure in the worktree, and run this phase again. Any other `refuse` arms nothing: relay its lines
+and stop. Then create the marker:
 
 ```bash
 touch "$("$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" path armed)"
@@ -231,6 +246,21 @@ the live check that the filesystem can make an atomic private session claim and 
 remove `$NS/run/.shift-armed`, run Stop, and follow the stale-lease reset the preflight prints as a
 repair; do not begin item work or arm a watchman on an assumed claim.
 
+### Record the project
+
+After the probe has claimed the session, record this workspace on the person's project list.
+Running it again changes nothing.
+
+```bash
+"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" projects add
+```
+
+Native Windows:
+
+```powershell
+& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1" projects add
+```
+
 ### Plugin copies and Codex identity — before the watchman
 
 This runs after the probe and before the watchman, on every host:
@@ -239,40 +269,45 @@ This runs after the probe and before the watchman, on every host:
 "$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" start-preflight --phase bind
 ```
 
-The probe ran every installed Nightshift copy's guard, so the phase first checks that only one copy
-answers this session. `refuse copies` names each copy and its version: remove the markers and reset
-the lease exactly as for `refuse codex-identity` below, append one failed-preflight line to
-`$NS/run/shift-log.md`, and tell the owner to disable the extra copy in that host's plugin settings, leave copies installed by another host enabled, and start a new conversation.
+A refused bind takes this start back itself: it removes `$NS/run/.shift-armed` and the new
+`$NS/run/.shift-session`, resets the lease in the same process, logs the refusal in
+`$NS/run/shift-log.md`, and prints `ok disarmed`. Stop before the watchman or item work.
 
-Codex exposes the current task identity through hook payloads, not as a shell environment variable.
-The phase classifies `$NS/run/.shift-session` line 1 with `ns_codex_identity_kind` (native Windows:
-`Get-NSCodexIdentityKind` after
-`Import-Module "$NIGHTSHIFT_PLUGIN_ROOT\lib\Nightshift.psm1" -Force`).
+The probe ran every installed Nightshift copy's guard, so the phase first checks that only one copy
+answers this session. `refuse copies` names each copy and its version: tell the owner to disable the
+extra copy in that host's plugin settings, leave copies installed by another host enabled, and start
+a new conversation.
+
+Codex exposes the current task identity through hook payloads, not as a shell environment variable,
+so the phase classifies the identity the probe recorded in `$NS/run/.shift-session`.
 
 - `ok codex-identity resumable`, or `not-applicable` on another host — continue.
 - `warn codex-identity missing` — continue with the fresh-session fallback and say plainly that
   same-thread recovery is unavailable until an identity is recorded.
-- `refuse codex-identity` — stop the unattended start.
-  Remove only the markers this start created (`$NS/run/.shift-armed` and its
-  new `$NS/run/.shift-session`) and reset the lease with `ns_lease_reset_stale` in the same Bash call,
-  so no hook call in between can bootstrap the aborted lease again. On native Windows,
-  `Reset-NSStaleLease "$NS"` with no other command between marker removal and the reset. Append one
-  failed-preflight line to `$NS/run/shift-log.md` and stop before the watchman or item work. Never
-  pass the value to Codex, print it, or guess a replacement.
+- `refuse codex-identity` — stop the unattended start. Never pass the value to Codex, print it, or
+  guess a replacement.
 
 This capture-and-check is part of Start, not an owner instruction to remember. An attended session
 that does not request an unattended shift remains unaffected.
 
 ## 5. Heads-up
 
-Surface any still-unanswered entries in `$NS/inbox/parking-lot.md` (read-only) so the owner sees what the
-last shift parked — printed, never waited on. Append a `shift started` line to `$NS/run/shift-log.md`.
+Surface any open decisions on the parking lot and in the project inbox at
+`.nightshift/inbox/decisions/` (read-only) so the owner sees what the last shift parked and what
+a finished run carried forward — printed, never waited on. Append a `shift started` line to `$NS/run/shift-log.md`.
 The preflight rotates that journal itself when it grows past ~500 KB, into the last ended shift's
 archive folder at `run/shift-log.md`, beside anything Archive already filed there, or into a folder
 claimed for today (`date +%Y-%m-%d` on POSIX, `Get-Date -Format yyyy-MM-dd` on native Windows)
 when no shift is on record. Only the
 mechanical journal auto-rotates — `snag-log.md` and `parking-lot.md`
 are the owner's review material, and Archive files those on the owner's order.
+
+When the preflight printed an `ask-owner` verdict, tell the owner what it means in one line.
+`ok ask-owner on`: significant owner decisions are sent to their phone, and the default is applied
+after the stated minutes without a reply. `warn ask-owner`: this host cannot carry a reply back, so
+decisions are parked as usual. `warn ask-owner-phone`: say in one line what is not in place, that
+`/remote-control` connects this session now, and that Customize sets up the rest. Start writes
+neither setting and asks nothing about it.
 
 ## 6. Arm the night watchman
 
@@ -307,7 +342,7 @@ stop-work order on every host, and the only stop a headless run can receive.
 Read `$NS/punch-list.md` in full, then begin item 1 and follow the nightshift skill, which owns the loop, the gates, the receipts and cited
 research: one item at a time, tick only after the item is complete, park don't
 ask, leave pushing to the owner unless the punch list says otherwise. From here the clock-out gate
-owns the session — it will not let you stop while any box is open. When the gate logs
-`JSON parser unavailable`, write the morning page by hand from
+owns the session — it will not let you stop while any box is open. When `$NS/run/shift-log.md`
+records `morning receipt render failed`, write the morning page by hand from
 `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/receipts/morning.md`, which names the file
 to write and the fields to fill. Every shift leaves a receipt.

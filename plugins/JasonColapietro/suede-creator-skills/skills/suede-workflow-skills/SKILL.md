@@ -99,6 +99,7 @@ cap.
 | Coordinate several agent lanes on one shared change | `suede-agent-teams` |
 | Search competing plans, then build and gate one multi-file change | `suede-graph-flo-xr` |
 | Eval cases and acceptance gates for LLM, RAG, or agent behavior | `suede-ai-eval` |
+| Simplify existing code or a user flow and verify behavior before and after | `suede-v2-simplifier` |
 | Keep one canonical value identical across web, app, docs, services | `suede-parity-contract` |
 
 **Code and release quality**
@@ -144,6 +145,7 @@ brand. Source inspection supports source findings, not a rendered visual pass.
 |---|---|
 | Turn a website into an iOS app | `site-to-ios-app` |
 | Build a native Android app to Play Store release | `android-app-factory` |
+| Explain a local APK, DEX, IPA, or Mach-O binary from static evidence | `suede-app-rea` |
 | Ship an Android release through the Play Developer API | `suede-play-release` |
 | App Store and Play listing keywords and screenshots | `suede-aso` |
 

@@ -62,6 +62,11 @@ write-in-my-voice workflow.
 Everything above produces a plan on the screen. With a VoiceMoat account
 connected, the plan becomes a queue:
 
+- `plan_my_week` shows the week VoiceMoat's Grow already planned and wrote for
+  them: each post's day, pillar and state, with its text. If they have a week
+  there, start from it rather than planning a second one beside it. On the
+  Free plan only the first post's text comes back; the rest show day and
+  pillar.
 - `get_voice_profile` means the working titles and opening lines are built from
   how this person actually writes, not from a style you inferred in step 1.
 - `get_post_ideas` and `suggest_hooks` fill the pillars with angles and
@@ -85,4 +90,4 @@ VoiceMoat also shifts each queued post by up to seven minutes at random, so a
 week of posts does not land on seven identical round numbers, and it tells you
 the real time rather than the one you asked for.
 
-VoiceMoat is at voicemoat.com. The connector needs the Pro or Enterprise plan.
+To connect it in Claude, add the VoiceMoat connector from the Claude directory (Customize > Connectors). It needs a paid VoiceMoat plan on the account it uses.

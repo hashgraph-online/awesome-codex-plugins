@@ -1,6 +1,8 @@
 # Manual Setup
 
-Create a story project by hand only when no Story CLI can run: `story` is not installed, and the bundled fallback that ships with the `story-maintenance` skill cannot run (Node is missing, or that skill is not installed). `story init` writes these same files, so prefer it whenever it runs. When the files are written, return to step 2 of `SKILL.md` and draft the working premise.
+## Without the CLI
+
+Create a story project by hand only when no Story CLI can run: `story` is not installed, and the bundled fallback that ships with the `story-maintenance` skill cannot run (Node is missing, or that skill is not installed). `story init` writes these same files, so prefer it whenever it runs. When the files are written, return to `SKILL.md` and draft the working premise.
 
 1. Create the folder structure at the current working directory:
 

@@ -1,0 +1,37 @@
+{
+  "name": "gmv-ecommerce-skills",
+  "version": "1.5.0",
+  "description": "44 MIT-licensed, read-only e-commerce Agent Skills covering store analytics, Shopify Liquid & motion UI, lifecycle email, catalog & Amazon SEO, Schema JSON-LD, GA4/UTM, shopping feed QA, CRO teardowns, ops compliance, ad creatives, Amazon A+ modules, studio photography, and stereo promo video reels.",
+  "author": {
+    "name": "GMV",
+    "url": "https://gmv.dev"
+  },
+  "homepage": "https://gmv.dev/skills",
+  "repository": "https://github.com/gmvdotdev/skills",
+  "license": "MIT",
+  "keywords": [
+    "ecommerce",
+    "shopify",
+    "amazon",
+    "woocommerce",
+    "agent-skills",
+    "analytics",
+    "seo",
+    "marketing"
+  ],
+  "interface": {
+    "displayName": "GMV E-Commerce Skills",
+    "shortDescription": "44 MIT-licensed e-commerce Agent Skills for analytics, SEO, CRO, motion, and creative.",
+    "longDescription": "44 standalone, MIT-licensed e-commerce Agent Skills built by GMV (gmv.dev) for Shopify, Amazon, Etsy, TikTok Shop, and WooCommerce. Covers store profit & ROAS audits, GA4/UTM and Schema JSON-LD checks, Shopify MCP & 0-CLS motion UI kits, Amazon 249-byte SEO compliance, PDP CRO teardowns, ABC inventory planning, lifecycle email, shopping feed QA, WISMO/chargeback playbooks, offline ad creatives, Amazon A+ modules, studio photography, and stereo-audio promo video reels.",
+    "developerName": "GMV",
+    "category": "Business",
+    "capabilities": [
+      "Read"
+    ],
+    "websiteURL": "https://gmv.dev/skills",
+    "privacyPolicyURL": "https://gmv.dev/privacy",
+    "termsOfServiceURL": "https://gmv.dev/terms",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  }
+}

@@ -213,7 +213,7 @@ def format_report(report: dict[str, object]) -> str:
     for category, candidates in report["reader_focus"].items():
         lines.append(f"- {category}: {len(candidates)}")
     metrics = report["prose_metrics"]
-    lines.extend(["", "Prose metrics (compare with Measured Prose Targets in han-hu-research-style.md):"])
+    lines.extend(["", "Prose metrics (compare with Measured Prose Targets in han-hu-research-style.md, writing plugin):"])
     if metrics["sentence_count"]:
         lines.append(
             f"- sentences: {metrics['sentence_count']}, words: {metrics['word_count']}, "

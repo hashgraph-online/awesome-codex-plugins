@@ -1,7 +1,7 @@
 {
   "name": "clera",
-  "version": "1.0.0",
-  "description": "Hire from Codex: search 210,000+ vetted startup candidates, review Clera's picks, and request intros through the Clera MCP.",
+  "version": "1.1.0",
+  "description": "Hire or job-hunt from Codex: search startup jobs with no sign-in, or sign in to search 210,000+ vetted startup candidates and request intros through the Clera MCP.",
   "author": {
     "name": "Clera Labs, Inc.",
     "email": "hello@getclera.com",

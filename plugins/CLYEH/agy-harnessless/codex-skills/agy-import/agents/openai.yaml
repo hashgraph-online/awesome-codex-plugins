@@ -1,0 +1,7 @@
+interface:
+  display_name: "Antigravity Import"
+  short_description: "Hand off context & open agy"
+  icon_small: "../../../assets/agy-icon.svg"
+  icon_large: "../../../assets/agy-icon.svg"
+  brand_color: "#4285F4"
+  default_prompt: "Use $agy-import to transfer this session's context into Antigravity CLI (agy) and open it."

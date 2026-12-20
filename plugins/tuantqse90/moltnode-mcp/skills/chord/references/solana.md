@@ -3,12 +3,23 @@
 Chord reads Solana from its own tape and serves it under `https://api.getchord.xyz/v1/chains/solana/*`.
 Every call is a plain GET, no key needed (60 requests a minute per IP).
 
-**Swaps are in beta and not open to API keys yet.** `/v1/sol/trade/*` quotes SOL ↔ one token by
-building Chord's own route (Raydium, Orca, Meteora, pump.fun, PumpSwap) and Jupiter's for the
-wallet, simulating each, and keeping the one that leaves the wallet with more. Ask
-`GET https://api.getchord.xyz/v1/sol/trade/config` first: unless it says `"allowed": true`, every other
-route there answers `503 TRADE_NOT_ENABLED`. Then, for "buy X on Solana", give the data and say the
-trade happens in the user's own wallet for now.
+**Swaps are open to everyone (since 2026-10-15), no key needed.** `/v1/sol/trade/*` quotes SOL ↔ one
+token by building Chord's own route (Raydium, Orca, Meteora, pump.fun, PumpSwap) and Jupiter's for the
+wallet, simulating each, and keeping the one that leaves the wallet with more. Amounts are base units
+(lamports for a buy, the token's smallest unit for a sell). One swap:
+
+1. `chord.py get "/v1/sol/trade/quote?mint=MINT&side=buy|sell&amount=BASE_UNITS&wallet=W&slippageBps=100"`:
+   `quote.route`, `quote.outAmount` (what the simulation delivered), `quote.minOut`, `quote.tx` (unsigned,
+   base64). Show the confirmation summary and wait for an explicit yes.
+2. The user's wallet signs `quote.tx` UNCHANGED (on `jupiter_meta` the wallet may be the second signer).
+   Chord and this skill never sign.
+3. You relay, Chord's API broadcasts: `POST https://api.getchord.xyz/v1/sol/trade/send` with
+   `{"tx": "<signed base64>"}`, the bytes the wallet returned, unchanged (only a
+   transaction Chord quoted in the last three minutes, signed by that wallet), then poll
+   `GET /v1/sol/trade/tx/{signature}` until `confirmed` / `finalized` (`receivedOut`), `failed` or `expired`.
+
+An RFQ quote carries `expireAt` and lives a few seconds: quote again when fewer than ten are left.
+`503 TRADE_NOT_ENABLED` means the lane is switched off on this deployment: give the data instead.
 
 ```bash
 BASE=https://api.getchord.xyz/v1/chains/solana
@@ -34,7 +45,10 @@ BASE=https://api.getchord.xyz/v1/chains/solana
   lower-case it (a lower-cased mint is another string: `400 BAD_ADDRESS` or `404 TOKEN_NOT_FOUND`).
   `0x` addresses are not Solana addresses.
 - **No numeric chain id.** The path segment is the literal `solana`. `/v1/candles`, `/v1/tokens/*`,
-  `/v1/quote`, `/v1/meta/*` and `/v1/portfolio/*` do not take Solana.
+  `/v1/quote`, `/v1/meta/*` and `/v1/portfolio/{wallet}/pnl`, `/trades`, `/pnl-calendar` do not take
+  Solana. `/v1/portfolio/{0x wallet}?sol=ADDRESS` does: it adds that Solana address's holdings and
+  24h / 7d / 30d PnL next to the EVM chains (`chains=solana` for Solana alone; its times are
+  milliseconds, not the seconds below).
 - **Units:** `tokenAmount`, `heldAmount`, `supply` are whole tokens (decimals applied); `quoteAmount`
   is whole units of the pool's quote (SOL, USDC, USDT or the other token); `*Usd` are dollars.
   **Every timestamp, `updatedAt` included, is Unix seconds** (elsewhere in Chord `updatedAt` is ms).

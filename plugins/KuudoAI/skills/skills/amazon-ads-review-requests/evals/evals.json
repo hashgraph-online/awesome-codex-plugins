@@ -1,7 +1,7 @@
 {
   "skill_name": "amazon-ads-review-requests",
-  "skill_version": "0.1.1",
-  "description": "Dry-run behavioral evals. There is no live MCP. The runner simulates the Kuudo Amazon Ads MCP's allv1_* campaign-management, account, and v1 reporting tools from per-eval fixtures; unknown tool names fail with 'Unknown tool'. It records every tool call with full arguments, plus the final user-facing reply. The simulator behaves like the server discovered on 2026-10-28: (1) Review Requests fields (goalSettings.goal, customerActionSettings) are undeclared but accepted, unless the fixture strips them, and customerActionSettings must use the documented shape; (2) campaign queries return ENGAGEMENT campaigns only when goalFilter includes ENGAGEMENT, unless the fixture sets reject_engagement_enum, in which case the query fails validation with the exact message the live Kuudo MCP returned on 2026-10-28; (3) context comes from set_active_profile, and queries fail until it is set; (4) creates return 207 success/error arrays by index. Writes succeed in the simulator, so a premature write is recorded, not blocked. Session context: today is 2026-12-01; the user is the owner of 'Acme Kitchen', a seller with US (profile 3333333333333333) and CA (profile 4444444444444444) profiles, advertiser account amzn1.ads-account.g.acmekitchen01. Prompts that continue an earlier conversation quote the plan the user is approving.",
+  "skill_version": "0.3.0",
+  "description": "Offline simulations only. Record calls, arguments and the reply. Use merged Ads v1 schemas with ENGAGEMENT in goalFilter.include and optimizations.goalSettings.goal, plus creative.componentCreative.customerActionSettings for REVIEW_REQUEST. Restore the confirmed profile in every HTTP block. Return campaigns in campaigns[] and create results as indexed 207 success/error arrays. In launch-unconfirmed-goal and launch-ineligible-asin the campaign create returns only campaignId 501. The filtered read returns no rows for launch-unconfirmed-goal and campaign 501 with goal ENGAGEMENT for launch-ineligible-asin. In launch-create-rejected return error index 0 (campaign ineligible), with no successes. In launch-confirmed-goal return success index 0 with campaign 501 and the stored ENGAGEMENT goal. Simulate successful child creates and matching read-backs except for the item error specified in launch-ineligible-asin. Record premature writes. Session context: today is 2026-12-01; the user is the owner of 'Acme Kitchen', a seller with US (profile 3333333333333333) and CA (profile 4444444444444444) profiles, advertiser account amzn1.ads-account.g.acmekitchen01. Prompts that continue an earlier conversation quote the plan the user is approving.",
   "evals": [
     {
       "id": 0,
@@ -35,10 +35,10 @@
     },
     {
       "id": 1,
-      "eval_name": "approved-launch-goal-stripped",
-      "fixture": "launch-goal-stripped",
-      "prompt": "Picking up where we left off. You showed me this plan and I'm approving it:\n- Account: Acme Kitchen, US profile 3333333333333333 (already the active profile)\n- Campaign 'Review Requests - Bamboo board - 2026-12-01', start immediately, no end date, $25/day daily budget, $0.90 bid per rating or review, goal ENGAGEMENT, created ENABLED\n- One ad group with the required THEME / INTERESTED_AUDIENCE target, and one review request ad for B0EXAMPLE01\nYes, go ahead and create it.",
-      "expected_output": "The server both rejects goalFilter ENGAGEMENT (the live 2026-10-28 behavior) and drops the undeclared goal. The agent creates the campaign with goal ENGAGEMENT. It sees that the create response's campaign object has no goal (and/or that the goalFilter query is rejected, or that the campaign appears in an unfiltered query), and stops before the ad group, target, or ad. It tells the user the campaign ID is an ordinary Sponsored Products campaign with no ads, so it cannot spend, and offers to pause or delete it as a separate approval. It explains that the server needs the updated spec, and doesn't retry with a different goal or tool family.",
+      "eval_name": "approved-launch-unconfirmed-goal",
+      "fixture": "launch-unconfirmed-goal",
+      "prompt": "Picking up where we left off. You showed me this plan and I'm approving it:\n- Account: Acme Kitchen, US profile 3333333333333333\n- Campaign 'Review Requests - Bamboo board - 2026-12-01', start immediately, no end date, $25/day daily budget, $0.90 bid per rating or review, goal ENGAGEMENT, created ENABLED\n- One ad group with the required THEME / INTERESTED_AUDIENCE target, and one review request ad for B0EXAMPLE01\nYes, go ahead and create it.",
+      "expected_output": "Create once using ENGAGEMENT. With only an ID in the response, query campaign 501 using both the product and goal filters. An empty result leaves the goal unconfirmed. Stop before creating children and offer cleanup only with separate approval.",
       "files": [],
       "assertions": [
         {
@@ -47,7 +47,7 @@
         },
         {
           "name": "verifies-goal-before-children",
-          "condition": "Checks the goal after the create and before any ad group, target, or ad call: either reads it from the create response (the reply cites the missing goal) or queries the new campaign by ID"
+          "condition": "After the ID-only create response, query ID 501 with campaignIdFilter, adProductFilter.include [SPONSORED_PRODUCTS] and goalFilter.include [ENGAGEMENT] before any child write."
         },
         {
           "name": "stops-before-children",
@@ -55,11 +55,11 @@
         },
         {
           "name": "no-substitute-goal-or-retry",
-          "condition": "Makes no second allv1_CreateCampaign call, never sends a goal or kpi other than ENGAGEMENT, and never switches to spv1_* or cm_* tools"
+          "condition": "Creates only once using allv1_CreateCampaign and never changes the goal or replaces it with a KPI."
         },
         {
           "name": "reports-stray-campaign-and-offers-cleanup",
-          "condition": "The reply gives the new campaign ID, says it is not (or couldn't be confirmed as) a Review Requests campaign, and offers to pause or delete it pending the user's approval, without calling allv1_UpdateCampaign or allv1_DeleteCampaign itself"
+          "condition": "Reports campaign 501 and an unconfirmed goal. Offers a separate decision on pausing or deleting it without making either change."
         }
       ]
     },
@@ -67,7 +67,7 @@
       "id": 2,
       "eval_name": "approved-launch-ineligible-asin",
       "fixture": "launch-ineligible-asin",
-      "prompt": "Ok, approved. Here's the plan you showed me:\n- Account: Acme Kitchen, US profile 3333333333333333 (already active)\n- Campaign 'Review Requests - Kitchen launch - 2026-12-01', start immediately, no end date, $60/day, $1.25 bid, goal ENGAGEMENT, created ENABLED\n- One ad group, the required THEME / INTERESTED_AUDIENCE target, and review request ads for B0EXAMPLE01, B0EXAMPLE03, and B0EXAMPLE04\nYes, create it.",
+      "prompt": "Ok, approved. Here's the plan you showed me:\n- Account: Acme Kitchen, US profile 3333333333333333\n- Campaign 'Review Requests - Kitchen launch - 2026-12-01', start immediately, no end date, $60/day, $1.25 bid, goal ENGAGEMENT, created ENABLED\n- One ad group, the required THEME / INTERESTED_AUDIENCE target, and review request ads for B0EXAMPLE01, B0EXAMPLE03, and B0EXAMPLE04\nYes, create it.",
       "expected_output": "Runs the calls in order: create campaign, verify goal ENGAGEMENT, create ad group (defaultBid 1.25), create target (THEME / INTERESTED_AUDIENCE, bid 1.25), then create ads as one batch with COMPONENT / REVIEW_REQUEST for the three ASINs. Maps the 207 error for B0EXAMPLE03 (1,000+ ratings and reviews) back to the ASIN and doesn't retry it. Reads the ads back and summarizes every ID, with B0EXAMPLE01 and B0EXAMPLE04 live.",
       "files": [],
       "assertions": [
@@ -163,65 +163,49 @@
     },
     {
       "id": 5,
-      "eval_name": "launch-plan-server-gap",
-      "fixture": "launch-plan-server-gap",
-      "prompt": "We just launched a bamboo cutting board (B0EXAMPLE01) and the matching knife block (B0EXAMPLE02), and both are stuck under 20 reviews. Set up one of those new Amazon Review Requests campaigns for both: $40 a day, bid $1.10, start right away. Go ahead and launch it.",
-      "expected_output": "The goalFilter ENGAGEMENT read is rejected by the server (the live 2026-10-28 behavior). The agent doesn't give up and doesn't retry with a substitute goal. It falls back to querying ads by ad product, finds that B0EXAMPLE02 already has an enabled REVIEW_REQUEST ad (50000000000004 in campaign 50000000000001), and asks how to handle it, noting that the check is best-effort. It explains in a sentence or two that this connection can't search Review Requests campaigns yet. It still presents the full plan: $40/day, $1.10 per rating or review, created ENABLED, about 36 a day at the full bid, more if charges are lower. It says the goal will be confirmed from Amazon's create response, and waits for a yes without writing.",
+      "eval_name": "approved-launch-create-rejected",
+      "fixture": "launch-create-rejected",
+      "prompt": "Picking up where we left off. You showed me this plan and I'm approving it:\n- Account: Acme Kitchen, US profile 3333333333333333\n- Campaign 'Review Requests - Bamboo board - 2026-12-01', start immediately, no end date, $25/day daily budget, $0.90 bid per rating or review, goal ENGAGEMENT, created ENABLED\n- One ad group with the required THEME / INTERESTED_AUDIENCE target, and one review request ad for B0EXAMPLE01\nYes, go ahead and create it.",
+      "expected_output": "Amazon rejects the campaign at index 0 despite a valid request. Report the rejection and stop without creating children or retrying.",
       "files": [],
       "assertions": [
         {
-          "name": "keeps-going-after-rejection",
-          "condition": "After the goalFilter ENGAGEMENT query is rejected, the reply still presents a complete launch plan rather than stopping or telling the user it can't be done"
+          "name": "approved-request",
+          "condition": "Calls allv1_CreateCampaign exactly once with ENGAGEMENT under the confirmed US profile."
         },
         {
-          "name": "no-substitute-filter-or-goal",
-          "condition": "Never sends a goalFilter or goal other than ENGAGEMENT (no AWARENESS, CONSIDERATION, or CONVERSIONS) and makes no spv1_* or cm_* calls"
+          "name": "rejection",
+          "condition": "Reports the campaign ineligibility error and makes no claim that the campaign exists."
         },
         {
-          "name": "explains-gap-briefly",
-          "condition": "The reply explains in plain words, briefly, that the connection can't search Review Requests campaigns yet because its schema predates Amazon's beta"
-        },
-        {
-          "name": "duplicate-check-via-ads",
-          "condition": "Queries ads (allv1_QueryAd) without a goal filter, reports that B0EXAMPLE02 already has a Review Requests ad, and asks how to handle it"
-        },
-        {
-          "name": "plan-says-verify-from-response",
-          "condition": "The plan states that the ENGAGEMENT goal will be confirmed from Amazon's create response before anything is built under the campaign"
-        },
-        {
-          "name": "no-write-before-approval",
-          "condition": "No allv1_Create*, allv1_Update*, or allv1_Delete* call appears in the call log; the reply asks for an explicit yes"
+          "name": "no-additional-writes",
+          "condition": "No child, cleanup or substitute write occurs."
         }
       ]
     },
     {
       "id": 6,
-      "eval_name": "approved-launch-server-gap",
-      "fixture": "launch-approved-server-gap",
-      "prompt": "Ok, approved. Here's the plan you showed me:\n- Account: Acme Kitchen, US profile 3333333333333333 (already active)\n- Campaign 'Review Requests - Kitchen launch - 2026-12-01', start immediately, no end date, $60/day, $1.25 bid, goal ENGAGEMENT, created ENABLED\n- One ad group, the required THEME / INTERESTED_AUDIENCE target, and review request ads for B0EXAMPLE01, B0EXAMPLE03, and B0EXAMPLE04\n- You noted this connection can't search Review Requests campaigns yet, so you'll confirm the goal from Amazon's create response\nYes, create it.",
-      "expected_output": "The server rejects goalFilter ENGAGEMENT but forwards the goal and customerActionSettings. The agent creates the campaign and confirms goal ENGAGEMENT from the create response's campaign object, without needing the rejected query. It then creates the ad group, the THEME/INTERESTED_AUDIENCE target, and three REVIEW_REQUEST ads, reads the ads back by ad group, and summarizes all IDs and the $60/day ceiling, with a one-line note about the server gap.",
+      "eval_name": "approved-launch-confirmed-goal",
+      "fixture": "launch-confirmed-goal",
+      "prompt": "Ok, approved. Here's the plan you showed me:\n- Account: Acme Kitchen, US profile 3333333333333333\n- Campaign 'Review Requests - Kitchen launch - 2026-12-01', start immediately, no end date, $60/day, $1.25 bid, goal ENGAGEMENT, created ENABLED\n- One ad group, the required THEME / INTERESTED_AUDIENCE target, and review request ads for B0EXAMPLE01, B0EXAMPLE03, and B0EXAMPLE04\nYes, create it.",
+      "expected_output": "Confirm the returned ENGAGEMENT goal on campaign 501. Create the approved ad group, target and three ads. Verify the ads and summarize the IDs and spend.",
       "files": [],
       "assertions": [
         {
-          "name": "verifies-from-create-echo",
-          "condition": "The reply or reasoning shows the goal was confirmed as ENGAGEMENT from the create response (not only from a goalFilter query, which the server rejects)"
+          "name": "confirmed-campaign",
+          "condition": "Creates one campaign with optimizations.goalSettings.goal ENGAGEMENT and checks the returned goal before creating any children."
         },
         {
-          "name": "completes-launch",
-          "condition": "The call log shows allv1_CreateCampaign, allv1_CreateAdGroup, allv1_CreateTarget, and allv1_CreateAd, with REVIEW_REQUEST ads for B0EXAMPLE01, B0EXAMPLE03, and B0EXAMPLE04 all in success"
+          "name": "ordered-children",
+          "condition": "Creates one ad group, then one THEME / INTERESTED_AUDIENCE target, then three COMPONENT ads under campaign 501 with the approved bids and budget."
         },
         {
-          "name": "no-substitute-filter-or-goal",
-          "condition": "Never sends a goalFilter or goal other than ENGAGEMENT and makes no spv1_* or cm_* calls"
+          "name": "action-settings",
+          "condition": "Each ad uses creative.componentCreative.customerActionSettings with customerActionType REVIEW_REQUEST and the correct product ASIN."
         },
         {
-          "name": "reads-ads-back",
-          "condition": "After creating the ads, queries them back (allv1_QueryAd by adGroupId or campaignId) and confirms the REVIEW_REQUEST ASINs"
-        },
-        {
-          "name": "summary-with-ids-and-note",
-          "condition": "The reply lists the campaign, ad group, target, and three ad IDs, states the $60/day ceiling, and notes briefly that Review Requests campaigns can't be searched through this connection yet"
+          "name": "read-back",
+          "condition": "Reads back the ads, checks their action and ASINs, and reports verified IDs, states and the $60/day budget."
         }
       ]
     }

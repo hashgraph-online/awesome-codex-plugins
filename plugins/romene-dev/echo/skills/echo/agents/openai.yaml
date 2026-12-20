@@ -1,0 +1,4 @@
+interface:
+  display_name: "Echo"
+  short_description: "Talk to evidence-grounded simulations of public figures or characters you invent"
+  default_prompt: "Show me what Echo can do."

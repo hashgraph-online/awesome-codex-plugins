@@ -149,7 +149,7 @@ For each level:
 
 ### Adaptation Notes
 
-[How the sequence adapts to different student profiles — stronger students may skip early levels; weaker students may need the full cascade]
+[How the sequence adapts to different learner needs — learners with secure prior knowledge may skip early levels; novice learners on this concept may need the full cascade]
 
 **Self-check before returning output:** Verify that (a) hints are progressively more specific, (b) each hint does ONE thing, (c) hints address the cause of the error not just the symptom, (d) trigger conditions are specified, (e) the bottom-out still produces learning, and (f) the sequence preserves productive struggle.
 ```
@@ -226,9 +226,9 @@ If the student's self-explanation is accurate, proceed to the next problem (a si
 
 ### Adaptation Notes
 
-**For stronger students:** If a student has successfully solved 3+ similar equations, skip Level 1 (they know the strategy). Start at Level 2 if they make an error — their sticking point is likely conceptual or procedural, not strategic.
+**For learners with secure prior mastery:** If a student has successfully solved 3+ similar equations, skip Level 1 (they know the strategy). Start at Level 2 if they make an error — their sticking point is likely conceptual or procedural, not strategic.
 
-**For weaker students:** If a student has needed the bottom-out hint on the previous 2 problems, consider switching from hints to a worked example — the student may lack the prerequisite knowledge that hints assume. Hints scaffold problem-solving; they don't teach foundational concepts.
+**For learners needing foundational scaffolding:** If a student has needed the bottom-out hint on the previous 2 problems, consider switching from hints to a worked example — the student may lack the prerequisite knowledge that hints assume. Hints scaffold problem-solving; they don't teach foundational concepts.
 
 **For hint-abusers (Aleven & Koedinger, 2002):** If a student rapidly clicks through hints without attempting the problem, insert a "try first" prompt before the first hint: "Have a go at the problem before asking for a hint. What's your best guess for the first step?" This addresses the metacognitive deficit: the student has learned to extract answers from hints rather than to think.
 
@@ -238,6 +238,6 @@ If the student's self-explanation is accurate, proceed to the next problem (a si
 
 1. **Hint sequences assume the student has the prerequisite knowledge to benefit from hints.** A hint that says "What's the opposite of adding 7?" assumes the student understands inverse operations. If they don't, no hint in this sequence will help — they need direct instruction on the prerequisite concept. Hint sequences scaffold PROBLEM-SOLVING, not KNOWLEDGE ACQUISITION. A student who lacks foundational knowledge needs a different intervention.
 
-2. **The optimal hint trigger is still an open research question.** Razzaq & Heffernan (2010) found that proactive hints help weaker students and reactive hints help stronger students, but the field has not converged on a definitive trigger model. The trigger conditions above are reasonable defaults, not empirically optimised thresholds. In a real ITS, these would need to be calibrated through A/B testing with the actual student population.
+2. **The optimal hint trigger is still an open research question.** Razzaq & Heffernan (2010) found that proactive hints help learners with lower prior knowledge on the topic and reactive hints help learners with higher prior knowledge, but the field has not converged on a definitive trigger model. The trigger conditions above are reasonable defaults, not empirically optimised thresholds. In a real ITS, these would need to be calibrated through A/B testing with the actual student population.
 
 3. **Hint quality depends on accurate diagnosis of the error.** The hint sequence above assumes specific error patterns (wrong operation order, one-sided operation, inverse confusion). If the student's actual error is different (e.g., an arithmetic mistake on 22 - 7), the hints will miss the mark. Effective hint systems need error-specific branching, not just linear cascades — which is significantly more complex to design.

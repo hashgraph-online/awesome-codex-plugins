@@ -1,0 +1,48 @@
+{
+  "name": "the-seo-agent",
+  "version": "2.0.0",
+  "description": "Connect Codex to live Google Search Console data, technical SEO and AI Search (AEO) audits, real monthly keyword volume, brand-aligned article briefs, workspace drafts, and confirmed CMS publishing through The SEO Agent hosted OAuth 2.1 MCP server (23 read/write tools, 0 delete tools) plus 12 pure-Markdown SEO and AEO skills.",
+  "author": {
+    "name": "The SEO Agent",
+    "email": "jeremy@theseoagent.ai",
+    "url": "https://www.theseoagent.ai"
+  },
+  "homepage": "https://www.theseoagent.ai/connect/mcp",
+  "repository": "https://github.com/jeremy665/AI-SEO-Agent",
+  "license": "MIT",
+  "keywords": [
+    "seo",
+    "aeo",
+    "search-console",
+    "keyword-research",
+    "mcp",
+    "skills",
+    "marketing",
+    "cms"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "The SEO Agent",
+    "shortDescription": "Live SEO, Google Search Console, AEO audits, and CMS publishing",
+    "composerIcon": "./assets/icon.svg",
+    "longDescription": "Connects Codex to your website's live SEO workspace via The SEO Agent hosted Streamable HTTP MCP server (https://www.theseoagent.ai/mcp) with OAuth 2.1 sign-in (PKCE S256, dynamic client registration, and CIMD) plus 12 pure-Markdown SEO and AI Search (AEO) skills. Inspect Google Search Console quick wins, CTR gaps, page-2 striking-distance keywords, and decaying pages; run technical SEO and AEO crawlability audits; check real monthly keyword volume, difficulty, and intent; generate brand-aligned article briefs with verified internal links; save workspace drafts; and publish to WordPress, Webflow, Shopify, Ghost, Wix, or a custom webhook only after explicit user confirmation. 23 split read/write tools and zero delete tools. Pure-Markdown skills work standalone; the hosted MCP server requires a paid The SEO Agent account (US$1 for a 3-day trial, then US$99/month).",
+    "developerName": "The SEO Agent",
+    "category": "Productivity",
+    "capabilities": [
+      "Audit Google Search Console clicks, CTR gaps, page-2 opportunities, and decaying pages",
+      "Run technical SEO and AI Search (AEO) crawlability and structured-data audits",
+      "Look up real monthly keyword search volume, difficulty, and search intent",
+      "Build brand-aligned article briefs with verified internal links and save drafts",
+      "Publish approved articles to WordPress, Webflow, Shopify, Ghost, Wix, or webhooks after confirmation"
+    ],
+    "defaultPrompt": [
+      "Find my top page-2 Google Search Console quick wins and rank them by click upside.",
+      "Run a technical SEO and AI Overview visibility audit on my site and list the top fixes."
+    ],
+    "brandColor": "#1E40FF",
+    "privacyPolicyUrl": "https://www.theseoagent.ai/privacy",
+    "termsOfServiceUrl": "https://www.theseoagent.ai/terms",
+    "websiteUrl": "https://www.theseoagent.ai/connect/mcp"
+  }
+}

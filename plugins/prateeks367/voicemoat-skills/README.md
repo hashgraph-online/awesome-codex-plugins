@@ -39,14 +39,18 @@ a skill builds a sketch of how you write, then drafts against it. That is
 genuinely useful and it is genuinely a sketch, which is why none of them will
 give you a score: a number would claim a precision a read-through does not have.
 
-Connected to [VoiceMoat](https://voicemoat.com) through its
-[MCP connector](https://voicemoat.com/mcp), the sketch is replaced by a voice
-profile trained on your own published posts, held separately per platform,
-and a draft comes back with a voice check in two parts: Style, how many of
-your measurable habits it matches, and Stance, whether what it says fits your
-views, with the lines that are off. In assistants that show interactive cards,
-the check and the publishing preview can show as cards. The connector needs a
-VoiceMoat account on the Pro or Enterprise plan; the skills themselves never do.
+Connected to [VoiceMoat](https://voicemoat.com) through the VoiceMoat
+connector in the Claude directory (in Claude: Customize > Connectors, then
+search for VoiceMoat), the sketch is replaced by your
+Profile DNA, built from your own published posts and held separately per
+platform, and a draft comes back with a voice check in two parts: Style, how
+many of your measurable habits it matches, and Stance, whether what it says
+fits your views, with the lines that are off. In assistants that show
+interactive cards, every answer can show as one: the check marks the lines in
+your draft, numbers come with a chart, and the publishing preview shows the
+post as it will look. The connector needs a
+VoiceMoat account with a paid plan on that social account; the skills themselves
+never do.
 
 ## LinkedIn, 21 skills
 

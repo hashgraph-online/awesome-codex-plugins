@@ -1,0 +1,7 @@
+.git/
+.github/
+.venv/
+.pytest_cache/
+dist/
+tests/
+uv.lock

@@ -1,5 +1,6 @@
 # Development and generated files that never belong in an installed plugin.
 tests/
+docs/plugins/submissions/
 docs/submissions/
 **/__pycache__/
 **/*.pyc

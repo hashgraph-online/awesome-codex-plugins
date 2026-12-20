@@ -1,6 +1,6 @@
 {
   "name": "ai-sdr-kit",
-  "interface": { "displayName": "AI SDR Kit" },
+  "interface": { "displayName": "LinkedIn MCP + Outbound Skills" },
   "plugins": [
     {
       "name": "ai-sdr-kit",

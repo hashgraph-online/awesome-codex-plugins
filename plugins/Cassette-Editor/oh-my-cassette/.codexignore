@@ -1,5 +1,5 @@
-# Paths that never belong in an installed plugin bundle. The runtime itself is not in
-# this checkout at all: hosts start it with `uvx oh-my-cassette==<version>` from PyPI.
+# Paths that never belong in an installed plugin bundle. The tools are not in this checkout
+# at all: the plugin runs the Cassette desktop app's own `cassette-mcp` command.
 __pycache__/
 *.py[cod]
 .pytest_cache/

@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "treza",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Make AI videos from your agent: one clip from a description, edits to media you have, and video pipelines that render and post to YouTube and TikTok.",
   "author": {
     "name": "Treza Labs",

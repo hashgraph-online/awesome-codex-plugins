@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "eu-b2b-compliance": {
+      "type": "streamable-http",
+      "url": "https://compliance.bltech.tech/mcp"
+    }
+  }
+}

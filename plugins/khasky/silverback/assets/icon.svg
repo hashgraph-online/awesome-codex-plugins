@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Silverback">
+  <rect width="512" height="512" rx="112" fill="#8B6BD6"/>
+  <path d="M340 161 C309 111 177 105 163 176 C144 270 362 225 350 329 C341 405 201 407 162 347" transform="translate(0 10)" fill="none" stroke="#6F4FB8" stroke-width="84" stroke-linecap="round"/>
+  <path d="M340 161 C309 111 177 105 163 176 C144 270 362 225 350 329 C341 405 201 407 162 347" fill="none" stroke="#F6DDA6" stroke-width="84" stroke-linecap="round"/>
+</svg>

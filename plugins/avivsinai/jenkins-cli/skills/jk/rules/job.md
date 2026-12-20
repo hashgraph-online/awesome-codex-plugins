@@ -15,7 +15,7 @@ jk job <command> [flags]
 | [config](#jk-job-config) | Fetch a job's raw config.xml | — |
 | [configure](#jk-job-configure) | Update a job's config.xml | `--file`, `--script-path`, `--stdin` |
 | [create](#jk-job-create) | Create a Jenkins job | `--bitbucket-url`, `--branch-strategy`, `--credentials`, `--description` |
-| [ls](#jk-job-ls) | List job names in a folder | `--folder` |
+| [ls](#jk-job-ls) | List job names in a folder | `--folder`, `--with-status` |
 | [scan](#jk-job-scan) | Trigger a Multibranch Pipeline rescan | — |
 | [view](#jk-job-view) | View job details | — |
 
@@ -161,6 +161,8 @@ jk job create auth-relay \
 
 List job names and URLs. Use this to discover what jobs exist, not to search build history.
 
+Use --with-status to include color in JSON output. Loading status can be slow on large controllers.
+
 Related commands:
   jk search --job-glob '<pattern>'      Search for jobs by pattern
 
@@ -175,6 +177,7 @@ jk job ls [folder] [flags]
 | Flag | Short | Description |
 |---|---|---|
 | `--folder` |  | Folder path to list jobs from |
+| `--with-status` |  | Include job status (color) in structured output |
 
 ### Inherited Flags
 

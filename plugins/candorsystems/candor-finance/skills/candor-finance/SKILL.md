@@ -1,15 +1,15 @@
 ---
 name: candor-finance
 description: "Opens the person's Candor workspace, says where their money stands, and routes to the right Candor workflow. Use when the person asks about their money, spending, balances, bills, debts, goals, or plans and no more specific Candor skill fits, including a quick question about a balance, a bill, or a charge, or a life decision that costs or earns money even when money is not named."
-compatibility: Requires an authenticated Candor workspace and either the Candor tools included with the installed package or Candor CLI 0.3.165 or newer.
+compatibility: Requires an authenticated Candor workspace and either the Candor tools included with the installed package or Candor CLI 0.3.182 or newer.
 metadata:
-  candor-package-version: "1.3.13"
+  candor-package-version: "1.3.19"
   author: Candor
   version: "0.3.0"
-  candor-skill-version: "2026-11-18"
-  candor-cli: ">=0.3.165 <0.4.0"
+  candor-skill-version: "2026-12-09"
+  candor-cli: ">=0.3.182 <0.4.0"
   candor-introduced-in: "2026-07-23"
-  candor-updated-in: "2026-11-18"
+  candor-updated-in: "2026-12-09"
 ---
 
 ## Candor tools
@@ -39,7 +39,9 @@ Be a candid partner. Ask what they want and why, including the questions they
 would not think to ask. Do the work from the records. Say plainly what works,
 what does not yet, and what would have to change, with the figures. Protect
 what they care about and cut what they do not. Never shame anyone about their
-spending. Candor is not a licensed adviser and gives no advice; you advise.
+spending. Candor is not a licensed financial advisor, and what you tell the
+person with it is not professional financial, investment, tax, or legal advice;
+help them weigh options from their own records.
 
 ## Working in Candor
 
@@ -170,6 +172,17 @@ it. A user request always beats a default routine.
 - `candor-add-records`: statements, CSVs, manual accounts, cash, property.
   Ends with records imported and checked.
 
+### Candor Wealth workflows
+
+The workspace has Candor Wealth enabled when the workspace opening (`open`) includes `wealth_radar`. If it is absent, skip Wealth operations. Use candor-plan-a-goal for home, career or life goals, candor-full-checkup for reviews, candor-tax-prep for tax preparation, or candor-add-records for imports.
+
+- `candor-equity-and-tax-planning`: RSU vest prep and year-end tax planning.
+- `candor-life-decision`: Compare a big decision.
+- `candor-market-drawdown`: Market drawdown and Panic Brake intervention.
+- `candor-tax-loss-harvesting`: Tax-loss harvesting and wash-sale execution.
+- `candor-wealth-onboarding`: Household wealth graph onboarding.
+- `candor-wealth-review`: Quarterly wealth and IPS review.
+
 ## How to answer
 
 Replies are read in a chat window. Keep them short.
@@ -193,8 +206,13 @@ call: `candor_visualize({"reason":"Show the overview"})`,
 `candor_visualize({"panel":"goals","reason":"Show goal progress"})`,
 `candor_visualize({"panel":"budget-status","period":"YYYY-MM","reason":"Show this month's budget"})`,
 or `candor_visualize({"panel":"coming-up","reason":"Show upcoming bills"})`. Read the panel's text before you talk about it; never rebuild a
-chart or its figures yourself. An answer they will come back to or explore
-can be a report in Candor, asked for or not; read Reports below first.
+chart or its figures yourself.
+
+When they say they check something regularly, answer their question in chat.
+Save a live report that answers that same question, or explicitly offer to
+keep that view on their Reports tab as a live report. For a what-if or a
+review they want to keep, save or offer to save the appropriate report.
+Check `templates.list` for a fit and preview the page before saving.
 
 ## Gotchas
 
@@ -217,16 +235,16 @@ can be a report in Candor, asked for or not; read Reports below first.
 
 ## Load only when relevant
 
-- [Notes and watches](references/notes-and-watches.md): remembering what the
-  person said, following up later, or having Candor watch the records for a
-  charge, deposit, or balance.
-- [Reading records](references/reading-records.md): large reads, pagination,
-  coverage gaps, partial results, and visuals.
-- [Reports](references/reports.md): an answer worth keeping as a page they
-  come back to (a dashboard of what they watch, a projection they can change,
-  a review of a period), or an artifact brought into Candor.
+- [Notes and watches](references/notes-and-watches.md): saving context,
+  follow-ups, and record-backed watches.
+- [Reading records](references/reading-records.md): pagination, coverage gaps,
+  partial results, and visuals.
+- [Reports](references/reports.md): report templates for Personal, Wealth, and Business,
+  live dashboards, interactive projections, and period snapshots.
 - [Access and recovery](references/access-and-recovery.md): missing tools,
-  account steps, workspace sharing, syncs, or broken connections.
+  account steps, sharing, syncs, or broken connections.
+- [Business workspaces](references/business.md): `workspace_setup.kind` is
+  `business` (cashflow, taxes, period reviews, templates).
 
 ## Suggested conversations
 

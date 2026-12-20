@@ -1,0 +1,12 @@
+interface:
+  display_name: "Android remote control"
+  short_description: "View and control an Android device"
+policy:
+  allow_implicit_invocation: true
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "androidnexus"
+      description: "AndroidNexus public product tools and authorized customer tools"
+      transport: "streamable_http"
+      url: "https://api.androidnexus.ai/mcp"

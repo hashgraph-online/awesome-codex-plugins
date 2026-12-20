@@ -42,6 +42,14 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 7
+    # site/package.json overrides vitepress-plugin-mermaid's Mermaid peer
+    # range, so npm accepts any Mermaid, and the diagrams render in the
+    # browser, where the build job cannot see a break. A major Mermaid
+    # release is bumped by hand, with a preview of the diagrams (see
+    # docs/development.md, "Documentation website").
+    ignore:
+      - dependency-name: "mermaid"
+        update-types: ["version-update:semver-major"]
     groups:
       docs-site:
         patterns:

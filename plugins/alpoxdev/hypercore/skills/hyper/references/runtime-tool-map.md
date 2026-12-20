@@ -51,7 +51,7 @@ Different hosts mount skills from different directories, so hardcoded repository
 
 - **Required universal keys**: `name` and `description` only. Every agent parser reads these two keys.
 - **Optional non-load-bearing keys**: `compatibility`, `license`, `metadata`, `allowed-tools`, and runtime-specific switches (`disable-model-invocation`). Core behavior MUST still hold on runtimes that ignore optional keys; runtime-only switches (`agents/openai.yaml`, `disable-model-invocation`) belong in adapter notes, never as silent prerequisites.
-- **Mandatory quoting**: Every scalar string value in `SKILL.md` and `SKILL.ko.md` frontmatter (`name`, `description`, `compatibility`, `license`) MUST be safely quoted (or use a valid YAML block scalar) so `: ` or ` #` never breaks strict parsers (`scripts/check-skill-frontmatter.sh`).
+- **Mandatory quoting**: Every scalar string value in `SKILL.md` frontmatter (`name`, `description`, `compatibility`, `license`) MUST be safely quoted (or use a valid YAML block scalar) so `: ` or ` #` never breaks strict parsers (`scripts/check-skill-frontmatter.sh`).
 
 ## 4. Verification Status by Runtime
 
@@ -68,7 +68,7 @@ Different hosts mount skills from different directories, so hardcoded repository
 
 | Claim | Source |
 |---|---|
-| `skills@1.9.0` agent targets (`antigravity`, `antigravity-cli`, `claude-code`, `codex`, `cursor`, `pi`) and project/global destination directories | Local `npx skills --version` (`1.9.0`), `skills/dist/remove.mjs` inspection, and isolated `/tmp` install verification, 2026-11-23 |
+| `skills@1.9.0` agent targets (`antigravity`, `antigravity-cli`, `claude-code`, `codex`, `cursor`, `pi`) and project/global destination directories | Local `npx skills --version` (`1.9.0`), `dist/remove.mjs` in the `skills@1.9.0` package inspection, and isolated `/tmp` install verification, 2026-11-23 |
 | `omp v19.1.0` CLI flags and `.agents/skills` / `~/.omp/agent/skills` loading | Local `omp --help` (`v19.1.0`) on 2026-11-23; <https://raw.githubusercontent.com/can1357/oh-my-pi/main/docs/skills.md> (checked 2026-11-10) |
 | Antigravity tool declarations and `.agents/` + `~/.gemini/config/` customization precedence | Active Antigravity runtime tool declarations and built-in `agy-customizations` guide, 2026-11-23 |
 | Claude Code tools, `.claude/skills`, `CLAUDE.md` / `AGENTS.md` precedence, and frontmatter validation | <https://code.claude.com/docs/en/skills>, <https://code.claude.com/docs/en/sub-agents>, and `instructions/context-engineering/references/runtime-profiles.md` (checked 2026-11-08) |

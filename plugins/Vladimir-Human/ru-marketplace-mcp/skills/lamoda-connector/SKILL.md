@@ -39,9 +39,10 @@ Chrome over CDP.
 ## DSH activation
 
 In DeepSeek Harness the default profile mounts `compare-mcp`, which exposes
-exactly 4 tools: `compare_prices`, `compare_sources`, `compare_verify_offer`
-and `compare_browser_snapshot`.
+exactly 9 tools: `compare_prices`, `compare_basket`, `compare_from_url`,
+`compare_price_history`, `compare_review_signals`, `compare_watchlist`, `compare_sources`,
+`compare_verify_offer` and `compare_browser_snapshot`.
 
-The middle `decision-mcp` profile adds `decision_inspect` (5 tools). This
+The middle `decision-mcp` profile adds `decision_inspect` (10 tools). This
 connector's own tools and `marketplace_sources` need `RU_MARKETPLACE_MCP_FULL=1`
 and a profile restart; do not call them in the default mode.

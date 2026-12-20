@@ -6,13 +6,16 @@
 
 Agent execution operations.
 
-**`agents.enqueue(agent_name: str, input: dict[str, Any] | None = None, output_schema: dict[str, Any] | None = None, run_as: str | None = None) -> AgentRunHandle`**
+**`agents.enqueue(agent_name: str | None = None, input: dict[str, Any] | None = None, output_schema: dict[str, Any] | None = None, run_as: str | None = None, message_id: str | None = None, respondent_user_id: str | None = None, reply_workflow_id: str | None = None) -> AgentRunHandle`**
   Queue an agent and return as soon as the run is accepted.
+
+**`agents.get_addressed_result(receipt_id: str) -> AgentAddressedResult`**
+  Read the committed result referenced by an agent event.
 
 **`agents.get_run(run_id: str) -> AgentRun`**
   Get the current status and result for an agent run.
 
-**`agents.run(agent_name: str, input: dict[str, Any] | None = None, output_schema: dict[str, Any] | None = None, timeout: float | None = None, run_as: str | None = None) -> dict[str, Any] | str | AgentRunPending`**
+**`agents.run(agent_name: str | None = None, input: dict[str, Any] | None = None, output_schema: dict[str, Any] | None = None, timeout: float | None = None, run_as: str | None = None, message_id: str | None = None, respondent_user_id: str | None = None, reply_workflow_id: str | None = None) -> dict[str, Any] | str | AgentRunPending`**
   Run an agent and wait for the result.
 
 **`agents.wait(run_id: str, output_schema: dict[str, Any] | None = None, timeout: float | None = None) -> dict[str, Any] | str | AgentRunPending`**
@@ -77,6 +80,22 @@ Create, read, and share generated files from workflows.
 
 **`config.set(key: str, value: Any, is_secret: bool = False, scope: str | None = None) -> None`**
 
+### connections
+
+Inspect field provenance or replace non-secret overrides.
+
+**`connections.get_mapping(integration_id: UUID | str, mapping_id: UUID | str) -> ConnectionFieldInspection`**
+  Return non-secret overrides and effective-source labels for a mapping.
+
+**`connections.get_mcp(connection_id: UUID | str) -> ConnectionFieldInspection`**
+  Return non-secret overrides and effective-source labels for an MCP connection.
+
+**`connections.update_mapping(integration_id: UUID | str, mapping_id: UUID | str, connection_field_overrides: dict[str, str]) -> ConnectionFieldInspection`**
+  Replace a mapping's non-secret overrides; pass ``{}`` to clear.
+
+**`connections.update_mcp(connection_id: UUID | str, connection_field_overrides: dict[str, str]) -> ConnectionFieldInspection`**
+  Replace an MCP connection's non-secret overrides; pass ``{}`` to clear.
+
 ### events
 
 Event publishing operations (async).
@@ -119,6 +138,9 @@ Event publishing operations (async).
 
 **`files.stat(path: str, location: str = 'workspace', mode: Mode = 'cloud', scope: str | None = None) -> dict`**
 
+**`files.upload(path: str, source: bytes | AsyncIterable[bytes], size: int | None = None, content_type: str = 'application/octet-stream', location: str = 'workspace', scope: str | None = None, sha256: str | None = None) -> FileUploadResult`**
+  Upload bytes or a known-length async stream to managed storage.
+
 **`files.write(path: str, content: str, location: str = 'workspace', mode: Mode = 'cloud', expected_version: str | None = None, create_only: bool = False, scope: str | None = None) -> None`**
 
 **`files.write_bytes(path: str, content: bytes, location: str = 'workspace', mode: Mode = 'cloud', expected_version: str | None = None, create_only: bool = False, scope: str | None = None) -> None`**
@@ -139,11 +161,14 @@ Event publishing operations (async).
 
 **`integrations.find_mapping(name: str, entity_id: str, instance: str | None = None) -> IntegrationMappingFindResult | None`**
 
-**`integrations.get(name: str, scope: str | None = None, oauth_scope: str | None = None, instance: str | None = None, on_missing: Literal['fail', 'default'] = 'fail') -> IntegrationData | None`**
+**`integrations.get(name: str, scope: str | None = None, oauth_scope: str | None = None, instance: str | None = None, on_missing: Literal['fail', 'default'] = 'fail', personal: bool = False) -> IntegrationData | None`**
 
 **`integrations.get_mapping(name: str, scope: str | None = None, entity_id: str | None = None, instance: str | None = None) -> IntegrationMappingResponse | None`**
 
 **`integrations.list_mappings(name: str, scope: str | None = None, instance: str | None = None) -> list[IntegrationMappingResponse] | None`**
+
+**`integrations.require_mapping(name: str, entity_id: str, instance: str | None = None) -> IntegrationMappingResponse`**
+  Resolve a verified provider entity to one authorized organization.
 
 **`integrations.upsert_mapping(name: str, scope: str, entity_id: str, entity_name: str | None = None, config: dict | None = None, instance: str | None = None) -> IntegrationMappingResponse`**
 
@@ -179,6 +204,28 @@ Event publishing operations (async).
 
 **`organizations.update(org_id: str, updates: Any) -> Organization`**
 
+### reports
+
+On-demand organization-scoped reporting operations.
+
+**`reports.activity(query: Any) -> dict[str, Any]`**
+  Return resource activity and observation coverage.
+
+**`reports.ai(query: Any) -> dict[str, Any]`**
+  Return AI calls, token and cost reporting groups.
+
+**`reports.overview(query: Any) -> dict[str, Any]`**
+  Return period totals, daily trends, and organization hotspots.
+
+**`reports.reconciliation(query: Any) -> dict[str, Any]`**
+  Return operator-only storage reconciliation findings.
+
+**`reports.storage(query: Any) -> dict[str, Any]`**
+  Return storage snapshots and observed storage activity.
+
+**`reports.workflows(query: Any) -> dict[str, Any]`**
+  Return aggregated workflow resource and execution-range metrics.
+
 ### roles
 
 
@@ -191,11 +238,20 @@ Event publishing operations (async).
 
 **`roles.delete(role_id: str) -> None`**
 
+**`roles.exclude(role_id: str, included_role_id: str) -> None`**
+  Remove an included role from another role.
+
 **`roles.get(role_id: str) -> Role`**
+
+**`roles.include(role_id: str, included_role_id: str) -> None`**
+  Include a role in another role.
 
 **`roles.list() -> list[Role]`**
 
 **`roles.list_forms(role_id: str) -> list[str]`**
+
+**`roles.list_inclusions(role_id: str) -> dict[str, Any]`**
+  List direct, reverse, and effective role inclusions for a role.
 
 **`roles.list_users(role_id: str) -> list[str]`**
 
@@ -207,7 +263,7 @@ Event publishing operations (async).
 
 **`tables.bulk_upsert(table: str, documents: list[dict[str, Any]], scope: str | None = None, created_by: str | None = None, updated_by: str | None = None, conflict_retries: int = 2) -> BulkUpsertResult`**
 
-**`tables.count(table: str, where: dict[str, Any] | None = None, scope: str | None = None) -> int`**
+**`tables.count(table: str, where: dict[str, Any] | None = None, scope: str | None = None, group_by: str | None = None) -> int | DocumentCountResult`**
 
 **`tables.create(name: str, description: str | None = None, table_schema: dict[str, Any] | None = None, scope: str | None = None, app: str | None = None) -> TableInfo`**
 
@@ -233,17 +289,45 @@ Event publishing operations (async).
 
 **`tables.upsert_batch(table: str, documents: list[dict[str, Any]], scope: str | None = None, created_by: str | None = None, updated_by: str | None = None) -> BatchResult`**
 
+### threads
+
+External conversation thread operations.
+
+**`threads.append(address: AgentConversationAddress, external_message_id: str, content: str, author: str | None = None, sent: bool = False, organization_id: str | None = None, input_request_id: str | None = None) -> ThreadAppendResponse`**
+  Append a provider message to an external conversation thread.
+
+**`threads.get(thread_id: str) -> ThreadPublic`**
+  Read one thread the caller is permitted to view.
+
+**`threads.revoke(thread_id: str, grant_id: str) -> None`**
+  Revoke one persistent thread access grant.
+
+**`threads.share(thread_id: str, user_ids: list[str] | None = None, role_ids: list[str] | None = None) -> ThreadPublic`**
+  Grant persistent thread access to users or role members.
+
+**`threads.update(thread_id: str, status: Literal['open', 'waiting', 'done'] | EllipsisType = Ellipsis, assignee_user_id: str | None | EllipsisType = Ellipsis) -> ThreadPublic`**
+  Update owner-managed thread status or assignment.
+
 ### users
 
 
 
 **`users.create(email: str, name: str, is_superuser: bool = False, org_id: str | None = None, is_active: bool = True, base_role_id: str | None = None) -> UserPublic`**
 
+**`users.create_magic_link(target_user_id: str, redirect_path: str = '/', expires_in: int | None = None, display_name: str | None = None, branding_app_slug: str | None = None) -> MagicLoginLink`**
+  Issue a sign-in link. Pass its URL directly to the delivery integration.
+
 **`users.delete(user_id: str) -> bool`**
 
 **`users.get(user_id: str) -> UserPublic | None`**
 
 **`users.list(org_id: str | None = None, include_inactive: bool = False) -> list[UserPublic]`**
+
+**`users.require_active(emails: list[str], organization_id: str) -> UserPublic`**
+  Match authenticated directory addresses to one active local user.
+
+**`users.revoke_magic_link(link_id: str) -> None`**
+  Revoke an unused sign-in link.
 
 **`users.update(user_id: str, updates: Any) -> UserPublic`**
 

@@ -44,14 +44,14 @@
         "plan_reasoning_effort": "high",
         "no_edits": true,
         "prompt_vars": {},
-        "prompt": "Locate the active installed Toolkit Perform skill that supplied this action and read its complete references/repository_setup/docs/project_setup_agnostic.md file before auditing. When running from the la-dev-codex-plugins source checkout, the fallback path is plugins/toolkit/skills/perform/references/repository_setup/docs/project_setup_agnostic.md. Do not substitute remembered advice or a same-named file from the repository being audited; if the bundled reference cannot be resolved, stop and report that blocker. Audit the entire current repository against the guide, determining the applicability of every instruction from repository evidence before judging it. Treat baseline repository hygiene, AGENTS.md, appropriate formatter and linter enforcement, pre-commit, and applicable tests and CI as expected setup. Treat CONTRIBUTING.md, release machinery, GitHub-specific workflows, Zensical, and other explicitly conditional features as conditional: do not report an absent conditional feature as a defect when its trigger is absent, although you may make one clearly optional recommendation when the feature would plausibly help. Produce an enumerated list containing only actionable findings. For each finding, state whether it is required, conditional, or optional; cite exact current files and lines or the precise missing location; explain the evidence and applicability; and give a concrete correction with the relevant file, structure, or command. If no actionable findings exist, state that explicitly and summarize the evidence checked.",
+        "prompt": "Locate the active installed Toolkit Perform skill that supplied this action and read its complete references/repository_setup/docs/guides/repository_setup/project_setup_agnostic.md file before auditing. When running from the la-dev-codex-plugins source checkout, the fallback path is plugins/toolkit/skills/perform/references/repository_setup/docs/guides/repository_setup/project_setup_agnostic.md. Do not substitute remembered advice or a same-named file from the repository being audited; if the bundled reference cannot be resolved, stop and report that blocker. Audit the entire current repository against the guide, determining the applicability of every instruction from repository evidence before judging it. Treat baseline repository hygiene, AGENTS.md, appropriate formatter and linter enforcement, pre-commit, and applicable tests and CI as expected setup. Treat CONTRIBUTING.md, release machinery, GitHub-specific workflows, Zensical, and other explicitly conditional features as conditional: do not report an absent conditional feature as a defect when its trigger is absent, although you may make one clearly optional recommendation when the feature would plausibly help. Produce an enumerated list containing only actionable findings. For each finding, state whether it is required, conditional, or optional; cite exact current files and lines or the precise missing location; explain the evidence and applicability; and give a concrete correction with the relevant file, structure, or command. If no actionable findings exist, state that explicitly and summarize the evidence checked.",
         "requires_interactive": false,
         "custom_codex_args": [],
         "notes": ""
       },
       "python": {
         "gloss": "Audit language-agnostic and Python project setup",
-        "prompt": "Locate the active installed Toolkit Perform skill that supplied this action and read its complete references/repository_setup/docs/project_setup_agnostic.md and references/repository_setup/docs/project_setup_python.md files before auditing. When running from the la-dev-codex-plugins source checkout, the fallback paths are plugins/toolkit/skills/perform/references/repository_setup/docs/project_setup_agnostic.md and plugins/toolkit/skills/perform/references/repository_setup/docs/project_setup_python.md. Do not substitute remembered advice or same-named files from the repository being audited; if either bundled reference cannot be resolved, stop and report that blocker. Audit the entire current repository against both guides, determining the applicability of every instruction from repository evidence before judging it. Treat baseline repository hygiene, AGENTS.md, uv locking, suitable Python packaging metadata, Ruff, pydocformatter, ty, pytest, pre-commit, and applicable tests and CI as expected setup. Decide from the test behavior whether shared guarded-CWD isolation is useful; do not report its absence when tests intentionally use the checkout, already select explicit temporary working directories, or have no relevant filesystem or configuration-discovery behavior. Treat CONTRIBUTING.md, PyPI publication, PYPI.md, release machinery, GitHub-specific workflows, Zensical, and other explicitly conditional features as conditional: do not report an absent conditional feature as a defect when its trigger is absent, although you may make one clearly optional recommendation when the feature would plausibly help. Produce one combined enumerated list containing only actionable findings across both guides. For each finding, state whether it is required, conditional, or optional; cite exact current files and lines or the precise missing location; explain the evidence and applicability; and give a concrete correction with the relevant file, structure, or command. Avoid duplicating one underlying problem between the agnostic and Python criteria. If no actionable findings exist, state that explicitly and summarize the evidence checked."
+        "prompt": "Locate the active installed Toolkit Perform skill that supplied this action and read its complete references/repository_setup/docs/guides/repository_setup/project_setup_agnostic.md and references/repository_setup/docs/guides/repository_setup/project_setup_python.md files before auditing. When running from the la-dev-codex-plugins source checkout, the fallback paths are plugins/toolkit/skills/perform/references/repository_setup/docs/guides/repository_setup/project_setup_agnostic.md and plugins/toolkit/skills/perform/references/repository_setup/docs/guides/repository_setup/project_setup_python.md. Do not substitute remembered advice or same-named files from the repository being audited; if either bundled reference cannot be resolved, stop and report that blocker. Audit the entire current repository against both guides, determining the applicability of every instruction from repository evidence before judging it. Treat baseline repository hygiene, AGENTS.md, uv locking, suitable Python packaging metadata, Ruff, pydocformatter, ty, pytest, pre-commit, and applicable tests and CI as expected setup. Decide from the test behavior whether shared guarded-CWD isolation is useful; do not report its absence when tests intentionally use the checkout, already select explicit temporary working directories, or have no relevant filesystem or configuration-discovery behavior. Treat CONTRIBUTING.md, PyPI publication, PYPI.md, release machinery, GitHub-specific workflows, Zensical, and other explicitly conditional features as conditional: do not report an absent conditional feature as a defect when its trigger is absent, although you may make one clearly optional recommendation when the feature would plausibly help. Produce one combined enumerated list containing only actionable findings across both guides. For each finding, state whether it is required, conditional, or optional; cite exact current files and lines or the precise missing location; explain the evidence and applicability; and give a concrete correction with the relevant file, structure, or command. Avoid duplicating one underlying problem between the agnostic and Python criteria. If no actionable findings exist, state that explicitly and summarize the evidence checked."
       }
     },
     "audit-test-organization": {
@@ -234,6 +234,22 @@
         "notes": ""
       }
     },
+    "loupe-fixes": {
+      "agnostic": {
+        "gloss": "Verify returned Loupe findings and plan worthwhile fixes with proportionate tradeoffs",
+        "model": "default",
+        "reasoning_effort": "high",
+        "goal_mode": false,
+        "plan_mode": true,
+        "plan_reasoning_effort": "high",
+        "no_edits": true,
+        "prompt_vars": {},
+        "prompt": "Verify the latest returned Loupe findings against the current code and changes, then plan fixes worth addressing. Use the conversation containing the results; if they are missing or still pending, obtain/wait for them rather than launching another review. Follow repository instructions. Weigh severity, likelihood and benefit against effort, complexity, regression risk, affected scope and runtime/resource cost. Prefer the smallest sound fix, choose routine details yourself, and briefly explain false positives, already-fixed findings, uncertainty and low-value churn. Tiny issue plus tiny fix is fine; tiny issue plus major refactor requires asking me.\n\nAsk before including major refactors, architectural/compatibility changes, broad behavior changes or questionable benefit/cost tradeoffs. Explain benefits, costs, risks and smaller alternatives; wait for explicit answers on dependent decisions while continuing independent planning. Produce a concrete plan separating recommended fixes, decisions awaiting input and deferred/declined findings, with code links, dependencies and proportionate validation. Plan only; do not implement fixes or change files.",
+        "requires_interactive": true,
+        "custom_codex_args": [],
+        "notes": ""
+      }
+    },
     "publish-release": {
       "agnostic": {
         "gloss": "Release the current code as a new version",
@@ -250,6 +266,22 @@
         "notes": ""
       }
     },
+    "setup-computer-workspace": {
+      "agnostic": {
+        "gloss": "Set up or migrate a computer administration workspace using the documented recipe",
+        "model": "default",
+        "reasoning_effort": "high",
+        "goal_mode": false,
+        "plan_mode": true,
+        "plan_reasoning_effort": "high",
+        "no_edits": true,
+        "prompt_vars": {},
+        "prompt": "Plan setting up or migrating the current intended computer administration workspace by reading and following the complete recipe at references/repository_setup/docs/guides/computer_workspace/computer_workspace_recipe.md in the active installed Toolkit Perform skill that supplied this action. Resolve that path from the installed skill, never from the target repository; the source-checkout fallback is plugins/toolkit/skills/perform/references/repository_setup/docs/guides/computer_workspace/computer_workspace_recipe.md. Treat references/repository_setup/ as the bundled documentation root and prefer its copies of linked guides and templates, including links written as GitHub URLs; use public documentation for references not bundled. Stop and report missing required bundled files. Confirm the actual desired workspace location with the user and through the recipe rather than automatically assuming or switching to ~/Agents (default). Preserve existing records, instructions and decisions, and follow the recipe's reviewed migration rules for an existing administration workspace. If the current directory is an unrelated repository, ask whether this workflow is appropriate before planning its conversion. Follow the recipe's scope and operating rules; do not replace its instructions with remembered or generic setup advice.",
+        "requires_interactive": true,
+        "custom_codex_args": [],
+        "notes": ""
+      }
+    },
     "setup-new-repo": {
       "agnostic": {
         "gloss": "Set up an empty or essentially empty repository using the documented recipe",
@@ -260,10 +292,10 @@
         "plan_reasoning_effort": "high",
         "no_edits": true,
         "prompt_vars": {},
-        "prompt": "Plan setting up the current empty or essentially empty repository by reading and following the complete recipe at references/repository_setup/docs/new_repo_recipe.md in the active installed Toolkit Perform skill that supplied this action. Resolve that path from the installed skill, never from the target repository; the source-checkout fallback is plugins/toolkit/skills/perform/references/repository_setup/docs/new_repo_recipe.md. Treat references/repository_setup/ as the bundled documentation root and prefer its copies of linked guides and templates, including links written as GitHub URLs; use public documentation for references not bundled. Stop and report missing required bundled files. Preserve existing starter files and decisions; if the repository is substantially established, ask whether this bootstrap workflow is appropriate.",
+        "prompt": "Plan setting up the current empty or essentially empty repository by reading and following the complete recipe at references/repository_setup/docs/guides/repository_setup/new_repo_recipe.md in the active installed Toolkit Perform skill that supplied this action. Resolve that path from the installed skill, never from the target repository; the source-checkout fallback is plugins/toolkit/skills/perform/references/repository_setup/docs/guides/repository_setup/new_repo_recipe.md. Treat references/repository_setup/ as the bundled documentation root and prefer its copies of linked guides and templates, including links written as GitHub URLs; use public documentation for references not bundled. Stop and report missing required bundled files. Preserve existing starter files and decisions; if the repository is substantially established, ask whether this bootstrap workflow is appropriate.",
         "requires_interactive": true,
         "custom_codex_args": [],
-        "notes": "A Plan-mode chat with high or xhigh reasoning is recommended. After agreeing on the setup plan, switch to Default mode and request implementation of the proposed plan."
+        "notes": ""
       }
     },
     "update-action-catalogue": {

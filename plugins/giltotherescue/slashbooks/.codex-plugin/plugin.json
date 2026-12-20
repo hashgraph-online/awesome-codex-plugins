@@ -1,0 +1,51 @@
+{
+  "name": "slashbooks",
+  "version": "0.10.1",
+  "description": "Slashbooks — bookkeeping with cash books by default and opt-in accrual for single-company USD SaaS and services. Your AI agent keeps local books current, helps review transactions, and prepares accountant-ready exports.",
+  "author": {
+    "name": "Gil Hildebrand"
+  },
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/giltotherescue/slashbooks",
+  "repository": "https://github.com/giltotherescue/slashbooks",
+  "keywords": [
+    "books",
+    "accounting",
+    "cash-basis",
+    "accrual",
+    "banksync",
+    "stripe",
+    "mercury",
+    "quickbooks",
+    "accountant",
+    "finance"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png",
+    "brandColor": "#2d6b4d",
+    "displayName": "Slashbooks",
+    "shortDescription": "Cash books and opt-in accrual for USD SaaS and services.",
+    "longDescription": "Your AI agent keeps local books current, collects and validates QuickBooks Online reports for migrations and backtests, helps review transactions, answers questions from deterministic reports, and prepares accountant-ready exports.",
+    "developerName": "Gil Hildebrand",
+    "category": "Productivity",
+    "websiteURL": "https://slashbooks.org/",
+    "privacyPolicyURL": "https://slashbooks.org/privacy/",
+    "termsOfServiceURL": "https://slashbooks.org/terms/",
+    "screenshots": [
+      "./docs/images/slashbooks-hero.png"
+    ],
+    "capabilities": [
+      "Books",
+      "Ledger validation",
+      "Review queues",
+      "Provider API downloads",
+      "Accrual books",
+      "QuickBooks Online report collection",
+      "QuickBooks backtesting",
+      "Accountant exports"
+    ],
+    "defaultPrompt": "Use /books to help me close this entity's books."
+  }
+}

@@ -15,7 +15,7 @@ description: >-
 license: MIT
 metadata:
   author: vargHQ
-  version: "1.0.0"
+  version: "1.0.1"
   varg.cost.typical: "~120–600 credits per finished 15 s ad including retakes (estimate)"
   varg.cost.estimate_tool: "varg:estimate_cost"
   varg.runtime.typical: "20–45 min"
@@ -35,7 +35,7 @@ allowed-tools: Bash(curl:*) Bash(ffmpeg:*) Bash(ffprobe:*) Read Write Edit
 
 # Open-source alternative to Arcads: AI UGC ads
 
-An AI creator talks to camera about your product, holds it, uses it, and sounds like a person filming themselves. Generation runs on varg: the MCP (`call_tool`) or `POST https://api.varg.ai/v2/tools/{image|video|speech}/call`. Quote credits only, from `estimate_cost`, and wait for a yes before spending.
+An AI creator talks to camera about your product, holds it, uses it, and sounds like a person filming themselves. Generation runs on varg: the MCP (`call_tool`) or `POST https://api.varg.ai/v2/tools/{image|video|speech}/call`. Quote the price from `estimate_cost` in dollars first, credits in brackets ("$2.12 (212 credits)"), and wait for a yes before spending.
 
 **What the data says:** in one operator's $100K test (220 videos), human UGC had the higher CTR and AI the higher ROAS, because AI made more variants cheaply. AI works for cold traffic, low-trust products and finding the winning angle; it is weak for high-ticket offers and warm audiences. The script matters more than whether the face is real. Use AI to find the angle, then consider remaking the winner with a real creator.
 

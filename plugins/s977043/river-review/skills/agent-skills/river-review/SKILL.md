@@ -169,7 +169,7 @@ Finding は以下のフィールドを満たすこと。詳細条件は [VERIFIC
 - 起動 trigger 列の正本は同じ `flows/entry-map.json` の `triggers` である（#2054 PR-1）。trigger は host 名を持たない中立の工程イベント名であり、`after-change` は入口を起動しない（`entries: []`）ため上表に行を持たない
 - QA の 2 入口（`review-qa-only` / `review-qa`）はどの trigger からも起動されないため、起動 trigger 列を `—` とする
 - QA の 2 入口は Experimental である（ADR-017 D6）。QA の完了判定（`evaluate-completion`）が動くのは、`river run` に `--qa-evidence` と `--qa-audit-output` を付け、`--entry` でこの入口を指定したときだけである。それ以外の入口では判定は動かない。`river review plan` / `river review exec` の `--entry` は pin を記録するだけである。GitHub Action は `river run` を実行するが、QA の入力（`--qa-evidence` / `--qa-audit-output` / `--entry`）を渡さないので、判定は動かない（`entry` を指定した Action は `river review plan --plan-only` を実行する）。`review-qa-only` はコードレビューを行わない
-- `river run` は CLI のほか、インストールしたプラグイン（Claude Code / Codex）からも実行できる。plugin root を下記「スキルのパス解決」と同じ手順で求め、Bash で `node "<plugin root>/scripts/plugin-river.mjs" run . --qa-evidence <証拠 JSON> --qa-audit-output <監査結果の出力先> --entry review-qa` を実行する（Node 22 で動作を確認している。`review-qa-only` は `--output json` を受け付けない）。ランチャーは同梱の CLI bundle に plugin root を `RIVER_REPO_ROOT` として渡して実行するだけで、別のコマンドは実行しない
+- `river run` は CLI のほか、インストールしたプラグイン（Claude Code / Codex）からも実行できる。plugin root を下記の手順（Claude Code は「スキルのパス解決」、Codex は「Codex スキルとして」の「plugin root の求め方」）で求め、Bash で `node "<plugin root>/scripts/plugin-river.mjs" run . --qa-evidence <証拠 JSON> --qa-audit-output <監査結果の出力先> --entry review-qa` を実行する（Node 22 で動作を確認している。`review-qa-only` は `--output json` を受け付けない）。ランチャーは同梱の CLI bundle に plugin root を `RIVER_REPO_ROOT` として渡して実行するだけで、別のコマンドは実行しない
 - Flow 定義は `flows/*.flow.json`、Review Intent は `flows/intents/*.intent.json` を読む
 - Claude Code と Codex は入口の表面化だけが異なり、解決先の Flow id と version は同一とする
 - artifact 欠損時の stop / degrade / skip は、10 本すべてで Review Intent の `evidence[].onMissing` に従う
@@ -201,6 +201,13 @@ Claude Code プラグインとしてインストールされている場合、`r
 
 Codex では `skills/agent-skills/` 配下のスキルとして直接利用できる。
 このスキルを読み込み、手順に従ってレビューを実行する。
+
+plugin root の求め方:
+
+1. Codex はスキル一覧に、skill root の表（例: `r2` = `<絶対パス>/skills/agent-skills`）と各スキルの短縮パス（例: `r2/river-review/SKILL.md`）を載せる。短縮パスの skill root を表の絶対パスに置き換え、このスキルの SKILL.md の絶対パスを得る。
+2. その絶対パスから末尾の `/skills/agent-skills/river-review/SKILL.md` を除いた部分を plugin root とする（例: `<CODEX_HOME>/plugins/cache/<marketplace>/river-review/<version>`）。
+3. 依頼文で SKILL.md の絶対パスが指定されていれば、そのパスに手順 2 を適用する。
+4. 絶対パスが得られない、または `<plugin root>/scripts/plugin-river.mjs` が無いときは、plugin root を推測せず、ランチャーを使う QA の実行に進まない。求められなかったことと試したパスを報告する。
 
 ### CLI アクセラレータ（任意）
 

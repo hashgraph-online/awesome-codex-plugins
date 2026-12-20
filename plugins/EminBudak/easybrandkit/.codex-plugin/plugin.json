@@ -1,6 +1,6 @@
 {
   "name": "easybrandkit",
-  "version": "0.4.4",
+  "version": "0.4.5",
   "description": "Get a website's real logo files, colors, fonts and first screen as a brand kit your coding agent can read.",
   "author": {
     "name": "Emin Budak",
@@ -25,12 +25,19 @@
       "Read",
       "Write"
     ],
-    "websiteUrl": "https://github.com/MakersMCP/easybrandkit",
+    "websiteURL": "https://github.com/MakersMCP/easybrandkit",
+    "privacyPolicyURL": "https://makersmcp.com/privacy/",
+    "termsOfServiceURL": "https://makersmcp.com/terms/#the-open-source-tools",
     "defaultPrompt": [
       "Get the brand kit for linear.app"
     ],
     "composerIcon": "./assets/icon.svg",
-    "logo": "./assets/icon.svg"
+    "logo": "./assets/icon.svg",
+    "screenshots": [
+      "./assets/linear-card.jpg",
+      "./assets/notion-card.jpg",
+      "./assets/airbnb-card.jpg"
+    ]
   },
   "skills": "./skills/"
 }

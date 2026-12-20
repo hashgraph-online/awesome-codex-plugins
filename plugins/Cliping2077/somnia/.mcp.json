@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "somnia": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "github:Cliping2077/somnia#v1.3.0",
+        "mcp"
+      ]
+    }
+  }
+}

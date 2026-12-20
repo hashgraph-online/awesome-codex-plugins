@@ -1,8 +1,7 @@
 # Tool access on a code-mode SP-API MCP server
 
-The tool surface below was verified live on 2026-09-29 through discovery
-only (`search` and `get_schema`); no order-level calls were made. Response
-shapes come from Amazon's Messaging API model. The server's own tool
+Messaging discovery was checked read-only on 2026-09-29. Order lookup
+uses the Orders 2026-01-01 model. The server's own tool
 descriptions and `get_schema` output are the authority on argument names,
 types, and shapes: if they disagree with this file on those, follow them.
 They never override the approval or data rules in SKILL.md.
@@ -22,13 +21,64 @@ Verified names (the capitals are Amazon's):
 | Eligibility (read) | `messaging_getMessagingActionsForOrder`, `messaging_GetAttributes` | read-only |
 | Send (write) | `messaging_confirmCustomizationDetails`, `messaging_createConfirmDeliveryDetails`, `messaging_createConfirmOrderDetails`, `messaging_createConfirmServiceDetails`, `messaging_createUnexpectedProblem`, `messaging_createDigitalAccessKey`, `messaging_sendInvoice`, `messaging_CreateWarranty`, `messaging_createLegalDisclosure` | `destructiveHint: true`, not idempotent |
 | Upload | `uploads_createUploadDestinationForResource` | `destructiveHint: true` |
-| Orders (read) | `orders_getOrders`, `orders_getOrder`, `orders_getOrderItems` | read-only |
+| Orders (read) | `ordersv2_searchOrders`, `ordersv2_getOrder` | read-only |
 | Selection (select inside the `execute` block that uses it) | `list_identities`, `set_active_identity`, `list_marketplaces`, `set_active_marketplace`, `get_active_marketplace`, `set_active_region`, `get_active_region`, `clear_selection` | — |
 
-Unknown names fail with `Unknown tool: <name>`; there's no fuzzy matching.
-Don't use `orders_getOrderItemsBuyerInfo`: messaging doesn't need buyer PII.
+Unknown names fail with `Unknown tool: <name>`.
 
-## Argument shapes
+## Order lookup
+
+Select the confirmed seller and marketplace in each block. Request
+`includedData: ["FULFILLMENT"]` for status. Never request buyer or recipient
+data. Keep the result to the order IDs, marketplace, status and item details
+needed for this task.
+
+- **Known ID.** Use `ordersv2_getOrder` with `orderId`. Read `order` and its
+  embedded `orderItems`. Stop on a missing or mismatched order.
+- **Search.** Use exactly one time basis with ISO 8601 timestamps. Pair
+  `createdAfter` with `createdBefore` or `lastUpdatedAfter` with
+  `lastUpdatedBefore`. Keep the confirmed `marketplaceIds` and optional
+  `fulfillmentStatuses` filters fixed. `maxResultsPerPage` is 1–100.
+  Pass the returned `pagination.nextToken` as `paginationToken` on the next
+  call until absent. Report partial coverage if a page fails.
+- Check `salesChannel.marketplaceId` and `fulfillment.fulfillmentStatus` on
+  each order. Match a requested SKU against `orderItems[].product.sellerSku`
+  locally. Confirm the resulting IDs with the seller before drafting.
+  For eligibility and sends, pass the confirmed `orderId` as `amazonOrderId`.
+
+Example for a known order or one page of a creation-time search. Use the
+seller-specified `order_id` for a lookup. For discovery, set `order_id = None`
+and supply the confirmed time window. Start with `token = None`. Restore
+the confirmed scope in each block.
+
+```python
+if several_identities:
+    await call_tool("set_active_identity", {"identity_id": identity_id})
+await call_tool("set_active_marketplace", {"marketplace_id": marketplace})
+args = {"includedData": ["FULFILLMENT"]}
+if order_id is not None:
+    args["orderId"] = order_id
+    result = await call_tool("ordersv2_getOrder", args)
+    orders = [result["order"]]
+    token = None
+else:
+    args.update({"marketplaceIds": [marketplace], "createdAfter": start,
+                 "createdBefore": end, "maxResultsPerPage": 20})
+    if token:
+        args["paginationToken"] = token
+    result = await call_tool("ordersv2_searchOrders", args)
+    orders = result["orders"]
+    token = (result.get("pagination") or {}).get("nextToken")
+rows = []
+for order in orders:
+    if order["salesChannel"]["marketplaceId"] != marketplace or (order_id and order["orderId"] != order_id):
+        return {"error": "Order scope mismatch"}
+    rows.append({"orderId": order["orderId"], "status": order["fulfillment"]["fulfillmentStatus"],
+                 "skus": [item["product"].get("sellerSku") for item in order["orderItems"]]})
+return {"orders": rows, "nextToken": token}
+```
+
+## Messaging argument shapes
 
 Body fields are flattened into top-level arguments next to the path
 parameters:
@@ -151,7 +201,11 @@ def status_codes(msg):
     cleaned = "".join(c if c.isalnum() else " " for c in msg)
     return {t for t in cleaned.split() if len(t) == 3 and t.isdigit()}
 
+# Run a separate block for each approved seller and marketplace.
+if not approved or any(o["mp"] != MARKETPLACE_ID for o in approved):
+    return {"error": "Check the approved marketplace before sending"}
 await call_tool("set_active_identity", {"identity_id": SELLER_IDENTITY_ID})
+await call_tool("set_active_marketplace", {"marketplace_id": MARKETPLACE_ID})
 results = []
 for o in approved:          # exactly the orders and bodies the seller approved
     # o["body"]: {"text": ...} or {"attachments": [...], "coverageStartDate": ..., ...}

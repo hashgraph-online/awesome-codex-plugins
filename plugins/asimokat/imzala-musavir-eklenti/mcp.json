@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "imzala-musavir": {
+      "type": "streamable-http",
+      "url": "https://mcp.imzala.net/musavir/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://mcp.imzala.net/authorize",
+            "tokenUrl": "https://mcp.imzala.net/token",
+            "registrationUrl": "https://mcp.imzala.net/register",
+            "client": {
+              "mode": "dcr"
+            }
+          }
+        }
+      }
+    }
+  }
+}

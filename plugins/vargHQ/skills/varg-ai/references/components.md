@@ -93,7 +93,7 @@ Available `name` values (any FFmpeg xfade transition name works):
 
 | Prop | Type | Description |
 |------|------|-------------|
-| `model` | `ImageModelV3` | Required. e.g. `varg.imageModel("nano_banana_2_1")` |
+| `model` | `ImageModelV3` | Required. e.g. `varg.imageModel("nano_banana_3")` |
 | `prompt` | `string \| { text, images }` | Text prompt or edit prompt with references |
 | `aspectRatio` | `string` | `"16:9"`, `"9:16"`, `"1:1"`, `"4:3"`, `"3:4"`, `"4:5"` |
 | `zoom` | `"in" \| "out" \| "left" \| "right"` | Ken Burns zoom/pan animation (for slideshows) |
@@ -105,14 +105,14 @@ Available `name` values (any FFmpeg xfade transition name works):
 ```tsx
 // Text-to-image
 const img = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "cinematic portrait, golden hour",
   aspectRatio: "9:16"
 })
 
 // Reference editing
 const edited = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: { text: "same person on a beach", images: [referenceImage] },
   aspectRatio: "9:16"
 })
@@ -125,28 +125,28 @@ Add cinematic motion to still images in slideshows. The `zoom` prop creates a sl
 ```tsx
 // Slow zoom in -- dramatic reveal
 const landscape = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "vast mountain range at sunset, layers of purple and gold",
   zoom: "in"
 })
 
 // Slow zoom out -- establishing shot
 const portrait = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "warrior princess, piercing emerald eyes, battle-worn silver armor",
   zoom: "out"
 })
 
 // Pan left -- panoramic sweep
 const cityscape = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "tokyo skyline at night, neon lights reflecting on wet streets",
   zoom: "left"
 })
 
 // Pan right
 const beach = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "tropical beach at golden hour, palm trees silhouetted",
   zoom: "right"
 })
@@ -177,7 +177,7 @@ Control how images/videos fill the frame when their aspect ratio doesn't match t
 ```tsx
 // Contain with blurred background (popular for portrait-in-landscape)
 const img = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "portrait photo",
   aspectRatio: "9:16",
   resize: "contain-blur"
@@ -466,7 +466,7 @@ Combines an image + speech into a lipsync talking-head video. **Must be called a
 
 ```tsx
 const portrait = Image({
-  model: varg.imageModel("nano_banana_2_1"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "friendly female host, studio background, looking at camera",
   aspectRatio: "9:16"
 })

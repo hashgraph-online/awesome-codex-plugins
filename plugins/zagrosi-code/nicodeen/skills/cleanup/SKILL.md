@@ -25,9 +25,9 @@ substitutes it when loading this skill: `${CLAUDE_PLUGIN_ROOT}`. Literal text th
 means the file was read directly: derive the path; no such shell variable exists.
 Without `scripts/zagrosi_skills.py` there, stop; ask the user to install nicodeen:
 https://github.com/zagrosi-code/nicodeen#install.
-Run every helper command, including returned argv arrays, with the exact prefix
-`python3 "{plugin_root}/scripts/zagrosi_skills.py"` (Python 3.11+; `python` or
-`py -3` on Windows); host pre-approvals match that text.
+Prefix helper calls and returned argv with `python3 "{plugin_root}/scripts/zagrosi_skills.py"`
+(Python 3.11+, `python` or `py -3` on Windows) for host pre-approvals.
+Under `run_workflow.py`, use its supplied Python.
 
 Produce code that is easier to understand and change. Apply the shared
 [engineering standard](../implement/references/engineering.md).
@@ -83,8 +83,8 @@ removal is housekeeping, not code cleanup.
 Run targeted regression checks before and after each meaningful change. Review
 the actual structural gain and regressions. Where the host supports fresh-context
 subagents, have one independently check the diff and affected callers for preserved
-behavior ([same-host review](../nicodeen/references/providers.md#same-host-review)).
-Wait for [delegated agents](../nicodeen/references/providers.md#delegated-agents) before recording or editing what they inspect.
+behavior ([same-host review](../nicodeen/references/providers.md)).
+Wait for [delegated agents](../nicodeen/references/providers.md) before recording or editing what they inspect.
 Use [another provider](../nicodeen/references/providers.md) when requested or
 useful for a concrete risk. Resolve findings rather than counting approvals.
 Run the integration suite once after the final changes and capture its receipt.

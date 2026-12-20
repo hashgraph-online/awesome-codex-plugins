@@ -1,0 +1,41 @@
+{
+  "name": "whydone",
+  "version": "1.5.0",
+  "description": "Repo-committed decision log for AI agents. The log skill records what was done and why, the recall skill loads it back. ADR × worklog, lives in your repo, survives git clone.",
+  "author": {
+    "name": "Danil Chevgan",
+    "url": "https://github.com/chevgan"
+  },
+  "homepage": "https://github.com/chevgan/whydone",
+  "repository": "https://github.com/chevgan/whydone",
+  "license": "MIT",
+  "keywords": [
+    "decision-log",
+    "adr",
+    "worklog",
+    "journal"
+  ],
+  "skills": "./codex/skills/",
+  "hooks": "./codex/hooks.json",
+  "interface": {
+    "displayName": "whydone",
+    "shortDescription": "Decision log for your repo",
+    "longDescription": "whydone keeps a work journal in the .whydone/ folder of your repository. After a task, the log skill writes one short entry: what changed (taken from git), why, which options were rejected, risks, and follow-ups. Before new work, the recall skill ranks past entries and loads only the relevant ones. Entries are plain Markdown files committed with your code, so they survive git clone and show up in pull request reviews. The plugin runs a bundled Node.js CLI (Node 20.19 or newer) and git on your computer. It has no server and sends nothing over the network. An optional Stop hook reminds you when finished work has no journal entry.",
+    "developerName": "Danil Chevgan",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/chevgan/whydone",
+    "supportURL": "https://github.com/chevgan/whydone/issues",
+    "privacyPolicyURL": "https://github.com/chevgan/whydone/blob/main/PRIVACY.md",
+    "termsOfServiceURL": "https://github.com/chevgan/whydone/blob/main/TERMS.md",
+    "defaultPrompt": [
+      "Log what we did in this session and why.",
+      "What did we already decide about this part of the code?"
+    ],
+    "composerIcon": "./docs/assets/whydone-icon.svg",
+    "logo": "./docs/assets/whydone-icon.svg"
+  }
+}

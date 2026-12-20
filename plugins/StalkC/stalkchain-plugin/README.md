@@ -1,8 +1,12 @@
 # StalkChain for Claude
 
+[![StalkChain Data MCP connector](https://glama.ai/mcp/connectors/com.stalkchain/data/badges/score.svg)](https://glama.ai/mcp/connectors/com.stalkchain/data)
+
 Crypto research in plain English. Ask Claude to check a coin before you buy it, vet a trader before you copy them, see what the top traders are buying right now, review a wallet, or alert you when a price is crossed. It works across Solana, Ethereum, Base, BNB Chain, Monad, Hyperliquid and Robinhood Chain, plus the StonkFun launchpad.
 
 The plugin never trades, moves funds or signs anything. The only thing it can change is your own StalkChain alerts, and only after you confirm.
+
+**Try it before installing.** The server is listed on [Glama](https://glama.ai/mcp/connectors/com.stalkchain/data), where you can browse its tools, check its quality score and test it in the [MCP Inspector](https://glama.ai/mcp/inspector). It is also in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=com.stalkchain/data) as `com.stalkchain/data`.
 
 ## What's inside
 
@@ -15,6 +19,7 @@ The plugin never trades, moves funds or signs anything. The only thing it can ch
 | `token-check` | "Is this coin safe? Is it a honeypot? Is the dev selling?" |
 | `trader-check` | "Should I copy this trader? Compare these three." |
 | `trader-playbook` | "How does this trader actually trade? How long do they hold?" |
+| `reverse-engineer-trader` | "Reverse-engineer this wallet: what rules does it trade by, skilled or lucky?" |
 | `universal-trade-review` | "Review @trader's last week trade by trade" or "review my own trades and draft rules for next week." |
 | `smart-money-radar` | "What did the top traders buy in the last hour?" |
 | `whale-watch` | "Any big buys or sells over $50K today? Who are the biggest Hyperliquid whales?" |
@@ -157,7 +162,7 @@ own. If a refresh ever fails, Hermes parks the server instead of waiting for a
 browser; run `hermes mcp login stalkchain` once to reconnect.
 
 **What Hermes loads from this package.** `mcp.json` (the StalkChain server) and
-the 19 skills under `skills/`. The `agents/` folder and the `.claude-plugin/`
+the 20 skills under `skills/`. The `agents/` folder and the `.claude-plugin/`
 files are for Claude, `.cursor-plugin/` is for Cursor, and Hermes ignores them.
 There is no Python, no
 executable and no self-updating code. OAuth tokens are stored by Hermes itself
@@ -197,7 +202,7 @@ cursor://anysphere.cursor-deeplink/mcp/install?name=stalkchain&config=eyJ1cmwiOi
 { "mcpServers": { "stalkchain": { "url": "https://data.stalkchain.com/mcp/directory" } } }
 ```
 
-**What Cursor loads from this package.** `.cursor-plugin/plugin.json`, the 19
+**What Cursor loads from this package.** `.cursor-plugin/plugin.json`, the 20
 skills under `skills/`, the three agents under `agents/` and the server in
 `.mcp.json`. No rules, hooks, commands or scripts.
 

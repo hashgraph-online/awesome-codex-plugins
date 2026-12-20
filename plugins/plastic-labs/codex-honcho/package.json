@@ -15,9 +15,12 @@
   "author": "Plastic Labs",
   "license": "MIT",
   "homepage": "https://honcho.dev",
-  "repository": "https://github.com/plastic-labs/codex-honcho",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/plastic-labs/codex-honcho.git"
+  },
   "bin": {
-    "codex-honcho": "./dist/codex-honcho.mjs"
+    "codex-honcho": "dist/codex-honcho.mjs"
   },
   "files": [
     "dist",
@@ -39,12 +42,16 @@
     "access": "public"
   },
   "dependencies": {
-    "@honcho-ai/sdk": "^2.1.0",
-    "@modelcontextprotocol/sdk": "^1.26.0"
+    "@honcho-ai/harness-plugin-core": "^0.2.0",
+    "@honcho-ai/sdk": "^2.11.0",
+    "@modelcontextprotocol/sdk": "^1.32.2"
   },
   "devDependencies": {
     "@types/bun": "latest",
     "esbuild": "^0.25.0",
     "typescript": "^5.0.0"
+  },
+  "overrides": {
+    "zod": "4.6.7"
   }
 }

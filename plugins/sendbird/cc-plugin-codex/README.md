@@ -5,11 +5,7 @@
 <h3 align="center">Claude Code Plugin for Codex</h3>
 
 <p align="center">
-  Run Claude Code reviews, rescue tasks, and tracked background work from inside Codex.
-</p>
-
-<p align="center">
-  <code>cc-plugin-codex</code> runs inside Codex and lets you use Claude Code and Claude models for review, rescue, and tracked background workflows.
+  Run Claude Code reviews, rescue tasks, session transfer, and tracked background work from inside Codex.
 </p>
 
 <p align="center">
@@ -18,380 +14,248 @@
   <a href="#background-jobs"><strong>Background Jobs</strong></a> ·
   <a href="#review-gate"><strong>Review Gate</strong></a> ·
   <a href="#how-this-differs-from-upstream"><strong>vs Upstream</strong></a> ·
-  <a href="https://github.com/sendbird/cc-plugin-codex/issues"><strong>Issues</strong></a>
+  <a href="https://github.com/sendbird/cc-plugin-codex/issues"><strong>Issues</strong></a> ·
+  <a href="https://hol.org/registry/plugins/sendbird%2Fcc-plugin-codex"><strong>HOL Registry</strong></a>
 </p>
 
 ---
 
 ## What Is This?
 
-`cc-plugin-codex` turns Codex into a host for Claude Code work.
-**Codex stays in charge of the thread. Claude Code does the review and rescue work.**
+`cc-plugin-codex` turns Codex into a host for Claude Code work. **Codex stays in charge of the thread. Claude Code does the review and rescue work.** `$cc:transfer` is the other direction: it saves the current Codex thread as a Claude Code session you can resume.
 
-You get seven commands (`$cc:review`, `$cc:adversarial-review`, `$cc:rescue`, `$cc:status`, `$cc:result`, `$cc:cancel`, `$cc:setup`) that launch tracked Claude Code work, manage lifecycle and ownership, and surface results back into Codex.
+It adds eight commands: `$cc:review`, `$cc:adversarial-review`, `$cc:rescue`, `$cc:transfer`, `$cc:status`, `$cc:result`, `$cc:cancel`, and `$cc:setup`. Background work runs in Codex subagents and is tracked as jobs you can inspect, open, and cancel. An optional turn-end review gate is included.
 
-That includes:
-- Built-in Codex subagent orchestration for rescue and background review flows
-- Session-scoped tracked jobs with status, result, and cancel commands
-- Background completion nudges that steer you to the right `$cc:result <job-id>`
-- An optional turn-end review gate
-- GitHub CI coverage on Windows, macOS, and Linux
-
-It follows the shape of [openai/codex-plugin-cc](https://github.com/openai/codex-plugin-cc) but runs in the opposite direction.
+It follows the shape of [openai/codex-plugin-cc](https://github.com/openai/codex-plugin-cc), in the opposite direction.
 
 ## Quick Start
 
-### 1. Install
+**Prerequisites:** Node.js 18+, Codex with plugin hooks, and the `claude` CLI installed and signed in (`npm install -g @anthropic-ai/claude-code && claude auth login`). Branch reviews, the review gate, and a review or rescue whose checkout changes project config need Claude Code 2.1.281 or later.
 
-Install from the Sendbird marketplace:
+1. Install:
 
-```bash
-codex plugin marketplace add sendbird/codex-marketplace
-codex plugin add cc@sendbird
-```
+   ```bash
+   codex plugin marketplace add sendbird/codex-marketplace
+   codex plugin add cc@sendbird
+   ```
 
-Then install `cc` from the Sendbird marketplace inside Codex, and run `$cc:setup` once.
+   Or use the helper, which does the same and also enables the Codex hook feature gate and trusts the plugin's hooks:
 
-`cc-plugin-codex` uses Codex native plugin hooks. The active plugin copy lives under Codex's plugin cache, and hook commands resolve through `$PLUGIN_ROOT`; there is no separate local checkout install.
+   ```bash
+   npx cc-plugin-codex install
+   ```
 
-The optional `npx` helper runs the same marketplace/cache install path and enables the required Codex feature gates:
+2. Open Codex and run `$cc:setup`. It checks Claude Code, enables `[features].hooks`, trusts this plugin's hooks, and adds the plugin's data directory to the sandbox writable roots. If it adds writable roots, restart Codex and run it again.
 
-```bash
-npx cc-plugin-codex install
-```
+3. Try it:
 
-On Windows, prefer the Sendbird marketplace path or the `npx` helper. The shell-script helper below is POSIX-only.
-Codex CLI's official guidance still treats Windows support as experimental and recommends a WSL workspace for the best Codex experience. Claude Code supports both native Windows and WSL.
+   ```text
+   $cc:review --background
+   $cc:status
+   $cc:result
+   ```
 
-> **Prerequisites:** Node.js 18+, Codex with hook support, and `claude` CLI installed and authenticated.
-> If you don't have the Claude CLI yet:
-> ```bash
-> npm install -g @anthropic-ai/claude-code && claude auth login
-> ```
-
-### 2. Verify
-
-Open Codex and run:
-
-```text
-$cc:setup
-```
-
-All checks should pass. If any fail, `$cc:setup` tells you what to fix.
-If setup adds the marketplace-qualified plugin-data root and legacy migration roots to the writable-root list, restart Codex and rerun the same command; a requested review-gate toggle waits for that restart.
-
-### 3. Try It
-
-```text
-$cc:review --background
-```
-
-That launches a Claude Code review from a Codex-managed background flow. You can check on it immediately:
-
-```text
-$cc:status
-$cc:result
-```
-
-When it finishes, Codex should nudge you toward the right result. If not, `$cc:status` and `$cc:result` are always the fallback.
+On Windows, use the marketplace or `npx` path. Codex treats native Windows as experimental and recommends WSL.
 
 ## Commands
 
-| Command | What It Does |
+| Command | What it does |
 | --- | --- |
 | `$cc:review` | Read-only Claude Code review of your changes |
-| `$cc:adversarial-review` | Design-challenging review — questions approach, tradeoffs, hidden assumptions |
-| `$cc:rescue` | Hand a task to Claude Code — bugs, fixes, investigations, follow-ups |
-| `$cc:status` | List running and recent Claude Code jobs, or inspect one job |
+| `$cc:adversarial-review` | Review that challenges the approach, tradeoffs, and hidden assumptions |
+| `$cc:rescue` | Hand a task to Claude Code: bugs, fixes, investigations, follow-ups |
+| `$cc:transfer` | Create a resumable Claude Code session from the current Codex thread |
+| `$cc:status` | List running and recent jobs, or inspect one |
 | `$cc:result` | Open the output of a finished job |
-| `$cc:cancel` | Cancel an active background job |
-| `$cc:setup` | Verify installation, auth, hooks, and review gate |
+| `$cc:cancel` | Cancel an active background job, or retry one left in `cancel_failed` |
+| `$cc:setup` | Verify install, auth, and hooks; toggle the review gate |
 
-Quick routing rule:
-- Use `$cc:review` for straightforward correctness review of the current diff.
-- Use `$cc:adversarial-review` for riskier config/template/migration/design changes, or whenever you want stronger challenge on assumptions and tradeoffs.
-- Use `$cc:rescue` when you want Claude Code to investigate, validate by changing code, or actually fix/implement something.
+Use `$cc:review` for a plain correctness review, `$cc:adversarial-review` for risky config, migration, or design changes, `$cc:rescue` when Claude should investigate or change code, and `$cc:transfer` when you want to continue this Codex thread in Claude Code.
 
 ### `$cc:review`
 
-Standard read-only review of your current work.
-
 ```text
-$cc:review                          # review uncommitted changes (default: opus)
-$cc:review --base main              # review branch vs main
-$cc:review --scope branch           # explicitly compare branch tip to base
-$cc:review --background             # run in background, check with $cc:status later
-$cc:review --model sonnet           # switch to sonnet
-$cc:review --model fable            # use Fable
-$cc:review --model opus --effort xhigh  # explicitly raise opus effort
+$cc:review                              # uncommitted changes
+$cc:review --base main                  # branch vs main
+$cc:review --background                 # run as a tracked background job
+$cc:review --model sonnet --effort high
 ```
 
 **Flags:** `--base <ref>`, `--scope <auto|working-tree|branch>`, `--wait`, `--background`, `--model <model>`, `--effort <low|medium|high|xhigh|max>`
 
-**Defaults:** model `opus`, and no effort at all. After trimming surrounding whitespace, the friendly aliases `fable`, `opus`, `sonnet`, and `haiku` are matched case-insensitively and canonicalized to lowercase; every other `--model` value passes through unchanged for Claude Code to resolve, including full model IDs and provider-specific names. `--effort` is forwarded only when you pass it, so each model keeps whatever effort Claude Code defaults to. Claude Code owns which effort levels each model supports, so check `/model` rather than assuming a level applies everywhere.
-
-**Model discovery:** run `/model` in Claude Code to see the models and effort levels available to your current account and provider, then pass the selected alias or full ID to this plugin. The plugin intentionally does not maintain a static model catalog, a per-model effort table, or force `[1m]`; Claude Code owns alias versions, supported effort levels, managed restrictions, provider routing, and extended-context eligibility.
-
-Scope `auto` (the default) inspects `git status` and chooses between working-tree and branch automatically.
-
-In foreground, review returns the result directly. In background, the plugin uses a Codex built-in subagent, tracks the review as a job, and nudges you to open the result when it completes.
-
-If the diff is too large to inline safely, the review prompt falls back to concise status/stat context and tells Claude to inspect the diff directly with read-only `git diff` commands instead of failing the run.
+`--scope auto` (default) picks working-tree or branch from `git status`. `--base` cannot be combined with `--scope working-tree`. A diff too large to inline falls back to a summary, and Claude reads the diff with read-only `git diff`.
 
 ### `$cc:adversarial-review`
 
-Same as `$cc:review`, but steers Claude to challenge the implementation — tradeoffs, alternative approaches, hidden assumptions.
+Same flags as `$cc:review`. Text after the flags steers the focus:
 
 ```text
-$cc:adversarial-review
 $cc:adversarial-review --background question the retry and rollback strategy
-$cc:adversarial-review --base main challenge the caching design
 ```
-
-Accepts the same flags as `$cc:review`, plus free-text focus after flags to steer the review.
-
-Background adversarial review uses the same tracked built-in subagent pattern as `$cc:review`.
 
 ### `$cc:rescue`
 
-Hand a task to Claude Code. This is the main way to delegate real work — bug fixes, investigations, refactors.
-
 ```text
 $cc:rescue investigate why the tests started failing
-$cc:rescue fix the failing test with the smallest safe patch
 $cc:rescue --resume apply the top fix from the last run
 $cc:rescue --background investigate the regression
-$cc:rescue --model sonnet --effort medium investigate the flaky test
 ```
-
-**Flags:**
 
 | Flag | Description |
 | --- | --- |
-| `--background` | Run in background; check later with `$cc:status` |
-| `--wait` | Run in foreground |
-| `--resume` | Continue the most recent Claude Code task |
-| `--resume-last` | Alias for `--resume` |
-| `--fresh` | Force a new task (don't resume) |
+| `--background` / `--wait` | Run as a background job, or in the foreground |
+| `--resume` (`--resume-last`) | Continue the most recent Claude Code task |
+| `--fresh` | Start a new task |
 | `--write` | Allow file edits (default) |
-| `--model <model>` | Any Claude Code model alias, full model ID, or provider-specific name; defaults to `opus`. Run `/model` in Claude Code to discover options available to your account and provider. |
-| `--effort <level>` | Reasoning effort: `low`, `medium`, `high`, `xhigh`, `max`. Unset by default, so the model keeps Claude Code's own effort default. Claude Code owns which levels each model supports. |
-| `--prompt-file <path>` | Read task description from a file |
+| `--model <model>`, `--effort <level>` | See [Models and effort](#models-and-effort) |
+| `--prompt-file <path>` | Read the task from a file |
 
-**Resume behavior:** If you don't pass `--resume` or `--fresh`, rescue checks for a resumable Claude session and asks once whether to continue or start fresh. Your phrasing guides the recommendation — "continue the last run" → resume, "start over" → fresh.
+Without `--resume` or `--fresh`, rescue asks once whether to continue a resumable Claude session. Phrasing like "continue the last run" or "start over" guides the choice.
 
-Background rescue runs through a built-in Codex subagent. When the child finishes, the plugin tries to nudge the parent thread with the exact `$cc:result <job-id>` to open.
+### `$cc:transfer`
 
-### `$cc:status`
+Creates a Claude Code session from the current Codex thread and prints `cd <cwd> && claude --resume <uuid>`. It does not open Claude and it does not create a background job.
 
-```text
-$cc:status                          # list active and recent jobs
-$cc:status task-abc123              # detailed status for one job
-$cc:status --all                    # show all tracked jobs in this repository workspace
-$cc:status --wait task-abc123       # block until job completes
-```
-
-By default, `$cc:status` shows jobs owned by the current Codex session. Use `--all` when you want the wider repository view across older or sibling sessions in the same workspace.
-
-### `$cc:result`
+The companion reads the thread with `thread/read`, writes a markdown handoff under the plugin data directory at `transfers/<thread-id>-<timestamp>.md`, and makes one short `claude -p` call. That call's user message is the handoff, including an instruction to acknowledge it and wait. Tools are off, so the seed cannot act. The handoff keeps the newest turns that fit and says how many earlier turns were omitted. Tool calls are one line each.
 
 ```text
-$cc:result                          # open the latest finished job for this session/repo
-$cc:result task-abc123              # show finished job output
+$cc:transfer
+$cc:transfer --thread <id>
+$cc:transfer --model sonnet --effort low
 ```
 
-When a job came from a built-in background child, the output can show both:
-- the **Claude Code session** you can resume with `claude --resume ...`
-- the **Owning Codex session** that owns the tracked job inside Codex
+**Flags:** `--thread <id>`, `--model <model>`, `--effort <low|medium|high|xhigh|max>`
 
-To reopen the Claude Code session directly:
+`--thread` overrides `CODEX_THREAD_ID`. Pass it when that variable is missing.
 
-```bash
-claude --resume <session-id>
-```
-
-### `$cc:cancel`
+### `$cc:status`, `$cc:result`, `$cc:cancel`
 
 ```text
-$cc:cancel task-abc123              # cancel a running job
+$cc:status                  # jobs owned by this Codex session
+$cc:status --all            # every job in this repository
+$cc:status --wait <job-id>  # block until the job finishes
+$cc:result [<job-id>]       # latest finished job, or a specific one
+$cc:cancel <job-id>
 ```
+
+A result shows the **Claude Code session** id; reopen it with `claude --resume <session-id>`. The **Owning Codex session** only says which Codex thread owns the job.
+
+`$cc:cancel` signals the job's Claude process, so it runs with escalated sandbox permissions. A job left in `cancel_failed` is still cancellable: run `$cc:cancel` again, with its id, or with no id when it is the only cancellable job. If the process is already gone, the job is recorded as cancelled.
 
 ### `$cc:setup`
 
 ```text
-$cc:setup                           # verify everything
-$cc:setup --enable-review-gate      # turn on turn-end review gate
-$cc:setup --disable-review-gate     # turn it off
+$cc:setup
+$cc:setup --enable-review-gate
+$cc:setup --disable-review-gate
 ```
 
-Setup checks Claude Code availability, native plugin hook feature gates, and review-gate state. If Claude Code isn't installed, it offers to install it.
-This is also the repair path for marketplace-installed copies of the plugin: `$cc:setup` confirms `[features].hooks = true`, trusts this plugin's current native hook hashes, and allows sandboxed writes to Codex's injected marketplace-qualified plugin-data root plus the legacy roots needed for one-time migration. If those writable roots were just added, restart Codex and rerun setup before changing the review gate.
+Setup is also the repair path: rerun it after any plugin update applied outside `npx cc-plugin-codex update`. Codex marks hooks as modified whenever plugin files change, and leaves them off until they are trusted again.
+
+### Models and effort
+
+The model defaults to `CC_PLUGIN_CODEX_DEFAULT_MODEL`, then `opus`. Effort defaults to `CC_PLUGIN_CODEX_DEFAULT_EFFORT`; when that is unset or blank, no `--effort` is sent and Claude Code owns the effort default. Explicit `--model` and `--effort` always win.
+
+The friendly aliases `fable`, `opus`, `sonnet`, and `haiku` are matched case-insensitively and canonicalized to lowercase; every other `--model` value passes through unchanged, including full model IDs and provider-specific names. Run `/model` in Claude Code to see which models and effort levels your account supports. Effort must be `low`, `medium`, `high`, `xhigh`, or `max` (`none` and `minimal` mean `low`).
+
+Set defaults in `~/.codex/config.toml` and restart Codex:
+
+```toml
+[shell_environment_policy.set]
+CC_PLUGIN_CODEX_DEFAULT_MODEL = "sonnet"
+CC_PLUGIN_CODEX_DEFAULT_EFFORT = "high"
+```
+
+That table reaches review, adversarial review, rescue, and transfer, but not the review gate, which is a hook. For the gate, export the same variables in the shell that launches Codex.
+
+### Project settings and untrusted branches
+
+`claude -p` trusts its working directory, so a checkout's project hooks, `env`, and `.mcp.json` servers would otherwise run without a prompt. The plugin limits that:
+
+- **Branch reviews** run in a worktree of the reviewed commit with `--setting-sources user`. That commit's hooks, `env`, `.claude/rules`, `CLAUDE.md`, and `AGENTS.md` do not load, and its deny rules do not apply. User settings, managed settings, and the review's own `--settings` file still load.
+- **The review gate** always uses `--setting-sources user`.
+- **Working-tree reviews, rescue, and transfer** use `--setting-sources user` only when project config differs from `merge-base(HEAD, <default branch>)`. Project config is `.claude/**`, `.mcp.json`, `CLAUDE.md`, `CLAUDE.local.md`, and `AGENTS.md` at any depth, including staged, unstaged, and untracked files. The command names the changed paths. A checkout with no history shared with the default branch is also isolated. If no default branch is found, or git is missing, project settings load normally.
+
+Each isolated run needs Claude Code 2.1.281 or later and refuses older versions. Provider and auth settings that live only in project settings (`env.ANTHROPIC_BASE_URL`, `env.CLAUDE_CODE_USE_BEDROCK`, `apiKeyHelper`) are invisible to an isolated run; put them in user settings or the environment.
+
+Known limits:
+
+- A trusted base-settings hook that runs a script the branch modified (for example `npm run lint`) still runs that script.
+- A malicious default branch is not covered.
+- A long-lived branch whose `CLAUDE.md` differs from the default branch is always isolated.
+- `@path` imports in an unchanged `CLAUDE.md` are not followed, so editing the imported file does not isolate the run.
+- Untracked nested git repositories are not searched, except one named `.claude`.
+- A tracked project-config symlink pointing outside the repository is not followed.
 
 ## Background Jobs
 
-All review and rescue commands support `--background`. Background jobs are tracked per-session with full lifecycle management:
+Every review and rescue command accepts `--background`. The parent Codex thread keeps going while a Codex subagent runs the Claude command and records it as a job.
 
-1. **Queued → Running → Completed** — jobs progress through states automatically.
-2. **Built-in subagent background flows** — background rescue, review, and adversarial review use Codex-managed subagent turns rather than stuffing `--background` into the companion command itself.
-3. **Completion nudges** — when a background built-in flow finishes, the plugin tries to nudge the parent thread with the right `$cc:result <job-id>`. If that nudge cannot surface cleanly, unread-result hooks are the backstop.
-   The nudge is intentionally just a pointer. The actual stored result still opens through `$cc:result`.
-4. **Unread-result fallback** — when you submit your next prompt after a finished unread job, Codex can remind you that a result is waiting and point you to `$cc:status` / `$cc:result`.
-5. **Session ownership** — jobs stay attached to the user-facing parent Codex session even when a built-in rescue/review child does the actual work, so plain `$cc:status`, `$cc:result`, and resume-candidate detection still follow the parent thread.
-6. **Cleanup on exit** — when your Codex session ends, any still-running detached jobs are terminated via PID identity validation, and stale reserved job markers are cleaned up over time.
-
-**Typical background flow:**
+- **Ownership.** Jobs belong to the user-facing Codex session, even when a subagent does the work, so plain `$cc:status` and `$cc:result` follow your thread.
+- **Completion nudge.** When the job finishes, the subagent tries to tell the parent which `$cc:result <job-id>` to open. It is best effort.
+- **Unread reminder.** Your next prompt after a finished, unread job reminds you that a result is waiting.
+- **Lifecycle.** Session end does not kill running jobs. A job whose owning process has died is marked failed.
 
 ```text
 $cc:rescue --background investigate the performance regression
 # ... keep working ...
-# Codex nudges with the exact result command when possible
 $cc:result task-abc123
 ```
 
-### What “background” means here
-
-- The parent Codex thread does not wait.
-- The Claude companion command still runs in the foreground inside its own worker/subagent thread.
-- For rescue and background review flows, the plugin prefers Codex built-in subagents and only uses job polling/status commands as the durable backstop.
-
 ## Review Gate
 
-The review gate is an **optional turn-end hook**. When enabled, Codex runs a Claude Code review of the last Codex response before the turn is allowed to finish.
+An optional turn-end hook. When enabled, Claude Code reviews the last Codex response before the turn can finish. `ALLOW:` lets the turn finish. `BLOCK:` sends the feedback back to Codex.
 
-- Claude returns `ALLOW:` → the turn finishes normally.
-- Claude returns `BLOCK:` → the turn is blocked; Codex continues with the review feedback.
+- **Off by default.** Enable with `$cc:setup --enable-review-gate`.
+- **Model and effort.** The gate passes `--model` and `--effort` from `CC_PLUGIN_CODEX_DEFAULT_MODEL` and `CC_PLUGIN_CODEX_DEFAULT_EFFORT` in the environment that launched Codex. With neither set, it adds neither flag.
+- **Token cost.** It can run after every turn that edits files. It skips turns with no net edits.
+- **Failures block.** A failed, empty, or unexpected review blocks the turn and points you to `$cc:review --wait`. Codex gives the hook 15 minutes.
+- **Skips without blocking** when Claude Code is older than 2.1.281, `git` is missing, the turn's changes cannot be delimited, the effort variable is invalid, or Claude is not signed in under user settings.
+- **Not in subagents.** Child sessions skip the gate and unread reminders.
 
-**Caveats:**
-
-- **Disabled by default.** Enable with `$cc:setup --enable-review-gate`.
-- **Uses your Claude Code defaults.** The gate does not pass `--model` or `--effort`; set your preferred default in Claude Code if you want the gate to use a specific model or effort level.
-- **Token cost.** Every edit-producing turn can trigger a Claude invocation. This can drain usage limits quickly in active coding sessions.
-- **15-minute timeout.** The gate has a hard timeout. If Claude doesn't respond, the turn remains blocked and the error points you to a manual review.
-- **Skip-on-no-edits.** The gate computes a working-tree fingerprint baseline and skips review when the last Codex turn made no net edits.
-- **Not in nested sessions.** Child sessions (e.g., rescue subagents) suppress the gate to avoid feedback loops.
-
-**Only enable when you're actively monitoring the session.**
+Only enable it when you are watching the session.
 
 ## How This Differs From Upstream
 
 | | [openai/codex-plugin-cc](https://github.com/openai/codex-plugin-cc) | This repository |
 | --- | --- | --- |
-| **Host** | Claude Code hosts the plugin | Codex hosts the plugin |
+| **Host** | Claude Code | Codex |
 | **Commands** | `/codex:review`, `/codex:rescue`, … | `$cc:review`, `$cc:rescue`, … |
-| **Runtime** | Codex app-server + broker | Fresh `claude -p` subprocess per invocation |
-| **Review gate trigger** | End of Claude Code turn | End of Codex turn |
-| **Review gate target** | Reviews previous Claude response | Reviews previous Codex response |
-| **Model flags** | Codex model names and effort controls | Claude model names and effort values (`low` / `medium` / `high` / `xhigh` / `max`) |
+| **Runtime** | Codex app-server and broker | A fresh `claude -p` per invocation |
+| **Review gate** | Reviews the previous Claude response | Reviews the previous Codex response |
+| **Model flags** | Codex models and effort | Claude models and effort |
 
-### Where This Goes Further
-
-- **Smart review gate** — fingerprints the working tree and skips turn-end review when the last Codex turn made no net edits, avoiding unnecessary token spend.
-- **Nested-session awareness** — suppresses turn-end review and unread-result prompts in child runs, keeping interactive hooks attached to the user-facing thread only.
-- **Tracked job ownership** — background jobs track unread/viewed state and session ownership, with safe PID-validated cleanup on session exit.
-- **Built-in background notify** — rescue and review flows can now wake the parent thread and point directly to `$cc:result <job-id>` instead of relying only on later polling.
-- **Unread-result nudges** — completed background jobs are still surfaced in your next prompt as a reliable fallback.
-- **Idempotent installer** — installs through Codex's marketplace/cache path and enables native hook feature gates. Safe to re-run for updates.
-
-## Install Variants
-
-### Sendbird marketplace (preferred)
-
-Add the marketplace:
+## Install, Update, Uninstall
 
 ```bash
-codex marketplace add sendbird/codex-marketplace
+npx cc-plugin-codex install     # add the marketplace, install, enable hooks
+npx cc-plugin-codex update      # refresh the marketplace, reinstall, re-trust hooks
+npx cc-plugin-codex uninstall
 ```
 
-Then install `cc` from the Sendbird marketplace inside Codex, and run:
-
-```text
-$cc:setup
-```
-
-Marketplace/plugin install places the plugin under Codex's plugin cache. `$cc:setup` verifies Claude Code, confirms `[features].hooks = true`, and trusts the current `hooks/hooks.json` hook hashes from the active plugin cache.
-
-### npx helper
-
-```bash
-npx cc-plugin-codex install
-```
-
-After install, run:
-
-```text
-$cc:setup
-```
-
-The helper adds the Sendbird marketplace, installs `cc` through Codex app-server, enables native hook feature gates, and removes stale global hook entries from older installs.
-
-### Shell script (POSIX-only)
+All three are safe to re-run. There is also a POSIX-only script that runs the same installer from the `main` branch:
 
 ```bash
 curl -fsSL "https://raw.githubusercontent.com/sendbird/cc-plugin-codex/main/scripts/install.sh" | bash
 ```
 
-After install, run:
+After installing or updating any other way, run `$cc:setup`.
 
-```text
-$cc:setup
-```
+## Authentication
 
-### Update
+This plugin does not offer Claude.ai login, and it does not collect, store, or intermediate Claude.ai credentials or session tokens. It runs the `claude` CLI installed for the current user, which signs in through `claude auth login`.
 
-Re-run the marketplace update/install flow or the `npx` helper — both are idempotent.
-
-```bash
-npx cc-plugin-codex update
-```
-
-### Uninstall
-
-```bash
-npx cc-plugin-codex uninstall
-```
+When `ANTHROPIC_API_KEY` is set, setup and the review gate treat the CLI as signed in. Only a non-empty value is checked. The key is never written to logs, files, or arguments. The spawned CLI inherits the current process environment.
 
 ## Troubleshooting
 
-**`$cc:setup` reports Claude Code not found**
-```bash
-npm install -g @anthropic-ai/claude-code
-claude auth login
-```
-
-**Commands not recognized in Codex**
-Re-run install and restart Codex. This plugin expects Codex plugin support and no longer installs local skill-wrapper fallbacks.
-
-**Hooks not firing**
-Check that `hooks = true` is set in `~/.codex/config.toml` under `[features]`. Run `$cc:setup` to verify and auto-repair the feature gate plus this plugin's hook trust hashes, then restart Codex if that flag was just changed.
-
-**A background job finished but I did not get the result nudge**
-Use:
-```text
-$cc:status
-$cc:result
-```
-The built-in notify path is best-effort. The tracked job store and unread hook remain the reliable fallback.
-
-If you think the job may belong to an older session in the same repository, use:
-```text
-$cc:status --all
-```
-
-If a finished result shows both a **Claude Code session** and an **Owning Codex session**, use the Claude Code session for `claude --resume ...`. The owning session is there only to explain which Codex thread owns the tracked job.
-
-**Large review diff caused a failure or was omitted**
-That is expected on very large diffs. The plugin now degrades to a compact review context and points Claude toward read-only `git diff` commands instead of trying to inline everything. If you want the full picture, run a narrower review such as:
-```text
-$cc:review --base main
-$cc:review --scope working-tree
-```
-
-**Review gate draining tokens**
-Disable it: `$cc:setup --disable-review-gate`. The gate can fire after every edit-producing turn, which adds up.
-
-**Background jobs not cleaned up**
-Jobs are terminated when the Codex session that owns them exits. If a session crashes without cleanup, use `$cc:status` and `$cc:cancel <job-id>` to clean up any leftovers.
+- **Claude Code not found.** `npm install -g @anthropic-ai/claude-code && claude auth login`, then `$cc:setup`.
+- **Commands not recognized.** Reinstall and restart Codex.
+- **Hooks not firing.** Run `$cc:setup`. It enables `[features].hooks` and re-trusts the hooks. Restart Codex if it changed the feature flag.
+- **No completion nudge.** Use `$cc:status` and `$cc:result`. If the job may belong to an older session in this repository, use `$cc:status --all`.
+- **Large diff.** Narrow the review with `--base` or `--scope working-tree`.
+- **Review gate using too many tokens.** `$cc:setup --disable-review-gate`.
 
 ## License
 
-[Apache-2.0](LICENSE) — see [NOTICE](NOTICE) for attribution.
+[Apache-2.0](LICENSE). See [NOTICE](NOTICE) for attribution.

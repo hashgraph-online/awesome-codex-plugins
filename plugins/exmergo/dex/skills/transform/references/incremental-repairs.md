@@ -138,7 +138,7 @@ boundary rows in the incremental test are what pin that comparison.
 Report which of these you have. A repair backed only by the first row is incomplete.
 
 A `--for-plan` build says which you have for each incremental model the plan
-edited, under `data.completion.obligations.incremental_replay` (#1130):
+edited, under `data.completion.obligations.incremental_replay`:
 `satisfied` when a unit test overriding `is_incremental` to true passed in that
 build, `contradicted` (`incremental_test_failed`) when it failed, and otherwise
 `unchecked` with `full_refresh_only` (the build only full-refreshed the model) or
@@ -146,6 +146,46 @@ build, `contradicted` (`incremental_test_failed`) when it failed, and otherwise
 obligation is listed, never a status; an `unchecked` entry is the repair still
 owing its proof. A unit test runs in a build that selects its model, so build
 with the test in the selection (a plain `--select <model>` includes it).
+
+## 4a. A partitioned model: three programs
+
+A model declaring `partitions` carries the partition window in its branch
+(see `declarations.md`): a run passed `min_date` and `max_date` filters on the
+window, a run passed neither takes the watermark. That is three programs, the
+full build, one partition's window and the watermark, and
+`dex transform test --scaffold <model>` writes a test of each:
+
+- `test_<model>`, `is_incremental: false`, the full build;
+- `test_<model>_incremental`, `is_incremental: true` and no vars, the
+  watermark, with its boundary rows as above;
+- `test_<model>_window`, `is_incremental: true` and `overrides: vars:` passing a
+  window (`2024-01-02` to `2024-01-03` at a day grain, `03:00:00` to
+  `04:00:00` that day at an hour grain), with a row just before `min_date`, one
+  on it, one just before `max_date` and one on it (a second apart on a
+  timestamp, a day on a date), plus a NULL. dbt refuses an incremental unit
+  test without a `this` input, so it carries one even where the window arm
+  reads none. Its `expect` is the window's rows: the one on `min_date` and the
+  one just before `max_date`.
+
+`data.incremental.window` names the column, its input, the vars and whether the
+edge rows were `placed` (on a date or timestamp column) or `not_placed`. Any
+other nesting in the branch is refused, as before.
+
+For a partitioned model `obligations.incremental_replay` reads a unit test by
+its `overrides.vars`: both window vars set is a window test, neither is a
+watermark test, and only one is neither run (a run with one var takes the
+watermark arm, but the test is not counted as either). A var the test does not
+override is the project's, as dbt reads it: where `dbt_project.yml` sets both,
+a test that says nothing runs the window arm, so the scaffold's watermark test
+states `min_date: null` and `max_date: null`. It is `satisfied` only
+where a window test and a watermark test both passed in the build,
+`contradicted` where any incremental test failed, and otherwise `unchecked`
+with `no_window_test` or `no_watermark_test` (`full_refresh_only` where the
+build ran none and full-refreshed the model). Other models read as above.
+
+`transform test --mutate` compiles each mutant with the project's own vars, so
+the window arm compiles out of every mutant: it plants defects in the watermark
+arm only, and the window test is the only check of the window.
 
 ## 5. A source the project does not own
 

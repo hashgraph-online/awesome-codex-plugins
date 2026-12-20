@@ -1,0 +1,40 @@
+{
+  "name": "tagteam",
+  "version": "0.9.8",
+  "description": "Hand work from ChatGPT (Codex) to Claude Code and back, with a git-verified handoff.",
+  "author": {
+    "name": "Mahmoud Rabea",
+    "url": "https://mahmoudrabea96.com"
+  },
+  "homepage": "https://github.com/MHRabea/tagteam-ai#readme",
+  "repository": "https://github.com/MHRabea/tagteam-ai",
+  "license": "Apache-2.0",
+  "keywords": [
+    "handoff",
+    "claude-code",
+    "context",
+    "delegate",
+    "worktree"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./tagteam.mcp.json",
+  "interface": {
+    "displayName": "tagteam",
+    "shortDescription": "Hand work to Claude Code and back",
+    "longDescription": "Move a coding session from ChatGPT (Codex) to Claude Code without explaining it again, or hand Claude Code one task in its own git branch while you keep working. Handoffs are checked against git. Runs locally on your own logins. Needs the tagteam CLI: npm install -g tagteam-ai",
+    "developerName": "Mahmoud Rabea",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/MHRabea/tagteam-ai",
+    "defaultPrompt": [
+      "Hand this session to Claude Code",
+      "Have Claude Code write tests for this module",
+      "Continue the work Claude Code handed over"
+    ]
+  }
+}

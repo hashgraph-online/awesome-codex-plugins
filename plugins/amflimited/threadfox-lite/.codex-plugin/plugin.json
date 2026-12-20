@@ -1,0 +1,45 @@
+{
+  "name": "threadfox-lite",
+  "version": "0.2.9",
+  "description": "Free, read-only Reddit tools: find communities where you may post, read their rules, check your account and whether a post stayed up, plus the reddit-rules-first skill.",
+  "author": {
+    "name": "ThreadFox (AMF Indiana)",
+    "email": "support@threadfox.vip",
+    "url": "https://threadfox.vip"
+  },
+  "homepage": "https://threadfox.vip",
+  "repository": "https://github.com/amflimited/threadfox-lite",
+  "license": "MIT",
+  "keywords": [
+    "reddit",
+    "subreddit-rules",
+    "marketing",
+    "mcp",
+    "agent-skills",
+    "codex"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "ThreadFox Lite",
+    "shortDescription": "Read a subreddit's rules and check whether a post stayed up. Free and read-only.",
+    "longDescription": "find_communities lists subreddits about a topic with their self-promotion rules flagged; subreddit_rules reads one community's rules, size and description; account_check reports an account's age, karma and whether its recent posts are removed; post_status says whether a post is live, removed or deleted. Every read runs in your own signed-in Chrome through Microsoft's Playwright Extension. Nothing is posted or changed.",
+    "developerName": "ThreadFox",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Read"
+    ],
+    "websiteURL": "https://threadfox.vip",
+    "privacyPolicyURL": "https://github.com/amflimited/threadfox-lite/blob/main/SECURITY.md",
+    "termsOfServiceURL": "https://github.com/amflimited/threadfox-lite/blob/main/LICENSE",
+    "defaultPrompt": [
+      "Find subreddits about indie games where I may share my own game, and show their self-promotion rules.",
+      "Read the rules of r/SideProject before I write a post there.",
+      "Check whether my Reddit post from yesterday is still up."
+    ],
+    "brandColor": "#C93D17",
+    "composerIcon": "./icon.png",
+    "logo": "./icon.png"
+  }
+}

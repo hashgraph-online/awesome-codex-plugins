@@ -50,7 +50,7 @@ Never infer a command solely from a package manager's conventional defaults.
 
 ## 3a. Target Runtime Detection
 
-Runtime detection now feeds only the handoff: the output set is always `AGENTS.md` and `AGENTS.ko.md`, so use these signals to report how each target runtime reads the file, not to choose what to produce.
+Runtime detection feeds only the handoff: use it to report how each target runtime reads `AGENTS.md`, not to add outputs. Preserve existing translations unless explicitly requested.
 
 Evidence signals:
 

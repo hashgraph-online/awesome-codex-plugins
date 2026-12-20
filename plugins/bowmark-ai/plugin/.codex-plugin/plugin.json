@@ -1,7 +1,7 @@
 {
   "name": "bowmark",
-  "version": "4.37.1",
-  "description": "The web as callable functions: search flights across several aggregators, price a part across retailers, and other tasks that only exist behind a live site. The agent reads a typed function library, writes a short script, and Bowmark runs it on the real sites. Bundles the bowmark skill and auto-wires the hosted MCP server.",
+  "version": "5.3.0",
+  "description": "Find LinkedIn jobs and profiles, compare Amazon prices, get YouTube transcripts, search Reddit threads and X posts, and compare live flights and hotels.",
   "author": {
     "name": "Bowmark AI",
     "url": "https://bowmark.ai"
@@ -10,30 +10,26 @@
   "repository": "https://github.com/bowmark-ai/plugin",
   "license": "MIT",
   "keywords": [
-    "mcp",
-    "web-data",
-    "web-scraping",
-    "automation",
-    "ai-agents"
-  ],
-  "userConfig": [
-    {
-      "key": "api_key",
-      "type": "secret",
-      "label": "Bowmark API Key",
-      "description": "Your Bowmark API key from https://bowmark.ai/dashboard/keys",
-      "sensitive": true
-    }
+    "linkedin",
+    "jobs",
+    "amazon",
+    "prices",
+    "youtube",
+    "transcripts",
+    "reddit",
+    "x",
+    "flights",
+    "hotels"
   ],
   "interface": {
     "displayName": "Bowmark",
-    "shortDescription": "The web as callable functions: write a script, Bowmark runs it on the real sites.",
-    "longDescription": "Bowmark turns the interaction-gated web into a typed function library. The agent calls get_library to see what's callable, writes a short JavaScript script against it, and sends it to run. Bowmark executes it on the live sites in a sandbox and returns the result. One call fans out across several sites, dedupes and ranks; individual sites are callable directly when you want a specific one. Auto-wires the hosted MCP server at api.bowmark.ai/mcp. No API key required.",
+    "shortDescription": "LinkedIn jobs, Amazon prices, transcripts, social search and travel.",
+    "longDescription": "Find LinkedIn jobs and profiles, compare Amazon prices, get YouTube transcripts, search Reddit threads and X posts, and compare live flights and hotels.",
     "developerName": "Bowmark AI",
     "category": "Productivity",
     "websiteURL": "https://bowmark.ai",
-    "composerIcon": "./assets/icon.svg",
-    "logo": "./assets/icon.svg"
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
   },
   "skills": "./skills/",
   "mcpServers": "./mcp.json"

@@ -1,0 +1,21 @@
+# Every action in the workflows is pinned to a commit SHA, so this is what moves
+# the pins and Cargo dependency graph: one grouped pull request per ecosystem per week,
+# reviewed like any other change.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      rust-crates:
+        patterns: ["*"]

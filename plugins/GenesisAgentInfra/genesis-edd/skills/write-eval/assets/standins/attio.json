@@ -1,0 +1,37 @@
+{
+  "note": "Attio REST v2 records, notes and tasks. Seed companies, people and deals in dependency order or seed records with id and values. Records share a synthetic workspace and support references by id, email and domain. API base before /v2. No live contact enrichment, meetings, files, custom lists or webhooks.",
+  "url_env": "ATTIO_API_URL",
+  "token_env": "ATTIO_TOKEN",
+  "headers": {
+    "authorization": "Bearer genesis-test-attio"
+  },
+  "seed_protocol": "attio",
+  "collections": {
+    "companies": [],
+    "people": [],
+    "deals": [],
+    "records": [],
+    "tasks": [],
+    "notes": []
+  },
+  "routes": [
+    {"method":"GET","path":"/v2/objects","action":"list","collection":"objects","key":"id.object_id","protocol":"attio"},
+    {"method":"GET","path":"/v2/objects/{object}","action":"get","collection":"objects","key":"id.object_id","protocol":"attio"},
+    {"method":"POST","path":"/v2/objects/{object}/records/query","action":"list","collection":"records","key":"id.record_id","protocol":"attio"},
+    {"method":"POST","path":"/v2/objects/{object}/records","action":"create","collection":"records","key":"id.record_id","protocol":"attio"},
+    {"method":"PUT","path":"/v2/objects/{object}/records","action":"update","collection":"records","key":"id.record_id","protocol":"attio"},
+    {"method":"GET","path":"/v2/objects/{object}/records/{recordId}","action":"get","collection":"records","key":"id.record_id","protocol":"attio"},
+    {"method":"PUT","path":"/v2/objects/{object}/records/{recordId}","action":"update","collection":"records","key":"id.record_id","protocol":"attio"},
+    {"method":"PATCH","path":"/v2/objects/{object}/records/{recordId}","action":"update","collection":"records","key":"id.record_id","protocol":"attio"},
+    {"method":"DELETE","path":"/v2/objects/{object}/records/{recordId}","action":"delete","collection":"records","key":"id.record_id","protocol":"attio"},
+    {"method":"GET","path":"/v2/notes","action":"list","collection":"notes","key":"id.note_id","protocol":"attio"},
+    {"method":"POST","path":"/v2/notes","action":"create","collection":"notes","key":"id.note_id","protocol":"attio"},
+    {"method":"GET","path":"/v2/notes/{activityId}","action":"get","collection":"notes","key":"id.note_id","protocol":"attio"},
+    {"method":"DELETE","path":"/v2/notes/{activityId}","action":"delete","collection":"notes","key":"id.note_id","protocol":"attio"},
+    {"method":"GET","path":"/v2/tasks","action":"list","collection":"tasks","key":"id.task_id","protocol":"attio"},
+    {"method":"POST","path":"/v2/tasks","action":"create","collection":"tasks","key":"id.task_id","protocol":"attio"},
+    {"method":"GET","path":"/v2/tasks/{activityId}","action":"get","collection":"tasks","key":"id.task_id","protocol":"attio"},
+    {"method":"DELETE","path":"/v2/tasks/{activityId}","action":"delete","collection":"tasks","key":"id.task_id","protocol":"attio"},
+    {"method":"PATCH","path":"/v2/tasks/{activityId}","action":"update","collection":"tasks","key":"id.task_id","protocol":"attio"}
+  ]
+}

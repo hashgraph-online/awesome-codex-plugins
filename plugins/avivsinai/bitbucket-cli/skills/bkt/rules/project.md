@@ -159,4 +159,3 @@ bkt project reviewer-groups list [flags]
   # List reviewer groups in JSON format
   bkt project reviewer-groups list --project PLATFORM --json
 ```
-

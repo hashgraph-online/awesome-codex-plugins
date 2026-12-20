@@ -1,0 +1,48 @@
+{
+  "name": "giftanalyzer",
+  "version": "1.1.1",
+  "description": "Find gifts from public profiles or shopping briefs. Preview up to five listings free.",
+  "author": {
+    "name": "GiftAnalyzer",
+    "email": "hello@giftanalyzer.com",
+    "url": "https://giftanalyzer.com"
+  },
+  "homepage": "https://giftanalyzer.com/mcp-server",
+  "repository": "https://github.com/theguysaccount/giftanalyzer-mcp",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "remote-mcp",
+    "gift-finder",
+    "ai-shopping",
+    "christmas",
+    "stripe",
+    "usdc",
+    "agent-skills"
+  ],
+  "interface": {
+    "displayName": "GiftAnalyzer",
+    "shortDescription": "Find gifts from public profiles or shopping briefs. Preview up to five listings free.",
+    "longDescription": "Find gifts from public profiles or shopping briefs. Preview up to five listings free.",
+    "developerName": "GiftAnalyzer",
+    "category": "Shopping & Commerce",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "websiteURL": "https://giftanalyzer.com/mcp-server",
+    "supportURL": "https://giftanalyzer.com/mcp-server",
+    "privacyPolicyURL": "https://giftanalyzer.com/privacy",
+    "defaultPrompt": [
+      "Check 2026 Christmas shipping cutoffs for the US and find real handmade gift ideas under $50.",
+      "Preview real shoppable Christmas gifts under $75 via GiftAnalyzer MCP."
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png",
+    "screenshots": [],
+    "brandColor": "#791A34"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

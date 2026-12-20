@@ -18,6 +18,15 @@ You sign in with your Databuddy account the first time the agent needs your data
 - Which step of the signup funnel loses the most people, and which referrers convert best?
 - Did any errors or slow pages start after yesterday's release?
 
+## Your visitors' privacy
+
+Databuddy measures your own website's visitors. Two features record more than page views, so tell your visitors about them in your privacy policy before you turn them on:
+
+- **Session replay** records how visitors move through your pages. It masks page text and typed input in the browser by default, and it follows the tracker's opt-out, Global Privacy Control and your consent setting. See [session replay](https://www.databuddy.cc/docs/session-replay).
+- **Identified users** link a visitor's activity to an account ID you pass with `identify()`. That is personal data, so it needs a lawful basis and a line in your privacy policy. See [identify users](https://www.databuddy.cc/docs/sdk/identify-users).
+
+The `databuddy` skill turns these on only when you ask, and reminds you to update your privacy policy and consent banner when it does. The [GDPR guide](https://www.databuddy.cc/docs/compliance/gdpr-compliance-guide) covers the rest.
+
 ## Install
 
 ### Claude Code

@@ -1,0 +1,37 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "project-glossary",
+  "version": "1.0.0",
+  "description": "Find a file or code symbol by its team nickname. Check project aliases in English or Russian without reading chat history.",
+  "author": {
+    "name": "rfc1180",
+    "url": "https://github.com/rfc1180"
+  },
+  "homepage": "https://github.com/rfc1180/englessias/tree/main/plugins/project-glossary",
+  "repository": "https://github.com/rfc1180/englessias",
+  "license": "MIT",
+  "keywords": [
+    "project-glossary",
+    "code-navigation",
+    "project-aliases",
+    "russian"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Project Glossary",
+        "shortDescription": "Find code by the names your team uses",
+        "longDescription": "Find a file or code symbol by its team nickname. Check project aliases in English or Russian without reading chat history.",
+        "developerName": "rfc1180",
+        "category": "Productivity",
+        "logo": "./assets/icon.png",
+        "composerIcon": "./assets/icon.png",
+        "defaultPrompt": [
+          "Use the bundled demo to find the green return handler.",
+          "Check whether a project nickname still points to the right file.",
+          "Покажи на встроенном примере, где искать зелёный возврат."
+        ]
+      }
+    }
+  }
+}

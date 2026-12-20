@@ -1,7 +1,7 @@
 <p align="center">
   <h1 align="center">Pushary: human-in-the-loop for AI agents</h1>
   <p align="center">
-    Get your AI agent's approval requests on your phone. Deny from the notification, or approve once your phone is unlocked; a risky step opens in the app. Turn on calls (beta) to have Pushary ring you when you miss one.
+    Get your AI agent's approval requests on your phone. Deny from the notification, or approve once your phone is unlocked; a risky step opens in the app. Turn on calls to have Pushary ring you when you miss one.
     <br />
     Works with Claude Code, Codex, Cursor, Gemini CLI, Hermes, OpenCode, VS Code, ChatGPT, Claude and any MCP client.
     <br />
@@ -34,7 +34,7 @@
 ## Questions this answers
 
 - **How do I approve Claude Code from my phone?** Run `npx -y pushary@latest setup`. Claude Code's permission requests then arrive as a push with Approve and Deny. Codex, Cursor, Gemini CLI and OpenCode work the same way.
-- **Can my AI agent call my phone when it needs an approval?** Yes, on any paid plan; calls are in beta. Turn on calls and confirm your number. If you haven't answered the push after a minute (you can change that), Pushary calls, reads the request and sends your spoken answer back to the agent. Calls work for Claude Code, Codex, Gemini CLI, Hermes and [other agents](https://pushary.com/docs/agents/phone-calls?utm_source=github&utm_medium=readme&utm_campaign=readme_aeo_dec3&utm_content=pushary-skill), not yet Cursor, VS Code, OpenCode, OpenClaw or OpenHands.
+- **Can my AI agent call my phone when it needs an approval?** Yes, on any paid plan. Turn on calls and confirm your number. If you haven't answered the push after a minute (you can change that), Pushary calls, reads the request and sends your spoken answer back to the agent. Calls work for Claude Code, Codex, Gemini CLI, Hermes and [other agents](https://pushary.com/docs/agents/phone-calls?utm_source=github&utm_medium=readme&utm_campaign=readme_aeo_dec3&utm_content=pushary-skill), not yet Cursor, VS Code, OpenCode, OpenClaw or OpenHands.
 - **How do I get a notification when Codex finishes?** After setup, the agent sends a push when a long task finishes or fails, with what changed and the error.
 - **What happens if I don't answer?** Silence never approves anything, unless you chose auto-approve as a rule's timeout action. Your rule decides the rest: deny it, hand it back to the agent's own prompt, or hold it for your phone as long as the agent's hook allows.
 - **Is it free?** The skill is MIT. Phone delivery needs a Pushary plan, from $9.99 a month on the web. New customers start with a 3-day trial, card required.
@@ -43,7 +43,7 @@
 
 Claude Code is writing a fix when you step away. It needs to know which test to run. Pushary sends the question to your phone. With calls enabled, a missed push can turn into a phone call. Say “run the checkout test” and Claude gets your answer in the same session.
 
-[Pair your phone](#personal-setup-phone-first) to try this with your agent. Already paired? [Try it with three agents](examples/which-agent-is-waiting.md) and see which session gets your answer. You can also [try a browser simulation](https://pushary.com/try?utm_source=github&utm_medium=oss-skill&utm_campaign=pushary-skill&utm_content=demo) without signing up.
+[Pair your phone](#personal-setup-phone-first) to try this with your agent. Already paired? [Try it with three agents](examples/which-agent-is-waiting.md) and see which session gets your answer, or [review a draft estimate with an always-on assistant](examples/always-on-estimate.md). You can also [try a browser simulation](https://pushary.com/try?utm_source=github&utm_medium=oss-skill&utm_campaign=pushary-skill&utm_content=demo) without signing up.
 
 | What you want to build | Start with |
 | --- | --- |
@@ -105,6 +105,8 @@ Pushary is an [MCP server](https://modelcontextprotocol.io/) that connects your 
 
 ---
 
+Three Claude Code tabs are open. Your phone buzzes. [Can you tell which tab needs you?](examples/three-sessions/README.md) Try it with your usual setup. No Pushary account needed.
+
 ## Personal setup: phone first
 
 Run the pairing setup in your agent's terminal:
@@ -112,6 +114,8 @@ Run the pairing setup in your agent's terminal:
 ```bash
 npx -y pushary@latest setup
 ```
+
+On a Mac or Windows PC you can skip the terminal: install the [Pushary app](https://pushary.com/download?utm_source=github&utm_medium=oss-skill&utm_campaign=pushary-skill&utm_content=readme) and it connects the agents it finds. In Claude.ai or ChatGPT, use the [Claude connector](https://claude.ai/directory/pushary) or the [ChatGPT plugin](https://pushary.com/docs/agents/guides/chatgpt?utm_source=github&utm_medium=oss-skill&utm_campaign=pushary-skill&utm_content=readme) instead.
 
 Install [Pushary on your phone](https://pushary.com/download), scan the QR or open the printed link, compare the fingerprints, and approve. Setup then configures the selected agent's tools, supported hooks and skill. You do not need to copy an API key first. Personal accounts require a [paid plan](https://pushary.com/pricing). Existing credentials are reused.
 
@@ -244,7 +248,7 @@ Lovable gets notifications and questions only (no enforced gate, since it has no
 
 For Claude Chat or Claude Code, use [Pushary for Claude](https://github.com/Pushary/claude-plugin). In Chat, open **Customize > Plugins > Add > Add marketplace**, add `https://github.com/Pushary/claude-plugin`, and install **Pushary for Claude**. In Claude Code, run `/plugin marketplace add Pushary/claude-plugin`, then `/plugin install pushary@pushary-claude-plugin`.
 
-For Cowork, the existing [Pushary for Cowork plugin](https://github.com/Pushary/cowork-plugin) remains available. Add `https://github.com/Pushary/cowork-plugin` as the marketplace and install **Pushary for Cowork**. Cowork also supports standing instructions under **Settings > Cowork**. Its existing plugin, marketplace, and [`pushary-cowork`](skills/pushary-cowork) skill identifiers are preserved.
+For Cowork, the existing [Pushary for Cowork plugin](https://github.com/Pushary/cowork-plugin) remains available. Add `https://github.com/Pushary/cowork-plugin` as the marketplace and install **Pushary for Cowork**. Cowork also supports standing instructions under **Settings > Your Claude > Instructions** (**Settings > Cowork > Global instructions** in older Claude apps). Its existing plugin, marketplace, and [`pushary-cowork`](skills/pushary-cowork) skill identifiers are preserved.
 
 Both bundles use the public OAuth connector and the same shared skill. Connect Pushary from the plugin's **Connectors** tab in Chat or Cowork, or `/mcp` in Claude Code, and sign in with the same Pushary account used by your phone or Mac. No CLI or API key is needed for either bundle.
 
@@ -302,6 +306,7 @@ Read `answered`, `status` and `handoffAction` (or `nextAction`) from the tool re
 - [Pushary for Cursor](https://github.com/Pushary/cursor-plugin) and [Pushary for VS Code](https://github.com/Pushary/vscode-plugin): editor plugins with approval hooks.
 - [Pushary for Claude](https://github.com/Pushary/claude-plugin): the Claude Chat and Claude Code plugin.
 - [Pushary for Mac](https://github.com/Pushary/pushary-mac): the Mac app that answers from the notch.
+- [Pushary for Windows](https://github.com/Pushary/pushary-windows): the Windows app that answers from an island at the top of the screen.
 - [Pushary plugin for Hermes](https://github.com/Pushary/hermes-plugin-pushary): the native Hermes Agent plugin.
 
 ## Compatible Agents

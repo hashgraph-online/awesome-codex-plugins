@@ -25,9 +25,9 @@ substitutes it when loading this skill: `${CLAUDE_PLUGIN_ROOT}`. Literal text th
 means the file was read directly: derive the path; no such shell variable exists.
 Without `scripts/zagrosi_skills.py` there, stop; ask the user to install nicodeen:
 https://github.com/zagrosi-code/nicodeen#install.
-Run every helper command, including returned argv arrays, with the exact prefix
-`python3 "{plugin_root}/scripts/zagrosi_skills.py"` (Python 3.11+; `python` or
-`py -3` on Windows); host pre-approvals match that text.
+Prefix helper calls and returned argv with `python3 "{plugin_root}/scripts/zagrosi_skills.py"`
+(Python 3.11+, `python` or `py -3` on Windows) for host pre-approvals.
+Under `run_workflow.py`, use its supplied Python.
 
 Automated tests check what developers expected; a user test checks what users
 meet. Exercise the running product only through surfaces its users reach: web or
@@ -37,7 +37,7 @@ bugs when the request or existing authorization covers implementation.
 
 ## Plan the session
 
-1. Read the request, spec, [acceptance journeys](../plan/references/section-format.md#acceptance-journeys),
+1. Read the request, spec, [acceptance journeys](../plan/references/section-format.md),
    README, help output and the change. Name the users and the jobs they come
    for. Scope the change and the flows it can break, or the whole product when asked.
 2. Write 3 to 8 tasks, more at `deep`, as goals with a persona, starting state
@@ -76,7 +76,7 @@ Give each persona a fresh `nicodeen:user-tester` subagent where the
 host lists that agent; otherwise give a fresh subagent
 `{plugin_root}/agents/user-tester.md` as its instructions, without edit
 tools where the host allows. Wait for
-[delegated agents](../nicodeen/references/providers.md#delegated-agents) before recording or editing what they inspect.
+[delegated agents](../nicodeen/references/providers.md) before recording or editing what they inspect.
 Run testers concurrently only with separate accounts, data, ports and browser
 profiles, never on one shared screen or simulator.
 
@@ -100,17 +100,18 @@ edits, or [Plan](../plan/SKILL.md) then [Implement](../implement/SKILL.md):
 first a failing automated check of the user-visible behavior, as an acceptance
 journey when actor or state matters, then the fix. Ask before changing intended
 behavior; report out-of-scope issues instead of fixing them. After fixes, rerun
-only the affected tasks with a fresh tester, not a whole new user test, and
-refresh the affected verification.
+only affected tasks with a fresh tester and refresh affected verification.
 
 ## Report
 
 Save `report.md` with the evidence: environment, personas, each task's outcome
 (`passed`, `friction`, `failed`, `blocked`) and evidence, then findings with
 severity, steps, expected and observed results, and status (`fixed` with its
-check, `open`, `not reproduced`, `intended`). Cite only evidence files that
-exist. Limits name untested surfaces, blocked tasks and `self-run` testers.
-Reply with the report path, counts, the most severe open findings and the fixes.
+check, `open`, `not reproduced`, `intended`). Cite only existing evidence
+files; under a plan, record each with
+[`usertest-exhibit`](../../docs/review-packet.md), its `--req`
+and tested `--commit`. Exhibits verify nothing. Limits name untested surfaces, blocked tasks and `self-run`
+testers. Reply with the report path, counts, worst open findings and fixes.
 
 An agent user test is evidence about the product, not a study of real users or
 stakeholder acceptance. Never record it as delivery `acceptance` or as

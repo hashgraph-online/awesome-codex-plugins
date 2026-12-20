@@ -1,0 +1,26 @@
+{
+  "note": "Read-only replay of reviewed HTML. Seed pages with path (including the leading slash and any exact query) and html (literal UTF-8 text). Only recorded GET targets are served. Unrecorded requests return 404. No live fetches or provider credentials.",
+  "url_env": "WEB_REPLAY_URL",
+  "token_env": "WEB_REPLAY_TOKEN",
+  "collections": { "pages": [], "snapshot": [] },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/*",
+      "action": "get",
+      "collection": "pages",
+      "key": "path",
+      "answer_field": "html",
+      "frozen_html": true,
+      "headers_out": {
+        "Content-Type": "text/html; charset=utf-8",
+        "Content-Security-Policy": "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; sandbox",
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "no-referrer"
+      }
+    }
+  ],
+  "operations": {}
+}

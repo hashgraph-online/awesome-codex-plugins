@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>cachescope</title>
+  <defs>
+    <clipPath id="frame">
+      <path clip-rule="evenodd" d="M105 28H206Q228 28 228 50V105Q228 116 219 124L177 163H206L156 215Q145 228 128 228H51Q28 228 28 205V150Q28 139 37 130L82 88H49L91 35Q97 28 105 28Z
+        M127 74L74 125V176H117L182 115V74Z"/>
+    </clipPath>
+    <linearGradient id="deep" x1="0" y1="1" x2="1" y2=".15">
+      <stop stop-color="#1A53E4"/>
+      <stop offset="1" stop-color="#407AFF"/>
+    </linearGradient>
+    <linearGradient id="cyan" x1="0" y1="1" x2="1" y2=".2">
+      <stop stop-color="#006BED"/>
+      <stop offset="1" stop-color="#19C7FF"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#frame)">
+    <path fill="url(#deep)" d="M24 24H232V232H24Z"/>
+    <path fill="#143DD5" d="M147 26H204L231 51V101L182 116V74H127Z"/>
+    <path fill="url(#cyan)" d="M24 142L110 56H185L166 75H127L74 125V176L44 222L24 208Z"/>
+    <path fill="#2995FC" d="M182 115L228 72V115L201 161L168 205L121 229H46L74 176H117Z"/>
+  </g>
+</svg>

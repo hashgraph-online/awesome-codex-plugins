@@ -1,0 +1,12 @@
+{
+    "mcpServers": {
+        "forge-anything": {
+            "args": [
+                "mcp"
+            ],
+            "command": "forge-anything",
+            "description": "Forge Anything MCP server: read the skills, agents, and commands, and scaffold a new Forge Anything project. Local-only, no network.",
+            "type": "stdio"
+        }
+    }
+}

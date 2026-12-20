@@ -1,0 +1,14 @@
+# Version updates for the GitHub Actions that the workflows pin to a commit SHA.
+# Dependabot reads the tag in the comment after each SHA and opens one grouped pull request a month.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns:
+          - '*'
+    commit-message:
+      prefix: ci

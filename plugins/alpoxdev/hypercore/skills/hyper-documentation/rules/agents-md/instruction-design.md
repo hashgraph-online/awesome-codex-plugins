@@ -1,6 +1,6 @@
 # Instruction Design
 
-**Purpose**: Turn repository evidence into a short, scoped, conflict-safe `AGENTS.md` contract and its Korean mirror, without producing any Claude-specific instruction file.
+**Purpose**: Turn repository evidence into a short, scoped, conflict-safe `AGENTS.md` contract, without producing any Claude-specific instruction file.
 
 ## 1. Canonical Ownership
 
@@ -9,7 +9,7 @@ Use one canonical home per rule:
 | Content | Canonical home |
 |---|---|
 | Repository-wide invariants and loading map | Root `AGENTS.md`, in English |
-| Korean rendering of the root contract for the user | `AGENTS.ko.md`, fully translated |
+| Explicitly requested Korean rendering for a human reader | `AGENTS.ko.md`; otherwise leave unchanged or absent |
 | Subtree-only commands, conventions, or restrictions | Closest justified nested `AGENTS.md` |
 | Shared detailed methodology | Existing linked `instructions/` or project docs |
 | Same-scope conditional policy split from a long core | Adjacent `rules/*.md`, directly linked with a read condition |

@@ -7,6 +7,11 @@
 - Resolve consequential gaps, ambiguities, or conflicts using the user's request and references. If a key detail remains unclear, ask before finalizing the prompt.
 - Change only the text needed to resolve the issue or make the requested edit. If the user supplies a sentence that can be added directly, append it to the original. When adding an ending beat, preserve the requested action, timing, and end state. Leave the intervening motion to the model unless the user specifies it. For model-specific reference syntax, adjust only the required references.
 
+## On-screen text
+
+- Keep finished prompts verbatim unless the user asks for edits. For new prompts, omit unrequested captions. Have the video model render a requested short title (up to 6 Chinese characters or 3 words) once. Skip any local title overlay.
+- For requested verbatim dialogue subtitles, keep speech in audio instructions and use `no burned-in subtitles, clean frame` for the picture. Burn a single track only after frame inspection confirms no existing subtitles. If inspection or editing is unavailable, offer a separate subtitle file.
+
 ## Motion-first prompt order
 
 Use the relevant items below when writing a new prompt or filling a gap. Describe action and continuity first. Express broad quality requests such as "cinematic" through visible details such as lighting, materials, depth of field, and framing.
@@ -36,6 +41,8 @@ Do not stack multiple camera-movement verbs into one five-second shot.
 For a continuous hand-object interaction, frame the entire action path so the participating hands and object stay visible through the action and its final handoff or placement.
 
 ## Duration and multiple shots
+
+- **Kling 4.5 Preview genre-tiered directing (16k tokens)**: keep `<=14s` single-beat or single-continuous-move product/brand showcases to a smooth `70–170` word (`~120–280` CJK) flow (macro material light -> real-use wide reveal without unnecessary hard cuts); for `15–45s` multi-beat drama, anime, MV, or documentary/explainer pieces, write structured `180–320` word (`~300–500` CJK) shot-by-shot blocks with explicit lighting/costume mood, 2–4s wide establishing beats when appropriate, shot-reverse-shot emotional close-ups, hand/prop inserts, and vocal-emotion arcs (for documentaries/explainers, cut into historical reconstructions, mechanisms, or process close-ups rather than static scenic B-roll). Pilot complex takes at `480p` and upscale via `draft_to_final_video` to `1080p`.
 
 - 5 seconds: one action and one camera movement.
 - 10 seconds: one action with setup and result, or two simple connected beats.

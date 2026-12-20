@@ -197,9 +197,11 @@ How sessions you open yourself (any agent, any worktree) keep out of each other'
 - **Told when another session's commit changes your code.** When another session (or `main`) commits a change to a file this session has read or edited, the session gets the diff and is asked to build against the new version. In a test where ignoring the change meant a certain break, sessions told this way adapted 3 times out of 3; with no notice the merged code failed every time ([results](bench/RESULTS.md#notices-between-sessions-v026)). `FANOUT_NOTICES=off` or `git config fanout.notices false` turns notices off.
 - **Edits through the shell count too.** Sessions that edit with shell commands (the desktop app's auto mode does) are claimed and checked after each command, not only through Edit and Write.
 
-**For Codex and other agents,** the `AGENTS.md` block asks for three commands: `fanout start "<task>"` before changing anything (shows the others, claims the task, same check; run again just before the first edit, so two sessions that started at once find each other), `fanout inbox` before committing and before finishing (the notices a Claude Code session gets after each tool call: changes other sessions committed since it last looked, with the diff), and `fanout done` after committing (tests the branch merged with the other sessions' commits and says whose merge broke it; it and the git hook print new notices too). After `fanout init` the git hook refuses a commit from a session that never ran `fanout start`, and commits of locked files whichever agent makes them.
+**For Codex and other agents,** the `AGENTS.md` block asks for three commands: `fanout start "<task>"` before changing anything (shows the others, claims the task, same check; run again just before the first edit, so two sessions that started at once find each other), `fanout inbox` before committing and before finishing (the notices a Claude Code session gets after each tool call: changes other sessions committed since it last looked, with the diff), and `fanout done` after committing (names each other session's branch, and the base, that this one conflicts with and the files, then tests the branch merged with the other sessions' commits and says whose merge broke it; it and the git hook print new notices too). After `fanout init` the git hook refuses a commit from a session that never ran `fanout start`, and commits of locked files whichever agent makes them.
 
 - **The check runs on Claude or Codex,** whichever is signed in (Claude first; `FANOUT_CLAIM_JUDGE_AGENT=codex` to choose). Every answer Codex gave on the held-out pairs was right (52 of 52 over two runs); when its account is rate-limited the check gives up after 45s and the agent compares the tasks itself ([results](bench/RESULTS.md#claims-on-codex-v025)).
+- **Related work isn't refused, but it is named.** When the new task builds on another session's (it needs something that one adds) or overlaps it (both change the same code), `fanout start` claims it and says which session and how, so the agent merges that branch instead of building the part twice, or keeps its change small where they meet. Seen on a 10-issue run: "sort the list by due date" builds on "due dates for tasks"; "rename tasks" is the same work as "edit a task's title". It's a second model call (about 5s, $0.01) made only when `start` or `claim` accepts a new task, not from the hooks. It isn't folded into the same-work check: offered these two answers there, the judge filed a duplicate under them in 3 of 4 held-out runs (1 of 40 pairs each), against none in 2 runs with the check as it is.
+- **For scripts and orchestrators,** `fanout start --json` (and `claim --json`) prints one object instead: `result` (`claimed`, `duplicate`, `taken`, `clash`, `not_ready`), `name`, `branch`, `sameAs` (each claim it's the same work as: name, branch, task), `why`, `related` (name, branch, task, `relation`: `builds_on` or `overlaps`, `reason`), with the same exit code.
 - **Inside Codex's sandbox there's no network,** so no model can be asked from there. `fanout start` then lists the other sessions' tasks and the agent compares them itself. Tried with two Codex sessions given the same work: the second read the list, released its claim, and stopped without changing anything.
 - **Codex in a worktree can't commit from its sandbox** (it can't write the worktree's git index, which sits outside the folder). That's Codex's limit, not fanout's. The commit-time rule applies when Codex can commit: in the main checkout, or with the sandbox loosened.
 - **Grok Build** runs Claude Code-style hooks, and fanout's guard accepts its field names, so its edits should be checked as they happen (not tried here: no Grok account).
@@ -218,6 +220,25 @@ fanout log                # the last 7 days: each refusal and notice, to check b
 
 Tried with real Sonnet sessions and nothing about fanout in their instructions: a session given work another already had stopped without changing anything, both when it started after the other (told at start) and when both started at once (stopped at its first edit). Sessions with other work weren't held up ([results](bench/RESULTS.md#claims-telling-the-same-task-from-different-work-v023)).
 
+## Linked repos
+
+Sessions often work in several repos at once: one repo writes a payload, another accepts it. Each branch passes in its own repo, and the two still don't fit. Link the repos and say which files cross between them (a schema, a field list, a payload builder):
+
+```bash
+fanout link etl=D:/ETL tss-mcp=D:/tss-mcp          # this repo and the others, in one group (any worktree counts)
+fanout contract payload --repo etl --files "etl/payload.py,samples/*.json" --used-by tss-mcp \
+  --check 'python "{tss-mcp}/scripts/check_payload.py" "{etl}/samples/result.json"'
+fanout links                                        # what's linked
+```
+
+Then:
+- **A session in `tss-mcp` is told, with the diff,** when a branch in `etl` (or `etl`'s main) commits a change to the contract files. Once per change, after the next tool call (or in `fanout inbox`).
+- **The same-work check includes the linked repos' sessions.** Two halves of one change (one repo sends a new field, the other accepts it) are different work; the same change taken in both repos is refused.
+- **`fanout done` runs the contract's check** with this checkout and the other repo's main, then with each of its branches that changed the contract. If one breaks it, `done` names it and that branch's session is told, with the failing output.
+- **`fanout` (no command) shows the linked repos' sessions** and every branch that changes a contract.
+
+The links live in `~/.fanout/links.json` (paths are this machine's, so it's per user, not in a repo). Each repo keeps its own claims. Design: [docs/design/linked-repos.md](docs/design/linked-repos.md).
+
 ## What it catches
 
 | Problem | What fanout does |
@@ -231,6 +252,7 @@ Tried with real Sonnet sessions and nothing about fanout in their instructions: 
 | A flaky test, or tests that already fail on `main` | `rehearse` reruns before blaming anyone and reports `FLAKY` or `BASE FAILS` instead of pointing at an innocent branch. |
 | Tests that need `.env` or another gitignored file | `rehearse` names the files its scratch copy is missing. List them in `.worktreeinclude` and they're copied in. |
 | An agent without hooks (Cursor, scripts) | The git pre-commit hook refuses the commit. |
+| A session in one repo changes what a session in another repo depends on | With the repos linked: the other session gets the diff, and `done` runs the contract check across both and names the branch that broke it. |
 
 | A session agent... | `fanout run`... |
 |---|---|
@@ -249,6 +271,7 @@ fanout start "<task>"     # claim this session's task; fanout done tests it merg
 fanout run ["goal" | --goal-file f]   # split a job: plan, agents, rehearse, fix, merge (fanout run --help)
 fanout init               # claims on for good, git hook, AGENTS.md block for agents without hooks
 fanout claim / claims / release   # claim a task by name and lock its files, see every claim, end one
+fanout link / contract / links    # link related repos and the files that cross between them
 fanout check              # is the plan safe? prints the merge order
 fanout verify             # in a session's folder: anything outside its lane?
 fanout rehearse           # merge every branch on a scratch copy, test once
@@ -299,6 +322,8 @@ The worker reads its `{ id, items }` from the file named by `FANOUT_JOB_PARTITIO
 Request a permit for each API call, including retries. Use each permit promptly for one request and wait for settlement before requesting another. Reserve a ceiling that covers the maximum charge and use `0` for a free request. Workers must exit on budget denial or a supervisor disconnect. Fanout controls permits for participating workers in this run. API calls outside that protocol and other users of the same provider quota are outside its accounting.
 
 An interrupted permit is charged at its reserved ceiling. Resume keeps those charges and the recent request history, skips completed partitions, and reruns unfinished partitions from the start. Make writes idempotent by item so reruns can safely replay partial work. The worker owns its database transactions and decides when its writes are durable.
+
+If the supervisor has exited and recorded worker PIDs are still alive, `fanout jobs abort` lists the partitions and PIDs and returns a failure. Check those processes before resuming.
 
 ## Does it work?
 
@@ -456,6 +481,8 @@ You can commit a shared interface before starting a run and list the file under 
 Each run prints a lane report and saves it to `.fanout/report.md`. It includes the lane's diff stat, check and test results, token usage, duration, last session ID, and any closing message the agent reports. The run log and `fanout status` show session IDs, and status also shows lane worktree and agent process health.
 
 Fanout saves stdout and stderr for tests, checks, and regeneration commands under `.fanout/logs/`, including successful rehearsals and early tests. For failures it prints an excerpt and the full log path. Use `fanout rehearse --keep` to inspect the rehearsal worktree until the next rehearsal or cleanup.
+
+Rehearsal checks the files each lane adds to the merged tree against the current plan. If a lane exceeds its ownership, Fanout prints the paths and keeps the lane for review. The final merge uses the commits that passed rehearsal.
 
 Use `fanout abort` to stop a run and its agents while keeping the lane worktrees available. `fanout clean` removes lane and rehearsal worktrees and prunes stale registrations. Add `--branches` to delete the associated lane branches or `--force` to discard local worktree changes. On Windows, if cleanup reports a locked path, close any editor, terminal or other process holding it and retry. Base selection and lane paths are relative to the checkout you invoked Fanout from, including linked worktrees.
 

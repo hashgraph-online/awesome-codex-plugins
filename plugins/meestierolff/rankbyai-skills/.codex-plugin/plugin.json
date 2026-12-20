@@ -1,0 +1,44 @@
+{
+  "name": "rankbyai-skills",
+  "version": "1.0.0",
+  "description": "Four free skills for a local business and AI answers, with no account and no key: where answers look for a trade in a place (counts from a public citation index, with its date), a check of the site, the questions buyers ask, and page drafts.",
+  "author": {
+    "name": "Rank By AI",
+    "url": "https://rankbyai.live"
+  },
+  "homepage": "https://github.com/meestierolff/rankbyai-skills",
+  "repository": "https://github.com/meestierolff/rankbyai-skills",
+  "license": "MIT",
+  "keywords": [
+    "local-seo",
+    "ai-visibility",
+    "aeo",
+    "geo",
+    "citations",
+    "tradespeople"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Rank By AI skills",
+    "shortDescription": "Free local AI visibility checks, no key",
+    "longDescription": "Four skills that need no account and no key. See which directories, review sites and platforms come back for a trade in a town, as counts from a public citation index with its date. Check a business site for what AI answers and search lean on. Get the questions buyers ask, in the words of the trade and of the problem. Write page drafts into a folder, with nothing published. AI answers vary from one time to the next: the results are counts from a date, never a promise of a place.",
+    "developerName": "Rank By AI",
+    "category": "Productivity",
+    "capabilities": [
+      "Citation index lookup",
+      "Site check",
+      "Buyer questions",
+      "Page drafts"
+    ],
+    "websiteURL": "https://rankbyai.live",
+    "privacyPolicyURL": "https://rankbyai.live/privacy",
+    "termsOfServiceURL": "https://rankbyai.live/terms",
+    "defaultPrompt": [
+      "Where do AI answers look for a dakdekker in Utrecht?",
+      "Check my site for aannemer in Almere and tell me what to fix.",
+      "Which questions do buyers ask about a plumber in Austin?"
+    ],
+    "composerIcon": "./assets/logo.png",
+    "logo": "./assets/logo.png"
+  }
+}

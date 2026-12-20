@@ -27,6 +27,12 @@ takes a `retirement` contract instead
 ([feature-retirement.md](feature-retirement.md)). A command that does not read a
 contract refuses it rather than dropping it, and one payload never carries both.
 
+An `orchestration_yml` edit may carry `base_sha256`, the sha256 of the bytes of
+the file it was written against (line endings included) (`maintain diagnose` writes it on a schedule repair):
+`transform plan` refuses the edit once the file on disk has changed, so a whole
+file written against an older version never reverts a later change. Any other
+kind refuses the key.
+
 ## Kinds and what each must be
 
 A new version of an existing model is a `model_sql` edit for the version's file
@@ -46,6 +52,7 @@ plain model named `<model>_v2`. Recipe: [model-versions.md](model-versions.md).
 | `packages_yml` | project root | the guarded way to declare a dbt package |
 | `project_yml` | project root `dbt_project.yml` | keeps a `name` |
 | `profiles_yml` | project root `profiles.yml` | every secret as exactly `{{ env_var('NAME') }}` (an empty default at most); a literal credential, a non-empty default, or anything beside the reference is refused so none reaches the diff |
+| `orchestration_yml` | under `orchestration.path`, written from the repository root: `<path>/dex_schedule.yml`, or a `defs.yaml` under `<path>/src/<name>/defs/` | YAML whose documents are mappings; a `{{` anywhere in `dex_schedule.yml` refuses the plan. Any other path, a Python file, a path reached through a symbolic link, a folder Windows reads as a device or cannot hold (`CON`, `nul`, `com1.d`, a name ending in a dot), an existing folder or file named otherwise than its folder lists it (`Y/` where `y/` exists, or another Unicode normalisation, `orchestration.path`'s own folders included), and any edit with `orchestration.vendor` unset are refused, and so are YAML whose aliases or merge keys expand it past 10000 values or nest it past 100 levels, and a store whose options hold a credential (on either side of the diff, named, never shown). `transform classify` reads every document of a `defs.yaml`, as Dagster does, by allowlist: a component `type` other than Dex's or Dagster's dbt component, a `post_processing` or `template_vars_module`, and any template but `{{ context.project_root }}` and a non-credential `{{ env.DEX_* }}` or `{{ env.DBT_* }}` in `target`, `project` or `schedule` classify `executable` |
 
 Config kinds, snapshots, and seeds are all parsed by dbt at plan time.
 

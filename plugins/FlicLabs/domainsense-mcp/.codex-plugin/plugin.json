@@ -1,0 +1,51 @@
+{
+  "name": "domainsense",
+  "version": "2.0.0",
+  "description": "Compare domain registration and DNS records, check TLDs and review acquisition plans.",
+  "author": {
+    "name": "DomainSense",
+    "email": "jack@domainsense.org",
+    "url": "https://domainsense.org"
+  },
+  "homepage": "https://domainsense.org/agents",
+  "repository": "https://github.com/FlicLabs/domainsense-mcp",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "domain-lookup",
+    "rdap",
+    "dns",
+    "tld",
+    "iana",
+    "domain-acquisition",
+    "domain-broker",
+    "stripe",
+    "agentic-commerce",
+    "agent-skills"
+  ],
+  "interface": {
+    "displayName": "DomainSense",
+    "shortDescription": "Live domain RDAP/DNS intelligence & concierge acquisition over MCP",
+    "longDescription": "Use domainsense_lookup_domain with domain or domainsense_compare_domains with a domains list of up to four names. Registration and DNS checks are free. DomainSense may query data providers and save reports, so use public domain names only. Call domainsense_list_plans and show the buyer the prices and terms. Acquisition costs $149 once for research and outreach. The domain costs extra. Pro costs $19/month and Agency $99/month until canceled.",
+    "developerName": "DomainSense",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "websiteURL": "https://domainsense.org/agents",
+    "supportURL": "https://domainsense.org/contact",
+    "privacyPolicyURL": "https://domainsense.org/privacy",
+    "defaultPrompt": [
+      "Check openai.ai with DomainSense to see if it is registered, parked, or actively hosted.",
+      "Compare candidate brand domains side by side across RDAP registrar, DNS, and HTTPS signals.",
+      "Compare DomainSense plans and show the prices before I decide."
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png",
+    "screenshots": [],
+    "brandColor": "#142B27"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

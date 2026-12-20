@@ -31,7 +31,7 @@ you want for a catalog of any size.
 | Every offer on an ASIN | `getItemOffers` | The competitor set, with condition and fulfillment |
 | Every offer on your listing | `getListingOffers` | Same, scoped to your SKU |
 | Batch versions of the above | `getItemOffersBatch`, `getListingOffersBatch` | Fewer calls for a real catalog |
-| Featured offer and reference prices, batched | `getCompetitiveSummary` | 2022-05-01 family |
+| Featured offer, reference prices, lowest offers, similar items, batched | `getCompetitiveSummary` | 2022-05-01 family, up to 20 ASIN requests; segmented featured offers and promotions. See [`06-reference-prices-and-pricing-health.md`](06-reference-prices-and-pricing-health.md#reading-getcompetitivesummary) |
 | The price at which you would expect to win | `getFeaturedOfferExpectedPriceBatch` | Up to 40 SKUs; see the conditions below |
 
 **Featured Offer Expected Price is the single most useful number for
@@ -50,9 +50,14 @@ which you can expect to become the featured offer, and Amazon states plainly
 that the outcome is not guaranteed, because competing offers change and
 fulfillment capability to a specific customer can decide the winner.
 
-One deprecation worth knowing: `competitivePriceThreshold` was superseded when
-the 2022-05-01 family introduced a new competitive price. Do not build new
-logic on the deprecated field.
+One naming change worth knowing: in `getCompetitiveSummary` the competitive
+price threshold was superseded by a `CompetitivePrice` reference price, which
+is what a live call returned on 2026-12-04, even though the schema text still
+mentions the threshold. The notification payloads are a different surface:
+per Amazon's pricing FAQ, `PRICING_HEALTH` and `ANY_OFFER_CHANGED` still carry
+`competitivePriceThreshold`. Read whichever name the surface in front of you
+returns. What each reference price means, and how to act on it:
+[`06-reference-prices-and-pricing-health.md`](06-reference-prices-and-pricing-health.md).
 
 ## Fees: the floor input
 
@@ -114,11 +119,20 @@ including landed price. It supports filtering by marketplace and aggregating
 to one notification every five or ten minutes through a processing directive,
 which is how you keep volume survivable on a large catalog.
 
-**`PRICING_HEALTH`** fires on pricing-health problems, which is the signal
-that a listing has been flagged rather than simply out-priced.
+Your own offer appears in it only if it is in the top 20, and it never tells
+you that your offer became ineligible.
+
+**`PRICING_HEALTH`** fires when your offer becomes ineligible to be the
+Featured Offer at its current price, whatever competitors do. It always
+carries your offer, and may carry the reference prices that would restore
+eligibility (`averageSellingPrice`, `msrpPrice`, `competitivePriceThreshold`).
+A pipeline that listens only to `ANY_OFFER_CHANGED` misses this failure. The
+side-by-side comparison and the triage are in
+[`06-reference-prices-and-pricing-health.md`](06-reference-prices-and-pricing-health.md).
 
 Both require notification infrastructure to be set up, typically an SQS queue
-the application polls. That is a deployment concern, not something this skill
+the application polls. `notifications_getSubscriptions` shows, read-only,
+whether the seller has subscriptions for either type. That is a deployment concern, not something this skill
 configures. If the seller has no notification pipeline, say so plainly and
 work from scheduled pulls instead, accepting that the strategy will react in
 hours rather than minutes.
@@ -139,18 +153,19 @@ disqualification and pricing policy violations, without applying it. Use it on
 every proposed listing-price row, single or feed-bound, before anything is
 written. It converts "we found out after the price went live" into a
 pre-flight check, and it costs nothing but a call. Only the preview mode is a
-read; the same call without it is a live write. It validates Listings Items
-changes only; automated-pricing-rule changes have no equivalent preview here.
+read; the same call without it is a live write.
 
-Amazon also exposes a surface for managing its own automated pricing rules
-through the API, which is worth discovering with `search` if the seller wants
-Amazon's native repricer driven programmatically rather than configured by
-hand in Seller Central. Creating, changing, or deleting a rule there is a
-price write too.
+**Amazon Automate Pricing goes through the same path.** Rules are created in
+Seller Central. The API enrolls a SKU by patching `purchasable_offer` with
+`automated_pricing_merchandising_rule_plan` (a `rule_id`) and the band
+`minimum_seller_allowed_price` / `maximum_seller_allowed_price`. The seller's
+rule list comes from `getDefinitionsProductType` called with `sellerId`. So
+enrollment, switching, and removal are Listings Items patches, and the
+validation preview applies to them. Details:
+[`07-automate-pricing-rules.md`](07-automate-pricing-rules.md).
 
-All three writes (`patchListingsItem` without the preview mode, a JSON
-listings feed submission, and an automated-pricing-rules change) wait for the
-approval gate: the seller sees the change-set and gives an explicit yes in
+Every write (`patchListingsItem` without the preview mode, including a rule
+enrollment, and a JSON listings feed submission) waits for the approval gate: the seller sees the change-set and gives an explicit yes in
 their next message first. Details in SKILL.md and
 [`05-report-template.md`](05-report-template.md#the-approval-gate).
 
@@ -162,7 +177,7 @@ These shape the strategy more than any rule you write, so establish them early.
 |---|---|
 | FOEP availability and eligibility | Decides whether you get the target price directly or must infer it from the offer set |
 | Brand Analytics role | Decides whether you can measure featured-offer share at all |
-| Batch sizes (20 for competitive pricing, 40 for FOEP) | Decides call volume and how often a large catalog can refresh |
+| Batch sizes (20 for competitive pricing and competitive summary, 40 for FOEP) | Decides call volume and how often a large catalog can refresh |
 | Rate limits | A 5,000 SKU catalog cannot be repriced every minute; design the refresh tier by SKU value |
 | Notification pipeline present or absent | Decides event-driven versus scheduled, minutes versus hours |
 | Write path available | A read-only credential can still produce a change-set for a human to apply |
@@ -174,5 +189,8 @@ the Product Pricing API v0 and 2022-05-01 references, the Product Pricing and
 Notifications FAQ, the Price Adjustment Automation Workflows guide, the
 Notification Type Values page, the Product Fees API reference, the Listings
 Items API reference, and the Sales and Traffic business report changelog.
+Re-checked 2026-12-04 against the Kuudo SP MCP: the `getCompetitiveSummary`
+schema and a read-only live call, which returned `CompetitivePrice` and
+`WasPrice` reference prices.
 Operation names and report type strings change; verify with `get_schema` and
 Amazon's Report Type Values page before hard-coding.

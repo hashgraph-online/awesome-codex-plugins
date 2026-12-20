@@ -1,0 +1,5 @@
+interface:
+  display_name: "Plan with Ordewell"
+  short_description: "Turn one goal into a plan you review"
+policy:
+  allow_implicit_invocation: false

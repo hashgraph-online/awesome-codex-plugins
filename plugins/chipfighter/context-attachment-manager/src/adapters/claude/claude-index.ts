@@ -61,6 +61,8 @@ export type ClaudeIndex = SessionIndex<ClaudeImage> & {
   uploads: UploadRecord[];
   // The conversation, oldest first: what image positions point into.
   chain: ClaudeRecord[];
+  // Only records before this chain position count as compacted. -1 if there is no boundary.
+  lastBoundary: number;
   title: string | null;
   // The text of the latest finished assistant reply (its turn), for the ids the model asked for.
   replies: string[];
@@ -584,7 +586,7 @@ export function buildClaudeIndex(sessionId: string, records: ClaudeRecord[], tra
     const twin = images.find((other) => other.name && (other.contentId === entry.contentId || (entry.pixelSha256 !== null && other.pixelSha256 === entry.pixelSha256)));
     if (twin) entry.name = twin.name;
   }
-  return { threadId: sessionId, images, byKey, turns: turn, turnNumbers, copies, notes, uploads, chain, title: titleOf(records, chain), replies, transcript, summary, previous: previousOf(sessionId, options.eras?.family ?? []), interrupted, skipped, compactedNotes, pdfs, pdfByContent, pdfReads };
+  return { threadId: sessionId, images, byKey, turns: turn, turnNumbers, copies, notes, uploads, chain, lastBoundary, title: titleOf(records, chain), replies, transcript, summary, previous: previousOf(sessionId, options.eras?.family ?? []), interrupted, skipped, compactedNotes, pdfs, pdfByContent, pdfReads };
 }
 
 // v0.10: the sessions this one continues, most recent first, each with the time this one took over: the one it was
@@ -663,7 +665,7 @@ function blockPixels(block: Json, digest: ReturnType<typeof imageDigest>): strin
   return stored ? stored.pixels : pixelHashOfData(digest, block.source.data);
 }
 
-function compactRecord(record: ClaudeRecord, file: string, start: number, length: number): ClaudeRecord {
+export function compactRecord(record: ClaudeRecord, file: string, start: number, length: number): ClaudeRecord {
   const media = [];
   let retained = length;
   for (const found of [...imageBlocks(record.message?.content), ...documentBlocks(record.message?.content)]) {

@@ -1,22 +1,22 @@
 # PlaceCall
 
 PlaceCall lets your agent call US businesses to handle reservations, gather
-information and get quotes. You get back the outcome and a transcript. First
-250 calls free. Built by ex-Google Maps and Search developers.
+information and get quotes. You get back the outcome and a transcript. Your first calls are on us. Built by ex-Google Maps and Search developers.
 
 ```sh
 curl -s -X POST https://api.voygr.tech/calls \
   -H "X-API-Key: $PLACECALL_API_KEY" -H "Content-Type: application/json" \
   -H "X-Client-Surface: gh-repo" \
   -H "X-Client-Agent: ${CLAUDECODE:+claude-code}${CURSOR_AGENT:+cursor}${CODEX_SANDBOX:+codex}${GEMINI_CLI:+gemini-cli}" \
-  -H "X-Client-Version: placecall-skill/6.7.1" \
+  -H "X-Client-Version: placecall-skill/6.7.4" \
   -d '{"target_phone":"+1XXXXXXXXXX","brief":"Call this restaurant and ask what time the kitchen closes tonight.","language":"en"}'
 ```
 
-The raw API takes your key in the `X-API-Key` header. Get one at
-<https://api.voygr.tech/checkout>; it arrives by email. The plugins and MCP
-connectors below sign you in through a browser instead. An agent with no
-browser can [sign you up by email code](#sign-up-by-email-code).
+The raw API takes your key in the `X-API-Key` header. Get one with the
+"Get free API key" form at <https://api.voygr.tech/checkout>; it arrives by
+email. The plugins and MCP connectors below sign you in through a browser
+instead. An agent with no browser can
+[sign you up by email code](#sign-up-by-email-code).
 
 ## What PlaceCall does
 
@@ -35,15 +35,24 @@ to wrap up.
 
 ## What it handles
 
-- Book, cancel or reschedule tables and appointments
+- Book, cancel, reschedule or confirm tables and appointments
 - Verify info, follow up on orders, check stock, get quotes
-- Contact many businesses at once
-- Recommend the best venue, service or vendor when you don't have a number
+- Get through phone menus and hold to reach a real person
+- Contact many businesses at once, with a per-item answer from each
+- Find the business and its number when you don't have one, and recommend
+  the best venue, service or vendor
 - Report what happened, and raise a question mid-call if needed
+- Hand the live call to you: when the business needs you, PlaceCall phones
+  you and you press 1 to talk with them directly (the `call`
+  [escalation](https://api.voygr.tech/llms-full.txt) channel)
+
+Try: "Call this restaurant and book a table for 4 at 7", "Ask the dentist if
+they have an opening Thursday", "Find a florist in Chicago and call them",
+"Get quotes from three movers", "Cancel my appointment".
 
 ## What you get back
 
-Every call returns a labelled outcome, the full transcript and the recording.
+Every call returns a labeled outcome, the full transcript and the recording.
 A failed call comes back with its reason: dropped, busy, voicemail or a wrong
 number.
 
@@ -66,12 +75,11 @@ Two commands install it, with no shell or git:
 /plugin install placecall@placecall
 ```
 For the Anthropic plugin directory, submit the `claude-directory` folder. It
-connects to `https://api.voygr.tech/claude/mcp`, where every call is prepared
-first (`prepare_call`) and placed only with the plan the user approved
-(`place_call` with its `plan_id`), with the same browser sign-in and an
-MCP-only skill. The root
-marketplace retains the API-key instructions for clients that need API-only
-options.
+connects to `https://api.voygr.tech/claude/mcp`, where the server shows a form
+with the number, brief and cost before every call and dials only after the
+user accepts it. It uses the same browser sign-in and an MCP-only skill. The
+root marketplace retains the API-key instructions for clients that need
+API-only options.
 
 Choose user scope ("Install for you") unless you want it confined to one
 repository. Then run `/mcp`, pick the `placecall` server and sign in. The
@@ -320,6 +328,24 @@ The skill's `curl` commands read `PLACECALL_API_KEY` from the environment
 Cursor's agent runs in. To send a key to the MCP server instead of signing in,
 see [Any MCP client](#any-mcp-client-cursor-windsurf-mcp-inspector-).
 
+### GitHub Copilot
+`copilot/` is an Agent Plugins package (`plugin.json`, `mcp.json`, `skills/`)
+for GitHub Copilot CLI and VS Code: the skill plus the PlaceCall MCP server at
+`https://api.voygr.tech/mcp`, which signs you in with OAuth.
+
+```sh
+copilot plugin install voygr-tech/placecall:copilot
+```
+
+Its skill is a copy of `skills/placecall` without the OpenClaw and Hermes
+metadata, which GitHub's skill linter rejects. Edit `skills/placecall`, then
+copy the change; `tests/test_packaging.py` fails while the two differ.
+
+### Kiro
+[![Add to Kiro](https://kiro.dev/images/add-to-kiro.svg)](https://kiro.dev/launch/mcp/add?name=placecall&config=%7B%22url%22%3A%22https%3A%2F%2Fapi.voygr.tech%2Fmcp%22%2C%22disabled%22%3Afalse%2C%22autoApprove%22%3A%5B%5D%7D)
+
+Adds the PlaceCall MCP server; sign in when Kiro asks.
+
 ### Any agent / plain shell
 Nothing to install: the API is plain HTTP. `skills/placecall/SKILL.md` and the
 files in `skills/placecall/references/` are the full reference, and a model
@@ -421,15 +447,15 @@ remove or disable that too, for the same reason.
 
 ## Good to know
 - A call costs 10 credits when it obtains something (an answer, a refusal or
-  a booking), otherwise nothing. It holds 30 credits while it runs and
+  a booking), otherwise nothing. It holds 10 credits while it runs and
   releases the rest when it ends. A cancel is free within 30 seconds of the
   callee answering and charged from 30 seconds on. An answered
   `POST /v1/places/suggest` costs 5 credits (15 held), nothing when refused or
-  empty, from the same balance. Holds exceed charges, so `402` can come back
+  empty, from the same balance. Concurrent holds can make `402` come back
   while the balance still covers the charge alone. `GET /users/me` shows your
   balance; rates and top-ups are at <https://api.voygr.tech/checkout?src=gh-repo>.
-  The free tier is one pot: 250 free calls is 2,500 credits, and suggestions
-  spend from the same 2,500.
+  Calls and place suggestions use the same credit balance. Your welcome email
+  states your account's free-call allowance.
 - After a call reaches `completed`, the outcome and transcript can land a
   moment after the status flips, so poll `GET /calls/{id}` until `result` is
   non-null. Any non-null `result` is final for that call. The transcript is
@@ -440,10 +466,14 @@ remove or disable that too, for the same reason.
   English and does not switch mid-call; send `es` for a call in Spanish. `en`
   is the most reliable; non-English is best-effort.
 - Only call numbers you're authorized to call; every call rings a real phone.
-  US destinations only, except IN, LA, MN, MT, NE. By default every call opens
+  US destinations only. By default every call opens
   by saying on whose behalf it calls and that the line is recorded. The optional
   `disclosure` and `record_call` fields change or switch off that opening; see
   the skill's "Opening notice" section.
+
+## Privacy and support
+- Privacy policy: https://voygr.tech/privacy-policy/
+- Support: support@voygr.tech
 
 ## Network access
 The skill is instructions your agent follows, through the MCP tools or

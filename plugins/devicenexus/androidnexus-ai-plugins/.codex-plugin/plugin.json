@@ -1,0 +1,49 @@
+{
+  "name": "androidnexus",
+  "version": "0.1.0",
+  "description": "Android device management (MDM) for Android Enterprise fleets: check fit and device support, plan enrollment and kiosks, then investigate and remotely view your devices.",
+  "author": {
+    "name": "DeviceNexus, Inc.",
+    "email": "support@androidnexus.ai",
+    "url": "https://androidnexus.ai"
+  },
+  "homepage": "https://androidnexus.ai",
+  "keywords": [
+    "android",
+    "mdm",
+    "emm",
+    "android-enterprise",
+    "kiosk",
+    "zero-touch",
+    "knox",
+    "fleet",
+    "remote-control"
+  ],
+  "repository": "https://github.com/devicenexus/androidnexus-ai-plugins",
+  "license": "MIT",
+  "interface": {
+    "displayName": "AndroidNexus",
+    "shortDescription": "Android device management",
+    "longDescription": "AndroidNexus is an Android Enterprise EMM for dedicated devices such as kiosks, point of sale, digital signage, rugged handhelds and robot tablets, built on Google's Android Management API. Without an account, ask whether AndroidNexus fits your fleet, whether a device, Android version or management mode is supported, and how features such as kiosk mode and zero-touch enrollment work. After you sign in with your DeviceNexus account, see a fleet overview, search your devices, read a device's status, policy and compliance, and prepare device actions such as lock, reboot or lost mode that you review and confirm before anything changes. Changes made through the connector appear in the console audit log, marked as AI connection activity. Remote view and control of a device is built in through the DeviceView integration when your organization also has DeviceView. The connector sees only the organization you choose and only what your role and the connection's permissions allow, and fields reported by devices are treated as data. You can create an account on the sign-in page.",
+    "developerName": "DeviceNexus, Inc.",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://androidnexus.ai",
+    "brandColor": "#ff7d07",
+    "composerIcon": "./assets/logo.png",
+    "logo": "./assets/logo.png",
+    "defaultPrompt": [
+      "Is AndroidNexus a fit for my kiosk tablets?",
+      "Show my Android fleet health",
+      "Find devices that have not checked in this week"
+    ],
+    "supportURL": "https://androidnexus.ai/support",
+    "privacyPolicyURL": "https://devicenexus.ai/privacy-policy",
+    "termsOfServiceURL": "https://androidnexus.ai/terms-of-service"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

@@ -7,7 +7,7 @@
 > new owner decision. Append dispositions after acting.
 > A bug found on a shift is fixed on that shift and recorded here with the fix as its disposition;
 > it is never staged for later or left for the owner to decide. Only a fix that would change
-> behaviour users rely on becomes a decision in `parking-lot.md`, with the default chosen and
+> behaviour users rely on becomes a decision file, with the default chosen and
 > applied.
 
 **Each entry** is one `- ` bullet below the rule: `finding · evidence · disposition · date`. Wrapped

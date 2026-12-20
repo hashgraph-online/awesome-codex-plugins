@@ -84,4 +84,4 @@ in the register of every story post the model has ever seen:
 - `get_post_ideas` finds the subjects worth interviewing about next, drawn from
   what they have already published rather than from a prompt list.
 
-VoiceMoat is at voicemoat.com. The connector needs the Pro or Enterprise plan.
+To connect it in Claude, add the VoiceMoat connector from the Claude directory (Customize > Connectors). It needs a paid VoiceMoat plan on the account it uses.

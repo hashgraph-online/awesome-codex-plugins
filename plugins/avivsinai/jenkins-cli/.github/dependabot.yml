@@ -33,6 +33,12 @@ updates:
       default-days: 7
       semver-major-days: 14
 
+  # E2E controller image
+  - package-ecosystem: "docker"
+    directory: "/hack/e2e"
+    schedule:
+      interval: "weekly"
+
   # GitHub Actions
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -50,5 +56,13 @@ updates:
     labels:
       - "dependencies"
       - "github-actions"
+    groups:
+      actions:
+        patterns: ["*"]
     cooldown:
       default-days: 7
+
+  - package-ecosystem: "npm"
+    directory: "/.github/skild"
+    schedule:
+      interval: "weekly"

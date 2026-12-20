@@ -13,6 +13,12 @@ Bump rules:
 
 Every bump also updates the `evals/evals.json` `skill_version`.
 
+## [0.3.0] - 2026-12-19
+
+### Changed
+
+- Restore marketplace routing in each HTTP example and update sandbox and argument guidance.
+
 ## [0.2.3] - 2026-10-28
 
 ### Added

@@ -31,12 +31,7 @@ Give each a short dotted name, family first: `email.send`, `payment.create`, `pa
 
 Wrap the function that performs the action, not the prompt and not the tool description. A check in a prompt is a request to the model; a check in code is a guarantee.
 
-Both SDKs are served from the VariantGate site until they are on npm and PyPI (as `@variantgate/agent` and `variantgate`). The Python client and the `variantgate` command read `VARIANTGATE_KEY` and `VARIANTGATE_API_URL` from the environment; the TypeScript client takes them as options, as below:
-
-```sh
-npm install https://variantgate.com/sdk/variantgate-agent-latest.tgz
-pip install https://variantgate.com/sdk/variantgate-latest.tar.gz
-```
+Use an SDK only if the project already has it as a reviewed dependency. Otherwise use the HTTP steps below with the project's existing HTTP client. Do not fetch or install packages, run remote scripts or change dependencies as part of this skill. The Python client reads `VARIANTGATE_KEY` and `VARIANTGATE_API_URL` from the environment. The TypeScript client takes them as options.
 
 **TypeScript**, with the `@variantgate/agent` package:
 
@@ -93,7 +88,7 @@ def refund(order):
 4. Then `POST /v1/requests/{id}/outcome` with `outcome` (`succeeded` or `failed`) and a short `note`.
 5. If the code stops waiting, `POST /v1/requests/{id}/withdraw`.
 
-**Shell scripts and CI**: `variantgate run --action deploy.production --summary "Deploy v2.14 to production" -- ./deploy.sh` runs the command only after a yes and passes on its exit code. On an approval with changes it does not run the command and exits 3. Either package installs the command; without installing, use `npx -y https://variantgate.com/sdk/variantgate-agent-0.26.0.tgz run …`.
+**Shell scripts and CI**: `variantgate run --action deploy.production --summary "Deploy v2.14 to production" -- ./deploy.sh` runs the command only after a yes and passes on its exit code. On an approval with changes it does not run the command and exits 3. Use this example only if the project already provides the reviewed command. Otherwise use HTTP.
 
 ## 4. Write summaries a person can decide on
 

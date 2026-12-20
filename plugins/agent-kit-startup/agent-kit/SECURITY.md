@@ -9,7 +9,7 @@ surfaces are welcome.
 
 | Version | Supported |
 |---------|-----------|
-| Latest `5.x` release of `@dadado/agent-kit-cli` | Yes |
+| Latest release of `@dadado/agent-kit-cli` | Yes |
 | Anything older | No — upgrade first, then re-test |
 
 There is no long-term-support branch. Fixes land on the latest release line.

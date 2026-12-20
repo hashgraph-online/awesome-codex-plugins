@@ -21,7 +21,7 @@ else
   VALIDATION_DATE=$(jq -n -r 'now + 50400 | strftime("%Y-%m-%d")')
 fi
 
-BASE_LAST_REVERIFIED="2026-11-03"
+BASE_LAST_REVERIFIED="2026-12-10"
 CORE_LINE_BUDGET=500
 REFERENCE_TOC_THRESHOLD=100
 BUNDLED_SCRIPT_EXTENSION=".sh"
@@ -315,12 +315,9 @@ emit_result() {
   local sections=$WORK/sections.json
   local links=$WORK/links.json
   local fences=$WORK/fences.json
-  local pairs=$WORK/pairs.json
-  local coreparity=$WORK/coreparity.json
   local triggers=$WORK/triggers.json
   local official=$WORK/official.json
   local sources=$WORK/sources.json
-  local idparity=$WORK/idparity.json
   local selfcontain=$WORK/selfcontain.json
   local runtime=$WORK/runtime.json
   local frontmatter=$WORK/frontmatter.json
@@ -329,8 +326,8 @@ emit_result() {
   local stray=$WORK/stray.json
   local warnings=$WORK/warnings.json
   local f
-  for f in "$discovery" "$sections" "$links" "$fences" "$pairs" "$coreparity" "$triggers" \
-    "$official" "$sources" "$idparity" "$selfcontain" "$runtime" "$frontmatter" "$budget" \
+  for f in "$discovery" "$sections" "$links" "$fences" "$triggers" \
+    "$official" "$sources" "$selfcontain" "$runtime" "$frontmatter" "$budget" \
     "$toc" "$stray" "$warnings"; do
     [ -f "$f" ] || printf 'null' > "$f"
   done
@@ -342,12 +339,9 @@ emit_result() {
     --slurpfile sections "$sections" \
     --slurpfile links "$links" \
     --slurpfile fences "$fences" \
-    --slurpfile pairs "$pairs" \
-    --slurpfile coreparity "$coreparity" \
     --slurpfile triggers "$triggers" \
     --slurpfile official "$official" \
     --slurpfile sources "$sources" \
-    --slurpfile idparity "$idparity" \
     --slurpfile selfcontain "$selfcontain" \
     --slurpfile runtime "$runtime" \
     --slurpfile frontmatter "$frontmatter" \
@@ -363,12 +357,9 @@ emit_result() {
       requiredSections: $sections[0],
       links: $links[0],
       codeFences: $fences[0],
-      bilingualPairs: $pairs[0],
-      bilingualCoreParity: $coreparity[0],
       triggerCases: $triggers[0],
       officialLastVerifiedGuard: $official[0],
       sourcesSections: $sources[0],
-      idParity: $idparity[0],
       selfContainment: $selfcontain[0],
       scriptRuntime: $runtime[0],
       frontmatterConstraints: $frontmatter[0],
@@ -403,12 +394,9 @@ if [ -n "$arg_error_code" ]; then
     requiredSections: null,
     links: null,
     codeFences: null,
-    bilingualPairs: null,
-    bilingualCoreParity: null,
     triggerCases: null,
     officialLastVerifiedGuard: null,
     sourcesSections: null,
-    idParity: null,
     selfContainment: null,
     scriptRuntime: null,
     frontmatterConstraints: null,
@@ -476,7 +464,7 @@ if [ "$STRICT" -eq 1 ]; then CONTRACT_SINK=$ERRORS; else CONTRACT_SINK=$CONTRACT
 {
   ok=1
   files_json='[]'
-  for target in "$ROOT/SKILL.md" "$ROOT/SKILL.ko.md"; do
+  for target in "$ROOT/SKILL.md"; do
     if [ ! -e "$target" ]; then
       ok=0
       continue
@@ -722,85 +710,6 @@ uri_decode() {
   ok=1
   if grep -q $'\t0\t' "$FENCES"; then ok=0; fi
   jq -cn --argjson ok "$ok" --argjson files "$files_json" '{ok: ($ok == 1), files: $files}' > "$WORK/fences.json"
-}
-
-# ---------------------------------------------------------------------------
-# checkBilingualPairs
-# ---------------------------------------------------------------------------
-{
-  PAIRS=$WORK/pairs.tsv
-  awk -v listfile="$REL_LOOKUP" '
-    BEGIN {
-      n = 0
-      while ((getline line < listfile) > 0) {
-        if (line == "") continue
-        n++
-        order[n] = line
-        present[line] = 1
-      }
-      for (i = 1; i <= n; i++) {
-        file = order[i]
-        if (file ~ /\.ko\.md$/) {
-          source = substr(file, 1, length(file) - 6) ".md"
-          if (!(source in present)) printf "O\t%s\n", file
-        } else {
-          korean = substr(file, 1, length(file) - 3) ".ko.md"
-          if (!(korean in present)) printf "M\t%s\n", korean
-        }
-      }
-    }
-  ' > "$PAIRS"
-  missing_json=$(jq -Rn -c '[inputs | split("\t") | select(.[0] == "M") | .[1]]' "$PAIRS")
-  orphan_json=$(jq -Rn -c '[inputs | split("\t") | select(.[0] == "O") | .[1]]' "$PAIRS")
-  if [ -s "$PAIRS" ]; then
-    jq -Rnc '[inputs | split("\t") |
-      if .[0] == "M" then {code: "BILINGUAL_MISSING", message: ("Missing Korean markdown pair: " + .[1]), path: .[1]}
-      else {code: "BILINGUAL_ORPHAN", message: ("Korean markdown pair has no English source: " + .[1]), path: .[1]} end] | .[]' \
-      "$PAIRS" >> "$ERRORS"
-  fi
-  ok=1
-  if [ -s "$PAIRS" ]; then ok=0; fi
-  jq -cn --argjson ok "$ok" --argjson missing "$missing_json" --argjson orphan "$orphan_json" \
-    '{ok: ($ok == 1), missing: $missing, orphan: $orphan}' > "$WORK/pairs.json"
-}
-
-# ---------------------------------------------------------------------------
-# checkCoreParity
-# ---------------------------------------------------------------------------
-{
-  en=$ROOT/SKILL.md
-  ko=$ROOT/SKILL.ko.md
-  if [ ! -e "$en" ] || [ ! -e "$ko" ]; then
-    jq -cn '{ok: false, tags: false, supportLinks: false}' > "$WORK/coreparity.json"
-  else
-    tags_en=$WORK/tags.en
-    tags_ko=$WORK/tags.ko
-    grep -iE '^</?[a-z][a-z0-9_]*>[[:space:]]*$' "$en" | tr '[:upper:]' '[:lower:]' > "$tags_en"
-    grep -iE '^</?[a-z][a-z0-9_]*>[[:space:]]*$' "$ko" | tr '[:upper:]' '[:lower:]' > "$tags_ko"
-    links_en=$WORK/support-links.en
-    links_ko=$WORK/support-links.ko
-    support_links() {
-      LC_ALL=C sed -nE 's/^@[[:space:]]*([^[:space:]]+)[[:space:]]*$/\1/p; s/^- \[[^]]+\]\(([^:()[:space:]#]+\.md)\)[[:space:]]*$/\1/p' "$1" | sed 's/\.ko\.md$/.md/'
-    }
-    support_links "$en" > "$links_en"
-    support_links "$ko" > "$links_ko"
-    tags=0
-    if cmp -s "$tags_en" "$tags_ko"; then tags=1; fi
-    support=0
-    if cmp -s "$links_en" "$links_ko"; then support=1; fi
-    if [ "$tags" -eq 0 ]; then
-      push_issue "$ERRORS" "BILINGUAL_TAG_DRIFT" "SKILL.md and SKILL.ko.md structural tags differ" \
-        "$(jq -cn --argjson a "$(json_line_array "$tags_en")" --argjson b "$(json_line_array "$tags_ko")" '{tagsEn: $a, tagsKo: $b}')"
-    fi
-    if [ "$support" -eq 0 ]; then
-      push_issue "$ERRORS" "BILINGUAL_LINK_DRIFT" "SKILL.md and SKILL.ko.md support links differ" \
-        "$(jq -cn --argjson a "$(json_line_array "$links_en")" --argjson b "$(json_line_array "$links_ko")" '{linksEn: $a, linksKo: $b}')"
-    fi
-    ok=0
-    if [ "$tags" -eq 1 ] && [ "$support" -eq 1 ]; then ok=1; fi
-    jq -cn --argjson ok "$ok" --argjson tags "$tags" --argjson support "$support" \
-      '{ok: ($ok == 1), tags: ($tags == 1), supportLinks: ($support == 1)}' > "$WORK/coreparity.json"
-  fi
 }
 
 # ---------------------------------------------------------------------------
@@ -1185,68 +1094,6 @@ counts_json() {
   if [ "$(jq 'length' <<< "$invalid_json")" -ne 0 ]; then ok=0; fi
   jq -cn --argjson ok "$ok" --argjson checked "$checked" --argjson invalid "$invalid_json" \
     '{ok: ($ok == 1), checked: $checked, invalid: $invalid}' > "$WORK/sources.json"
-}
-
-# ---------------------------------------------------------------------------
-# checkIdParity
-# ---------------------------------------------------------------------------
-{
-  ID_DRIFT=$WORK/idparity.tsv
-  awk -v root="$ROOT" -v listfile="$REL_LOOKUP" '
-    function load_ids(f, outname,   line, id, seen, n) {
-      n = 0
-      while ((getline line < f) > 0) {
-        if (line ~ /^- SK-[A-Z]-[0-9]+:/) {
-          id = substr(line, 3)
-          sub(/:.*/, "", id)
-          if (!(id in seen)) { seen[id] = 1; ids[outname, ++n] = id }
-        }
-      }
-      close(f)
-      count[outname] = n
-    }
-    BEGIN {
-      n = 0
-      while ((getline line < listfile) > 0) {
-        if (line == "") continue
-        n++
-        order[n] = line
-        present[line] = 1
-      }
-      for (i = 1; i <= n; i++) {
-        rel = order[i]
-        if (rel ~ /\.ko\.md$/) continue
-        ko = substr(rel, 1, length(rel) - 3) ".ko.md"
-        if (!(ko in present)) continue
-        delete ids
-        delete count
-        load_ids(root "/" rel, "en")
-        load_ids(root "/" ko, "ko")
-        for (j = 1; j <= count["en"]; j++) {
-          id = ids["en", j]
-          hit = 0
-          for (k = 1; k <= count["ko"]; k++) if (ids["ko", k] == id) { hit = 1; break }
-          if (!hit) printf "%s\t%s\t%s\n", rel, ko, id
-        }
-        for (j = 1; j <= count["ko"]; j++) {
-          id = ids["ko", j]
-          hit = 0
-          for (k = 1; k <= count["en"]; k++) if (ids["en", k] == id) { hit = 1; break }
-          if (!hit) printf "%s\t%s\t%s\n", ko, rel, id
-        }
-      }
-    }
-  ' > "$ID_DRIFT"
-  drift_json='[]'
-  if [ -s "$ID_DRIFT" ]; then
-    drift_json=$(jq -Rn -c '[inputs | split("\t") | {path: .[0], missingIn: .[1], id: .[2]}]' "$ID_DRIFT")
-    jq -Rnc '[inputs | split("\t") |
-      {code: "ID_PARITY_DRIFT", message: ("Normative id " + .[2] + " is in " + .[0] + " but not in " + .[1]), path: .[0], missingIn: .[1], id: .[2]}] | .[]' \
-      "$ID_DRIFT" >> "$ERRORS"
-  fi
-  ok=1
-  if [ "$(jq 'length' <<< "$drift_json")" -ne 0 ]; then ok=0; fi
-  jq -cn --argjson ok "$ok" --argjson drift "$drift_json" '{ok: ($ok == 1), drift: $drift}' > "$WORK/idparity.json"
 }
 
 # ---------------------------------------------------------------------------
