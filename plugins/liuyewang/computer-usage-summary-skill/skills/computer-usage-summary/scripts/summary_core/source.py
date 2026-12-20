@@ -5,6 +5,8 @@ import json
 import urllib.parse
 import urllib.request
 
+from .intervals import parse_time
+
 API = "http://127.0.0.1:5600/api/0"
 
 
@@ -14,7 +16,9 @@ class ActivityWatchUnavailable(RuntimeError):
 
 def _latest_bucket_id(buckets, bucket_type):
     if not isinstance(buckets, dict):
-        raise ActivityWatchUnavailable("ActivityWatch returned an invalid bucket payload")
+        raise ActivityWatchUnavailable(
+            "ActivityWatch returned an invalid bucket payload"
+        )
     candidates = [
         (bucket_id, bucket)
         for bucket_id, bucket in (buckets or {}).items()
@@ -24,10 +28,7 @@ def _latest_bucket_id(buckets, bucket_type):
         raise ActivityWatchUnavailable(
             f"required ActivityWatch bucket is missing: {bucket_type}"
         )
-    return max(
-        candidates,
-        key=lambda item: item[1].get("last_updated") or "",
-    )[0]
+    return max(candidates, key=lambda item: _updated(item[1]))[0]
 
 
 def get_json(path, api=API):
@@ -35,33 +36,98 @@ def get_json(path, api=API):
         return json.load(response)
 
 
-def fetch_events(start, end, api=API):
+def _updated(meta):
+    try:
+        stamp = parse_time(meta.get("last_updated") or "")
+        if stamp.tzinfo:
+            return stamp.timestamp()
+    except (ValueError, AttributeError, OverflowError):
+        pass
+    return float("-inf")
+
+
+def sources(buckets, host, old_hosts, warnings, now):
+    selected = []
+    for kind in ("currentwindow", "afkstatus"):
+        latest = _latest_bucket_id(buckets, kind)
+        candidates = {
+            k: v
+            for k, v in buckets.items()
+            if isinstance(v, dict) and v.get("type") == kind
+        }
+        current = [
+            k for k, v in candidates.items() if host and v.get("hostname") == host
+        ]
+        if not current and any(
+            v.get("hostname") in old_hosts for v in candidates.values()
+        ):
+            warnings.append(f"{kind} 当前设备数据源缺失，仅查指定旧主机")
+            selected.append(
+                [k for k, v in candidates.items() if v.get("hostname") in old_hosts]
+            )
+            continue
+        if not current:
+            if host and candidates[latest].get("hostname"):
+                raise ActivityWatchUnavailable("当前设备缺少监测数据源")
+            current = [latest]
+            warnings.append("无法确认设备身份，仅使用最近的数据源")
+        if len(current) > 1:
+            warnings.append(f"{kind} 存在多个当前数据源，已合并重叠区间")
+        age = now - max(_updated(candidates[k]) for k in current)
+        if age > 600 or age < -120:
+            warnings.append(f"{kind} 当前更新时间异常，请检查监测器和时钟")
+        selected.append(
+            current
+            + [
+                k
+                for k, v in candidates.items()
+                if k not in current and v.get("hostname") in old_hosts
+            ]
+        )
+        if len(selected[-1]) < len(candidates):
+            warnings.append(f"{kind} 未合并其他设备或未指定的旧主机")
+    return selected
+
+
+def fetch_events(start, end, api=API, *, warnings=None, old_hosts=()):
     query = urllib.parse.urlencode(
         {
-            "starttime": start.astimezone(dt.timezone.utc).isoformat(),
-            "endtime": end.astimezone(dt.timezone.utc).isoformat(),
+            "start": start.astimezone(dt.timezone.utc).isoformat(),
+            "end": end.astimezone(dt.timezone.utc).isoformat(),
         }
     )
     try:
         buckets = get_json("/buckets/", api)
-        window_id = _latest_bucket_id(buckets, "currentwindow")
-        afk_id = _latest_bucket_id(buckets, "afkstatus")
-    except ActivityWatchUnavailable:
-        raise
-    except (OSError, ValueError, TypeError) as error:
-        raise ActivityWatchUnavailable(str(error)) from error
-
-    try:
-        window_events = get_json(
-            f"/buckets/{urllib.parse.quote(window_id, safe='')}/events?{query}", api
-        )
-        afk_events = get_json(
-            f"/buckets/{urllib.parse.quote(afk_id, safe='')}/events?{query}", api
-        )
-    except (OSError, ValueError, TypeError) as error:
-        raise ActivityWatchUnavailable(str(error)) from error
-    if not isinstance(window_events, list) or not isinstance(afk_events, list):
-        raise ActivityWatchUnavailable("ActivityWatch returned an invalid event payload")
-    if not window_events or not afk_events:
-        raise ActivityWatchUnavailable("ActivityWatch returned no events for the requested range")
-    return window_events, afk_events
+        if warnings is None:
+            ids = [
+                [_latest_bucket_id(buckets, k)] for k in ("currentwindow", "afkstatus")
+            ]
+        else:
+            info = get_json("/info", api)
+            ids = sources(
+                buckets,
+                info.get("hostname"),
+                old_hosts,
+                warnings,
+                dt.datetime.now(dt.timezone.utc).timestamp(),
+            )
+        result = []
+        for group in ids:
+            events = []
+            for key in group:
+                batch = get_json(
+                    f"/buckets/{urllib.parse.quote(key, safe='')}/events?{query}", api
+                )
+                if not isinstance(batch, list):
+                    raise ActivityWatchUnavailable("Invalid ActivityWatch events")
+                events.extend(batch)
+            result.append(events)
+    except (OSError, ValueError, TypeError, AttributeError) as error:
+        raise ActivityWatchUnavailable("ActivityWatch local API unavailable") from error
+    if not all(result):
+        if warnings is None:
+            raise ActivityWatchUnavailable(
+                "ActivityWatch returned no events for the requested range"
+            )
+        warnings.append("该时段窗口或状态记录缺失")
+    return tuple(result)

@@ -1,0 +1,25 @@
+; GameSkill • Character preview
+config_version=5
+
+[application]
+
+config/name="GameSkill — Character"
+run/main_scene="res://Preview.tscn"
+
+[display]
+
+window/size/viewport_width=1024
+window/size/viewport_height=640
+window/stretch/mode="canvas_items"
+
+[editor]
+
+; Import this small demo's textures and WAVs serially. Godot 4.7.2 on
+; macOS can crash in a resource import worker on the first editor scan.
+import/use_multiple_threads=false
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.047, 0.067, 0.11, 1)

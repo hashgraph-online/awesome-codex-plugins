@@ -455,8 +455,8 @@ fetches the engine's dependencies from PyPI or your configured index.
   it before ordinary commands.
 - With no warehouse to point at, `demo` generates a seeded local DuckDB warehouse
   and its `.dex/config.yml`, after which every command runs with no flags, beside
-  a small dbt project and a Dagster project that runs it (`dg dev`, as its next
-  steps print it, needs the `[dagster]` extra and no network). Offer
+  a small dbt project and a Dagster project that runs it (`dg dev`, run
+  exactly as its next steps print it, with no network). Offer
   it rather than assume it: a user who has a warehouse wants that one read. It
   only ever creates, and refuses rather than touch an existing file.
 - `config validate` checks `.dex/config.yml` and `config get [key]` shows what

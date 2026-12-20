@@ -68,7 +68,7 @@ These are MCP-server-local — Amazon never received the request.
 
 | `details[0].issue` (or substring) | Root cause | Action |
 |---|---|---|
-| "No active identity" / "identity not set" | Identity ContextVar cleared between requests | Call `set_active_identity` first thing in the current execute block. See `02-mcp-tool-behaviors.md` → Identity persistence. |
+| "No active identity" / "identity not set" | Missing scope in this HTTP block | Restore the confirmed identity when several exist, then the required profile or account and AMC headers. Check for completed writes before retrying. |
 | "No active profile" / "profile not set" | Profile not activated for the current identity | `ac_listProfiles` → `set_active_profile` with the right profileId / marketplaceId. |
 | "advertiserTypes does not include DSP" / table-not-found on `dsp_*` | SP-only instance, SQL references DSP tables | Inspect `amc_getInstance.advertiserTypes`; if `["SPONSORED_ADS"]`, rewrite SQL to use only `sponsored_ads_*` and `amazon_attributed_events_by_*` tables. |
 | "Schema mismatch" / "column not found" | SQL references a column that doesn't exist on this instance / dataset version | Check the instance's columns with `amc_listDataSources`, which is authoritative for this instance; Atlas's data-source guides (`topic: amc`) explain them. |
@@ -86,7 +86,7 @@ These are upstream — Amazon returned 401 / 403. `upstream_status` will be set.
 | 403 `Unauthorized request.` | The advertiser header carries the wrong kind of ID (a seller's merchant ID from `accountInfo.id`), or the identity has no access to this instance or entity | Check the ID first: send the `ENTITY…` `entityId` from the advertiser account's `alternateIds` entry for the profile (`02-mcp-tool-behaviors.md` → Entity / marketplace headers). If it was already an entity ID, use an instance from this identity's own `amc_listInstances`, or ask the user for access. |
 | "Terms and conditions must be accepted to continue" | Per-instance terms not accepted by this advertiser/entity | Run the terms acceptance flow (SKILL.md → Troubleshooting → Terms acceptance flow). Don't auto-accept. |
 | "Access denied" / "Unauthorized advertiser" | Entity ID on the request doesn't match the entity that owns the instance | Re-run preflight: confirm the `entityId` came from the `alternateIds` entry of the advertiser account that owns the instance, for the right marketplace. Vendor and seller entities are distinct even under the same merchant account. |
-| "Token expired" / 401 | Refresh token cycled mid-session | Re-call `set_active_identity` to mint a fresh access token. If the MCP refresh middleware is doing this automatically, this error indicates the upstream rejected the new token — check the refresh token in env. |
+| "Token expired" / 401 | Authorization may need renewal | Check the connection through the client's authentication flow. Restore scope in a new block and reconcile any uncertain write before retrying. |
 
 ## Aggregation / privacy failures
 

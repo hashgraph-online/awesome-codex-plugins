@@ -5,10 +5,10 @@
   },
   "plugins": [
     {
-      "name": "awesome-agent-skills",
+      "name": "agent-skills",
       "source": {
-        "source": "local",
-        "path": "./"
+        "source": "url",
+        "url": "https://github.com/khasky/agent-skills.git"
       },
       "policy": {
         "installation": "AVAILABLE",

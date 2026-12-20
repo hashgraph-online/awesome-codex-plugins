@@ -1,0 +1,83 @@
+/* GameSkill Studio — Balatro CRT Neon Deck & Arcade Design Tokens */
+:root {
+  --gs-felt-deep: #091a17;
+  --gs-felt-mid: #134136;
+  --gs-felt-crimson: #6b1832;
+  --gs-card-paper: #fff9eb;
+  --gs-card-lip: #d6c8ad;
+  --gs-card-ink: #161826;
+  --gs-chips: #00b4d8;
+  --gs-chips-glow: #00f5d4;
+  --gs-mult: #ff3b6b;
+  --gs-gold: #ffb703;
+  --gs-hud-bg: #131624;
+  --gs-hud-border: #2b314d;
+}
+
+.gs-balatro-card {
+  position: relative;
+  background: linear-gradient(160deg, #fffdf7 0%, var(--gs-card-paper) 65%, #f5ebd6 100%);
+  color: var(--gs-card-ink);
+  border: 2.5px solid #fffdf7;
+  border-radius: 14px;
+  box-shadow:
+    0 5px 0 var(--gs-card-lip),
+    0 14px 28px rgba(0, 0, 0, 0.52);
+  transform-style: preserve-3d;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms ease;
+}
+
+.gs-balatro-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle at var(--foil-x, 50%) var(--foil-y, 50%),
+    rgba(0, 245, 212, 0.34),
+    rgba(255, 59, 107, 0.22) 38%,
+    rgba(255, 183, 3, 0.16) 68%,
+    transparent 82%
+  );
+  mix-blend-mode: color-dodge;
+  transition: opacity 160ms ease;
+}
+
+.gs-balatro-card:hover::after,
+.gs-balatro-card[data-foil='true']::after {
+  opacity: 1;
+}
+
+.gs-chip-pill {
+  background: linear-gradient(180deg, #19c8e8 0%, #0088b2 100%);
+  color: #ffffff;
+  border: 2px solid #80f0ff;
+  border-radius: 10px;
+  box-shadow: 0 4px 0 #004e6b;
+  font-variant-numeric: tabular-nums;
+}
+
+.gs-mult-pill {
+  background: linear-gradient(180deg, #ff547d 0%, #d91c4e 100%);
+  color: #ffffff;
+  border: 2px solid #ff9eb5;
+  border-radius: 10px;
+  box-shadow: 0 4px 0 #7a0d2a;
+  font-variant-numeric: tabular-nums;
+}
+
+.gs-arcade-btn {
+  background: linear-gradient(180deg, #ffca2c 0%, #f59e0b 100%);
+  color: #1c1203;
+  border: 2px solid #fef08a;
+  border-radius: 12px;
+  box-shadow: 0 5px 0 #92400e, 0 10px 20px rgba(0, 0, 0, 0.45);
+  transition: transform 90ms ease, box-shadow 90ms ease;
+}
+
+.gs-arcade-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #92400e;
+}

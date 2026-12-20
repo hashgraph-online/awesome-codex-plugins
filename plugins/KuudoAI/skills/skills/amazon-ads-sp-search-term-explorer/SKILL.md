@@ -19,7 +19,7 @@ compatibility: Requires an Amazon Ads MCP exposing ac_listProfiles, allv1_QueryA
 license: PolyForm-Shield-1.0.0 (see LICENSE.txt)
 metadata:
   display-name: "Amazon Ads Sponsored Products Search Term Explorer"
-  version: "0.5.4"
+  version: "0.6.0"
 ---
 
 # Amazon Ads — SP Search Term Explorer
@@ -54,7 +54,7 @@ If Amazon account scope, identifier type, marketplace mapping, or account relati
 **Order:** elicit **brand markers** and **thresholds** before **`CreateReport`** when possible — segmentation is planned up front and outputs always target **two gold tables** (generic + branded). See [`threshold-elicitation.md`](references/threshold-elicitation.md) for the four-question elicitation.
 
 1. **Confirm scope** — SP only (filter `adProduct.value` = `SPONSORED_PRODUCTS`). Date range → `window_days` for sufficiency.
-2. **Identity + profile** — `list_identities` → `set_active_identity` → `set_active_profile` with the profile the user named or confirmed. Selections last for the MCP session; a new session or reconnect starts without them. See [`mcp-workflow.md`](references/mcp-workflow.md).
+2. **Identity + profile** — Use `list_identities` to resolve the user's choice. In every HTTP `execute` block, select that identity if there are several, then restore the confirmed profile. Repeat for report status checks. See [`mcp-workflow.md`](references/mcp-workflow.md).
 3. **Resolve `advertiserAccountId`** — via `allv1_QueryAdvertiserAccount` (paged with `nextToken`). This is the `amzn1.ads-account.g.*` value, not the numeric profile ID.
 4. **Field list** — submit the **pinned** `FIELDS` list in [`mcp-workflow.md`](references/mcp-workflow.md) (includes `budgetCurrency.value` with `metric.totalCost`). There is no separate validator: CreateReport rejects a bad list with a 400 (`400005` unknown field, `400004` incompatible, `400006` missing companion) and creates nothing. Fix the list from the message; never resubmit it unchanged.
 5. **CreateReport, check status, download** — create in one block and return the report ID; check `allv1_AdsApiv1RetrieveReport` (`reportIds` list) in later blocks without tight polling; fetch the signed URL with a client-side execution facility. See [`mcp-workflow.md`](references/mcp-workflow.md).
@@ -84,7 +84,7 @@ If Amazon account scope, identifier type, marketplace mapping, or account relati
 
 | Path | Contents |
 |------|----------|
-| [`references/mcp-workflow.md`](references/mcp-workflow.md) | Pinned FIELDS, session setup, create, status, signed-URL download, field error codes, v1 vs legacy |
+| [`references/mcp-workflow.md`](references/mcp-workflow.md) | Pinned FIELDS, block setup, create, status, signed-URL download, field error codes, v1 vs legacy |
 | [`references/agent-codegen-v1.md`](references/agent-codegen-v1.md) | DictReader, required-column check, ASIN partition, aggregate by `searchTerm.value` |
 | [`references/column-mapping-hints.md`](references/column-mapping-hints.md) | Role → v1 field ID table + pinned field list + "do not expect" list |
 | [`references/segment-rules.md`](references/segment-rules.md) | Brand/generic split, ASIN-vs-query partition, sufficiency gates, interest-only mode |

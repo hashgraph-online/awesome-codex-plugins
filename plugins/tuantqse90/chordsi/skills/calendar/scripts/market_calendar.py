@@ -1,13 +1,9 @@
 #!/usr/bin/env python3
-"""Market Calendar (ChordSI): earnings, Fed decisions, data releases and market days off ahead.
+"""Market Calendar (ChordSI): Fed decisions, data releases and market days off ahead.
 
-usage: market_calendar.py [--days N] [--kind macro,fomc,hours,earnings] [--symbol T] [--tradable] [--limit N]
-                          [--impact high|medium|all] [--currency USD]
+usage: market_calendar.py [--days N] [--kind macro,fomc,hours] [--impact high|medium|all] [--currency USD]
   --days      1 to 31 days from today, New York time (default 7)
   --kind      keep only these kinds (comma list)
-  --symbol    keep only earnings of these tickers (comma list), plus every non-earnings event
-  --tradable  keep only earnings of companies Chord has a stock token for (Robinhood Chain)
-  --limit     at most this many earnings rows (default 40); macro, Fed and market-hours rows are always kept
   --impact    also read the full economic-release list at this impact (one more call)
   --currency  with --impact: only releases of this currency (USD, EUR, ...)
 """
@@ -21,7 +17,7 @@ import chord_api as c  # noqa: E402
 
 c.SKILL = "calendar"
 
-KINDS = ("macro", "fomc", "hours", "earnings")
+KINDS = ("macro", "fomc", "hours")
 WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
 
@@ -53,21 +49,17 @@ def row(e, now_ms):
         r.update({"impact": e.get("impact")})
     elif k == "hours":
         r.update({"holiday": e.get("detail")})
-    elif k == "earnings":
-        r.update({"symbol": e.get("symbol"), "company": e.get("detail"), "when": e.get("when"), "epsForecast": e.get("forecast"),
-                  "onChord": {"chain": "Robinhood Chain", "address": e.get("address")} if e.get("address") else None})
     return r
 
 
 def main(argv):
-    pos, opt = c.args_of(argv, flags=("tradable",))
+    pos, opt = c.args_of(argv)
     if pos:
-        c.die("usage: market_calendar.py [--days N] [--kind macro,fomc,hours,earnings] [--symbol T] [--tradable] [--limit N] [--impact high|medium|all] [--currency USD]")
+        c.die("usage: market_calendar.py [--days N] [--kind macro,fomc,hours] [--impact high|medium|all] [--currency USD]")
     try:
         days = int(opt.get("days", 7))
-        limit = max(1, min(400, int(opt.get("limit", 40))))
     except ValueError:
-        c.die("--days and --limit must be whole numbers")
+        c.die("--days must be a whole number")
     if not 1 <= days <= 31:
         c.die("--days must be 1 to 31")
     kinds = set(KINDS)
@@ -76,7 +68,6 @@ def main(argv):
         bad = kinds - set(KINDS)
         if bad:
             c.die(f"unknown kind {', '.join(sorted(bad))}. Use: {', '.join(KINDS)}")
-    symbols = {s.strip().upper().lstrip("$") for s in str(opt.get("symbol", "")).split(",") if s.strip()}
     impact = str(opt["impact"]).lower() if opt.get("impact") else None
     if impact and impact not in ("high", "medium", "all"):
         c.die("--impact must be high, medium or all")
@@ -89,15 +80,6 @@ def main(argv):
     events = [e for e in (d.get("events") or []) if e.get("kind") in kinds and (not end or (e.get("date") or "") <= end)]
     if currency:
         events = [e for e in events if e.get("kind") != "macro" or e.get("currency") == currency]
-    if symbols:
-        events = [e for e in events if e.get("kind") != "earnings" or (e.get("symbol") or "").upper() in symbols]
-    if opt.get("tradable"):
-        events = [e for e in events if e.get("kind") != "earnings" or e.get("address")]
-    earnings = [e for e in events if e.get("kind") == "earnings"]
-    cut = max(0, len(earnings) - limit)
-    if cut:
-        keep = {id(e) for e in earnings[:limit]}
-        events = [e for e in events if e.get("kind") != "earnings" or id(e) in keep]
 
     now_ms = time.time() * 1000
     by_day = {}
@@ -108,9 +90,6 @@ def main(argv):
         "from": start, "to": end, "dates": "New York calendar days (YYYY-MM-DD); timeUtc is UTC", "asOf": iso(d.get("updatedAt")),
         "counts": counts, "days": [{"date": day, "weekday": weekday(day), "events": rows} for day, rows in sorted(by_day.items())],
     }
-    if cut:
-        res["earningsLeftOut"] = cut
-        res["note"] = f"{cut} more earnings rows; narrow with --symbol or --tradable, or raise --limit."
 
     if impact:
         r = c.ok(c.api("/v1/news/calendar", {"days": min(days, 14), "impact": impact, "currency": currency}), "economic releases")

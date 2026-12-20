@@ -265,7 +265,32 @@ example-server https://mcp.example.com/mcp K7Q2M-9XA3B
   pages, PR bodies, worktree folders named `AgentAvow-wt-...`, `r/AgentAvow` and slash
   commands such as `/agentavow:link` stay quiet otherwise. A python program that cuts or
   joins strings that name AgentAvow stays quiet only when every file it opens is
-  written out whole.
+  written out whole. Since 0.1.81 quoted text that `echo` or `printf` only prints to the
+  screen or to a plain notes file, a quoted `grep` pattern, and the program of an `awk`
+  or `jq` that can only read its input files are text, not paths, when every other part
+  of the command only reads, prints or moves between folders; a notes file a command
+  only writes to (`> out.md`) is not read as a script; and a here-document inside a
+  quoted `$(...)` (a PR body) is read as one. Quoted code handed to a shell or an
+  interpreter is still checked, and so is a later step that runs such a note. Also
+  since 0.1.81 a search that walks folders (`grep -r`, `rg`, `ag`, `ack`) asks when it
+  starts at AgentAvow's folder, its settings folder, or a folder above either.
+  Since 0.1.82 a command the guard can't follow in full (a wildcard, a pipe into
+  `awk`, a variable, a program it can't read) asks only when something in it could
+  lead to either folder: a path at, inside or above one (the home folder, `/Users`,
+  `/`, `~/.cache`), as written or through a link or `..`; a glob that can match one; a
+  folder change, variable or substitution whose value it can't tell, used as a path; code
+  run from text it can't read (`eval`, `source`, a pipe into a shell, `xargs` fed by a list
+  it can't tell); or program text that names the folder's files, asks for the home
+  folder, climbs out of its folder or decodes text. Everything else runs without a
+  question. A step that names AgentAvow's files asks as before.
+  Since 0.1.83 a relative path is judged from the folder the step is in: from a project
+  it doesn't ask, from `~/.cache` or `~/.config` it does. A variable this command sets to
+  plain text holds that text; one set elsewhere, or one the shell gives a folder (`HOME`,
+  `PWD`, `OLDPWD`, `CDPATH`, `TMPDIR`, `XDG_*`), can't be told. The guard also reads code
+  kept in variables that programs run (`GIT_EDITOR`, `PAGER`, ...), in aliases and in
+  files other tools run commands from (`package.json`, a `Makefile`), and it checks a
+  few kinds of step it used to let through: decoded text run as code, a whole folder
+  copied after a `cd ..`, and a link in the working folder.
 
 Settings, all optional, read from the environment and never sent anywhere.
 
@@ -324,7 +349,7 @@ start a new session or run `/reload-plugins`. Steps from
 [Claude Code's docs](https://code.claude.com/docs/en/discover-plugins#keep-plugins-updated).
 
 Since 0.1.64, an install that is behind says so once a day at session start, for
-example: "AgentAvow 0.1.45 is out of date (latest 0.1.79). Run claude plugin update
+example: "AgentAvow 0.1.45 is out of date (latest 0.1.83). Run claude plugin update
 agentavow-trust@agentavow in a terminal, or turn on auto-update in /plugin →
 Marketplaces → agentavow." It learns the latest version from the answer to the
 once-a-day active request (see below), so `AGENTAVOW_ANON_ID=off` turns it off too.
@@ -498,14 +523,14 @@ AgentAvow, so it never sends it.
 **Once a day** (the first session start of each UTC day, even when there is nothing new
 to check) the session-start hook sends one more small request, a POST to
 `https://agentavow.com/api/v1/public/plugin/active` with the same install ID header and
-a body of `{"version": "0.1.79", "app": "desktop"}`: the plugin version and the app
+a body of `{"version": "0.1.83", "app": "desktop"}`: the plugin version and the app
 type, one of `desktop`, `cli`, `sdk`, `cloud` or `other`, read from Claude Code's
 `CLAUDE_CODE_ENTRYPOINT`. No tool, server, path or repo name goes in it. It lets
 AgentAvow count the machines the plugin protects, including the many days the hook
 answers from its cache and sends nothing else. The day it was sent is kept in the
 hook's cache file so it never goes twice in a day; it waits at most 2 seconds, runs
 beside the check, prints nothing, and a failure is simply skipped. `AGENTAVOW_ANON_ID=off`
-turns it off too. Its answer is the same for everyone, `{"latest": "0.1.79"}`: the newest
+turns it off too. Its answer is the same for everyone, `{"latest": "0.1.83"}`: the newest
 plugin version, kept in the cache file so the hook can say when your copy is behind.
 
 **It does not send:**

@@ -1,6 +1,6 @@
 ---
 name: awesome-logging-standards
-description: "Applies structured logging: levels, PII redaction, request logging, wide events (canonical log lines). Use when adding or reviewing logs, choosing levels, or after logs failed or leaked data in an incident."
+description: "Applies structured logging: levels, PII redaction, request logging, wide events (canonical log lines). Use when asked to add, structure or review logging, choose levels, or stop logs leaking data."
 license: MIT
 metadata:
   author: Khasky

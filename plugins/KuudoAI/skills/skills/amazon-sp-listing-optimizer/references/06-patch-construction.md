@@ -9,7 +9,7 @@ Load this when constructing a `listings_patchListingsItem` body, especially for 
 `listings_patchListingsItem` corresponds to SP-API `PATCH /listings/2021-08-01/items/{sellerId}/{sku}`.
 
 **Required parameters:**
-- `sellerId` — the seller's merchant ID (e.g., `A3433YFPRAEA9F`); on a server with identity selection, it's the selected identity's `label` only when that label is a merchant ID. A managed-app identity's label is a store name; read the merchant ID from `pricing_getPricing` as `11-tool-access.md` shows
+- `sellerId` — use the seller's verified merchant ID. Follow the provider mapping and Pricing fallback in `11-tool-access.md`. A managed-app label is a store name.
 - `sku` — the SKU to patch
 - `marketplaceIds` — array containing the marketplace ID (e.g., `['ATVPDKIKX0DER']`)
 - `productType` — the product type from `listings_getListingsItem` summaries (e.g., `APRON`, `BOOK_DOCUMENT_STAND`, `TABLE_RUNNER`)
@@ -209,7 +209,7 @@ Always preview first. Even for "obvious" fixes. If the preview reports issues, f
 
 ## Confirmation
 
-After the user's explicit confirmation in chat, submit the **same** call without `mode`, in a new `execute` block that calls `set_active_identity` first (see `11-tool-access.md`).
+After the user's explicit confirmation in chat, submit the **same** call without `mode`, in a new `execute` block that restores the confirmed identity and marketplace first (see `11-tool-access.md`).
 
 Wrappers that use `confirm=true` also take an `idempotency_key` — a fresh, unique string bound to that patch outcome once consumed. A descriptive format is easiest to trace: `<sku>-<field>-<YYYYMMDD>-<short-desc>` (e.g. `mc-bs-01-bullets-20260512-iron-fix`).
 

@@ -67,4 +67,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every AI search endpoint with its full contract: https://okdata.online/apis/ai_search/?src=skill-okdata-ai-search
 
-Generated from okdata catalog 9e1b277a4a819228, price book 20a821bb92d49e54.
+Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.

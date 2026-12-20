@@ -10,22 +10,26 @@ configuration is transcribed from `https://paperclip.gxl.ai/install` and is not 
 
 ## 1. Install the CLI
 
-### One-line installer (recommended, macOS and Linux)
+### Installer script (recommended, macOS and Linux)
+
+This is the vendor's supported install path. It executes a remotely-fetched script with the user's
+privileges, and there is no published checksum or signature to verify it against — so never pipe the
+download directly into a shell, and never execute the downloaded script from the agent. Download it
+to a file, record its own SHA-256 for your audit trail, and read it end to end:
 
 ```bash
-curl -fsSL https://paperclip.gxl.ai/install.sh | bash
+curl -fsSL -o paperclip-install.sh https://paperclip.gxl.ai/install.sh
+sha256sum paperclip-install.sh   # Linux; on macOS use: shasum -a 256 paperclip-install.sh
+less paperclip-install.sh        # read it before running anything
 ```
 
-This is the vendor's supported install path, and it executes a remotely-fetched script with the
-user's privileges — there is no published checksum or signature to verify it against. Get the user's
-go-ahead before running it, and read it first if they want that:
-
-```bash
-curl -fsSL https://paperclip.gxl.ai/install.sh | less
-```
+Once you have reviewed the script, hand it and the recorded hash to the user and ask them to run it
+themselves — do not run it from a tool call, and never run the bare URL directly.
 
 The same applies after install: the CLI self-updates opportunistically, so the code that runs can
-change between invocations. `paperclip --version` tells you what actually ran.
+change between invocations. Gate this deliberately — run `paperclip --version` before and after
+`paperclip update` (or any command that might trigger a background update) and tell the user if the
+version changed.
 
 This drops a self-contained CLI in `~/.paperclip/` and a launcher on your `PATH` (on macOS,
 `~/.local/bin/paperclip`). It bundles its own interpreter and dependencies under `~/.paperclip/lib/`,
@@ -42,15 +46,24 @@ export PATH="$HOME/.local/bin:$PATH"      # add to ~/.zshrc or ~/.bashrc to pers
 Use this when you want the package inside an environment you control — for example to import the
 Python SDK alongside your own code.
 
+The wheel URL is unversioned — it resolves to whatever build is current, `gxl-paperclip` is not
+published on PyPI, and the vendor publishes no checksum for it. Do not install straight from that URL.
+Download it to a file, record its hash, inspect its contents, give it a versioned local filename, and
+install that file only after the user agrees:
+
 ```bash
-uv pip install https://paperclip.gxl.ai/paperclip.whl
+curl -fsSL -o paperclip.whl https://paperclip.gxl.ai/paperclip.whl
+sha256sum paperclip.whl   # Linux; on macOS use: shasum -a 256 paperclip.whl
+unzip -l paperclip.whl                               # inspect contents before installing
+VERSION=$(unzip -p paperclip.whl '*.dist-info/METADATA' | grep '^Version:' | awk '{print $2}')
+mv paperclip.whl "paperclip-${VERSION}.whl"           # pin the version into the filename you install
+uv pip install "./paperclip-${VERSION}.whl"
 paperclip setup        # = paperclip login + paperclip install
 ```
 
-Two caveats. The wheel URL is unversioned, so it resolves to whatever is current — there is no pinned,
-hash-verified release to install instead, and `gxl-paperclip` is not published on PyPI. And the
-unrelated `paperclip` package **is** on PyPI: `uv pip install paperclip` installs the wrong software.
-Always install from the full URL.
+Also note the unrelated `paperclip` package that **is** on PyPI: `uv pip install paperclip` installs
+the wrong software. Always install from the downloaded, renamed wheel file — never by package name,
+and never by piping the bare URL into `uv pip install`.
 
 ### Windows
 

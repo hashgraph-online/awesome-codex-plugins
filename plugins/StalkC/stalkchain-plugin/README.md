@@ -1,8 +1,12 @@
 # StalkChain for Claude
 
+[![StalkChain Data MCP connector](https://glama.ai/mcp/connectors/com.stalkchain/data/badges/score.svg)](https://glama.ai/mcp/connectors/com.stalkchain/data)
+
 Crypto research in plain English. Ask Claude to check a coin before you buy it, vet a trader before you copy them, see what the top traders are buying right now, review a wallet, or alert you when a price is crossed. It works across Solana, Ethereum, Base, BNB Chain, Monad, Hyperliquid and Robinhood Chain, plus the StonkFun launchpad.
 
 The plugin never trades, moves funds or signs anything. The only thing it can change is your own StalkChain alerts, and only after you confirm.
+
+**Try it before installing.** The server is listed on [Glama](https://glama.ai/mcp/connectors/com.stalkchain/data), where you can browse its tools, check its quality score and test it in the [MCP Inspector](https://glama.ai/mcp/inspector). It is also in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=com.stalkchain/data) as `com.stalkchain/data`.
 
 ## What's inside
 

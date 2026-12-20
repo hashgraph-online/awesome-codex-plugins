@@ -13,6 +13,12 @@ Bump rules:
 
 Every bump also updates the `evals/evals.json` `skill_version`.
 
+## [0.8.0] - 2026-12-19
+
+### Changed
+
+- Restore the confirmed seller and marketplace on each live report block.
+
 ## [0.7.1] - 2026-10-28
 
 ### Added

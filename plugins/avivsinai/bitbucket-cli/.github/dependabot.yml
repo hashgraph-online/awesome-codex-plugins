@@ -22,6 +22,9 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      actions:
+        patterns: ["*"]
     assignees:
       - avivsinai
     cooldown:

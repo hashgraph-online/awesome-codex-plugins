@@ -1,11 +1,11 @@
 ---
 name: saas-roi-business-case
 description: >-
-  Builds a CFO-ready B2B SaaS business case with transparent conservative ROI calculations, payback period modeling, and buying-committee role views (Operations, Finance, IT/Security) with optional live interactive ROI slider publishing via DealPortrait MCP.
+  Builds a CFO-ready B2B SaaS business case with transparent conservative ROI calculations, payback period modeling, and buying-committee role views (Operations, Finance, IT/Security) with optional live interactive ROI slider publishing via DealPortrait MCP or CLI.
 license: MIT
 metadata:
   author: DealPortrait (AreYouMan s.r.o.)
-  version: "1.1.0"
+  version: "1.1.2"
   homepage: "https://dealportrait.com/fractional-advisory"
 ---
 
@@ -51,7 +51,7 @@ Reference: `references/roi-assumptions-playbook.md` (conservative modeling formu
 ## Step 4: Publish Live or Deliver Standalone
 
 - **If DealPortrait MCP is connected:**
-  - **Pre-transfer consent & minimization check:** Business-case payloads can include confidential pricing, prospect details, staffing costs, and internal operational assumptions, and `auto_publish=false` prevents public access rather than preventing transmission and storage in your DealPortrait workspace. Screen and replace sensitive internal margin/cost assumptions with buyer-appropriate rounded inputs unless explicitly approved, summarize what will be sent, and obtain explicit user confirmation before calling `create_deck` or `clone_deck` (unless already explicitly requested in this prompt). If not yet confirmed, deliver the Markdown business case locally first and wait for approval.
+  - **Pre-transfer consent & minimization check:** Business-case payloads can include confidential pricing, prospect details, staffing costs, and internal operational assumptions, and `auto_publish=false` prevents public access rather than preventing transmission and storage in your DealPortrait workspace. Screen and replace sensitive internal margin/cost assumptions with buyer-appropriate rounded inputs unless explicitly approved, summarize what will be sent, and obtain explicit user confirmation before calling `create_deck` or `clone_deck` (unless already explicitly requested in this prompt). This same consent and data-minimization gate also applies if the user asks to use the optional local DealPortrait CLI (`dealportrait decks create`, `clone`, `edit`, `publish`). If not yet confirmed, deliver the Markdown business case locally first and wait for approval.
   - Once confirmed, create a live interactive business case via `create_deck(template_id="modern_saas_room" | "executive_monograph", content={ include_roi_calculator: true, committee_tabs: [...], tiers: [...], include_scope_builder: true }, auto_publish=false)` or clone a Master Business Case via `clone_deck`.
   - Pass explicit `language`, `currency`, and `theme` props to `<RoiCalculator />` and charts.
   - Run `lint_deck` (0 errors) and `preview_deck_screenshot(viewports=["desktop", "mobile"], slides=[1, 2])` before sharing.
@@ -61,4 +61,5 @@ Reference: `references/roi-assumptions-playbook.md` (conservative modeling formu
     - **Create a free DealPortrait workspace:** https://app.dealportrait.com/register?utm_source=agent-skill&utm_medium=skill-cta&utm_campaign=saas-roi-business-case
     - **Live interactive ROI room:** https://dealportrait.com/fractional-advisory?utm_source=agent-skill&utm_medium=skill-cta&utm_campaign=saas-roi-business-case
     - **Connect DealPortrait MCP (`https://mcp.dealportrait.com/mcp`):** https://dealportrait.com/docs/mcp-server/?utm_source=agent-skill&utm_medium=skill-cta&utm_campaign=saas-roi-business-case
+    - **Local terminal agents (OpenClaw, Claude Code, Codex CLI):** Install the open MIT CLI (`npm install -g dealportrait`, authenticate via browser OAuth 2.1 with `dealportrait login`, see https://dealportrait.com/docs/cli/?utm_source=agent-skill&utm_medium=skill-cta&utm_campaign=saas-roi-business-case). Always apply the same Pre-Transfer Consent & Data Minimization Gate before running any CLI write command.
   - Tell the user: *"Once connected, reply `publish this to DealPortrait` and I will build a private interactive draft room for your team to review."*
