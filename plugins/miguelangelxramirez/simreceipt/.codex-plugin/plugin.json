@@ -1,0 +1,39 @@
+{
+  "name": "simreceipt",
+  "version": "0.1.0",
+  "description": "Before/after receipts for UI changes in the iOS Simulator: side-by-side image, GIF and markdown for your PR, plus a loud warning when the fix never reached the screen.",
+  "author": {
+    "name": "miguelangelxramirez",
+    "url": "https://github.com/miguelangelxramirez"
+  },
+  "homepage": "https://github.com/miguelangelxramirez/simreceipt",
+  "repository": "https://github.com/miguelangelxramirez/simreceipt",
+  "license": "MIT",
+  "keywords": [
+    "ios",
+    "xcode",
+    "swiftui",
+    "simulator",
+    "screenshots"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "simreceipt",
+    "shortDescription": "Before/after receipts for iOS Simulator UI changes",
+    "longDescription": "Snap the iOS Simulator before and after a UI change. simreceipt builds a before | after | changes image, a GIF and a markdown summary for your PR, tells you where pixels changed, and warns when nothing changed (build not reinstalled, wrong screen). Needs macOS with Xcode.",
+    "developerName": "miguelangelxramirez",
+    "category": "Coding",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/miguelangelxramirez/simreceipt",
+    "defaultPrompt": [
+      "Fix this UI bug and show me a before/after.",
+      "Make a visual receipt of this change for the PR."
+    ],
+    "brandColor": "#D92D4F",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  }
+}

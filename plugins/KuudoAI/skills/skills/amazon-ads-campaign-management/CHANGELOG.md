@@ -13,6 +13,12 @@ Bump rules:
 
 Every bump also updates the `evals/evals.json` `skill_version`.
 
+## [0.2.0] - 2026-12-19
+
+### Changed
+
+- Restore profile or advertiser scope per HTTP block and check returned rows against requested filters.
+
 ## [0.1.0] - 2026-11-19
 
 ### Added

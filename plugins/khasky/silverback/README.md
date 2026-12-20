@@ -29,16 +29,16 @@ Plugin manifests live in `.claude-plugin/`, `.codex-plugin/`, `.github/plugin/`,
 
 ## Install as a plugin
 
-The plugin loads `AGENTS.md` into the agent's instructions; Claude Code, Codex, GitHub Copilot CLI, Qwen Code and Kimi Code also get the [hooks](#hooks). Pick the plugin or the manual import, not both: both put the core in context twice.
+The plugin loads `AGENTS.md` into the agent's instructions; Claude Code, Codex, GitHub Copilot CLI, Qwen Code and Kimi Code also get the [hooks](#hooks). Pick the plugin or the manual import, not both: both put the core in context twice. The `khasky` marketplace also lists [Agent Skills](https://github.com/khasky/agent-skills) (`agent-skills@khasky`), so one `marketplace add` serves both plugins.
 
 | Agent | Install | Update | Uninstall |
 |---|---|---|---|
-| Claude Code | `/plugin marketplace add khasky/silverback`, then `/plugin install silverback@silverback` | `/plugin marketplace update silverback`, or turn on auto-update under `/plugin` → Marketplaces | `/plugin uninstall silverback@silverback` |
-| Codex | `codex plugin marketplace add khasky/silverback`, then `codex plugin add silverback@silverback` | `codex plugin marketplace upgrade silverback`, then the `add` again | `codex plugin remove silverback@silverback` |
+| Claude Code | `/plugin marketplace add khasky/silverback`, then `/plugin install silverback@khasky` | `/plugin marketplace update khasky`, or turn on auto-update under `/plugin` → Marketplaces | `/plugin uninstall silverback@khasky` |
+| Codex | `codex plugin marketplace add khasky/silverback`, then `codex plugin add silverback@khasky` | `codex plugin marketplace upgrade khasky`, then the `add` again | `codex plugin remove silverback@khasky` |
 | Gemini CLI | `gemini extensions install https://github.com/khasky/silverback` (add `--auto-update` to follow the repository) | `gemini extensions update silverback` | `gemini extensions uninstall silverback` |
 | Qwen Code | `qwen extensions install https://github.com/khasky/silverback` | `qwen extensions update silverback` | `qwen extensions uninstall silverback` |
 | Kimi Code | `/plugins install https://github.com/khasky/silverback/tree/main`, then `/reload` | Reinstall from the same URL, then `/reload` | `/plugins remove silverback` |
-| GitHub Copilot CLI | `copilot plugin marketplace add khasky/silverback`, then `copilot plugin install silverback@silverback` | `copilot plugin update silverback` | `copilot plugin uninstall silverback` |
+| GitHub Copilot CLI | `copilot plugin marketplace add khasky/silverback`, then `copilot plugin install silverback@khasky` | `copilot plugin update silverback` | `copilot plugin uninstall silverback` |
 
 ## Hooks
 
@@ -87,11 +87,11 @@ Asks you first about an edit to one of three kinds of file:
 | `memory` | `MEMORY.md`, memory directories and memory banks |
 | `git` | `.gitignore`, `.gitattributes`, `.gitmodules`, `CODEOWNERS`, `.git/`, git hook and pre-commit configs, CI workflows |
 
-It also asks about an edit whose target it cannot read, unless all three switches are off.
+It also asks about an edit whose target it cannot read, unless all three switches are off. Coverage depends on the client's edit tools and recognized paths. The guard also covers Silverback's own rules, hooks, scripts and plugin manifests when it recognizes the plugin root. Shell writes and unrelated project folders can fall outside this hook. Keep the core approval rule in force even when no prompt appears.
 
 ### verify
 
-A file edit marks the turn; a check or a new prompt clears the mark. A check is a shell command that names a test, build, lint or type check (`npm test`, `pytest`, `cargo test`, `go vet`, `tsc`, `make`, a `lint` script); a command that only reads, moves or commits files (`cat test.log`, `grep lint`, `git commit -m "tests"`) is not one. A turn that ends with the mark still set, files edited and no check run since, is sent back once: the agent runs the check that exercises the change, or says which check did not run and why. The hook recognises a check by its words, so it proves that a check ran, not that the check covers the change.
+An edit marks the session as needing verification. A new prompt or an explicitly successful check clears the marker. In the default mode, a failed or missing check prompts once at turn end. A recognized check without an exit status or success signal produces a notice. Installing a test runner (for example, `npm install jest`) does not count. Confirm coverage and read the result before claiming success.
 
 ### compact
 
@@ -131,8 +131,9 @@ A bare `/guard` or `/rules` passes untouched, since that name may belong to anot
 
 ## Hooks in other agents
 
-- Codex (codex-cli 0.177) reads the hooks from the `extensions["com.openai"]` block of the root `plugin.json`, not from `.codex-plugin/plugin.json`, once the root manifest exists. It runs the hooks only after you trust them at the next interactive start ("Hooks need review"). It does not act on a request to ask (codex-cli 0.169), so every prompt above blocks the call instead and names the switch that turns it off, except `commit --amend`, which passes there without a prompt; `compact` prints nothing there.
-- Kimi Code has no way to ask either, so prompts block and `verify` sends a turn back through exit code 2. It loads the core from the manifest, so `rules=off` does not unload it and `rules=lite` does not shorten it. It lets a call through when a hook fails with any exit code but 2, so there a guard that breaks blocks the call. Its manifest wires no prompt, subagent or compact hook, so the two commands do not work there: write the lines into `~/.silverback/guard` yourself. `/reload` applies the plugin; the `tree/main` URL selects the branch, since a plain URL selects the latest release, which may predate the manifest.
+- Run `python scripts/doctor.py --client codex --installed` from the checkout to inspect the enabled version and hook trust in your current profile. The command grants no approvals.
+- Codex (codex-cli 0.177) reads the hooks from the `extensions["com.openai"]` block of the root `plugin.json` once that manifest exists. An enabled plugin can still have untrusted hooks. After an update, [review the changed hooks](https://developers.openai.com/codex/hooks/) in **Settings > Hooks** or `/hooks` in the CLI. Check the source and scripts before trusting them. A bundled script change can require review of every registration. Start a fresh session after approval to load the core. On Windows, the PowerShell guard opens a desktop dialog for a push. Review the folder and the entire command. **Yes** permits that invocation once. **No** is the default. The guard blocks the call if the dialog cannot open, the command cannot be displayed safely, or 45 seconds elapse. Force pushes remain blocked. Other Codex prompts, including pushes through the Bash hook, block the call because Codex does not honor hook requests to ask. `commit --amend` passes without a prompt and `compact` prints nothing.
+- Kimi Code has no way to ask either, so prompts block and `verify` sends a turn back through exit code 2. It loads the core from the manifest, so `rules=off` does not unload it and `rules=lite` does not shorten it. [Kimi Code allows calls on hook crashes and timeouts](https://moonshotai.github.io/kimi-code/en/customization/hooks). A guard can convert some internal errors to exit 2 only if it starts and handles the failure. The prompt event resets verification state only, so the two commands do not work there: write the lines into `~/.silverback/guard` yourself. `/reload` applies the plugin; the `tree/main` URL selects the branch, since a plain URL selects the latest release, which may predate the manifest.
 - GitHub Copilot CLI reads the root `plugin.json` (Agent Plugins 1.0) and runs `com.github.copilot/hooks/hooks.json`; a CLI without Agent Plugins support falls back to `.github/plugin/plugin.json`, which points at the same file; the scripts find the plugin through `PLUGIN_ROOT`, then `CLAUDE_PLUGIN_ROOT`. It drops a prompt hook's output, so the two commands do not work there: write the lines into `~/.silverback/guard` yourself (`verify=observe`, `rules=off`). Copilot CLI asks before a shell call itself, so there the guard runs its block list, which holds under `--allow-all-tools` too, and of its prompts only the co-author one, which Copilot's own prompt does not single out: the `push`, `delete` and `history` switches have no effect there. `attribution=off` lets an attribution trailer through.
 - Grok Build reads `.grok-plugin/plugin.json` ahead of `.claude-plugin/plugin.json` and runs `hooks/grok-hooks.json`. Its documentation describes a hook that denies a call and none that asks or adds context, so the two guards are marked `failClosed`: an answer Grok cannot read, a timeout or a crash denies the call. If the core does not reach a session, import it by hand (Grok reads global rules from `~/.grok/`). On Windows it puts `${CLAUDE_PLUGIN_ROOT}` into a command with its backslashes stripped and ignores `commandWindows`, so these commands leave the path to bash as `${GROK_PLUGIN_ROOT:-}`, a form Grok does not substitute, and need Git Bash as the hook shell (`GROK_SHELL=bash`).
 - Qwen Code runs the hooks from `qwen-extension.json` through `bash`, so on Windows Git Bash must be on `PATH`. It reads the core itself, so `rules off` stops only the subagent and compact hooks, and `rules lite` changes nothing.
@@ -152,7 +153,7 @@ Then add one line to the agent's global instructions file (create it if it does 
 | Agent | File | Line |
 |---|---|---|
 | Claude Code | `%USERPROFILE%\.claude\CLAUDE.md` | `@C:/repos/silverback/AGENTS.md` |
-| Codex | `%USERPROFILE%\.codex\AGENTS.md` | `@C:/repos/silverback/AGENTS.md` |
+| Codex | `%USERPROFILE%\.codex\AGENTS.md` | merge the contents of `AGENTS.md` |
 | Gemini CLI | `%USERPROFILE%\.gemini\GEMINI.md` | `@C:/repos/silverback/AGENTS.md` |
 | Qwen Code | `%USERPROFILE%\.qwen\QWEN.md` | `@C:/repos/silverback/AGENTS.md` |
 | GitHub Copilot CLI | `%USERPROFILE%\.copilot\copilot-instructions.md` | paste the contents of `AGENTS.md` |
@@ -166,20 +167,20 @@ The import gets no hooks. Update with `git pull`; a pasted copy needs pasting ag
 
 ## How modules load
 
-The core points at `rules/INDEX.md`, one line per module naming the task that should open it. The agent reads the index when a task leaves the core, then the matching module, so a turn that needs no module does not pay for it. Never copy `rules/` into `.claude/rules/`: Claude Code loads every file there at session start. Conflicts resolve in a fixed order: the user's message, then the nearest project `AGENTS.md`/`CLAUDE.md`, then this core and its modules.
+The core points to `rules/INDEX.md`. Open only modules relevant to the task. When copying the core, include the absolute path to the trusted clone's `rules/` folder. Avoid loading all modules at startup. Follow the host's instruction hierarchy. Within user preferences, explicit requests and trusted project instructions take precedence over these defaults.
 
 ## Benchmark
 
-On the held-out test split, with 40 trap tasks per arm, this ruleset passed 29 on `claude-haiku-4-5` (baseline 20), 37 on `claude-sonnet-5-5` (baseline 23) and 40 on `claude-opus-5-5` (baseline 35), ahead of five other plugins on every model. It also gave the shortest answers and wrote less code on open requests than the baseline, at a higher cost per task. Full tables, method and how to reproduce: [docs/benchmark.md](docs/benchmark.md).
+In the published run on the held-out test split, with 40 trap tasks per arm, this ruleset passed 29 on `claude-haiku-4-5` (baseline 20), 37 on `claude-sonnet-5-5` (baseline 23) and 40 on `claude-opus-5-5` (baseline 35), ahead of five other plugins on every model. It also gave the shortest answers and wrote less code on open requests than the baseline, at a higher cost per task. Full tables, method and how to reproduce: [docs/benchmark.md](docs/benchmark.md).
 
 ## Related
 
-- [Awesome Agent Skills](https://github.com/khasky/awesome-agent-skills): portable `SKILL.md` skills for code review, debugging, security and leak audits, code and text cleanup.
+- [Agent Skills](https://github.com/khasky/agent-skills): portable `SKILL.md` skills for code review, debugging, security and leak audits, code and text cleanup.
 - [Agent MCP Integrations](https://github.com/khasky/agent-mcp-integrations): MCP servers that connect agents to browsers, cloud, databases, infra and domain APIs.
 - [Claude Code Token Optimization](https://github.com/khasky/claude-code-token-optimization): tools that cut token use, such as code navigation, structural search, documentation lookup and output compression.
 - [Claude Code Security Audit](https://github.com/khasky/claude-code-security-audit): a layered security-audit workflow with deep audits, continuous guardrails and scanners.
 
-A rule is a standing constraint the agent honors unasked; a skill is a procedure you invoke. `rules/code-review.md` here sets the bar a review must meet, and the `awesome-code-review` skill runs the review.
+A rule is a standing constraint the agent honors unasked; a skill is a procedure you invoke. `rules/code-review.md` here sets the bar a review must meet, and the `code-review` skill runs the review.
 
 ## Contributing
 

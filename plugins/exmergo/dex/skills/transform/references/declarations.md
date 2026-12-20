@@ -392,7 +392,7 @@ a floor. An unknown estimate says why, and Dex never guesses one:
 | `outside_allowlist` | a source outside the source allowlist; `prod` authorizes only where the project's models build |
 | `not_in_manifest` | the compiled manifest does not hold the model (one this plan creates, or a project dbt has not parsed since), so its production name is not known |
 | `untracked_input`, `lineage_unverified` | a view whose compiled SQL reads a relation its lineage does not name, or one dbt has not compiled, so its inputs are not all known (a dev build compiles it) |
-| `placement_changed` | this plan changes where the model builds (its alias, schema or database, or `dbt_project.yml`), so the compiled manifest's placement is not what production will read |
+| `placement_changed` | this plan changes where the model builds (its alias, schema or database, or `dbt_project.yml`), or changes a source whose new placement cannot be resolved from its YAML. A fully named source is priced at its new location |
 | `stale_test` | a listed test the declaration no longer gives, which still runs as written |
 | `relation_unnamed`, `relation_unresolved` | an input the plan could not name, or a source the compiled manifest does not hold |
 | `metadata_read_billed` | the catalog read itself bills (Redshift Serverless wakes its workgroup), so a plan does not read it unasked |
@@ -1887,9 +1887,20 @@ time partitions:
   never sees this branch, so the plan holds the rewrite instead, whoever wrote
   it: the fallback arm is the original branch verbatim, and the full build
   (every byte outside the branch, its tags and any `{% else %}`) is
-  unchanged. CRLF and LF read as one line ending. A rewrite that fails either
-  check, Dex's or one in the payload's own `model_sql` edit, is refused,
-  naming the model; make any other change to the model in a plan of its own.
+  unchanged. The window arm is read too: one `WHERE` filtering the model's
+  rows has to AND `<column> >= min_date` and `<column> < max_date` on the
+  partitions' column (the input column the model outputs it from, where it
+  renames it), each a condition of its own whose bound is the date itself
+  (either side of the operator, under a cast or beside other predicates), so
+  `where 1=1`, a closed `<=`, a shifted bound or bounds inside an `EXISTS`
+  are refused. CRLF
+  and LF read as one line ending. A rewrite that fails a check, Dex's or one
+  in the payload's own `model_sql` edit, is refused, naming the model; make
+  any other change to the model in a plan of its own. An edit to a model that
+  already carries the window is held to the same checks against the branch as
+  it read before the window: it may change the window arm alone. To change
+  the fallback or the full build, write the model without the window and
+  declare `partitions` again in the same plan, which writes it.
   The window's own tags carry no whitespace control (`{%-`, `-%}`), which
   would change the fallback as dbt renders it.
 - **Where the window cannot be written,** `partitions` is refused, naming why:
@@ -1904,15 +1915,24 @@ time partitions:
   `select *` that does not replace, rename or exclude it, and both have to
   trace to one input relation; a computed one is refused), or a watermark that
   reads another column from `{{ this }}` than the one the partitions are cut
-  on. A model whose SQL already reads both vars is accepted as written, with
-  no rewrite. One that reads only one of them for its own purpose is
-  rewritten, with a warning that a partitioned run sets it too. A
+  on. The partition column is followed along its whole path, through every
+  CTE, subquery and `*` modifier, and the watermark's column is read in the
+  SELECT that compares it: a CTE that shifts the clock under its own name is
+  refused, and a join that also outputs the other relation's clock under
+  another name is not. A model whose SQL already reads both vars is accepted
+  as written, with no rewrite, under the replay rule below. It is refused where it reads them
+  only outside its `{% if is_incremental() %}` branch: its incremental run
+  then keeps the branch's own filter, and a backfill of an old window skips
+  that window's rows. A model with no such branch reads them on every run.
+  One that reads only one of them for its own purpose is rewritten, with a
+  warning that a partitioned run sets it too. A
   `partitions` the model's YAML already holds, which this declaration does
   not state, writes nothing. The rewrite carries jinja control flow, so a
   `--no-parse` plan refuses it (only dbt's compile checks a model's control
   flow).
 - **Replaying a window.** The window selects its whole range on every run, so
-  a partition run again loads it again. The rewrite is refused, naming
+  a partition run again loads it again. The rewrite, and a model accepted as
+  written, is refused, naming
   `incremental_strategy` and `unique_key`, where that would add its rows
   twice: an effective strategy of `append`, or `merge` or `delete+insert`
   (ClickHouse's `delete_insert`) with no `unique_key` (an empty list is

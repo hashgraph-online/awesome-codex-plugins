@@ -3,8 +3,8 @@
 <h1 align="center">macbox</h1>
 
 <p align="center"><b>A real Mac for your coding agent.</b><br>
-Claude Code, Codex, Cursor, or any MCP client can build, test, run, and tap through native iOS
-apps from Linux, a cloud sandbox, or WSL on Windows.</p>
+Develop native iOS and macOS apps with Claude Code, Codex or Cursor.
+Use local skills on your machine and run builds and tests on a remote Mac.</p>
 
 <p align="center">
 <a href="https://www.npmjs.com/package/macbox"><img src="https://img.shields.io/npm/v/macbox" alt="npm"></a>
@@ -13,10 +13,29 @@ apps from Linux, a cloud sandbox, or WSL on Windows.</p>
 <a href="https://glama.ai/mcp/servers/opslane/macbox-agent"><img src="https://glama.ai/mcp/servers/opslane/macbox-agent/badges/score.svg" alt="macbox MCP server on Glama" height="20"></a>
 </p>
 
-Coding agents run on Linux, and Xcode doesn't. So when an agent changes an iOS app it can't
-build it, run the tests, or see whether the screen it just edited looks right. macbox sends
-the project to a Mac mini running the latest Xcode and gives the agent back what it needs to
-check its own work:
+## Free Apple development skills
+
+Use these skills with an existing Xcode checkout, a CI log or source files on Linux or Windows.
+Local analysis needs no macbox account, CLI or Mac minutes. Your coding agent's own terms apply.
+
+| Skill | Try asking |
+|---|---|
+| [ios-skills](skills/ios-skills/SKILL.md) | Fix the duplicate screen when the same universal link arrives twice. Add a regression test. |
+| [macos-skills](skills/macos-skills/SKILL.md) | Make Save target the focused document and verify it with two windows open. |
+| [apple-test-triage](skills/apple-test-triage/SKILL.md) | Find the first actionable failure in this CI log and give me the smallest rerun. |
+
+Install all three with [skills.sh](https://skills.sh), or keep just the names you need.
+
+```sh
+npx skills add opslane/macbox-agent --skill ios-skills macos-skills apple-test-triage
+```
+
+## Remote verification
+
+Keep working on your Mac while an agent verifies a branch, or run Xcode from a cloud
+workspace. The [macbox skill](skills/macbox/SKILL.md) uses the CLI to send your project
+to a remote Mac. Remote jobs require sign-in and use Mac minutes. Native macOS apps
+support unsigned builds and tests. Live sessions and simulator screenshots are iOS only.
 
 ```
 $ macbox test --only-testing TallyTests
@@ -49,14 +68,14 @@ The quickest way: tell your agent
 
 Or pick your client:
 
-**Claude Code (plugin: skill + MCP tools)**
+**Claude Code (plugin: skills + MCP tools)**
 
 ```sh
 claude plugin marketplace add opslane/macbox-agent
 claude plugin install macbox@macbox
 ```
 
-**Codex (plugin: skill)**, with the macbox CLI installed (below):
+**Codex (plugin: skills)**. Remote commands also need the macbox CLI.
 
 ```sh
 codex plugin marketplace add opslane/macbox-agent
@@ -81,11 +100,11 @@ macbox login
 macbox setup      # installs the skill for Claude Code and Codex, and notes in CLAUDE.md / AGENTS.md
 ```
 
-**Just the skill** (Claude Code, Codex, Cursor, Gemini CLI, OpenCode, and
+**Just the remote macbox skill** (Claude Code, Codex, Cursor, Gemini CLI, OpenCode, and
 [more](https://skills.sh)):
 
 ```sh
-npx skills add opslane/macbox-agent
+npx skills add opslane/macbox-agent --skill macbox
 ```
 
 If the CLI isn't set up yet, the skill sends your agent to the guide to install it.
@@ -98,7 +117,7 @@ secret).
 | MCP tool | CLI | What it does |
 |---|---|---|
 | `build` | `macbox build` | Build for the iOS simulator (or macOS, for a Mac app) |
-| `test` | `macbox test` | Run tests on a fresh simulator; one PASS/FAIL line per test |
+| `test` | `macbox test` | Run tests on a fresh iOS simulator or on macOS |
 | `screenshot` | `macbox screenshot` | Launch the last build and return a picture |
 | `run` | `macbox run` | Launch the app and keep it running; returns a live link |
 | `describe`, `tap`, `type`, `swipe`, `press_button`, `look` | `macbox ui ...` | Use the running app like a person |

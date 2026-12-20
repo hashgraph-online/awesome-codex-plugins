@@ -28,12 +28,12 @@ An accepted send is not proof; verify delivery in step 6.
 
 ## Ask first
 
-For every step marked **Ask first** (installing, creating, recording, or
-editing), show the exact command or file change with values filled in, ask a
-direct yes/no question (such as "Shall I apply this step?"), and wait for
-approval individually before continuing; the initial request is not approval,
-so skip unapproved steps and note them in the report. In written plans, mark
-each mutating step **Ask first** and ask to begin the first one.
+The user's initial request is not approval to change files, install packages,
+create keys, or send test events. For each **Ask first** step, show the exact
+command or file change with values filled in, ask a direct yes/no question
+(such as "Shall I apply this step?"), and wait for a yes; skip unapproved
+steps and note them in the report. In plan-only replies, mark each mutating
+step **Ask first** and end with that question.
 
 ## Steps
 

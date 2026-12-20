@@ -50,7 +50,7 @@ What one call returns: `douyin.comments.replies.list` with `id=76556603699266035
 }
 ```
 
-Capability IDs read `platform.resource.action`, for example `douyin.comments.replies.list`. Platforms: douyin (抖音), kuaishou (快手), xiaohongshu (小红书), x (X（推特）), youtube, wechat (微信搜一搜), wechat_mp (微信公众号), wechat_channels (微信视频号), telegram, facebook, linkedin, threads, reddit, zhihu (知乎), tiktok, instagram, bilibili (B站), weibo (微博), pinterest, meta (Meta 广告库), google (Google 广告), google_maps (Google 地图), tieba (百度贴吧), toutiao (今日头条). This skill was generated from catalog revision 1d27249d1e569a77: 317 capabilities.
+Capability IDs read `platform.resource.action`, for example `douyin.comments.replies.list`. Platforms: douyin (抖音), kuaishou (快手), xiaohongshu (小红书), x (X（推特）), youtube, wechat (微信搜一搜), wechat_mp (微信公众号), wechat_channels (微信视频号), telegram, facebook, linkedin, threads, reddit, zhihu (知乎), tiktok, instagram, bilibili (B站), weibo (微博), pinterest, meta (Meta 广告库), google (Google 广告), google_maps (Google 地图), tieba (百度贴吧), toutiao (今日头条). This skill was generated from catalog revision e7d080cc3a1115dc: 318 capabilities.
 
 ## The three steps
 

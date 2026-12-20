@@ -31,7 +31,7 @@ If time budget < 8 hours, scope aggressively — one vertical slice, no polish. 
 ### Context
 - [ ] corrections.md reviewed for relevant past mistakes
 - [ ] patterns.md reviewed for applicable patterns
-- [ ] Current diamond phase is Develop or Deliver
+- [ ] The current diamond is committed to build: `start_experiment` and `commit_to_build` are both in its `decisions`
 - [ ] Acceptance criteria are clear and measurable
 - [ ] Scenarios linked: `.claude/canvas/scenarios.yml` has scenarios for this solution, and acceptance criteria trace back to scenario success/failure states (Hoskins)
 
@@ -105,8 +105,8 @@ A pilot is real people. Before the increment is deployed, published or sent to a
 
 **And record who it reaches** (v0.294.0): an entry in the carrying diamond's `exposures`, with the
 audience, channel, data class, end date, consent and the gates passed for it. `python3
-"${CLAUDE_PLUGIN_ROOT}/scripts/scale_locks.py" --exposures` says what is missing. Report only until
-stage 2 of the phase migration moves the release gate onto these records.
+"${CLAUDE_PLUGIN_ROOT}/scripts/scale_locks.py" --exposures` says what is missing. The command
+only reports; the release gate reads these records and refuses a release none of them covers.
 
 ## If Every Item Passes: offer the L4 cycle (v0.243.0)
 

@@ -4,6 +4,12 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com); versions are semver and
 must match `metadata.version` in SKILL.md.
 
+## [0.7.0] - 2026-12-19
+
+### Changed
+
+- Restore scope and AMC headers per block, update the recovery evaluation and remove the development-only reference.
+
 ## [0.6.0] - 2026-11-25
 
 Measured on the Kuudo Amazon Ads MCP on 2026-11-25, after a client run reported a 403 from the pre-flight steps.

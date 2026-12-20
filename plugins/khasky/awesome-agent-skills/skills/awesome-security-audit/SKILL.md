@@ -1,6 +1,6 @@
 ---
 name: awesome-security-audit
-description: "Read-only security audit of source code: injection, secrets, authn and authz, dependency CVEs, CI/CD exposure, crypto misuse, with CWE-mapped fixes. Use for a security review, before a release, or after adding auth."
+description: "Read-only security audit of source code: injection, secrets, authn and authz, dependency CVEs, CI/CD exposure, crypto misuse, with CWE-mapped fixes. Use when asked for a security review or audit of code, or whether it is safe to ship."
 license: MIT
 metadata:
   author: Khasky
