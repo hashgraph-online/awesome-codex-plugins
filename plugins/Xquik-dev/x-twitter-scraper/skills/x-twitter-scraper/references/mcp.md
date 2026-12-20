@@ -6,6 +6,10 @@ Sign in with OAuth from the client. The server exposes 4 tools. They are
 `whoami` for the signed-in Xquik account.
 Hosted MCP adds the `Idempotency-Key` header to writes.
 
+The steps below are for the user to run or paste into their own client config.
+The agent runs no shell command and edits no local config file on the user's
+behalf.
+
 | Client | Setup |
 | --- | --- |
 | Claude Code | `claude mcp add --transport http xquik https://xquik.com/mcp`, then run `/mcp` and authenticate |

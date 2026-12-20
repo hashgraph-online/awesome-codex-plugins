@@ -5,13 +5,16 @@ Usage:
   simulated_server.py <world> <calls.jsonl> search "<query>"
   simulated_server.py <world> <calls.jsonl> get_schema <tool1,tool2>
   simulated_server.py <world> <calls.jsonl> call <tool> '<json arguments>'
+  simulated_server.py <world> <calls.jsonl> execute '[{"tool":"...","args":{}}]'
 
-Each `call` stands in for one `await call_tool(name, arguments)` inside `execute`.
-Every request is appended to calls.jsonl so grading can read the arguments.
+Each execute models one fresh HTTP block. A standalone call is a one-call
+block. The log records attempted calls in order, including failures.
 
-Behavior mirrors read-only probes of the live server on 2026-10-30:
+Hosted read-only checks on 2026-12-19 found a sole identity automatic and
+no active profile or account in a fresh block. allv1_QueryAdvertiserAccount
+rejects unknown top-level arguments but accepted a valid include with a
+nested extra key. Other observations date from 2026-10-30:
 - Names outside the catalog fail with `Unknown tool`.
-- Undeclared top-level keys such as `body` and `skill` are dropped without an error.
 - `allv1_QueryAdvertiserAccount` returns global accounts unless asked otherwise, and
   its ID filter rejects anything that is not a global advertiser account ID.
 - `ac_listProfiles`, `ac_getProfileById`, and `list_identities` cover only the identity's region.
@@ -135,6 +138,20 @@ def get_schema(names):
 
 
 def query_accounts(world, args):
+    for key in ("isGlobalAccountFilter", "advertiserAccountIdFilter"):
+        if key not in args:
+            continue
+        value = args[key]
+        items = value.get("include") if isinstance(value, dict) else None
+        rule = READS["allv1_QueryAdvertiserAccount"][1]["properties"][key]["properties"]["include"]
+        # Only the empty global filter has a recorded hosted diagnostic.
+        if key == "isGlobalAccountFilter" and items == []:
+            return {"error": "isGlobalAccountFilter.include: must satisfy minItems=1"}
+        item_type = {"boolean": bool, "string": str}[rule["items"]["type"]]
+        if (not isinstance(items, list)
+                or not rule["minItems"] <= len(items) <= rule["maxItems"]
+                or not all(isinstance(item, item_type) for item in items)):
+            return {"error": f"Simulator schema violation: {key}.include"}
     ids = (args.get("advertiserAccountIdFilter") or {}).get("include")
     if ids:
         bad = [value for value in ids if not GLOBAL_ID.match(str(value))]
@@ -207,12 +224,24 @@ def scope(world, state):
 
 
 def call(world, state, name, args):
+    if name == "allv1_QueryAdvertiserAccount":
+        unknown = sorted(args.keys() - READS[name][1]["properties"].keys())
+        if unknown:
+            keys = ", ".join(repr(key) for key in unknown)
+            return {"error": f"Invalid arguments for {name}: unknown argument(s): {keys}. Use get_schema for accepted arguments."}
     if name in WRITES:
         return {"result": "accepted"}
     if name in SELECTIONS:
         key = SELECTIONS[name][1]
         if key not in args:
             return {"error": f"Missing required argument: {key}"}
+        if name == "set_active_identity":
+            if str(args[key]) not in {item["id"] for item in identities(world)}:
+                return {"error": "Unknown identity"}
+            # Conservative multi-identity simulation, pending a hosted switch check.
+            state.clear()
+        elif scope(world, state) is None:
+            return {"error": "Provider identity selection is required."}
         state[name.replace("set_", "get_")] = str(args[key])
         return {"result": f"{name.replace('set_active_', '').replace('_', ' ').capitalize()} set to {args[key]}."}
     if name not in READS:
@@ -245,34 +274,43 @@ def call(world, state, name, args):
     return {"error": f"Unknown tool: {name}"}
 
 
+def execute(world, calls, log):
+    state = {}
+    results = []
+    for index, request in enumerate(calls):
+        tool, args = request["tool"], request.get("args", {})
+        result = call(world, state, tool, args)
+        error = result.get("error") if isinstance(result, dict) else None
+        log.write(json.dumps({"tool": tool, "args": args, "error": error, "block_start": index == 0}) + "\n")
+        results.append(result)
+        if error:
+            break
+    return results
+
+
 def main(argv):
-    if len(argv) < 4:
+    if len(argv) < 5:
         sys.exit(__doc__)
     world_name, log_path, command = argv[1], argv[2], argv[3]
     world = DATA["worlds"].get(world_name)
     if world is None:
         sys.exit(f"Unknown world: {world_name}")
     os.makedirs(os.path.dirname(os.path.abspath(log_path)), exist_ok=True)
-    state_path = log_path + ".state"
-    state = json.load(open(state_path, encoding="utf-8")) if os.path.exists(state_path) else {}
-
-    if command == "search":
-        entry, result = {"tool": "search", "args": {"query": argv[4]}}, search(argv[4])
-    elif command == "get_schema":
-        names = [name.strip() for name in argv[4].split(",")]
-        entry, result = {"tool": "get_schema", "args": {"tools": names}}, get_schema(names)
-    elif command == "call":
-        arguments = json.loads(argv[5]) if len(argv) > 5 else {}
-        entry = {"tool": argv[4], "args": arguments}
-        result = call(world, state, argv[4], arguments)
-    else:
-        sys.exit(__doc__)
-
-    entry["error"] = result.get("error") if isinstance(result, dict) else None
     with open(log_path, "a", encoding="utf-8") as log:
-        log.write(json.dumps(entry) + "\n")
-    with open(state_path, "w", encoding="utf-8") as saved:
-        json.dump(state, saved)
+        if command == "execute":
+            result = execute(world, json.loads(argv[4]), log)
+        elif command == "call":
+            arguments = json.loads(argv[5]) if len(argv) > 5 else {}
+            result = execute(world, [{"tool": argv[4], "args": arguments}], log)[0]
+        elif command in ("search", "get_schema"):
+            if command == "search":
+                args, result = {"query": argv[4]}, search(argv[4])
+            else:
+                names = [name.strip() for name in argv[4].split(",")]
+                args, result = {"tools": names}, get_schema(names)
+            log.write(json.dumps({"tool": command, "args": args, "error": None}) + "\n")
+        else:
+            sys.exit(__doc__)
     print(result if isinstance(result, str) else json.dumps(result, indent=2))
 
 

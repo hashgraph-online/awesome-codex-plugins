@@ -7,7 +7,7 @@ description: "Use Arcmira to read or summarize a YouTube video from its link, or
 
 Two jobs. A phrase or topic across many videos: `search` returns the passages that say it, each with the video, the show, the date, the second it starts and a link to that second. One video: `transcript` with `start` and `end` returns the lines of that window with second offsets.
 
-Run each program with `arcmira_execute_read`; `arcmira_describe` has the method reference.
+Run each program with `arcmira_execute_read`; `arcmira_describe` has the method reference. If the Arcmira MCP server is not connected in this host, fall back to the `arcmira` CLI (`arcmira <command> --json`; `arcmira <command> --help` and `arcmira schema <command>` have the same commands and filters).
 
 ## When to use
 

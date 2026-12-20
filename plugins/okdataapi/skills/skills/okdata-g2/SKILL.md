@@ -63,8 +63,8 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 ## Task skills that run here
 
-- `okdata-products`: What sells, and what do buyers say about it?
+- `okdata-product-research`: What sells, and what do buyers say about it?
 
 Every G2 endpoint with its full contract: https://okdata.online/apis/g2/?src=skill-okdata-g2
 
-Generated from okdata catalog 9e1b277a4a819228, price book 20a821bb92d49e54.
+Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.

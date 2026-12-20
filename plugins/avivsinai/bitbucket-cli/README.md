@@ -183,6 +183,7 @@ bkt repo downloads upload before.png after.png   # Cloud: host images for PR des
 ```bash
 bkt pr list --state OPEN --limit 10
 bkt pr create --title "feat: cache" --source feature/cache --target main --reviewer alice
+bkt pr create -T bugfix.md                     # start from a named template
 bkt pr checks 42 --wait --timeout 5m             # wait for builds, with backoff
 bkt pr mergeability 42 --json                    # Cloud: read-only merge checks
 bkt pr comments 42 --details                     # threads with file/line anchors
@@ -191,6 +192,29 @@ bkt pr comment 42 --text "Extract this" --file src/main.go --start-line 50 --to-
 bkt pr task create 42 --text "Add a nil check here" --file src/main.go --to-line 55
 bkt pr merge 42 --message "merge: feature/cache"
 ```
+
+**Pull request templates.** In a terminal, `bkt pr create` offers a choice of
+committed Markdown templates or a blank description. It looks on the local
+source branch (the current branch by default), first in `.bitbucket/pull_request_template.md`,
+then in the repository root and `docs/` (also accepting `PULL_REQUEST_TEMPLATE.md`
+in each location), then in `.bitbucket/PULL_REQUEST_TEMPLATE/` and its lowercase
+equivalent. Both Cloud and Data Center use this local lookup.
+
+Use `-T` or `--pr-template` with a unique filename to skip the picker. If
+multiple files share a name, use a repository-relative path such as
+`.bitbucket/pull_request_template.md` or `./pull_request_template.md`.
+
+After resolving the branches and title, bkt opens the selected text in
+`VISUAL` or `EDITOR` (default `vi` or Windows Notepad). Arguments and quoted
+paths are supported, for example `EDITOR="code --wait"`. Clearing the text cancels
+creation. An explicit `--body` or `--description`, even if empty, skips discovery
+and cannot be combined with a template file.
+
+With redirected input or output, `CI` set, or structured output, the command
+skips the picker and editor. Only an explicitly selected template supplies
+the description, and its committed text is submitted unchanged.
+The global `--template` flag formats output independently. For example,
+`bkt pr create -T bugfix.md --template '{{.ID}}'` prints the new ID.
 
 `pr mergeability` reports `mergeable` (`MERGEABLE`, `CONFLICTING`, `UNKNOWN`),
 `mergeStateStatus` (`CLEAN`, `DIRTY`, `BLOCKED`, `UNKNOWN`), and the full Cloud

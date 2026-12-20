@@ -320,8 +320,13 @@ result = await asyncio.wait_for(
 
 **Solutions**:
 
-1. **Use provided install script**:
+1. **Reinstall from a pinned clone**: `./scripts/install.sh` is a script inside the official
+   torchforge clone (https://github.com/meta-pytorch/torchforge) — confirm it against the official
+   PyTorch announcement (https://pytorch.org/blog/introducing-torchforge/), clone the exact URL,
+   `git checkout <pinned-release-tag>`, read the script, then run it. Never pipe a download to a
+   shell, never run it with elevated privileges:
 ```bash
+cd torchforge
 ./scripts/install.sh
 ```
 
@@ -334,7 +339,7 @@ print(torch.__version__)  # Should be 2.9.0+
 3. **Clean reinstall**:
 ```bash
 pip uninstall torch torchvision torchaudio
-./scripts/install.sh
+cd torchforge && ./scripts/install.sh   # only after reading the script in the pinned clone
 ```
 
 ### Issue: Monarch Installation Fails
@@ -343,10 +348,14 @@ pip uninstall torch torchvision torchaudio
 
 **Solutions**:
 
-1. **Install from source**:
+1. **Install from a pinned source clone** (same verification as torchforge: confirm the
+   repository resolves at the exact URL and is referenced by the torchforge project,
+   then pin before installing):
 ```bash
-git clone https://github.com/meta-pytorch/monarch
-cd monarch && pip install -e .
+git clone https://github.com/meta-pytorch/monarch.git
+cd monarch
+git checkout <pinned-release-tag>
+pip install -e .
 ```
 
 2. **Check CUDA compatibility**:
@@ -407,3 +416,7 @@ Check Discord for latest updates and workarounds.
 - GitHub Issues: https://github.com/meta-pytorch/torchforge/issues
 - Discord: https://discord.gg/YsTYBh6PD9
 - Monarch Issues: https://github.com/meta-pytorch/monarch/issues
+
+Confirm that the `meta-pytorch/torchforge` repository resolves at the exact GitHub URL and that the
+official PyTorch announcement (https://pytorch.org/blog/introducing-torchforge/) names the same
+project before cloning; never use a lookalike domain.

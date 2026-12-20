@@ -5,7 +5,7 @@
 [![MCP Protocol](https://img.shields.io/badge/MCP-2026--07--28%20Streamable%20HTTP-38bdf8)](https://compliance.bltech.tech/docs/mcp)
 [![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1.0-1f2328)](https://compliance.bltech.tech/openapi.json)
 
-Check an invoice, convert a CSV export to XML, or validate supplier identifiers. The hosted service offers 27 tools over [MCP](https://compliance.bltech.tech/docs/mcp), [REST](https://compliance.bltech.tech/docs/api) and [A2A](https://compliance.bltech.tech/docs/mcp#a2a). This repository contains the manifests, documentation and examples for version `2.29.0`.
+Check an invoice, convert a CSV export to XML, or validate supplier identifiers. The hosted service offers 27 tools over [MCP](https://compliance.bltech.tech/docs/mcp), [REST](https://compliance.bltech.tech/docs/api) and [A2A](https://compliance.bltech.tech/docs/mcp#a2a). This repository contains the manifests, documentation and examples for version `2.29.1`.
 
 | Start with | English | Français | Deutsch |
 |---|---|---|---|

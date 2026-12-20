@@ -84,7 +84,7 @@ handful of users a percentage is not a percentage.
 **Show the draft. Say plainly where it would go. Ask.** Then:
 
 - **User edits freely.** It is their account, not yours.
-- **Nothing is sent without an explicit yes.** No automatic transmission, no background collection,
+- **The draft is sent only on an explicit yes.** No automatic transmission, no background collection,
   no "I'll include this next time".
 - **A no is a complete answer** and is not asked again this session.
 

@@ -13,9 +13,11 @@ Sign in to the [Telbox mobile app](https://telbox.ai/download/) with a free acco
 
 Telbox includes text check-ins and replies on its free plan. Codex plugin access depends on your ChatGPT plan and workspace permissions. [OpenAI’s plugin access guide](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan)
 
-1. Ask Codex: “Connect my Telbox account. Use `telbox_connect` with `wait_for_approval=true` and wait for me to approve it.”
-2. In Telbox, open **Settings → Profile**. Tap **My devices** on iPhone or **Linked devices** on Android, then **Link a device**. Scan the QR code, review the request and tap **Allow**. You can also open the link below the QR code in a browser.
-3. Keep the coding chat open until Codex confirms the connection. If you approved but it still says disconnected, [follow the connection steps](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=codex_recovery#connect).
+1. In a new Codex chat on your computer, ask “Show me the Telbox phone connection code.”
+2. If Codex shows a QR code, open Telbox on your phone and go to **Settings → Profile**. Tap **My devices** on iPhone or **Linked devices** on Android, then **Link a device**. On Android, tap **Scan QR code**. If Codex shows a link, open it on your phone. If it opens in your browser, tap **Open in the Telbox app**. Review the request you started and check that the code matches before you tap **Allow**.
+3. After you tap **Allow**, ask Codex “Check my Telbox connection.” You can reopen Codex first if you closed it. If Codex asks to run the Telbox status check, approve that request to finish linking. If the code expired, ask Codex “Show me a new Telbox phone connection code.”
+
+Still disconnected? [Follow the connection troubleshooting steps](https://telbox.ai/integrations/coding-bridge/?utm_source=github&utm_medium=readme&utm_campaign=coding_agents&utm_content=codex_recovery#connect).
 
 ## Try one phone reply
 
@@ -33,6 +35,7 @@ If several Codex chats have sent updates, use **Reply** on the message you want 
 - `telbox_configure_checkin`: choose silent, card or walkie check-ins.
 - `telbox_checkin`: post a milestone, optionally waiting for your reply.
 - `telbox_request_approval`: hold a risky step until you approve it on your phone.
+- `telbox_draft_message`: prepare a draft for a chat you picked; nothing is sent until you approve it in Telbox.
 
 ## Data
 

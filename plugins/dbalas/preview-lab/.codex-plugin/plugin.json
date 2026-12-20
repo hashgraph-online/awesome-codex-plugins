@@ -1,39 +1,34 @@
 {
-  "name": "preview-lab",
-  "version": "0.5.0",
-  "description": "Fast UI/UX screen review for coding agents: capture, review in a branded lab, feedback straight back to the session.",
+  "name": "brief-it",
+  "version": "0.1.0",
+  "description": "Short shareable HTML notes of what you built: where to open it, real screenshots, what changed, in the project's own look. A Claude artifact or one offline HTML file.",
   "author": {
     "name": "dbalas"
   },
-  "homepage": "https://github.com/dbalas/preview-lab",
-  "repository": "https://github.com/dbalas/preview-lab",
+  "homepage": "https://github.com/dbalas/skills/tree/main/plugins/brief-it",
+  "repository": "https://github.com/dbalas/skills",
   "license": "MIT",
   "keywords": [
-    "ui",
-    "ux",
-    "design-review",
-    "accessibility",
+    "handoff",
+    "changelog",
     "screenshots",
-    "visual-qa",
-    "feedback",
+    "artifacts",
+    "team-updates",
     "agent-skills"
   ],
   "interface": {
-    "displayName": "Preview Lab",
-    "shortDescription": "Review UI changes on screenshots",
+    "displayName": "brief-it",
+    "shortDescription": "Share what you built as one short page",
     "developerName": "dbalas",
-    "category": "Developer Tools",
+    "category": "Productivity",
     "capabilities": [
       "Read",
       "Write"
     ],
     "defaultPrompt": [
-      "Let me review the screens you just changed.",
-      "Do a complete review of the checkout screens."
+      "/brief-it the audit screen we just built"
     ],
-    "longDescription": "Review the UI your agent builds. The agent screenshots the screens it changed with the installed Chrome, Edge or Chromium and opens them in a local review page styled like your project. You approve each screen or mark areas to change, and the feedback comes back to the session as short markdown. Screens marked for changes come back in the next round. A complete review adds measured UX, UI and accessibility tips. Needs Node 18 or newer.",
-    "logo": "./docs/logo.svg",
-    "composerIcon": "./docs/logo.svg"
+    "longDescription": "Turns what you just built into the note you'd send a teammate: where to open it, two to four real screenshots, what changed and its status, styled with the project's own colours, font and logo. Published as a Claude artifact when available, otherwise one self-contained HTML file. Needs Node 18 or newer."
   },
   "skills": "./skills/"
 }

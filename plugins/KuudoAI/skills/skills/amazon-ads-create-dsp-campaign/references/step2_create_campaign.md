@@ -13,7 +13,7 @@ Creates the DSP campaign in `PAUSED` state. We deliberately do not create in `EN
 | `Amazon-Ads-AccountId` | header (top-level tool arg) | Step 1 | `dspAdvertiserId` from `alternateIds[]` |
 | `campaigns[]` | body (top-level tool arg) | composed | Single campaign object — see below |
 
-The hosted MCP shape nests these under `body.accessRequestedAccount` + `body.campaigns`. This repo's `allv1_CreateCampaign` does not — `Amazon-Ads-AccountId` is a header parameter the OpenAPI spec declares directly, and the body is flattened to `campaigns[]` at top level.
+These examples assume the tool declares `Amazon-Ads-AccountId`. If it uses active account scope, restore the DSP advertiser in this block and omit that argument. Use only the flat fields exposed by the current schema.
 
 ## Campaign object fields
 

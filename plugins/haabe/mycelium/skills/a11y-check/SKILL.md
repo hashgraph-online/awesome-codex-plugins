@@ -29,6 +29,10 @@ A product commonly has several. State which you found and how, in the output.
 | the surface is PRESENT and you measured it | `pass` / `partial` / `fail` on the evidence |
 | the surface is PRESENT and you did NOT measure it | `not-assessed` — a real gap, it could have been measured |
 
+These ratings are for single criteria. `/mycelium:service-check` rates Downe's principle 11 as a whole,
+and there a surface that exists and was never tested is a **fail**, because not having tested it is that
+principle's own fail criterion.
+
 **MARKING A CRITERION `fail` BECAUSE ITS SURFACE DOES NOT EXIST IS A CATEGORY ERROR.** It
 manufactures a defect out of a product's shape, and a done-bar built on it fails for a reason no
 work can fix.
