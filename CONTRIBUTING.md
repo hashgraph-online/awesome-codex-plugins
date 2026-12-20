@@ -396,12 +396,24 @@ Before submitting, verify:
 - [ ] PR description includes the public GitHub URL of your plugin repo
 - [ ] All links in the README entry are valid
 - [ ] **No manually-committed plugin bundles, `plugins.json`, or `marketplace.json`** — the generator handles these
+- [ ] I have starred this repository. This is required before the pull request can merge
 
 ## CI Checks
 
 All PRs to this repo are automatically validated. The contribution gate runs
 on the PR target event, so fork PRs do not wait for first-time workflow
 approval. It validates the catalog change and public source repository, then queues the source for the catalog-owned centralized scanner. Source-repository scanner CI is optional. The check is re-run on every push, reopen, and daily sweep.
+
+Every pull request author must star this repository before their pull request
+can merge. The trusted `.github/workflows/require-repo-star.yml` workflow
+publishes the `Repository Star Requirement` status on the pull request head. It
+reads only pull request metadata and GitHub star state; it does not execute
+fork code. The status runs on pull request activity, when a repository star is
+created, every 15 minutes, and through manual workflow dispatch. If the status
+fails, star the repository and wait for the automatic refresh. Removing the
+star returns the status to failure during the next reconciliation. Pull requests
+authored by GitHub automation accounts are exempt because those accounts cannot
+star repositories.
 
 The scheduled `.github/workflows/audit-catalog.yml` workflow rechecks existing
 Community Plugins listings. It validates committed bundles, checks source-only
