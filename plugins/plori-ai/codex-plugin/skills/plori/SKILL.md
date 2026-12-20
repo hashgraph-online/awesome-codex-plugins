@@ -139,17 +139,17 @@ exceed the monthly limit.
 ## Make a narrated video
 
 1. Start with `prepare_video`. It returns the scene guide, speech rates, limits,
-   a `bundle_id` and a presigned upload form.
+   a `bundle_id` and a presigned PUT URL.
 2. Record narration with `speech_generate`. Time captions to the returned words.
    Follow the guide to build an HTML scene with local assets.
 3. Call `render_video` with `width`, `height` and one of these scene formats.
    - For inline HTML, pass up to 256 KiB in `scene.html`. Map relative filenames
      to file IDs in `scene.assets`.
    - For a bundle, pack the page and its files into a tar.gz using relative paths.
-     POST `multipart/form-data` to `upload_url` in object storage. Send all
-     `upload_fields` entries first and the archive last as `file`. Use only the
-     form credentials. Before `expires_at`, pass the single-use `scene.bundle_id`
-     and the relative page path in `scene.page`. Request a fresh form if needed.
+     Send a PUT request to `upload_url` with only the headers in `upload_headers`
+     and the archive as the request body. Before `expires_at`, pass the single-use
+     `bundle_id` as `scene.bundle_id` and the relative page path as `scene.page`.
+     If the link expires, call `prepare_video` again.
 4. Pass the returned `job_id` to `get_media_result`. For `running`, wait
    `retry_after_seconds` and call again. For `failed`, read `error`. For `done`,
    check the duration, dimensions and contact sheet before sharing the MP4.

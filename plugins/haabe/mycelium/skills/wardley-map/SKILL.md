@@ -176,7 +176,7 @@ when a diamond completes.
 **Do not report doctrine coverage as a fraction.** The set is open — *"the more you play the game
 then the more forms of doctrine you'll discover"*, and his own list is *"not an exhaustive list"* —
 so there is no denominator. A ratio against one was the 2026-04 audit's unscoreable finding, and the
-numbers it used turned out not to be in the book at all (`docs/errata.md`).
+numbers it used turned out not to be in the book at all ([errata](https://github.com/haabe/mycelium/blob/main/docs/errata.md)).
 
 **DOCTRINE IS AN OPEN SET AND GROWS WITH PRACTICE.** *"the more you play the game then the more forms
 of doctrine you'll discover. It's important to learn these continuously, so **get used to using maps

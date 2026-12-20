@@ -1,0 +1,11 @@
+{
+  "name": "pitstop-tools",
+  "plugins": [
+    {
+      "name": "pitstop-brief",
+      "source": { "source": "local", "path": "./" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

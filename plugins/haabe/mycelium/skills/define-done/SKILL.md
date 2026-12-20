@@ -47,10 +47,10 @@ Ask these in order. The teaching is in the **sequencing** (problem → signal �
 **3. *(optional)* "Is there a point where it's ENOUGH?"** → `threshold`, only if one genuinely fits.
    A number is **optional, not mandatory** — directional outcomes are legitimate. When you do set one, pair it with a qualitative guard ("3 warm bodies who bounce ≠ done") so it can't be gamed (Goodhart).
 
-**4. Pre-mortem for the invalidation criterion** (schema key `kill_criterion`; the name is the worst reading of what it is — a pre-committed state and date at which the goal is shown WRONG, which is a completion path, not a termination; see `diamond-rules.md` on `close`). Ask in the past tense: *"It's [review date]. This diamond failed. What happened?"* (premortem finds ~30% more real failure reasons than "might it fail?" — Klein). From the answer derive a concrete **state + date** that means *kill, not finish*:
+**4. Pre-mortem for the invalidation criterion** (schema key `kill_criterion`; the name is the worst reading of what it is — a pre-committed state and date at which the goal is shown WRONG, where the person adjusts the work or kills it; see `diamond-rules.md` on `close`). Ask in the past tense: *"It's [review date]. This diamond failed. What happened?"* (premortem finds ~30% more real failure reasons than "might it fail?" — Klein). From the answer derive a concrete **state + date** that means *shown wrong: adjust or kill, not finish*:
    - `state` — an objective benchmark that means this goal is **wrong**.
    - `date` — the review date by which the state must hold. Pre-commit BOTH, before the data (anti-HARKing).
-   Invalidation-with-evidence at that date is a legitimate "done" — routed through `/mycelium:diamond-progress kill` + `dogfood-mode`, not silently declared.
+   When it fires with evidence, the work was shown wrong, and that is a legitimate ending. The person chooses: **adjust** (`/mycelium:diamond-progress pivot`, with a new bar and a new date) or **kill** (`/mycelium:diamond-progress kill`). It is never recorded as `close` (v0.339.0).
    - `on_expiry` — **what happens when the date passes and NEITHER the outcome nor the kill has fired (v0.227.0).** Most results land between the lines, and a bar that is silent there stays open for good. The default is **stop**, or re-pitch as a NEW bar with a new written date. "Otherwise the bet continues" is not an answer: it is how a bar stays in limbo with every field filled. A bar written as an ordered `branches` list may say this in a last line whose `when` is "anything else".
 
 **5. Hand the bar to someone who did not write it, before you accept it (v0.227.0).** Invent a handful of result sets, including awkward ones between the lines, and ask a reader who has NOT seen the conversation to say what the bar tells you to do in each. For a solo builder the reader is a blind subagent given only the bar's text. If they have to ask what a word means, or two cases resolve to nothing, the bar is not done: fix the wording and ask a FRESH reader. Record the result on the bar as `reader_test: {date, reader, cases, resolved, note}`. This step is not optional polish. Dogfood 2026-09-17: the author ran every mechanical check on four successive drafts of one bar and all four passed; a blind reader found a real defect in each (an extension rule that read two ways, a kill tied to an exact count that one extra offer missed, "the last taker" with nobody to refer to). The author checks the bar he meant; the reader checks the bar he wrote. And because a self-written stop rule is the weakest kind there is (Boulding et al. 1997: pre-committing to a rule you wrote yourself barely reduces escalation; a rule someone else applies does), the same reader, or another, applies the bar again AT its date. `check_dod_shape.py` reports a bar with no `on_expiry` and no `reader_test`, as advisories.
@@ -70,7 +70,7 @@ Default `kind` by altitude: lower/activity scales take **leading** measures (pre
 
 ## Build-mode gate — refuse build-to-earn during build-to-learn
 
-The per-scale table isn't only a `kind` default — it encodes the **build mode** (Patton/Cagan). This skill enforces it at diamond birth (agent-adjudicated), with a `/canvas-health` lint backstop that fires unconditionally (step 8c there). This is the mechanism behind philosophy.md's *"the framework refuses to let the agent build-to-earn during a build-to-learn phase — that refusal is the gate."*
+The per-scale table isn't only a `kind` default — it encodes the **build mode** (Patton/Cagan). This skill enforces it at diamond birth (agent-adjudicated), with a `/canvas-health` lint backstop that fires unconditionally (step 8b-2 there). This is the mechanism behind philosophy.md's *"So the agent is not allowed to build to earn while a level is still learning."*
 
 - **Build-to-LEARN** (a diamond whose terminal purpose is to *learn* — scales L0 Purpose → L3 Solution): its DoD `outcome` must be a **learning / validation** result ("the bet is validated", "the need is confirmed worth solving", "the solution actually solves it for users").
 - **Build-to-EARN** (terminal purpose is to *ship value* — L4 Delivery, L5 Market): its DoD `outcome` is a **shipped-value / adoption** result ("shipped **AND** the intended impact landed").
@@ -83,7 +83,7 @@ The per-scale table isn't only a `kind` default — it encodes the **build mode*
 
 Then say: *"That's build-to-earn on a build-to-learn diamond — you haven't earned delivery yet (Patton/Cagan). What will this ship let you LEARN? Make the learning the done-bar, keep the ship disposable / opt-in. Production rollout is the L4 outcome, earned after discovery validates."* This is **distinct from the step-1 build-list rejection**: step 1 catches *"the flow ships"* as a non-outcome; this catches a well-formed but **premature earn-bar**. Conversely, a build-to-EARN (L4) diamond whose `outcome` is pure learning with **no value/impact** → prompt to reframe to earn ("shipped **AND** moved [signal]").
 
-**Boundary note (mode shifts within a diamond; the DoD bar is per-diamond).** The DoD keys to the diamond's *terminal purpose* (its scale), but the mode shifts *within a diamond's loop* (discovery until `commit_to_build`, delivery after): even an L4 Delivery diamond has early experiments (a spike, "how should we build this?") that are build-to-learn — don't force its early spike into an earn-bar. And a build-to-EARN L4 child under a build-to-LEARN parent ships (earn) yet rolls up to the parent's *learning* (`rolls_up_to`). philosophy.md frames the line by the old **phases** (Discover/Develop divergent = learn; Define/Deliver convergent = earn; that narrative is rewritten in stage 6); this skill keys the *DoD outcome* to the diamond's terminal **altitude** — the same distinction, applied to the artifact each governs.
+**Boundary note (mode shifts within a diamond; the DoD bar is per-diamond).** The DoD keys to the diamond's *terminal purpose* (its scale), but the mode shifts *within a diamond's loop* (discovery until `commit_to_build`, delivery after): even an L4 Delivery diamond has early experiments (a spike, "how should we build this?") that are build-to-learn — don't force its early spike into an earn-bar. And a build-to-EARN L4 child under a build-to-LEARN parent ships (earn) yet rolls up to the parent's *learning* (`rolls_up_to`). philosophy.md draws the same line; this skill applies it to the *DoD outcome*, keyed to the diamond's scale.
 
 **Scenarios** — *happy:* L4 "shipped X and retention rose" ✓; L1 "the where-to-play bet is validated" ✓; L2 "fake-door: 40% of opted-in users clicked through = demand validated" ✓ (ships, but to learn). *sad (redirect):* L2 "ship the onboarding flow" (ship = the bar, no learning) → reframe to the need it must confirm first. *bad (blocked):* L0/L1 "deploy production auth to all users" → earn-during-learn, the "earn the right to start" gate firing.
 
@@ -95,9 +95,9 @@ Write `definition_of_done` onto the target diamond in `.claude/diamonds/active.y
 
 ```yaml
 definition_of_done:
-  outcome:   "<what changes, for WHOM — a behaviour, not a feature>"   # required; problem-first
+  outcome:   "<what changes, for WHOM>"                               # required; problem-first. L0-L3: what is known and the decision it unlocks; L4-L5: a behaviour, not a feature
   signal:    "<the ONE observable thing you'd see them DO>"            # required; OMTM
-  kind:      leading | lagging                                        # defaulted by scale above
+  kind:      leading | lagging | mixed                                   # defaulted by scale above
   threshold: "<a target IF one genuinely fits>"                       # OPTIONAL (numbers not mandatory)
   measure:                                                            # OPTIONAL — makes `signal` checkable post-ship; closes the outcome→discovery loop (/metrics-pull reads this)
     source:      "<metric adapter key (github, plausible, …) OR 'manual' for interview/observation outcomes>"
@@ -168,12 +168,12 @@ one more thing to satisfy first.
 
 - **No checklist theatre** — step 1 rejects "what you built"; the field is an outcome.
 - **No Goodhart** — number optional; when set, pair with a qualitative guard.
-- **Invalidation-path honesty** — done-by-invalidation requires the pre-committed state+date to have actually **fired with evidence** at the scheduled gate, logged via `dogfood-mode` + decision-log. It is not a way to declare failed work done.
+- **Invalidation-path honesty** — "shown wrong" requires the pre-committed state+date to have actually **fired with evidence** at the scheduled gate, logged via `dogfood-mode` + decision-log. It is not a way to declare failed work done.
 - **Problem-first sequencing** prevents the metric-availability trap (picking the number you can measure over the outcome you care about).
 
 ## Provisional wording
 
-The exact prompt phrasing above is **provisional** — only the why → who → how-should-behaviour-change → what scaffold (Impact Mapping) survived research verification; the specific wording did not. Validate it with `/mycelium:prompt-optimizer` A/B rather than treating the phrasing as settled. Design + evidence grades: `docs/definition-of-done.md`.
+The exact prompt phrasing above is **provisional** — only the why → who → how-should-behaviour-change → what scaffold (Impact Mapping) survived research verification; the specific wording did not. Validate it with `/mycelium:prompt-optimizer` A/B rather than treating the phrasing as settled. Design + evidence grades: [docs/definition-of-done.md](https://github.com/haabe/mycelium/blob/main/docs/definition-of-done.md).
 
 ## Theory Citations
 - Seiden (*Outcomes over Output*): done = a behaviour-change that creates value, not a feature shipped.

@@ -1,6 +1,6 @@
 {
   "name": "setsuzei",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Cited, tested Japanese income/resident tax estimates (furusato nozei, iDeCo, mutual aid, blue return) as MCP tools and skills. Results in English or Japanese. Local only; the model does not do the arithmetic.",
   "author": {
     "name": "Kosuke Ozawa",

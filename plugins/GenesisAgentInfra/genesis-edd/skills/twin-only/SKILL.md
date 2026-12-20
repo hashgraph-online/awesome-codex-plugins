@@ -40,3 +40,10 @@ Genesis Twin Cloud is the authority for official service metadata and pinned bin
 Preserve every existing Harbor artifact. If `genesis-twin.json` already exists and is custom-owned or differs for a configured service, stop instead of overwriting it.
 
 When a result's `must_show` has `map_tool`, tell the user its `message` and that the first use may install Genesis Map.
+
+If `service_unavailable` lists missing services, show the entire missing and
+available set together. Check spelling and catalog scope before concluding that
+support is absent. Preserve the Harbor task, verifier and existing sidecar.
+Offer official coverage or, only if the user accepts project mocks, a separate
+contract-tested custom stand-in. Never silently connect to the real service,
+relabel a project mock as official, or drop any checks to get a runnable task.

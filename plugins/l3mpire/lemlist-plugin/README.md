@@ -43,6 +43,7 @@ The server uses OAuth 2.1 (dynamic client registration and PKCE). On first use y
 - `.cursor-plugin/plugin.json`: Cursor
 - `.grok-plugin/`: Grok
 - `gemini-extension.json`: Gemini CLI
+- `.antigravity-plugin/plugin.json` and `mcp_config.json`: Google Antigravity
 - `skills/`: workflow skills (`SKILL.md` per skill)
 
 ## Links

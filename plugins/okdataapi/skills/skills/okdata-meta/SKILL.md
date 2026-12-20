@@ -65,9 +65,9 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 ## Task skills that run here
 
-- `okdata-transcripts`: What does this video say?
-- `okdata-ads`: What ads are competitors running?
+- `okdata-video-transcripts`: What does this video say?
+- `okdata-ad-library-research`: What ads are competitors running?
 
 Every Meta Ad Library endpoint with its full contract: https://okdata.online/apis/meta/?src=skill-okdata-meta
 
-Generated from okdata catalog 9e1b277a4a819228, price book 20a821bb92d49e54.
+Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.

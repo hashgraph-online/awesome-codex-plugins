@@ -1,6 +1,7 @@
 ---
 name: awesome-style-mimic
 description: "Learns a website's writing style by crawling it in a live browser, writes a reusable style guide, then rewrites documents in that voice. Use when asked to learn a site's style or write in its voice."
+disable-model-invocation: true
 license: MIT
 compatibility: "Learn mode requires browser automation against the live site (the Playwright MCP --extension bridge, or an equivalent the agent already has). Apply mode needs none."
 metadata:

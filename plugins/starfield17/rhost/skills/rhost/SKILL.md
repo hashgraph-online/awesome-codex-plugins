@@ -20,7 +20,7 @@ Do not funnel everything through `rhost exec`. Choose by what the work actually 
 | Short one-off commands, system probes, pipes/stdin, streaming | `rhost exec` (`rhost_exec`) | Best for quick probes and OS commands; leaves remote hosts untouched when the helper is not needed. | [CLI.md](references/CLI.md#foreground-execution) |
 | Stateful shell, REPL, debugger, or retained `cwd`/env | `rhost session` (`rhost_term`) | Backed by remote `tmux`; keeps interactive state across invocations. | [SESSIONS.md](references/SESSIONS.md) |
 | Publish local code without remote Git, run across hosts, fetch outputs | `rhost push`, `rhost run --at ... --hosts ...`, `rhost pull` (`rhost_transfer`, `rhost_run`) | Content-addressed or named trees with preflight hash pinning across hosts. | [CLI.md](references/CLI.md#device-mode) |
-| Host overview, SSH diagnostics, file copy/sync, port forwarding | `rhost brief`, `doctor`, `fs put\|get\|sync\|mirror`, `tunnel` (`rhost_brief`, `rhost_transfer`) | Start unfamiliar hosts with `brief` to inspect capabilities, active work, and remote `AGENTS.md`. | [CLI.md](references/CLI.md) |
+| Host overview, SSH diagnostics, file copy/sync, port forwarding | `rhost brief`, `doctor`, `fs put\|get\|sync\|mirror\|batch`, `tunnel` (`rhost_brief`, `rhost_transfer`, `rhost_tunnel`) | Start unfamiliar hosts with `brief` to inspect capabilities, active work, and remote `AGENTS.md`. | [CLI.md](references/CLI.md) |
 
 ## Quick-start defaults (v7 zero-boilerplate paths)
 
@@ -72,7 +72,7 @@ Do not preload every reference file. Open the specific guide when your task hits
 - [RUNS.md](references/RUNS.md) — recoverable Runs, tags, `watch`/`read`/`search`/`signal`, cgroup v2 containment, `run matrix`, explicit identity
 - [CLI.md](references/CLI.md) — `brief`, foreground `exec`, `sudo` constraints, `doctor`, direct OpenSSH fallback, `fs put`/`get`/`sync`/`mirror`/`batch`, Device Mode, `tunnel`, `audit`
 - [SESSIONS.md](references/SESSIONS.md) — persistent `tmux` sessions, REPL `send`/`read`, screen snapshots, log ranges
-- [MCP.md](references/MCP.md) — `rhost mcp` setup, eight core tools, profiles, `rhost request --from -`, cancellation & admission limits
+- [MCP.md](references/MCP.md) — `rhost mcp` setup, nine core tools, profiles, `rhost request --from -`, cancellation & admission limits
 - [NATIVE.md](references/NATIVE.md) — RH01/RH02 helper channels and [preparation policies](references/NATIVE.md#preparation-policies) (offline packs, pinned paths, explicit toolchains)
 - [RECOVERY.md](references/RECOVERY.md) — complete `error.code` -> recovery action table
 - [SAFETY.md](references/SAFETY.md) — destructive sync/pull guards, `sudo`, secrets, and [local policy](references/SAFETY.md#local-policy)

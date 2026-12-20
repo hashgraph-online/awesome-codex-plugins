@@ -8,7 +8,7 @@ This repository packages the AgentDrives MCP server and the `check-agent-access`
 
 `https://agentdrives.com/api/mcp`
 
-Streamable HTTP. Read-only, no key.
+Streamable HTTP. Directory lookups need no key. Account and order tools are also available.
 
 | Tool | Use it when |
 |---|---|
@@ -67,16 +67,16 @@ npx skills add AgentDrives/agentdrives-mcp
 }
 ```
 
-## Levels
+## Current levels ([method v2](https://agentdrives.com/method))
 
 | Level | What an agent can do |
 |---|---|
-| L0 Read-only | Read about it. There is nothing to use. |
-| L1 Needs a person | It can't get in on its own. |
-| L2 Gets in | It gets in on its own but does less than half the core work. |
-| L3 Does the work | It gets in on its own and does half the core work or more. |
-| L4 Runs on its own | It does the core work and can leave on its own. |
-| L5 Autonomous | All of that, and it can pay on its own for the work. |
+| L0 Closed | The agent cannot find usable docs or prices. |
+| L1 Readable | It can read docs or prices. |
+| L2 Usable | It can try the product without an account. |
+| L3 Self-serve | It can start independently through sign-up or pay per use. |
+| L4 Agent-ready | It can complete real work and pay. |
+| L5 Agent-native | It can also manage the account, check billing, export data, get support and leave. |
 
 ## What's here
 

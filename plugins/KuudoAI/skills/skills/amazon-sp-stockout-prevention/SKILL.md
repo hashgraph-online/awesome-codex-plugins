@@ -17,7 +17,7 @@ license: PolyForm-Shield-1.0.0 (see LICENSE.txt)
 compatibility: Requires an SP-API MCP server exposing FBA Inventory (getInventorySummaries), Sales (getOrderMetrics), and Fulfillment Inbound v2024-03-20 reads. Amazon's planning report also needs the Reports API and a host that can run the bundled Python 3.9+ script with outbound HTTPS. Charts render only where the host supports artifacts.
 metadata:
   display-name: "Amazon SP FBA Stockout Prevention"
-  version: "0.2.2"
+  version: "0.3.0"
 ---
 
 # Amazon FBA stockout prevention
@@ -50,9 +50,9 @@ On a code-mode SP-API MCP server:
 
 **Seller.**
 
-- **Call `set_active_identity` at the top of every `execute` block that
-  touches seller data.** On HTTP nothing carries to the next block, so
-  re-selecting pins each call.
+- **Restore scope in each HTTP `execute` block.** A sole identity is
+  automatic. With several, set the confirmed identity first. Select
+  a supported marketplace in the same block, including when polling.
 - Find the identity once. Filter `list_identities` inside the sandbox; it
   returns `{"result": [{id, label, attributes}]}` in one of two shapes,
   told apart by `attributes.mode`. On a merchant-ID identity `label` is the
@@ -61,8 +61,8 @@ On a code-mode SP-API MCP server:
   name and `attributes` carries `region` and `marketplaces[]` (each with
   `marketplaceId`, `countryCode`, and `storeName`). Agency tokens list 150+
   sellers.
-- Keep the matching `id`, then just call `set_active_identity(id)` at the
-  top of each later block. There's no need to re-list.
+- Keep the confirmed `id` for later `set_active_identity` calls.
+  There is no need to re-list while the selection remains clear.
 - If the token has exactly one identity, use it and say which one.
   Otherwise, if the user hasn't said which seller, ask: give counts, never
   the list. Never use whichever seller happens to be active.
@@ -100,10 +100,12 @@ On a code-mode SP-API MCP server:
   so run 20 or fewer per block. Fast list calls can go up to about 40.
 - Output over about 30 KB is truncated, so summarize inside the sandbox.
 - Only `return` values come back; `print()` output is dropped.
-- `datetime.now()` and `%` string formatting fail in the sandbox. Compute
-  "today" and the date windows on the host, pass them in as literals, and
-  use f-strings.
-- There is no sleep in the sandbox. Wait between polls on the host, or in
+- In hosted Selling Partner checks on 2026-12-19, `%` formatting,
+  `str.format()`, dictionary union, `datetime.now()` and imports of `time`,
+  `csv`, `base64` and `functools` worked. Imports of `statistics`, `io`,
+  `gzip` and `urllib` failed, as did `next()` on a generator expression.
+  Resolve "today" and date windows in the target marketplace’s time zone.
+- Wait between polls on the host, or in
   separate calls, about 15 to 30 seconds apart.
 
 ## Context budget: filter first, always
