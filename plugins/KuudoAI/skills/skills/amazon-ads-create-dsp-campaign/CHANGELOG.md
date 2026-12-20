@@ -4,6 +4,12 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com); versions are semver and
 must match `metadata.version` in SKILL.md.
 
+## [2.3.0] - 2026-12-19
+
+### Changed
+
+- Restore the confirmed scope after approvals and before verification. Follow the connected tool schema for DSP advertiser selection.
+
 ## [2.2.2] - 2026-10-28
 
 ### Added

@@ -119,7 +119,9 @@ To install aops on macOS, Linux or WSL, use Python 3.10+. With Git and uv, you c
 uv tool install git+https://github.com/kapilnchauhan77/aops.git@main
 ```
 
-If your shell cannot find `aops`, add the executable directory printed by uv to your `PATH`. You can also use the [standalone Python script](https://github.com/kapilnchauhan77/aops/releases/latest/download/aops). Verify it against the [release checksums](https://github.com/kapilnchauhan77/aops/releases/latest), make it executable and put it on your `PATH`.
+If your shell cannot find `aops`, add the executable directory printed by uv to your `PATH`.
+
+The Python package includes [nine optional tool adapters](#use-the-optional-tools). The [standalone Python script](https://github.com/kapilnchauhan77/aops/releases/latest/download/aops) omits them. If you choose the script, verify it against the [release checksums](https://github.com/kapilnchauhan77/aops/releases/latest), make it executable and put it on your `PATH`.
 
 To route tasks to real provider CLIs, initialize aops.
 
@@ -359,6 +361,8 @@ aops run --task-type backend-build --task-key parser-fix \
 ```
 
 Resume requires an unfinished task with the same key, workspace, task type, access mode, and brief. Check the branch and any external actions yourself. A checkpoint cannot undo an edit or tell you whether a deployment finished. Run `aops checkpoint clear parser-fix` when you no longer need the record.
+
+On `main` after v0.15.0, check `aops checkpoint show parser-fix` for `files_warning`. The next worker gets the same warning if the list exceeds 20 distinct paths, a previously visible path disappears from Git status, or the second Git scan fails. The checkpoint keeps up to 20 paths. Compare `git status --short` and recent commits with the saved note. Even a clean checkout can be missing an earlier edit.
 
 ### Save progress automatically on failed writes
 
@@ -692,6 +696,8 @@ For text, run `aops usage --friction --days 2`. On older versions with `--fricti
 
 Find which tasks spent the most time on unsuccessful attempts. The report reads the local usage ledger and groups attempts by operator, task type and issue. A run can have several failed attempts and still get a usable response later. The same run can appear in multiple groups. Attempt times can overlap.
 
+`timeout_with_output` identifies timeouts with a recorded output marker. Captured text does not establish completion. Check files, checkpoints and external actions before retrying. Other timeouts appear as `timeout`, including attempts with no marker. To count all timeouts in scripts, sum attempts for both issue values.
+
 Each group shows how many failed attempts reported a USD list price. With two receipts for three attempts, the subtotal covers only those two. JSON reports the count in `list_cost_reported_attempts` and the subtotal in `reported_list_cost_usd`. The subtotal is `null` without receipts. The full `total_list_cost_usd` stays `null` until every attempt in the group has a price. Your provider's bill can differ.
 
 For repeated review failures, check the brief for competing output instructions or [try structured verdicts](#get-a-structured-verdict-from-claude-code). For recurring timeouts, split the task and [save a checkpoint](#resume-after-an-account-switch).
@@ -716,6 +722,8 @@ aops run --task-type backend-build --prompt-file task.txt --cwd "$PWD" \
 ```
 
 Suppose the first attempt fails after 25 minutes. The next fails after 20 minutes. aops stops there because the failures took 45 minutes in total. If the second attempt had succeeded, you would have received its answer.
+
+With the settings above, an attempt that times out after 30 minutes leaves enough budget to start another full 30-minute attempt. To stop after one full timeout and still allow a retry after a quick quota error, pair `--timeout 1800` with `--retry-budget 30m`.
 
 | Option | What it controls |
 | --- | --- |
@@ -778,7 +786,13 @@ Compare **cost per verified result**. Try a cheaper model first for routine look
 
 ### How much input came from cache?
 
-Run `aops usage --help` to see whether your version supports `--cache-reads`. This option is available on `main` after v0.15.0.
+Run `aops usage --help` and look for `--cache-reads`. If the flag is missing and you installed aops with uv, use Git and uv to update from `main`.
+
+```sh
+uv tool install --reinstall git+https://github.com/kapilnchauhan77/aops.git@main
+```
+
+If you use the standalone script, follow the [download and checksum instructions](#install-aops). Run `aops usage --help` again to confirm that the updated command lists `--cache-reads`.
 
 ```sh
 aops usage --cache-reads --days 2
@@ -807,6 +821,16 @@ aops writes state even for read tasks. `$AOPS_HOME/logs/` contains per-attempt o
 </details>
 
 ## Use aops from a coding agent
+
+Two optional caller-side skills complement [distribute](skills/distribute/SKILL.md):
+
+- [aops-resume-work](skills/aops-resume-work/SKILL.md): check whether to resume interrupted work or retire it. For a read-only check, ask “Which of my largest Git worktrees have open files? Which are only a shell’s working directory?”
+- [aops-pr-followthrough](skills/aops-pr-followthrough/SKILL.md): prepare a PR, bind checks to its current commit, and use one read-only watcher when requested.
+
+The Codex and Claude Code plugins bundle both skills; the Python package ships their
+files under `share/aops/skills` for manual installation. They do not add hooks,
+watchers, model calls, or permissions on their own. See the [tstack review](docs/tstack-adoption.md)
+for attribution and the selection rationale.
 
 For the skill alone, install the [distribute skill](skills/distribute/SKILL.md) with the Skills CLI. Skip this if you installed the [Codex plugin](#codex-plugin) or [Claude Code plugin](#claude-code-plugin).
 

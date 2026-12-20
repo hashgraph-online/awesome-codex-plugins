@@ -13,7 +13,7 @@ stickypane chat add chat --as chart "chart and table both change render/axis.go;
 ```
 
 `diff list` compares every worktree's changes from its base and names
-the files two of them changed. When yours shares a file, say so in the
+the files two of them changed, committed or not. When yours shares a file, say so in the
 chat, naming the file and both worktrees, and let the user decide the
 order. Do not change the other branch.
 

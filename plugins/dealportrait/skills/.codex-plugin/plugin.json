@@ -1,7 +1,7 @@
 {
   "name": "dealportrait-skills",
-  "version": "1.1.0",
-  "description": "Open Agent Skills for B2B sales proposals, agency retainer pitches, audit-to-offer conversions, and SaaS ROI business cases. Works standalone in Markdown or HTML, or publishes live interactive Buyer Rooms via DealPortrait MCP.",
+  "version": "1.2.0",
+  "description": "Open Agent Skills for B2B sales proposals, agency retainer pitches, audit-to-offer conversions, SaaS ROI business cases, and end-to-end proposal & buyer-signal autopilot. Works standalone in Markdown or HTML, or publishes live interactive Buyer Rooms via DealPortrait CLI or MCP.",
   "homepage": "https://dealportrait.com/docs/agent-skills/",
   "repository": "https://github.com/dealportrait/skills",
   "license": "MIT",
@@ -19,7 +19,9 @@
     "roi-calculator",
     "digital-sales-room",
     "skills-sh",
-    "mcp"
+    "mcp",
+    "cli",
+    "openclaw"
   ],
   "interface": {
     "displayName": "DealPortrait Sales Skills",

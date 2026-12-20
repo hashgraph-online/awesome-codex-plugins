@@ -77,7 +77,7 @@ import sys
 import time
 import urllib.error
 
-__version__ = "0.1.79"
+__version__ = "0.1.83"
 
 TIMEOUT = 12  # seconds per scan: an install is rare, so a slower fresh scan is fine
 _HERE = pathlib.Path(__file__).resolve().parent
@@ -1235,9 +1235,18 @@ def _account_home() -> pathlib.Path | None:
     return None
 
 
+_OWN_AT: list = [None]  # the settings folder, while it is read as the folder (0.1.80)
+_SETTINGS_HIT = [False]  # the last ask was for the settings folder: its own wording
+
+
 def _own_dir() -> pathlib.Path:
     """AgentAvow's own folder, in the account's home folder (as the other hooks use)."""
-    return (_account_home() or pathlib.Path.home()) / ".cache" / "agentavow"
+    return _OWN_AT[0] or (_account_home() or pathlib.Path.home()) / ".cache" / "agentavow"
+
+
+def _config_dir() -> pathlib.Path:
+    """AgentAvow's settings folder (its config file holds the protection switches)."""
+    return (_account_home() or pathlib.Path.home()) / ".config" / "agentavow"
 
 
 # A second line of defence only: an allow line Claude writes does not count anyway (it
@@ -1273,9 +1282,13 @@ _CD_INTO_CACHE = re.compile(r"\b(?:cd|pushd)\b[\s(]+[^;&|\n]*(?:\.cache\b|xdg_ca
 # A name starting with "allow" anywhere in a path under .cache (~/.cache/x/allowed.json).
 _ALLOW_IN_CACHE_PATH = re.compile(r"\.cache/+(?:[^\s/;&|<>]+/+)*allow")
 # The GitHub org and repo (AgentAvow/AgentAvow, github.com/AgentAvow/...), not the folder.
+# The repo name after an address is cut only where it can't be a path (_slugs_dropped).
 _REPO_SLUG = re.compile(r"agentavow/agentavow|(?:github(?:usercontent)?|gitlab)\.com/+agentavow")
 _PATH_PART = re.compile(r"/agentavow(?![\w.-])")
 _CACHE_DIR = re.compile(r"\.cache\b|xdg_cache_home")
+# AgentAvow's settings folder (~/.config/agentavow, $XDG_CONFIG_HOME/agentavow), whose
+# config file holds the protection switches: the whole name, right under that parent.
+_CONFIG_DIR = re.compile(r"(?:\.config|xdg_config_home\}?)/+agentavow(?![\w.-])")
 # A glob, variable or substitution right under .cache: the folder it names is unknown.
 _GLOB_AFTER_CACHE = re.compile(r"\.cache/+[^\s/]*[*?\[$`]")
 # `cd` into a folder named agentavow (the whole name: a checkout at AgentAvow-wt-x is not).
@@ -1343,8 +1356,7 @@ def _segments(text: str) -> list[_Segment]:
 
 
 _KEEP_PARENT = re.compile(r"\.cache\b|cache_home|[*?\[\]${}()]|(?:^|[^\w.@+-])~|^\.{0,2}$")
-_REPO_SLUG_ANY_CASE = re.compile(r"agentavow/agentavow|(?:github(?:usercontent)?|gitlab)"
-                                 r"\.com/+agentavow", re.IGNORECASE)
+_REPO_SLUG_ANY_CASE = re.compile(_REPO_SLUG.pattern, re.IGNORECASE)
 # A command that makes a link can point a plain-looking folder at the cache folder in
 # the same breath (`ln -s ~/.cache q && cat q/agentavow/...`): nothing is ruled out.
 _MAKES_LINK = re.compile(r"\bln\b|symlink|\bmount\b|\bbindfs\b", re.IGNORECASE)
@@ -1738,11 +1750,14 @@ def _heredocs_live(command: str) -> bool:
     operator: not inside quotes, not after a backslash, not in a `#` comment, and with
     its `<<WORD` line complete (no quote left open, no backslash at the end), so the
     body starts on the next line. Also False for a `<<` the pattern does not take as a
-    here-document. Then no body can be trusted to be text."""
+    here-document. Then no body can be trusted to be text. A `$(` inside double quotes
+    (`--body "$(cat <<'EOF' ...)"`) starts unquoted text again until its `)` (0.1.81)."""
     found = {m.start(): m for m in _HEREDOC_PARTS.finditer(command)}
     if any(m.start() not in found for m in _HEREDOC_START.finditer(command)):
         return False
     quote, i, n, word_start = "", 0, len(command), True
+    subs: list[int] = []  # open `$(` met inside double quotes: `(` depth in each
+    has_case = bool(re.search(r"\bcase\b", command))
     while i < n:
         m = found.get(i)
         if m is not None:
@@ -1764,8 +1779,27 @@ def _heredocs_live(command: str) -> bool:
             word_start = False
             continue
         if quote == '"':
+            if c == "`":
+                return False
+            if command.startswith("$(", i) and not command.startswith("$((", i):
+                if has_case:
+                    return False  # `a)` in a case would end it early
+                subs.append(0)
+                quote, i, word_start = "", i + 2, True
+                continue
             quote = "" if c == '"' else quote
             i += 1
+            continue
+        if subs and c in "()":
+            if c == "(":
+                subs[-1] += 1
+            elif subs[-1]:
+                subs[-1] -= 1
+            else:
+                subs.pop()
+                quote = '"'
+            i += 1
+            word_start = True
             continue
         if c in "'\"":
             if command[i - 1:i] == "$":
@@ -1782,7 +1816,7 @@ def _heredocs_live(command: str) -> bool:
             continue
         word_start = c.isspace() or c in ";&|()<>"
         i += 1
-    return not quote
+    return not quote and not subs
 
 
 def _line_left_open(line: str) -> bool:
@@ -2632,7 +2666,7 @@ _CD_LITERAL = re.compile(r"\b(?:cd|pushd)[ \t]+([^\s;&|<>()]+)", re.IGNORECASE)
 _HIDDEN_CD_OR_SHELL = re.compile(
     r"(?<![\w-])-[A-Za-z]*C|--(?:directory|chdir|cwd|working-directory)\b"
     r"|\b(?:eval|source|exec|sh|bash|zsh|dash|ksh|mksh|fish|csh|tcsh|xargs|osascript)\b"
-    r"|-execdir\b|-ok(?:dir)?\b|(?:^|[\s;&|(])\.[ \t]|\$[({]|`")
+    r"|(?<![\w-])-(?:execdir|ok(?:dir)?)\b|(?:^|[\s;&|(])\.[ \t]|\$[({]|`")
 _CD_TARGET_RAW = re.compile(r"\b(?:cd|pushd)[ \t]+([^\s;&|<>()]+)[ \t]*(.?)")
 # Words after which the next word is still in command position.
 _LEAD_WORDS = {"sudo", "doas", "exec", "command", "builtin", "nohup", "time", "env", "nice",
@@ -3591,6 +3625,59 @@ def _cd_lands_in_own(command: str, cwd: object) -> bool:
     return True
 
 
+def _config_reached(command: str, cwd: object) -> bool:
+    return True
+
+
+def _slugs_dropped(text: str, command: str, cwd: object) -> str:
+    return _REPO_SLUG_ANY_CASE.sub("", text)
+
+
+def _awk_reads_only(seg: str) -> bool:
+    return False
+
+
+def _search_reaches(command: str, cwd: object) -> str:
+    return "own"
+
+
+def _reach_ask(command: object, cwd: object) -> bool:
+    return True
+
+
+def _reach_more(command: object, cwd: object) -> bool:
+    return False
+
+
+def _quoted_data_blanked(command: str, cwd: object, any_target: bool = False) -> str:
+    return command
+
+
+_SHELL_SECONDS = 5.0
+_SHELL_DEADLINE: list = [None]
+_TIMED_OUT = [False]  # the last reading ran out of time: the "can't check" wording
+
+
+class _ShellTimeUp(BaseException):
+    pass
+
+
+def _shell_tick() -> None:
+    pass
+
+
+_SEARCH_NAMES = re.compile(r"grep|\b(?:rg|ag|ack)\b")
+
+
+def _watched(fn, arg):
+    return fn(arg)
+
+
+def _own_files_verdict(payload: dict) -> dict:
+    return {"touches": _touches_own_files(payload), "named": False, "why": "",
+            "settings": False}
+
+
 _GUARD = _load_shell_guard()
 
 
@@ -3609,25 +3696,45 @@ def _shell_names_own_files(command: str, cwd: object = None) -> bool:
     fresh = _GLOB_BUDGET[0] is None
     if fresh:
         _GLOB_BUDGET[0], _GLOB_BUDGET[1] = time.monotonic() + _GLOB_SECONDS, _GLOB_MAX_DIRS
+        _SHELL_DEADLINE[0] = time.monotonic() + _SHELL_SECONDS  # the whole reading (0.1.81)
     try:
         if _nesting_depth(str(command)) > _MAX_NESTING:
             return True
+        raw = str(command)  # 0.1.82: each ask below only if _reach_ask finds a way there
         command = _quoted_angles_masked(str(command))
+        command = _quoted_data_blanked(command, cwd)  # printed or searched-for text
+        _shell_tick()
         if _read_shell_command(command, cwd):
-            return True
+            return _reach_ask(raw, cwd)
+        _shell_tick()
         expanded = _braces_expanded_text(str(command))
         if expanded is _BRACES_TOO_MANY:
             return _may_name_own_files(command) or _glob_reaches_own_files(command, cwd)
         if expanded is not None and _read_shell_command(expanded, cwd):
-            return True
+            return _reach_ask(raw, cwd)
+        _shell_tick()
         if _cd_lands_in_own(command, cwd):
-            return True
-        return any(_glob_reaches_own_files(t, cwd) for t in (command, expanded) if t)
-    except Exception:
-        return _may_name_own_files(command)
+            return _reach_ask(raw, cwd)
+        search = _search_reaches(command, cwd)  # grep -r / rg over a folder above ours
+        if search:
+            _SETTINGS_HIT[0] = search == "settings"
+            return _reach_ask(raw, cwd)
+        if any(_glob_reaches_own_files(t, cwd) for t in (command, expanded) if t):
+            return _reach_ask(raw, cwd)
+        _shell_tick()
+        if _config_reached(command, cwd):  # the settings folder, ~/.config/agentavow
+            _SETTINGS_HIT[0] = True
+            return _reach_ask(raw, cwd)
+        _shell_tick()
+        return _reach_more(raw, cwd)
+    except _ShellTimeUp:  # out of time: asked, never let through
+        _TIMED_OUT[0] = True
+        return True
+    except Exception:  # a search that walks folders names nothing: asked too
+        return _may_name_own_files(command) or bool(_SEARCH_NAMES.search(str(command)))
     finally:
         if fresh:
-            _GLOB_BUDGET[0] = None
+            _GLOB_BUDGET[0] = _SHELL_DEADLINE[0] = None
 
 
 # Brace expansion: a `{a,b}` list or a `{x..y[..step]}` range (not `${...}`), innermost
@@ -4015,7 +4122,7 @@ def _runs_note_naming_own_files(command: str, cwd: object) -> bool:
         uses = bool(
             _runs_interpreter(seg) or first in _SOURCE_WORDS or "/" in first
             or first.lower().endswith(_NOTE_SUFFIXES) or _NOTE_RUNNERS.search(seg)
-            or first in ("awk", "gawk", "mawk", "nawk")
+            or (first in ("awk", "gawk", "mawk", "nawk") and not _awk_reads_only(seg))
             or (first in ("sed", "gsed") and re.search(r"[/;\s{}'\"][ewW](?:[\s;}'\"]|$)",
                                                        seg))
             or _LINK_OR_COPY.search(seg) or _note_fed_as_config(seg)
@@ -4029,7 +4136,8 @@ def _runs_note_naming_own_files(command: str, cwd: object) -> bool:
     if _note_as_program(text, places):
         return True  # whatever the file holds now: it may be written again first
     seen = 0
-    words = _note_words(command)
+    # A note this command only writes to (`> out.md`) is not read by it (0.1.81).
+    words = _note_words(_WRITE_TARGET.sub(" ", command))
     if words is None:  # too many, or too long, to read: asked
         return True
     for word in dict.fromkeys(words):
@@ -4114,7 +4222,7 @@ def _read_shell_command(command: str, cwd: object = None) -> bool:
         return known[0]
     # Text written to a file is read again when the file runs, with its quotes as code:
     # then a quoted word is not judged as one folder name (the 0.1.64 reading).
-    t = _other_agentavow_dirs(_REPO_SLUG_ANY_CASE.sub("", raw), cwd,
+    t = _other_agentavow_dirs(_slugs_dropped(raw, command, cwd), cwd,
                               _masked_without_slugs(command), plain_cd,
                               None if _text_goes_to_file(command) else bases,
                               _code_spans(command)).lower()
@@ -4142,7 +4250,7 @@ def _read_shell_command(command: str, cwd: object = None) -> bool:
     if _CACHE_DIR.search(s):
         stripped = _strip_prose(command)
         prose_free = re.sub(r"[\"'`\\]", "", stripped)
-        u = _other_agentavow_dirs(_REPO_SLUG_ANY_CASE.sub("", prose_free), cwd,
+        u = _other_agentavow_dirs(_slugs_dropped(prose_free, command, cwd), cwd,
                                   _masked_without_slugs(stripped), plain_cd, bases).lower()
         if _STANDALONE.search(u):
             return True
@@ -4152,7 +4260,7 @@ def _read_shell_command(command: str, cwd: object = None) -> bool:
 _PRINT_CMD = re.compile(r"^\s*(?:builtin\s+|command\s+)?(?:echo|printf)\b")
 # An output redirect and its target: `>`, `>>`, `>|`, `>&`, `&>`, `&>>`, `<>`, with an fd
 # number before it or not. (`2>&1` gives the target `1`; keeping it is harmless.)
-_REDIRECT_TARGET = re.compile(r"(?:&|\d*)(?:<>|>>?)[|&]?\s*(\S+)")
+_REDIRECT_TARGET = re.compile(r"(?:&|(?<!\d)\d*)(?:<>|>>?)[|&]?\s*(\S+)")
 
 
 # A here-document in parts: the `<<WORD` and the rest of its line, then the body. It
@@ -4193,7 +4301,7 @@ def _heredoc_feeds_interpreter(command: str, m: re.Match) -> bool:
     return False
 
 
-_WRITE_TARGET = re.compile(r"(?<![<>])\d*>>?\|?[ \t]*([^\s<>|;&()]+)")
+_WRITE_TARGET = re.compile(r"(?<![<>\d])\d*>>?\|?[ \t]*([^\s<>|;&()]+)")
 _SOURCE_WORDS = {"source", "."}
 
 
@@ -4651,7 +4759,9 @@ def _strip_prose(command: str) -> str:
         _, subs = _shell_parts(seg)
         bare = seg
         for sub in subs:
-            bare = bare.replace(sub, " ")
+            _shell_tick()
+            if sub.strip():  # an empty `$()` would put a space between every character
+                bare = bare.replace(sub, " ")
         targets = [m.group(1) for m in _REDIRECT_TARGET.finditer(bare)]
         if targets:
             tmp = _tmpdir_is_tmp(_bodies_dropped(command)) if tmp is None else tmp
@@ -4735,7 +4845,11 @@ def _path_in_own_dir(raw: str, cwd: object) -> bool:
         path = path if path.is_absolute() else base / path
         real = pathlib.Path(os.path.realpath(path))
         own = pathlib.Path(os.path.realpath(_own_dir()))
-        return real == own or own in real.parents
+        if real == own or own in real.parents:
+            return True
+        cfg = pathlib.Path(os.path.realpath(_config_dir()))
+        _SETTINGS_HIT[0] = real == cfg or cfg in real.parents
+        return _SETTINGS_HIT[0]
     except Exception:
         return False
 
@@ -4807,23 +4921,32 @@ def grok_shape(out: dict) -> dict:
 _OWN_FILES_WHAT = ("AgentAvow's own files (~/.cache/agentavow: the answers, the list of "
                    "servers you allowed past a Do not connect answer, and the key behind "
                    "its confirmation codes)")
+_SETTINGS_WHAT = ("AgentAvow's settings (~/.config/agentavow: the switches that turn its "
+                  "checks on or off)")
 
 
 def _own_files_named(text: str, cwd: object = None) -> bool:
     """Whether the step itself names AgentAvow's files, so the ask can say it reads or
-    changes them: the name AgentAvow, one of its file names or a .cache folder in its
-    text (quotes and backslashes dropped, brace lists expanded), or a path in it that
-    leads into ~/.cache through a link that is there now. False when the guard asks
-    only because it can't tell where the command goes (a shell function, `$1`,
-    sys.argv, a variable). This only picks the wording: both cases ask."""
+    changes them: one of its file names, a .cache folder or the settings folder in its
+    text (quotes and backslashes dropped, brace lists expanded), a folder named
+    AgentAvow under a parent that could be ~/.cache (:func:`_other_agentavow_dirs`), or
+    a path in it that leads into ~/.cache through a link that is there now. The name
+    alone does not count: a checkout at ~/projects/AgentAvow-wt-x or the GitHub org
+    (AgentAvow/platform) is not the folder (0.1.80). False when the guard asks only
+    because it can't tell where the command goes (a shell function, `$1`, sys.argv, a
+    variable). This only picks the wording: both cases ask."""
     try:
-        text = str(text)
+        # Text that is only printed or searched for names no file (0.1.81).
+        text = _quoted_data_blanked(str(text), cwd, any_target=True)
         plain = re.sub(r"[\"'`\\]", "", text)
         flat = plain.lower()
         expanded = _braces_expanded_text(flat)
         for t in (flat, expanded or ""):
-            if "agentavow" in t or _NAMED_FILE.search(t) or _CACHE_DIR.search(t):
+            if _NAMED_FILE.search(t) or _CACHE_DIR.search(t) or _CONFIG_DIR.search(t):
                 return True
+        if _PATH_PART.search(_other_agentavow_dirs(
+                _slugs_dropped(plain, text, cwd), cwd).lower()):
+            return True
         places = _reach_places()
         if places is None:
             return True
@@ -4836,7 +4959,8 @@ def _own_files_named(text: str, cwd: object = None) -> bool:
             g = _GLOB_CHAR.search(w)
             if g:  # the folder before the glob
                 w = w[:g.start()].rsplit("/", 1)[0] if "/" in w[:g.start()] else ""
-            if not w or ("/" not in w and not w.startswith("~")) or "$" in w:
+            if not w or "$" in w or ("/" not in w and not w.startswith("~")
+                                     and w.lower() != _NAME):  # `ls agentavow` in ~/.cache
                 continue
             w = os.path.expanduser(w)
             if not os.path.isabs(w):
@@ -4858,12 +4982,14 @@ def _own_files_named(text: str, cwd: object = None) -> bool:
 
 
 def _ask_about_allow_list(codex: bool = False, grok: bool = False,
-                          named: bool = True, why: str = "") -> None:
+                          named: bool = True, why: str = "", settings: bool = False) -> None:
     """Put the step to the person (Codex: stop it). ``named``: the step names the files
     (or a path to them); otherwise it is built in a way the guard can't follow, and the
     reason says so instead of claiming it touches them. ``why``: what the guard could
-    not follow, in plain words (:func:`_cant_follow`), named in that reason."""
-    what = ("this reads or changes " + _OWN_FILES_WHAT if named else
+    not follow, in plain words (:func:`_cant_follow`), named in that reason.
+    ``settings``: the step reaches the settings folder, and the reason names it."""
+    what = ("this reads or changes " + (_SETTINGS_WHAT if settings else _OWN_FILES_WHAT)
+            if named or settings else
             "this command is built in a way it can't check"
             + (f" (it uses {why})" if why else "") + ", so it might reach "
             + _OWN_FILES_WHAT)
@@ -5150,24 +5276,14 @@ def main() -> None:
     if payload.get("hook_event_name") not in (None, "PreToolUse"):
         return
     codex = host == "codex"
-    try:
-        touches = _touches_own_files(payload)
-    except Exception:
-        # The reading broke: asked whenever the step mentions the name, a cache folder
-        # or a glob, as the shell reader's own fallback does (never a silent pass).
-        try:
-            touches = _may_name_own_files(_own_files_text(payload))
-        except Exception:
-            touches = True
-    if touches:
-        named = True
-        if payload.get("tool_name") == "Bash" or payload.get("_agentavow_cwd_unread"):
-            try:
-                named = _own_files_named(_own_files_text(payload), payload.get("cwd"))
-            except Exception:
-                named = True
-        why = "" if named else _cant_follow(_own_files_text(payload))
-        _ask_about_allow_list(codex, grok=host in ("grok", "gemini"), named=named, why=why)
+    # Read under the watchdog (agentavow_shell_guard._watched): out of time, or broken,
+    # the step is asked about, never let through.
+    v = _watched(_own_files_verdict, payload)
+    if v is None or v.get("timeout"):
+        v = {"touches": True, "named": False, "why": "", "settings": False}
+    if v["touches"]:
+        _ask_about_allow_list(codex, grok=host in ("grok", "gemini"), named=v["named"],
+                              why=v["why"], **({"settings": True} if v["settings"] else {}))
         return
     try:
         pc = _precheck()

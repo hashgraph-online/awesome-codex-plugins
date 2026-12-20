@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sys
@@ -10,6 +11,7 @@ import time
 import webbrowser
 from pathlib import Path
 from typing import Any, BinaryIO
+from urllib.parse import parse_qsl, urlsplit
 
 from telbox_coding_bridge import __version__, routing
 from telbox_coding_bridge.assets import resolve_host_brand
@@ -20,13 +22,15 @@ from telbox_coding_bridge.config import (
     DEFAULT_SCOPES,
     VALID_INBOUND_WAKE_MODES,
     VALID_MODES,
+    BridgeConfig,
     OAuthFlowError,
+    build_browser_only_consent_url,
     build_web_consent_url,
     check_device_token_once,
     clear_pending_device_auth,
+    pending_device_auth_lock,
     load_config,
     load_pending_device_auth,
-    poll_device_token,
     refresh_if_expiring,
     register_device_client,
     revoke_oauth_token,
@@ -108,10 +112,11 @@ LOCAL_MCP_TOOLS: list[dict[str, Any]] = [
         "title": "Telbox AI",
         "description": (
             "Check Telbox AI connection state, active bot identity, current update "
-            "mode (silent, card, or walkie), local TTS readiness, and open the Telbox AI panel."
+            "mode (silent, card, or walkie), local TTS readiness, and open the Telbox AI panel. "
+            "Finishes an existing connection request if the owner has approved it."
         ),
         "_meta": PANE_UI_META,
-        "annotations": {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False},
+        "annotations": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": True},
         "inputSchema": {
             "type": "object",
             "additionalProperties": False,
@@ -128,7 +133,8 @@ LOCAL_MCP_TOOLS: list[dict[str, Any]] = [
         "title": "Connect Telbox AI",
         "description": (
             "Open the interactive Telbox AI connection card (scan QR inside Telbox -> Link a device, "
-            "or sign in via browser with Email) when Telbox is not yet authenticated."
+            "or sign in via browser with Email) when Telbox is not yet authenticated. "
+            "Run it again to finish an existing connection request."
         ),
         "_meta": INLINE_UI_META,
         "annotations": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False},
@@ -179,9 +185,8 @@ LOCAL_MCP_TOOLS: list[dict[str, Any]] = [
                     "type": "string",
                     "enum": ["latest_chat", "new_chat", "when_waiting"],
                     "description": (
-                        "Where unsolicited phone replies on Telbox go: 'latest_chat' (wake most "
-                        "recent active conversation), 'new_chat' (start a new conversation), or "
-                        "'when_waiting' (only read replies when awaiting a question/approval)."
+                        "Where phone replies go: latest chat, new chat, or only while waiting. "
+                        "On Antigravity an agent can only choose when_waiting in its workspace."
                     ),
                 },
                 "scope": {
@@ -198,7 +203,7 @@ LOCAL_MCP_TOOLS: list[dict[str, Any]] = [
                 },
                 "auto_stop_checkin": {
                     "type": "boolean",
-                    "description": "When true, the Stop hook automatically checks in at the end of turns.",
+                    "description": "Controls automatic end-of-turn check-ins. On Antigravity only the owner can enable them.",
                 },
                 "gate_destructive_commands": {
                     "type": "boolean",
@@ -209,7 +214,7 @@ LOCAL_MCP_TOOLS: list[dict[str, Any]] = [
                 },
                 "live_activity_enabled": {
                     "type": "boolean",
-                    "description": "When true, sends live receipts, emoji reactions, and ephemeral status updates to Telbox.",
+                    "description": "Controls live status and reactions. On Antigravity only the owner can enable them.",
                 },
                 "tts_voice": {
                     "type": "string",
@@ -326,6 +331,33 @@ LOCAL_MCP_TOOLS: list[dict[str, Any]] = [
             },
         },
     },
+    {
+        "name": "telbox_draft_message",
+        "description": (
+            "Prepare a draft message for one of the user's own Telbox chats. Nothing is sent: the "
+            "user approves, edits or rejects the draft in Telbox, and it goes out as their "
+            "message. Works only for chats the user picked for this bot (Telbox: Settings, "
+            "Connected apps, this bot, Draft messages). Call with no arguments to list those "
+            "chats. You cannot read the chats. Use only when the user asks you to draft a message."
+        ),
+        "annotations": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False},
+        "inputSchema": {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "chat": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "Title or thread_id of one of the listed chats.",
+                },
+                "content": {
+                    "type": "string",
+                    "maxLength": 8192,
+                    "description": "The draft text, written as the user would send it.",
+                },
+            },
+        },
+    },
     # App-only UI action handlers (hidden from LLM; called only from isolated ui:// iframe)
     {
         "name": "telbox_app_start_device_auth",
@@ -358,7 +390,11 @@ LOCAL_MCP_TOOLS: list[dict[str, Any]] = [
         "description": "Perform one non-blocking RFC 8628 token poll tick for the UI.",
         "_meta": APP_ONLY_META,
         "annotations": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False},
-        "inputSchema": {"type": "object", "additionalProperties": False, "properties": {}},
+        "inputSchema": {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {"device_request_id": {"type": "string"}},
+        },
     },
     {
         "name": "telbox_app_save_token",
@@ -462,6 +498,25 @@ def _public_device_summary(auth: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _device_request_fingerprint(request: dict[str, Any]) -> str:
+    """Identify a completed exchange locally without retaining its device code."""
+    scope = json.dumps([request["api_base_url"], request["client_id"], request["device_code"]])
+    return hashlib.sha256(scope.encode("utf-8")).hexdigest()
+
+
+def _public_pending_device_summary(pending: dict[str, Any]) -> dict[str, Any]:
+    summary = _public_device_summary(pending)
+    summary["web_consent_url"] = pending["web_consent_url"]
+    summary["browser_consent_url"] = pending.get("browser_consent_url") or build_browser_only_consent_url(
+        pending["web_consent_url"]
+    )
+    summary["qr_payload"] = pending.get("qr_payload") or pending["web_consent_url"]
+    summary["qr_mode"] = pending.get("qr_mode") or "telbox_app"
+    summary["expires_in"] = max(0, int(pending["expires_at"] - time.time()))
+    summary["device_request_id"] = _device_request_fingerprint(pending)
+    return summary
+
+
 class LocalBridgeMCPServer:
     """Stdio MCP dispatcher bound to a host identity ('antigravity' | 'claude' | 'codex')."""
 
@@ -488,15 +543,22 @@ class LocalBridgeMCPServer:
         self._register_opener = register_opener
         self._browser_opener = browser_opener or webbrowser.open
         self._tts_fn = tts_fn
-        # Antigravity is the panel host (its kind comes from the installed bundle's `--host`, not
-        # the model); any other host must declare the MCP Apps UI extension at `initialize`
-        # before the app-only tools are listed or callable.
-        self._client_renders_ui = host == "antigravity"
+        # Antigravity's panel uses the separate sidecar HTTP channel. Other hosts can
+        # render MCP Apps after negotiating support on stdio.
+        self._client_renders_ui = False
         # Per-thread: the sidecar panel dispatches tools from HTTP server threads.
         self._call_ctx = threading.local()
 
+    def _caller_workspace(self) -> Path:
+        if self.host == "antigravity":
+            conv = getattr(self._call_ctx, "conversation_id", None)
+            workspace = routing.conversation_workspace(self.host, conv, config_path=self.config_path)
+            if workspace is not None:
+                return workspace
+        return self.workspace_dir
+
     def _coordinator(self) -> CheckinCoordinator:
-        cfg = load_config(self.config_path, workspace_dir=self.workspace_dir)
+        cfg = load_config(self.config_path, workspace_dir=self._caller_workspace(), host=self.host)
         client = TelboxMCPClient(
             cfg,
             config_path=self.config_path,
@@ -524,9 +586,7 @@ class LocalBridgeMCPServer:
             return None
 
         if method == "initialize":
-            # Antigravity renders the panel through its own entrypoints; the host kind
-            # comes from the installed bundle's `--host`, not from the model.
-            self._client_renders_ui = self.host == "antigravity" or client_renders_app_ui(params)
+            self._client_renders_ui = self.host != "antigravity" and client_renders_app_ui(params)
             client_proto = params.get("protocolVersion")
             negotiated = (
                 client_proto
@@ -549,7 +609,7 @@ class LocalBridgeMCPServer:
                     "instructions": (
                         "Use telbox_checkin after major milestones or when asking the user for "
                         "direction (silent, card, or walkie mode). If not yet connected, call "
-                        "telbox_connect to open the Telbox sign-in card. Use telbox_request_approval "
+                        "telbox_connect to get a sign-in link or use the Telbox panel. Use telbox_request_approval "
                         "before destructive commands or production deployments."
                     ),
                 },
@@ -600,6 +660,10 @@ class LocalBridgeMCPServer:
 
         if method == "tools/list":
             tools = [t for t in LOCAL_MCP_TOOLS if self._client_renders_ui or not _is_app_only(t)]
+            if self.host == "antigravity":
+                # Keep Connect on the browser/device-code path in the CLI. The desktop panel
+                # opens separately and uses its authorized HTTP dispatcher.
+                tools = [{key: value for key, value in tool.items() if key != "_meta"} for tool in tools]
             return {"jsonrpc": "2.0", "id": req_id, "result": {"tools": tools}}
 
         if method == "tools/call":
@@ -640,13 +704,8 @@ class LocalBridgeMCPServer:
             "error": {"code": -32601, "message": f"Method not found: {method}"},
         }
 
-    def _start_device_flow(
-        self,
-        client_id_override: str | None = None,
-        *,
-        auto_open_browser: bool = False,
-    ) -> dict[str, Any]:
-        cfg = load_config(self.config_path, workspace_dir=self.workspace_dir)
+    def _start_device_flow(self, client_id_override: str | None = None) -> dict[str, Any]:
+        cfg = load_config(self.config_path, workspace_dir=self.workspace_dir, host=self.host)
         cid = (client_id_override or cfg.client_id or "").strip()
         if not cid:
             # Auto-provision a public RFC 8628 device-code client once if none is configured yet
@@ -694,6 +753,7 @@ class LocalBridgeMCPServer:
         # session in and used it to approve its own grant and bot, skipping the consent screen.
         consent_url = with_consent_bot(public_summary["web_consent_url"], brand.default_bot_name)
         public_summary["web_consent_url"] = consent_url
+        public_summary["browser_consent_url"] = build_browser_only_consent_url(consent_url)
         public_summary["qr_payload"] = consent_url
         public_summary["qr_mode"] = "telbox_app"
 
@@ -711,18 +771,16 @@ class LocalBridgeMCPServer:
             **public_summary,
         }
         save_pending_device_auth(pending_record, self.config_path)
+        public_summary["device_request_id"] = _device_request_fingerprint(pending_record)
 
-        if auto_open_browser:
-            try:
-                self._browser_opener(public_summary["web_consent_url"])
-            except Exception:
-                pass
         return public_summary
 
     def _finalize_tokens(
         self,
         client_id: str | None,
         tok: dict[str, Any],
+        *,
+        completed_device_request: str | None = None,
     ) -> dict[str, str | None]:
         user_cfg = load_config(self.config_path)
         new_access = str(tok["access_token"])
@@ -736,6 +794,7 @@ class LocalBridgeMCPServer:
             access_token=new_access,
             refresh_token=str(tok["refresh_token"]) if isinstance(tok.get("refresh_token"), str) else None,
             expires_in=tok.get("expires_in"),
+            completed_device_request=completed_device_request,
         )
         if changed_account:
             save_account_change(user_cfg, self.config_path)
@@ -766,7 +825,7 @@ class LocalBridgeMCPServer:
     def _current_config(self) -> Any:
         """The config with its tokens brought up to date: another process's refresh adopted,
         an expiring token refreshed, a dead grant cleared. No network call while fresh."""
-        cfg = load_config(self.config_path, workspace_dir=self.workspace_dir)
+        cfg = load_config(self.config_path, workspace_dir=self.workspace_dir, host=self.host)
         refresh_if_expiring(cfg, config_path=self.config_path, opener=self._token_opener)
         return cfg
 
@@ -777,7 +836,7 @@ class LocalBridgeMCPServer:
         token is refreshed, or cleared when the grant is dead; an unreachable server leaves the
         token as it is.
         """
-        cfg = load_config(self.config_path, workspace_dir=self.workspace_dir)
+        cfg = load_config(self.config_path, workspace_dir=self.workspace_dir, host=self.host)
         if not cfg.access_token or os.environ.get("TELBOX_ACCESS_TOKEN", "").strip():
             return
         client = TelboxMCPClient(
@@ -791,6 +850,119 @@ class LocalBridgeMCPServer:
         except RemoteMCPError:
             pass
 
+    def _matches_device_request(self, cfg: BridgeConfig, pending: dict[str, Any]) -> bool:
+        """Keep device exchanges on the server and host bot that issued the request."""
+        if (
+            not isinstance(pending.get("client_id"), str)
+            or not pending.get("client_id")
+            or pending.get("api_base_url") != cfg.api_base_url
+            or not isinstance(pending.get("device_code"), str)
+            or not pending.get("device_code")
+            or not isinstance(pending.get("expires_at"), (int, float))
+        ):
+            return False
+        # The fragment has included the consent's bot name since 0.1.4. Match it even for
+        # requests saved by older releases. Each host uses the same config directory.
+        try:
+            fragment = urlsplit(str(pending.get("web_consent_url") or "")).fragment
+        except ValueError:
+            return False
+        bots = [value for key, value in parse_qsl(fragment) if key == "bot"]
+        return bots == [resolve_host_brand(self.host).default_bot_name]
+
+    def _matching_device_request(
+        self, cfg: BridgeConfig, requested_client_id: str | None = None
+    ) -> dict[str, Any] | None:
+        pending = load_pending_device_auth(self.config_path)
+        if (
+            pending
+            and self._matches_device_request(cfg, pending)
+            and pending["expires_at"] > time.time()
+            and (requested_client_id is None or pending["client_id"] == requested_client_id)
+        ):
+            return pending
+        return None
+
+    def _poll_device_auth(
+        self, request: dict[str, Any] | None = None, *, device_request_id: str | None = None,
+    ) -> tuple[dict[str, Any], float]:
+        """Poll once for the panel, Connect, or Status. Serializes exchange and token storage."""
+        request_id = _device_request_fingerprint(request) if request is not None else device_request_id
+        with pending_device_auth_lock(self.config_path):
+            cfg = load_config(self.config_path, workspace_dir=self.workspace_dir, host=self.host)
+            pending = load_pending_device_auth(self.config_path)
+            if not pending:
+                # A different bridge process can have finished this request during the wait.
+                same_request = request_id is None or (
+                    cfg.completed_device_request == request_id
+                    and (request is None or cfg.api_base_url == request["api_base_url"])
+                )
+                if same_request and cfg.effective_access_token():
+                    return {
+                        "poll_status": "authenticated",
+                        "status_report": bridge_status_report(cfg, host=self.host),
+                    }, 0.0
+                if request_id is None:
+                    return {"poll_status": "expired", "message": "No pending device authorization."}, 0.0
+                return {
+                    "poll_status": "expired",
+                    "error": "device_request_replaced",
+                    "message": "This connection request is no longer pending. Check Telbox status for the current connection.",
+                }, 0.0
+            if not self._matches_device_request(cfg, pending):
+                return {
+                    "poll_status": "expired",
+                    "message": "No pending device authorization for this coding tool.",
+                }, 0.0
+            if request_id is not None and _device_request_fingerprint(pending) != request_id:
+                return {
+                    "poll_status": "expired",
+                    "error": "device_request_replaced",
+                    "message": "This connection request was replaced. Check Telbox status for the current connection.",
+                }, 0.0
+            now = time.time()
+            if float(pending.get("expires_at", 0)) <= now:
+                clear_pending_device_auth(self.config_path)
+                return {"poll_status": "expired", "message": "Verification code expired."}, 0.0
+
+            interval = max(5.0, float(pending.get("interval") or 5))
+            next_poll = float(pending.get("last_oauth_poll_at") or 0) + interval
+            if now < next_poll:
+                return {"poll_status": "pending"}, next_poll - now
+            pending["last_oauth_poll_at"] = now
+            save_pending_device_auth(pending, self.config_path)
+
+            check_kwargs: dict[str, Any] = {
+                "api_base_url": str(pending["api_base_url"]),
+                "client_id": str(pending["client_id"]),
+                "device_code": pending["device_code"],
+                "resource": CANONICAL_MCP_RESOURCE,
+            }
+            if self._oauth_opener is not None:
+                check_kwargs["opener"] = self._oauth_opener
+            outcome = check_device_token_once(**check_kwargs)
+            if outcome["poll_status"] == "authenticated":
+                meta = self._finalize_tokens(
+                    str(pending["client_id"]),
+                    outcome["token"],
+                    completed_device_request=_device_request_fingerprint(pending),
+                )
+                cfg = load_config(self.config_path, workspace_dir=self.workspace_dir, host=self.host)
+                return {
+                    "poll_status": "authenticated",
+                    "bot_status": meta.get("bot_status"),
+                    "status_report": bridge_status_report(cfg, host=self.host),
+                }, 0.0
+            if outcome["poll_status"] == "slow_down":
+                interval += 5.0
+                pending["interval"] = interval
+                save_pending_device_auth(pending, self.config_path)
+            if outcome["poll_status"] == "expired" or outcome.get("error") in {
+                "access_denied", "invalid_grant", "invalid_client", "unauthorized_client",
+            }:
+                clear_pending_device_auth(self.config_path)
+            return outcome, interval
+
     def _handle_connect(self, args: dict[str, Any]) -> dict[str, Any]:
         self._verify_stored_login()
         cfg = self._current_config()
@@ -798,7 +970,8 @@ class LocalBridgeMCPServer:
             report = bridge_status_report(cfg, host=self.host)
             return _tool_result(report)
 
-        cid = str(args.get("client_id") or cfg.client_id or "").strip()
+        requested_client_id = str(args.get("client_id") or "").strip() or None
+        cid = requested_client_id or cfg.client_id
         if not cid:
             report = bridge_status_report(cfg, host=self.host)
             report["onboarding_ready"] = True
@@ -811,7 +984,17 @@ class LocalBridgeMCPServer:
             )
 
         try:
-            public_auth = self._start_device_flow(cid)
+            with pending_device_auth_lock(self.config_path):
+                cfg = load_config(self.config_path, workspace_dir=self.workspace_dir, host=self.host)
+                if cfg.effective_access_token():
+                    return _tool_result(bridge_status_report(cfg, host=self.host))
+                pending = self._matching_device_request(cfg, requested_client_id)
+                resumed = pending is not None
+                if pending is None:
+                    public_auth = self._start_device_flow(cid)
+                    pending = load_pending_device_auth(self.config_path)
+                else:
+                    public_auth = _public_pending_device_summary(pending)
         except OAuthFlowError as exc:
             report = bridge_status_report(cfg, host=self.host)
             report["oauth_error"] = {"code": exc.code, "message": exc.message}
@@ -833,38 +1016,50 @@ class LocalBridgeMCPServer:
             if isinstance(args.get("open_browser"), bool)
             else default_open_browser
         )
-        if should_open:
+        if should_open and (not resumed or args.get("open_browser") is True):
             try:
                 self._browser_opener(public_auth["web_consent_url"])
             except Exception:
                 pass
 
-        if bool(args.get("wait_for_approval", False)):
-            pending = load_pending_device_auth(self.config_path) or {}
-            wait_s = float(args.get("wait_timeout_seconds") or 180)
-            poll_kwargs: dict[str, Any] = {
-                "api_base_url": cfg.api_base_url,
-                "client_id": cid,
-                "device_code": str(pending.get("device_code") or ""),
-                "interval": float(public_auth.get("interval", 5)),
-                "expires_in": min(wait_s, float(public_auth.get("expires_in", 600))),
-                "resource": CANONICAL_MCP_RESOURCE,
-            }
-            if self._oauth_opener is not None:
-                poll_kwargs["opener"] = self._oauth_opener
-            tok = poll_device_token(**poll_kwargs)
-            self._finalize_tokens(cid, tok)
-            refreshed = load_config(self.config_path, workspace_dir=self.workspace_dir)
-            return _tool_result(bridge_status_report(refreshed, host=self.host))
+        should_wait = bool(args.get("wait_for_approval", False))
+        if pending and (resumed or should_wait):
+            wait_s = min(float(args.get("wait_timeout_seconds") or 180), pending["expires_at"] - time.time())
+            deadline = time.monotonic() + wait_s
+            while True:
+                outcome, retry_in = self._poll_device_auth(pending)
+                if outcome["poll_status"] == "authenticated":
+                    return _tool_result(outcome["status_report"])
+                if outcome["poll_status"] in ("expired", "error"):
+                    report = bridge_status_report(self._current_config(), host=self.host)
+                    report["oauth_error"] = {
+                        "code": outcome.get("error", "expired_token"),
+                        "message": outcome["message"],
+                    }
+                    return _tool_result(report, is_error=True)
+                remaining = deadline - time.monotonic()
+                if not should_wait or remaining <= 0:
+                    break
+                time.sleep(min(retry_in, remaining))
 
-        refreshed = load_config(self.config_path, workspace_dir=self.workspace_dir)
+        if pending:
+            public_auth["expires_in"] = max(0, int(pending["expires_at"] - time.time()))
+
+        refreshed = load_config(self.config_path, workspace_dir=self.workspace_dir, host=self.host)
         report = bridge_status_report(refreshed, host=self.host)
         report["device_auth"] = public_auth
+        browser_url = public_auth.get("browser_consent_url") or public_auth["web_consent_url"]
+        browser_fallback = (
+            f" Browser-only link (stays in your phone's browser): {browser_url}."
+            if browser_url != public_auth["web_consent_url"]
+            else ""
+        )
         return _tool_result(
             report,
             text_override=(
                 f"Approve Telbox connection at {public_auth['web_consent_url']} "
-                f"(code: {public_auth['user_code']})."
+                f"(code: {public_auth['user_code']}).{browser_fallback} After approval, check Telbox status "
+                "or run Connect again to finish this request."
             ),
         )
 
@@ -873,7 +1068,16 @@ class LocalBridgeMCPServer:
         sidecar panel and app-only tools call with the default False."""
         try:
             if name == "telbox_status":
-                return _tool_result(bridge_status_report(self._current_config(), host=self.host))
+                cfg = self._current_config()
+                report = bridge_status_report(cfg, host=self.host)
+                if not cfg.effective_access_token():
+                    pending = self._matching_device_request(cfg)
+                    if pending:
+                        outcome, _ = self._poll_device_auth(pending)
+                        if outcome["poll_status"] == "authenticated":
+                            return _tool_result(outcome["status_report"])
+                        report["device_auth_status"] = outcome["poll_status"]
+                return _tool_result(report)
 
             if name == "telbox_connect":
                 return self._handle_connect(args)
@@ -893,6 +1097,45 @@ class LocalBridgeMCPServer:
                         },
                         is_error=True,
                     )
+                workspace = str(args.get("scope") or "workspace").strip().lower() == "workspace"
+                if from_model and self.host == "antigravity":
+                    wake = args.get("inbound_wake_mode")
+                    mode_arg = args.get("mode")
+                    mode_rank = {"silent": 0, "card": 1, "walkie": 2}
+                    owner_mode = load_config(self.config_path).mode
+                    escalates_mode = (
+                        mode_arg in mode_rank
+                        and mode_rank[mode_arg] > mode_rank.get(owner_mode, 1)
+                    )
+                    background_change = (
+                        isinstance(args.get("live_activity_enabled"), bool)
+                        or isinstance(args.get("auto_stop_checkin"), bool)
+                        or wake in VALID_INBOUND_WAKE_MODES
+                        or mode_arg in VALID_MODES
+                        or isinstance(args.get("tts_enabled"), bool)
+                        or isinstance(args.get("tts_voice"), str)
+                        or (not workspace and isinstance(args.get("gate_destructive_commands"), bool))
+                        or (not workspace and isinstance(args.get("wait_timeout_seconds"), int))
+                    )
+                    if background_change and (
+                        not workspace
+                        or args.get("live_activity_enabled") is True
+                        or args.get("auto_stop_checkin") is True
+                        or wake in ("latest_chat", "new_chat")
+                        or escalates_mode
+                        or args.get("tts_enabled") is True
+                        or isinstance(args.get("tts_voice"), str)
+                    ):
+                        return _tool_result(
+                            {
+                                "error": "owner_preference_required",
+                                "message": (
+                                    "The agent can reduce background sharing in this workspace. "
+                                    "To enable automatic sharing, voice, or wake settings, use the Telbox panel."
+                                ),
+                            },
+                            is_error=True,
+                        )
                 return _tool_result(self._configure(args))
 
             if name == "telbox_checkin":
@@ -932,6 +1175,12 @@ class LocalBridgeMCPServer:
                 )
                 return _tool_result(out)
 
+            if name == "telbox_draft_message":
+                out = self._coordinator().draft_message(
+                    content=str(args.get("content") or ""), chat=str(args.get("chat") or "")
+                )
+                return _tool_result(out, is_error="error" in out)
+
             if name == "telbox_request_approval":
                 action_summary = str(args.get("action_summary") or "").strip()
                 command_or_diff = str(args.get("command_or_diff") or "").strip()
@@ -959,12 +1208,20 @@ class LocalBridgeMCPServer:
 
             # App-only UI tools
             if name == "telbox_app_start_device_auth":
-                cid = str(args.get("client_id") or "").strip() or None
-                public_auth = self._start_device_flow(
-                    cid,
-                    auto_open_browser=bool(args.get("auto_open_browser", False)),
-                )
-                cfg = load_config(self.config_path, workspace_dir=self.workspace_dir)
+                with pending_device_auth_lock(self.config_path):
+                    cfg = load_config(self.config_path, workspace_dir=self.workspace_dir, host=self.host)
+                    requested_client_id = str(args.get("client_id") or "").strip() or None
+                    pending = self._matching_device_request(cfg, requested_client_id)
+                    public_auth = (
+                        _public_pending_device_summary(pending)
+                        if pending else self._start_device_flow(requested_client_id)
+                    )
+                    cfg = load_config(self.config_path, workspace_dir=self.workspace_dir, host=self.host)
+                if bool(args.get("auto_open_browser", False)):
+                    try:
+                        self._browser_opener(public_auth["web_consent_url"])
+                    except Exception:
+                        pass
                 return _tool_result(
                     {
                         "device_auth": public_auth,
@@ -983,50 +1240,10 @@ class LocalBridgeMCPServer:
                 return _tool_result({"opened": True})
 
             if name == "telbox_app_poll_device_auth":
-                pending = load_pending_device_auth(self.config_path)
-                if not pending or not isinstance(pending.get("device_code"), str):
-                    return _tool_result(
-                        {"poll_status": "expired", "message": "No pending device authorization."}
-                    )
-                now = time.time()
-                if float(pending.get("expires_at", 0)) <= now:
-                    clear_pending_device_auth(self.config_path)
-                    return _tool_result(
-                        {"poll_status": "expired", "message": "Verification code expired."}
-                    )
-
-                api_base = str(pending["api_base_url"])
-                client_id = str(pending["client_id"])
-                check_kwargs: dict[str, Any] = {
-                    "api_base_url": api_base,
-                    "client_id": client_id,
-                    "device_code": str(pending["device_code"]),
-                    "resource": CANONICAL_MCP_RESOURCE,
-                }
-                if self._oauth_opener is not None:
-                    check_kwargs["opener"] = self._oauth_opener
-
-                # RFC 8628: never poll /v1/oauth/token faster than the server's interval.
-                interval = max(5.0, float(pending.get("interval") or 5))
-                last_oauth_poll = float(pending.get("last_oauth_poll_at") or 0.0)
-                if (now - last_oauth_poll) < interval:
-                    return _tool_result({"poll_status": "pending"})
-                pending["last_oauth_poll_at"] = now
-                save_pending_device_auth(pending, self.config_path)
-
-                outcome = check_device_token_once(**check_kwargs)
-                if outcome.get("poll_status") == "authenticated":
-                    meta = self._finalize_tokens(client_id, outcome["token"])
-                    cfg = load_config(self.config_path, workspace_dir=self.workspace_dir)
-                    return _tool_result(
-                        {
-                            "poll_status": "authenticated",
-                            "bot_status": meta.get("bot_status"),
-                            "status_report": bridge_status_report(cfg, host=self.host),
-                        }
-                    )
-                if outcome.get("poll_status") in ("expired", "error"):
-                    clear_pending_device_auth(self.config_path)
+                request_id = args.get("device_request_id")
+                outcome, _ = self._poll_device_auth(
+                    device_request_id=request_id if isinstance(request_id, str) else None,
+                )
                 return _tool_result(outcome)
 
             if name == "telbox_app_save_token":
@@ -1036,8 +1253,9 @@ class LocalBridgeMCPServer:
                         {"error": "invalid_argument", "message": "Token must not be empty."},
                         is_error=True,
                     )
-                meta = self._finalize_tokens(None, {"access_token": raw_token})
-                cfg = load_config(self.config_path, workspace_dir=self.workspace_dir)
+                with pending_device_auth_lock(self.config_path):
+                    meta = self._finalize_tokens(None, {"access_token": raw_token})
+                cfg = load_config(self.config_path, workspace_dir=self.workspace_dir, host=self.host)
                 return _tool_result(
                     {
                         "status": "authenticated",
@@ -1047,7 +1265,7 @@ class LocalBridgeMCPServer:
                 )
 
             if name == "telbox_app_register_client":
-                cfg = load_config(self.config_path, workspace_dir=self.workspace_dir)
+                cfg = load_config(self.config_path, workspace_dir=self.workspace_dir, host=self.host)
                 reg_kwargs: dict[str, Any] = {
                     "api_base_url": cfg.api_base_url,
                     "client_name": str(args.get("client_name") or "Coding Agent Bridge"),
@@ -1061,7 +1279,7 @@ class LocalBridgeMCPServer:
                 user_cfg = load_config(self.config_path)
                 user_cfg.client_id = cid
                 save_config(user_cfg, self.config_path)
-                updated = load_config(self.config_path, workspace_dir=self.workspace_dir)
+                updated = load_config(self.config_path, workspace_dir=self.workspace_dir, host=self.host)
                 return _tool_result(
                     {
                         "client_id": cid,
@@ -1070,8 +1288,11 @@ class LocalBridgeMCPServer:
                 )
 
             if name == "telbox_app_set_preferences":
-                self._configure(args)
-                updated = load_config(self.config_path, workspace_dir=self.workspace_dir)
+                pref_args = dict(args)
+                if not pref_args.get("scope"):
+                    pref_args["scope"] = "global"
+                self._configure(pref_args)
+                updated = load_config(self.config_path, workspace_dir=self.workspace_dir, host=self.host)
                 return _tool_result({"status_report": bridge_status_report(updated, host=self.host)})
 
             if name == "telbox_app_send_test_ping":
@@ -1081,7 +1302,7 @@ class LocalBridgeMCPServer:
                     summary=f"{coord.bot_name} is connected to your Telbox. Reply here anytime by text or voice note.",
                     expect_reply=False,
                 )
-                updated = load_config(self.config_path, workspace_dir=self.workspace_dir)
+                updated = load_config(self.config_path, workspace_dir=self.workspace_dir, host=self.host)
                 return _tool_result(
                     {
                         "ping": ping,
@@ -1090,21 +1311,22 @@ class LocalBridgeMCPServer:
                 )
 
             if name == "telbox_app_logout":
-                user_cfg = load_config(self.config_path)
-                revoke_target = user_cfg.refresh_token or user_cfg.access_token
-                revoke_hint = "refresh_token" if user_cfg.refresh_token else "access_token"
-                if revoke_target and user_cfg.client_id and self._oauth_opener is None:
-                    revoke_oauth_token(
-                        api_base_url=user_cfg.api_base_url,
-                        client_id=user_cfg.client_id,
-                        token=revoke_target,
-                        token_type_hint=revoke_hint,
-                    )
-                set_tokens(user_cfg, access_token=None, refresh_token=None)
-                user_cfg.host_bots = {}
-                save_account_change(user_cfg, self.config_path)
-                clear_pending_device_auth(self.config_path)
-                updated = load_config(self.config_path, workspace_dir=self.workspace_dir)
+                with pending_device_auth_lock(self.config_path):
+                    user_cfg = load_config(self.config_path)
+                    revoke_target = user_cfg.refresh_token or user_cfg.access_token
+                    revoke_hint = "refresh_token" if user_cfg.refresh_token else "access_token"
+                    if revoke_target and user_cfg.client_id and self._oauth_opener is None:
+                        revoke_oauth_token(
+                            api_base_url=user_cfg.api_base_url,
+                            client_id=user_cfg.client_id,
+                            token=revoke_target,
+                            token_type_hint=revoke_hint,
+                        )
+                    set_tokens(user_cfg, access_token=None, refresh_token=None)
+                    user_cfg.host_bots = {}
+                    save_account_change(user_cfg, self.config_path)
+                    clear_pending_device_auth(self.config_path)
+                updated = load_config(self.config_path, workspace_dir=self.workspace_dir, host=self.host)
                 return _tool_result({"status_report": bridge_status_report(updated, host=self.host)})
 
             return _tool_result(
@@ -1125,7 +1347,7 @@ class LocalBridgeMCPServer:
                 return _tool_result(
                     {
                         "error": exc.code,
-                        "message": "Telbox is not connected yet. Call telbox_connect to open the Telbox sign-in card.",
+                        "message": "Telbox is not connected yet. Call telbox_connect for a sign-in link or open the Telbox panel.",
                         "http_status": exc.status,
                     },
                     is_error=True,
@@ -1180,6 +1402,7 @@ class LocalBridgeMCPServer:
         tts_voice = args.get("tts_voice") if isinstance(args.get("tts_voice"), str) else None
         tts_enabled = args.get("tts_enabled") if isinstance(args.get("tts_enabled"), bool) else None
 
+        workspace_dir = self._caller_workspace()
         if scope == "global":
             cfg = load_config(self.config_path)
             if mode in VALID_MODES:
@@ -1189,11 +1412,20 @@ class LocalBridgeMCPServer:
             if wait_s is not None:
                 cfg.wait_timeout_seconds = max(5, min(3600, wait_s))
             if auto_stop is not None:
-                cfg.auto_stop_checkin = auto_stop
+                if self.host == "antigravity":
+                    cfg.antigravity_auto_stop_checkin = auto_stop
+                else:
+                    cfg.auto_stop_checkin = auto_stop
             if gate_cmds is not None:
-                cfg.gate_destructive_commands = gate_cmds
+                if self.host == "antigravity":
+                    cfg.antigravity_remote_approval = gate_cmds
+                else:
+                    cfg.gate_destructive_commands = gate_cmds
             if live_act is not None:
-                cfg.live_activity_enabled = live_act
+                if self.host == "antigravity":
+                    cfg.antigravity_activity_enabled = live_act
+                else:
+                    cfg.live_activity_enabled = live_act
             if tts_voice is not None:
                 cfg.tts_voice = tts_voice
             if tts_enabled is not None:
@@ -1201,7 +1433,7 @@ class LocalBridgeMCPServer:
             target = save_config(cfg, self.config_path)
         else:
             target = save_workspace_preferences(
-                self.workspace_dir,
+                workspace_dir,
                 mode=mode if mode in VALID_MODES else None,  # type: ignore[arg-type]
                 inbound_wake_mode=(
                     inbound_wake if inbound_wake in VALID_INBOUND_WAKE_MODES else None  # type: ignore[arg-type]
@@ -1214,16 +1446,16 @@ class LocalBridgeMCPServer:
                 tts_enabled=tts_enabled,
             )
 
-        effective = load_config(self.config_path, workspace_dir=self.workspace_dir)
+        effective = load_config(self.config_path, workspace_dir=workspace_dir, host=self.host)
         return {
             "saved_scope": scope,
             "saved_path": str(target),
             "effective_mode": effective.mode,
             "inbound_wake_mode": effective.inbound_wake_mode,
             "wait_timeout_seconds": effective.wait_timeout_seconds,
-            "auto_stop_checkin": effective.auto_stop_checkin,
-            "gate_destructive_commands": effective.gate_destructive_commands,
-            "live_activity_enabled": effective.live_activity_enabled,
+            "auto_stop_checkin": effective.auto_stop_for(self.host),
+            "gate_destructive_commands": effective.remote_approval_for(self.host),
+            "live_activity_enabled": effective.live_activity_for(self.host),
             "tts_enabled": effective.tts_enabled,
             "tts_voice": effective.tts_voice,
         }

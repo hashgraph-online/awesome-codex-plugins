@@ -27,7 +27,7 @@ Use `deja-handoff` when picking up unfinished work from another session or prepa
 
 1. Find the source session when there is ambiguity:
    - `deja last --project <name> --harness <name>` prints recent session IDs, harnesses, and titles.
-   - `deja status` reports whether hooks or MCP are wired and gives `deja install --auto` when they are not.
+   - `deja doctor` reports whether hooks or MCP are wired and gives `deja install --auto` when they are not.
 2. Generate the brief without launching a new interactive session:
    - `deja handoff` builds a brief from the most recent session in this project.
    - `deja handoff --to <agent>` tailors the wording for a target agent.

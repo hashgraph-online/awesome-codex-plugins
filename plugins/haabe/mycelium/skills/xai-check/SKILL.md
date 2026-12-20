@@ -13,7 +13,7 @@ Operational gate for the Explainability Theory Gate (Gate 13). Audits whether a 
 
 This skill is **functionally-grounded** in Doshi-Velez & Kim's (2017) sense: it operates on artifacts and configuration, not on real users with real tasks. Output explicitly distinguishes `validated_functionally` from `needs_user_testing`. The honest tag is what passes Gate 13; user-grounded validation is recommended but not blocking.
 
-**The gate reads this skill's record (v0.331.0).** On a product with AI components detected, an Explainability pass counts only when a `services[].xai` block holds a verdict for each stage the scale asks: at an L3 the tier (Stage 1); at an L4 or L5 every stage, with `recourse.verdict` asked from the `limited` tier up. A stage that does not apply takes a verdict saying so (`not_applicable`). The scale-lock gate and the release gate name the stage that is missing. Until 0.331.0 the gate passed on the status word.
+**The gate reads this skill's record (v0.331.0).** On a product with AI components detected, an Explainability pass counts only when a `services[].xai` block holds a verdict for each stage the scale asks: at an L3 the tier (Stage 1); at an L4 or L5 every stage, with `recourse.verdict` asked from the `limited` tier up. A fidelity audit that does not apply takes `fidelity.verdict: not_applicable`; that value exists for fidelity only. Below the `limited` tier, leave `recourse` out. The scale-lock gate and the release gate name the stage that is missing. Until 0.331.0 the gate passed on the status word.
 
 ## When to Use
 
@@ -36,16 +36,16 @@ For each service in `services.yml` (loop — multiple services produce per-servi
 
 ### Stage 1 — Risk tier classification
 
-**Source canonical tier from `/mycelium:regulatory-review` output if available.** Read `.claude/canvas/privacy-assessment.yml` for prior AI Act risk classification. If `/mycelium:regulatory-review` has run, use its tier; this skill does not re-classify regulatory tiers as that would risk producing divergent classifications across two skills.
+**Source canonical tier from `/mycelium:regulatory-review` output if available.** It writes `services[].xai.tier` in `.claude/canvas/services.yml` and the reasoning to the decision log. If it has run, use its tier; this skill does not re-classify regulatory tiers as that would risk producing divergent classifications across two skills.
 
 If `/mycelium:regulatory-review` has not run:
 1. Recommend running it: *"`/mycelium:regulatory-review` is the canonical AI Act tier classifier. Without it, this skill produces a provisional tier only — which is fine for early development but should not be the final source for L4/L5 transitions."*
 2. Apply provisional logic: AI Act Annex III categories → `high`; user-affecting AI without Annex III → `limited`; non-user-affecting AI → `minimal`.
-3. Record `xai.tier` with a `provisional: true` note until `/mycelium:regulatory-review` confirms.
+3. Record `xai.tier`, and say in the decision-log entry that it is provisional until `/mycelium:regulatory-review` confirms.
 
 If tier classification yields `prohibited`: **stop immediately.** Escalate. Do not run subsequent stages — the product cannot ship under EU AI Act Article 5.
 
-**Item caps by tier** (pre-committed to prevent checklist sprawl):
+**Item caps by tier** (pre-committed to prevent checklist sprawl). An item is a finding you report to the user; every verdict the gate reads is still recorded:
 - `minimal`: ≤5 total items across all stages
 - `limited`: ≤15 total items
 - `high`: ≤25 total items

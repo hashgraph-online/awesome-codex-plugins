@@ -1,6 +1,6 @@
 {
   "name": "iprwise",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "IPRwise intellectual property (IP) plugin: global brand protection, trademark, patent, industrial design & WIPO/EPO/USPTO intelligence (32 read-only MCP tools): 191-country IP rules with official sources, Paris/PCT/Madrid/Hague filing routes, USPTO/EUIPO/EPO/TURKPATENT statutory deadlines & trademark filing costs/fees, EPO Open Patent Services (OPS) global patent search & INPADOC family/legal status, official USPTO TSDR trademark status, TTAB/TMA proceedings & USPTO Patent File Wrapper dossiers, provisional refusal & office action triage, Nice 2027 goods/services check, WIPO MGS goods/services wording & translations, brand watch, competitor filings, non-use cancellation, domain gaps, 25,000+ IP lawyers & attorneys and open tasks (fikri mülkiyet, marka, patent, tasarım, avukat, maliyet).",
   "author": {
     "name": "IPRwise",

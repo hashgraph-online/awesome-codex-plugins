@@ -79,6 +79,25 @@ agy plugin install https://github.com/phnx-labs/rush-mcp/tree/main/plugins/rush-
 sign in to Rush, open `/plugin`, expand `rush-cloud` under Installed and choose
 Sign in. For the tools alone: `agy mcp add rush https://api.phoenix.so/mcp`.
 
+## Factory Droid
+
+The plugin, with its skills:
+
+```sh
+droid plugin marketplace add https://github.com/phnx-labs/rush-mcp
+droid plugin install rush-cloud@rush-mcp
+```
+
+Droid names the marketplace after the repository, so the plugin is
+`rush-cloud@rush-mcp`. Sign in to Rush when Droid first calls one of its tools.
+
+## Orca
+
+This repository is an Orca plugin (`orca-plugin.json`) that adds the `rush`
+server to every agent Orca launches. In Settings → Plugins choose Add plugin →
+From a Git URL… and paste `https://github.com/phnx-labs/rush-mcp`, then sign in
+under Settings → MCP servers → From plugins.
+
 ## claude.ai and ChatGPT
 
 Add `https://api.phoenix.so/mcp` as a custom connector and sign in to Rush when

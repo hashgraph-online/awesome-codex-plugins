@@ -52,12 +52,12 @@ Stash the headers once in the execute block and spread them into every `amc_*` c
 
 ### Common wrong kwargs
 
-These look right but aren't in the schema. Some are rejected and some are silently accepted and ignored, so an accepted call doesn't prove a kwarg took effect. The full schemas are what `get_schema` returns for `amc_createWorkflow` and `amc_createWorkflowExecution`; the wrong kwargs that bite often:
+These look right but aren't in the schema. Use only declared fields. Acceptance alone does not verify their effect. The full schemas are what `get_schema` returns for `amc_createWorkflow` and `amc_createWorkflowExecution`; the wrong kwargs that bite often:
 
 | Wrong kwarg | Intent | What to do instead |
 |---|---|---|
 | `distinctUserCountColumn` on `amc_createWorkflow` | Naming the user-count column for downstream filtering | Not a top-level param. If you want frequency metrics in output, list them in `outputColumns` (e.g., `metric.userFrequency1/2/3` per the v1 report-fields catalog). |
-| `ignoreDataGaps` / `DataGaps` on `amc_createWorkflowExecution` | Skipping over missing-data windows | Not on the schema. The call is accepted and the kwarg ignored (observed), so it does nothing — drop it. AMC handles gaps internally based on instance state. |
+| `ignoreDataGaps` / `DataGaps` on `amc_createWorkflowExecution` | Skipping over missing-data windows | Omit these undeclared keys. Earlier observations of silent acceptance have not been verified on the current write tool. |
 | `workflow: {...}` *with* `workflowId` on `amc_createWorkflowExecution` | Both at once | Mutually exclusive — `workflow` is for embedded ad-hoc workflows, `workflowId` references an already-created one. Pick one; both together are rejected with 400 `Exactly one of workflowId or workflow must be specified.` |
 
 When in doubt, call `get_schema` on the Kuudo Amazon Ads MCP for the operation and read the actual top-level properties. Don't infer from intuition or from the SQL itself.
@@ -104,11 +104,9 @@ A reused workflow's SQL may not be yours: show it before the first run. `amc_cre
 - The `SUCCEEDED` response includes `outputColumns: [{columnType, dataType, name, ...precision/scale for DECIMAL...}]` — read this before downloading so the execution facility can set up correct dtypes for high-scale decimals (e.g., NTB% returns at `precision: 38, scale: 17`).
 - Output channels: `DOWNLOAD` (pre-signed S3), `PUBLISH` (instance S3 bucket), `ACR` (Clean Rooms). `PUBLISH` and `ACR` send output outside this session: show the destination and wait for an explicit yes (SKILL.md → Guardrails).
 
-### Session selections
+### HTTP selections
 
-The Kuudo Amazon Ads MCP keeps `set_active_identity`, `set_active_profile`, and `set_active_account` per MCP session, so a new session or a reconnect starts without them. `get_active_profile`, `get_active_account`, and `get_active_manager_account` report the current selection, and `clear_selection` forgets it. The server has no session-state probe, region tool, or tool-group switch. The region comes with the identity, and `search` finds any tool.
-
-If a call reports no active identity, set it again in the same block before retrying. Check the current selection when in doubt instead of re-calling every setter at the top of every block.
+At the start of each `execute` block, including a status check, restore the user's identity with `set_active_identity` if several are available. A sole identity is automatic. Set the required profile or account next. Rebuild the AMC headers in that block. The `get_active_*` calls see only selections made here. When changing identities, discard the old profile, account and headers.
 
 ## Download Pipeline
 
@@ -193,7 +191,7 @@ When you see `SignatureDoesNotMatch` or a 403 on a fresh link, first hypothesis:
 
 Before building workflows, verify entity owns campaigns:
 ```
-cm_QueryCampaign            # the account comes from the session selection, not a header argument
+cm_QueryCampaign            # the account comes from the current block selection, not a header argument
   adProductFilter: {"include": ["SPONSORED_PRODUCTS"]}
   stateFilter: {"include": ["ENABLED"]}
   maxResults: 10
@@ -206,7 +204,7 @@ Empty/403 → SA campaigns on different entity. Entity IDs are `ENTITY...` value
 
 | Scenario | Flow | Where documented |
 |---|---|---|
-| Within one identity, many accounts (typical agency seat case) | `set_active_identity` once → `ac_ListAdsAccounts` → per account/marketplace: `set_active_profile` → `amc_listInstances` | SKILL.md → Pre-Flight Setup → Portfolio / agency fan-out |
+| Within one identity, many accounts (typical agency seat case) | `set_active_identity` in each block if needed → `ac_ListAdsAccounts` → per account/marketplace: `set_active_profile` → `amc_listInstances` | SKILL.md → Pre-Flight Setup → Portfolio / agency fan-out |
 | Across several identities on one login | `list_identities` → for each identity: `set_active_identity` + `ac_listProfiles` → `amc_listInstances` per entity/marketplace | Below |
 
 Use the across-identities flow when the login has several identities, not for several brands under one identity. It changes the selection, so ask first.

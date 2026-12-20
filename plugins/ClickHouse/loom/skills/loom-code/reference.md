@@ -94,7 +94,7 @@ that needs no thought. Catch these:
 index: its entry points, public symbols, callers, callees and tests, each line cited, and
 the decided team decisions on its files; in a shell, run
 `loom docs from-code <path> --repo <owner/name>`. Every write is a draft: a person
-publishes or rejects it in the Library; you cannot publish it, so tell the user where to
+publishes or rejects it on the Documents page; you cannot publish it, so tell the user where to
 review it (`review_url`) and relay the row's `note`.
 
 - `unchanged`: nothing changed since the last draft or the published text.

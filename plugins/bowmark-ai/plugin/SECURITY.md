@@ -2,7 +2,7 @@
 
 This repository packages the Bowmark plugin for Claude Code, Codex, Cursor and Gemini CLI.
 It holds manifests, MCP configuration and skill files. The plugin connects to the hosted
-Bowmark MCP server under `https://api.bowmark.ai/mcp`; no Bowmark service code lives here.
+Bowmark MCP server under `https://api.bowmark.ai/mcp/r/readme-plugin`; no Bowmark service code lives here.
 
 ## Supported versions
 

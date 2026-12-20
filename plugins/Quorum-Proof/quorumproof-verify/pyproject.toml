@@ -45,6 +45,7 @@ cryptography = ["cryptography>=41"]
 
 [project.scripts]
 quorumproof-verify = "quorumproof_verify.cli:main"
+quorumproof-verify-mcp = "quorumproof_verify.mcp_server:main"
 
 [project.urls]
 Homepage = "https://quorumproof.com/"

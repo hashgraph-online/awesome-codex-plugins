@@ -9,6 +9,12 @@ edits) · **minor** = behavioral additions (new sections, rules, triggers) ·
 **major** = contract changes (response shape, output format, scope).
 Every bump also updates `evals/evals.json` `skill_version`.
 
+## [0.5.0] - 2026-12-19
+
+### Changed
+
+- Keep upload preparation, asset registration and verification scoped to the same advertiser across HTTP blocks.
+
 ## [0.4.3] - 2026-11-25
 
 ### Fixed

@@ -35,9 +35,7 @@ See `${CLAUDE_PLUGIN_ROOT}/engine/agent-operating-contract.md` *Canvas writes â€
 
 ## When to Use
 
-- At an L3's `commit_to_build` and `release` (Regulatory Gate)
-- At an L4's `release` when product_type is `ai_tool`
-- At an L5's `release` for any product with user-facing AI features
+- At `commit_to_build` and `release`, at L3 to L5, for any product with AI components (Regulatory Gate)
 - When guardrails G-S7 or G-S8 are triggered
 
 ## Workflow
@@ -56,7 +54,7 @@ See `${CLAUDE_PLUGIN_ROOT}/engine/agent-operating-contract.md` *Canvas writes â€
      - Law enforcement
      - Migration and border control
      - Justice and democratic processes
-   - [ ] Classify risk level: Minimal / Limited / High / Unacceptable
+   - [ ] Classify risk level: Minimal / Limited / High / Unacceptable (written as `minimal`, `limited`, `high`, `prohibited`)
 
 3. **Article 50 transparency check** (applies from 2 August 2026):
    - [ ] Does the system interact directly with people? -> Must disclose AI nature
@@ -70,7 +68,8 @@ See `${CLAUDE_PLUGIN_ROOT}/engine/agent-operating-contract.md` *Canvas writes â€
    - **service_offering**: Check if AI assists in service delivery decisions. If yes, explainability required.
 
 5. **Document findings**:
-   - Update `.claude/canvas/threat-model.yml` with regulatory classification
+   - Write the risk level to `.claude/canvas/services.yml` as `xai.tier` on each service with AI components (add the service if it is not listed). This is where `/mycelium:xai-check` and the Explainability gate read it.
+   - Add a threat to `.claude/canvas/threat-model.yml` for each harm the classification turned up
    - Update `.claude/canvas/privacy-assessment.yml` if data processing is involved
    - Log classification decision in `.claude/harness/decision-log.md`
 
