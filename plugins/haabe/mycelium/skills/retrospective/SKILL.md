@@ -39,9 +39,9 @@ Run these steps IN ORDER. Do not skip any step. **Step 1 (cycle recording) MUST 
 
 ### Step 1. Record Cycle in `.claude/canvas/cycle-history.yml` AND Decision Log (MANDATORY — DO THIS FIRST)
 
-**This step is critical.** Without it, the learning metabolism has no data. You MUST do BOTH parts (5a and 5b).
+**This step is critical.** Without it, the learning metabolism has no data. You MUST do BOTH parts (1a and 1b).
 
-#### Step 5a. Write cycle record to `.claude/canvas/cycle-history.yml`
+#### Step 1a. Write cycle record to `.claude/canvas/cycle-history.yml`
 
 Find the leaf_id and opportunity_id for the delivered solution (from `.claude/canvas/opportunities.yml` or `.claude/canvas/gist.yml`). Then write a cycle record:
 
@@ -50,16 +50,18 @@ Find the leaf_id and opportunity_id for the delivered solution (from `.claude/ca
   leaf_id: "opp-XXX-sol-X"         # From opportunities.yml
   opportunity_id: "opp-XXX"         # Parent opportunity
   diamond_id: "d-XXX"               # From .claude/diamonds/active.yml
+  started_at: "YYYY-MM-DDTHH:MM:SSZ"
   completed_at: "YYYY-MM-DDTHH:MM:SSZ"
-  outcome: shipped | partial | failed | discarded
+  terminal_state: launched | archived | killed | in_flight
   cycle_class: product-leaf | meta-dogfood | observation  # REQUIRED — see engine/cycle-learning.md#cycle-class
   predicted:
     ice_score: {i: X, c: X.XX, e: X, total: X}  # total = i x c x e (Gilad's ICE; c from his Confidence Meter). REQUIRED recorded when cycle_class=product-leaf; permitted all-zero for meta-dogfood/observation (state why in notes)
     feasibility_risk: low | medium | high        # From four_risks
-    effort_estimate: "X days/weeks"              # Original estimate
+    estimated_effort: "X days/weeks"             # Original estimate
   actual:
-    effort: "X days/weeks"                       # How long it actually took
-    dora:                                        # From /mycelium:dora-check or known metrics
+    outcome: success | partial | failure
+    actual_effort: "X days/weeks"                # How long it actually took
+    dora_metrics:                                    # From /mycelium:dora-check or known metrics
       deploy_frequency: "..."
       lead_time: "..."
       change_failure_rate: "..."
@@ -97,7 +99,7 @@ Update `calibration_summary.total_cycles` count. If total_cycles reaches a multi
 
 **Hard gate on `cycle_class: product-leaf`**: if the cycle being closed shipped an OST solution leaf, `predicted.ice_score` must be a recorded score. Recorded means: `total` is not zero, or `total` is zero and the three factors are there with at least one of them above zero (an Impact of 0 is legal in Gilad's ICE and totals 0; changed 0.319.0, until then the rule was "`total` must be non-zero"). `{i: 0, c: 0, e: 0, total: 0}` is not a score. Copy the score as it stood when the cycle opened, whichever arithmetic it was written under; do not recompute an older average or product into the current form. If no score is recorded, do NOT write the record yet — stop and ask: "This cycle shipped a product leaf but has no recorded ICE prediction. Was `/mycelium:ice-score` run before the cycle opened? If yes, copy the score from `opportunities.yml`. If no, this is a Check 38 violation — class the cycle as `meta-dogfood` if no design tradeoff was actually scored, or backfill the ICE score with an honest reconstruction noted as `reconstructed_post_hoc: true`." Reconstructed scores are excluded from calibration aggregates but preserved for the audit trail.
 
-#### Step 5b. Log cycle calibration summary in .claude/harness/decision-log.md
+#### Step 1b. Log cycle calibration summary in .claude/harness/decision-log.md
 
 Write a decision log entry titled "Cycle calibration record" that includes ALL of the following (use these exact words):
 
@@ -235,7 +237,7 @@ After delivery retrospective, always ask:
 3. Update `.claude/memory/delivery-journal.md` with retrospective entry
 4. Update .claude/canvas/bvssh-health.yml if dimensions changed
 5. Log in .claude/harness/decision-log.md
-6. Record cycle in `.claude/canvas/cycle-history.yml` (see Cycle History Recording above)
+6. Record cycle in `.claude/canvas/cycle-history.yml` (Step 1 above)
 7. **Doctrine retrospective, when it is due** — see below.
 
 ## The doctrine retrospective, and its firing condition (v0.230.0)

@@ -1,6 +1,6 @@
 {
   "name": "computer-use-mini",
-  "version": "0.10.27",
+  "version": "0.10.28",
   "description": "Local computer use & signed-in Chrome MCP server in one ~8 MB Rust binary (Win/Linux/macOS).",
   "author": {
     "name": "Joel Mayer",

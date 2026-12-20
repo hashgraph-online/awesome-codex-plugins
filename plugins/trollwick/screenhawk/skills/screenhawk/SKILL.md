@@ -36,8 +36,11 @@ Decide four things before the first call:
 
 ## 2. Search, and look at the previews
 
-`search_templates` with `query` written in the words such a page would contain (its sections and its subject, e.g.
-"invoice dashboard with sidebar, metric cards, cash-flow chart, recent invoices table"), plus `pageType` and `kind`.
+`search_templates` with `query` that starts with what the product is, in the words its customers would use, then the
+page's sections (e.g. "invoicing software for small businesses: dashboard with sidebar, metric cards, cash-flow chart,
+recent invoices table"), plus `pageType` and `kind`. With a page type set, the product words rank the hits: every page
+of a type has much the same sections, so section names count for nothing there and other words only in sections count
+less.
 Keep `previews` on (the default): the reply carries up to 4 small images, and choosing by eye is the point of the
 search. Ask for 5 to 8 hits.
 
@@ -64,6 +67,13 @@ Fetch before you write: the code carries the layout, tokens and type that a sear
 - **Only the style**: `get_style` takes `product` (a family name or `family:<id>`), not `id`, and no `stack`.
 - `get_template` and `get_component` also take `stack: "react-tailwind"`: the same render as one React and Tailwind
   v4 component, when the project uses them.
+
+Read the whole reply before you write, never only its start or a slice: the layout, states and motion are in the
+part a preview cuts off. A long reply starts with `read`, which says how. If your client saved it to a file, write each
+`files[].code` to its path with a script and read that file to its end, in line ranges; or make the same call with
+`chunk: 1`, `chunk: 2` and so on, and join the code. A long reply also leaves out its preview images:
+`want: "previews"` returns them. Tokens come as CSS; `want: "tokens"` returns the Tailwind block, the design-tokens
+JSON and the measured scales. Each of these is one call and counts no extra template or component.
 
 Then build:
 
@@ -145,16 +155,17 @@ Every refusal states the limit and what the user can do now (wait, or link an ac
 - **Free** gets the whole product (code, tokens, design.md) on the Free templates, a small set across websites, web
   apps and iOS apps. Hits outside the user's plan come back `locked: true`. Choose among the other hits and never
   fetch a locked one (it is refused). Recombining works within that set: components come only from the Free
-  templates, and styles only from their families. Don't offer an upgrade or pass on an upgrade link. If the user asks why a
-  template is missing, say it isn't included in their current plan; the plans are listed at screenhawk.dev/pricing.
+  templates, and styles only from their families. If the user asks why a template is missing, say it isn't included in
+  their current plan and that plans are at screenhawk.dev/pricing. Don't add a sales pitch.
 - **Pro and Team** open every template, so parts and styles can come from the whole library, with monthly and daily
   caps on distinct templates and components.
 - A refusal that says how many seconds to wait (the per-minute burst, or the library being busy): wait that long and
   make the call once more.
 - Any other refusal (a monthly or daily cap, a locked template, an account that must link Google, GitHub or
-  Microsoft first): tell the user the limit and, for an account step, the steps the reply gives. Leave out offers to
-  buy. Don't repeat the call, and don't work around it with another account or another source. Finish with what you
-  already fetched; if you fetched nothing, build the page without Screenhawk and say so.
+  Microsoft first): tell the user the limit and that plans are at screenhawk.dev/pricing or, for an account step, the
+  steps the reply gives. Don't add a sales pitch. Don't repeat the call, and don't work around it with another account
+  or another source. Finish with what you already fetched; if you fetched nothing, build the page without Screenhawk
+  and say so.
 - Spend calls on the job in hand: a page usually takes 2 to 4 calls, a five-page site 6 to 10. Re-fetching an id you
   already fetched this month costs no template. Never list or download the library in bulk: the terms forbid it.
 - Previews are for choosing. Never put a preview image or a Screenhawk image URL in the build.

@@ -23,11 +23,9 @@ When the MCP server is wired, expose one tool, `deja`, with a `mode` matched to 
 - `orient` — at task start in an unfamiliar project, recent commands run and files touched.
 - `recall` — search with 1-3 specific terms, scoped to the current project first (`--project` / `--harness` equivalents in parameters).
 - `context` — full digest of the best-matching session with code changes once a hit looks relevant.
-- `remember` — save one settled, self-contained decision when corrected by the user or after uncovering a non-obvious gotcha.
+- `remember` — save one settled, self-contained decision when corrected by the user or after uncovering a non-obvious gotcha (`scope: "team"`, `kind`, `topic`, `body` for shared team memory).
 - `handoff` — save or pick up an active task snapshot when switching agents (`id` or harness name).
-- `wip` — before starting or picking up work in a repo, the latest session's active goals, edits, and next steps.
-- `review` — before reviewing local changes or a git revision (`rev`), past sessions and `repo:` notes for the touched files.
-- `origin` — to trace provenance of current changes or a commit/branch (`rev`), which sessions introduced them.
+- `review` — before reviewing local changes or a git revision (`rev`), past sessions and team notes for the touched files (also covers revision origin).
 
 ## CLI fallback
 
@@ -39,8 +37,8 @@ deja --framed ctx <query|id-prefix>    # full digest of the top matching session
 deja --framed blame <path>             # sessions that shaped a file or path:line
 deja --framed fix "<pasted error>"     # commands run after the same failing output
 deja --framed how <what>               # real commands and flags used in this repo
-deja remember "<fact>"                 # store one settled decision
-deja --framed wip                      # in-flight task, modified files, and last command
+deja remember "<fact>"                 # store one settled decision (--scope team to share)
+deja --framed handoff                  # in-flight task snapshot, edits, and last command
 ```
 
 Install if missing:

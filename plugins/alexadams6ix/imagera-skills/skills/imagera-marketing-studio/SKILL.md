@@ -14,7 +14,7 @@ Someone wants one polished marketing image of their own product in a known style
 ## How to run it
 
 - Ask for a clear product photo and which style; offer the style names from the template.
-- For creator videos or product motion, send them to /app/marketing-studio (video templates run Warlord Pro from a first frame).
+- For creator videos or product motion, send them to /app/marketing-studio (video templates run HappyWan (Image) from a first frame).
 - Check the product is unchanged and any printed words are spelled as given.
 
 ## Inputs
@@ -36,6 +36,6 @@ Connect the Imagera MCP server (https://mcp.imagera.ai/mcp, sign in with your Im
 1. `run_skill` with `skill_id: "marketing-studio"` and the inputs above, `confirm: false` — this returns the price in credits and starts nothing.
 2. Show the price. Only after the person agrees, call `run_skill` again with `confirm: true`.
 3. Poll `check_skill_run` with the returned `run_id` until it finishes; hand over the result URLs.
-4. Pictures of a saved Character, Object, Location or Outfit ID: `list_identities` returns each ID's sheet URL to pass as a reference image.
+4. Pictures of a saved Character, Object, Location, Outfit, Digital product, Property or Style ID: `list_identities` returns each ID's sheet URL to pass as a reference image.
 
-In Imagera itself, type `/marketing-studio` in Superagent, or open it from https://imagera.ai/skills.
+In Imagera itself, type `/marketing-studio` in Imagera Studio Chat, or open it from https://imagera.ai/skills.

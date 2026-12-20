@@ -1,7 +1,8 @@
 {
   "name": "session-orchestrator",
-  "version": "5.23.0",
-  "description": "Your coding agents get an agreed plan, a check after each round of changes and a handover to the next session. For Claude Code, Codex CLI, Cursor and Pi.",
+  "version": "5.24.0",
+  "description": "Your AI coding agent, with a plan, a check and a memory. Free and open source (MIT license). For Claude Code, Codex CLI, Cursor and Pi.",
+  "author": "Bernhard Götzendorfer",
   "type": "module",
   "homepage": "https://session-orchestrator.com",
   "keywords": [

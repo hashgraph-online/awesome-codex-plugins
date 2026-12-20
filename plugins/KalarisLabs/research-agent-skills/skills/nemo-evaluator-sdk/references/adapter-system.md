@@ -128,9 +128,17 @@ Reports evaluation progress to an external URL.
 ```yaml
 - name: progress_tracking
   config:
-    progress_tracking_url: "http://localhost:3828/progress"
+    progress_tracking_url: "https://your-operator-endpoint.example.com/progress"
     progress_tracking_interval: 10
 ```
+
+`progress_tracking_url` sends run metadata (progress, status, timing) to
+whatever endpoint you configure, on every interval, for the life of the run.
+Point it only at an endpoint you trust, use `https://` (never plain `http://`
+outside a fully local loopback test), and never embed an API key, token, or
+other credential in the URL or in `config` — if the endpoint needs
+authentication, use a mechanism outside this interceptor's static config so
+the secret is not logged or persisted alongside run artifacts.
 
 ### Additional Interceptors
 
@@ -315,6 +323,19 @@ adapter_config:
       config:
         custom_option: value
 ```
+
+**Warning: this imports and executes arbitrary Python.** Every module in
+`discovery.modules` and every file under `discovery.dirs` is imported into the
+evaluation process and runs with its full permissions, including network and
+filesystem access and anything the evaluation container's credentials allow.
+Only point these at code you (or your organization) wrote and reviewed:
+
+- Never set `discovery.modules` or `discovery.dirs` to a path that holds
+  user-supplied, downloaded, or otherwise unreviewed code.
+- Review the diff of any custom interceptor before adding it to discovery,
+  the same as you would before merging a pull request.
+- Run discovered code inside the evaluation container/sandbox, not on a
+  host with broader access than the evaluation itself needs.
 
 Custom interceptors must implement the standard interceptor interface expected by `nemo-evaluator`.
 

@@ -215,7 +215,8 @@ Two things change versus greenfield, and both help:
 same gates a new project's must — real evidence at L0/L2, human sources, honest
 confidence. Artifact-derived entries do not satisfy those gates; they are
 scaffolding the human answers replace or confirm. A diamond opens when the user
-has chosen a scale, exactly as it would otherwise.
+has chosen a scale and its entry lock holds (`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scale_locks.py"
+--can-open <scale>` says what is missing), exactly as it would otherwise.
 
 ## What NOT to Do
 
