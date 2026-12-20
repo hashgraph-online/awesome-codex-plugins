@@ -405,8 +405,9 @@ on the PR target event, so fork PRs do not wait for first-time workflow
 approval. It validates the catalog change and public source repository, then queues the source for the catalog-owned centralized scanner. Source-repository scanner CI is optional. The check is re-run on every push, reopen, and daily sweep.
 
 Every pull request author must star this repository before their pull request
-can merge. The trusted `.github/workflows/require-repo-star.yml` workflow
-publishes the `Repository Star Requirement` status on the pull request head. It
+can merge. The star must be visible to GitHub's API. The trusted
+`.github/workflows/require-repo-star.yml` workflow publishes the `Repository Star
+Requirement` status on the pull request head. It
 reads only pull request metadata and GitHub star state; it does not execute
 fork code. The status runs on pull request activity, when a repository star is
 created, every 15 minutes, and through manual workflow dispatch. If the status

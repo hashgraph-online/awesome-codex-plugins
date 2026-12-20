@@ -374,7 +374,7 @@ def list_repository_stargazers(repository: str, token: str) -> StargazerListing:
         if len(payload) < 100:
             break
     else:
-        raise RuntimeError(f"stargazer pagination exceeded {MAX_STAR_PAGES} pages")
+        raise StargazerAccessError(f"stargazer pagination exceeded {MAX_STAR_PAGES} pages")
 
     if expected_count > 0 and not stargazers:
         raise StargazerAccessError("repository stargazer list is empty even though the repository has stars")

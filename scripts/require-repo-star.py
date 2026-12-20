@@ -35,7 +35,7 @@ def star_check_result(starred: bool, *, bot_exempt: bool = False) -> tuple[str, 
         return "success", "Automation account exempt from repository star requirement"
     if starred:
         return "success", "Pull request author stars this repository"
-    return "failure", "Pull request author must star this repository"
+    return "failure", "Author star is not visible to GitHub's API"
 
 
 def fetch_star_check_state(repository: str, head_sha: str, token: str) -> StarCheckState:

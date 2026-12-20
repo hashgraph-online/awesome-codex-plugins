@@ -21,7 +21,7 @@ class RequireRepoStarTests(unittest.TestCase):
     def test_failure_status_result_describes_the_requirement(self) -> None:
         conclusion, description = MODULE.star_check_result(False)
         self.assertEqual(conclusion, "failure")
-        self.assertEqual(description, "Pull request author must star this repository")
+        self.assertEqual(description, "Author star is not visible to GitHub's API")
 
     def test_bot_status_result_succeeds_with_automation_exemption(self) -> None:
         conclusion, description = MODULE.star_check_result(True, bot_exempt=True)
@@ -103,7 +103,7 @@ class RequireRepoStarTests(unittest.TestCase):
         self.assertEqual(status_payload["context"], MODULE.STATUS_CONTEXT)
         self.assertEqual(status_payload["state"], "failure")
         self.assertEqual(status_payload["target_url"], "https://example.test/run")
-        self.assertEqual(status_payload["description"], "Pull request author must star this repository")
+        self.assertEqual(status_payload["description"], "Author star is not visible to GitHub's API")
 
     def test_main_marks_bot_success_without_resolving_user_stars(self) -> None:
         bot_pull = MODULE.PullRequest(

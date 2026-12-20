@@ -142,6 +142,14 @@ class RequireRepoStarTests(unittest.TestCase):
         ):
             API_MODULE.list_repository_stargazers("example/repo", "test-token")
 
+    def test_stargazer_page_ceiling_uses_user_fallback(self) -> None:
+        full_page = [{"login": "octocat"}] * 100
+        responses = [{"stargazers_count": 10000}] + [full_page] * 100
+        with patch.object(API_MODULE, "github_api", side_effect=responses), self.assertRaises(
+            API_MODULE.StargazerAccessError
+        ):
+            API_MODULE.list_repository_stargazers("example/repo", "test-token")
+
     def test_user_starred_repository_paginates_until_case_insensitive_match(self) -> None:
         first_page = [{"full_name": f"example/project-{index}"} for index in range(100)]
         responses = [first_page, [{"full_name": "Example/Repo"}]]
