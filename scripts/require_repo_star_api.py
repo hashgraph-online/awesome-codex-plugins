@@ -12,6 +12,8 @@ from urllib.request import Request, urlopen
 
 API_ROOT = "https://api.github.com"
 STATUS_CONTEXT = "Repository Star Requirement"
+# GitHub.com account ID for github-actions[bot], distinct from the integration ID.
+ACTIONS_BOT_ID = 41898282
 USER_AGENT = "repository-star-gate"
 REQUEST_TIMEOUT_SECONDS = 30
 MAX_STAR_PAGES = 100
@@ -39,6 +41,10 @@ class StarCheckState:
     database_id: int | None
     status: str | None
     conclusion: str | None
+    from_actions: bool = False
+
+    def matches(self, conclusion: str) -> bool:
+        return self.from_actions and self.status == "completed" and self.conclusion == conclusion
 
 
 @dataclass(frozen=True)
@@ -83,6 +89,7 @@ query($owner: String!, $name: String!, $cursor: String) {
                     __typename
                     ... on StatusContext {
                       context
+                      creator { ... on Bot { databaseId } }
                       state
                       createdAt
                     }
@@ -217,6 +224,7 @@ def star_check_state_from_contexts(nodes: object) -> StarCheckState:
             continue
         state = graphql_enum(node.get("state"))
         created_at = node.get("createdAt")
+        creator = node.get("creator")
         if state not in {"error", "expected", "failure", "pending", "success"}:
             raise RuntimeError(f"GitHub GraphQL returned an invalid {STATUS_CONTEXT} state")
         if not isinstance(created_at, str):
@@ -228,6 +236,7 @@ def star_check_state_from_contexts(nodes: object) -> StarCheckState:
                     database_id=None,
                     status="completed" if state in {"error", "failure", "success"} else state,
                     conclusion=state if state in {"error", "failure", "success"} else None,
+                    from_actions=isinstance(creator, dict) and creator.get("databaseId") == ACTIONS_BOT_ID,
                 ),
             )
         )

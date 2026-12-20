@@ -14,6 +14,7 @@ import sys
 from urllib.parse import quote, urlencode
 
 from require_repo_star_api import (
+    ACTIONS_BOT_ID,
     REPOSITORY_RE,
     STATUS_CONTEXT,
     GitHubApiError,
@@ -61,10 +62,12 @@ def fetch_star_check_state(repository: str, head_sha: str, token: str) -> StarCh
             if state not in {"error", "failure", "pending", "success"}:
                 raise RuntimeError(f"GitHub returned an invalid {STATUS_CONTEXT} state")
             completed = state in {"error", "failure", "success"}
+            creator = item.get("creator")
             return StarCheckState(
                 database_id=None,
                 status="completed" if completed else state,
                 conclusion=state if completed else None,
+                from_actions=isinstance(creator, dict) and creator.get("id") == ACTIONS_BOT_ID,
             )
         if len(payload) < 100:
             break
@@ -85,13 +88,16 @@ def publish_star_check(
 
     conclusion, description = star_check_result(starred, bot_exempt=bot_exempt)
     state = pull.star_check if pull.star_check is not None else fetch_star_check_state(repository, pull.head_sha, token)
-    if state.status == "completed" and state.conclusion == conclusion:
+    if state.matches(conclusion):
         print(f"Unchanged {STATUS_CONTEXT} for PR #{pull.number}: {conclusion}")
         return conclusion
 
     if dry_run:
         print(f"Dry run: would publish {STATUS_CONTEXT} for PR #{pull.number}: {conclusion}")
         return conclusion
+
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        raise RuntimeError("Use --dry-run locally or dispatch the Require Repository Star workflow to publish")
 
     status_payload = {
         "state": conclusion,
@@ -128,7 +134,7 @@ def login_argument(value: str) -> str:
 def star_check_needs_update(pull: PullRequest, starred: bool) -> bool:
     desired = "success" if starred else "failure"
     state = pull.star_check
-    return state is None or state.status != "completed" or state.conclusion != desired
+    return state is None or not state.matches(desired)
 
 
 def group_pull_requests_by_head(pulls: list[PullRequest]) -> list[list[PullRequest]]:

@@ -32,6 +32,7 @@ permissions: {}
 concurrency:
   group: repository-star-gate
   cancel-in-progress: false
+  queue: max
 
 jobs:
   publish:
