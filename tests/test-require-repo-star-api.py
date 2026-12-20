@@ -104,6 +104,17 @@ class RequireRepoStarTests(unittest.TestCase):
         self.assertEqual(graphql.call_args_list[0].args[1]["owner"], "example")
         self.assertEqual(graphql.call_args_list[0].args[1]["name"], "repo")
 
+    def test_graphql_open_pull_requests_reject_a_repeated_cursor(self) -> None:
+        responses = [
+            graphql_page([graphql_pr_node(7, "octocat")], has_next=True, cursor="cursor-2"),
+            graphql_page([graphql_pr_node(8, "other-user")], has_next=True, cursor="cursor-2"),
+        ]
+        with (
+            patch.object(API_MODULE, "github_graphql", side_effect=responses),
+            self.assertRaisesRegex(RuntimeError, "repeated a pull request page cursor"),
+        ):
+            API_MODULE.list_open_pull_requests_graphql("example/repo", "test-token")
+
     def test_graphql_errors_fail_closed(self) -> None:
         with (
             patch.object(API_MODULE, "github_api", return_value={"errors": [{"message": "bad query"}]}),
@@ -121,6 +132,7 @@ class RequireRepoStarTests(unittest.TestCase):
             {"stargazers_count": 101},
             first_page,
             [{"user": {"login": "Second-User"}}],
+            {"stargazers_count": 101},
         ]
         with patch.object(API_MODULE, "github_api", side_effect=responses) as api:
             stargazers = API_MODULE.list_repository_stargazers("example/repo", "test-token")
@@ -130,6 +142,18 @@ class RequireRepoStarTests(unittest.TestCase):
         self.assertEqual(api.call_args_list[0].args[0], "/repos/example/repo")
         self.assertIn("page=1", api.call_args_list[1].args[0])
         self.assertIn("page=2", api.call_args_list[2].args[0])
+
+    def test_stargazer_count_change_during_pagination_uses_user_fallback(self) -> None:
+        responses = [
+            {"stargazers_count": 1},
+            [{"login": "octocat"}],
+            {"stargazers_count": 2},
+        ]
+        with (
+            patch.object(API_MODULE, "github_api", side_effect=responses),
+            self.assertRaisesRegex(API_MODULE.StargazerAccessError, "star count changed"),
+        ):
+            API_MODULE.list_repository_stargazers("example/repo", "test-token")
 
     def test_empty_stargazer_page_is_treated_as_access_redaction_when_stars_exist(self) -> None:
         with (
@@ -145,8 +169,9 @@ class RequireRepoStarTests(unittest.TestCase):
     def test_stargazer_page_ceiling_uses_user_fallback(self) -> None:
         full_page = [{"login": "octocat"}] * 100
         responses = [{"stargazers_count": 10000}] + [full_page] * 100
-        with patch.object(API_MODULE, "github_api", side_effect=responses), self.assertRaises(
-            API_MODULE.StargazerAccessError
+        with (
+            patch.object(API_MODULE, "github_api", side_effect=responses),
+            self.assertRaises(API_MODULE.StargazerAccessError),
         ):
             API_MODULE.list_repository_stargazers("example/repo", "test-token")
 
@@ -227,29 +252,20 @@ class RequireRepoStarTests(unittest.TestCase):
                 ):
                     self.assertFalse(resolver.author_starred("octocat"))
 
-    def test_resolver_preserves_transient_repository_api_failures(self) -> None:
+    def test_resolver_uses_user_fallback_after_transient_repository_listing_failure(self) -> None:
         resolver = API_MODULE.StarResolver("example/repo", "test-token")
         with (
             patch.object(
                 API_MODULE,
                 "list_repository_stargazers",
                 side_effect=API_MODULE.GitHubApiError("server error", 500),
-            ),
-            self.assertRaisesRegex(API_MODULE.GitHubApiError, "server error"),
+            ) as listing,
+            patch.object(API_MODULE, "user_starred_repository", return_value=True) as user_lookup,
         ):
-            resolver.author_starred("octocat")
-
-    def test_resolver_reuses_a_transient_repository_listing_failure(self) -> None:
-        resolver = API_MODULE.StarResolver("example/repo", "test-token")
-        with patch.object(
-            API_MODULE,
-            "list_repository_stargazers",
-            side_effect=API_MODULE.GitHubApiError("server error", 500),
-        ) as listing:
-            for _ in range(2):
-                with self.assertRaisesRegex(API_MODULE.GitHubApiError, "server error"):
-                    resolver.author_starred("octocat")
+            self.assertTrue(resolver.author_starred("octocat"))
+            self.assertTrue(resolver.author_starred("other-user"))
         self.assertEqual(listing.call_count, 1)
+        self.assertEqual(user_lookup.call_count, 2)
 
 
 if __name__ == "__main__":

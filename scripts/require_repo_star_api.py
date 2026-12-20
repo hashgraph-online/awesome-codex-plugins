@@ -15,7 +15,6 @@ STATUS_CONTEXT = "Repository Star Requirement"
 USER_AGENT = "repository-star-gate"
 REQUEST_TIMEOUT_SECONDS = 30
 MAX_STAR_PAGES = 100
-MAX_PULL_REQUEST_PAGES = 20
 REPOSITORY_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 USER_LOGIN_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,99}$")
@@ -293,7 +292,9 @@ def list_open_pull_requests_graphql(repository: str, token: str) -> list[PullReq
     owner, name = repository.split("/", 1)
     pulls: list[PullRequest] = []
     cursor: str | None = None
-    for _page in range(MAX_PULL_REQUEST_PAGES):
+    seen_cursors: set[str] = set()
+    seen_numbers: set[int] = set()
+    while True:
         data = github_graphql(
             OPEN_PULL_REQUESTS_QUERY,
             {"owner": owner, "name": name, "cursor": cursor},
@@ -306,7 +307,13 @@ def list_open_pull_requests_graphql(repository: str, token: str) -> list[PullReq
         nodes = connection.get("nodes")
         if not isinstance(nodes, list):
             raise RuntimeError("GitHub GraphQL returned invalid pull request nodes")
-        pulls.extend(parse_graphql_pull_request(node) for node in nodes if node is not None)
+        for node in nodes:
+            if node is None:
+                continue
+            pull = parse_graphql_pull_request(node)
+            if pull.number not in seen_numbers:
+                seen_numbers.add(pull.number)
+                pulls.append(pull)
         page_info = connection.get("pageInfo")
         if not isinstance(page_info, dict):
             raise RuntimeError("GitHub GraphQL returned invalid pull request pagination")
@@ -315,8 +322,10 @@ def list_open_pull_requests_graphql(repository: str, token: str) -> list[PullReq
         end_cursor = page_info.get("endCursor")
         if not isinstance(end_cursor, str) or not end_cursor:
             raise RuntimeError("GitHub GraphQL returned no pull request page cursor")
+        if end_cursor in seen_cursors:
+            raise RuntimeError("GitHub GraphQL repeated a pull request page cursor")
+        seen_cursors.add(end_cursor)
         cursor = end_cursor
-    raise RuntimeError(f"pull request pagination exceeded {MAX_PULL_REQUEST_PAGES} GraphQL pages")
 
 
 def list_open_pull_requests(repository: str, token: str, pr_number: int | None = None) -> list[PullRequest]:
@@ -378,7 +387,10 @@ def list_repository_stargazers(repository: str, token: str) -> StargazerListing:
 
     if expected_count > 0 and not stargazers:
         raise StargazerAccessError("repository stargazer list is empty even though the repository has stars")
-    return StargazerListing(frozenset(stargazers), expected_count)
+    final_count = repository_star_count(repository, token)
+    if final_count != expected_count:
+        raise StargazerAccessError("repository star count changed while listing stargazers")
+    return StargazerListing(frozenset(stargazers), final_count)
 
 
 def user_starred_repository(repository: str, author_login: str, token: str) -> bool:
@@ -412,7 +424,6 @@ class StarResolver:
         self.token = token
         self._repository_stargazers: StargazerListing | None = None
         self._repository_listing_failed = False
-        self._repository_listing_error: GitHubApiError | None = None
         self._user_cache: dict[str, bool] = {}
 
     def _use_user_fallback(self, reason: str) -> None:
@@ -422,8 +433,6 @@ class StarResolver:
 
     def author_starred(self, author_login: str) -> bool:
         normalized = author_login.lower()
-        if self._repository_listing_error is not None:
-            raise self._repository_listing_error
         if not self._repository_listing_failed:
             try:
                 if self._repository_stargazers is None:
@@ -440,10 +449,8 @@ class StarResolver:
             except StargazerAccessError as error:
                 self._use_user_fallback(str(error))
             except GitHubApiError as error:
-                if error.status not in {401, 403, 404}:
-                    self._repository_listing_error = error
-                    raise
-                self._use_user_fallback(f"HTTP {error.status}")
+                reason = f"HTTP {error.status}" if error.status is not None else "request failed"
+                self._use_user_fallback(reason)
 
         if normalized not in self._user_cache:
             self._user_cache[normalized] = user_starred_repository(self.repository, author_login, self.token)
