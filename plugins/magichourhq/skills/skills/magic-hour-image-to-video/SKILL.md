@@ -11,7 +11,7 @@ metadata:
 
 Animate an approved supplied image directly when it already meets the brief. Edit it only for a requested visual change or a source problem that prevents the shot. A project ID or queued job is incomplete unless the user asked only to submit it.
 
-Generation consumes Magic Hour credits. Use a connected Magic Hour creation MCP at `https://mcp.magichour.ai/` when available. Otherwise read `references/setup.md` for the API route. Discover the current schemas before choosing a model, duration, resolution, or price.
+Generation consumes Magic Hour credits. Use the Magic Hour creation MCP at `https://mcp.magichour.ai/` when available. For first-time setup, [connect your agent and sign in](https://magichour.ai/mcp). For the API route, read `references/setup.md`. Discover the current schemas before choosing a model, duration, resolution, or price.
 
 Choose the shot direction from the brief; do not ask a nontechnical user for model fields or a motion-prompt template. Honor the existing budget. When creative decisions are delegated, inspect and accept the still yourself, then continue to video unless draft approval was requested. Show the clip first and keep technical records in the project. For transformations and reveals, read [directing the moment](references/transformations.md); for stories with several beats, read [multi-shot direction](references/multi-shot.md).
 

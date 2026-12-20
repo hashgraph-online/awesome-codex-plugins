@@ -74,12 +74,14 @@ through them, one at a time, in this order:
 - `review parked` — each open decision (`ns path parking-lot` lists them). Show the default
   the shift chose and why, and ask whether it stands. Record the answer in that decision's file
   (`status`, `by` and the text), or with
-  `ns decide <id> approve|reject|follow-up|ignore [--by NAME] [--note TEXT] [--plan PLAN]`,
-  then run `ns pages`.
+  `ns decide <id> approve|reject|answer|follow-up|later|ignore [--by NAME] [--note TEXT] [--plan PLAN]`,
+  then run `ns pages`. `follow-up` puts it into a plan and `later` into a draft; both keep the link.
+  `ns decide <id> label --priority <name>` ranks one the owner wants first or last.
 - `review snag` — each snag with no disposition in the snag log (`ns path snag-log`). Ask what to do:
   the owner's decision becomes its disposition (` · rejected-because: <why>` or
-  ` · accepted-tradeoff: <why>`), and a snag to fix becomes an item drafted for the next shift (section
-  6), its disposition written once the fix lands.
+  ` · accepted-tradeoff: <why>`), a snag to fix becomes an item drafted for the next shift (section
+  6), its disposition written once the fix lands, and one to keep for later becomes a draft with
+  `ns snag draft <id>`.
 - `review open` and `review stopped` — the items still open, and those closed at their hard budget,
   in the punch list (`ns path punch-list`). Ask for each: keep it for the next shift as it is, rework
   it (draft the new version, section 6), or drop it. The punch list is the owner's to edit: a box to
@@ -100,7 +102,7 @@ through them, one at a time, in this order:
   the review continues.
 
 Nothing is written without the owner's answer to that entry. The decision files, the snag log, the
-drafting table, the plan files and the plan record are the only files the room writes, apart from a
+drafts, the plan files and the plan record are the only files the room writes, apart from a
 yes that sends open items back to a plan and then files the run. An archived shift reads the
 same way, from what Archive left live.
 
@@ -130,7 +132,9 @@ It writes the shipped contract and an empty gates block into `$NS/staging/plans/
 contract and gates there from the planning conversation: its branch, what it may commit or push,
 and the checks it runs. The last shift's punch list is not this plan's contract; read an archived
 punch list only when the owner asks to reuse a decision from it. Everything this plan writes
-goes into that one file, so plans never mix. When `plan-new` says the workspace keeps plans in its
+goes into that one file, so plans never mix. A draft the plan takes up goes in with
+`ns draft plan <id> --plan <name>`, and something worth keeping that this plan leaves out becomes a
+draft or an idea with `ns draft new`, on the owner's yes. When `plan-new` says the workspace keeps plans in its
 drafting table, write the plan there under a `## Plan: <title>` heading instead.
 
 That same question also asks who builds an item, who reviews it, and what takes over when that
@@ -141,9 +145,28 @@ leaving model and effort off when they named none; `Review: none`, or the same s
 <entry>; <entry>`. Write those lines only when the owner says yes. On a no, write no such line.
 An item's own lines, later, only when the owner asks for them on that item.
 
+The same question asks whether any item deserves several attempts: the ones where the best way is
+not clear ahead of time, or where a wrong result would cost the most. For each item the owner
+names, ask how many attempts, on which hosts and models (from `ns hosts`, as above), whether they
+run all at once, in groups or one after the other, and who judges: the coordinator, one or more
+models, the owner, or the owner after the others have given their verdict. Write it under that
+item, and under no other:
+
+```text
+  - Attempts: 3, all at once
+    - claude model <name>
+    - codex
+    - cursor model <name> effort high
+  - Judge: person after claude model <name>
+```
+
+A lane left out is worked by the item's own worker. With no item named, write no such line: every
+item is worked once.
+
 Take one answer and do not follow up. Record it in the plan record as
 `Decided: planning depth — none` or one `Decided:` line per option picked, and
-`Decided: workers — <the lines, or none>`. Skip the question when resuming an open plan whose
+`Decided: workers — <the lines, or none>` and `Decided: attempts — <the items and their lanes, or
+none>`. Skip the question when resuming an open plan whose
 record already holds the planning-depth line. Skip the workers part when the record already holds
 `Decided: workers`.
 
@@ -221,6 +244,12 @@ was written. When the discussion changes an item already
 written, edit it in place and say what changed. Agreement with the item itself is the yes; agreement
 with an idea is not. Nothing reaches the plan that the owner has not agreed to.
 
+The ready shifts are items this room can offer, from the same index Hunt uses. Run
+`ns catalog-index` and offer each entry that fits, one line with its ending. An entry in that
+index is offered with the rest; there is no second list. Read an entry in full only when the
+owner might take it. On a yes, paste its item under `## Items`, and write into `## Gates` what
+the entry says to write there. A closing item is pasted last, so the plan shows it.
+
 Keep the plan's notes in a `## Plan` section just above `## Items`, written with its first item and
 kept current as the plan grows. Keep the contract and gates above it as the planning
 conversation settled them, and never touch another plan's file. The contract's history line says how
@@ -245,8 +274,30 @@ Estimate: <the shift-estimate figures for these items, or "no history yet">
     - WHEN <edge or failure case> THEN <observable result>
     - <the commands that check them>
   - Evidence: <only when the owner takes evidence lines: what shows the work at a glance>
+  - Receipt: <only when this item's receipt takes another shape: a key of the receipts catalog>
   - Commit: `<type: message>`
 ```
+
+How this plan's own run works goes under a `## Run` heading above `## Plan`, only the lines the owner
+decides; a line left out keeps the project's setting:
+
+```text
+## Run
+
+- Checks: once, at the end
+- Questions: ask, wait 10 minutes, then use the default
+- Length: 5 hours
+- Main: claude model opus effort high
+- Helpers: at most 3 at once: 2 × cursor model <name>; 1 × codex
+```
+
+With helpers, give each item a `Touches: <file>, <folder>/` line: items that share no file are handed
+out together, and one that names none waits its turn.
+
+The catalogs are one set for every project: shipped entries and the owner's own, with any a
+project's team keeps. A plan takes from them per item: `Evidence:` lines from the evidence kinds,
+the Gates section from the gate stacks, and a `Receipt:` key from the receipt templates when an
+item's receipt should take a shape other than the shift's.
 
 - **Commits follow the owner's contract.** Under the shipped contract each item is one commit, so an
   item that would need two is two items. Order is dependency order: nothing is built twice. When an
@@ -258,7 +309,7 @@ Estimate: <the shift-estimate figures for these items, or "no history yet">
   scenarios.
 - **The item shape is a punch list's**: one top-level checkbox per item, everything else plain
   indented bullets, never a nested checkbox — a nested box counts as an open item once the item is
-  promoted.
+  promoted. `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/plan/item-shape.md` shows it.
 - In artifact mode, an item names its receipt instead of a `Commit:` line.
 - **Size it from the owner's history.** Once the list is nearly complete, or when the owner asks, run
   `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" shift-estimate --items <N>` for the N items drafted. It reads
@@ -277,11 +328,11 @@ When the owner says the plan is complete, close the record's entry by appending
 line names the record by its path inside `.nightshift/`, so it stays right when Start moves the
 plan into place as the punch list.
 
-Before naming the way to build it, run
-`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" check-items --file <the plan's file>`. It names, per item, a missing or empty `Verify:`, a `Verify:` that names nothing
-checkable (a question, since a plain sentence can be checkable), a missing `Commit:`, an
-`Evidence:` that names nothing, a `Budget:` that does not parse, a nested checkbox, and any
-checkbox no item owns. Show the owner every finding.
+Before naming the way to build it, read the plan's items once more and name, per item, a missing or
+empty `Verify:`, a `Verify:` that names nothing checkable (a question, since a plain sentence can
+be checkable), a missing `Commit:`, an `Evidence:` that names nothing, a `Budget:` that is not a
+time or token amount the gate reads, a nested checkbox, and any checkbox no item owns. Show the
+owner every finding.
 Correct one only with their yes. The check refuses nothing: whether to start the plan is the
 owner's call.
 
@@ -293,7 +344,7 @@ Start works those, and the plan waits its turn.
 ## Who proposed it, and who approved it
 
 Each plan keeps a record beside it, written only through
-`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" plan-record --plan "<name>" --action proposed|approved|reviewed [--by <name>]`.
+`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" plan-record --plan "<name>" --action proposed|approved|reviewed|decided [--by <name>]`.
 The name is the one the person signs records with; with no `--by` it is the work target's Git user
 name. The helper stamps the plan's current revision, so an approval names exactly the content it
 reviewed, whatever edit records it later. `ns plan-record --plan "<name>"` prints the plan's revision
@@ -306,6 +357,10 @@ and every line, a line written without a name as `unknown`. A record gates nothi
   name of whoever approved it, so the record shows who did.
 - A plan changed after an approval shows a new revision in its record and its change in Git; tell
   the runner when the revision they are about to start is not the one approved.
+- Before relying on an approval (starting from it, or telling someone the plan is approved), run
+  `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" verify` and report the approval's state as it prints it:
+  verified, unsigned, unknown, invalid, revoked, disputed or stale. A signature says who signed, not
+  that the plan is complete, and this copy knows only the revocations it has seen.
 - When someone needs proof of a name on a record, check the commit that wrote that line and whether
   its signature verifies, and report what you find: an unsigned line may not be who it says.
 

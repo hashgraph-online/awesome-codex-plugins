@@ -5,7 +5,7 @@ license: PolyForm-Shield-1.0.0 (see LICENSE.txt)
 compatibility: Requires Python 3.10+. Offline proposals use bundled JSON inputs; live reads and writes require an Amazon Ads integration. Optional warehouse and sandbox runners may supply actuals or scheduled execution.
 metadata:
   display-name: "Amazon Ads Budget Pacing"
-  version: "0.3.1"
+  version: "0.4.0"
 ---
 
 # Amazon Ads Budget Pacing
@@ -29,7 +29,9 @@ Never copy an account, profile, marketplace, currency, or timezone from an examp
 ## Safety Invariants
 
 - Run `scripts/allocate.py`; do not calculate or adjust its dollar outputs by
-  hand.
+  hand. Both allocation and report rendering require client-side Python
+  3.10+. Without it, prepare the inputs and commands for the client and
+  stop before proposing or applying amounts.
 - Propose first. A live write requires approval of the displayed proposal, or
   an approved unattended execution policy that covers it (see Scheduling).
 - Approval is bound to the proposal ID, advertiser account, profile, marketplace,
@@ -63,6 +65,9 @@ ask the user to choose. Record:
 - IANA `timezone`
 
 State this context in the proposal and again before any commit.
+For live HTTP calls, restore the confirmed identity if several exist,
+then the required profile or account in every `execute` block. Repeat
+after approval and on verification reads.
 
 ### 2. Collect live state and provenance
 
@@ -210,11 +215,3 @@ live sources or schedulers.
   ownership, and commit checks.
 - [Decisions](references/DECISIONS.md) — maintained design decisions and
   limitations.
-
-## Verification
-
-After changing the allocator or renderer:
-
-```bash
-python3 -m pytest tests/ -q
-```

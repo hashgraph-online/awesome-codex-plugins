@@ -44,10 +44,24 @@ Make the media this project needs through the Imagera MCP server (`https://mcp.i
 | `generate_voice` | Generate voice | spends credits |
 | `clone_voice` | Clone voice | spends credits |
 | `generate_music` | Generate music | spends credits |
+| `remove_background` | Remove background | spends credits |
+| `expand_image` | Expand image | spends credits |
+| `lip_sync` | Lip sync | spends credits |
+| `extend_video` | Extend video | spends credits |
+| `add_sound_effects` | Add sound effects | spends credits |
+| `dub_video` | Dub video | spends credits |
+| `face_swap` | Face swap | spends credits |
+| `reframe_video` | Reframe video | spends credits |
+| `product_photoshoot` | Product photoshoot | spends credits |
+| `character_recreate` | Recreate with character | spends credits |
+| `edit_video` | Edit video | spends credits |
+| `run_model` | Run a model | spends credits |
+| `find_models` | Find models | free read |
+| `list_creations` | List creations | free read |
 | `chat_with_model` | Chat with model | spends credits |
 | `compare_models` | Compare models | spends credits |
 | `run_skill` | Run skill | spends credits |
-| `save_identity` | Save ID | spends credits |
+| `save_identity` | Save ID | free write |
 | `research_brand` | Research brand | spends credits |
 
-Access: the Imagera MCP server is part of the Pro plan; sign in with your Imagera account when the agent asks.
+Access: the Imagera MCP server is included with every paid Imagera plan; sign in with your Imagera account when the agent asks.

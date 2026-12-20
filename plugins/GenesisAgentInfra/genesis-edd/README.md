@@ -49,6 +49,23 @@ and notifications, and Genesis records that case as `unknown`.
 
 You need Node.js 22.20.0 or later.
 
+**Windows (Cloud client):** Use PowerShell with Git, Node.js and Python 3.10+
+(`python`, `python3` or `py -3`) on PATH. Choose `--env instabox` to run
+Linux tasks remotely, without installing WSL, Bash, Docker or Harbor locally.
+Run `genesis-edd cloud login` and then `genesis-edd cloud status` from the same Windows account.
+A WSL login is separate. Windows encrypts the Cloud session with user-scoped
+DPAPI. For model-backed runs, let the coding agent start the approved Cloud
+run with `--model-source prompt`. Enter a dedicated key once in the local
+masked dialog. No PowerShell variable or key in chat is needed. A cancelled
+or unavailable dialog stops the run. Explicit `environment` access is also
+available. Saved model keys require macOS Keychain or Linux Secret Service.
+
+Approve the scope (cases, attempts, and loop limits) and possible charges,
+not a guessed price. Optional `--max-cost` is a loop stop based on reported
+cost after runs, not a hard cap. Missing cost is unknown, not zero.
+For an interrupted Cloud eval use `genesis-edd run reconcile NAME --run ID`
+to check known jobs without resubmitting. See [recovery](skills/run-eval/references/runs.md#direct-cloud-recovery).
+
 In Claude Code, enter these in a session, then start a new one.
 
 ```text
@@ -105,7 +122,7 @@ The agent recommends one of two paths, and you pick.
 | --- | --- | --- |
 | Good for | Small, deterministic changes a reviewer can read: rules, formats, error handling | Behavior that depends on an outside environment or a model, and long-lived code many people change |
 | Checked by | Your project's own tests, run by the CLI | One happy path against the candidate, with before-and-after comparison for an existing change |
-| You need | Git, and a test command that writes a JUnit XML report | Git, plus Docker and [Harbor](https://docs.harborframework.com) for local runs or a Genesis run ticket for hosted runs |
+| You need | Git, and a test command that writes a JUnit XML report | Git, plus Docker and [Harbor](https://docs.harborframework.com) for local runs; hosted runs use `genesis-edd cloud login` |
 
 On the direct path, the agent implements the change, the CLI runs the tests
 named in the plan, and you accept or decline. The tests run on your machine
@@ -140,7 +157,7 @@ to resolve the runtime without writing or running anything. See the [request
 format and Docker execution options](skills/agent-spec/references/prepare.md#run-a-standalone-request). Only the optional [managed agent](skills/agent-spec/references/prepare.md#optional-managed-agent) contacts a configured model endpoint.
 
 **Choose once for the change.** `--env instabox` (alias `cloud`) selects the
-[hosted runner](skills/run-eval/references/runs.md#instabox) with a Genesis ticket.
+[hosted runner](skills/run-eval/references/runs.md#instabox) after GitHub sign-in with `genesis-edd cloud login`. Follow the device prompt in your terminal. The default Cloud endpoint needs no setup. New sign-ins last seven days without automatic renewal. Use `genesis-edd cloud status` to check the local session and `genesis-edd cloud logout` to remove it.
 `--env docker` selects local execution with Docker and Harbor (`uv tool install harbor==0.27.0`).
 `prepare <change>`, `eval environment`, `run verify`, `eval check` and `run start`
 can save the selection. `workflow status --env` only previews it. Cloud failures
@@ -224,7 +241,7 @@ The guide has [the full list](guide/how-it-works.md#your-decisions).
 | [How it works](guide/how-it-works.md) | The two paths and the two tiers in detail, one small change step by step, and every decision point |
 | [Setup](guide/setup.md) | Docker and Harbor options, using it with [Genesis Map](https://github.com/GenesisAgentInfra/genesis), installing from a checkout, and updating |
 | [Reference](guide/reference.md) | Every command, and every file it writes in your project |
-| [Hosted runs](services/runner/README.md) | Run a sealed evaluation on managed InstaBox with a Genesis ticket |
+| [Hosted runs](services/runner/README.md) | Sign in with GitHub and run a sealed evaluation on managed InstaBox |
 | [Simulation services](services/twins/README.md) | Run isolated HTTP fixtures, seed data, inspect evidence and reset a session |
 | [Changelog](CHANGELOG.md) | What changed in each version. Some versions change a file format, so read it before you update a project with work in progress |
 

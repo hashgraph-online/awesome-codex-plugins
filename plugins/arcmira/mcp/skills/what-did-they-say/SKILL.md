@@ -7,7 +7,7 @@ description: "Use Arcmira when asked what someone said about something: a person
 
 Answers "what did they say about it" from the transcripts. `search` with the speaker's id in `speakerIds` returns passages where they speak the topic words. When that is empty, `about` with the same id returns what others said about them, kept apart. A company speaks through its people or its own show.
 
-Run each program with `arcmira_execute_read`; `arcmira_describe` has the method reference.
+Run each program with `arcmira_execute_read`; `arcmira_describe` has the method reference. If the Arcmira MCP server is not connected in this host, fall back to the `arcmira` CLI (`arcmira <command> --json`; `arcmira <command> --help` and `arcmira schema <command>` have the same commands and filters).
 
 ## When to use
 
@@ -72,7 +72,7 @@ return {
 
 - Speaker labels cover part of the index. An empty `speakerIds` search is not proof they never said it: read `note`, and give what others said about them as that, not as their words.
 - A chunk found with `speakerIds` can include other people's lines. Lines start with "Name: " when the speaker is known.
-- `search` needs a topic of two or more characters in `query`.
+- `search` takes a topic of two or more characters in `query`, or omit `query` when filtering by `speakerIds`, `about`, `entityIds` or `channelIds` to browse newest passages first.
 - For the start and end of the moment, `find-quotes` and `youtube-clip-finder` read the transcript lines around the passage.
 
 Docs: https://arcmira.com/docs/mcp-server

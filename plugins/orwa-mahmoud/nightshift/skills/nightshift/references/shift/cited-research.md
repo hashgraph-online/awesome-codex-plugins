@@ -95,19 +95,17 @@ invalid in both the manifest and the report.
 
 ## Verification
 
-Before ticking, run:
+Before ticking, check the report against the manifest yourself, one rule at a time:
 
-```bash
-"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" check-report \
-  --project "$NIGHTSHIFT_WORKSPACE" \
-  --report <report.md> \
-  --manifest <sources.tsv> \
-  --output <report.md> [--output <other-artifact>...]
-```
+- the report, the manifest and every output named in the receipt exist and are not empty;
+- every `ok` id in the manifest appears as `[ID]` in the report;
+- every `unavailable` id appears in the report with its reason;
+- every `[ID]` in the report is an id in the manifest; any other is a fabricated citation;
+- no line in either file looks like a secret (`password=`, `api_key=`, an embedded basic-auth
+  URL).
 
-Exit 0 is a complete cited report. Exit 2 is a contract failure (empty or missing files,
-uncited `ok` sources, unrecorded unavailable sources, fabricated ids, or
-secret lines). Fix the report; do not weaken the checker.
+A quick way to list the cited ids is `grep -o '\[[A-Za-z0-9_-]*\]' <report.md> | sort -u`. Fix
+the report until every rule holds, and say in the receipt which rules you checked and how.
 
-In artifact mode, record the same output paths in the item receipt after the checker is green.
+In artifact mode, record the same output paths in the item receipt after every rule holds.
 Completion lands in `$NS/receipts/`, not a git log.

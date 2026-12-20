@@ -10,18 +10,24 @@ library, and map calls are transcribed from their signatures and not exercised h
 
 ## Installing
 
-The curl installer bundles the SDK inside its private tree at `~/.paperclip/lib/`, which is **not** on
-your `sys.path`. For real use, install it into the environment you control:
+The installer script bundles the SDK inside its private tree at `~/.paperclip/lib/`, which is **not**
+on your `sys.path`. For real use, install it into the environment you control. The wheel URL is
+unversioned and carries no vendor checksum, so never install straight from it — download it, record
+its hash, inspect it, and install the local file under a versioned name only after the user agrees,
+exactly as in [installation.md](installation.md#via-uv):
 
 ```bash
-uv pip install https://paperclip.gxl.ai/paperclip.whl
-# or
-uv add https://paperclip.gxl.ai/paperclip.whl
+curl -fsSL -o paperclip.whl https://paperclip.gxl.ai/paperclip.whl
+sha256sum paperclip.whl   # Linux; on macOS use: shasum -a 256 paperclip.whl
+unzip -l paperclip.whl                               # inspect contents before installing
+VERSION=$(unzip -p paperclip.whl '*.dist-info/METADATA' | grep '^Version:' | awk '{print $2}')
+mv paperclip.whl "paperclip-${VERSION}.whl"
+uv pip install "./paperclip-${VERSION}.whl"
 ```
 
-Install from the full URL, not by name: `gxl-paperclip` is not on PyPI, and the `paperclip` package
-that is on PyPI is unrelated software. The wheel URL is unversioned, so a rebuild of your environment
-can pick up a newer SDK — check `gxl_paperclip.__version__` if behavior shifts.
+Install from this downloaded file, not by name: `gxl-paperclip` is not on PyPI, and the `paperclip`
+package that is on PyPI is unrelated software. Because the wheel URL is unversioned, re-running this
+sequence later can pick up a newer SDK — check `gxl_paperclip.__version__` if behavior shifts.
 
 Verify:
 

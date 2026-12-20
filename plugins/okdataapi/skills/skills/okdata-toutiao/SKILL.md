@@ -66,11 +66,12 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 ## Task skills that run here
 
-- `okdata-comments`: What are people praising and complaining about under this post?
-- `okdata-trends`: What is trending right now?
-- `okdata-viral`: Why did this post take off?
-- `okdata-transcripts`: What does this video say?
+- `okdata-comment-analysis`: What are people praising and complaining about under this post?
+- `okdata-trending-topics`: What is trending right now?
+- `okdata-viral-post-breakdown`: Why did this post take off?
+- `okdata-video-transcripts`: What does this video say?
+- `okdata-comments-export`: Can I have every comment under this post in a spreadsheet?
 
 Every Toutiao endpoint with its full contract: https://okdata.online/apis/toutiao/?src=skill-okdata-toutiao
 
-Generated from okdata catalog 9e1b277a4a819228, price book 20a821bb92d49e54.
+Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.

@@ -18,7 +18,11 @@ from telbox_coding_bridge.config import (
     VALID_MODES,
     BridgeConfig,
     OAuthFlowError,
+    build_browser_only_consent_url,
+    build_web_consent_url,
+    clear_pending_device_auth,
     load_config,
+    pending_device_auth_lock,
     poll_device_token,
     refresh_if_expiring,
     register_device_client,
@@ -109,12 +113,22 @@ def _cmd_login(args: argparse.Namespace) -> int:
         print(f"Device authorization failed ({exc.code}): {exc.message}", file=sys.stderr)
         return 1
 
-    verify_url = auth.get("verification_uri_complete") or auth.get("verification_uri")
+    verify_url = build_web_consent_url(
+        auth.get("verification_uri"),
+        auth.get("verification_uri_complete"),
+        auth.get("user_code"),
+    )
+    browser_url = build_browser_only_consent_url(verify_url)
     user_code = auth.get("user_code")
-    print(f"Open in browser or Telbox app: {verify_url}", file=sys.stderr)
+    print(f"Open in Telbox app or browser: {verify_url}", file=sys.stderr)
+    if browser_url != verify_url:
+        print(f"Browser-only fallback:         {browser_url}", file=sys.stderr)
     print(f"Confirm user code:             {user_code}", file=sys.stderr)
     if args.no_wait:
-        print(json.dumps(auth, indent=2))
+        out = dict(auth)
+        out["web_consent_url"] = verify_url
+        out["browser_consent_url"] = browser_url
+        print(json.dumps(out, indent=2))
         return 0
 
     try:
@@ -146,20 +160,25 @@ def _save_cli_login(cfg: BridgeConfig, previous_access: str | None) -> Path:
     changed_account = cfg.access_token != previous_access
     if changed_account:
         cfg.host_bots = {}
-    return save_account_change(cfg) if changed_account else save_config(cfg)
+    with pending_device_auth_lock():
+        saved = save_account_change(cfg) if changed_account else save_config(cfg)
+        clear_pending_device_auth()
+        return saved
 
 
 def _cmd_logout(_args: argparse.Namespace) -> int:
-    cfg = load_config()
-    set_tokens(cfg, access_token=None, refresh_token=None)
-    cfg.host_bots = {}
-    saved = save_account_change(cfg)
+    with pending_device_auth_lock():
+        cfg = load_config()
+        set_tokens(cfg, access_token=None, refresh_token=None)
+        cfg.host_bots = {}
+        saved = save_account_change(cfg)
+        clear_pending_device_auth()
     print(json.dumps({"status": "logged_out", "config_path": str(saved)}, indent=2))
     return 0
 
 
 def _cmd_status(args: argparse.Namespace) -> int:
-    cfg = load_config(workspace_dir=Path.cwd())
+    cfg = load_config(workspace_dir=Path.cwd(), host=args.host)
     refresh_if_expiring(cfg)
     print(json.dumps(bridge_status_report(cfg, host=args.host), indent=2))
     return 0
@@ -204,9 +223,15 @@ def _cmd_configure(args: argparse.Namespace) -> int:
         if args.wait_timeout is not None:
             cfg.wait_timeout_seconds = max(5, min(3600, args.wait_timeout))
         if args.auto_stop is not None:
-            cfg.auto_stop_checkin = args.auto_stop
+            if args.host == "antigravity":
+                cfg.antigravity_auto_stop_checkin = args.auto_stop
+            else:
+                cfg.auto_stop_checkin = args.auto_stop
         if args.gate_destructive is not None:
-            cfg.gate_destructive_commands = args.gate_destructive
+            if args.host == "antigravity":
+                cfg.antigravity_remote_approval = args.gate_destructive
+            else:
+                cfg.gate_destructive_commands = args.gate_destructive
         if args.tts_voice is not None:
             cfg.tts_voice = args.tts_voice
         if args.tts_enabled is not None:
@@ -222,15 +247,15 @@ def _cmd_configure(args: argparse.Namespace) -> int:
             tts_voice=args.tts_voice,
             tts_enabled=args.tts_enabled,
         )
-    effective = load_config(workspace_dir=Path.cwd())
+    effective = load_config(workspace_dir=Path.cwd(), host=args.host)
     print(
         json.dumps(
             {
                 "saved_path": str(path),
                 "mode": effective.mode,
                 "wait_timeout_seconds": effective.wait_timeout_seconds,
-                "auto_stop_checkin": effective.auto_stop_checkin,
-                "gate_destructive_commands": effective.gate_destructive_commands,
+                "auto_stop_checkin": effective.auto_stop_for(args.host),
+                "gate_destructive_commands": effective.remote_approval_for(args.host),
                 "tts_enabled": effective.tts_enabled,
                 "tts_voice": effective.tts_voice,
             },
@@ -241,7 +266,7 @@ def _cmd_configure(args: argparse.Namespace) -> int:
 
 
 def _cmd_checkin(args: argparse.Namespace) -> int:
-    cfg = load_config(workspace_dir=Path.cwd())
+    cfg = load_config(workspace_dir=Path.cwd(), host=args.host)
     client = TelboxMCPClient(cfg)
     coord = CheckinCoordinator(client, host=args.host)
     try:
@@ -262,7 +287,7 @@ def _cmd_checkin(args: argparse.Namespace) -> int:
 
 
 def _cmd_approve(args: argparse.Namespace) -> int:
-    cfg = load_config(workspace_dir=Path.cwd())
+    cfg = load_config(workspace_dir=Path.cwd(), host=args.host)
     client = TelboxMCPClient(cfg)
     coord = CheckinCoordinator(client, host=args.host)
     try:
@@ -537,6 +562,7 @@ def build_parser() -> argparse.ArgumentParser:
     recover.set_defaults(func=_cmd_recover_codex)
 
     cfg = sub.add_parser("configure", help="Update check-in mode (silent, card, walkie) and hook gates.")
+    cfg.add_argument("--host", default="generic")
     cfg.add_argument("--mode", choices=list(VALID_MODES))
     cfg.add_argument("--scope", choices=["workspace", "global"], default="workspace")
     cfg.add_argument("--wait-timeout", type=int)
