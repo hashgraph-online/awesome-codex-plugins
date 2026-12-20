@@ -16,6 +16,6 @@ boundary when it is isolated, tested, reviewable, and reversible.
 
 When the owner turned on asking by phone (`askOwner`), the significant choices among these — data
 model, public API, behaviour users rely on, and others as costly to undo — are also sent to the
-owner as one ping each, as "Asking by phone" in the nightshift skill says; the default still ships
+owner as one ping each, as "Asking by phone" in `owner-live.md`, beside this file, says; the default still ships
 when nobody answers. Library picks, naming and internal structure never ping. Actions outside the
 boundary never ping either: a phone reply cannot authorise them.

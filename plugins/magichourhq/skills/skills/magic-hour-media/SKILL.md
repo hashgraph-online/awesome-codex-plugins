@@ -52,7 +52,7 @@ Use live tool schemas, or the [API documentation index](https://docs.magichour.a
 
 Animate an approved product photo or other supplied image directly when it already meets the brief. Use Image Editor only for a requested visual change or a source problem that prevents the shot. Talking Photo requires `assets.image_file_path` and `assets.audio_file_path`; Lip Sync requires replacement `assets.audio_file_path`, `assets.video_source` and its matching video field. Both need a supported `start_seconds`/`end_seconds` interval. Text alone is not an audio input, and neither tool synthesizes speech.
 
-Tool names can have a client-specific prefix. Discover which tools are actually exposed and their current input schemas before calling them. For API operations absent from this client's MCP, use the existing authenticated API route in `references/setup.md`, or explain the exact missing access. Do not invent a tool name.
+Tool names can have a client-specific prefix. Discover which tools are actually exposed and their current input schemas before calling them. For terminal environments without an MCP connection, or for API operations absent from this client's MCP, use the official `mh` CLI or existing authenticated API route in `references/setup.md`, or explain the exact missing access. Do not invent a tool name.
 
 Speech routes are `POST /v1/ai-voice-generator` for a supported preset and `POST /v1/ai-voice-cloner` for new text from an authorized audio sample. Read the live schema; cloning uses `assets.audio_file_path` and `style.prompt`, not a saved-item ID as `voice_name`. Review the generated speech before animation.
 

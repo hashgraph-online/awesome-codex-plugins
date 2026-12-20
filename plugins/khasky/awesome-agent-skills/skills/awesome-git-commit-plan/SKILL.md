@@ -1,6 +1,7 @@
 ---
 name: awesome-git-commit-plan
 description: "Plans a codebase as a bisectable series of commits that each build and test alone, delivered as one plan file. Use when asked to split a project into commits."
+disable-model-invocation: true
 license: MIT
 metadata:
   author: Khasky
@@ -32,6 +33,8 @@ Five invariants hold throughout:
 /awesome-git-commit-plan <repository-url-or-path> [--out <file>] [--commits N] [--granularity coarse|default|fine]
                      [--verify full|build|off] [--strategy layered|vertical|manual] [--slice on|off]
 ```
+
+The command is written as a standalone install names it. Installed as a plugin it carries the plugin's prefix (`/awesome-agent-skills:awesome-git-commit-plan` in Claude Code), and an agent without slash commands takes the same arguments after the skill's name.
 
 - `<repository-url-or-path>` — required. A remote URL (`https://…`, `git@…`), a local git repository, or a plain directory of source with no git at all. If it is missing, ask for it before doing anything else and do not guess from the working directory.
 - `--out <file>` — plan file path. Default `<repo-name>-commits.txt` next to the repository. A file already at that path is an earlier plan, possibly one the user is halfway through executing: never overwrite it, take the next free name and say which file this run wrote.

@@ -1,7 +1,7 @@
 {
   "name": "session-orchestrator",
-  "version": "5.23.0+codex.20261211085355",
-  "description": "A repeatable Plan, Go, Close workflow for AI coding sessions: /session reads your repo and agrees the scope, /go runs the work in waves with a quality gate between each, /close verifies and commits. Runs on Claude Code, Codex CLI, Cursor and Pi.",
+  "version": "5.24.0+codex.20261216095134",
+  "description": "Your AI coding agent, with a plan, a check and a memory. Free and open source (MIT license). For Claude Code, Codex CLI, Cursor and Pi.",
   "keywords": [
     "session",
     "orchestration",
@@ -17,9 +17,9 @@
   "mcpServers": "./mcp/servers.json",
   "interface": {
     "displayName": "Session Orchestrator",
-    "shortDescription": "Plan, run and close sessions",
-    "longDescription": "Adds reusable session workflows to Codex: project analysis, wave planning, guided execution, quality gates, persistence, and clean session close-out.",
-    "developerName": "Bernhard Goetzendorfer",
+    "shortDescription": "Plan, check and remember",
+    "longDescription": "It agrees on a plan with you, runs your tests after each round of changes, and writes notes in your repo so the next session can continue. Three commands: /session plans, /go runs, /close checks and hands over. Free and open source (MIT license). For Claude Code, Codex CLI, Cursor and Pi.",
+    "developerName": "Bernhard Götzendorfer",
     "category": "Developer Tools",
     "capabilities": [
       "Interactive",
@@ -29,8 +29,8 @@
     "logo": "./assets/icon.svg",
     "websiteURL": "https://session-orchestrator.com",
     "supportURL": "https://github.com/Kanevry/session-orchestrator/issues",
-    "privacyPolicyURL": "https://gotzendorfer.at/en/session-orchestrator/privacy",
-    "termsOfServiceURL": "https://gotzendorfer.at/en/session-orchestrator/terms",
+    "privacyPolicyURL": "https://github.com/Kanevry/session-orchestrator/blob/main/SECURITY.md#scope",
+    "termsOfServiceURL": "https://session-orchestrator.com/terms",
     "defaultPrompt": [
       "$session-orchestrator:session",
       "$session-orchestrator:go",

@@ -16,7 +16,8 @@
       "2fa-codes",
       "cookies",
       "session-tokens",
-      "recovery-codes"
+      "recovery-codes",
+      "webhook-signing-secrets"
     ],
     "oauthHandledByAgent": false,
     "oauthHandledByMcpClient": true,
@@ -26,11 +27,13 @@
       "persistent-monitors",
       "webhook-delivery",
       "metered-bulk-jobs",
-      "giveaway-draws"
+      "giveaway-draws",
+      "monitor-deletion"
     ],
     "writeConfirmation": "required-per-action",
     "billingChanges": "dashboard-only",
     "accountConnection": "dashboard-only",
+    "webhookCreation": "dashboard-or-user-rest-only",
     "shellExecution": false,
     "localFileAccess": false,
     "localNetworkAccess": false,

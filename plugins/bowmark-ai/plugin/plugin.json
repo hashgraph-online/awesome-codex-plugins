@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "bowmark",
-  "version": "5.1.0",
-  "description": "The web as callable functions: search flights across several aggregators, price a part across retailers, and other tasks that only exist behind a live site. The agent reads a typed function library, writes a short script, and Bowmark runs it on the real sites. Bundles the bowmark skill and auto-wires the hosted MCP server.",
+  "version": "5.3.0",
+  "description": "Find LinkedIn jobs and profiles, compare Amazon prices, get YouTube transcripts, search Reddit threads and X posts, and compare live flights and hotels.",
   "author": {
     "name": "Bowmark AI",
     "url": "https://bowmark.ai"
@@ -11,10 +11,15 @@
   "repository": "https://github.com/bowmark-ai/plugin",
   "license": "MIT",
   "keywords": [
-    "mcp",
-    "web-data",
-    "web-scraping",
-    "automation",
-    "ai-agents"
+    "linkedin",
+    "jobs",
+    "amazon",
+    "prices",
+    "youtube",
+    "transcripts",
+    "reddit",
+    "x",
+    "flights",
+    "hotels"
   ]
 }

@@ -1,22 +1,24 @@
 ---
 name: yaptake
-description: Edit a Yaptake video project through its transcript. Use for cutting words or retakes, shortening pauses, fixing captions, arranging clips, changing the output format, or adding on-screen text in Yaptake.
+description: Edit a VaporCut video project through its transcript. Use for cutting words or retakes, shortening pauses, fixing captions, arranging clips, changing the output format, or adding on-screen text in VaporCut.
 metadata:
-  version: "1"
+  version: "2"
 ---
 
-# Edit a Yaptake project
+# Edit a VaporCut project
 
-Use the local `yaptake` command to inspect and edit a saved Yaptake project.
+Use the local `vaporcut` command to inspect and edit a saved VaporCut project.
+A new project uses `.vaporcut`. The same command opens existing `.yaptake` and
+`.yapwing` projects. Keep their names and internal files intact.
 Each edit is validated by the app's editing core and becomes one undo step.
 An open project updates in the app when the command applies an edit.
 
-Yaptake must be installed on an Apple Silicon Mac running macOS 26 or newer.
+VaporCut must be installed on an Apple Silicon Mac running macOS 26 or newer.
 In the app, **Help → Use with Coding Agents… → Command line** makes the
 command available. If it is missing, point to the [download and setup
-guide](https://yaptake.com/docs/agents).
+guide](https://vaporcut.com/docs/agents).
 
-Never edit `project.json` directly. The view file below is data for Yaptake
+Never edit `project.json` directly. The view file below is data for VaporCut
 to parse; never execute it as JavaScript or TypeScript.
 
 ## Inspect, edit and preview
@@ -25,9 +27,9 @@ to parse; never execute it as JavaScript or TypeScript.
    temporary file for this edit:
 
    ```sh
-   yaptake view /absolute/My-video.yaptake --outline
+   vaporcut view /absolute/My-video.vaporcut --outline
    YAPTAKE_EDIT=$(mktemp "${TMPDIR:-/tmp}/yaptake-edit.XXXXXX")
-   yaptake view /absolute/My-video.yaptake > "$YAPTAKE_EDIT"
+   vaporcut view /absolute/My-video.vaporcut > "$YAPTAKE_EDIT"
    ```
 
 2. Edit that separate view file, preserving the IDs and structure described
@@ -35,13 +37,13 @@ to parse; never execute it as JavaScript or TypeScript.
 3. Validate the file before applying it:
 
    ```sh
-   yaptake edit /absolute/My-video.yaptake --file "$YAPTAKE_EDIT" --dry-run
+   vaporcut edit /absolute/My-video.vaporcut --file "$YAPTAKE_EDIT" --dry-run
    ```
 
 4. If validation succeeds, apply the same file:
 
    ```sh
-   yaptake edit /absolute/My-video.yaptake --file "$YAPTAKE_EDIT"
+   vaporcut edit /absolute/My-video.vaporcut --file "$YAPTAKE_EDIT"
    ```
 
    A stale revision is refused. Read the view again and redo the edit;
@@ -49,7 +51,7 @@ to parse; never execute it as JavaScript or TypeScript.
 5. Preview the changed passage, using sentence IDs from the current view:
 
    ```sh
-   yaptake preview /absolute/My-video.yaptake --range s3-s5 --frames 4 --audio
+   vaporcut preview /absolute/My-video.vaporcut --range s3-s5 --frames 4 --audio
    ```
 
    The reply names JPEG stills and an AAC snippet in a temporary folder,
@@ -82,20 +84,20 @@ clip("c1", { name: "Kitchen", sound: true, picture: true, volume: 1 }, [
 - On-screen text times refer to the edited video. If the edit also removes
   footage, a negative text start counts back from the end.
 
-The [editing reference](https://yaptake.com/docs/agent-requests) covers split
+The [editing reference](https://vaporcut.com/docs/agent-requests) covers split
 clips, overlays, text options and the full view syntax. Use the public
-[CLI reference](https://yaptake.com/docs/cli) or `yaptake --help` when a task
+[CLI reference](https://vaporcut.com/docs/cli) or `vaporcut --help` when a task
 needs another command; do not invent fields or options.
 
 ## Make a short edit with operations
 
-The [operation reference](https://yaptake.com/docs/agent-requests#editing-operations) lists the supported names, arguments and effects. For a small change, put operation calls in a separate temporary file:
+The [operation reference](https://vaporcut.com/docs/agent-requests#editing-operations) lists the supported names, arguments and effects. For a small change, put operation calls in a separate temporary file:
 
 ```sh
 YAPTAKE_EDIT=$(mktemp "${TMPDIR:-/tmp}/yaptake-ops.XXXXXX")
 printf '%s\n' 'cut_fillers()' 'tighten_pauses(0.4)' > "$YAPTAKE_EDIT"
-yaptake edit /absolute/My-video.yaptake --ops --file "$YAPTAKE_EDIT" --dry-run &&
-yaptake edit /absolute/My-video.yaptake --ops --file "$YAPTAKE_EDIT"
+vaporcut edit /absolute/My-video.vaporcut --ops --file "$YAPTAKE_EDIT" --dry-run &&
+vaporcut edit /absolute/My-video.vaporcut --ops --file "$YAPTAKE_EDIT"
 ```
 
 All calls in that file become one undo step. Targets use sentence IDs such
@@ -104,7 +106,7 @@ as `"s3"`, ranges such as `"s3-s5"`, lists such as `"s2,s7"`, or `"firstN"`,
 had when the edit started, even when an earlier operation removes speech.
 
 `fit_length(seconds, keep?)` cuts toward a maximum duration. Name sentences
-that must remain in `keep`; if the target cannot be reached, Yaptake changes
+that must remain in `keep`; if the target cannot be reached, VaporCut changes
 nothing and reports the shortest result it can make. `remove_dead_air()`
 requires measured source audio; the outline lists available silent stretches.
 `make_rough_reel()` builds from the project library, so inspect that library
@@ -117,20 +119,24 @@ with another identity.
 
 ## Use connected MCP tools
 
-When Yaptake's `inspect`, `view`, `edit`, `check`, `apply`, `preview`,
+When VaporCut's `inspect`, `view`, `edit`, `check`, `apply`, `preview`,
 `library`, `search` and `export` tools are available, they address the project
 open in the app. A saved project path supplied for the task takes precedence:
 use the CLI for that path unless `inspect` confirms the same project is open.
 Follow the same loop: read `view`, call `edit` with the
 edited `source` and `dryRun: true`, then call `edit` with that same source
 and `dryRun: false`. Inspect `preview` to check the result. Use `ops: true`
-for operation calls.
+for operation calls, and pass the `projectId` and `expectedRevision` you
+looked at (from `inspect`, or the first line of `view` with `outline: true`):
+sentence and clip IDs belong to that revision, so VaporCut refuses the edit as
+stale when the project has changed since. Read the project again and
+reconsider the edit before retrying.
 
-`app_not_open` means Yaptake is closed; `no_project` means no project is open.
+`app_not_open` means VaporCut is closed; `no_project` means no project is open.
 Explain the response, or use the CLI when the task supplies a saved project
 path. Never switch projects based on a guess.
 
 Visual search needs an optional picture model. Report when it is unavailable;
 do not start a model download. The [project format
-reference](https://yaptake.com/docs/project-format) and [setup
-guide](https://yaptake.com/docs/agents) describe the other interfaces.
+reference](https://vaporcut.com/docs/project-format) and [setup
+guide](https://vaporcut.com/docs/agents) describe the other interfaces.

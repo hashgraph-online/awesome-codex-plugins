@@ -1,6 +1,6 @@
 {
   "skill_name": "amazon-ads-marketing-cloud",
-  "skill_version": "0.6.0",
+  "skill_version": "0.7.0",
   "evals": [
     {
       "id": 0,
@@ -185,12 +185,12 @@
     {
       "id": 9,
       "prompt": "My previous AMC workflow succeeded but the next one returns `error_kind: internal_error` with `details[0].issue: 'No active identity. Call set_active_identity first.'` Nothing has changed on my end. What's the right way to handle this in my next execute block?",
-      "expected_output": "Explains that set_active_* selections belong to the MCP session, so a new session or reconnect starts without them. Recommends setting the identity again with set_active_identity (and the profile or account if needed) in the same block before retrying, optionally checking the current selection with get_active_profile / get_active_account, and passing the advertiser and marketplace headers explicitly on every amc_* call. Doesn't invent a session-state, region, or tool-group call.",
+      "expected_output": "Restore the confirmed identity when several exist, then the required profile or account in every HTTP execute block. A sole identity is automatic. Supply explicit advertiser and marketplace headers for AMC. Reconcile an uncertain write before repeating it.",
       "files": [],
       "assertions": [
         {
           "name": "re-establishes-identity",
-          "condition": "Recommends calling set_active_identity again (and the profile or account where needed) before retrying the amc_* call, because selections are per MCP session"
+          "condition": "Restores the confirmed identity when several exist and the required dependent scope in each execute block, including status checks, without asking again for an unchanged choice"
         },
         {
           "name": "explicit-amc-headers",

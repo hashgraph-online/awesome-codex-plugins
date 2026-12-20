@@ -7,10 +7,11 @@ Use this template when creating a new spec document. Fill all sections with conc
 ## 1. Overview
 
 - **Title**: Clear, concise feature title
-- **Status**: Draft | Review | Approved
+- **Status**: Draft | Review | Approved | Delivered
 - **Author**: (infer from git config or leave blank)
 - **Created**: (today's date)
 - **Version**: 1.0.0
+- **Changes**: (only for a change spec: the slug(s) of the Delivered spec(s) this changes — see `delivered-specs.md`; omit otherwise)
 
 ## 2. Problem Statement
 

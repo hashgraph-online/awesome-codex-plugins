@@ -56,6 +56,7 @@ Append one row to a `### Scores` table under `## Build Log`, creating the table 
 
 - `Revision` is the short `HEAD` hash graded. `Judge` is `scorer agent` or `same session`. `Evidence` is a short summary of the criteria that did not hold, or `all criteria hold`.
 - Never edit or delete earlier rows. A new grade of a later revision is a new row, so the table shows the trend.
+- On a `Delivered` spec this append is the one write allowed (`../pragmatic-spec-create/references/delivered-specs.md`, No writes).
 - Change nothing else in the spec. The Build Log task table, `### Rulings`, and every other section stay as they are.
 
 ### Step 5 — Propose improvements when below passing
@@ -64,8 +65,8 @@ If the score is below `passingScore`, turn each failing or unverifiable criterio
 
 | Tag | When |
 |---|---|
-| `[code]` | The build left work undone or out of scope. Next: resume with `pragmatic-spec-build`. |
-| `[pragmatic-spec-update]` | The spec was ambiguous or missing what the build needed. |
+| `[code]` | The build left work undone or out of scope. Next: resume with `pragmatic-spec-build`; if the spec is `Delivered`, a change spec (`pragmatic-spec-create`, `- **Changes**: <slug>`), or a person sets `Status` back to `Approved` by hand while the branch is unmerged. |
+| `[pragmatic-spec-update]` | The spec was ambiguous or missing what the build needed. If the spec is `Delivered`, tag it `[pragmatic-spec-create]` instead: a change spec, since a delivered spec is not edited. |
 | `[pragmatic-project-constitution-update]` | A project rule was missing, so the build had to decide it (visible as a ruling). |
 | `[rubric]` | The criterion did not fit this project. Change it with `pragmatic-factory-create`. |
 | `[plugin skill]` | A skill's instructions led to the gap. Draft the issue text: the skill, the step, the evidence, the expected behavior. |

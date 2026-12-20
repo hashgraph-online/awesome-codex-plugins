@@ -170,9 +170,9 @@ Read the verify `status`:
 | `insufficient_traffic` | Not enough traffic yet. Check again later. |
 | `unavailable` | LogBrew could not read the evidence. Check again later. |
 
-Resolving an issue is optional; only when asked (**Ask first**), run
-`logbrew resolve "$ISSUE_ID" --json` or `issues.resolve.v1` (`issue_id`).
-Archiving an issue is not a fix.
+Resolving an issue is optional; only when the person asks (**Ask first**),
+show `logbrew resolve "$ISSUE_ID" --json` (or `issues.resolve.v1` with
+`issue_id`) for them to run or confirm. Archiving an issue is not a fix.
 
 ## Report
 

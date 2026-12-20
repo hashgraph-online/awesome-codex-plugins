@@ -13,5 +13,5 @@ Please include reproduction steps, affected endpoint or file path, and potential
 
 - **Remote-only execution:** This repository publishes declarative manifests (`server.json`, `.mcp.json`, `mcp.json`, plugin manifests, and Markdown Agent Skills). It does not install local binaries or run shell scripts during plugin installation.
 - **Scoped Bearer credentials:** Workspace operations require scoped `mcm_` keys (`read`, `write`, `operate`, `send`) with configurable expiration (1–90 days), generated at [mcpmails.com/workspace](https://mcpmails.com/workspace). Read-only quotes, USPS carrier route lookups, and `$5` Agent Voucher dispatch require no credentials.
-- **Anti-replay x402 settlement:** Base Mainnet USDC (`eip155:8453`) transfers settled through `https://mcpmails.com/api/physical/x402/pay` are verified on-chain or via the x402 facilitator with persistent transaction anti-replay enforcement.
+- Direct USDC orders require the sending wallet’s signature over the order and transaction. Keep signatures private.
 - **Privacy Policy:** [https://mcpmails.com/privacy](https://mcpmails.com/privacy)

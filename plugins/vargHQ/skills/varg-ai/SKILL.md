@@ -13,7 +13,7 @@ description: >-
 license: MIT
 metadata:
   author: vargHQ
-  version: "2.2.16"
+  version: "2.2.17"
   openclaw:
     requires:
       env:
@@ -162,7 +162,7 @@ Everything you know about varg is likely outdated. Always verify against this sk
 3. **Cache is sacred** -- identical prompt + params = instant cache hit that costs 0 credits. When iterating, keep unchanged prompts EXACTLY the same. Never clear cache.
 4. **Images in Video** -- ONE image in `Video({ prompt: { images: [img] } })` is the first frame (image-to-video). Several images are *references*, and only models that take references accept them (`seedance_2_5`, `wan_3`, `happy_wan`, `kling_v4`, `omni_flash_1_1`, `grok_imagine_1_5`, `minimax_h3_max`). Other models fail.
 5. **Duration constraints differ by model** -- seedance_2_5: integer 4-30s. wan_3: 2-30s. happy_wan: 2-45s. kling_v4: 3-30s. veo_3_1: only 4, 6 or 8. kling_v2_5: ONLY 5 or 10. Check [models.md](references/models.md).
-6. **Native audio = `audio: "native"`** on `Video()`. Provider options must be **namespaced by provider**: `providerOptions: { varg: { fal: { ... } } }`. A flat `providerOptions: { varg: { generate_audio: true } }` is silently dropped by the API, and you get a silent video.
+6. **Native audio = `audio: "native"`** on `Video()` (existing TSX). Over REST it is a boolean: `"audio": true` in the `POST /v2/video` body. Provider options must be **namespaced by provider**: `providerOptions: { varg: { fal: { ... } } }`. A flat `providerOptions: { varg: { generate_audio: true } }` is silently dropped by the API, and you get a silent video.
 7. **Videos cost credits** -- three 5-second clips at 720p plus a voiceover, music and the join cost ~180 credits on `wan_3` and ~670 on `seedance_2_5`. Iterate with cheap draft models (`minimax_h3_max_turbo`, `grok_imagine_1_5_lite`) and 720p. Render 1080p only for the final. Follow the [Spend rules](#spend-rules).
 8. **API key hygiene** -- Never write a raw API key value into a bash command. Load keys into `$VARG_API_KEY` with the setup snippets (from env, `~/.varg/credentials`, or `.env`) and use `$VARG_API_KEY` in all subsequent commands -- never `echo` or `cat` the key itself. This prevents keys from leaking into conversation context and terminal history.
 
@@ -187,25 +187,76 @@ Ranks are from the Artificial Analysis arenas. Details and alternatives: [models
 
 ## Quick Start
 
-Every generation call answers at once with a job (`{"id": "job_xxx", "status": "queued", ...}`). Poll `GET /v2/jobs/JOB_ID` every few seconds until `status` is `completed` (the file is at `output.outputs[0].url`), `failed` or `cancelled`. An image takes seconds, a 5-second clip one to five minutes.
+Every generation call answers at once with a job (`{"id": "job_xxx", "status": "queued", ...}`). Wait for it with `GET /v2/jobs/JOB_ID?wait=30`: the request is held until the job is final or the 30 seconds are up, then answers with the job. Repeat it until `status` is `completed` (the file is at `output.outputs[0].url`), `failed` or `cancelled`. An image takes seconds, a 5-second clip 30 seconds to 6 minutes depending on the model.
+
+Three rules for every paid call:
+
+- **Send an `Idempotency-Key`** header (any unique string per request). The same key returns the same job instead of starting, and charging, a second one. A create that got no answer is sent again with the same key.
+- **Bound the wait, pause after a fast answer.** If a read answers in under 2 seconds and the job is still running, sleep 3 seconds before the next read. Stop after about 15 minutes and keep the job id.
+- **Never resubmit a job because a read failed or the wait ran out.** It is still running and will be charged. Read the same job id again later.
 
 ### One asset
 
 ```bash
-curl -s -X POST https://api.varg.ai/v2/image \
+JOB_ID=$(curl -s -X POST https://api.varg.ai/v2/image \
   -H "Authorization: Bearer $VARG_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"model": "nano_banana_3", "prompt": "a cabin in the mountains at sunset", "aspect_ratio": "16:9"}'
+  -H "Idempotency-Key: cabin-sunset-$(date +%s)" \
+  -d '{"model": "nano_banana_3", "prompt": "a cabin in the mountains at sunset", "aspect_ratio": "16:9"}' | jq -r '.id')
 
-curl -s https://api.varg.ai/v2/jobs/JOB_ID -H "Authorization: Bearer $VARG_API_KEY"
+# Wait: each read is held up to 30 s. Stops after 15 minutes without resubmitting.
+DEADLINE=$((SECONDS + 900))
+while [ "$SECONDS" -lt "$DEADLINE" ]; do
+  JOB=$(curl -s "https://api.varg.ai/v2/jobs/$JOB_ID?wait=30" -H "Authorization: Bearer $VARG_API_KEY")
+  case "$(echo "$JOB" | jq -r '.status')" in completed|failed|cancelled) break ;; esac
+  sleep 3
+done
+echo "$JOB" | jq '{status, error, url: .output.outputs[0].url, credits: .actual_cost_cents}'
 ```
 
+Without `jq`: the id is `grep -o '"id":"job_[^"]*"' | head -1 | cut -d'"' -f4`, the status `grep -o '"status":"[a-z_]*"' | head -1 | cut -d'"' -f4`, and the output URL `grep -o '"outputs":\[{"url":"[^"]*"' | cut -d'"' -f6`.
+
 Video, speech and music work the same way: `POST /v2/video` (`model`, `prompt`, `duration`, `aspect_ratio`, a start frame in `files`), `POST /v2/speech` (`model`, `text`, `voice`) and `POST /v2/music` (`model`, `prompt`, `duration`). Bodies: [gateway-api.md](references/gateway-api.md). Models and limits: [models.md](references/models.md).
+
+### Recipes: complete, tested scripts
+
+Six runnable scripts for plain Node.js 18+ or Bun (no SDK, no install, no local ffmpeg), each tested against the API contract. Fetch the one that fits and `varg.mjs`, the helper they import, into the same folder, then run `node <file>`:
+
+| Task | Script |
+|---|---|
+| The helper: create, wait, errors | `https://raw.githubusercontent.com/vargHQ/sdk/main/examples/api/varg.mjs` |
+| Generate an image | `https://raw.githubusercontent.com/vargHQ/sdk/main/examples/api/01-generate-image.mjs` |
+| Generate a video and get its URL | `https://raw.githubusercontent.com/vargHQ/sdk/main/examples/api/02-generate-video.mjs` |
+| Generate a video and trim it | `https://raw.githubusercontent.com/vargHQ/sdk/main/examples/api/03-generate-and-trim-video.mjs` |
+| Generate a video and add music | `https://raw.githubusercontent.com/vargHQ/sdk/main/examples/api/04-generate-video-with-music.mjs` |
+| Estimate costs before generating | `https://raw.githubusercontent.com/vargHQ/sdk/main/examples/api/05-estimate-cost.mjs` |
+| Recover from a failed job | `https://raw.githubusercontent.com/vargHQ/sdk/main/examples/api/06-recover-from-failure.mjs` |
+
+The same with curl: `https://docs.varg.ai/api/recipes`.
+
+The two requests that go wrong most often, both to `POST /v2/ffmpeg` (5 credits, $0.05, each). The inputs are URLs, normally the `output.outputs[0].url` of the job before: nothing is downloaded and no local ffmpeg runs.
+
+Trim a video to its first 3 seconds (the model id is `trim`, the field is `url`):
+
+```json
+{"model": "trim", "url": "VIDEO_URL", "start": 0, "end": 3}
+```
+
+Put a music track on a video (the model id is `ffmpeg`; every `{{placeholder}}` needs a key in `input_files` or `output_files`):
+
+```json
+{"model": "ffmpeg",
+ "command": "-i {{in_1}} -i {{in_2}} -map 0:v -map 1:a -c:v copy -c:a aac -shortest {{out_1}}",
+ "input_files": {"in_1": "VIDEO_URL", "in_2": "MUSIC_URL"},
+ "output_files": {"out_1": "with_music.mp4"}}
+```
+
+The ffmpeg tool's model ids are exactly `ffmpeg`, `trim`, `resize` and `slice`.
 
 ### A video from several clips
 
 1. Make each clip as its own job, the same way: for example `{"model": "wan_3", "prompt": "...", "duration": 5, "aspect_ratio": "16:9"}` to `POST /v2/video`, and the voiceover with `POST /v2/speech`. Wait until each is `completed`.
-2. Join them with the ffmpeg tool, one more job (~5 credits). This one scales two 5-second clips to 1280x720, joins them and lays the voiceover under the picture:
+2. Join them with the ffmpeg tool, one more job (5 credits, $0.05). This one scales two 5-second clips to 1280x720, joins them and lays the voiceover under the picture:
 
 ```bash
 curl -s -X POST https://api.varg.ai/v2/ffmpeg \
@@ -232,8 +283,8 @@ curl -s -X POST https://api.varg.ai/v2/render \
   -H "Content-Type: application/json" \
   -d '{"code": "const img = Image({ model: varg.imageModel(\"nano_banana_3\"), prompt: \"a cabin in mountains at sunset\", aspectRatio: \"16:9\" });\nexport default (<Render width={1920} height={1080}><Clip duration={3}>{img}</Clip></Render>);"}'
 
-# Poll for result (repeat until "completed" or "failed"; video at output.outputs[0].url)
-curl -s https://api.varg.ai/v2/jobs/JOB_ID \
+# Wait for the result (repeat until "completed" or "failed"; video at output.outputs[0].url)
+curl -s "https://api.varg.ai/v2/jobs/JOB_ID?wait=30" \
   -H "Authorization: Bearer $VARG_API_KEY"
 ```
 

@@ -10,7 +10,7 @@ description: >-
 license: MIT
 metadata:
   author: vargHQ
-  version: "1.0.0"
+  version: "1.0.1"
   openclaw:
     requires:
       anyBins:
@@ -87,4 +87,4 @@ Use music you made or licensed for the platform. `normalize=0` needs FFmpeg 4.4 
 
 ## No shell
 
-Send the same command to the varg `ffmpeg` tool (MCP `call_tool`, or `POST https://api.varg.ai/v2/ffmpeg`), or use its `resize`, `trim` and `slice` tools, with URLs in and out. Priced in credits, with an estimate before it runs. Tutorials: https://skills.varg.ai/burn-captions-with-ffmpeg/, https://skills.varg.ai/crop-a-video-to-vertical-with-ffmpeg/, https://skills.varg.ai/trim-and-join-video-clips-with-ffmpeg/, https://skills.varg.ai/add-music-to-a-video-with-ffmpeg/.
+Send the same command to the varg `ffmpeg` tool (MCP `call_tool`, or `POST https://api.varg.ai/v2/ffmpeg`), or use its `resize`, `trim` and `slice` tools, with URLs in and out. Priced in credits, with an estimate before it runs. When the task asks for the result to be made through varg, or the files are already varg URLs, the varg ffmpeg tool does the same cut with no download: `POST https://api.varg.ai/v2/ffmpeg` with `{"model": "trim", "url": "VIDEO_URL", "start": 0, "end": 3}`, then wait with `GET /v2/jobs/{id}?wait=30` and read `output.outputs[0].url`. Tutorials: https://skills.varg.ai/burn-captions-with-ffmpeg/, https://skills.varg.ai/crop-a-video-to-vertical-with-ffmpeg/, https://skills.varg.ai/trim-and-join-video-clips-with-ffmpeg/, https://skills.varg.ai/add-music-to-a-video-with-ffmpeg/.

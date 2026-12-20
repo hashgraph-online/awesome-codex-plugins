@@ -143,6 +143,6 @@ Three things the report owes the fix pass that reads it, because they are cheap 
 - Which findings are behavior changes wearing cleanup clothes. A drift-pair unification decides which of two behaviors survives. Say so on the finding so it is never bundled into a cleanup diff.
 - The exact scope each finding sits in. File, line, category number. A fix pass runs on the user's selection, and the categories left out stay unfixed by design.
 
-Then stop. Fixing is `awesome-code-cleanup` — call the Skill tool with "awesome-code-cleanup": it takes this report, applies the selection, and owns the verification gate that proves the edits changed nothing they should not have. This skill has verified its claims against the code (Phase 1) and has nothing to verify beyond them, because it wrote no diff — say that plainly rather than implying a gate ran.
+Then stop. Fixing is `awesome-code-cleanup`, which is command-only: tell the user to run it by name with this report. It takes the report, applies the selection, and owns the verification gate that proves the edits changed nothing they should not have. This skill has verified its claims against the code (Phase 1) and has nothing to verify beyond them, because it wrote no diff — say that plainly rather than implying a gate ran.
 
 Done when: the findings are ranked, every category was evidenced or proven empty before the merge, and the report says plainly that no file was edited.

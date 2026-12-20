@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.7.0] - 2026-12-19
+
+### Changed
+
+- Support MCP and plugin copies without redundant startup instructions. [Issue #81, decision 3](https://github.com/KuudoAI/skills/issues/81) requires treating a Kuudo-served copy as supported while retaining the preference for Kuudo servers and the stale-upload notice. Explain HTTP scope for both providers under Identities.
+
 ## [0.6.0] - 2026-11-29
 
 From a product request on the 0.12.0 release pull request, checked against

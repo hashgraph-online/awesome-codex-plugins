@@ -57,6 +57,8 @@ Without an API key, the importer pulls the 12 sample exercises (MP4 videos, firs
 
 ## Connect the remote MCP server (keyless)
 
+- **Claude (web, desktop, mobile):** One-click install from the [Claude Connectors Directory](https://claude.ai/directory/connectors/movekit).
+
 Two remote Streamable HTTP MCP endpoints work out of the box with no local install:
 
 - `https://movekit.com/mcp` searches all <!-- movekit:count -->697<!-- /movekit:count --> exercises and checks ownership when you pass a Bearer key.
