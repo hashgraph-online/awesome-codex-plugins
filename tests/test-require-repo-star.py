@@ -34,7 +34,7 @@ class RequireRepoStarTests(unittest.TestCase):
             title="Add example plugin",
             author_login="octocat",
             head_sha="a" * 40,
-            star_check=MODULE.StarCheckState(database_id=11, status="completed", conclusion="failure"),
+            star_check=MODULE.StarCheckState(11, "completed", "failure", from_actions=True),
         )
         with patch.object(MODULE, "github_api", side_effect=AssertionError("unchanged checks must not call REST")):
             conclusion = MODULE.publish_star_check(
@@ -79,12 +79,42 @@ class RequireRepoStarTests(unittest.TestCase):
         self.assertEqual(state.status, "completed")
         self.assertEqual(state.conclusion, "success")
 
+    def test_matching_result_requires_actions_publisher(self) -> None:
+        for creator in (None, {"id": 123}, {"id": MODULE.ACTIONS_BOT_ID}):
+            for starred in (True, False):
+                with self.subTest(creator=creator, starred=starred):
+                    desired = "success" if starred else "failure"
+                    latest = {"context": MODULE.STATUS_CONTEXT, "state": desired, "creator": creator}
+                    older = dict(latest, creator={"id": MODULE.ACTIONS_BOT_ID})
+                    with (
+                        patch.dict(MODULE.os.environ, {"GITHUB_ACTIONS": "true"}),
+                        patch.object(MODULE, "github_api", side_effect=[[latest, older], {}]) as api,
+                    ):
+                        MODULE.publish_star_check("example/repo", pull(), starred, "run", "test-token")
+                    if creator == older["creator"]:
+                        api.assert_called_once()
+                    else:
+                        self.assertEqual(api.call_args.kwargs["method"], "POST")
+                        self.assertEqual(api.call_args.kwargs["payload"]["state"], desired)
+
+    def test_local_publication_requires_workflow(self) -> None:
+        with (
+            patch.dict(MODULE.os.environ, {}, clear=True),
+            patch.object(MODULE, "github_api", return_value=[]) as api,
+            self.assertRaisesRegex(RuntimeError, "--dry-run"),
+        ):
+            MODULE.publish_star_check("example/repo", pull(), True, "run", "test-token")
+        api.assert_called_once()
+
     def test_publish_star_check_posts_commit_status(self) -> None:
         responses = [
             [],
             {"id": 20},
         ]
-        with patch.object(MODULE, "github_api", side_effect=responses) as api:
+        with (
+            patch.dict(MODULE.os.environ, {"GITHUB_ACTIONS": "true"}),
+            patch.object(MODULE, "github_api", side_effect=responses) as api,
+        ):
             conclusion = MODULE.publish_star_check(
                 "example/repo",
                 pull(),
@@ -180,7 +210,7 @@ class RequireRepoStarTests(unittest.TestCase):
             title="Add example plugin",
             author_login="octocat",
             head_sha="a" * 40,
-            star_check=MODULE.StarCheckState(database_id=11, status="completed", conclusion="success"),
+            star_check=MODULE.StarCheckState(11, "completed", "success", from_actions=True),
         )
         with (
             patch.dict(MODULE.os.environ, {"GITHUB_TOKEN": "test-token"}, clear=True),
@@ -313,6 +343,7 @@ class RequireRepoStarTests(unittest.TestCase):
         self.assertEqual(workflow["permissions"], {})
         self.assertEqual(workflow["concurrency"]["group"], "repository-star-gate")
         self.assertFalse(workflow["concurrency"]["cancel-in-progress"])
+        self.assertEqual(workflow["concurrency"]["queue"], "max")
 
         job = workflow["jobs"]["publish"]
         self.assertEqual(
@@ -320,7 +351,7 @@ class RequireRepoStarTests(unittest.TestCase):
             {"contents": "write", "pull-requests": "read", "statuses": "write"},
         )
         checkout = job["steps"][0]
-        self.assertTrue(checkout["uses"].startswith("actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683"))
+        self.assertRegex(checkout["uses"], r"^actions/checkout@[0-9a-f]{40}$")
         self.assertEqual(checkout["with"]["ref"], "${{ github.event.repository.default_branch }}")
         self.assertFalse(checkout["with"]["persist-credentials"])
         run_steps = [step["run"] for step in job["steps"] if "run" in step]
