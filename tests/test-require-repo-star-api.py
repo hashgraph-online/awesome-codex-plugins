@@ -68,6 +68,7 @@ class RequireRepoStarTests(unittest.TestCase):
                     "__typename": "StatusContext",
                     "context": API_MODULE.STATUS_CONTEXT,
                     "state": "SUCCESS",
+                    "creator": {"databaseId": API_MODULE.ACTIONS_BOT_ID},
                     "createdAt": "2026-01-01T00:01:00Z",
                 },
             ]
@@ -77,6 +78,20 @@ class RequireRepoStarTests(unittest.TestCase):
         self.assertIsNone(parsed.star_check.database_id)
         self.assertEqual(parsed.star_check.status, "completed")
         self.assertEqual(parsed.star_check.conclusion, "success")
+        self.assertTrue(parsed.star_check.matches("success"))
+
+    def test_newer_foreign_success_requires_refresh(self) -> None:
+        status = {
+            "__typename": "StatusContext",
+            "context": API_MODULE.STATUS_CONTEXT,
+            "state": "SUCCESS",
+            "createdAt": "2026-01-01T00:00:00Z",
+            "creator": {"databaseId": API_MODULE.ACTIONS_BOT_ID},
+        }
+        for creator in (None, {}, {"databaseId": 42}):
+            latest = dict(status, creator=creator, createdAt="2026-01-01T00:01:00Z")
+            parsed = API_MODULE.parse_graphql_pull_request(graphql_pr_node(contexts=[status, latest]))
+            self.assertFalse(parsed.star_check.matches("success"))
 
     def test_graphql_pull_parser_marks_truncated_contexts_unknown(self) -> None:
         parsed = API_MODULE.parse_graphql_pull_request(graphql_pr_node(contexts=[], total_count=101))
@@ -90,6 +105,7 @@ class RequireRepoStarTests(unittest.TestCase):
     def test_open_pull_request_query_requests_author_type(self) -> None:
         self.assertIn("author { __typename login }", API_MODULE.OPEN_PULL_REQUESTS_QUERY)
         self.assertIn("... on StatusContext", API_MODULE.OPEN_PULL_REQUESTS_QUERY)
+        self.assertIn("creator { ... on Bot { databaseId } }", API_MODULE.OPEN_PULL_REQUESTS_QUERY)
 
     def test_graphql_open_pull_requests_paginates_with_cursor(self) -> None:
         responses = [
