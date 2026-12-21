@@ -339,6 +339,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [Mission Kit](https://github.com/agent-kit-startup/agent-kit) - Plans, handoff and durable memory for long-term projects with your own coding agents.
 - [ML Pipeline](https://github.com/jananthan30/ml-pipeline) - Enforces a strict 16-step data-first ML workflow — data inspection, EDA, and problem definition before any model training — with explicit user-permission gates, marimo notebooks, and matplotlib figures at every step; also works in Claude Code and Kimi.
 - [Model Salt](https://github.com/modelsalt/model-salt) - Gives the model randomness from outside it before a creative task, so one prompt gives different answers that still do what was asked.
+- [Monot](https://github.com/rajnandan1/monot) - Branch-aware memory for Codex and Claude Code: one handoff record per feature branch plus repo facts and habits, stored as local Markdown files both agents share.
 - [Mr. Feedback](https://github.com/arekom/mr-feedback) - Fixes PR review comments, drafts replies in your voice and saves your team's conventions as rules to check the next PR against.
 - [Multi-LLM](https://github.com/beastlabai/multi-llm-plugin) - Parallel plan, code, and commit reviews across 19 coding CLIs, with validated findings, task generation, implementation, and automated revision.
 - [Mycelium](https://github.com/haabe/mycelium) - A plugin that keeps you and your AI coding agent focused on building the right thing, from first idea to market.
