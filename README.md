@@ -818,6 +818,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [Yaptake](https://github.com/hraness/product-skills) - Cut fillers, fix captions and preview edits in the video project open in the Yaptake Mac app through its local MCP server; needs the app.
 - [YouTube Skills by TranscriptAPI](https://github.com/ZeroPointRepo/youtube-skills) - Twelve drop-in agent skills for YouTube transcripts, timestamped captions and subtitles, video and channel search, playlists and channel browsing through the TranscriptAPI service.
 - [Zabbix AI Skills](https://github.com/initMAX/zabbix-ai-skills) - 46 skills for operating Zabbix through the Zabbix MCP Server: status, incident history, host investigation, graphs, reports, capacity, audits and maintenance.
+- [Zebracat](https://github.com/zebracatai/skills) - Agent skills and a hosted MCP server that turn ideas, scripts, links or product pages into finished AI videos with voiceover and captions; needs a Zebracat account.
 - [Zenifra](https://github.com/zenifra/zenifra-codex-plugin) - Deploy and manage apps, scheduled Jobs, managed databases and AI API keys on Zenifra, a Brazilian cloud with servers in Brazil, through the Zenifra CLI.
 - [Zotero Research Tools](https://github.com/summer521521/Zotero_Research_plugin) - Connects Codex to Zotero Desktop for local-library search, citation export, collection and tag inspection, and research workflow support.
 
