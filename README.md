@@ -424,6 +424,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [tailtest](https://github.com/avansaber/tailtest-codex) - Hook-powered test generation -- detects files changed during an agent turn and instructs Codex to write and run tests automatically. Zero config, 8 languages.
 - [Tandem Workflow Architect](https://github.com/frumu-ai/tandem-codex-plugin) - Plan Tandem workflows in Codex, then validate, preview, and run them through the governed Tandem engine.
 - [Tartiner Labs](https://github.com/tartinerlabs/skills) - Agent skills for git workflows, GitHub automation, security audits, code refactoring, and project tooling.
+- [TaskFlow](https://github.com/tc-adventureking/Taskflow) - Plan parallel coding and testing with subagent roles, file ownership, dependencies, and acceptance checks. Live scheduling and handoffs require the Windows desktop runtime.
 - [Team Skills Platform](https://github.com/Colin4k1024/tsp) - Role-based team delivery framework — Tech Lead-orchestrated 8-role system with 195+ skills, 27 specialist agents, 80+ commands, hooks, and ECC harness for Claude Code, Codex, and OpenCode.
 - [Telbox AI](https://github.com/TelboxAI/telbox-ai-plugins) - Send Codex check-ins and approval requests to the Telbox mobile app and reply to the coding session from your phone.
 - [Telegram Bot UI](https://github.com/hlibsuslov/telegram-bot-ui) - Design, build and audit Telegram bot interfaces (texts, keyboards, colored buttons, streaming AI replies, Rich Messages, channel posts) with a skill updated for every Bot API release.
