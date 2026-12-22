@@ -23,7 +23,7 @@ Use an already-connected Magic Hour creation MCP if available. Its hosted endpoi
 
 If creation tools are unavailable, read `references/setup.md` in this skill for setup and the API fallback. Do not silently replace an existing client configuration. Never request an API key in chat or put it in source code; use the client's credential flow or `MAGIC_HOUR_API_KEY` in the local environment.
 
-Use live tool schemas, or the [API documentation index](https://docs.magichour.ai/llms.txt), for current models, allowed durations, resolutions, and prices. Web-app features and plans do not imply identical API support. Do not copy a remembered model catalog or price table.
+Use live tool schemas, or the [API documentation index](https://docs.magichour.ai/llms.txt), for current models, allowed durations, resolutions, and prices. A qualifying credit pack purchase or successful Auto Reload can give Free accounts Creator access to supported models and resolutions through the API and MCP. Check the effective model tier when available. If only the subscription tier is shown, `free` alone cannot rule out pack access. If access is unclear, say so before suggesting a purchase or lower settings. Do not copy a remembered model catalog or price table.
 
 ## Choose the workflow
 
@@ -52,7 +52,7 @@ Use live tool schemas, or the [API documentation index](https://docs.magichour.a
 
 Animate an approved product photo or other supplied image directly when it already meets the brief. Use Image Editor only for a requested visual change or a source problem that prevents the shot. Talking Photo requires `assets.image_file_path` and `assets.audio_file_path`; Lip Sync requires replacement `assets.audio_file_path`, `assets.video_source` and its matching video field. Both need a supported `start_seconds`/`end_seconds` interval. Text alone is not an audio input, and neither tool synthesizes speech.
 
-Tool names can have a client-specific prefix. Discover which tools are actually exposed and their current input schemas before calling them. For API operations absent from this client's MCP, use the existing authenticated API route in `references/setup.md`, or explain the exact missing access. Do not invent a tool name.
+Tool names can have a client-specific prefix. Discover which tools are actually exposed and their current input schemas before calling them. For terminal environments without an MCP connection, or for API operations absent from this client's MCP, use the official `mh` CLI or existing authenticated API route in `references/setup.md`, or explain the exact missing access. Do not invent a tool name.
 
 Speech routes are `POST /v1/ai-voice-generator` for a supported preset and `POST /v1/ai-voice-cloner` for new text from an authorized audio sample. Read the live schema; cloning uses `assets.audio_file_path` and `style.prompt`, not a saved-item ID as `voice_name`. Review the generated speech before animation.
 
@@ -95,7 +95,7 @@ Write a concrete prompt in natural language. Describe the subject and action fir
 
 ## Create within the authorized scope
 
-Generation spends credits. Use `get_account_info` when balance or tier affects feasibility; its result contains private account data, so report only the relevant balance or eligibility. Check eligibility for both selected settings and endpoint defaults; credits do not unlock paid-only models. Omit optional fields only when their defaults suit this account. For Image Editor, omit the model or use `default` when the user leaves it open so the API chooses its current plan-eligible default. Preserve explicitly chosen settings and verify their eligibility and cost. Preserve requested quality. After a tier restriction, do not repeat the unchanged request or remove fields blindly: choose an explicitly supported combination when already delegated, otherwise explain the restriction and ask before changing a requirement.
+Generation spends credits. Use `get_account_info` when balance or tier affects feasibility; its result contains private account data, so report only the relevant balance or eligibility. Check access for both selected settings and endpoint defaults. A credit balance alone does not establish model access. Omit optional fields only when their defaults suit this account. For Image Editor, omit the model or use `default` when the user leaves it open so the API chooses its current plan-eligible default. Preserve explicitly chosen settings and verify their eligibility and cost. Preserve requested quality. After a tier restriction, do not repeat the unchanged request or remove fields blindly: choose an explicitly supported combination when already delegated, otherwise explain the restriction and ask before changing a requirement.
 
 Select supported parameters from the current schema. Prefer one output for an initial asset unless the user requests a batch. An authorized generation does not authorize buying credits, upgrading a plan, or running an unrequested batch.
 

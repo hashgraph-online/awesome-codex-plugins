@@ -2,7 +2,7 @@
 
 The Codex build of Loom's coding-agent plugin. It is the [Claude Code
 plugin](https://github.com/ClickHouse/loom/tree/main/integrations/claude-code-plugin) with different wiring: the same
-hook scripts and ten skills, byte for byte (kept in sync by
+hook scripts and eleven skills, byte for byte (kept in sync by
 `python scripts/codegen/agent_plugin_sync.py`, checked in CI), driven by Codex's
 lifecycle hooks instead of Claude Code's.
 
@@ -17,7 +17,10 @@ What you get once it is installed:
   pinned nor among the newest reaches the session only when that recall finds
   it. A resumed or compacted session, and any session with
   `LOOM_PROMPT_RECALL=off` or `LOOM_PROMPT_CONTEXT=off`, gets the decisions
-  and conventions a search for the repository finds instead. Off with
+  and conventions a search for the repository finds instead. Every primer
+  also carries the guide and pinned memories of the namespaces you took up (a
+  team namespace you joined or opened, or one your token names), and a search,
+  the prompt recall's included, also reads their matching rows. Off with
   `LOOM_INJECT_CONTEXT=false`.
 - **Ambient capture** — every tool call, every edit, every failed command
   becomes an episodic observation; the session's turns go to the
@@ -53,8 +56,13 @@ the run's live state (branch, `HEAD` and merge base, the turn, a permission wait
 last action in a few words and, where the namespace has conversation logging on, the
 first sentence of the reply that ended the turn), the checks the session's shell calls
 ran (name, result, summary line and the redacted command), the commits and pull request
-numbers the session made, session summaries and outlines of
-uncommitted diffs to the configured Loom server.
+numbers the session made, the paths of the files the run changes and the outlines of their
+diffs (`run.intent`), session summaries and outlines of
+uncommitted diffs to the configured Loom server. Readers of the run's namespace see the
+paths and outlines, and so do the people who see the run's presence (the repository's
+maintainers by default). Once a session start told you who sees it, those people see
+your active runs on a repository in the code index, without goals, summaries, replies or
+commands; `LOOM_RUN_PRESENCE=off` turns that off for the runs you start from then on.
 The server can keep conversation turns, extract memories from the session's turns,
 which reach it in windows of up to 200, and pass text to the providers its operator
 configures. Users whose grants allow them to read a stored row, and the server's
@@ -96,8 +104,14 @@ out the memories that the repository's `AGENTS.md` already carries.
 The helper and the hooks read the token from `LOOM_API_KEY`; then, for an
 agent (`LOOM_CLIENT_ID` with `LOOM_WORKLOAD_TOKEN` or
 `LOOM_WORKLOAD_TOKEN_FILE`), the token its workload token is exchanged for,
-and nothing else; otherwise `~/.loom/config.json`, then `~/.loom/token`. Org
-and namespace come from the token's own claims. Codex plugins have no install-time options, so the
+and nothing else; otherwise `~/.loom/config.json`, then `~/.loom/token`. The
+first source that holds a token decides, and a token goes on a header only when
+every character of it is printable ASCII: for any other, nothing is sent with
+it, no later source stands in, nobody is signed up, and one line on standard
+error and at session start names the source that holds it. Org
+and namespace come from `LOOM_ORG` and `LOOM_NAMESPACE`, then `~/.loom/config.json`
+(never for an agent), then the token's own claims: captures go to the namespace the token saves to
+(`saves_to`), else its first namespace other than `*`. Codex plugins have no install-time options, so the
 server URL is fixed in `.mcp.json` and `plugin-defaults.json`
 (`http://localhost:7777`); for another server, see
 [Codex setup](https://loom.clickhouse.com/docs/features/integrations/codex/) (a `[mcp_servers.loom]` override in
@@ -106,43 +120,47 @@ server URL is fixed in `.mcp.json` and `plugin-defaults.json`
 session primer's bundle of the repository's indexed files (`0`, off; at most
 2,500), which `LOOM_CODE_PRIMER_BUNDLE` overrides.
 
-Where the Loom the session talks to holds the checkout's own
-repository (the one at its `origin` remote) in its code index, each prompt is
-searched there and up to three pointers are added to it. Such a checkout
-needs no instruction block once its index is ready: the pointer block of a
-search answer says what to do with it.
-Anywhere else no prompt text is sent to the code index, and
+Where the Loom the session talks to holds the checkout's own repository (the
+one at its `origin` remote) in its code index, each prompt is searched there
+and up to three pointers are added to it. Such a checkout needs no instruction
+block once its index is ready: the pointer block of a search answer says what
+to do with it. Anywhere else no prompt text is sent to the code index, and
 `LOOM_PROMPT_PACK=off` stops the pointers. Where prompts get none, run the
-`loom-setup` skill (`$loom-setup`) once in the repository: it writes a short block into
-`AGENTS.md`, which says `loom_code_search` is for code the agent's own search
-misses and for a task that names no file or symbol, and names
-`loom_code_edit_context` for reading two or more definitions the agent can
-name in one call. Without that block the agent rarely searches the index.
-The skill writes nothing under `LOOM_MODE=memory` or in a checkout no index
-holds, and where prompts get pointers it removes the block it finds: run it
-again after setting or unsetting the variable. Codex has no install option, so the variable is the setting: unset or
-`auto`, `on` (search whatever index Loom matched to the checkout, a fork's
+`loom-setup` skill (`$loom-setup`) once in the repository: it prints a short
+block for `AGENTS.md`, for you to paste, or writes it there with
+`$loom-setup --write`. The block says `loom_code_search` is for code the
+agent's own search misses and for a task that names no file or symbol, and
+names `loom_code_edit_context` for reading two or more definitions the agent
+can name in one call. Without that block the agent rarely searches the index.
+The skill has no block under `LOOM_MODE=memory` or in a checkout no index
+holds, and where prompts get pointers it says to remove the block it finds,
+and removes it with `--write`: run it again after setting or unsetting the
+variable. Codex has no install option, so the variable is the setting: unset
+or `auto`, `on` (search whatever index Loom matched to the checkout, a fork's
 parent's or the configured repository's too), or `off`. The `loom-status`
-skill's `pointers` line says why a prompt does or does not get them. `LOOM_PROMPT_CONTEXT=off` stops everything the hooks
-add to a prompt, the pointers and the memory recall, for a session whose
-prompt already carries Loom's answer; it does not change the block.
+skill's `pointers` line says why a prompt does or does not get them.
+`LOOM_PROMPT_CONTEXT=off` stops everything the hooks add to a prompt, the
+pointers and the memory recall, for a session whose prompt already carries
+Loom's answer; it does not change the block.
 
 ## What differs from the Claude Code build
 
-| Codex                                                                                                          | Effect                                                                                                                                                                                                                                                                                                                                                           |
-| -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| No `Read` / `Grep` tools; files are read and searched through the shell tool, whose input may be an argv array | The shunt watches the shell tool only (`cat`, `rg`, `grep`); `commandText` reads a string or an argv array.                                                                                                                                                                                                                                                      |
-| Edits go through `apply_patch` (the input is the patch text)                                                   | File context reads every target path out of the patch (`*** Update File:` / `*** Add File:`), up to three; blast radius reads the first.                                                                                                                                                                                                                         |
-| `transcript_path` may be null, or point at a file in Codex's own shape                                         | The hooks keep a **turn journal**: `loom-run` records each prompt, `loom-conversation` records each reply from `last_assistant_message` at `Stop`; the working-memory note, the run's final text, the conversation plane and the session memory read it.                                                                                                         |
-| No per-turn token counters in a payload                                                                        | `loom-usage` is not wired; cost rows come from the server's own accounting.                                                                                                                                                                                                                                                                                      |
-| `SessionEnd` hooks get one second                                                                              | Only fire-and-forget scripts run there; the conversation hook does its work at `Stop`.                                                                                                                                                                                                                                                                           |
-| No launcher                                                                                                    | `loom-run` reports the run's live state (`run.progress`) from its hook at each prompt and at `Stop`, waiting at most 1.5 s, and at `PermissionRequest` and `Interrupt` (from Codex 0.150), waiting at most 700 ms; `loom-capture` reports after a tool call.                                                                                                     |
-| A shell call's result carries no exit status                                                                   | A check is reported only from a runner's summary line (pytest, unittest, vitest, ruff, mypy); a command known only by its exit status (`go test`, `cargo test`, `make lint`, a `LOOM_CHECK_COMMANDS` prefix) is not reported. `HEAD` is read back after every `git commit`, whether or not it made a commit, and sent only when it was made since the run began. |
-| No `AskUserQuestion` tool and no notification event                                                            | No wait on a question asked in the session and no idle prompt is reported. An older Codex ignores the events it does not know.                                                                                                                                                                                                                                   |
-| MCP calls carry no session                                                                                     | SessionStart's primer tells the agent its run's id (`cx-<session_id>`) to pass to `run.complete` and `run.progress`; Claude Code's entry sends it in `X-Loom-Run-Id`.                                                                                                                                                                                            |
-| Hooks run through `$SHELL -lc`, and through `cmd.exe` on Windows                                               | Each hook starts through `bin/loom-node`, which finds Node 18+ when PATH has none; on Windows `commandWindows` runs `node` from the system PATH; it needs Codex 0.131 or later, as an earlier build runs the `sh` command through `cmd.exe` and fails.                                                                                                           |
-| No install-time option                                                                                         | `LOOM_MODE=memory` or `LOOM_MODE=code` runs one plane's hooks (the Claude Code README, Modes); the bundled MCP entry lists the same tools in every mode.                                                                                                                                                                                                         |
-| Run ids                                                                                                        | `cx-<session_id>` (Claude Code: `cc-<session_id>`); session memories carry `source:codex`; hook-written rows default to agent `codex`.                                                                                                                                                                                                                           |
+| Codex                                                                                                          | Effect                                                                                                                                                                                                                                                                                                                                                                                                    |
+| -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No `Read` / `Grep` tools; files are read and searched through the shell tool, whose input may be an argv array | The shunt watches the shell tool only (`cat`, `rg`, `grep`); `commandText` reads a string or an argv array.                                                                                                                                                                                                                                                                                               |
+| Edits go through `apply_patch` (the input is the patch text)                                                   | File context reads every target path out of the patch (`*** Update File:` / `*** Add File:`), up to three; blast radius reads the first.                                                                                                                                                                                                                                                                  |
+| `transcript_path` may be null, or point at a file in Codex's own shape                                         | The hooks keep a **turn journal**: `loom-run` records each prompt, `loom-conversation` records each reply from `last_assistant_message` at `Stop`; the working-memory note, the run's final text, the conversation plane and the session memory read it.                                                                                                                                                  |
+| No per-turn token counters in a payload                                                                        | `loom-usage` is not wired; cost rows come from the server's own accounting.                                                                                                                                                                                                                                                                                                                               |
+| `SessionEnd` hooks get one second                                                                              | Only fire-and-forget scripts run there; the conversation hook does its work at `Stop`.                                                                                                                                                                                                                                                                                                                    |
+| No launcher                                                                                                    | `loom-run` reports the run's live state (`run.progress`) from its hook at each prompt and at `Stop`, waiting at most 1.5 s, and at `PermissionRequest` and `Interrupt` (from Codex 0.150), waiting at most 700 ms; `loom-capture` reports after a tool call.                                                                                                                                              |
+| A shell call's result carries no exit status                                                                   | A check is reported only from a runner's summary line (pytest, unittest, vitest, ruff, mypy); a command known only by its exit status (`go test`, `cargo test`, `make lint`, a `LOOM_CHECK_COMMANDS` prefix) is not reported. `HEAD` is read back after every `git commit`, whether or not it made a commit, and sent only when it was made since the run began.                                          |
+| No `AskUserQuestion` tool and no notification event                                                            | No wait on a question asked in the session and no idle prompt is reported, and no answer is recorded as a decision, so no session start tells of that capture. An older Codex ignores the events it does not know.                                                                                                                                                                                        |
+| MCP calls carry no session                                                                                     | SessionStart's primer tells the agent its run's id (`cx-<session_id>`) to pass to `run.complete`, `run.progress`, `run.intent` and `decision.record`, and to pass to `question.ask` only in a headless run, asking a person who attends the conversation there; where `CI` or agent mode says no person attends, it says to ask with `question.ask`. Claude Code's entry sends the id in `X-Loom-Run-Id`. |
+| A hook's `systemMessage` is not shown                                                                          | The session-start notice is the first line of the primer's needs-attention section, `Tell the user once: …`, for the agent to pass on; the notice of the questions agents asked the user names only the Loom dashboard, where the user answers them.                                                                                                                                                      |
+| Hooks run through `$SHELL -lc`, and through `cmd.exe` on Windows                                               | Each hook starts through `bin/loom-node`, which finds Node 18+ when PATH has none; on Windows `commandWindows` runs `node` from the system PATH; it needs Codex 0.131 or later, as an earlier build runs the `sh` command through `cmd.exe` and fails.                                                                                                                                                    |
+| No install-time option                                                                                         | `LOOM_MODE=memory` or `LOOM_MODE=code` runs one plane's hooks (the Claude Code README, Modes); the bundled MCP entry lists the same tools in every mode.                                                                                                                                                                                                                                                  |
+| No file for the session's shell environment                                                                    | No `LOOM_RUN_ID` in the session's shell, so a commit carries no [`Loom-Run:` trailer](../../docs/features/runs.md#the-loom-run-trailer) unless the shell sets it; the commits the plugin reports still resolve to the run by the pull request it named, the branch, the pull request's head or a push to the trunk.                                                                                       |
+| Run ids                                                                                                        | `cx-<session_id>` (Claude Code: `cc-<session_id>`); session memories carry `source:codex`; hook-written rows default to agent `codex`.                                                                                                                                                                                                                                                                    |
 
 Everything else — the environment knobs, the safety model (fire-and-forget,
 hard-bounded, fail-open), the project scoping, the skills — is documented
@@ -159,29 +177,41 @@ observations](../../docs/operations/monitoring.md#loom-call-observations).
 
 ## Skills
 
-`skills/` carries the same ten skills as the Claude Code plugin:
+`skills/` carries the same eleven skills as the Claude Code plugin:
 `loom-memory` (what to write and where, how to read what comes back, the
 end-of-task review), `loom-code` (route-then-read on an indexed repository),
-`loom-mentor` (which plane and op a hint points at), `loom-promote` (write
-the rules a person decided into the instruction file, on request), `loom-optimize` (rework
-a namespace from its audit with redirects), `loom-session` (save or resume a
-session brief, on request only), `loom-setup` (write the instruction block
-into the repository's `AGENTS.md`, or remove it where prompts get pointers), `loom-status` (why Loom is quiet),
-`loom-switch` (relays a `loom:` switch, on request only) and
-`improve-loom-for-my-repo`. Codex loads them from the plugin; invoke one by
-name (`$loom-memory`) or let the description trigger it.
+`loom-mentor` (which plane and op a hint points at), `loom-promote` (write the
+rules a person decided into the instruction file, on request), `loom-optimize`
+(rework a namespace from its audit with redirects), `loom-session` (save or
+resume a session brief, on request only), `loom-setup` (print the instruction
+block for the repository's `AGENTS.md`, or the one to remove where prompts get
+pointers; `--write` makes the change), `loom-status` (why Loom is quiet),
+`loom-switch` (relays a `loom:` switch, on request only), `loom-runs` (lists
+your active runs and the questions waiting for you, read only, on request
+only) and `improve-loom-for-my-repo`. Codex loads them from the plugin; invoke
+one by name (`$loom-memory`) or let the description trigger it.
 
 A `loom:` switch typed as a prompt's first line steers one session:
 `loom: off-record` keeps the rest of it out of Loom until `loom: on-record`
 (only the run's mark is sent), `loom: no-recall` answers one prompt without
-recall, and `loom: help` says where the session stands. Codex cannot block a
+recall, `loom: save` hands this session's recent turns to Loom now (the next
+prompt says what was kept), `loom: save "<sentence>"` keeps one sentence as
+written, as a memory the person said, and answers with its key (the agent is
+told not to carry out the lines after it), `loom: work <name>` binds the session
+to a named workstream (`work new <name>` starts one, `work close` closes it,
+`loom: work` alone lists the open ones), and `loom: help` says where the
+session stands, its workstream included. Right after loom: save, a
+compaction or another work switch, a work switch can answer that Loom is still
+saving the brief; send it again in a minute.
+Codex cannot block a
 prompt, so `loom-session-switch` tells the agent to reply with the answer,
 and `loom-tool-hold` denies the agent's Loom tool calls while the session is
 off; each prompt of an off session also tells the agent not to call them.
 Trust the plugin's hooks in `/hooks`. Until the prompt hook runs, no switch
 gets an answer: `loom: off-record` takes effect only when the capture at the
-end of the reply finds the line, and `loom: on-record` does nothing, so the
-session stays off until the hook is trusted and the switch typed again. Until
+end of the reply finds the line, `loom: on-record` does nothing, so the
+session stays off until the hook is trusted and the switch typed again,
+`loom: save` saves nothing and `loom: work` binds no workstream. Until
 the tool hold runs, the agent is only told. Until the start hook runs, a fork
 or a `/clear` of an off session starts on the record. The `hooks` row of
 `loom-status` names a hook Codex has not run

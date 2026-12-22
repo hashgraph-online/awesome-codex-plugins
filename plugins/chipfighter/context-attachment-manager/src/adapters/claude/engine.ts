@@ -21,6 +21,7 @@ import { chainOf, fitThinking, type ThinkingRecord } from "../protocols/anthropi
 import { claudeHome, claudeImageData, claudeStartedAt, loadClaudeIndex, type ClaudeIndex } from "./claude-index.ts";
 import { claudePdfSource } from "./claude-pdfs.ts";
 import { findRequestImages, imageSizeRefs, matchUploads, rewriteMessages } from "./claude-rewrite.ts";
+import { applyHandoff, type Offer } from "../protocols/handoff.ts";
 
 type Json = Record<string, any>;
 // v0.4: Claude Code's API host.
@@ -119,7 +120,7 @@ export const LATE_STEP_MS = 100;
 // v0.12: missed, the contents of images the engine sent before the transcript had them (report.lateContent): in the
 // next turn they go out once more for their feature lines (core/session.ts missedLine).
 // v0.12: `pre`, the body the engine already decoded and parsed (transport.ts, parseBody); it is not parsed again.
-export function rewriteClaudeBody(original: Buffer, encoding: string | undefined, sessionId: string, dir = claudeSelectionDirOf(), home = claudeHome(), env = process.env, thinking: ThinkingRecord | null = null, previous: SentPrefix[] = [], lang: Lang = currentLang(), missed: ReadonlySet<string> = new Set(), pre?: ParsedBody, deferEncode = false): { body: Buffer; report: Json; attempts: ClaudeAttempt[]; prefix?: SentPrefix } {
+export function rewriteClaudeBody(original: Buffer, encoding: string | undefined, sessionId: string, dir = claudeSelectionDirOf(), home = claudeHome(), env = process.env, thinking: ThinkingRecord | null = null, previous: SentPrefix[] = [], lang: Lang = currentLang(), missed: ReadonlySet<string> = new Set(), pre?: ParsedBody, deferEncode = false, handoff?: Offer | null): { body: Buffer; report: Json; attempts: ClaudeAttempt[]; prefix?: SentPrefix } {
   const asIs = (report: Json) => ({ body: original, report, attempts: [] });
   const decoded = pre?.decoded ?? decodeBody(original, encoding);
   if (!decoded) return asIs({ skipped: "undecodable body" });
@@ -188,7 +189,11 @@ export function rewriteClaudeBody(original: Buffer, encoding: string | undefined
   // the pages the model fetched go into that call's result in its own turn (anthropic-messages/documents.ts).
   const pdfs = rewritePdfs(messages, claudePdfSource(index, messages, current, !!selection.auto), lang);
   messages = pdfs.messages;
+  const transfer = handoff && selection.auto && index.lastBoundary < 0 && !report.unknown
+    ? applyHandoff("claude", messages, handoff) : null;
+  if (transfer) messages = transfer.list;
   const summary: Json = {
+    ...(transfer ? { handoff: { images: transfer.images } } : {}),
     images: report.images,
     replaced: report.replaced.map(({ key: _key, ...rest }) => rest),
     locked: report.locked,
@@ -204,7 +209,7 @@ export function rewriteClaudeBody(original: Buffer, encoding: string | undefined
     ...(report.lateContent ? { lateContent: report.lateContent } : {}),
     ...(pdfs.changed ? { pdfs: pdfSummary(pdfs.report) } : {}),
   };
-  const changed = report.replaced.length > 0 || report.copies.length > 0 || compacted !== null || report.featureAt !== undefined || pdfs.changed;
+  const changed = report.replaced.length > 0 || report.copies.length > 0 || compacted !== null || report.featureAt !== undefined || pdfs.changed || !!transfer;
   // Once the engine has sent the session a changed history, thinking made after it may be in every later request, even
   // with nothing left out now (an image checked again).
   // Side requests (no tools: the desktop's status summary, auto mode's check) are not the conversation.
@@ -224,7 +229,7 @@ export function rewriteClaudeBody(original: Buffer, encoding: string | undefined
     const ref = findRequestImages(list, index).find((found) => !(found.key && pinnedNow[found.key]));
     const fetches = fetchCalls(list);
     const pdf = pdfBlocks(list).find((found) => !(found.key && fetches.has(found.key.slice("tool:".length, found.key.lastIndexOf("#")))));
-    const first = [ref ? { message: ref.msg, block: ref.part } : null, pdf ? { message: pdf.msg, block: pdf.part } : null]
+    const first = [transfer?.volatile ?? null, ref ? { message: ref.msg, block: ref.part } : null, pdf ? { message: pdf.msg, block: pdf.part } : null]
       .filter((mark): mark is { message: number; block: number } => mark !== null)
       .sort((a, b) => a.message - b.message || a.block - b.block)[0];
     return first ?? null;

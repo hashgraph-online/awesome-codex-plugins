@@ -21,3 +21,7 @@ Compare two generated pages after removing city names: both must retain distinct
 ## Detailed scope and routing
 
 Suede programmatic SEO for data-backed page systems at scale: location, persona, integration, comparison, template, glossary, and directory pages. Chooses the playbook, defines the data model and template, and enforces index-worthiness gates against thin, doorway, and scaled-content-abuse patterns, plus internal linking, sitemaps, phased rollout, and the KPIs that decide whether to expand. Use when planning, building, or rescuing many templated pages. NOT FOR: auditing an existing site (use suede-seo-audit); AI answer-engine visibility and measurement (use suede-ai-seo); planning editorial content (use suede-content-strategy); publishing bulk pages without approval.
+
+## Decision check
+
+Choose URL structure for user intent, ownership and internal navigation, not an assumed ranking bonus. Where separate subdomains are intentional, give each a discovery path, self-consistent canonical and distinct purpose. Inspect representative pages and provide a stop rule before expanding a template.

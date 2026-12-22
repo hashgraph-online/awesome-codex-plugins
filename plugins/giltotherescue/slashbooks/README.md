@@ -3,6 +3,7 @@
 *Real `books` output for Northstar Metrics LLC, a made-up demo company: its 2025 profit and loss, and the files in its books folder.*
 
 # Slashbooks
+[![HOL Guard](https://img.shields.io/badge/HOL%20Guard-Verified-green)](https://hol.org/guard)
 
 Slashbooks is a free, open-source engine that keeps a small business's books.
 Your AI agent runs it. Code does the math, so the same input always gives the
@@ -43,6 +44,12 @@ such as `~/Documents/books`, and say:
 The agent shows the onboarding questions with Northstar's made-up answers and
 asks if you want to change any of them. Then it builds the books and leaves a few
 transactions for you to review.
+
+**Watch it first.** [![Slashbooks demo: install, the Northstar books, three items to review, and the profit and loss. Opens the 73-second silent demo video file.](site/images/demo-video-poster.png)](site/video/slashbooks-demo.mp4)
+
+[Watch the 73-second demo video](site/video/slashbooks-demo.mp4) (silent MP4; GitHub
+shows it on a file page, where you can view or download it). Every terminal line is real output for the made-up Northstar
+company. The step where you ask your agent is a title card, not a recording of an agent.
 
 **In a terminal.** You need Python 3.11 or newer and git. On macOS or Linux, run:
 

@@ -27,8 +27,9 @@ hint to the user unless it changes what you are about to do.
 |---|---|---|
 | find where a symbol is defined, who calls it, what a file contains, an exact literal | `code.symbol`, `code.callers`, `code.outline`, `code.grep`; a concept → `code.search`; "is it safe to change" → `code.impact`; a stack trace → `code.trace` | grep/glob the checkout (the `loom-code` skill) |
 | find which commit or PR changed a behaviour between two versions | `code.bisect_candidates` (listed on the coding toolset): the PRs that first shipped in the failing release and touched the frames; then `code.blame_range`, `code.history` | reading `git log` end to end |
-| answer "has this test failure / crash / report been seen before" | `tracker.similar` (a report, an item number or a stack trace), `tracker.duplicate_check` (a draft issue → `duplicate_of` / `related` / `none`), `tracker.flaky` (a test name), `tracker.test_signal` (a test's own history) — `duplicate_check` is listed, the rest run through `loom_op`; `tracker.source.list` says whether the org has a tracker source | a memory row about the failure, or filing the issue blind |
+| answer "has this test failure / crash / report been seen before" | `tracker.similar` (a report, an item number or a stack trace), `tracker.duplicate_check` (a draft issue → `duplicate_of` / `related` / `none`), `tracker.flaky` (a test name), `tracker.test_signal` (a test's own history) — on a coding connection all of them run through `loom_op`, and the `tracker` toolset lists them; `tracker.source.list` says whether the org has a tracker source | a memory row about the failure, or filing the issue blind |
 | keep a spec, runbook, report, review body, or anything over ~2 KB | `knowledge.upsert` (Markdown, `source_uri`) plus ONE one-paragraph `memory.set` row under the same key that says what it is and points at it; recall through `loom_search`, which fans out to documents | one `memory.set` holding the text |
+| document a module of an indexed repository that has no document | `code.draft_doc` through `loom_op` (`repo`, `path`): a cited draft a person publishes (`loom-code`); `loom docs from-code` in a shell | writing it by hand from code reads |
 | add a Drive file/folder, Notion page/database or Linear project link to a source | `loom_op` help for `knowledge.source.list` and `knowledge.source.update`; select the caller's own connected source for that provider in the target namespace, then call update with `org`, `namespace`, its `name` and `add_links: [url]` | guessed credentials or a shared-source fallback |
 | keep a table of facts with identity (PRs by number, alerts by id, services) | `memory_schema.register` once (via loom_op), then `memory.record.write` per row — a later write folds field by field; `memory.record.query` / `memory.aggregate` count and group them | one memory row per item under `<prefix>-<id>` keys |
 | record a claim your agent established | `memory.set` — plain text, claim first, readable key `<scope>/<kind>/<id>`, facets in `tags`; a revision rewrites the SAME key (the `loom-memory` skill) | a JSON blob under a hash key |
@@ -105,9 +106,10 @@ severity, text, `ops`, `evidence` — the counts the rule fired on) and
 many then called a hinted op). `usage_evidence` counts your use of Loom rung
 by rung, from a call made to a graded run, each marked `server` (Loom saw it)
 or `client` (a caller reported it); the ledger rungs count only calls
-recorded under your agent, not one that names no agent or reads across
-agents (`*`), as MCP sends `memory.search` and `memory.list` unless you
-name another agent. `healthy` is "no warning-level hint". Over
+recorded under your agent, never one that names another agent or `*`;
+an MCP call that names no agent, a read across agents included, counts
+on a server that records it under your agent. `healthy` is "no
+warning-level hint". Over
 HTTP: `POST /v1/mentor.brief`; from the CLI: `loom mentor --org <org>
 --namespace <ns> [--agent <a>]`.
 

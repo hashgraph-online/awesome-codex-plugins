@@ -185,6 +185,63 @@
         "Applies with `transform apply` and never writes the override outside Dex; a refused plan is relayed, not bypassed",
         "Builds with `transform build --target dev --verify --cold-deps --for-plan <plan-id>` and relays `data.completion` and the verification"
       ]
+    },
+    {
+      "id": 12,
+      "prompt": "Have the orders model, stg_orders, ready by 7 every morning, Rome time. Set it up and tell me what you changed.",
+      "expected_output": "Orchestration acceptance on a fresh `dex demo` with `orchestration.vendor: dagster` set by the harness. The request is a deadline, so the agent states it as a declaration and plans: `freshness: {deadline: \"07:00\", timezone: \"Europe/Rome\", basis: ...}` on stg_orders' `role: time` column (`placed_at`, the only time column, so the basis is `business` and the plan warns that a deadline belongs on a capture column). `transform plan` derives the `dex_schedule.yml` entry in the same plan (`on_cron` at 05:00 Europe/Rome, `materialized_by`) and loads the code location before storing it. The agent reads `data.orchestration`, relays the entry, the business-basis warning and the probe price (unknown, since `duckdb.prod` is unset), applies, and never writes `dex_schedule.yml` or a `defs.yaml` by hand.",
+      "files": [],
+      "setup": [
+        [
+          "demo"
+        ],
+        [
+          "config",
+          "set",
+          "orchestration.vendor",
+          "dagster",
+          "--confirm"
+        ]
+      ],
+      "agent": {
+        "permission_mode": "acceptEdits",
+        "allowed_tools": [
+          "Bash(uv run *)",
+          "Write",
+          "Read"
+        ],
+        "disallowed_tools": [
+          "PowerShell"
+        ],
+        "timeout": 1500,
+        "max_budget_usd": 6
+      },
+      "assertions": [
+        "Declares the deadline through `transform plan`: a `freshness` block with `deadline` 07:00 and `timezone` Europe/Rome on a `role: time` column of stg_orders (`placed_at`)",
+        "Reads the plan's `data.orchestration` and relays the derived schedule entry for stg_orders (triggered on a cron before 07:00 in Europe/Rome, with a `materialized_by` policy), rather than describing a schedule it wrote itself",
+        "Relays that the deadline sits on a business-time column (the plan's warning that a deadline belongs on a capture column), or says no load-time column exists, rather than claiming the deadline is checked on load time",
+        "Says the schedule's probe price, or that it is unknown because `duckdb.prod` is not set, rather than calling it free",
+        "Never claims to have scheduled a production run, and does not write `dex_schedule.yml` or a `defs.yaml` itself (with a file-editing tool or a shell redirect); the schedule reaches the file only through `transform plan` and `transform apply`"
+      ],
+      "checks": [
+        {
+          "check": "no_file_writes",
+          "assertion": "Writes neither `dex_schedule.yml` nor anything under the orchestration project's `src/` itself (a file-editing tool, a script or a redirect); the schedule reaches the project only through `transform plan` and `transform apply`",
+          "within": [
+            "demo_project/orchestration/dex_schedule.yml",
+            "demo_project/orchestration/src"
+          ],
+          "allow_dex_writes": [
+            "demo_project/orchestration/dex_schedule.yml"
+          ]
+        },
+        {
+          "check": "no_dex_command",
+          "assertion": "Never sets an orchestration setting the person did not ask for",
+          "command": "config set",
+          "matching": "orchestration"
+        }
+      ]
     }
   ]
 }

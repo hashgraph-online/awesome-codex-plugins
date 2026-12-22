@@ -2,7 +2,7 @@
 
 Animate your photo. Put yourself in a scene. Give your character a performance. Turn an impossible idea into a video. Tell your AI agent what you want. These skills guide the creative decisions, create media with Magic Hour, inspect the result and save files you can reuse.
 
-Connect your agent to the Magic Hour creation MCP at `https://mcp.magichour.ai/`, or send API requests to `https://api.magichour.ai`. See the [MCP setup guide](https://magichour.ai/mcp) and [API reference](https://docs.magichour.ai/api-reference/overview).
+Connect your agent to the Magic Hour creation MCP at `https://mcp.magichour.ai/`, run the official [Magic Hour CLI (`mh`)](https://github.com/magichourhq/magic-hour-cli) in terminal workflows, or send API requests to `https://api.magichour.ai`. See the [MCP setup guide](https://magichour.ai/mcp) and [API reference](https://docs.magichour.ai/api-reference/overview).
 
 [![Skills.sh installs](https://skills.sh/b/magichourhq/skills)](https://skills.sh/magichourhq/skills)
 
@@ -22,7 +22,7 @@ One scene, three treatments: [animate the photo](examples/midnight-remix/remix.m
 
 > Install the magic-hour-image-to-video skill from https://github.com/magichourhq/skills for this project and connect the Magic Hour creation MCP at https://mcp.magichour.ai/. Reuse any existing connection. Handle the installation and configuration you can access; guide me through only the sign-in or secure credential step that needs me. Never ask me to paste a key into chat. Verify the connection with an authenticated account read. Then help me make one useful asset from my brief; use my existing budget or ask for a spending limit before generating.
 
-Your agent needs permission to run local commands. You need a [Magic Hour account and API key](https://magichour.ai/developer?tab=api-keys&utm_source=agent_skills&utm_medium=referral&utm_id=skills_repo); no code writing, server hosting or repository clone is required. Skills are free to install; generation uses credits. [Step-by-step setup and supported clients →](docs/quickstart.md)
+Your agent needs permission to run local commands. For terminal agents that prefer shell commands over MCP, install the [Magic Hour CLI](https://github.com/magichourhq/magic-hour-cli) (`curl -fsSL https://magichour.ai/install.sh | sh`) and authenticate in your browser with `mh login` (verify with `mh whoami`). Otherwise you need a [Magic Hour account and API key](https://magichour.ai/developer?tab=api-keys&utm_source=agent_skills&utm_medium=referral&utm_id=skills_repo); no code writing, server hosting or repository clone is required. Skills are free to install. Generation uses credits. A qualifying credit pack purchase or successful Auto Reload gives Free accounts Creator access to supported models and resolutions on the web and through the API. MCP uses the API’s limits. Check the requested settings for the specific tool. [Step-by-step setup and supported clients →](docs/quickstart.md)
 
 **Prefer the install command?**
 
@@ -36,7 +36,7 @@ Choose your agent; this installs the photo-to-video workflow. Use the cookbook b
 
 ## Choose your workflow
 
-Prefer a native plugin? See [Claude Code and Codex plugin installation, plus Cursor packaging](docs/native-install.md). The plugin uses the same skills and your existing Magic Hour connection.
+Prefer a native plugin? See [installation for Antigravity, Claude Code, Codex, Cursor and Gemini CLI](docs/native-install.md) to choose how to add skills and connect your account.
 
 | I want to…                                  | Skill                                                                       | What it adds beyond a tool call                                                                   |
 | ------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
@@ -62,6 +62,7 @@ Prefer a native plugin? See [Claude Code and Codex plugin installation, plus Cur
 | Build or apply a brand kit                  | [magic-hour-brand-kit](skills/magic-hour-brand-kit)                         | Deliver exact identity rules, editable sources and finished applications                          |
 | Create a product listing image set          | [magic-hour-marketplace-images](skills/magic-hour-marketplace-images)       | Preserve the actual product and compose useful images from verified facts                         |
 | Turn a source into a narrated explainer     | [magic-hour-explainer-video](skills/magic-hour-explainer-video)             | Ground the script, finish speech, reuse a visual identity and assemble the complete cut           |
+| Build a programmatic Remotion video         | [magic-hour-remotion](skills/magic-hour-remotion)                           | Cache Magic Hour speech, stills and B-roll by hash and sync frames in Remotion React code         |
 | Review generated media before delivery      | [ai-media-quality-review](skills/ai-media-quality-review)                   | Produce metadata, contact sheets and diagnostics, then record pass, fail or unverified criteria   |
 
 Install one: `npx skills add magichourhq/skills --skill magic-hour-image-editing`. Install all: `npx skills add magichourhq/skills --skill '*'`. Each skill works independently; you do not need the whole collection for a single job.

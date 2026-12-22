@@ -5,7 +5,7 @@ license: PolyForm-Shield-1.0.0 (see LICENSE.txt)
 compatibility: Works from provided tabular exports without a live integration. Live retrieval requires a client-configured Amazon Selling Partner API integration exposing current report operations; document, spreadsheet, or dashboard delivery requires corresponding host capabilities.
 metadata:
   display-name: "Amazon SP Refund and Return Monitor"
-  version: "0.7.1"
+  version: "0.8.0"
 ---
 
 # Amazon SP Refund and Return Monitor
@@ -95,7 +95,9 @@ Prefer the source already provided by the user. Otherwise read
 [SP-API data sources](references/sp-api-data-sources.md) and use the client's
 discovered integration.
 
-For live report retrieval:
+For live HTTP report retrieval, confirm the intended seller and marketplace. In each
+`execute` block, select that identity if several exist, then set a marketplace
+it covers. Repeat for later status checks and verification reads.
 
 1. Resolve the seller account and marketplace through current read-only data.
 2. Select the report type for the confirmed channel.

@@ -62,8 +62,23 @@ ones, ask at most five costly ones per round, and log each under `## Decisions`.
 
 ## Build the contract
 
+For ambiguous or long work, restate the user outcome in your own words, including
+the actor, the decision at stake and any exclusion or planned retirement.
+Distinguish competing interpretations by one example. Give the canonical plan
+one `## Product direction` heading with four single lines starting `Decision:`,
+`User impact:`, `Exclusions:` and `Retirements:`. Name who is affected and how.
+Use `none` for an explicit absence and `unknown` for unresolved scope. The
+[review packet](../../docs/review-packet.md)
+reads these lines. When a feature map exists, start with
+[`features lookup`](../../docs/features.md). Treat matches as leads. Resolve
+ambiguity and stale paths before proposing any check.
+
 1. Inspect relevant callers/tests and current external contracts; reuse verified
    evidence until inputs change. Follow [research guidance](references/research.md).
+   Before editing a shared export, run `impact --target-dir "{target_dir}" --file PATH --symbol NAME`.
+   Add affected consumers and tests to compatibility checks. Resolve uncertain and reserved paths.
+   Run `mutation-plan --target-dir "{target_dir}" --file PATH` for planned implementation files,
+   repeating `--file` across packages. Surface missing tools and obtain approval before any download.
    For dependencies the change uses, establish the latest stable release and
    record the constraint if the plan selects an older version.
 2. Write [the canonical plan](references/plan-format.md) and

@@ -4,6 +4,12 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com). Versions are semver and must
 match `metadata.version` in SKILL.md.
 
+## [0.3.0] - 2026-12-19
+
+### Changed
+
+- Update dated sandbox guidance and restore marketplace routing in the inventory example.
+
 ## [0.2.2] - 2026-10-28
 
 ### Added

@@ -32,3 +32,7 @@ owner, and outside-hours arrival. Each case must resolve to exactly one proposed
 route or explicit review state. Check that the CRM schema supports every field,
 the build list has an owner and rollback plan, and no production mutation is
 represented as complete.
+
+## Decision check
+
+Freeze the scoring rule before testing on a later, fully observed holdout. Only include features available at qualification time; compare against existing routing on precision, recall, missed wins and team workload. A stalled lead gets a reminder or review unless an authorized reassignment rule applies; scoring evidence alone never changes ownership.

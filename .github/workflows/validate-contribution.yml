@@ -18,7 +18,12 @@ on:
       - "tests/test_portable_plugin_packages.py"
       - "scripts/publish-open-pr-checks.py"
       - "scripts/publish-open-pr-checks-centralized.py"
+      - "scripts/require-repo-star.py"
+      - "scripts/require_repo_star_api.py"
       - "scripts/test_publish_open_pr_checks.py"
+      - "tests/require_repo_star_support.py"
+      - "tests/test-require-repo-star.py"
+      - "tests/test-require-repo-star-api.py"
       - "scripts/post-claim-notice.py"
       - "scripts/backfill-claim-notices.py"
       - "tests/test_post_claim_notice.py"
@@ -27,6 +32,7 @@ on:
       - ".github/workflows/claim-notice.yml"
       - ".github/workflows/sweep-open-prs.yml"
       - ".github/workflows/validate-contribution.yml"
+      - ".github/workflows/require-repo-star.yml"
       - ".github/workflows/audit-catalog.yml"
   workflow_dispatch:
 
@@ -58,6 +64,7 @@ jobs:
           python3 -m unittest scripts/test_prepare_plugin_scan.py tests/test_generate_plugins_json.py tests/test_portable_plugin_packages.py
           python3 -m unittest scripts/test_validate_contribution_branch.py
           python3 -m unittest scripts/test_publish_open_pr_checks.py
+          python3 -m unittest tests/test-require-repo-star.py tests/test-require-repo-star-api.py
           python3 -m unittest scripts/test_check_alphabetical.py
           python3 -m unittest tests/test_post_claim_notice.py tests/test_backfill_claim_notices.py tests/test_claim_notice_api_key.py
           python3 scripts/check-alphabetical.py README.md --base-ref "$BASE_REF"

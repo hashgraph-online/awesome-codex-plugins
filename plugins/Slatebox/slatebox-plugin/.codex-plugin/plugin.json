@@ -1,6 +1,6 @@
 {
   "name": "slatebox",
-  "version": "0.2.9",
+  "version": "0.2.11",
   "description": "Open-source team canvas where your agent draws mind maps, flowcharts, plans, boards and presentations your team edits live. When you connect Slatebox, you sign in with your Slatebox account, and every call acts as you and reaches only the slates you can open.",
   "author": {
     "name": "Slatebox LLC"

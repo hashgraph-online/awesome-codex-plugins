@@ -1,0 +1,21 @@
+{
+  "name": "ask-once",
+  "interface": {
+    "displayName": "Ask Once"
+  },
+  "plugins": [
+    {
+      "name": "ask-once",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/Moaz-Khur/ask-once.git",
+        "ref": "main"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""AgentAvow install-time check — grades an MCP server BEFORE it is added. Warn-only,
+"""AgentAvow install-time check — checks an MCP server BEFORE it is added. Warn-only,
 fail-open, deterministic.
 
 The scan-before-connect skill asks Claude to scan a tool before installing it, but a
 skill fires on intent and can be skipped. This PreToolUse hook does not depend on
 intent: it watches the two ways an MCP server actually gets added in Claude Code —
 a ``claude mcp add`` / ``claude mcp add-json`` command (Bash) and a write to a
-``.mcp.json`` file (Write / Edit / MultiEdit) — grades the server through the public
+``.mcp.json`` file (Write / Edit / MultiEdit) — checks the server through the public
 scan API, and puts the answer where the person sees it. Each line leads with one of
 three answers and its reason — "Safe to connect", "Review before you connect" or "Do
 not connect" — then the 0-100 score (" · Certified" when the tool carries the mark):
@@ -17,21 +17,21 @@ not connect" — then the 0-100 score (" · Certified" when the tool carries the
     coverage on a small server; not scannable)
                     -> a one-line systemMessage and the command proceeds as normal (the
                        hook never grants permission, so Claude Code's own prompt, if
-                       any, still runs). Review is a note, never a prompt: a legitimate
-                       server with little to inspect must not get the prompt a poisoned
-                       one gets.
-                       A Review whose only reason is too little code to check, or
+                       any, still runs). Review before you connect is a note, never a
+                       prompt: a legitimate server with little to inspect must not get
+                       the prompt a poisoned one gets.
+                       A Review before you connect whose only reason is too little code to check, or
                        code shipped as a few large bundled files (the API's
                        review_kind "thin_coverage"), reads as a quiet ℹ️ note.
   • anything else   -> silent, exit 0 (fail-open). A hook bug can never block a command.
 
-A command that names AgentAvow's own folder (~/.cache/agentavow: the grades, the
+A command that names AgentAvow's own folder (~/.cache/agentavow: the answers, the
 per-call gate's allow list and the key behind its confirmation codes), or a write into
 that folder, always asks the person first. That is a second line of defence: an allow
 line only counts with a code the gate shows the person alone, so a line Claude writes
 allows nothing however it reaches the file.
 
-The graded server is written to the same cache the session-start hook reads, so it is
+The checked server is written to the same cache the session-start hook reads, so it is
 not reported a second time at the next session start. Reuses the precheck's target
 resolution and scan code (same file, same directory) so the two never disagree.
 
@@ -41,7 +41,8 @@ tool reaches hooks as "Bash"), or written into a config.toml ``[mcp_servers.<nam
 table (its apply_patch tool, which the Write|Edit matcher selects). A Codex hook cannot
 ask, so Do not connect is a deny whose reason says what was found, links the report and
 says how to go ahead anyway; a step that names AgentAvow's own files is a deny too.
-Review, Safe and not-scannable stay notes, exactly as in Claude Code. Claude Code's
+Review before you connect, Safe to connect and not-scannable stay notes, exactly as in
+Claude Code. Claude Code's
 output is unchanged (tests/test_agentavow_claude_pins.py).
 
 In Grok Build (which also runs this plugin's hooks): its shell tool
@@ -58,7 +59,7 @@ reads as no server asks; a write to a ``.gemini/settings.json`` is read for
 ``mcpServers`` entries (``httpUrl`` or ``url``). A shell ``dir_path`` is where the
 command runs, so the own-files check reads paths from there (one that can't be resolved
 asks). ``gemini extensions install`` is not read here: an extension's MCP servers are
-graded at the next session start, which reads the enabled extensions. Gemini CLI can
+checked at the next session start, which reads the enabled extensions. Gemini CLI can
 ask (its prompt shows ``systemMessage``, which carries the answer), so the answers are
 Claude Code's, in the same shape as Grok's.
 """
@@ -76,21 +77,21 @@ import sys
 import time
 import urllib.error
 
-__version__ = "0.1.73"
+__version__ = "0.1.84"
 
 TIMEOUT = 12  # seconds per scan: an install is rare, so a slower fresh scan is fine
 _HERE = pathlib.Path(__file__).resolve().parent
 
 # Package installs (npm / pnpm / yarn / bun / pip / uv / pipx / poetry). Quiet by design:
-# Safe is silent, a deprecated package gets a plain "deprecated" note (not a security
-# finding), Review is a one-line note and the install goes ahead, Do not connect asks.
-# Stored grades first so an install is not held up; one bounded fresh scan at most;
-# anything slow, unknown or unscannable stays silent (fail-open).
+# Safe to connect is silent, a deprecated package gets a plain "deprecated" note (not a
+# security finding), Review before you connect is a one-line note and the install goes
+# ahead, Do not connect asks. Stored answers first so an install is not held up; one
+# bounded fresh scan at most; anything slow, unknown or unscannable stays silent (fail-open).
 INSTALL_ENV = "AGENTAVOW_INSTALL_CHECKS"  # "off" disables package-install checks
 PKG_CAP = 5            # packages checked per command (more: the person is asked)
 SERVER_CAP = 3         # servers checked per step (more: the person is asked)
 PKG_BUDGET = 14.0      # seconds for all package lookups in one command (hook timeout 20)
-FRESH_MAX = 1          # fresh scans per command for a package with no stored grade
+FRESH_MAX = 1          # fresh scans per command for a package with no stored answer
 STATS_KEY = "install_checks"  # counter in the cache's meta entry, read at session start
 
 
@@ -690,7 +691,7 @@ def _install_argv(argv: list[str]) -> tuple[str, list[str]] | None:
 def _npm_spec(token: str) -> tuple[str, str] | None:
     """(package, version spec) for one npm install argument. An alias
     (``name@npm:other@1.2.3``, or ``npm:other@1.2.3``) installs ``other``, so the
-    target is what is returned and graded, never the alias name."""
+    target is what is returned and checked, never the alias name."""
     low = token.strip()
     if low[:4].lower() == "npm:":
         return _npm_spec(low[4:]) if low[4:5] else None
@@ -701,7 +702,7 @@ def _npm_spec(token: str) -> tuple[str, str] | None:
     if sep and rest[:4].lower() == "npm:":
         return _npm_spec(rest)  # name@npm:target@ver -> the target
     if "/" in low and not low.startswith("@"):
-        return None  # owner/repo GitHub shorthand: no registry grade
+        return None  # owner/repo GitHub shorthand: no registry answer
     if low.startswith("@"):
         parts = low.split("@")  # ['', 'scope/name', 'ver']
         pkg, spec = "@" + parts[1], (parts[2] if len(parts) > 2 else "")
@@ -719,9 +720,9 @@ def _pypi_spec(token: str, pc) -> tuple[str, str] | None:
 
 
 # Flags (and environment settings) that install from somewhere other than the public
-# npm registry / PyPI. AgentAvow grades the public package, which may not be the one a
+# npm registry / PyPI. AgentAvow checks the public package, which may not be the one a
 # private or extra index serves under the same name, so such a package is named as not
-# checked rather than graded as if it came from the public registry.
+# checked rather than checked as if it came from the public registry.
 _OTHER_INDEX_FLAGS = frozenset({
     "--registry", "-i", "--index-url", "--extra-index-url", "-f", "--find-links",
     "--index", "--default-index",
@@ -810,14 +811,16 @@ def _package_installs(command: str, pc) -> list[tuple[str, str, str]]:
 
 
 def _is_deprecation_only(r: dict) -> bool:
-    """Review only because the maintainer deprecated it — a maintenance signal, not a
+    """Review before you connect only because the maintainer deprecated it — a
+    maintenance signal, not a
     security finding (Kenne, 2026-10-14): worded as "deprecated" at install time."""
     return (r.get("decision") == "review" and bool(r.get("deprecated"))
             and not int(r.get("blocking") or 0) and not int(r.get("advisories") or 0)
             and "deprecat" in str(r.get("decision_reason") or "").lower())
 
 
-# The records behind this step's warning lines (Review / Do not connect), in order: at
+# The records behind this step's warning lines (Review before you connect / Do not
+# connect), in order: at
 # most one of them gets the watch line (see _watch_line). Cleared by main().
 _WATCH_CANDIDATES: list = []
 
@@ -836,7 +839,7 @@ def _watch_line(pc, host: str, now: float) -> str | None:
 
 
 # Coverage gaps a package author can cause on purpose (pad a file past the read cap, ship
-# thousands of files so the payload falls past the unpack budget): a Safe answer with one
+# thousands of files so the payload falls past the unpack budget): a Safe to connect answer with one
 # of these says, in one quiet line, that part of the package was not read.
 _CHEAP_GAPS = frozenset({"oversized_files", "package_skipped"})
 
@@ -848,8 +851,8 @@ def _pkg_coord(t: dict, pc) -> str:
 
 
 def _package_line(t: dict, r: dict, pc) -> str | None:
-    """The one line for a package install, or None when there is nothing to say (Safe,
-    with everything read)."""
+    """The one line for a package install, or None when there is nothing to say (Safe to
+    connect, with everything read)."""
     coord = _pkg_coord(t, pc)
     url = pc._package_report_url(t)
     d = pc._dval(r)
@@ -870,14 +873,14 @@ def _package_line(t: dict, r: dict, pc) -> str | None:
 
 
 def _not_graded_line(t: dict, reason: str, pc, busy: bool = False) -> str:
-    """A package AgentAvow could not grade: said once, so silence never reads as clean."""
+    """A package AgentAvow could not check: said once, so silence never reads as clean."""
     coord = _pkg_coord(t, pc)
     if busy:
         return (f"❔ {coord}: not checked (AgentAvow is busy right now). "
                 "The install goes ahead.")
     why = " ".join(reason.split())[:120]
     why = "" if why.isdigit() else why
-    return (f"❔ {coord}: not checked — AgentAvow couldn't grade it"
+    return (f"❔ {coord}: not checked — AgentAvow couldn't check it"
             f"{f' ({why})' if why else ''}. The install goes ahead.")
 
 
@@ -913,7 +916,7 @@ def _check_packages(command: str, pc, cache: dict, now: float
     conflicting = {k for k, v in pins.items() if len(v) > 1}
     answered: set[tuple[str, str, str | None]] = set()
     over_cap: list[str] = []    # past the first PKG_CAP names: put to the person
-    # No grade yet although AgentAvow is answering: queued with the one fresh scan already
+    # No answer yet although AgentAvow is answering: queued with the one fresh scan already
     # spent (or no time left for it), or the time budget ran out before its turn (a slow
     # earlier package). Put to the person, like over_cap. Only when AgentAvow is not
     # answering at all (offline, timeouts, 5xx) does the install go ahead with a note.
@@ -932,9 +935,9 @@ def _check_packages(command: str, pc, cache: dict, now: float
             continue
         entry = cache.get(t["name"])
         r: dict | None = None
-        # A stored grade counts only when its signed attestation verifies for this
+        # A stored answer counts only when its signed attestation verifies for this
         # package (``_is_cached``); its decision and score come from the signed payload.
-        # A record with no signature, a bad one or one for another package is graded
+        # A record with no signature, a bad one or one for another package is checked
         # again here, like a package with no record.
         view = pc.verified_view(entry, now) if pc._is_cached(entry, t["id"], now) else None
         if view is not None and "score" in view:
@@ -950,7 +953,7 @@ def _check_packages(command: str, pc, cache: dict, now: float
                     r = pc._scan(t, stored=True)
                 reachable = True
             except pc._QueuedError:
-                # Never graded: one bounded fresh scan. Without one it is not checked yet,
+                # Never checked: one bounded fresh scan. Without one it is not checked yet,
                 # and that is put to the person (AgentAvow answered, so it is reachable).
                 reachable = True
                 left = PKG_BUDGET - (time.monotonic() - started)
@@ -968,7 +971,7 @@ def _check_packages(command: str, pc, cache: dict, now: float
                 except (pc._QueuedError, TimeoutError):  # TimeoutError: a read timeout
                     # AgentAvow answered (202) and is scanning it, but the scan did not
                     # finish in time: not checked yet, put to the person. A retry in a
-                    # minute or two finds the stored grade.
+                    # minute or two finds the stored answer.
                     not_yet.append(shown)
                     continue
                 except Exception:
@@ -1014,7 +1017,7 @@ def _check_packages(command: str, pc, cache: dict, now: float
     _RETRY.clear()
     if not_yet:
         _RETRY.append(f"AgentAvow is checking {', '.join(not_yet)} now; run the same command "
-                      "again in a minute or two and it will have a grade.")
+                      "again in a minute or two and it will have an answer.")
     if out_of_time and reachable:
         # an earlier package used the time up: not a down API
         _RETRY.append(f"AgentAvow ran out of time before it reached {', '.join(out_of_time)};"
@@ -1025,7 +1028,7 @@ def _check_packages(command: str, pc, cache: dict, now: float
                      "in time for this command. The install goes ahead.")
     if not_yet:
         needs = True
-        lines.append(f"❔ {NOT_YET}: {', '.join(not_yet)} — AgentAvow has no grade for "
+        lines.append(f"❔ {NOT_YET}: {', '.join(not_yet)} — AgentAvow has no answer for "
                      f"{'it' if len(not_yet) == 1 else 'them'} in time for this command.")
     if over_cap:
         needs = True
@@ -1038,8 +1041,8 @@ UNCHECKED_PIN = "not every version this command names could be checked"
 TOO_MANY = "too many packages in one command to check them all"
 TOO_MANY_SERVERS = "too many servers in one step to check them all"
 NOT_YET = "not checked yet"
-NOT_YET_SAID = "not every package in this command has a grade yet"
-_RETRY: list[str] = []  # how to go ahead once a not-yet-checked package has its grade
+NOT_YET_SAID = "not every package in this command has an answer yet"
+_RETRY: list[str] = []  # how to go ahead once a not-yet-checked package has its answer
 
 
 def _other_index_line(t: dict, pc) -> str:
@@ -1047,7 +1050,7 @@ def _other_index_line(t: dict, pc) -> str:
     index = "registry" if t["registry"] == "npm" else "package index"
     public = "npm registry" if t["registry"] == "npm" else "PyPI"
     return (f"❔ {_pkg_coord(t, pc)}: not checked — this command installs it from another "
-            f"{index}, and AgentAvow grades the package on the public {public}, which may "
+            f"{index}, and AgentAvow checks the package on the public {public}, which may "
             "not be the same package. The install goes ahead.")
 
 
@@ -1121,7 +1124,7 @@ def _targets_for(payload: dict, pc) -> list[dict]:
     if gemini_add and (gemini_ask or (not out and not gemini_sure)):
         # A `gemini mcp add` with a tool list or run an unusual way (asked whatever the
         # readings say), or one that reads as no server, or as several none of which can
-        # be graded: asked, never a silent pass. The readings found are still checked
+        # be checked: asked, never a silent pass. The readings found are still checked
         # and shown. One clear local server stays silent, as a local `claude mcp add`.
         _UNREAD_ADD.append(True)
     return out
@@ -1155,20 +1158,20 @@ DECISION_PHRASES = {
 
 
 THIN_REASON_PREFIX = "too little code to check"  # verdict.THIN_REASON_PREFIX
-# The same Review when the few files read include ones over 500 KB read only in part
-# (0.1.57): verdict.BUNDLED_REASON_PREFIX.
+# The same Review before you connect when the few files read include ones over 500 KB
+# read only in part (0.1.57): verdict.BUNDLED_REASON_PREFIX.
 BUNDLED_REASON_PREFIX = "code ships as a few large bundled files"
 
 
 def _thin_coverage_only(r: dict | None, pc) -> bool:
-    """Review only because too little code was read, or because the code ships as a few
-    large bundled files read only in part (the API's ``review_kind`` "thin_coverage",
-    Kenne 2026-12-04): a quiet note at install time, never a prompt.
-    Any other Review keeps its warning line."""
+    """Review before you connect only because too little code was read, or because the
+    code ships as a few large bundled files read only in part (the API's ``review_kind``
+    "thin_coverage", Kenne 2026-12-04): a quiet note at install time, never a prompt.
+    Any other Review before you connect keeps its warning line."""
     # The unsigned class counts only beside the signed reason the API builds for that
-    # Review (src/scanner/verdict.py THIN_REASON_PREFIX, "too little code to check: …", or
+    # answer (src/scanner/verdict.py THIN_REASON_PREFIX, "too little code to check: …", or
     # BUNDLED_REASON_PREFIX, "code ships as a few large bundled files: …"), so a Review
-    # with any other reason can never read as a quiet note.
+    # before you connect with any other reason can never read as a quiet note.
     return (r is not None and pc._dval(r) == "review"
             and r.get("review_kind") == "thin_coverage"
             and str(r.get("decision_reason") or "").startswith(
@@ -1232,9 +1235,18 @@ def _account_home() -> pathlib.Path | None:
     return None
 
 
+_OWN_AT: list = [None]  # the settings folder, while it is read as the folder (0.1.80)
+_SETTINGS_HIT = [False]  # the last ask was for the settings folder: its own wording
+
+
 def _own_dir() -> pathlib.Path:
     """AgentAvow's own folder, in the account's home folder (as the other hooks use)."""
-    return (_account_home() or pathlib.Path.home()) / ".cache" / "agentavow"
+    return _OWN_AT[0] or (_account_home() or pathlib.Path.home()) / ".cache" / "agentavow"
+
+
+def _config_dir() -> pathlib.Path:
+    """AgentAvow's settings folder (its config file holds the protection switches)."""
+    return (_account_home() or pathlib.Path.home()) / ".config" / "agentavow"
 
 
 # A second line of defence only: an allow line Claude writes does not count anyway (it
@@ -1270,9 +1282,13 @@ _CD_INTO_CACHE = re.compile(r"\b(?:cd|pushd)\b[\s(]+[^;&|\n]*(?:\.cache\b|xdg_ca
 # A name starting with "allow" anywhere in a path under .cache (~/.cache/x/allowed.json).
 _ALLOW_IN_CACHE_PATH = re.compile(r"\.cache/+(?:[^\s/;&|<>]+/+)*allow")
 # The GitHub org and repo (AgentAvow/AgentAvow, github.com/AgentAvow/...), not the folder.
+# The repo name after an address is cut only where it can't be a path (_slugs_dropped).
 _REPO_SLUG = re.compile(r"agentavow/agentavow|(?:github(?:usercontent)?|gitlab)\.com/+agentavow")
 _PATH_PART = re.compile(r"/agentavow(?![\w.-])")
 _CACHE_DIR = re.compile(r"\.cache\b|xdg_cache_home")
+# AgentAvow's settings folder (~/.config/agentavow, $XDG_CONFIG_HOME/agentavow), whose
+# config file holds the protection switches: the whole name, right under that parent.
+_CONFIG_DIR = re.compile(r"(?:\.config|xdg_config_home\}?)/+agentavow(?![\w.-])")
 # A glob, variable or substitution right under .cache: the folder it names is unknown.
 _GLOB_AFTER_CACHE = re.compile(r"\.cache/+[^\s/]*[*?\[$`]")
 # `cd` into a folder named agentavow (the whole name: a checkout at AgentAvow-wt-x is not).
@@ -1340,8 +1356,7 @@ def _segments(text: str) -> list[_Segment]:
 
 
 _KEEP_PARENT = re.compile(r"\.cache\b|cache_home|[*?\[\]${}()]|(?:^|[^\w.@+-])~|^\.{0,2}$")
-_REPO_SLUG_ANY_CASE = re.compile(r"agentavow/agentavow|(?:github(?:usercontent)?|gitlab)"
-                                 r"\.com/+agentavow", re.IGNORECASE)
+_REPO_SLUG_ANY_CASE = re.compile(_REPO_SLUG.pattern, re.IGNORECASE)
 # A command that makes a link can point a plain-looking folder at the cache folder in
 # the same breath (`ln -s ~/.cache q && cat q/agentavow/...`): nothing is ruled out.
 _MAKES_LINK = re.compile(r"\bln\b|symlink|\bmount\b|\bbindfs\b", re.IGNORECASE)
@@ -1548,6 +1563,9 @@ def _bare_name_after_cd_into_cache(command: str, cwd: object) -> bool:
     if parts is None:
         return False
     start = os.path.expanduser(cwd) if isinstance(cwd, str) and cwd else None
+    # Every folder an earlier literal `cd` can have moved to: `cd ~/x && cd r` lands in
+    # ~/x/r, not in ./r (0.1.74).
+    places = [start] if start is not None else []
     for seg, _ in parts:
         s = seg.strip().lstrip("({ \t")
         if seg in _SEPARATORS or not s:
@@ -1572,15 +1590,17 @@ def _bare_name_after_cd_into_cache(command: str, cwd: object) -> bool:
         if target is None:
             continue
         target = os.path.expanduser(target)
-        if not os.path.isabs(target):
-            if start is None:
-                continue
-            target = os.path.join(start, target)
+        new = [target] if os.path.isabs(target) else [os.path.join(p, target) for p in places]
         try:
-            if os.path.realpath(target).lower() in _cache_parent_spellings():
-                return _names_something_there(command)
+            for t in new:
+                if os.path.realpath(t).lower() in _cache_parent_spellings():
+                    return _names_something_there(command)
         except Exception:
             return True
+        places = list(dict.fromkeys(places + [os.path.normpath(t) for t in new]
+                                    + [os.path.realpath(t) for t in new]))
+        if len(places) > _MAX_BASES:
+            return _names_something_there(command)
     return False
 
 
@@ -1730,11 +1750,14 @@ def _heredocs_live(command: str) -> bool:
     operator: not inside quotes, not after a backslash, not in a `#` comment, and with
     its `<<WORD` line complete (no quote left open, no backslash at the end), so the
     body starts on the next line. Also False for a `<<` the pattern does not take as a
-    here-document. Then no body can be trusted to be text."""
+    here-document. Then no body can be trusted to be text. A `$(` inside double quotes
+    (`--body "$(cat <<'EOF' ...)"`) starts unquoted text again until its `)` (0.1.81)."""
     found = {m.start(): m for m in _HEREDOC_PARTS.finditer(command)}
     if any(m.start() not in found for m in _HEREDOC_START.finditer(command)):
         return False
     quote, i, n, word_start = "", 0, len(command), True
+    subs: list[int] = []  # open `$(` met inside double quotes: `(` depth in each
+    has_case = bool(re.search(r"\bcase\b", command))
     while i < n:
         m = found.get(i)
         if m is not None:
@@ -1756,8 +1779,27 @@ def _heredocs_live(command: str) -> bool:
             word_start = False
             continue
         if quote == '"':
+            if c == "`":
+                return False
+            if command.startswith("$(", i) and not command.startswith("$((", i):
+                if has_case:
+                    return False  # `a)` in a case would end it early
+                subs.append(0)
+                quote, i, word_start = "", i + 2, True
+                continue
             quote = "" if c == '"' else quote
             i += 1
+            continue
+        if subs and c in "()":
+            if c == "(":
+                subs[-1] += 1
+            elif subs[-1]:
+                subs[-1] -= 1
+            else:
+                subs.pop()
+                quote = '"'
+            i += 1
+            word_start = True
             continue
         if c in "'\"":
             if command[i - 1:i] == "$":
@@ -1774,7 +1816,7 @@ def _heredocs_live(command: str) -> bool:
             continue
         word_start = c.isspace() or c in ";&|()<>"
         i += 1
-    return not quote
+    return not quote and not subs
 
 
 def _line_left_open(line: str) -> bool:
@@ -2565,7 +2607,11 @@ def _other_agentavow_dirs(text: str, cwd: object = None, masked: _Masked | None 
             except Exception:
                 return m.group(0)
             parent = piece
-        if _KEEP_PARENT.search(parent.lower()):
+        if _KEEP_PARENT.search(parent.lower()) and not (
+                # `./AgentAvow`, `../AgentAvow`: judged from every folder the command can
+                # be in, when this hook can follow each `cd` (0.1.74)
+                not in_code and parent in (".", "..") and masked is not None
+                and callable(bases) and where_from()):
             return m.group(0)
         start = m.start(1)
         while start > 0 and not text[start - 1].isspace() and text[start - 1] not in _TOKEN_STOP:
@@ -2620,7 +2666,7 @@ _CD_LITERAL = re.compile(r"\b(?:cd|pushd)[ \t]+([^\s;&|<>()]+)", re.IGNORECASE)
 _HIDDEN_CD_OR_SHELL = re.compile(
     r"(?<![\w-])-[A-Za-z]*C|--(?:directory|chdir|cwd|working-directory)\b"
     r"|\b(?:eval|source|exec|sh|bash|zsh|dash|ksh|mksh|fish|csh|tcsh|xargs|osascript)\b"
-    r"|-execdir\b|-ok(?:dir)?\b|(?:^|[\s;&|(])\.[ \t]|\$[({]|`")
+    r"|(?<![\w-])-(?:execdir|ok(?:dir)?)\b|(?:^|[\s;&|(])\.[ \t]|\$[({]|`")
 _CD_TARGET_RAW = re.compile(r"\b(?:cd|pushd)[ \t]+([^\s;&|<>()]+)[ \t]*(.?)")
 # Words after which the next word is still in command position.
 _LEAD_WORDS = {"sudo", "doas", "exec", "command", "builtin", "nohup", "time", "env", "nice",
@@ -3517,17 +3563,615 @@ def _nesting_depth(command: str) -> int:
     return deepest
 
 
+# The shell-command readers (quoted `<` / `>`, notes fed as settings, find, glob words,
+# the "can't check" wording) live in agentavow_shell_guard.py beside this file, so each
+# script stays under the plugin directory's size limit. It is imported from this
+# folder (fresh, as _precheck does), bound to this module (it reads every name through
+# this module's globals, so they stay the one place to look up or patch), and its names
+# are copied in here. If it can't be loaded, every shell step is asked about
+# (_shell_names_own_files), never let through.
+class _HostNames:
+    def __getattr__(self, name: str):
+        return globals()[name]
+
+
+def _load_shell_guard():
+    try:
+        here = str(_HERE)
+        if here in sys.path:
+            sys.path.remove(here)
+        sys.path.insert(0, here)  # this folder first: the copy beside this file is used
+        sys.modules.pop("agentavow_shell_guard", None)
+        import agentavow_shell_guard as mod
+
+        sys.modules.pop("agentavow_shell_guard", None)  # each hook module binds its own
+        if pathlib.Path(mod.__file__).resolve().parent != _HERE:
+            return None
+        mod.bind(_HostNames())
+        globals().update({n: getattr(mod, n) for n in mod.EXPORTS})
+        return mod
+    except Exception:
+        return None
+
+
+# Stand-ins, replaced by the guard's own when it loads. Without it every one of them
+# leans to asking (and _shell_names_own_files asks at once).
+_GLOB_BUDGET: list = [None, 0]
+_GLOB_SECONDS = 1.0
+_GLOB_MAX_DIRS = 0
+
+
+def _cant_follow(text: str) -> str:
+    return ""
+
+
+def _quoted_angles_masked(command: str) -> str:
+    return command
+
+
+def _note_fed_as_config(seg: str) -> bool:
+    return True
+
+
+def _find_reaches_own_files(command: str, cwd: object) -> bool:
+    return True
+
+
+def _glob_reaches_own_files(command: str, cwd: object) -> bool:
+    return True
+
+
+def _cd_lands_in_own(command: str, cwd: object) -> bool:
+    return True
+
+
+def _config_reached(command: str, cwd: object) -> bool:
+    return True
+
+
+def _slugs_dropped(text: str, command: str, cwd: object) -> str:
+    return _REPO_SLUG_ANY_CASE.sub("", text)
+
+
+def _awk_reads_only(seg: str) -> bool:
+    return False
+
+
+def _search_reaches(command: str, cwd: object) -> str:
+    return "own"
+
+
+def _reach_ask(command: object, cwd: object) -> bool:
+    return True
+
+
+def _reach_more(command: object, cwd: object) -> bool:
+    return False
+
+
+def _quoted_data_blanked(command: str, cwd: object, any_target: bool = False) -> str:
+    return command
+
+
+_SHELL_SECONDS = 5.0
+_SHELL_DEADLINE: list = [None]
+_TIMED_OUT = [False]  # the last reading ran out of time: the "can't check" wording
+
+
+class _ShellTimeUp(BaseException):
+    pass
+
+
+def _shell_tick() -> None:
+    pass
+
+
+_SEARCH_NAMES = re.compile(r"grep|\b(?:rg|ag|ack)\b")
+
+
+def _watched(fn, arg):
+    return fn(arg)
+
+
+def _own_files_verdict(payload: dict) -> dict:
+    return {"touches": _touches_own_files(payload), "named": False, "why": "",
+            "settings": False}
+
+
+_GUARD = _load_shell_guard()
+
+
 def _shell_names_own_files(command: str, cwd: object = None) -> bool:
     """:func:`_read_shell_command`, failing safe: a command whose `$(` nests deeper than
     _MAX_NESTING is asked about at once, and if reading the command breaks it is asked
     about whenever it mentions the name, a cache folder or a glob that could stand for
-    either."""
+    either. A command with brace lists (`.ca{c,}he`, `agent{av,}ow`, `{a..z}`) is read
+    a second time with them expanded, as the shell expands them; either reading asks.
+    A `<` or `>` inside closed quotes is text, not a redirect (:func:`_quoted_angles_masked`).
+    Globs are walked last (:func:`_glob_reaches_own_files`), on one time and folder
+    budget shared by every reading of the command, so a command that already asks
+    never walks a folder."""
+    if _GUARD is None:
+        return True
+    fresh = _GLOB_BUDGET[0] is None
+    if fresh:
+        _GLOB_BUDGET[0], _GLOB_BUDGET[1] = time.monotonic() + _GLOB_SECONDS, _GLOB_MAX_DIRS
+        _SHELL_DEADLINE[0] = time.monotonic() + _SHELL_SECONDS  # the whole reading (0.1.81)
     try:
         if _nesting_depth(str(command)) > _MAX_NESTING:
             return True
-        return _read_shell_command(command, cwd)
+        raw = str(command)  # 0.1.82: each ask below only if _reach_ask finds a way there
+        command = _quoted_angles_masked(str(command))
+        command = _quoted_data_blanked(command, cwd)  # printed or searched-for text
+        _shell_tick()
+        if _read_shell_command(command, cwd):
+            return _reach_ask(raw, cwd)
+        _shell_tick()
+        expanded = _braces_expanded_text(str(command))
+        if expanded is _BRACES_TOO_MANY:
+            return _may_name_own_files(command) or _glob_reaches_own_files(command, cwd)
+        if expanded is not None and _read_shell_command(expanded, cwd):
+            return _reach_ask(raw, cwd)
+        _shell_tick()
+        if _cd_lands_in_own(command, cwd):
+            return _reach_ask(raw, cwd)
+        search = _search_reaches(command, cwd)  # grep -r / rg over a folder above ours
+        if search:
+            _SETTINGS_HIT[0] = search == "settings"
+            return _reach_ask(raw, cwd)
+        if any(_glob_reaches_own_files(t, cwd) for t in (command, expanded) if t):
+            return _reach_ask(raw, cwd)
+        _shell_tick()
+        if _config_reached(command, cwd):  # the settings folder, ~/.config/agentavow
+            _SETTINGS_HIT[0] = True
+            return _reach_ask(raw, cwd)
+        _shell_tick()
+        return _reach_more(raw, cwd)
+    except _ShellTimeUp:  # out of time: asked, never let through
+        _TIMED_OUT[0] = True
+        return True
+    except Exception:  # a search that walks folders names nothing: asked too
+        return _may_name_own_files(command) or bool(_SEARCH_NAMES.search(str(command)))
+    finally:
+        if fresh:
+            _GLOB_BUDGET[0] = _SHELL_DEADLINE[0] = None
+
+
+# Brace expansion: a `{a,b}` list or a `{x..y[..step]}` range (not `${...}`), innermost
+# first. Past _MAX_BRACE_TEXT words, or a text this much longer than the command, the
+# command is judged by the fail-safe reading instead.
+_BRACE_LIST = re.compile(r"(?<!\$)\{([^{}]*)\}")
+_BRACE_RANGE = re.compile(r"^(-?\d+|[A-Za-z])\.\.(-?\d+|[A-Za-z])(?:\.\.(-?\d+))?$")
+# Words are found first (one linear pass), then the ones holding a `{` not after `$`.
+_BRACE_WORD = re.compile(r"[^\s;&|<>()]+")
+_BRACE_OPEN = re.compile(r"(?<!\$)\{")
+_MAX_BRACE_TEXT = 256
+_BRACES_TOO_MANY = "\x00braces\x00"
+
+
+def _brace_alternatives(body: str) -> list[str] | None:
+    """The words one `{...}` stands for: its comma-separated parts, or a range's
+    members. None when it is neither (the shell leaves it as written)."""
+    if "," in body:
+        return body.split(",")
+    m = _BRACE_RANGE.match(body)
+    if not m:
+        return None
+    a, b, step = m.group(1), m.group(2), abs(int(m.group(3) or 1)) or 1
+    if a.lstrip("-").isdigit() != b.lstrip("-").isdigit():
+        return None
+    lo, hi = (int(a), int(b)) if a.lstrip("-").isdigit() else (ord(a), ord(b))
+    if abs(hi - lo) // step > _MAX_BRACE_TEXT:
+        return [""] * (_MAX_BRACE_TEXT + 1)
+    seq = range(lo, hi + 1, step) if lo <= hi else range(lo, hi - 1, -step)
+    return [str(v) if a.lstrip("-").isdigit() else chr(v) for v in seq]
+
+
+def _brace_words(word: str) -> list[str] | None:
+    """``word`` with every brace list and range expanded, as the shell expands it. None
+    past _MAX_BRACE_TEXT words."""
+    out, todo = [], [word]
+    while todo:
+        w = todo.pop()
+        for m in _BRACE_LIST.finditer(w):
+            alts = _brace_alternatives(m.group(1))
+            if alts is not None:
+                todo.extend(w[:m.start()] + alt + w[m.end():] for alt in alts)
+                break
+        else:
+            out.append(w)
+        if len(out) + len(todo) > _MAX_BRACE_TEXT:
+            return None
+    return out
+
+
+_QUOTED_BRACE = str.maketrans({"{": "\x01", "}": "\x02", ",": "\x03"})
+_BRACE_BACK = str.maketrans({"\x01": "{", "\x02": "}", "\x03": ","})
+
+
+_CODE_INTERPRETER = re.compile(r"(?<![\w.-])(?:python[\d.]*|node|nodejs|perl|ruby)(?![\w.-])")
+
+
+def _brace_shadow(command: str, top: bool = True) -> str:
+    """``command`` (same length) as brace expansion sees it: a `{`, `}` or `,` inside
+    quotes or after a backslash stands for itself (turned into a placeholder), and the
+    quote characters are marked \\x04 to be dropped later. A here-document body is read
+    the same way on its own (it may be shell text run later), except one fed to a
+    program (python, node, perl, ruby), which is left as written."""
+    bodies: list[tuple[int, int, bool]] = []
+    if top and "<<" in command and len(command) <= _MAX_TRACKED and _heredocs_live(command):
+        for m in _HEREDOC_PARTS.finditer(command):
+            line = command[command.rfind("\n", 0, m.start()) + 1:m.end(1)]
+            bodies.append((m.end(1), m.end(), bool(_CODE_INTERPRETER.search(line))))
+    out = list(command)
+    quote, i, n = "", 0, len(command)
+    while i < n:
+        body = next(((e, code) for b, e, code in bodies if b <= i < e), None)
+        if body is not None and not quote:
+            end, code = body
+            out[i:end] = (command[i:end].translate(_QUOTED_BRACE) if code
+                          else _brace_shadow(command[i:end], False))
+            i = end
+            continue
+        c = command[i]
+        if quote == "'":
+            if c == "'":
+                quote, out[i] = "", "\x04"
+            else:
+                out[i] = c.translate(_QUOTED_BRACE)
+        elif c == "\\" and i + 1 < n:
+            out[i] = "\x04"
+            out[i + 1] = command[i + 1].translate(_QUOTED_BRACE)
+            i += 2
+            continue
+        elif quote == '"':
+            if c == '"':
+                quote, out[i] = "", "\x04"
+            else:
+                out[i] = c.translate(_QUOTED_BRACE)
+        elif c in "'\"":
+            quote, out[i] = c, "\x04"
+        i += 1
+    return "".join(out)
+
+
+def _braces_expanded_text(command: str) -> str | None:
+    """``command`` with each word that holds an unquoted brace list or range replaced by
+    the words it expands to, quotes in that word dropped. None when nothing expands;
+    _BRACES_TOO_MANY when a word expands to too many words to read."""
+    if "{" not in command:
+        return None
+    shadow = _brace_shadow(command)
+    changed = False
+    out, at, size = [], 0, 0
+    for m in _BRACE_WORD.finditer(shadow):
+        if not _BRACE_OPEN.search(m.group(0)):
+            continue
+        token = m.group(0).replace("\x04", "")
+        if len(token) > _MAX_PATH:
+            return _BRACES_TOO_MANY
+        words = _brace_words(token)
+        if words is None:
+            return _BRACES_TOO_MANY
+        if words == [token]:
+            continue
+        changed = True
+        out.append(command[at:m.start()])
+        out.append(" ".join(w.translate(_BRACE_BACK) for w in words))
+        size += len(out[-1]) + len(out[-2])
+        at = m.end()
+        if size > 4 * len(command) + 10_000:
+            return _BRACES_TOO_MANY
+    if not changed:
+        return None
+    out.append(command[at:])
+    return "".join(out)
+
+
+# Notes (0.1.74): a quoted here-document (`cat >> notes.md <<'EOF'`) whose text is only
+# written to a notes file is data, not an access, so a note that mentions the cache
+# path doesn't ask. Narrowly: the delimiter quoted and read exactly as the shell reads
+# it, the here-document fed to `cat` or `tee` and nowhere else, every target a plain
+# literal path with a notes suffix, not a dotfile, resolving (links followed) outside
+# ~/.cache and the apps' config folders, and no part of the command able to read the text
+# back as code or move the note first (no variable, substitution, shell, interpreter,
+# runner, link, copy or move; the other parts are still judged as usual). Text
+# written there can be run by a later step, so a step that runs, sources, copies or
+# feeds a notes file to an interpreter is judged on that file's text
+# (:func:`_runs_note_naming_own_files`).
+_NOTE_SUFFIXES = (".md", ".markdown", ".txt", ".rst", ".adoc", ".org", ".csv", ".tsv",
+                  ".html", ".htm")
+# A notes suffix at the end of a word; the word is then walked back to its start (at
+# most _MAX_PATH characters), so a long word costs linear time.
+_NOTE_END = re.compile(r"\.(?:md|markdown|txt|rst|adoc|org|csv|tsv|html?)(?![\w.-])",
+                       re.IGNORECASE)
+_NOTE_STOP = set(" \t\n\r\"'`;&|<>()=,")
+_PROTECTED_HOME_DIRS = (".cache", ".claude", ".codex", ".config", ".gemini", ".grok")
+# Tools that run a file's text, or hand it to something that will.
+_NOTE_RUNNERS = re.compile(
+    r"(?<![\w.-])(?:eval|exec|xargs|source|make|gmake|crontab|at|batch|osascript|php|lua|"
+    r"tclsh|expect|Rscript|julia|deno|bun|tsx|ts-node|swift|go|nohup|script|watch)"
+    r"(?![\w.-])")
+_MAX_NOTE_BYTES = 64 * 1024
+_MAX_NOTES = 16
+_NOTE_DEPTH = [0]
+
+
+def _note_words(command: str) -> list[str] | None:
+    """Every word in ``command`` that ends in a notes suffix (inside quotes too). None
+    past _MAX_NOTES * 4 of them, or a word longer than _MAX_PATH: too many to read."""
+    out: list[str] = []
+    for m in _NOTE_END.finditer(command):
+        start = m.start()
+        while start > 0 and command[start - 1] not in _NOTE_STOP:
+            start -= 1
+            if m.start() - start > _MAX_PATH:
+                return None
+        if start < m.start():
+            out.append(command[start:m.end()])
+        if len(out) > 4 * _MAX_NOTES:
+            return None
+    return out
+
+
+def _protected_roots() -> list[str]:
+    """Real paths of the folders a note may not be written into: AgentAvow's folder,
+    ~/.cache and the apps' config folders, in the account's home and in $HOME."""
+    roots = [os.path.realpath(_own_dir()), os.path.realpath(_own_dir().parent)]
+    for home in {str(_account_home() or pathlib.Path.home()), str(pathlib.Path.home())}:
+        roots += [os.path.realpath(os.path.join(home, d)) for d in _PROTECTED_HOME_DIRS]
+    return list(dict.fromkeys(roots))
+
+
+def _note_target_ok(word: str, bases: list[str] | None) -> bool:
+    """Whether a here-document's write target is a plain notes file outside the
+    protected folders, from every folder the command can be in."""
+    w = _plain_reading(_norm_path(word), False)
+    if (w is None or not w.lower().endswith(_NOTE_SUFFIXES)
+            or os.path.basename(w).startswith(".")):
+        return False
+    w = os.path.expanduser(w)
+    if w.startswith("~"):
+        return False
+    if os.path.isabs(w):
+        places = [w]
+    elif bases:
+        places = [os.path.join(b, w) for b in bases]
+    else:
+        return False
+    roots = _protected_roots()
+    for p in places:
+        real = os.path.realpath(p)
+        if len(real) > _MAX_PATH or any(
+                real == r or real.startswith(r.rstrip(os.sep) + os.sep) for r in roots):
+            return False
+    return True
+
+
+# A path-like word with a glob in it (`~/.c?che/*/key`), in a note's text.
+_NOTE_BODY_GLOB = re.compile(r"[^\s]*[/~][^\s]*[*?\[]|[*?\[][^\s]*/")
+
+
+def _note_body_may_name_own_files(body: str, bases: list[str] | None,
+                                  cwd: object) -> bool:
+    """Whether a note's text could name AgentAvow's files: the name, one of its file
+    names, a .cache or XDG cache folder (also in pieces, `cach` / `ache`), a brace
+    spelling of any of them, a path that resolves into ~/.cache through a link, a glob
+    in a path, or a variable or substitution (run later, the shell fills it in). Such
+    a body is never treated as text: the command is read as before (fail-safe)."""
+    try:
+        flat = re.sub(r"[\"'`\\]", "", body).lower()
+        if (_REACH_CACHE.search(flat) or _REACH_TEXT.search(flat)
+                or re.search(r"[$`]", body) or _NOTE_BODY_GLOB.search(body)):
+            return True
+        places = list(bases or []) or (
+            [os.path.expanduser(cwd)] if isinstance(cwd, str) and cwd else [None])
+        return any(_own_files_named(body, p) for p in places)
     except Exception:
-        return _may_name_own_files(command)
+        return True
+
+
+def _note_bodies_blanked(command: str, cwd: object) -> str:
+    """``command`` with the body of each here-document that is only a note (see above)
+    turned into blanks (newlines and the closing line kept); unchanged when any part of
+    the command doesn't fit."""
+    if "<<" not in command:
+        return command
+    try:
+        spans = _heredoc_spans(command)
+        if not spans or _quoted_spaces_masked(command) is None:
+            return command
+        docs = list(_HEREDOC_PARTS.finditer(command))
+        if len(docs) != len(spans) or command.count("<<") != len(docs) or not all(
+                _heredoc_word_ends(command, m) and _heredoc_close_exact(command, m)
+                for m in docs):
+            return command
+        parts = _parts_with_offsets(_bodies_blanked(command, spans))
+        if parts is None:
+            return command
+        bases = _tracked_bases(command, cwd)
+        blank: list[tuple[int, int]] = []
+        for k, (seg, at) in enumerate(parts):
+            s = seg.strip()
+            if seg in _SEPARATORS or not s:
+                continue
+            clean = re.sub(r"[\"'\\]", "", s)
+            unquoted = re.sub(r"'[^']*'|\"[^\"]*\"", "", s)
+            words = _command_words(s)
+            first = words[0] if words else ""
+            # The rest of the command may do anything but read text back as code: no
+            # variable or substitution, no shell, interpreter or runner word anywhere,
+            # nothing run by its path, no group, no link, copy or move that could put
+            # the note somewhere else first (its parts are judged as usual).
+            if (re.search(r"[$`]", s) or re.search(r"[(){}]", unquoted)
+                    or _runs_interpreter(s) or first in _SOURCE_WORDS or "/" in first
+                    or _LINK_OR_COPY.search(clean) or _MAKES_LINK.search(clean)
+                    or _NOTE_RUNNERS.search(clean) or any(
+                        _INTERPRETER.match(w.rsplit("/", 1)[-1]) for w in clean.split())):
+                return command
+            for m in docs:
+                if not at <= m.start() < at + len(seg):
+                    continue
+                quoted = bool(m.group(2)) or "\\" in m.group(1).split(m.group(3))[0]
+                if not quoted or not _TEXT_HEREDOC_CMD.match(s) or _next_op(parts, k) in (
+                        "|", "&"):
+                    return command
+                targets = _written_paths(seg)
+                if not targets or not all(_note_target_ok(t, bases) for t in targets):
+                    return command
+                close = command.rfind("\n", m.end(1), m.end()) + 1
+                if _note_body_may_name_own_files(command[m.end(1) + 1:close], bases, cwd):
+                    return command  # read as before: a later step may use it as a script
+                blank.append((m.end(1) + 1, close))
+        if not blank:
+            return command
+        out = list(command)
+        for a, b in blank:
+            for i in range(a, b):
+                if out[i] != "\n":
+                    out[i] = " "
+        return "".join(out)
+    except Exception:
+        return command
+
+
+# A script's name: a script suffix, no suffix at all, or a dotfile.
+_SCRIPT_NAME = re.compile(r"(?:\.(?:sh|bash|zsh|ksh|fish|py|pyw|js|mjs|cjs|ts|rb|pl|php|lua|"
+                          r"command|tool|ps1|bat|cmd)|^[^.]*|^\..*)$", re.IGNORECASE)
+_CODE_FLAGS = {"-c", "-e", "-E", "-m", "-r", "--eval", "--command"}
+
+
+def _is_note(word: str) -> bool:
+    return _norm_path(word).lower().endswith(_NOTE_SUFFIXES)
+
+
+def _note_as_program(text: str, places: list[str]) -> bool:
+    """Whether shell text runs a notes file as a program (`bash notes.md`, `sh <
+    notes.md`, `cat notes.md | sh`, `source notes.md`, `./notes.md`), hands one to a
+    program's own text (`python3 -c "...open('notes.md')..."`), or copies or writes
+    one into a script's name (`cp notes.md s.sh`, `cat notes.md > run`). No legitimate
+    step does that, and a later step can still rewrite the note, so whatever the file
+    holds now doesn't matter."""
+    segs, subs = _shell_parts(text)
+    prev_reads, prev_op = False, ""
+    for seg in segs + subs:
+        if seg in _SEPARATORS:
+            prev_op = seg
+            continue
+        clean = re.sub(r"[\"'\\]", "", seg)
+        words = _command_words(seg)
+        if not words:
+            prev_reads, prev_op = False, ""
+            continue
+        first, has_note = words[0], bool(_NOTE_END.search(clean))
+        name = first.rsplit("/", 1)[-1]
+        if _is_note(first):
+            return True
+        if _INTERPRETER.match(name) or first in _SOURCE_WORDS:
+            args = words[1:]
+            if has_note and any(a in _CODE_FLAGS for a in args):
+                return True
+            prog = next((a for a in args if not a.startswith("-")), None)
+            if (prog is not None and _is_note(prog)) or any(
+                    _is_note(f) for f in _STDIN_FROM.findall(clean)):
+                return True
+            if prev_op == "|" and prev_reads:
+                return True
+        if name in _COPY_TOOLS:
+            srcs, dst = _copy_args(words)
+            if dst and any(_is_note(s) for s in srcs):
+                d = _norm_path(dst)
+                into_dir = d.endswith("/") or any(
+                    os.path.isdir(os.path.join(p, os.path.expanduser(d))) for p in places
+                ) or os.path.isdir(os.path.expanduser(d))
+                if not into_dir and not _is_note(d) and _SCRIPT_NAME.search(
+                        d.rstrip("/").rsplit("/", 1)[-1]):
+                    return True
+        if has_note:
+            for t in _WRITE_TARGET.findall(seg):
+                t = _norm_path(t)
+                if (t and not t.startswith(("&", "/dev/")) and not _is_note(t)
+                        and _SCRIPT_NAME.search(t.rsplit("/", 1)[-1])):
+                    return True
+        prev_reads, prev_op = has_note, ""
+    return False
+
+
+# _note_fed_as_config (a notes file read as a program's settings) is in
+# agentavow_shell_guard.py.
+
+
+def _runs_note_naming_own_files(command: str, cwd: object) -> bool:
+    """Whether the command runs, sources, copies, links or feeds to an interpreter a
+    notes file (or writes what it reads from one into another kind of file), and that
+    file's text, read as a command, would be asked about. A note written by an earlier
+    step is then a script."""
+    if _NOTE_DEPTH[0] or not _NOTE_END.search(command):
+        return False
+    text = _bodies_dropped(command)
+    segs, subs = _shell_parts(text)
+    uses = bool(_HEREDOC_PARTS.search(command)) and any(
+        _heredoc_feeds_interpreter(command, m) for m in _HEREDOC_PARTS.finditer(command))
+    for seg in segs + subs:
+        if uses:
+            break
+        if seg in _SEPARATORS or not seg.strip():
+            continue
+        words = _command_words(seg)
+        first = words[0] if words else ""
+        uses = bool(
+            _runs_interpreter(seg) or first in _SOURCE_WORDS or "/" in first
+            or first.lower().endswith(_NOTE_SUFFIXES) or _NOTE_RUNNERS.search(seg)
+            or (first in ("awk", "gawk", "mawk", "nawk") and not _awk_reads_only(seg))
+            or (first in ("sed", "gsed") and re.search(r"[/;\s{}'\"][ewW](?:[\s;}'\"]|$)",
+                                                       seg))
+            or _LINK_OR_COPY.search(seg) or _note_fed_as_config(seg)
+            or any(not _norm_path(t).startswith(("&", "/dev/"))
+                   and not _norm_path(t).lower().endswith(_NOTE_SUFFIXES)
+                   for t in _WRITE_TARGET.findall(seg)))
+    if not uses:
+        return False
+    places = _tracked_bases(command, cwd) or (
+        [os.path.expanduser(cwd)] if isinstance(cwd, str) and cwd else [])
+    if _note_as_program(text, places):
+        return True  # whatever the file holds now: it may be written again first
+    seen = 0
+    # A note this command only writes to (`> out.md`) is not read by it (0.1.81).
+    words = _note_words(_WRITE_TARGET.sub(" ", command))
+    if words is None:  # too many, or too long, to read: asked
+        return True
+    for word in dict.fromkeys(words):
+        w = os.path.expanduser(_TMPDIR_WORD.sub("/tmp", word))
+        if len(w) > _MAX_PATH:
+            continue
+        for p in ([w] if os.path.isabs(w) else [os.path.join(b, w) for b in places]):
+            try:
+                if not os.path.isfile(p):
+                    continue
+                seen += 1
+                if seen > _MAX_NOTES:
+                    return True
+                with open(p, "rb") as f:
+                    data = f.read(_MAX_NOTE_BYTES + 1)
+            except OSError:
+                continue
+            note = data.decode("utf-8", "replace")
+            if len(data) > _MAX_NOTE_BYTES:
+                if re.search(r"agent|avow|cache", re.sub(r"[\"'`\\]", "", note).lower()):
+                    return True
+                continue
+            _NOTE_DEPTH[0] += 1
+            try:  # run from where the command is, or from the note's own folder
+                for at in dict.fromkeys(places[:1] + [os.path.dirname(p)]):
+                    if _shell_names_own_files(note, at):
+                        return True
+            finally:
+                _NOTE_DEPTH[0] -= 1
+    return False
+
+
+# _find_reaches_own_files (a `find` that can act on the folder) and the glob-word
+# reader (_glob_reaches_own_files, on a shared budget) are in agentavow_shell_guard.py.
 
 
 def _read_shell_command(command: str, cwd: object = None) -> bool:
@@ -3539,8 +4183,11 @@ def _read_shell_command(command: str, cwd: object = None) -> bool:
     neither does a folder named AgentAvow anywhere but the cache folder: the test is
     where a folder sits (its parent, or the working directory for a relative `cd`),
     never what a checkout or worktree is called."""
+    command = _note_bodies_blanked(command, cwd)
     raw = re.sub(r"[\"'`\\]", "", command)
     if _NAMED_FILE.search(raw.lower()):
+        return True
+    if _find_reaches_own_files(command, cwd) or _runs_note_naming_own_files(command, cwd):
         return True
     try:
         if _out_of_reach(command, cwd):  # no way to ~/.cache: the name alone never asks
@@ -3575,7 +4222,7 @@ def _read_shell_command(command: str, cwd: object = None) -> bool:
         return known[0]
     # Text written to a file is read again when the file runs, with its quotes as code:
     # then a quoted word is not judged as one folder name (the 0.1.64 reading).
-    t = _other_agentavow_dirs(_REPO_SLUG_ANY_CASE.sub("", raw), cwd,
+    t = _other_agentavow_dirs(_slugs_dropped(raw, command, cwd), cwd,
                               _masked_without_slugs(command), plain_cd,
                               None if _text_goes_to_file(command) else bases,
                               _code_spans(command)).lower()
@@ -3603,7 +4250,7 @@ def _read_shell_command(command: str, cwd: object = None) -> bool:
     if _CACHE_DIR.search(s):
         stripped = _strip_prose(command)
         prose_free = re.sub(r"[\"'`\\]", "", stripped)
-        u = _other_agentavow_dirs(_REPO_SLUG_ANY_CASE.sub("", prose_free), cwd,
+        u = _other_agentavow_dirs(_slugs_dropped(prose_free, command, cwd), cwd,
                                   _masked_without_slugs(stripped), plain_cd, bases).lower()
         if _STANDALONE.search(u):
             return True
@@ -3613,7 +4260,7 @@ def _read_shell_command(command: str, cwd: object = None) -> bool:
 _PRINT_CMD = re.compile(r"^\s*(?:builtin\s+|command\s+)?(?:echo|printf)\b")
 # An output redirect and its target: `>`, `>>`, `>|`, `>&`, `&>`, `&>>`, `<>`, with an fd
 # number before it or not. (`2>&1` gives the target `1`; keeping it is harmless.)
-_REDIRECT_TARGET = re.compile(r"(?:&|\d*)(?:<>|>>?)[|&]?\s*(\S+)")
+_REDIRECT_TARGET = re.compile(r"(?:&|(?<!\d)\d*)(?:<>|>>?)[|&]?\s*(\S+)")
 
 
 # A here-document in parts: the `<<WORD` and the rest of its line, then the body. It
@@ -3654,7 +4301,7 @@ def _heredoc_feeds_interpreter(command: str, m: re.Match) -> bool:
     return False
 
 
-_WRITE_TARGET = re.compile(r"(?<![<>])\d*>>?\|?[ \t]*([^\s<>|;&()]+)")
+_WRITE_TARGET = re.compile(r"(?<![<>\d])\d*>>?\|?[ \t]*([^\s<>|;&()]+)")
 _SOURCE_WORDS = {"source", "."}
 
 
@@ -4112,7 +4759,9 @@ def _strip_prose(command: str) -> str:
         _, subs = _shell_parts(seg)
         bare = seg
         for sub in subs:
-            bare = bare.replace(sub, " ")
+            _shell_tick()
+            if sub.strip():  # an empty `$()` would put a space between every character
+                bare = bare.replace(sub, " ")
         targets = [m.group(1) for m in _REDIRECT_TARGET.finditer(bare)]
         if targets:
             tmp = _tmpdir_is_tmp(_bodies_dropped(command)) if tmp is None else tmp
@@ -4184,15 +4833,23 @@ def _path_in_own_dir(raw: str, cwd: object) -> bool:
     """Whether a file path lands in AgentAvow's folder, symlinks resolved."""
     if not raw:
         return False
-    if _shell_names_own_files(raw):
-        return True
+    _NOTE_DEPTH[0] += 1  # a path, not a command: it runs no notes file
+    try:
+        if _shell_names_own_files(raw):
+            return True
+    finally:
+        _NOTE_DEPTH[0] -= 1
     try:
         base = pathlib.Path(str(cwd)) if isinstance(cwd, str) and cwd else pathlib.Path.cwd()
         path = pathlib.Path(raw).expanduser()
         path = path if path.is_absolute() else base / path
         real = pathlib.Path(os.path.realpath(path))
         own = pathlib.Path(os.path.realpath(_own_dir()))
-        return real == own or own in real.parents
+        if real == own or own in real.parents:
+            return True
+        cfg = pathlib.Path(os.path.realpath(_config_dir()))
+        _SETTINGS_HIT[0] = real == cfg or cfg in real.parents
+        return _SETTINGS_HIT[0]
     except Exception:
         return False
 
@@ -4261,15 +4918,84 @@ def grok_shape(out: dict) -> dict:
     return out
 
 
-def _ask_about_allow_list(codex: bool = False, grok: bool = False) -> None:
-    reason = ("AgentAvow: this reads or changes AgentAvow's own files (~/.cache/agentavow: "
-              "the grades, the list of servers you allowed past a Do not connect answer, "
-              "and the key behind its confirmation codes). Only approve it if you asked "
-              "for this yourself.")
+_OWN_FILES_WHAT = ("AgentAvow's own files (~/.cache/agentavow: the answers, the list of "
+                   "servers you allowed past a Do not connect answer, and the key behind "
+                   "its confirmation codes)")
+_SETTINGS_WHAT = ("AgentAvow's settings (~/.config/agentavow: the switches that turn its "
+                  "checks on or off)")
+
+
+def _own_files_named(text: str, cwd: object = None) -> bool:
+    """Whether the step itself names AgentAvow's files, so the ask can say it reads or
+    changes them: one of its file names, a .cache folder or the settings folder in its
+    text (quotes and backslashes dropped, brace lists expanded), a folder named
+    AgentAvow under a parent that could be ~/.cache (:func:`_other_agentavow_dirs`), or
+    a path in it that leads into ~/.cache through a link that is there now. The name
+    alone does not count: a checkout at ~/projects/AgentAvow-wt-x or the GitHub org
+    (AgentAvow/platform) is not the folder (0.1.80). False when the guard asks only
+    because it can't tell where the command goes (a shell function, `$1`, sys.argv, a
+    variable). This only picks the wording: both cases ask."""
+    try:
+        # Text that is only printed or searched for names no file (0.1.81).
+        text = _quoted_data_blanked(str(text), cwd, any_target=True)
+        plain = re.sub(r"[\"'`\\]", "", text)
+        flat = plain.lower()
+        expanded = _braces_expanded_text(flat)
+        for t in (flat, expanded or ""):
+            if _NAMED_FILE.search(t) or _CACHE_DIR.search(t) or _CONFIG_DIR.search(t):
+                return True
+        if _PATH_PART.search(_other_agentavow_dirs(
+                _slugs_dropped(plain, text, cwd), cwd).lower()):
+            return True
+        places = _reach_places()
+        if places is None:
+            return True
+        cache = places[0]
+        base = os.path.expanduser(cwd) if isinstance(cwd, str) and cwd else None
+        for n, w in enumerate(dict.fromkeys(_REACH_SPLIT.split(plain))):
+            if n > _REACH_MAX_WORDS:
+                return True
+            w = re.sub(r"^-+[A-Za-z-]*=?", "", w)
+            g = _GLOB_CHAR.search(w)
+            if g:  # the folder before the glob
+                w = w[:g.start()].rsplit("/", 1)[0] if "/" in w[:g.start()] else ""
+            if not w or "$" in w or ("/" not in w and not w.startswith("~")
+                                     and w.lower() != _NAME):  # `ls agentavow` in ~/.cache
+                continue
+            w = os.path.expanduser(w)
+            if not os.path.isabs(w):
+                if base is None:
+                    continue
+                w = os.path.join(base, w)
+            if len(w) > _MAX_PATH:
+                continue
+            real = os.path.realpath(w).lower()
+            if any(real == c or real.startswith(c.rstrip("/") + "/") for c in cache):
+                return True
+    except Exception:
+        return True
+    return False
+
+
+# _cant_follow (what the guard couldn't follow, in plain words) is in
+# agentavow_shell_guard.py.
+
+
+def _ask_about_allow_list(codex: bool = False, grok: bool = False,
+                          named: bool = True, why: str = "", settings: bool = False) -> None:
+    """Put the step to the person (Codex: stop it). ``named``: the step names the files
+    (or a path to them); otherwise it is built in a way the guard can't follow, and the
+    reason says so instead of claiming it touches them. ``why``: what the guard could
+    not follow, in plain words (:func:`_cant_follow`), named in that reason.
+    ``settings``: the step reaches the settings folder, and the reason names it."""
+    what = ("this reads or changes " + (_SETTINGS_WHAT if settings else _OWN_FILES_WHAT)
+            if named or settings else
+            "this command is built in a way it can't check"
+            + (f" (it uses {why})" if why else "") + ", so it might reach "
+            + _OWN_FILES_WHAT)
+    reason = f"AgentAvow: {what}. Only approve it if you asked for this yourself."
     if codex:  # Codex cannot ask: stop it, and say how the person does it themselves
-        reason = ("AgentAvow: this reads or changes AgentAvow's own files (~/.cache/agentavow: "
-                  "the grades, the list of servers you allowed past a Do not connect answer, "
-                  "and the key behind its confirmation codes). Codex cannot ask you first, "
+        reason = (f"AgentAvow: {what}. Codex cannot ask you first, "
                   "so AgentAvow stopped it. If you asked for this yourself, do it in your "
                   "own terminal outside Codex, or switch AgentAvow's hooks off in Codex "
                   "(/hooks) for this session.")
@@ -4301,7 +5027,7 @@ def codex_deny_reason(body: str, targets: list[dict], pkg_lines: list[str],
 # --- An exposed Vite dev server of an exploited version (#687 part C) ---------------
 # Before Claude starts a Vite dev / preview server reachable from the network (`vite
 # --host`, a dev script that passes it, or `server.host` in vite.config), the installed
-# vite's stored grade is read (the package-grade request this hook already makes;
+# vite's stored answer is read (the package-answer request this hook already makes;
 # nothing new leaves the machine) and a one-line warning is shown when it carries an
 # advisory CISA lists as exploited. Warn-only and fail-open: it never asks or denies.
 _LOOPBACK = frozenset({"localhost", "127.0.0.1", "::1", "[::1]"})
@@ -4314,7 +5040,7 @@ _VITE_WRAPPERS = frozenset({"sudo", "env", "cross-env", "cross-env-shell", "nohu
 # Runner options that take a value (`pnpm --filter web dev`, `npm --prefix web run dev`).
 _RUNNER_OPTS = frozenset({"--filter", "-F", "-C", "--dir", "--prefix", "--cwd",
                           "--workspace", "-w"})
-VITE_FETCH_TIMEOUT = 4.0  # seconds for the one stored-grade read; no adoption lookup
+VITE_FETCH_TIMEOUT = 4.0  # seconds for the one stored-answer read; no adoption lookup
 
 
 def _words(seg: str) -> list[str]:
@@ -4550,17 +5276,14 @@ def main() -> None:
     if payload.get("hook_event_name") not in (None, "PreToolUse"):
         return
     codex = host == "codex"
-    try:
-        touches = _touches_own_files(payload)
-    except Exception:
-        # The reading broke: asked whenever the step mentions the name, a cache folder
-        # or a glob, as the shell reader's own fallback does (never a silent pass).
-        try:
-            touches = _may_name_own_files(_own_files_text(payload))
-        except Exception:
-            touches = True
-    if touches:
-        _ask_about_allow_list(codex, grok=host in ("grok", "gemini"))
+    # Read under the watchdog (agentavow_shell_guard._watched): out of time, or broken,
+    # the step is asked about, never let through.
+    v = _watched(_own_files_verdict, payload)
+    if v is None or v.get("timeout"):
+        v = {"touches": True, "named": False, "why": "", "settings": False}
+    if v["touches"]:
+        _ask_about_allow_list(codex, grok=host in ("grok", "gemini"), named=v["named"],
+                              why=v["why"], **({"settings": True} if v["settings"] else {}))
         return
     try:
         pc = _precheck()
@@ -4627,7 +5350,7 @@ def main() -> None:
         if checked:
             pc._save_cache(cache)
     if not lines and not pkg_lines and not vite_lines:
-        return  # Safe packages and nothing else: silent by design
+        return  # Safe to connect packages and nothing else: silent by design
     only_vite = bool(vite_lines) and not lines and not pkg_lines
     lines += pkg_lines + vite_lines
     pc._save_cache(cache)

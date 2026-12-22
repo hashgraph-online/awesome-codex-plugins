@@ -175,8 +175,10 @@ The following manual path is also available for an explicit declaration:
   For either supported JSON interface, add `--harness` to generate launch files for B
   without running any code. Give only B those files alongside the handoff.
 - For an existing app with `verifyBeforeAuthoring`, follow [Verify](references/prepare.md#verify-an-existing-application-before-writing-the-first-package)
-  before write-eval. Obtain local execution approval and a safe JSON request,
-  then use `edd run verify <change> --env docker --input FILE --repo <app>`.
+  before write-eval. Reuse the change's selected environment or ask once.
+  Review the safe JSON input and build context. With upload approval run
+  `edd run verify <change> --env instabox --authorize-upload --input FILE --repo <app>`;
+  for approved local execution replace both Cloud flags with `--env docker`.
   Fix technical blockers, or explicitly record why verification must wait.
   For changes to generated files, [preview a refresh](references/prepare.md#refresh-an-existing-generated-kit)
   before applying it. Do not overwrite custom launch files or silently rebind packages.
@@ -212,7 +214,10 @@ record and the toolchain. When a role
 finishes, the host copies only its outputs into the orchestration checkout and
 submits its receipt using the exact `submit` arguments from dispatch, including
 `--runtime` when present. Never substitute a newer digest. When either
-receipt returns `ready_to_run`, the host shows the two `next_run` options and waits for the user to choose local Docker or cloud InstaBox. Reuse an explicit selection for this run. Give B the selected command to run the sealed eval on that candidate.
+receipt returns `ready_to_run`, reuse the change's selection. Only if `next_run`
+offers two options, ask the user to choose local Docker or Cloud (InstaBox).
+Give B the selected backend in an isolated workspace, never credentials or
+prior upload grants. Obtain fresh upload authorization before a Cloud run.
 The CLI records state. The host launches and resumes the workers.
 
 - Only `spec confirm` records a confirmation: it writes `state: confirmed`

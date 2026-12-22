@@ -174,7 +174,7 @@ def timed_ledger(ledger, clock):
                 return Unknown("local request and response times are out of order")
         except Unknown as problem:
             return problem
-        joined.append({**row, "provider_time": row.get("time"), "time": local["time"],
+        joined.append({**row, "provider_time": row.get("provider_time", row.get("time")), "time": local["time"],
                        "dispatched_at": local["dispatched_at"]})
     return joined
 
@@ -1819,9 +1819,11 @@ def behavior_log(evidence, selected=None):
         rows = []
         for entry in ledger:
             row = {key: entry.get(key) for key in ("seq", "time", "method", "path", "operation", "collection", "status")}
-            if "provider_time" in entry:
-                row["provider_time"] = entry["provider_time"]
-                row["dispatched_at"] = entry["dispatched_at"]
+            # VM proxy receipts may carry the provider clock without a
+            # separate dispatch observation. Never invent a timestamp.
+            for key in ("provider_time", "dispatched_at"):
+                if key in entry:
+                    row[key] = entry[key]
             fields = {}
             for field in selected.get(service, []):
                 if isinstance(field, str) and re.fullmatch(r"body(?:\.[^.*\s]+)+", field):

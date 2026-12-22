@@ -259,6 +259,7 @@ _MOVED: Dict[str, Tuple[str, ...]] = {
         "version_tuple",
         "version_verdict",
         "warn_gate_once",
+        "_warn_probe_failure",
     ),
     "sandbox_rungs": (
         "CODEX_HOME_CHECK_MARKER",

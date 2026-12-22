@@ -13,3 +13,7 @@ Build `curve.csv` from monthly Wayback captures of the one streaming profile, wi
 ## Failure and validation
 
 A month with no capture is a gap, not zero, and the curve never mixes in a second tracker. The leading-channel call is declined because the window holds fewer than 6 moves per channel. Discord rules and announcements may be read; member names and messages are never recorded, and nobody is contacted. Every Observed claim resolves to a saved capture or URL with its pull date.
+
+## Decision check
+
+Before paid data collection, quote a range and get explicit approval for the cap. Return an evidence-dated scorecard, page-family table, strongest links and a section on what cannot transfer (capital, contracts, network or timing). Separate observed behavior from inference and avoid claiming that a correlated move caused growth.

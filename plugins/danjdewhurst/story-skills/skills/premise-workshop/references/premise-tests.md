@@ -2,7 +2,7 @@
 
 Separate the author’s facts from proposals. Where the author reserves a decision, leave every option open in the logline, stakes and tests. Trace each claimed motive, consequence or obstacle to the brief. Never turn a possible connection into a fact to pass a test. Phrase fixes as options.
 
-Run these against each logline (recipe in
+Budget one short line per test before composing the logline. Judge scope against the requested form only. Run these against each logline (recipe in
 `../../story-init/references/title-logline.md`). Report each as **pass**,
 **weak**, or **fail** with one sentence of why, and offer one revision for
 each weak or failed test. A premise can fail a test on purpose (a quiet

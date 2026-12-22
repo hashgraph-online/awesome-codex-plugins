@@ -1,5 +1,5 @@
-{"id":"valid-v2-report","command":"report","input":"assets/fixtures/reports/valid-v2.ko.md","expectedExit":0}
-{"id":"static-only-visual-claim-rejected","command":"report","input":"assets/fixtures/reports/invalid-static-claim.ko.md","expectedExit":1,"expectedError":"RENDER_CLAIM_CONFLICT"}
+{"id":"valid-v2-report","command":"report","input":"assets/fixtures/reports/valid-v2.md","expectedExit":0}
+{"id":"static-only-visual-claim-rejected","command":"report","input":"assets/fixtures/reports/invalid-static-claim.md","expectedExit":1,"expectedError":"RENDER_CLAIM_CONFLICT"}
 {"id":"valid-brand-waiver","command":"waiver","input":"assets/waiver.example.json","expectedExit":0}
 {"id":"global-waiver-rejected","command":"waiver","input":"assets/fixtures/waivers/invalid-global.json","expectedExit":1,"expectedError":"narrow file path"}
 {"id":"valid-rendered-handoff","command":"rendered","input":"assets/fixtures/rendered-evidence/valid.json","expectedExit":0}
@@ -11,12 +11,12 @@
 {"id":"window-frame-rejected","command":"rendered","input":"assets/fixtures/rendered-evidence/window-frame.json","expectedExit":1,"expectedError":"must be a page frame"}
 {"id":"dimension-mismatch-rejected","command":"rendered","input":"assets/fixtures/rendered-evidence/dimension-mismatch.json","expectedExit":1,"expectedError":"do not match viewport"}
 {"id":"fresh-capture-accepted","command":"rendered","input":"assets/fixtures/rendered-evidence/fresh.json","expectedExit":0}
-{"id":"missing-wcag-table-rejected","command":"report","input":"assets/fixtures/reports/missing-wcag-table.ko.md","expectedExit":1,"expectedError":"WCAG_TABLE_MISSING"}
-{"id":"passing-complete-missing-wcag-rejected","command":"report","input":"assets/fixtures/reports/passing-no-wcag-table.ko.md","expectedExit":1,"expectedError":"WCAG_TABLE_MISSING"}
-{"id":"wcag-list-without-table-rejected","command":"report","input":"assets/fixtures/reports/wcag-list-no-table.ko.md","expectedExit":1,"expectedError":"WCAG_TABLE_MISSING"}
-{"id":"valid-wcag-table-accepted","command":"report","input":"assets/fixtures/reports/valid-wcag-table.ko.md","expectedExit":0}
-{"id":"empty-reason-evidence-rejected","command":"report","input":"assets/fixtures/reports/empty-reason-evidence.ko.md","expectedExit":1,"expectedError":"WCAG_ROW_INCOMPLETE"}
-{"id":"all-ids-one-row-rejected","command":"report","input":"assets/fixtures/reports/all-ids-one-row.ko.md","expectedExit":1,"expectedError":"WCAG_ROW_INCOMPLETE"}
-{"id":"wrong-criterion-id-rejected","command":"report","input":"assets/fixtures/reports/wrong-criterion-id.ko.md","expectedExit":1,"expectedError":"WCAG_TABLE_MISSING"}
-{"id":"authorship-claim-rejected","command":"report","input":"assets/fixtures/reports/authorship-claim.ko.md","expectedExit":1,"expectedError":"AUTHORSHIP_CLAIM"}
-{"id":"empty-section-rejected","command":"report","input":"assets/fixtures/reports/empty-section.ko.md","expectedExit":1,"expectedError":"SECTION_EMPTY"}
+{"id":"missing-wcag-table-rejected","command":"report","input":"assets/fixtures/reports/missing-wcag-table.md","expectedExit":1,"expectedError":"WCAG_TABLE_MISSING"}
+{"id":"passing-complete-missing-wcag-rejected","command":"report","input":"assets/fixtures/reports/passing-no-wcag-table.md","expectedExit":1,"expectedError":"WCAG_TABLE_MISSING"}
+{"id":"wcag-list-without-table-rejected","command":"report","input":"assets/fixtures/reports/wcag-list-no-table.md","expectedExit":1,"expectedError":"WCAG_TABLE_MISSING"}
+{"id":"valid-wcag-table-accepted","command":"report","input":"assets/fixtures/reports/valid-wcag-table.md","expectedExit":0}
+{"id":"empty-reason-evidence-rejected","command":"report","input":"assets/fixtures/reports/empty-reason-evidence.md","expectedExit":1,"expectedError":"WCAG_ROW_INCOMPLETE"}
+{"id":"all-ids-one-row-rejected","command":"report","input":"assets/fixtures/reports/all-ids-one-row.md","expectedExit":1,"expectedError":"WCAG_ROW_INCOMPLETE"}
+{"id":"wrong-criterion-id-rejected","command":"report","input":"assets/fixtures/reports/wrong-criterion-id.md","expectedExit":1,"expectedError":"WCAG_TABLE_MISSING"}
+{"id":"authorship-claim-rejected","command":"report","input":"assets/fixtures/reports/authorship-claim.md","expectedExit":1,"expectedError":"AUTHORSHIP_CLAIM"}
+{"id":"empty-section-rejected","command":"report","input":"assets/fixtures/reports/empty-section.md","expectedExit":1,"expectedError":"SECTION_EMPTY"}

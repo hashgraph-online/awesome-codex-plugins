@@ -31,3 +31,7 @@ against the actual speech. Inspect aspect ratio, crop, safe areas, legibility,
 audio levels, and destination settings on any returned render. If only the
 manual handoff exists, report those render checks as pending. No output state
 may imply generated, rendered, uploaded, or published media without that action.
+
+## Decision check
+
+Use frame-addressable rendering for UI demonstrations, charts and exact on-screen copy; choose generative footage when motion or mood matters more than exact text. Establish aspect, frame rate, duration, captions and rights first. Preview first and last frames, timing, audio and safe areas before offering the export.

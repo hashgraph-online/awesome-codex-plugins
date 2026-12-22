@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "rpg-ai-selfie": {
+      "type": "http",
+      "url": "https://rpgaiselfie.com/mcp"
+    }
+  }
+}

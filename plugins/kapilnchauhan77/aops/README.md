@@ -2,29 +2,19 @@
 
 [![HOL Guard](https://hol.org/api/registry/badges/plugin?slug=kapil-chauhan%2Faops&metric=release&format=svg)](https://hol.org/registry/plugins/kapil-chauhan%2Faops?utm_source=hol_marketplace&utm_medium=plugins_badge&utm_campaign=plugins&utm_content=kapil-chauhan%2Faops&ref=plugin-author-65d535aa)
 
-**aops routes coding tasks across accounts and models in Codex, Claude Code and Antigravity.** If a Codex or Claude Code account hits its limit, the next available worker can continue from a saved progress note.
+**aops automatically routes coding tasks across accounts and models in Codex, Claude Code and Antigravity.** You choose which CLIs and models to try first. aops skips accounts in cooldown.
 
-[Install aops](#install-aops) · [Try the offline demo](#try-the-offline-demo) · [Explore a handoff in your browser](https://kapilnchauhan77.github.io/aops/) · [Compare retry limits](https://kapilnchauhan77.github.io/aops/friction.html#retry) · [Compare costs](#compare-costs)
+Suppose Claude Code edits a parser and hits its quota before running the tests. If Codex is next, it gets the brief, the reason Claude stopped and any saved progress note. With a task key, aops also checks which Git paths changed during the failed write attempt. Codex can inspect the edit and run the tests.
 
-
-- After setup, **[aops selects tools automatically](#use-the-optional-tools)**. A frontend edit can trigger browser checks at phone and desktop widths. The 11 commands include nine adapters plus `aops tools 100x` and `aops tools verify`.
-- **[Kapil UI](#kapil-ui)** applies your locally saved project preferences to frontend builds and UI checks.
-- For **[independent review](#automatic-software-review)**, a second CLI checks changes against your brief in read-only mode. The Prashanth format ranks findings by severity and explains each problem, its impact and the fix. The builder can make up to two repairs.
-- After setup, **[100x](#verify-software-changes-with-100x)** checks evidence for changed source files on frontend builds, backend builds and UI checks. An [acceptance file](#check-a-release-against-the-brief) ties your brief to the properties and user journey that must pass before aops reports release readiness.
-
-**[v0.15.0 results at `1dfae52`](https://github.com/kapilnchauhan77/aops/tree/1dfae52af085e9330f40232af9e51fe6d434ce1d/verify)** · All **86 verification checks** passed. A separate run passed **120 tests**. Of the 86 checks, 85 used samples and one covered all 64 combinations of the [release decision’s six inputs](https://github.com/kapilnchauhan77/aops/blob/1dfae52af085e9330f40232af9e51fe6d434ce1d/tests/test_shipment.py#L28-L35).
-
-In a live test on a sample page, Codex changed a contact link’s label. Design and browser checks ran before and after the edit. Claude Code approved the change. With no acceptance file, `shipment.ready` stayed `false`. Antigravity tests used simulated responses because a quota limit blocked the live run.
+[Explore a simulated handoff](https://kapilnchauhan77.github.io/aops/) · [Try the offline demo](#try-the-offline-demo) · [Install aops](#install-aops) · [Compare retry limits](https://kapilnchauhan77.github.io/aops/friction.html#retry) · [Compare costs](#compare-costs)
 
 ## Try the offline demo
 
-With Git and [uv](https://docs.astral.sh/uv/) on macOS, Linux or WSL, run this command. The first download needs internet access. The demo itself runs offline without API keys or provider accounts.
+Run the real router in a temporary directory with two simulated accounts. You need Git and [uv](https://docs.astral.sh/uv/) on macOS, Linux or WSL. The first download needs internet access. The demo needs no API keys or provider accounts.
 
 ```sh
 uvx --isolated --from git+https://github.com/kapilnchauhan77/aops.git@main aops demo
 ```
-
-If `aops --help` lists `demo`, run `aops demo` directly, even before `aops init`. Older installations such as v0.14.0 lack this command. Use the `uvx` command above to try it without replacing your installation.
 
 ```text
 aops demo uses two simulated local accounts.
@@ -33,7 +23,9 @@ Alpha saved 8 + 13 = 21, then hit its quota.
 Beta verified the subtotal and finished with 21 + 5 = 26.
 ```
 
-The demo runs the real router in a temporary directory. Alpha saves a subtotal and a unique marker in its note. Beta has to return that marker with the correct total. If the note goes missing, the demo reports an error.
+How do you know Beta read the note? Alpha saves a unique marker alongside the subtotal. The demo fails if Beta returns 26 without that marker.
+
+If `aops --help` lists `demo`, run `aops demo` directly, even before `aops init`. Older installations such as v0.14.0 lack this command. Use the `uvx` command above to try it without replacing your installation.
 
 <details>
 <summary>Run more offline examples from a Git checkout</summary>
@@ -92,6 +84,23 @@ To reproduce the [browser examples](https://kapilnchauhan77.github.io/aops/), ru
 
 [Run the experiment in Google Colab](https://colab.research.google.com/github/kapilnchauhan77/aops/blob/main/examples/agent-handoff.ipynb) or [read the notebook on GitHub](examples/agent-handoff.ipynb). Compare a quota failure with and without a task key, then resume a timed-out task. The notebook uses mock workers and needs no API keys.
 
+## Review changes and track costs
+
+- **[Tool selection](#use-the-optional-tools).** After setup, aops selects relevant tools for each task. A frontend edit can trigger browser checks at phone and desktop widths. The 11 commands include nine adapters plus `aops tools 100x` and `aops tools verify`.
+- **[Kapil UI](#kapil-ui)** applies your locally saved project preferences to frontend builds and UI checks.
+- **[Independent review](#automatic-software-review).** A second CLI checks the changes against your brief in read-only mode. The Prashanth review format ranks findings by severity and explains each problem, its impact and the fix. The builder can make up to two repairs.
+- **[Release checks](#check-a-release-against-the-brief).** After setup, [100x](#verify-software-changes-with-100x) checks evidence for changed source files on frontend builds, backend builds and UI checks. An acceptance file specifies which properties and user journey must pass before aops reports release readiness.
+- **[Failed attempts by model](#compare-costs).** In aops 0.11.0 or later, `aops usage --days 2 --by-model` reads local history to show time spent on failed attempts and reported list prices. If a price is missing, the full cost stays unknown.
+
+<details>
+<summary>What the v0.15.0 tests and live review covered</summary>
+
+**[v0.15.0 results at `1dfae52`](https://github.com/kapilnchauhan77/aops/tree/1dfae52af085e9330f40232af9e51fe6d434ce1d/verify)** · All **86 verification checks** passed. A separate run passed **120 tests**. Of the 86 checks, 85 used samples and one covered all 64 combinations of the [release decision's six inputs](https://github.com/kapilnchauhan77/aops/blob/1dfae52af085e9330f40232af9e51fe6d434ce1d/tests/test_shipment.py#L28-L35).
+
+In a live test on a sample page, Codex changed the label on a contact link. Design and browser checks ran before and after the edit. Claude Code approved the change. With no acceptance file, `shipment.ready` stayed `false`. Antigravity tests used simulated responses because a quota limit blocked the live run.
+
+</details>
+
 | Goal | What aops does | What you control |
 | --- | --- | --- |
 | Keep work moving | Spreads concurrent runs across available accounts and skips those in cooldown. | Which accounts can run and how many tasks each can handle. |
@@ -110,7 +119,9 @@ To install aops on macOS, Linux or WSL, use Python 3.10+. With Git and uv, you c
 uv tool install git+https://github.com/kapilnchauhan77/aops.git@main
 ```
 
-If your shell cannot find `aops`, add the executable directory printed by uv to your `PATH`. You can also use the [standalone Python script](https://github.com/kapilnchauhan77/aops/releases/latest/download/aops). Verify it against the [release checksums](https://github.com/kapilnchauhan77/aops/releases/latest), make it executable and put it on your `PATH`.
+If your shell cannot find `aops`, add the executable directory printed by uv to your `PATH`.
+
+The Python package includes [nine optional tool adapters](#use-the-optional-tools). The [standalone Python script](https://github.com/kapilnchauhan77/aops/releases/latest/download/aops) omits them. If you choose the script, verify it against the [release checksums](https://github.com/kapilnchauhan77/aops/releases/latest), make it executable and put it on your `PATH`.
 
 To route tasks to real provider CLIs, initialize aops.
 
@@ -350,6 +361,8 @@ aops run --task-type backend-build --task-key parser-fix \
 ```
 
 Resume requires an unfinished task with the same key, workspace, task type, access mode, and brief. Check the branch and any external actions yourself. A checkpoint cannot undo an edit or tell you whether a deployment finished. Run `aops checkpoint clear parser-fix` when you no longer need the record.
+
+On `main` after v0.15.0, check `aops checkpoint show parser-fix` for `files_warning`. The next worker gets the same warning if the list exceeds 20 distinct paths, a previously visible path disappears from Git status, or the second Git scan fails. The checkpoint keeps up to 20 paths. Compare `git status --short` and recent commits with the saved note. Even a clean checkout can be missing an earlier edit.
 
 ### Save progress automatically on failed writes
 
@@ -683,6 +696,8 @@ For text, run `aops usage --friction --days 2`. On older versions with `--fricti
 
 Find which tasks spent the most time on unsuccessful attempts. The report reads the local usage ledger and groups attempts by operator, task type and issue. A run can have several failed attempts and still get a usable response later. The same run can appear in multiple groups. Attempt times can overlap.
 
+`timeout_with_output` identifies timeouts with a recorded output marker. Captured text does not establish completion. Check files, checkpoints and external actions before retrying. Other timeouts appear as `timeout`, including attempts with no marker. To count all timeouts in scripts, sum attempts for both issue values.
+
 Each group shows how many failed attempts reported a USD list price. With two receipts for three attempts, the subtotal covers only those two. JSON reports the count in `list_cost_reported_attempts` and the subtotal in `reported_list_cost_usd`. The subtotal is `null` without receipts. The full `total_list_cost_usd` stays `null` until every attempt in the group has a price. Your provider's bill can differ.
 
 For repeated review failures, check the brief for competing output instructions or [try structured verdicts](#get-a-structured-verdict-from-claude-code). For recurring timeouts, split the task and [save a checkpoint](#resume-after-an-account-switch).
@@ -707,6 +722,8 @@ aops run --task-type backend-build --prompt-file task.txt --cwd "$PWD" \
 ```
 
 Suppose the first attempt fails after 25 minutes. The next fails after 20 minutes. aops stops there because the failures took 45 minutes in total. If the second attempt had succeeded, you would have received its answer.
+
+With the settings above, an attempt that times out after 30 minutes leaves enough budget to start another full 30-minute attempt. To stop after one full timeout and still allow a retry after a quick quota error, pair `--timeout 1800` with `--retry-budget 30m`.
 
 | Option | What it controls |
 | --- | --- |
@@ -769,7 +786,13 @@ Compare **cost per verified result**. Try a cheaper model first for routine look
 
 ### How much input came from cache?
 
-Run `aops usage --help` to see whether your version supports `--cache-reads`. This option is available on `main` after v0.15.0.
+Run `aops usage --help` and look for `--cache-reads`. If the flag is missing and you installed aops with uv, use Git and uv to update from `main`.
+
+```sh
+uv tool install --reinstall git+https://github.com/kapilnchauhan77/aops.git@main
+```
+
+If you use the standalone script, follow the [download and checksum instructions](#install-aops). Run `aops usage --help` again to confirm that the updated command lists `--cache-reads`.
 
 ```sh
 aops usage --cache-reads --days 2
@@ -798,6 +821,16 @@ aops writes state even for read tasks. `$AOPS_HOME/logs/` contains per-attempt o
 </details>
 
 ## Use aops from a coding agent
+
+Two optional caller-side skills complement [distribute](skills/distribute/SKILL.md):
+
+- [aops-resume-work](skills/aops-resume-work/SKILL.md): check whether to resume interrupted work or retire it. For a read-only check, ask “Which of my largest Git worktrees have open files? Which are only a shell’s working directory?”
+- [aops-pr-followthrough](skills/aops-pr-followthrough/SKILL.md): prepare a PR, bind checks to its current commit, and use one read-only watcher when requested.
+
+The Codex and Claude Code plugins bundle both skills; the Python package ships their
+files under `share/aops/skills` for manual installation. They do not add hooks,
+watchers, model calls, or permissions on their own. See the [tstack review](docs/tstack-adoption.md)
+for attribution and the selection rationale.
 
 For the skill alone, install the [distribute skill](skills/distribute/SKILL.md) with the Skills CLI. Skip this if you installed the [Codex plugin](#codex-plugin) or [Claude Code plugin](#claude-code-plugin).
 

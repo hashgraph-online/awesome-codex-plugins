@@ -1,0 +1,9 @@
+# What a plugin catalog or a Codex install leaves out of easybrandkit: the
+# brand kits a run writes, local files and anything secret.
+node_modules/
+easybrandkit-*/
+brand/
+.env
+.env.*
+*.log
+.DS_Store

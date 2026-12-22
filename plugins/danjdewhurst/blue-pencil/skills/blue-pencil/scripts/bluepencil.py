@@ -2706,9 +2706,13 @@ _AUX_NOT_RE = re.compile(
 )
 
 
-def _claim_index(text: str) -> dict:
-    """Group clauses by their affirmative form. A repeated key is ambiguous."""
+_OBLIGATION_RE = re.compile(r"\b(must|should)(n't)?\b")
+
+
+def _claim_indexes(text: str) -> tuple:
+    """Index clauses by affirmative form and by text around must or should. A repeated key is ambiguous."""
     index = {}
+    obligations = {}
     # Skip clauses with masked subjects, but allow prose beside comments.
     prose = prepare(text, keep_quotes=True, mark_inline=True).prose
     prose = re.sub(r"(?m)^[ \t]*(?:>[ \t]*)+", "", prose)
@@ -2722,24 +2726,67 @@ def _claim_index(text: str) -> dict:
                 continue
             visible = "".join(c for c in clause if unicodedata.category(c) != "Cf")
             key = unicodedata.normalize("NFC", _norm_quotes(visible)).casefold()
-            key = re.sub(r"(?<!\w)(\*{1,3}|_{1,3})(\w+(?:'\w+)?)\1(?!\w)", r"\2", key)
+            key = re.sub(r"(?<!\w)(\*{1,3}|_{1,3})(\w+(?:'\w+)?(?: \w+(?:'\w+)?)*)\1(?!\w)",
+                         r"\2", key)
             key = _NEGATIVE_AUX_RE.sub(lambda m: _NEGATIVE_AUX[m.group()] + " not", key)
+            # Group both polarities together to reject competing matches,
+            # but require equal polarity when comparing the two clauses.
+            modal = _OBLIGATION_RE.search(key)
+            if modal and not _OBLIGATION_RE.search(key, modal.end()):
+                suffix = key[modal.end():]
+                negative = bool(modal[2]) or suffix.startswith(" not ")
+                if not modal[2] and negative:
+                    suffix = suffix[4:]
+                if suffix.startswith(" ") and suffix != " not" and re.search(r"\w", suffix):
+                    frame = (key[:modal.start()], suffix)
+                    entry = (clause, modal[1], negative)
+                    obligations[frame] = None if frame in obligations else entry
+            prohibition = key.startswith("do not ")
             key, count = _AUX_NOT_RE.subn(r"\1 ", key)
             if count > 1 or re.search(r"\bnot\b", key):
                 continue
-            index[key] = None if key in index else (clause, bool(count))
-    return index
+            index[key] = None if key in index else (clause, bool(count), prohibition)
+    return index, obligations
 
 
 def _negation_warnings(old: str, new: str) -> list:
-    before = _claim_index(old)
-    after = _claim_index(new)
+    return _claim_warnings(old, new)[0]
+
+
+def _claim_warnings(old: str, new: str) -> tuple:
+    before, old_duties = _claim_indexes(old)
+    after, new_duties = _claim_indexes(new)
     warnings = []
     for key, original in before.items():
+        if not original:
+            continue
         edited = after.get(key)
-        if original and edited and original[1] != edited[1]:
+        # Prefer exact matches (including ambiguous ones). Only pair a
+        # prohibition with a bare command if neither survived on its own.
+        if key not in after:
+            if original[2]:
+                alternate = key.removeprefix("do ")
+                if alternate not in before:
+                    edited = after.get(alternate)
+            elif not original[1]:
+                alternate = "do " + key
+                if alternate not in before:
+                    candidate = after.get(alternate)
+                    if candidate and candidate[2]:
+                        edited = candidate
+        if edited and original[1] != edited[1]:
             warnings.append({"before": original[0], "after": edited[0]})
-    return warnings
+    # A negation elsewhere in the clause may explain the same edit.
+    used_before = {change["before"] for change in warnings}
+    used_after = {change["after"] for change in warnings}
+    duties = []
+    for frame, original in old_duties.items():
+        edited = new_duties.get(frame)
+        if not original or not edited or original[0] in used_before or edited[0] in used_after:
+            continue
+        if original[2] == edited[2] and original[1] != edited[1]:
+            duties.append({"before": original[0], "after": edited[0]})
+    return warnings, duties
 
 
 def compare(old: str, new: str, context: str = "") -> dict:
@@ -2772,6 +2819,7 @@ def compare(old: str, new: str, context: str = "") -> dict:
     missing = _diff_anchors(a_old, a_new, new_raw)
     added = _diff_anchors(a_new, a_ctx, old_raw)
     s_old, s_new = scan(old), scan(new)
+    negations, obligations = _claim_warnings(old, new)
     return {
         "words": {
             "before": p_old["words"],
@@ -2780,7 +2828,8 @@ def compare(old: str, new: str, context: str = "") -> dict:
         },
         "drift": drift,
         "quantity_warnings": _quantity_warnings(old, new),
-        "negation_warnings": _negation_warnings(old, new),
+        "negation_warnings": negations,
+        "obligation_warnings": obligations,
         "missing": missing,
         "added": added,
         "artefacts": {"before": len(s_old["artefacts"]), "after": len(s_new["artefacts"])},
@@ -2949,9 +2998,12 @@ def render_compare(res: dict) -> str:
         out.append("Check these quantities against the source:")
         out.extend("  " + warning for warning in res["quantity_warnings"])
         out.append("")
-    if res["negation_warnings"]:
-        out.append("Check these negation changes against the source:")
-        for change in res["negation_warnings"]:
+    for kind in ("negation", "obligation"):
+        changes = res[kind + "_warnings"]
+        if not changes:
+            continue
+        out.append("Check these %s changes against the source:" % kind)
+        for change in changes:
             out.append("  %s -> %s" % (change["before"], change["after"]))
         out.append("")
     out.append("Voice drift (FLAG = a move towards model house style, or a big move either way; each flag needs a reason from the brief):")

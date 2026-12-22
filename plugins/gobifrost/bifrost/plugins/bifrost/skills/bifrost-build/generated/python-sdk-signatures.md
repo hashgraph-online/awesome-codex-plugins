@@ -80,6 +80,22 @@ Create, read, and share generated files from workflows.
 
 **`config.set(key: str, value: Any, is_secret: bool = False, scope: str | None = None) -> None`**
 
+### connections
+
+Inspect field provenance or replace non-secret overrides.
+
+**`connections.get_mapping(integration_id: UUID | str, mapping_id: UUID | str) -> ConnectionFieldInspection`**
+  Return non-secret overrides and effective-source labels for a mapping.
+
+**`connections.get_mcp(connection_id: UUID | str) -> ConnectionFieldInspection`**
+  Return non-secret overrides and effective-source labels for an MCP connection.
+
+**`connections.update_mapping(integration_id: UUID | str, mapping_id: UUID | str, connection_field_overrides: dict[str, str]) -> ConnectionFieldInspection`**
+  Replace a mapping's non-secret overrides; pass ``{}`` to clear.
+
+**`connections.update_mcp(connection_id: UUID | str, connection_field_overrides: dict[str, str]) -> ConnectionFieldInspection`**
+  Replace an MCP connection's non-secret overrides; pass ``{}`` to clear.
+
 ### events
 
 Event publishing operations (async).
@@ -122,6 +138,9 @@ Event publishing operations (async).
 
 **`files.stat(path: str, location: str = 'workspace', mode: Mode = 'cloud', scope: str | None = None) -> dict`**
 
+**`files.upload(path: str, source: bytes | AsyncIterable[bytes], size: int | None = None, content_type: str = 'application/octet-stream', location: str = 'workspace', scope: str | None = None, sha256: str | None = None) -> FileUploadResult`**
+  Upload bytes or a known-length async stream to managed storage.
+
 **`files.write(path: str, content: str, location: str = 'workspace', mode: Mode = 'cloud', expected_version: str | None = None, create_only: bool = False, scope: str | None = None) -> None`**
 
 **`files.write_bytes(path: str, content: bytes, location: str = 'workspace', mode: Mode = 'cloud', expected_version: str | None = None, create_only: bool = False, scope: str | None = None) -> None`**
@@ -142,7 +161,7 @@ Event publishing operations (async).
 
 **`integrations.find_mapping(name: str, entity_id: str, instance: str | None = None) -> IntegrationMappingFindResult | None`**
 
-**`integrations.get(name: str, scope: str | None = None, oauth_scope: str | None = None, instance: str | None = None, on_missing: Literal['fail', 'default'] = 'fail') -> IntegrationData | None`**
+**`integrations.get(name: str, scope: str | None = None, oauth_scope: str | None = None, instance: str | None = None, on_missing: Literal['fail', 'default'] = 'fail', personal: bool = False) -> IntegrationData | None`**
 
 **`integrations.get_mapping(name: str, scope: str | None = None, entity_id: str | None = None, instance: str | None = None) -> IntegrationMappingResponse | None`**
 
@@ -244,7 +263,7 @@ On-demand organization-scoped reporting operations.
 
 **`tables.bulk_upsert(table: str, documents: list[dict[str, Any]], scope: str | None = None, created_by: str | None = None, updated_by: str | None = None, conflict_retries: int = 2) -> BulkUpsertResult`**
 
-**`tables.count(table: str, where: dict[str, Any] | None = None, scope: str | None = None) -> int`**
+**`tables.count(table: str, where: dict[str, Any] | None = None, scope: str | None = None, group_by: str | None = None) -> int | DocumentCountResult`**
 
 **`tables.create(name: str, description: str | None = None, table_schema: dict[str, Any] | None = None, scope: str | None = None, app: str | None = None) -> TableInfo`**
 

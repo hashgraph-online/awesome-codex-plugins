@@ -1,6 +1,7 @@
 ---
 name: awesome-code-review-jury
-description: "Multi-model panel review of a code change: blind reviewers, then one cross-examined verdict. Use when asked for a second opinion, a multi-model or panel review, or a high-stakes review."
+description: "Multi-model panel review of a code change: blind reviewers, then one cross-examined verdict. Use when asked for a second opinion or a multi-model, panel or jury review of a change."
+disable-model-invocation: true
 license: MIT
 metadata:
   author: Khasky

@@ -24,7 +24,8 @@ directory only if you want MCP. This replaces its `node_modules/` and writes npm
 
 MCP telemetry is off by default in Claude Code. Use `/plugin configure e2e@e2e`
 and restart Claude Code to change it. Claude saves your choice in its plugin
-settings. Only **Yes** lets the server save a random ID in
+settings. If you previously chose **Yes**, turn on the new switch to opt in
+again. Only opting in lets the server save a random ID in
 `~/.config/e2e/telemetry.json` and send [anonymous usage data](https://e2e.com/docs/telemetry).
 Existing opt-outs still apply. This setting doesn't change the standalone CLI.
 
@@ -63,16 +64,9 @@ copilot plugin marketplace add e2e-inc/e2e
 copilot plugin install e2e@e2e
 ```
 
-Cursor loads plugins from `~/.cursor/plugins/local/`. Copy this directory
-there, then run **Developer: Reload Window**:
-
-```bash
-repo=$(mktemp -d)
-git clone --depth 1 https://github.com/e2e-inc/e2e "$repo"
-mkdir -p ~/.cursor/plugins/local
-rm -rf ~/.cursor/plugins/local/e2e
-cp -R "$repo/plugins/e2e" ~/.cursor/plugins/local/
-```
+For Cursor, copy the repository's `plugins/e2e` directory to
+`~/.cursor/plugins/local/e2e`, then run **Developer: Reload Window**.
+See the [Cursor install commands](https://e2e.com/docs/reference/cli#plugins-and-skill-registries).
 
 On Teams and Enterprise, local plugins need the admin setting Allow Local
 Plugin Imports, or an admin imports `e2e-inc/e2e` under Team Marketplaces
@@ -88,7 +82,7 @@ Start a new session after installing. The plugin and CLI have separate
 versions. Update the plugin with `claude plugin marketplace update e2e` followed by
 `claude plugin update e2e@e2e`, or in Codex with
 `codex plugin marketplace upgrade e2e`, then start a new session. In
-Cursor, run the commands above again.
+Cursor, replace the local copy and reload the window.
 
 For local MCP previews, run `npm ci --ignore-scripts` in `plugins/e2e` first.
 Claude Code doesn't install dependencies in the local marketplace's source tree.
@@ -104,9 +98,8 @@ The plugin is not listed in any client's public directory.
 ## Requirements
 
 Node.js 24.8 or newer, or 22.22.3 or newer on Node.js 22. In a project that
-does not use e2e yet, the skill asks before setting it up. Agent steps need a
-model: an AI SDK provider key, or a ChatGPT subscription through
-`npx e2e login openai`.
+does not use e2e yet, the skill asks before setting it up. For agent steps,
+use an AI SDK provider key or [sign in with a ChatGPT subscription](https://e2e.com/docs/reference/cli#e2e-login).
 
 ## MCP server
 
@@ -119,8 +112,8 @@ only if you explicitly opt in to [anonymous telemetry](#data) and saving an ID
 in `~/.config/e2e/telemetry.json`. Keep any existing opt-outs in place.
 
 In Codex, Cursor, GitHub Copilot and Devin, the
-plugin registers the e2e MCP server as `npx -y e2e@<version> mcp` (from
-`mcp.json` or Devin's manifest) using the same CLI version as Claude Code.
+plugin uses `npx` to download and run the MCP server without prompting.
+`mcp.json` and Devin's manifest pin the same CLI version as Claude Code.
 Codex starts the plugin's server in the plugin's own directory, not the
 project's, so the server finds no project config on its own. The agent opens
 a session by passing the config's absolute path,
@@ -135,15 +128,21 @@ Writing and running tests through the CLI does not require an MCP connection.
 - The e2e CLI sends anonymous usage telemetry (commands, engines, versions,
   failure codes; never test content, app content, or credentials) to a
   PostHog project run by the e2e maintainers. Turn it off with
-  `E2E_TELEMETRY_DISABLED=1`, `DO_NOT_TRACK=1`, or `npx e2e telemetry disable`.
-  See [Telemetry](https://e2e.com/docs/telemetry).
-- `npx e2e feedback` sends a report to the same project. The skill shows the
-  report first and sends it only when you agree.
+  `E2E_TELEMETRY_DISABLED=1` or `DO_NOT_TRACK=1`, or
+  [save your opt-out with the CLI](https://e2e.com/docs/telemetry#opt-out).
+- The [feedback command](https://e2e.com/docs/reference/cli#e2e-feedback)
+  sends a report to the same project. The skill shows the report first and
+  sends it only when you agree.
 - Agent steps send the redacted screen to the model provider you configure.
   See [Security](https://e2e.com/docs/reference/security) for what
   is redacted.
 
 ## Maintain the package
+
+For Anthropic's directory, submit `e2e-inc/e2e` with plugin path
+`plugins/e2e`. The repository root is the marketplace. Validate from the
+repo root with `claude plugin validate --profile directory --strict plugins/e2e`.
+The directory also runs a separate policy review and security scan.
 
 Edit skill Markdown in the monorepo's `skills/` directory, then run
 `pnpm plugins:sync`. Commit the generated copies with the source changes.

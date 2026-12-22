@@ -1,9 +1,9 @@
 ---
 name: deja-vu
-description: Search and recall past AI coding sessions across 54 coding agents (Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Qwen Code, Cline, Zed, and more) on this machine via the deja MCP server or CLI. Use before your first edit, plan, review, or audit, before debugging an error, when concrete file/error/flag names appear mid-task, and before saying something does not exist on this machine.
+description: Search and recall past AI coding sessions across 55 coding agents (Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Qwen Code, Cline, Zed, and more) on this machine via the deja MCP server or CLI. Use before your first edit, plan, review, or audit, before debugging an error, when concrete file/error/flag names appear mid-task, and before saying something does not exist on this machine.
 ---
 
-Search `deja` before re-deriving past work: when the user refers to an earlier session or settled decision, before debugging an error, before recommending a tool or approach, and before telling the user something on this machine does not exist. `deja` indexes local transcripts written by 54 coding agents, including sessions from before `deja` was installed.
+Search `deja` before re-deriving past work: when the user refers to an earlier session or settled decision, before debugging an error, before recommending a tool or approach, and before telling the user something on this machine does not exist. `deja` indexes local transcripts written by 55 coding agents, including sessions from before `deja` was installed.
 
 ## When to search
 
@@ -23,15 +23,13 @@ When the MCP server is wired, expose one tool, `deja`, with a `mode` matched to 
 - `orient` — at task start in an unfamiliar project, recent commands run and files touched.
 - `recall` — search with 1-3 specific terms, scoped to the current project first (`--project` / `--harness` equivalents in parameters).
 - `context` — full digest of the best-matching session with code changes once a hit looks relevant.
-- `remember` — save one settled, self-contained decision when corrected by the user or after uncovering a non-obvious gotcha.
+- `remember` — save one settled, self-contained decision when corrected by the user or after uncovering a non-obvious gotcha (`scope: "team"`, `kind`, `topic`, `body` for shared team memory).
 - `handoff` — save or pick up an active task snapshot when switching agents (`id` or harness name).
-- `wip` — before starting or picking up work in a repo, the latest session's active goals, edits, and next steps.
-- `review` — before reviewing local changes or a git revision (`rev`), past sessions and `repo:` notes for the touched files.
-- `origin` — to trace provenance of current changes or a commit/branch (`rev`), which sessions introduced them.
+- `review` — before reviewing local changes or a git revision (`rev`), past sessions and team notes for the touched files (also covers revision origin).
 
 ## CLI fallback
 
-When the MCP tool is not wired in this session, call the `deja` binary directly (or `npx -y @vshulcz/deja-vu ...` if `deja` is not on `PATH`):
+When the MCP tool is not wired in this session, call the `deja` binary directly. If `deja` is not on `PATH`, tell the user it is not installed and point them to the install commands below rather than downloading it automatically:
 
 ```sh
 deja recall "<query>"                  # short ranked session summary, this project first
@@ -39,8 +37,8 @@ deja --framed ctx <query|id-prefix>    # full digest of the top matching session
 deja --framed blame <path>             # sessions that shaped a file or path:line
 deja --framed fix "<pasted error>"     # commands run after the same failing output
 deja --framed how <what>               # real commands and flags used in this repo
-deja remember "<fact>"                 # store one settled decision
-deja --framed wip                      # in-flight task, modified files, and last command
+deja remember "<fact>"                 # store one settled decision (--scope team to share)
+deja --framed handoff                  # in-flight task snapshot, edits, and last command
 ```
 
 Install if missing:
@@ -48,7 +46,7 @@ Install if missing:
 ```sh
 brew install deja-vu
 # or
-npx -y @vshulcz/deja-vu install
+npm install -g @vshulcz/deja-vu && deja install
 ```
 
 ## Handling results and provenance

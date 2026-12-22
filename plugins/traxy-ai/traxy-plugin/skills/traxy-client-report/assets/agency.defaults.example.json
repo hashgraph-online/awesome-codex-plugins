@@ -1,0 +1,46 @@
+{
+  "_readme": "Your agency's identity. Written once and reused for every client report you ever generate \u2014 change your logo here and it changes everywhere. Lives at ./traxy-client-report/agency.defaults.json. Per-client settings live in ./traxy-client-report/{client-slug}.brand.json and override anything here.",
+  "agency": {
+    "name": "Your Agency Name",
+    "tagline": null,
+    "contactName": "Your Name",
+    "contactEmail": "you@youragency.com",
+    "website": "youragency.com",
+    "footerNote": null,
+    "showtraxyAttribution": true,
+    "_tagline": "Your own tagline, as it appears on your website \u2014 e.g. 'LinkedIn growth for B2B founders'. It sits under your logo on every report. Claude pulls candidates from your site and shows them to you; it is not a description of the document, so never 'Client reporting'."
+  },
+  "branding": {
+    "logoPath": null,
+    "_logoPath": "PNG or SVG. SVG prints sharper. Base64-inlined so the report stays one self-contained file you can email.",
+    "logoMaxHeight": 44,
+    "clientLogoPath": null,
+    "headerLayout": "split",
+    "sourceWebsite": null,
+    "_sourceWebsite": "Your website. Claude pulls colors and a logo from it and shows you swatches to confirm \u2014 you don't hunt for hex codes. Extraction is a proposal, never applied without your OK.",
+    "pageFooter": true,
+    "pageFooterNote": null
+  },
+  "theme": {
+    "primary": "#1F3A5F",
+    "accent": "#2E7D6F",
+    "_note": "Set primary and accent; the grays carry legibility and rarely need brand treatment. Chart colors are derived from primary's hue by assets/compute-brand.mjs \u2014 never hand-picked, never guessed.",
+    "ink": "#16181D",
+    "muted": "#6B7280",
+    "hairline": "#E3E6EA",
+    "surface": "#F7F8FA",
+    "paper": "#FFFFFF",
+    "negative": "#9A3B3B"
+  },
+  "delivery": {
+    "emailToAgency": false,
+    "_emailToAgency": "Set true and the finished report is emailed to YOU when it's built. Worth it mainly for scheduled runs, which otherwise produce a report into a session nobody opens.",
+    "to": [],
+    "_to": "Your own address, confirmed with you at setup \u2014 the Gmail connector doesn't expose which account is connected, so it can't be read automatically. This email NEVER goes to your client; a client address here will be dropped. What reaches your client should go from your outbox, in your words.",
+    "cc": [],
+    "publishLink": false,
+    "_publishLink": "Off by default. On, the report is also published as a private hosted page and the email carries that link, so you can open it on a phone or forward the link instead of the file. The report names individual leads, so this is opt-in. The report is never attached to the email either way: an attachment has to be encoded inline, and a rendered report is far too large for that. The files reach you through the chat and your connected folder, which is instant.",
+    "_requires": "A connected Gmail account in the session where the report runs. If it's absent the report is still produced and delivered normally; you just don't get the email.",
+    "_cc": "Colleagues at YOUR agency \u2014 an account manager, whoever covers for you. Not your client."
+  }
+}

@@ -6,7 +6,7 @@ license: MIT
 
 # Honcho memory
 
-You have a persistent memory of this user that survives across sessions, backed by Honcho. The codex-honcho hooks already inject relevant context at the start of each turn, and they record the conversation automatically. This skill is for the times you should reach for memory *actively*.
+You have a persistent memory of this user that survives across sessions, backed by Honcho. The codex-honcho hooks already inject relevant context at session start and record the conversation when saving is enabled. This skill is for the times you should reach for memory *actively*.
 
 ## When to pull memory
 
@@ -21,6 +21,12 @@ Use the Honcho MCP tools:
 - `search` — semantic lookup over past messages
 - `get_peer_context` / `get_representation` — the current model of the user
 - `chat` — ask a natural-language question about the user ("what's their testing style?")
+
+## Inspect this project
+
+Use `get_config` to check the active peers, workspace, session, repository and machine scopes or to diagnose a missing key. For project-specific recall, pass a scope from that result to `chat` or `get_representation`. Respect disabled memory and repository overrides.
+
+Use `set_config` only when asked to change a global Codex setting. Confirm the exact workspace or server with the user before switching. Never request or pass an API key in chat. Direct credential setup to the local CLI.
 
 ## When to save memory
 

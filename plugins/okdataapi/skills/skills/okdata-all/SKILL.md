@@ -1,6 +1,6 @@
 ---
 name: okdata-all
-description: "Public All platforms data through okdata: trending board. 1 endpoints, $0.03 a call. Use when a task needs All platforms data. 通过 okdata 取全网公开数据：热榜。1 个接口，每次 $0.03。"
+description: "Public All platforms data through okdata: texts, trending board. 2 endpoints, $0.028–$0.035 a call. Use when a task needs All platforms data. 通过 okdata 取全网公开数据：texts、热榜。2 个接口，每次 $0.028–$0.035。"
 license: MIT
 ---
 
@@ -8,13 +8,14 @@ license: MIT
 
 > Hot lists from several platforms in one call: Weibo, Zhihu, Baidu, Toutiao, Douyin, Bilibili, Xiaohongshu and Kuaishou. (全网：一次拿到多个平台的热榜：微博、知乎、百度、头条、抖音、B站、小红书、快手。)
 
-1 endpoints, $0.03 a call. Nothing here needs an All platforms account, cookie or QR login.
+2 endpoints, $0.028–$0.035 a call. Nothing here needs an All platforms account, cookie or QR login.
 
 ## Which endpoint answers which question
 
 | Question | Endpoint | Needs | Price |
 |---|---|---|---|
-| All hot lists in one call (全网热榜): The hot lists of Weibo, Zhihu, Baidu, Toutiao, Douyin, Bilibili, Xiaohongshu and Kuaishou in one call: rank, entry, heat and link, each marked with its platform. Ask for some platforms only, and cap how many entries each gives. | `all.trends.list` | nothing | $0.03 per call · about 400 board entries per page |
+| Banned-word check for Chinese post copy (文案违禁词检测): Checks a Chinese text (a post, ad or product listing) against the words platforms ban or limit — absolute claims (最好, 第一), medical promises (根治), refund lures and the like: the banned words and the sensitive words found, in order. Check copy before posting on Xiaohongshu, Douyin and the rest. | `all.texts.check` | `text` | $0.028 per call |
+| All hot lists in one call (全网热榜): The hot lists of Weibo, Zhihu, Baidu, Toutiao, Douyin, Bilibili, Xiaohongshu and Kuaishou in one call: rank, entry, heat and link, each marked with its platform. Ask for some platforms only, and cap how many entries each gives. | `all.trends.list` | nothing | $0.035 per call · about 400 board entries per page |
 
 ## How to call it
 
@@ -22,11 +23,12 @@ license: MIT
 
 - `find` (free, no key): Describe the data you need in words; get up to five capabilities with what they need, the price and a ready call. It never offers another platform in place of the one asked for.
 - `describe` (free, no key): Read the full contract of one to five capabilities: parameters, links taken, price and the most a call can cost, paging, fields and an example item.
-- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page. max_price caps a call.
+- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page.
+- `collect_items` (each page at the capability’s price, needs the key): Page a list for you in one job: each item once, stopped at the number of items or the money you set; download the result as CSV or JSON lines.
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`all.trends.list`, $0.03 per call · about 400 board entries per page):
+Use `describe` when unsure of a parameter. A `call` looks like this (`all.trends.list`, $0.035 per call · about 400 board entries per page):
 
 ```json
 {
@@ -58,8 +60,8 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 ## Task skills that run here
 
-- `okdata-trends`: What is trending right now?
+- `okdata-trending-topics`: What is trending right now?
 
 Every All platforms endpoint with its full contract: https://okdata.online/apis/all/?src=skill-okdata-all
 
-Generated from okdata catalog f5d16931041d51aa, price book e49cd4acc780f8c6.
+Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.

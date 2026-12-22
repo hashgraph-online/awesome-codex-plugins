@@ -100,7 +100,7 @@ The maintained regression surface is the `mode: docs` cases in `../../assets/eva
 
 Read the document as a new maintainer, an agent under context pressure, and a reviewer seeking stale, unsupported, mixed-concern, future-dated, or authority-conflicting claims. Fail when the validation path requires unrelated-file searching.
 
-Check English/Korean mirrors for equivalent contract fields, route conditions, loop/runtime behavior, phase order, risk depth, gates, and representative behavioral cases—not file presence alone.
+Check any explicitly in-scope translations for equivalent contract fields, route conditions, loop/runtime behavior, phase order, risk depth, gates, and representative behavioral cases—not file presence alone.
 
 Compare the `en` and `ko` cases with `mode: docs` in `../../assets/evals/hyper-documentation-cases.jsonl` by scenario type, expected route, required/forbidden behavior, trace, and gate. IDs and prose may be localized; behavioral coverage may not disappear.
 
@@ -116,7 +116,7 @@ Fail or block the document when any condition is true:
 - a required capability silently reduces requested scope, or consequential effects lack authority/gates
 - a loop is unbounded, self-graded only, baseline-changing, or keeps a failed-guard result
 - harness docs omit in-scope scenario/oracle/runner/judge/trace/gate coverage
-- English/Korean mirrors expose incompatible behavioral contracts
+- in-scope translations expose incompatible behavioral contracts
 
 ## Sources
 

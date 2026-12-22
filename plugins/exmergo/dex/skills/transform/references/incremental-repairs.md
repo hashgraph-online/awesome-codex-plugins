@@ -138,7 +138,7 @@ boundary rows in the incremental test are what pin that comparison.
 Report which of these you have. A repair backed only by the first row is incomplete.
 
 A `--for-plan` build says which you have for each incremental model the plan
-edited, under `data.completion.obligations.incremental_replay` (#1130):
+edited, under `data.completion.obligations.incremental_replay`:
 `satisfied` when a unit test overriding `is_incremental` to true passed in that
 build, `contradicted` (`incremental_test_failed`) when it failed, and otherwise
 `unchecked` with `full_refresh_only` (the build only full-refreshed the model) or
@@ -147,7 +147,7 @@ obligation is listed, never a status; an `unchecked` entry is the repair still
 owing its proof. A unit test runs in a build that selects its model, so build
 with the test in the selection (a plain `--select <model>` includes it).
 
-## 4a. A partitioned model: three programs (#1739)
+## 4a. A partitioned model: three programs
 
 A model declaring `partitions` carries the partition window in its branch
 (see `declarations.md`): a run passed `min_date` and `max_date` filters on the

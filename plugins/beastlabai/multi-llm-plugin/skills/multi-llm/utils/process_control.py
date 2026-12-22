@@ -75,7 +75,6 @@ import time
 import weakref
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import (
     Any, Awaitable, Callable, Dict, Iterator, List, NamedTuple, Optional, Sequence,
     Set, Tuple, TypeVar,
@@ -512,19 +511,28 @@ class PhaseLock:
             flags |= os.O_BINARY
         folder = None
         try:
-            root = held_folder.plan_dir_of(self.path)
-            if dir_fd is None and root:
+            anchored = held_folder.anchored_lock_target(self.path) if dir_fd is None else None
+            if anchored is not None:
+                root, target = anchored
                 if held_folder.OPENS_WITHOUT_FOLLOWING:
-                    folder = held_folder._HeldFolder.open(root, Path(self.path), resolve_root=False)
+                    folder = held_folder._HeldFolder.open(root, target, resolve_root=False)
                     dir_fd = folder.fd
-                else:
-                    held_folder._checked(self.path, root, what="lock")
             if dir_fd is None:
                 if os.path.islink(self.path):
                     raise OSError(errno.ELOOP, "refusing a linked phase lock", self.path)
                 fd = os.open(self.path, flags, 0o644)
             else:
-                fd = os.open(os.path.basename(self.path), flags, 0o644, dir_fd=dir_fd)
+                # Darwin can report ENOENT when openat(O_CREAT) races another
+                # creator. Retry only that lookup, through the same held folder
+                # and with the same no-follow flags; never fall back to a path.
+                # docs/development/runtime.md#one-writer-per-phase-dir
+                for attempt in range(3):
+                    try:
+                        fd = os.open(os.path.basename(self.path), flags, 0o644, dir_fd=dir_fd)
+                        break
+                    except OSError as exc:
+                        if sys.platform != "darwin" or exc.errno != errno.ENOENT or attempt == 2:
+                            raise
         finally:
             if folder is not None:
                 os.close(folder.fd)

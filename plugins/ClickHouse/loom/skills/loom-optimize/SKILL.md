@@ -28,10 +28,12 @@ them (HTTP `/v1/<op>` otherwise): `namespace.audit` says what is wrong;
 only the new one. `keep_redirect` defaults to true; never pass `false`
 (that tombstones the old key).
 
-The store also asks for this skill by itself: a
+The store also asks for this skill by itself, in a session whose token
+reads the whole namespace: a
 `namespace_health` block in `context.pack` at session start, and one line
 from the `loom-namespace-health` Stop hook at session end, each naming the
-critical finding codes. Either one is the cue to start at Step 1.
+critical finding codes. Either one is the cue to start at Step 1. A session
+narrowed to one user or session gets neither.
 
 ## Step 1 — audit, and stop if there is nothing to do
 

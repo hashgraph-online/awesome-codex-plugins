@@ -1,0 +1,31 @@
+{
+  "name": "i-am-human",
+  "version": "0.4.0",
+  "license": "MIT",
+  "description": "Edit drafts in 12 languages while keeping your voice, facts and level of certainty.",
+  "author": {
+    "name": "TimurMisharin"
+  },
+  "homepage": "https://github.com/TimurMisharin/i-am-human",
+  "repository": "https://github.com/TimurMisharin/i-am-human",
+  "keywords": [
+    "writing",
+    "editing",
+    "proofreading",
+    "multilingual"
+  ],
+  "interface": {
+    "displayName": "I am human",
+    "shortDescription": "Edit drafts in 12 languages while keeping your voice and facts.",
+    "longDescription": "Draft from notes, proofread a message or rewrite a longer piece. Keep names, numbers and commitments intact. Ask for a review to see suggested fixes before changing the text.",
+    "category": "Productivity",
+    "developerName": "TimurMisharin",
+    "defaultPrompt": [
+      "Shorten this update without changing how certain it sounds."
+    ],
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  },
+  "hooks": "./hooks.json",
+  "skills": "./skills/"
+}

@@ -19,8 +19,8 @@ second CLI sign-in and reads the repository itself. Use nicodeen's read-only
 `nicodeen:reviewer` agent when the host lists it, as Claude Code does;
 otherwise give a fresh subagent `{plugin_root}/agents/reviewer.md` as its
 instructions, read-only where the host allows. Pass the original request, the
-section or plan contract, or cleanup scope, the changed files with their diff, and the
-checks run with their results. It returns findings with `path:line`, a `Quote:`
+section or plan contract, or cleanup scope, the changed files with their diff, the
+lessons `lessons select` returns for those files, and the checks run with their results. It returns findings with `path:line`, a `Quote:`
 of the cited code or a `Receipt:` of a saved run, and a distinguishing check.
 Without subagent support, use a packet reviewer for the active model's provider
 when one is configured. OpenCode's `provider/model` names belong to the workflow
@@ -42,15 +42,14 @@ disputed as unsupported, with the check's reasons, and never fix it unless one
 fresh check confirms it:
 
 ```bash
-python3 "{plugin_root}/scripts/zagrosi_skills.py" review-findings confirm --report "{report}" --planning-dir "{planning_dir}" --target-dir "{target_dir}" --finding "{id}" -- {check argv}
+python3 "{plugin_root}/scripts/zagrosi_skills.py" review-findings confirm --report "{report}" --planning-dir "{planning_dir}" --target-dir "{target_dir}" --finding "{id}" --expect-failure "{expected product failure line}" -- {check argv}
 ```
 
-Only the check's own nonzero exit or a timeout confirms a finding; a pass, a
-command that could not run or never started, a cancelled run or a check that
-edits source files does not. The check must fail for the reason the finding names, such as a test of
-the cited behavior: rule an unrelated failure, such as a usage or import error,
-disputed: its `output_tail` shows why it failed, and the latest check for a
-finding decides. A review the check refuses as `unparsed-report`, or a provider review that
+Predict the exact diagnostic line before running a permitted probe. Only a
+completed failing check with that line can confirm. A timeout, setup error
+or source edit leaves the finding unconfirmed. Check `output_tail` against
+the reported input and consequence. Dispute unrelated failures. The latest
+check for a finding decides. A review the check refuses as `unparsed-report`, or a provider review that
 did not succeed, is ruled the same way: its findings disputed as unsupported, never fixed.
 After `capture-running`, check it again once the capture or other plan command running ends; after
 other refusals, save the review where and as the error says and check it again.
@@ -67,6 +66,9 @@ editing what it inspects, recording its result or finishing. Never record review
 `pass` while that review is pending; its findings decide `pass` or `fixed`. An
 agent that fails, times out or is stopped returned no result: run it again, or
 note the missing review where its result would go. Silence is never a pass.
+Limit a failed delegation to one approved retry for that task. Show the
+failure and proposed model first, stop after a second failure, and keep both
+results. An unavailable model needs an explicit new choice before switching.
 
 In Claude Code, run delegated agents in the foreground when `Agent` offers
 `run_in_background`: pass `run_in_background: false` and use the agent's result
@@ -85,6 +87,21 @@ keeps the model the user chose, and so do roles the table does not name.
 | Locating code and bounded research questions | Fast |
 | Section review, unless the plan has one section | Mid |
 | The whole-change review and its re-review; the section review of a one-section plan, which replaces it; Debug's `model` escalation; a Debug fix attempt after a failed one; the sealed acceptance-test author | Most capable |
+
+Use [model routing](../../../docs/routing.md) before delegating. Start with
+the table, then consider the scope and consequence of a mistake. Give
+`route-model` the role, task label, complexity, risk, known choices and user
+preference. Use `whole-review` for a one-section plan. A high-risk contract
+change needs a capable reviewer even under a cost preference. A policy must
+be one the user selected. Keep the primary writer on the active host.
+
+Show the selected model and reason. Launch only an available model the host
+and user allow. For a host delegation record the result with `--outcome`.
+For a read-only cross-provider lookup, research task or review, send only an
+approved packet via `--allow-provider`, `--input` and `--output`. A selection
+alone starts no work. Report the actual model separately, elapsed seconds,
+input and output tokens, and cost. Preserve unknowns and label estimates.
+Never claim a requested model was observed without a reported identifier.
 
 When a Debug fix fails, give the next attempt, with its check and what was
 tried, to a fresh subagent on the most capable tier, unless this session already

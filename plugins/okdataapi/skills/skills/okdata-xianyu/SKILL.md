@@ -1,6 +1,6 @@
 ---
 name: okdata-xianyu
-description: "Public Xianyu (Goofish) data through okdata: products. 2 endpoints, $0.022 a call. Use when a task needs Xianyu (Goofish) data. 通过 okdata 取闲鱼公开数据：products。2 个接口，每次 $0.022。"
+description: "Public Xianyu (Goofish) data through okdata: products, home. 3 endpoints, $0.005–$0.035 a call. Use when a task needs Xianyu (Goofish) data. 通过 okdata 取闲鱼公开数据：products、home。3 个接口，每次 $0.005–$0.035。"
 license: MIT
 ---
 
@@ -8,14 +8,15 @@ license: MIT
 
 > Second-hand listings: search, asking prices and sellers. (闲鱼：二手商品：搜索、标价和卖家。)
 
-2 endpoints, $0.022 a call. Nothing here needs a Xianyu (Goofish) account, cookie or QR login.
+3 endpoints, $0.005–$0.035 a call. Nothing here needs a Xianyu (Goofish) account, cookie or QR login.
 
 ## Which endpoint answers which question
 
 | Question | Endpoint | Needs | Price |
 |---|---|---|---|
-| Xianyu listing search (闲鱼商品搜索): Search Xianyu (Goofish), China's second-hand marketplace, by keyword: title, asking price and original price, the seller and their area, newest, cheapest or by seller credit. How many want a listing comes with products.get; the result list does not carry it (null). | `xianyu.products.search` | `query` | $0.022 per call · about 10 products per page |
-| Xianyu listing details (闲鱼商品详情): One Xianyu listing by ID: the full description, asking and original price, condition, all photos, views, wants and favorites, shipping fee, and the seller with their city and items sold. | `xianyu.products.get` | `id` | $0.022 per call |
+| Xianyu listing search (闲鱼商品搜索): Search Xianyu (Goofish), China's second-hand marketplace, by keyword: title, asking price and original price, the seller and their area, newest, cheapest or by seller credit. How many want a listing comes with products.get; the result list does not carry it (null). | `xianyu.products.search` | `query` | $0.035 per call · about 10 products per page |
+| Xianyu listing details (闲鱼商品详情): One Xianyu listing by ID: the full description, asking and original price, condition, all photos, views, wants and favorites, shipping fee, and the seller with their city and items sold. | `xianyu.products.get` | `id` | $0.035 per call |
+| Xianyu home feed (闲鱼首页推荐): What Xianyu (Goofish) recommends on its home page to a visitor, about 20 listings in its order: title, asking price, cover image, how many want it and the city; ext has the rank, category ID, free shipping and listing time where shown. The mix changes from call to call. One answer. | `xianyu.list.home_products` | nothing | $0.005 per call · about 20 products per page |
 
 ## How to call it
 
@@ -23,11 +24,12 @@ license: MIT
 
 - `find` (free, no key): Describe the data you need in words; get up to five capabilities with what they need, the price and a ready call. It never offers another platform in place of the one asked for.
 - `describe` (free, no key): Read the full contract of one to five capabilities: parameters, links taken, price and the most a call can cost, paging, fields and an example item.
-- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page. max_price caps a call.
+- `call` (the capability’s price, needs the key): Fetch one page of data as text: the first lines say what it cost, the balance left and how to get the next page.
+- `collect_items` (each page at the capability’s price, needs the key): Page a list for you in one job: each item once, stopped at the number of items or the money you set; download the result as CSV or JSON lines.
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`xianyu.products.search`, $0.022 per call · about 10 products per page):
+Use `describe` when unsure of a parameter. A `call` looks like this (`xianyu.products.search`, $0.035 per call · about 10 products per page):
 
 ```json
 {
@@ -61,4 +63,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Xianyu (Goofish) endpoint with its full contract: https://okdata.online/apis/xianyu/?src=skill-okdata-xianyu
 
-Generated from okdata catalog f5d16931041d51aa, price book e49cd4acc780f8c6.
+Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.

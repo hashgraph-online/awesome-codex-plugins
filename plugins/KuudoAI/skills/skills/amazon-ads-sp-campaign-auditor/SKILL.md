@@ -5,7 +5,7 @@ compatibility: Requires a configured Amazon Ads MCP connection with reporting ac
 license: PolyForm-Shield-1.0.0 (see LICENSE.txt)
 metadata:
   display-name: "Amazon Ads Sponsored Products Campaign Auditor"
-  version: "0.5.0"
+  version: "0.6.0"
 ---
 
 # Sponsored Products campaign auditor
@@ -23,7 +23,7 @@ If Amazon account scope, identifier type, marketplace mapping, or account relati
 ## Workflow
 
 1. **Inspect the connection.** Confirm that the configured Amazon Ads MCP exposes the account-discovery and reporting operations needed for this audit. Use the actual exposed tool names and schemas; do not invent aliases. Read [the live-reporting reference](references/mcp-canonical-fields.md) before requesting data.
-2. **Resolve scope.** Establish the identity, advertiser account/profile, marketplace, and currency (the region comes with the identity). Confirm the date range and the questions the audit should answer. Ask only for choices that materially change extraction or interpretation.
+2. **Resolve scope.** Establish the identity, advertiser account/profile, marketplace, and currency (the region comes with the identity). Restore the confirmed identity when several exist and the profile in every HTTP block, including retrieval. Confirm the date range and the questions the audit should answer. Ask only for choices that materially change extraction or interpretation.
 3. **Define the report.** Start from the field set in the live-reporting reference, which names the cost field and the required currency companion. Report creation validates the complete field set and rejects a bad one with a 400 before creating anything; fix the set from the error rather than resubmitting it unchanged. Record the exact accepted field IDs.
 4. **Retrieve safely.** Create the report and retain its report ID. Follow the MCP's asynchronous status contract. Avoid tight polling; when the client cannot wait safely, return the report ID and resume retrieval when the user continues. Download the finished file in the client's own environment, because the MCP's `execute` block can't fetch URLs.
 5. **Establish grain and scope.** Inspect the returned rows before calculating metrics. A report covers the whole advertiser account, so check which marketplaces and currencies the rows hold, and keep them separate or confirm the scope with the user before reporting totals. Aggregate campaign-day rows to campaigns; sum additive metrics and treat budget according to its type and time grain.

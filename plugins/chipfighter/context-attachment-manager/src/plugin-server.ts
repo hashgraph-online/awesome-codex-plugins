@@ -19,7 +19,7 @@ export const HOST: string = corePlatformOf(process.env.CAM_HOST) ? process.env.C
 const SLOW_MS = 300;
 const enginePort = Number(process.env.CAM_ENGINE_PORT ?? DEFAULT_PORT);
 
-async function loadHost(host: string): Promise<{ handler: McpHost; setEngineRunning?: (running: boolean) => void }> {
+async function loadHost(host: string): Promise<{ handler: McpHost<Json | Promise<Json>>; setEngineRunning?: (running: boolean) => void }> {
   if (host === "codex") {
     const mod = await import("./mcp-codex.ts");
     const created = mod.createCodexHost(enginePort);
@@ -27,7 +27,7 @@ async function loadHost(host: string): Promise<{ handler: McpHost; setEngineRunn
   }
   if (host === "claude") {
     const mod = await import("./mcp-claude.ts");
-    return { handler: mod.createClaudeHost() };
+    return { handler: mod.createClaudeHost(enginePort) };
   }
   return { handler: createCoreHost(host) };
 }
@@ -63,7 +63,7 @@ async function main(): Promise<void> {
   // Short enough that a crashed engine is back within Codex's own retry window.
   setInterval(supervise, 3000);
   process.stdin.on("close", () => { logMcp({ event: "stdin-closed" }); process.exit(0); });
-  createInterface({ input: process.stdin, crlfDelay: Infinity }).on("line", (line) => {
+  createInterface({ input: process.stdin, crlfDelay: Infinity }).on("line", async (line) => {
     if (!line.trim()) return;
     let message: Json;
     try { message = JSON.parse(line); } catch { return; }
@@ -88,7 +88,8 @@ async function main(): Promise<void> {
       const started = performance.now();
       const fromModel = handler.fromModel?.(params._meta) ?? false;
       try {
-        const result = handler.callTool(params.name, params.arguments ?? {}, params._meta);
+        const call = handler.callTool(params.name, params.arguments ?? {}, params._meta);
+        const result = call instanceof Promise ? await call : call;
         const ms = Math.round(performance.now() - started);
         // The open panel reads its state every few seconds and loads each image once; only changes, and slow calls
         // (v0.1-11), are worth a line.

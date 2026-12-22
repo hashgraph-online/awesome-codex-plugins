@@ -18,6 +18,10 @@ Most platforms prohibit automated collection without permission, Instagram's
 Terms of Use among them. With no authorized source, return the worksheet below
 and ask for an export. Do not scrape.
 
+### Check what the source actually returned
+
+Treat the original post, a profile, a reply and a complete thread as different objects. An authorized API response containing a post and a comment count is evidence of neither the comment text nor a complete conversation. Record the permalink, object type and collection time. If the owner supplied only the opening post, analyze that post and label replies unavailable. Missing figures are unknown, not zero. Never reconstruct a deleted reply or obtain a missing metric by switching to an unapproved scraper.
+
 ## Default cohort
 
 The most recent 30 feed posts and short videos, or all posts when fewer exist.

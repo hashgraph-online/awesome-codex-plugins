@@ -21,3 +21,7 @@ Check each field against current official locale/store rules and count the exact
 ## Coverage and routing
 
 Suede app-store optimization for keyword fields, titles, subtitles, descriptions, screenshots, ratings context, and competitor listing audits. Use when improving App Store or Google Play visibility or listing conversion from a live app URL and current console evidence, or when authoring keyword, name, subtitle, and promo fields for an app that has not shipped yet. NOT FOR: building or releasing the app (use android-app-factory or site-to-ios-app; native iOS builds are a private Suede companion, not in this pack: ios-app-factory), creating paid ad assets (use suede-ad-creative), or install-event instrumentation (use suede-analytics).
+
+## Decision check
+
+For an owner-authorized app, begin with read-only store data: exact listing, territory, release, rating distribution and low-star themes. Read week-over-week figures over equal windows and distinguish listing impressions from downloads. A public page cannot verify a private keyword field. Draft proposed responses and metadata separately from the audit; writing requires its own approval.

@@ -11,7 +11,7 @@ metadata:
 
 Deliver a product image that fits its intended placement and preserves the details that make the product recognizable. Treat a project ID as an intermediate result and inspect the finished image before calling it complete.
 
-Generation consumes Magic Hour credits. Use a connected Magic Hour creation MCP at `https://mcp.magichour.ai/` when available. Otherwise read `references/setup.md`. Discover the current schema before choosing a model, resolution, image count, or cost.
+Generation consumes Magic Hour credits. To create or edit a product image, use the Magic Hour creation MCP at `https://mcp.magichour.ai/`. If it isn't connected, follow the [MCP setup guide](https://magichour.ai/mcp). For the API route and reference image uploads, read `references/setup.md`. Discover the current schema before choosing a model, resolution, image count, or cost.
 
 Infer the treatment from the customer's intended use; recommend one direction instead of asking them to choose technical parameters. Honor existing budget and delegated creative decisions, inspect intermediate results yourself and continue unless the user requested draft approval. Show the finished image first; retain technical records with the project. For catalog, lifestyle, detail, in-hand or coordinated sets, read [reference photoshoot](references/photoshoot.md).
 

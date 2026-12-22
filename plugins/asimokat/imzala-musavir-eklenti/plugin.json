@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "imzala-musavir",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "GÜNLÜK GÜNCELLENİR, HEP TAZE. SMMM ve YMM'ler için GİB özelgesi, vergi mevzuatı, fiş/fatura ve KDV mutabakatı, denetim, finansal anomali ve nakit akışı aracı.",
   "author": {
     "name": "imzala.net",
@@ -68,5 +68,7 @@
     }
   },
   "homepage": "https://musavir.imzala.net/yapay-zeka",
-  "repository": "https://github.com/asimokat/imzala-musavir-eklenti"
+  "documentationUrl": "https://musavir.imzala.net/yapay-zeka",
+  "repository": "https://github.com/asimokat/imzala-musavir-eklenti",
+  "icon": "./assets/icon.png"
 }

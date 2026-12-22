@@ -1,0 +1,101 @@
+{
+  "name": "tensorust-skills",
+  "plugins": [
+    {
+      "name": "throng-review",
+      "source": {
+        "source": "local",
+        "path": "./plugins/throng-review"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "prompt-confidence",
+      "source": {
+        "source": "local",
+        "path": "./plugins/prompt-confidence"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "customer-llm-cost",
+      "source": {
+        "source": "local",
+        "path": "./plugins/customer-llm-cost"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "klv-regression",
+      "source": {
+        "source": "local",
+        "path": "./plugins/klv-regression"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "lorenz-vj-loop",
+      "source": {
+        "source": "local",
+        "path": "./plugins/lorenz-vj-loop"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "receiver-replay",
+      "source": {
+        "source": "local",
+        "path": "./plugins/receiver-replay"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "retry-spend",
+      "source": {
+        "source": "local",
+        "path": "./plugins/retry-spend"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "apify-export-audit",
+      "source": {
+        "source": "local",
+        "path": "./plugins/apify-export-audit"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

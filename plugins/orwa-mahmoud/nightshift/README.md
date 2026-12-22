@@ -38,6 +38,17 @@ Cursor: open **Customize → Add → From GitHub Repository**, paste
 `https://github.com/orwa-mahmoud/nightshift`, choose a scope, and select **Import**. Then select
 Nightshift from the imported marketplace to install it.
 
+Then install Nightshift's core, once, and again when Nightshift says an update needs a newer one.
+It needs Node 22.22 or later:
+
+```sh
+npx nightshift-agents@latest
+```
+
+It installs the core for your computer, checked against the SHA-256 the plugin pins, and opens
+Nightshift's app; close the app if you only use the plugin. Until the core is installed, the
+plugin's commands say so and its hooks stay out of the way.
+
 ## First shift
 
 1. Open the project you want to work on and run `/nightshift:setup`. Answer a few questions to set

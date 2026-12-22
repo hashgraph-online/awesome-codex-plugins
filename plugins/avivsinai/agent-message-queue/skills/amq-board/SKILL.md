@@ -1,6 +1,6 @@
 ---
 name: amq-board
-version: 0.274.0 # x-release-please-version
+version: 0.287.0 # x-release-please-version
 description: "Read the AMQ fleet board when asked for current work, check the floor for stalled seats, or measure request history in a retrospective."
 metadata:
   short-description: Fleet board
@@ -30,6 +30,12 @@ Add `--json` to read its fields. With `--task`, use an exact task ID or alias. P
 - Bind a PR to its bead with one `Bead: <id>` line at column 0 of the PR body (no leading spaces; two `Bead:` lines join nothing).
 
 ## Create a team
+
+From a configured Git worktree, run `amq team new` for the owner-terminal
+schema-2 flow. It prints one preview and asks for Enter once. Save reusable
+lead, coder, and launcher choices with `amq team defaults`; scripted creation
+requires `--yes --trust` with the exact preview trust token. The browser's New
+team view remains schema 1.
 
 New team is the owner-only, one-Start team/session creation view. It requires
 user-owned `team.roots` and an unpinned owner terminal. Entry calls

@@ -1,8 +1,8 @@
 ---
 name: loom-memory
 description: >
-  Loom memory, not code. Use before you write to Loom, when the user states,
-  decides or corrects a fact, when a task ends, and to review or hold Loom memories.
+  Loom memory, not code. Use before you write to Loom or explain a decision, when a
+  fact is stated, decided or corrected, at task end, to review or hold memories.
 ---
 
 # loom-memory — write facts a future session can trust
@@ -13,19 +13,20 @@ identify — a decision, a constraint, a correction — and about not poisoning
 the store with guesses.
 
 Not this skill: a code question is `loom-code`; "is this already reported?",
-a duplicate or a bisect check is a direct `loom_search` or
-`tracker.duplicate_check` call with nothing to read first; a Loom
-defect is `improve-loom-for-my-repo`.
+a duplicate or a bisect check is a direct `loom_search` call with nothing
+to read first; a Loom defect is `improve-loom-for-my-repo`.
 
-Ops are named by their dotted name (`memory.set` is the tool
-`loom_memory_set`); an op your tool list does not show runs through
+Ops are named by their dotted name (`decision.record` is the tool
+`loom_decision_record`); an op your tool list does not show runs through
 `loom_op {op, arguments}`.
 
 ## Durable or scratchpad?
 
 | It is… | Write with | Not with |
 |---|---|---|
-| A fact still true next week (a decision, constraint, owner, schedule, preference) | `memory.set`, one fact per call | working memory |
+| A choice between options (we picked X over Y because Z) | `decision.record` | `memory.set` |
+| A standing need, a claim to test, what was tried and its result | `requirement.record`, `hypothesis.record`, `experiment.record` | `memory.set` |
+| A fact still true next week (a constraint, owner, schedule, preference) | `memory.set`, one fact per call | working memory |
 | Your plan, open assumptions, a checklist for THIS task | `working_memory.set` — loaded by `context.pack`, never ranked or embedded | `memory.set` |
 | A transcript, email or thread the user pastes and says to remember | `memory.set_from_messages` — Loom extracts short-keyed facts | one giant `memory.set` |
 | A **claim** your agent established (a finding, an answer, a timeline entry) | `memory.set` — the claim, then its source line; facets in `tags` and `entities` | a JSON blob under a hash key |
@@ -44,6 +45,34 @@ them the switches to type: `loom: off-record` keeps the rest of the session
 out of Loom (`loom: on-record` resumes); `loom: no-recall` skips memory for
 one prompt. You cannot switch it yourself; it is off only when a line
 starting "Loom: off the record" says so.
+
+## Choices
+
+When you and the user settle a choice between options, record it with
+`decision.record`: `outcome`, `reasoning`, `files`, and each rejected option in
+`alternatives` as "<option>, because <why it was rejected>". A team choice about
+a repository's code goes in that repository's trunk code namespace (the session
+start names it, else `primary_namespace` on its `code.repos` entry); if that
+write is refused for your role (`AUTH_INSUFFICIENT`), record it again without
+`namespace`, in this session's. Name `run_id` only when the session start gives
+you one.
+
+## Development knowledge
+
+- A requirement carries its reasons; a hypothesis, what would show it wrong; an
+  experiment, its result and `tests`, one `{key, outcome}` per hypothesis it
+  tested (`supports`, `refutes`, `inconclusive`).
+- An approach the team chose is a decision; an untried option stays in its
+  `alternatives`.
+- When the team stops pursuing something that may still be right, set it aside
+  instead of deleting it: `memory.set_aside` with a `reason` (`priority`,
+  `constraint`, `scope`, `premise`, `other`) and a `note`, for `premise` the key
+  of the row that changed. Refuted is only for evidence against a hypothesis.
+- Asked why something holds, and before you change a decision, read
+  `memory.chain` on its key with `direction: "both"`: tell the user what rests on
+  it and the evidence, and change it only on their answer. Never give a
+  suggestion (`suggested`) as a reason; name one only as unaccepted.
+- Fields and labels: "Development knowledge" in `reference.md`.
 
 ## Shape
 
@@ -66,6 +95,8 @@ starting "Loom: off the record" says so.
   it under another key. In that namespace an accepted fact you may write is
   changed by a knowledge correction (`knowledge.corrections.open` via
   `loom_op`), which an admin accepts.
+- A `loom:` line that reaches you with no Loom answer was not applied: never
+  say Loom saved it.
 - What `abstain`, `below_threshold`, `verified: false`, a stale `valid_at`,
   `canonical_key` and `code_state` mean: "Reading what Loom hands back" in
   `reference.md`.
@@ -74,6 +105,9 @@ starting "Loom: off the record" says so.
   `expected_revision`, and the `title`, `description`, `tags` and `metadata` it
   answered: an upsert replaces them. `outcome`, `revision` 0 and the whole loop:
   "Changing a document someone else may change" in `reference.md`.
+- A spec, plan or runbook names the decisions it follows in `decisions` on
+  `knowledge.upsert` (`<key>  # <scenario>`); when an answer says documents will be
+  marked, tell the user which: "Documents that rest on decisions" in `reference.md`.
 - A document section marked stale (`code_state: changed`, `moved`, `missing`): fix its text
   where `text_owner` says; never `confirm` a section your unmerged branch changes: the mark
   clears when the change reaches trunk.
@@ -91,7 +125,7 @@ starting "Loom: off the record" says so.
 - A rule the user states for everyone about a file: "Team file rules" in
   `reference.md`.
 - Before you report done: one pass over what should outlive the session.
-- Memories waiting for review (capture review): "Review" in reference.md.
+- Memories and suggestions waiting for review: "Review" in reference.md.
 
-Shape rules, receipts, the end-of-task review and the verification gate:
-`reference.md` beside this file.
+Shape rules, receipts, a recorded choice, the end-of-task review and the
+verification gate: `reference.md` beside this file.

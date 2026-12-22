@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""AgentAvow PreToolUse gate — checks each MCP tool call against the grade on file.
+"""AgentAvow PreToolUse gate — checks each MCP tool call against the answer on file.
 
 Runs before Claude Code calls an MCP tool (tool names `mcp__<server>__<tool>`) or loads
 a skill an MCP server ships (the Skill tool, skill names `<server>:<skill>`). It
 reads the verdict the SessionStart pre-check (agentavow_precheck.py) stored for that
 server in ~/.cache/agentavow/scanned.json and decides:
   • deny  — the server's answer is "Do not connect" (a critical finding, a planted
-            credential leaving the sandbox, a known-malicious package), or its grade is
+            credential leaving the sandbox, a known-malicious package), or its score is
             in the "blocked" tier (score 0-10). The reason leads with the answer and
             names the score and the report. The threshold is adjustable (below).
+            Do not connect asks before you install it, and stops calls to a server
+            that's already connected; this gate is the part that stops the calls.
             The person (never Claude) can allow that one server after reviewing it:
-            a line "<server name> <graded URL or package> <code>" in
+            a line "<server name> <checked URL or package> <code>" in
             ~/.cache/agentavow/allowed-servers.txt. The code is a confirmation code
             shown ONLY to the person, in the refusal's systemMessage; Claude's copy
             of the refusal never carries it, so a line Claude writes does not count,
@@ -25,38 +27,39 @@ server in ~/.cache/agentavow/scanned.json and decides:
             the person may read or
             change them.
   • ask   — a remote (HTTP) server now serves a definition for this tool that differs
-            from the one AgentAvow graded (or a tool the grade never saw). The gate
+            from the one AgentAvow checked (or a tool the check never saw). The gate
             re-fetches `tools/list` from the server itself, at most once per server
-            per recheck window, and recomputes the signed per-tool digest with the
+            per recheck window, and computes the signed per-tool digest again with the
             same derivation the attestation uses (agentavow.mcp-tool-definition.v1:
             RFC 8785 canonical JSON over name, title, description, inputSchema,
             outputSchema, annotations, numbers read as JSON.parse reads them;
             SHA-256). No call to AgentAvow is made. A definition holding text the
             digest cannot carry also asks: its digest proves nothing.
-  • ask   — a server the pre-check grades with no VERIFIED grade on file: none,
+  • ask   — a server the pre-check checks with no VERIFIED answer on file: none,
             no signature, or one that does not verify for this server (see "signed
-            grades" below). It is treated as not yet graded.
-  • deny  — a server AgentAvow denied on a verified grade (in this session or an
-            earlier one, kept in gate-denied.json beside the grades) whose grade was
+            answers" below). It is treated as not yet checked.
+  • deny  — a server AgentAvow denied on a verified answer (in this session or an
+            earlier one, kept in gate-denied.json beside the answers) whose answer was
             since replaced by an unsigned placeholder or removed: the earlier verified
-            answer stands until a newer verified grade for that id says otherwise.
+            answer stands until a newer verified answer for that id says otherwise.
             The person's own allow line still allows it. An entry in that memory
             whose local MAC does not verify (edited, or written by 0.1.49) denies
-            too, until a verified grade for its id rewrites it.
+            too, until a verified answer for its id rewrites it.
   • ask   — a server with a placeholder on file while the denied-server memory is
             missing, unreadable or fails its local MAC, or holds an entry for that
             server dated more than 30 days back or in the future; and any
             placeholder without a valid local MAC (see marker_usable).
-  • allow — everything else: a server the pre-check could not grade (AgentAvow
-            unreachable or still scanning; a note says so), a server it never grades,
+  • allow — everything else: a server the pre-check could not check (AgentAvow
+            unreachable or still scanning; a note says so), a server it never checks,
             a stdio server (verdict-only; it serves no definition to re-fetch), any
             network error or timeout, any definition the gate cannot hash.
   • deny / ask for a skill the server ships (the Skill tool, `<server>:<skill>`): the
             server's VERIFIED answer applies as it does to its tools (Do not connect
             or the blocked tier denies, unless the person allowed that server; Safe
-            and Review pass; no verified grade asks, as it does for a tool). It asks
+            to connect and Review before you connect pass; no verified answer asks,
+            as it does for a tool). It asks
             when the server's skills changed since AgentAvow checked them: the signed
-            grade saw no skills and one is now called, or AgentAvow's current signed
+            check saw no skills and one is now called, or AgentAvow's current signed
             scan.skillManifestDigest differs from the signed one on file. Local,
             user, project and plugin skills (AgentAvow's own included) are never
             gated.
@@ -79,14 +82,14 @@ agentavow_precheck.protection_switch:
                                        sign-in, with the Authorization header in your
                                        config (default: off; the header is not read).
 
-What leaves your machine: for a remote server with a grade on file, one short
+What leaves your machine: for a remote server with an answer on file, one short
 `initialize` + `tools/list` exchange with THAT server, over the URL in your config
 (user:password@ and #fragment removed). By default no header from your config is read
 or sent, so a server that needs sign-in simply doesn't answer and its definition is
-not re-checked (its grade still applies). Only with AGENTAVOW_GATE_SIGNIN=on is the
+not re-checked (its answer still applies). Only with AGENTAVOW_GATE_SIGNIN=on is the
 configured Authorization header read and sent, to that server only, as Claude Code
 itself would; it is never written to the cache or printed. Before a skill from a
-server whose grade has a skill manifest digest loads, at most once per recheck
+server whose answer has a skill manifest digest loads, at most once per recheck
 window, one GET to AgentAvow's public scan API with that server's URL (the URL the
 pre-check already sends) asks for AgentAvow's current signed scan of it; the gate
 never connects to the server for a skill. The install ID the other two hooks send
@@ -95,13 +98,13 @@ never connects to the server for a skill. The install ID the other two hooks sen
 Design guarantees (deliberate):
   • FAIL-OPEN — any error, timeout, or unexpected shape stays silent; Claude Code's
     normal permission check applies.
-  • NEVER BLOCKS ON DRIFT — drift asks; only "Do not connect" or a blocked-tier grade
+  • NEVER BLOCKS ON DRIFT — drift asks; only "Do not connect" or a blocked-tier score
     denies, unless you allowed that server. "Review before you connect" never prompts here.
   • ONE SHORT BUDGET — the whole run stays under the hook's 8-second timeout.
 
 Allow line from a terminal (for the person, not for Claude):
   python3 agentavow_pretool_gate.py --allow-line <server name>
-prints the exact allow line, code included, for a server with a grade on file. It
+prints the exact allow line, code included, for a server with an answer on file. It
 prints it only when both its input and its output are a terminal: run from Claude's
 Bash tool (or anything else that captures the output), it refuses and prints no code.
 
@@ -143,7 +146,7 @@ import time
 import urllib.parse
 import urllib.request
 
-__version__ = "0.1.73"
+__version__ = "0.1.84"
 
 
 def _account_home() -> pathlib.Path | None:
@@ -191,17 +194,17 @@ def _home() -> pathlib.Path:
 CACHE = _home() / ".cache" / "agentavow" / "scanned.json"
 META_KEY = "_agentavow"  # cache entry holding hook state; never a server name
 # The person's own "I've reviewed this, allow it" list, beside the cache: one server per
-# line, "<server name> <graded URL or package>", exactly as the refusal message gives it.
+# line, "<server name> <checked URL or package>", exactly as the refusal message gives it.
 ALLOW_FILE_NAME = "allowed-servers.txt"
 # The random key the confirmation codes on allow lines are derived from (HMAC-SHA256).
 # The gate creates it (0600) the first time it refuses a server. It never leaves this
 # machine and is never printed.
 ALLOW_KEY_NAME = "allow.key"
 ALLOW_CODE_LABEL = b"agentavow-allow-v1"
-# The servers AgentAvow has denied on a verified grade, kept across sessions, so an
-# unsigned placeholder written over such a grade never lets the server through later
+# The servers AgentAvow has denied on a verified answer, kept across sessions, so an
+# unsigned placeholder written over such an answer never lets the server through later
 # (see marker_usable). The pre-check writes it too. An id stays until a newer verified
-# grade for it no longer denies, or until no verified deny was seen for
+# answer for it no longer denies, or until no verified deny was seen for
 # DENIED_MEMORY_MAX_AGE. Same file and format as agentavow_precheck.DENIED_FILE_NAME.
 DENIED_FILE_NAME = "gate-denied.json"
 DENIED_MEMORY_MAX_AGE = 30 * 24 * 3600
@@ -490,9 +493,9 @@ def _server_config_entry(name: str) -> dict | None:
 
 # ── the plugin's own bundled MCP server ──────────────────────────────────────
 # The plugin's bundled server arrives as `plugin_agentavow-trust_agentavow`, and the
-# lookup above also tries the bare name `agentavow`, which may hold the grade of another
-# server the person named that way. The pre-check never grades the bundled server, so
-# its calls are never gated by such a borrowed grade (plugin 0.1.72). Only that exact
+# lookup above also tries the bare name `agentavow`, which may hold the answer of another
+# server the person named that way. The pre-check never checks the bundled server, so
+# its calls are never gated by such a borrowed answer (plugin 0.1.72). Only that exact
 # name, and only while the plugin's own .mcp.json beside these scripts still points
 # `agentavow` at AgentAvow's own host.
 
@@ -730,10 +733,10 @@ _PACKAGE_RUNNERS = {"npx", "bunx", "pnpm", "uvx", "pipx"}
 
 
 def _gradable(cfg: dict | None) -> bool:
-    """Whether the pre-check could grade this server at all: a remote URL that is
+    """Whether the pre-check could check this server at all: a remote URL that is
     not local or private, or a stdio server launched from a published package. A
-    localhost server or a hand-written script is never graded, so the gate does not
-    tell the user to expect a grade for one."""
+    localhost server or a hand-written script is never checked, so the gate does not
+    tell the user to expect an answer for one."""
     if not isinstance(cfg, dict):
         return False
     url = _config_url(cfg)
@@ -827,7 +830,7 @@ def _setting(name: str) -> str:
 
 
 def denies(record: dict, setting: str) -> bool:
-    """Whether to deny: the answer on file is "Do not connect", or the grade is low
+    """Whether to deny: the answer on file is "Do not connect", or the score is low
     enough (default: the blocked tier). ``off`` never denies."""
     if setting in ("off", "none", "never"):
         return False
@@ -966,13 +969,13 @@ def _save_cache(cache: dict) -> bool:
 
 # ── signed grades (begin) ───────────────────────────────────────────────────
 # This block is byte-identical in agentavow_precheck.py and agentavow_pretool_gate.py
-# (tests/test_agentavow_signed_grades.py checks it). A grade on file is trusted only
+# (tests/test_agentavow_signed_grades.py checks it). An answer on file is trusted only
 # when it carries the scan service's signed attestation (``jws``: compact JWS, EdDSA,
 # RFC 7515) and that signature verifies offline against a public key pinned below. The
 # decision, score, tier and tool digests are read from the verified payload, never from
 # the plain fields beside it, and the payload's ``scan.targetId`` must name the record's
 # own id. A record that is missing, unsigned, tampered with or signed for another target
-# is not a grade. Verify-only Ed25519 (RFC 8032, section 5.1.7), standard library only,
+# is not an answer. Verify-only Ed25519 (RFC 8032, section 5.1.7), standard library only,
 # so the hooks stay zero-install. No network: the key ships with the plugin.
 
 # kid -> raw 32-byte Ed25519 public key, as published at
@@ -983,7 +986,7 @@ _SIGNING_KEYS = {
 _ATTESTATION_TYPE = "SecurityPostureAttestation"
 _DECISIONS = ("safe", "review", "do_not_connect")
 _DEP_ID_PREFIX = "dep:"
-# A signed grade dated more than this far in the future is not trusted.
+# A signed answer dated more than this far in the future is not trusted.
 _SIGNED_CLOCK_SKEW = 300
 
 _EP = 2 ** 255 - 19
@@ -1109,9 +1112,9 @@ def verify_jws(jws: object) -> dict | None:
 
 
 def _signed_target_of(record_id: str) -> str:
-    """The ``scan.targetId`` a grade for this record id must carry: the MCP endpoint
+    """The ``scan.targetId`` an answer for this record id must carry: the MCP endpoint
     URL as stored, or ``<registry>:<name>[==<version>]`` for a package (a dependency's
-    ``dep:`` prefix and unpinned ``@<spec>`` are not part of what was graded)."""
+    ``dep:`` prefix and unpinned ``@<spec>`` are not part of what was checked)."""
     if record_id.startswith(_DEP_ID_PREFIX):
         rest = record_id[len(_DEP_ID_PREFIX):]
         registry, _, name = rest.partition(":")
@@ -1154,7 +1157,7 @@ _VERIFIED: dict[tuple[str, str], dict | None] = {}
 
 
 def signed_scan(record: object) -> dict | None:
-    """The verified ``scan`` block for a stored grade, or None when the record has no
+    """The verified ``scan`` block for a stored answer, or None when the record has no
     signature, the signature does not verify, the payload is not a scan attestation
     with a decision, or it was signed for a different target than the record's id."""
     if not isinstance(record, dict):
@@ -1194,7 +1197,7 @@ def effective_answer(decision: str, reason: str, record: object) -> tuple[str, s
 def verified_view(record: object, now: float | None = None) -> dict | None:
     """The record with its decision, score, tier and (for an MCP server) tool digests
     taken from the verified attestation, plus ``signed_at`` (when it was signed). None
-    when the grade does not verify or is dated in the future."""
+    when the answer does not verify or is dated in the future."""
     scan = signed_scan(record)
     if scan is None or not isinstance(record, dict):
         return None
@@ -1343,7 +1346,7 @@ def _allow_key(create: bool) -> bytes | None:
 
 
 def allow_code(key: bytes, name: str, server_id: str) -> str:
-    """The confirmation code for one server: HMAC-SHA256 over (name, graded id) under
+    """The confirmation code for one server: HMAC-SHA256 over (name, checked id) under
     the machine's allow key, as 10 base32 characters (50 bits) in two groups of five."""
     mac = hmac.new(key, ALLOW_CODE_LABEL + b"\0" + name.encode("utf-8") + b"\0"
                    + server_id.encode("utf-8"), hashlib.sha256).digest()
@@ -1352,7 +1355,7 @@ def allow_code(key: bytes, name: str, server_id: str) -> str:
 
 
 def allow_line(name: str, record: dict, code: str) -> str:
-    """The exact line that allows one server: its name, the URL or package its grade is
+    """The exact line that allows one server: its name, the URL or package its answer is
     for, and its confirmation code. Binding to name and id means a server whose config
     later points somewhere else is not allowed by an old line."""
     return f"{name} {record.get('id')} {code}"
@@ -1360,7 +1363,7 @@ def allow_line(name: str, record: dict, code: str) -> str:
 
 def is_allowed(name: str, record: dict) -> bool:
     """Whether the person listed THIS server in the allow file: a line whose name and
-    graded URL / package both match exactly and whose third field is this server's
+    checked URL / package both match exactly and whose third field is this server's
     confirmation code. Never a pattern, never a wildcard, never every server: any other
     line (a 0.1.37 two-field line included) allows nothing."""
     server_id = str(record.get("id") or "")
@@ -1479,7 +1482,7 @@ def _note_allowed_once(cache: dict, session_id: object, name: str) -> None:
 def drift_decision(name: str, record: dict, cfg: dict | None, tool: str,
                    cache: dict) -> tuple[str, str] | None:
     """("ask", reason) when the server now serves this tool with a definition the
-    grade did not sign; None to stay silent. Refreshes `last_seen` on the record (never
+    check did not sign; None to stay silent. Refreshes `last_seen` on the record (never
     the approved digests) at most once per recheck window."""
     approved = record.get("tool_digests")
     if not isinstance(approved, dict) or not approved or len(approved) > _MAX_TOOL_DIGESTS:
@@ -1537,12 +1540,12 @@ def drift_decision(name: str, record: dict, cfg: dict | None, tool: str,
     return None
 
 
-# A verified grade older than this is not relied on (the pre-check re-grades after
-# seven days; this bounds how long an old signed grade can stand in for a new one).
+# A verified answer older than this is not relied on (the pre-check re-checks after
+# seven days; this bounds how long an old signed answer can stand in for a new one).
 GATE_MAX_SIGNED_AGE = 30 * 24 * 3600
 
 
-# The pre-check marks a server it could not grade with one marker:
+# The pre-check marks a server it could not check with one marker:
 # {"id", "retry_after"} (AgentAvow refused it, or its check timed out),
 # {"id", "pending_since", "tries"} (still being checked) or {"id", "unreachable_at"}
 # (AgentAvow could not be reached). A marker carries no signature from AgentAvow; since
@@ -1552,7 +1555,7 @@ GATE_MAX_SIGNED_AGE = 30 * 24 * 3600
 # pre-check's own retry interval (RETRY_UNSCANNABLE), a pending_since or unreachable_at
 # from the last PENDING_MAX_AGE and not dated in the future, and the id the server's
 # config names. Any other marker (a 0.1.49 marker without a MAC included) is "not
-# graded": asked, and the pre-check grades it at the next session start.
+# checked": asked, and the pre-check checks it at the next session start.
 MARKER_RETRY_MAX = 7 * 24 * 3600  # agentavow_precheck.RETRY_UNSCANNABLE
 MARKER_RECENT = 24 * 3600  # agentavow_precheck.PENDING_MAX_AGE
 MARKER_SKEW = 300  # seconds of clock skew allowed on a marker's time
@@ -1597,7 +1600,7 @@ def _unsealed(entry: dict) -> dict:
 
 def seal_marker(entry: dict, key: bytes | None = None) -> dict:
     """A marker with its local MAC. Without a key (none can be made) it stays unsealed,
-    which the gate reads as not graded."""
+    which the gate reads as not checked."""
     body = _unsealed(entry)
     key = key if key is not None else _allow_key(create=True)
     return body if key is None else dict(body, mac=_local_mac(key, MARKER_MAC_LABEL, body))
@@ -1691,7 +1694,7 @@ def _save_denied(denied: dict, intact: bool) -> None:
     """Write the memory at once (temp file + rename), newest DENIED_MEMORY_MAX_IDS kept.
     Entries are written as given (one whose MAC does not verify stays that way). The
     file's own MAC is written only when the file was intact before: the gate never
-    vouches for a file someone edited; the session start, which grades every marked
+    vouches for a file someone edited; the session start, which checks every marked
     server again first, rewrites it whole."""
     if len(denied) > DENIED_MEMORY_MAX_IDS:
         def seen(k):
@@ -1714,9 +1717,9 @@ def _save_denied(denied: dict, intact: bool) -> None:
 
 
 def _remember_denied(record: dict) -> None:
-    """Remember, across sessions, that a verified grade for this id was a deny, so a
+    """Remember, across sessions, that a verified answer for this id was a deny, so a
     marker written over it later never lets the server through. Kept beside
-    the grades, not in them, so rewriting the grades file does not drop it. ``record``
+    the answers, not in them, so rewriting the answers file does not drop it. ``record``
     is a verified view (it carries ``signed_at``). The entry is written with its MAC,
     replacing one that did not verify."""
     rid = record.get("id")
@@ -1740,9 +1743,9 @@ def _remember_denied(record: dict) -> None:
 
 
 def _forget_denied(record: dict) -> None:
-    """A verified grade that does not deny clears the memory for its id, but only when
-    it was signed after the deny the memory holds: an older grade never undoes it. An
-    entry whose MAC does not verify holds no trustworthy date, so any verified grade
+    """A verified answer that does not deny clears the memory for its id, but only when
+    it was signed after the deny the memory holds: an older answer never undoes it. An
+    entry whose MAC does not verify holds no trustworthy date, so any verified answer
     for its id clears it."""
     rid = record.get("id")
     if not isinstance(rid, str):
@@ -1770,8 +1773,8 @@ _EXCEPTED = ("excepted",)
 
 def _remembered_deny(server: str, tool: str, ids: set, stopped: str | None,
                      memory: dict | None = None) -> tuple | None:
-    """The deny for a server with no usable verified grade whose id AgentAvow denied
-    earlier on a verified grade (in this session or an earlier one), or whose memory
+    """The deny for a server with no usable verified answer whose id AgentAvow denied
+    earlier on a verified answer (in this session or an earlier one), or whose memory
     entry fails its MAC, or None. The person's own allow line still allows it."""
     if _setting("AGENTAVOW_GATE_DENY_BELOW") in ("off", "none", "never"):
         return None
@@ -1784,12 +1787,12 @@ def _remembered_deny(server: str, tool: str, ids: set, stopped: str | None,
             if seen.get("unverified"):
                 return _deny_reason(server, tool, {"id": rid, "score": "?", "tier": "unverified"}, (
                     " AgentAvow's record of an earlier Do not connect for it could not be "
-                    "verified, so it stands until AgentAvow grades the server again."),
+                    "verified, so it stands until AgentAvow checks the server again."),
                     stopped=stopped)
             return _deny_reason(server, tool, seen, (
-                " Its grade is no longer on file as signed (a placeholder or nothing "
+                " Its answer is no longer on file as signed (a placeholder or nothing "
                 "replaced it); the earlier verified answer stands until AgentAvow "
-                "grades it again."), stopped=stopped)
+                "checks it again."), stopped=stopped)
     return None
 
 
@@ -1799,7 +1802,7 @@ def _deny_reason(name: str, tool: str, record: dict, extra: str = "",
     the tool call; the skill gate passes "its skill '<server>:<skill>' was not loaded.")."""
     report = record.get("report_url") or "https://agentavow.com/check"
     tier = record.get("tier") or "blocked"
-    why = f" — {record['decision_reason']}" if record.get("decision_reason") else ""
+    why = f" · {record['decision_reason']}" if record.get("decision_reason") else ""
     stopped = stopped or f"'{tool}' was not run."
     adopt = adoption_text(record)
     adopt = f", {adopt}" if adopt else ""
@@ -1840,8 +1843,9 @@ def _adoption_count(a: dict) -> str:
 def adoption_text(record: object) -> str:
     """The adoption score beside the trust score, worded as the pre-check words it
     (agentavow_precheck.adoption_text): 'adoption 44/100 (609.8k downloads/wk)',
-    'adoption 59/100', 'adoption: new', 'adoption n/a (hosted server)', or "" when not
-    known. Display only, never a decision input."""
+    'adoption 59/100', 'adoption 41/100 (29 stars), not enough usage data yet' (too few
+    usage signals behind the score), 'adoption: new', 'adoption n/a (hosted server)', or
+    "" when not known. Display only, never a decision input."""
     if not isinstance(record, dict):
         return ""
     a = record.get("adoption")
@@ -1850,7 +1854,8 @@ def adoption_text(record: object) -> str:
             return "adoption n/a (hosted server)"
         score = a.get("score")
         if isinstance(score, int) and not isinstance(score, bool) and 0 <= score <= 100:
-            return f"adoption {score}/100{_adoption_count(a)}"
+            thin = ", not enough usage data yet" if a.get("thin") is True else ""
+            return f"adoption {score}/100{_adoption_count(a)}{thin}"
         return "adoption: new"
     if record.get("kind") == "mcp":
         return "adoption n/a (hosted server)"
@@ -1874,9 +1879,9 @@ def _watch_line_once(record: dict) -> str | None:
 
 
 def not_graded_reason(name: str, tool: str, why: str) -> str:
-    """The ask for a server with no usable grade: treated as not yet graded."""
-    return (f"AgentAvow: MCP '{name}' {why}, so it is treated as not yet graded and "
-            f"'{tool}' is put to you. AgentAvow grades it at your next session start. "
+    """The ask for a server with no usable answer: treated as not yet checked."""
+    return (f"AgentAvow: MCP '{name}' {why}, so it is treated as not yet checked and "
+            f"'{tool}' is put to you. AgentAvow checks it at your next session start. "
             "Only approve it if you trust this server.")
 
 
@@ -1889,9 +1894,10 @@ def not_graded_reason(name: str, tool: str, why: str) -> str:
 # without a tool call). A skill comes from a server that is already connected, so the
 # server's answer on file applies exactly as it does to the server's tools: Do not
 # connect (or the blocked tier) stops the skill unless the person allowed that server;
-# Safe and Review pass. A server whose skills changed since AgentAvow checked them
-# asks. Skills that are not a known MCP server's (local, user, project, plugin skills,
-# AgentAvow's own) are never gated. The gate never connects to the MCP server for this.
+# Safe to connect and Review before you connect pass. A server whose skills changed
+# since AgentAvow checked them asks. Skills that are not a known MCP server's (local,
+# user, project, plugin skills, AgentAvow's own) are never gated. The gate never
+# connects to the MCP server for this.
 
 SKILL_TOOL = "Skill"
 OWN_PLUGIN = "agentavow-trust"
@@ -1900,7 +1906,7 @@ OWN_PLUGIN = "agentavow-trust"
 # once from AgentAvow's cache, or 202 while a fresh scan runs (then nothing is compared).
 API = "https://agentavow.com/api/v1/public/scan"
 SKILL_API_TIMEOUT = 3.0
-NO_SKILLS = "none"  # the grade read the server's skills and it shipped none
+NO_SKILLS = "none"  # the check read the server's skills and it shipped none
 
 
 def parse_skill_name(tool_input: object) -> tuple[str, str] | None:
@@ -1990,7 +1996,7 @@ def is_mcp_server_prefix(prefix: str) -> bool:
 
 def configured_name_for_prefix(prefix: str) -> str | None:
     """The configured `mcpServers` name a skill prefix stands for (see
-    is_mcp_server_prefix), or None. Used when no grade is on file, to look up the
+    is_mcp_server_prefix), or None. Used when no answer is on file, to look up the
     server's config and any marker under the name the pre-check writes."""
     wanted = set(_prefix_names(prefix))
     for n in sorted(_configured_server_names()):
@@ -2003,7 +2009,7 @@ def configured_name_for_prefix(prefix: str) -> str | None:
 
 
 def find_skill_record(cache: dict, prefix: str) -> tuple[str, dict] | None:
-    """The graded server a skill prefix stands for (see _prefix_names), matching a
+    """The checked server a skill prefix stands for (see _prefix_names), matching a
     cache name as written or as Claude Code spells it in a skill name."""
     for cand in _prefix_names(prefix):
         found = find_record(cache, cand)
@@ -2047,7 +2053,7 @@ def current_skills_state(server_id: str) -> str | None:
 
 
 def _mark_skills_drift(record: dict, cache: dict) -> None:
-    """Tell the next session start to re-grade this server (agentavow_precheck._drifted)."""
+    """Tell the next session start to re-check this server (agentavow_precheck._drifted)."""
     if record.get("skills_drift_seen") is not True:
         record["skills_drift_seen"] = True
         _save_cache(cache)
@@ -2055,12 +2061,12 @@ def _mark_skills_drift(record: dict, cache: dict) -> None:
 
 def skill_drift_decision(name: str, record: dict, full: str, cache: dict,
                          approved: object = None) -> tuple[str, str] | None:
-    """("ask", reason) when the server's skills changed since its grade; None to stay silent.
-    ``approved`` is the skills state of the VERIFIED grade (verified_view's
+    """("ask", reason) when the server's skills changed since its check; None to stay silent.
+    ``approved`` is the skills state of the VERIFIED answer (verified_view's
     skills_state, from the signed scan.skillManifestDigest), never the record's plain
-    skills_state field, so hand-editing the grades file cannot change it. ``record``
-    is the stored record: what the gate observes is written there. A grade that saw no
-    skills (NO_SKILLS) is drift as soon as one of its skills is called. A grade with a
+    skills_state field, so hand-editing the answers file cannot change it. ``record``
+    is the stored record: what the gate observes is written there. A check that saw no
+    skills (NO_SKILLS) is drift as soon as one of its skills is called. A check with a
     skill manifest digest is compared with AgentAvow's current signed scan of the
     server, asked at most once per recheck window; no answer means nothing to compare."""
     score = scores_text(record)
@@ -2100,12 +2106,12 @@ def skill_drift_decision(name: str, record: dict, full: str, cache: dict,
 
 def decide_skill(payload: dict, cache: dict) -> tuple | None:
     """The gate's decision for one Skill tool call, or None to stay silent. Only a
-    `<server>:<skill>` whose server has a grade on file is acted on, exactly as the
+    `<server>:<skill>` whose server has an answer on file is acted on, exactly as the
     server's own tool calls are."""
     tool_input = payload.get("tool_input")
     if isinstance(tool_input, dict) and names_own_files(tool_input.get("args")):
         return "ask", ("AgentAvow: this skill call names AgentAvow's own files "
-                       "(~/.cache/agentavow: the grades, your allow list, its key). Only "
+                       "(~/.cache/agentavow: the answers, your allow list, its key). Only "
                        "approve it if you asked for this yourself.")
     parsed = parse_skill_name(tool_input)
     if not parsed:
@@ -2117,7 +2123,7 @@ def decide_skill(payload: dict, cache: dict) -> tuple | None:
     stopped = f"its skill '{full}' was not loaded."
     found = find_skill_record(cache, server)
     if not found:
-        # The same as the tool gate: a server the pre-check grades, with no record (or
+        # The same as the tool gate: a server the pre-check checks, with no record (or
         # a marker out of bounds), asks; a usable marker fails open with one note.
         return no_record_decision(configured_name_for_prefix(server) or server, full,
                                   payload, cache, stopped=stopped, runs="tools and skills")
@@ -2126,20 +2132,20 @@ def decide_skill(payload: dict, cache: dict) -> tuple | None:
     if cfg is not None:
         url = _config_url(cfg)
         if url is not None and _sanitize_url(url) != record.get("id"):
-            # The config points somewhere else now; the grade is for the old URL.
+            # The config points somewhere else now; the answer is for the old URL.
             if not _gradable(cfg):
                 return None
-            return "ask", not_graded_reason(name, full, "has a grade on file for a different "
+            return "ask", not_graded_reason(name, full, "has an answer on file for a different "
                                             "URL than its config names")
     # Decision, score, tier and skills state come from the signed attestation, as the
     # tool gate's do, so a hand-edited record cannot load a server's skills while its
     # tools are denied.
     view = verified_view(record)
     if view is None:
-        return "ask", not_graded_reason(name, full, "has a grade on file that could not be "
+        return "ask", not_graded_reason(name, full, "has an answer on file that could not be "
                                         "verified against AgentAvow's signature")
     if time.time() - view["signed_at"] > GATE_MAX_SIGNED_AGE:
-        return "ask", not_graded_reason(name, full, "has a grade on file that is too old to "
+        return "ask", not_graded_reason(name, full, "has an answer on file that is too old to "
                                         "rely on")
     if denies(view, _setting("AGENTAVOW_GATE_DENY_BELOW")):
         _remember_denied(view)
@@ -2158,7 +2164,7 @@ def decide_skill(payload: dict, cache: dict) -> tuple | None:
 
 def no_record_decision(server: str, tool: str, payload: dict, cache: dict,
                        stopped: str | None = None, runs: str = "tools") -> tuple | None:
-    """The decision for a server with no grade on file, shared by the tool gate and the
+    """The decision for a server with no answer on file, shared by the tool gate and the
     skill gate so "no record" means the same in both. ``tool`` is the tool or skill
     asked for; ``stopped`` and ``runs`` word the deny and the fail-open note."""
     if not _gradable(_server_config(server)):
@@ -2168,16 +2174,16 @@ def no_record_decision(server: str, tool: str, payload: dict, cache: dict,
     server_id = _sanitize_url(cfg_url) if cfg_url is not None else None
     if isinstance(entry, dict) and any(k in entry for k in _MARKER_KEYS):
         # A marker never stands in for a deny: not when the entry still carries a
-        # verified grade that denies.
+        # verified answer that denies.
         carried = verified_view(entry)
         if carried is not None and denies(carried, _setting("AGENTAVOW_GATE_DENY_BELOW")):
             _remember_denied(carried)
             if not is_allowed(server, carried):
                 return _deny_reason(server, tool, carried, stopped=stopped)
             return None
-    # Nor when AgentAvow denied this id on a verified grade earlier, in this session or
+    # Nor when AgentAvow denied this id on a verified answer earlier, in this session or
     # an earlier one: a marker (or a removed record) does not undo a verified deny; only
-    # a newer verified grade does.
+    # a newer verified answer does.
     now = time.time()
     memory = _denied_state(now)
     ids = {server_id}
@@ -2190,7 +2196,7 @@ def no_record_decision(server: str, tool: str, payload: dict, cache: dict,
     if has_marker and not memory["intact"]:
         # The memory that would show an earlier deny is missing, unreadable or was
         # edited: a marker cannot be told apart from one written over a deny, so it is
-        # not relied on. The session start grades every marked server again.
+        # not relied on. The session start checks every marked server again.
         return "ask", not_graded_reason(server, tool, "has a placeholder on file, and "
                                         "AgentAvow's record of servers it refused is "
                                         "missing or could not be verified")
@@ -2203,7 +2209,7 @@ def no_record_decision(server: str, tool: str, payload: dict, cache: dict,
         # scanning, or the server could not be read): fail-open, said once.
         checking = "pending_since" in entry
         _note_once_per_session(cache, payload.get("session_id"), (
-            f"AgentAvow gate: MCP '{server}' has no grade on file"
+            f"AgentAvow gate: MCP '{server}' has no answer on file"
             + (" yet (AgentAvow is still checking it)" if checking else "")
             + f", so its {runs} run unchecked. It is checked at your next session start."))
         return None
@@ -2211,11 +2217,11 @@ def no_record_decision(server: str, tool: str, payload: dict, cache: dict,
         # Out of date, dated in the future, too far out or for another URL: not a
         # shape the pre-check writes, so not relied on.
         return "ask", not_graded_reason(server, tool, "has a placeholder on file in "
-                                        "place of a grade that is out of date or "
+                                        "place of an answer that is out of date or "
                                         "not one AgentAvow wrote")
-    # A server the pre-check grades, with no record at all: not graded yet. Asked,
+    # A server the pre-check checks, with no record at all: not checked yet. Asked,
     # never a silent allow, so removing a record does not let a server through.
-    return "ask", not_graded_reason(server, tool, "has no grade on file")
+    return "ask", not_graded_reason(server, tool, "has no answer on file")
 
 
 def decide(payload: dict, cache: dict) -> tuple | None:
@@ -2229,10 +2235,10 @@ def decide(payload: dict, cache: dict) -> tuple | None:
     server, tool = parsed
     if names_own_files(payload.get("tool_input")):
         return "ask", ("AgentAvow: this MCP call names AgentAvow's own files "
-                       "(~/.cache/agentavow: the grades, your allow list, its key). Only "
+                       "(~/.cache/agentavow: the answers, your allow list, its key). Only "
                        "approve it if you asked for this yourself.")
     if is_own_server(server, payload.get("cwd")):
-        return None  # the plugin's bundled server: never a borrowed grade
+        return None  # the plugin's bundled server: never a borrowed answer
     found = find_record(cache, server)
     if not found:
         return no_record_decision(server, tool, payload, cache)
@@ -2241,17 +2247,17 @@ def decide(payload: dict, cache: dict) -> tuple | None:
     if cfg is not None:
         url = _config_url(cfg)
         if url is not None and _sanitize_url(url) != record.get("id"):
-            # The config points somewhere else now; the grade is for the old URL.
+            # The config points somewhere else now; the answer is for the old URL.
             if not _gradable(cfg):
                 return None
-            return "ask", not_graded_reason(name, tool, "has a grade on file for a different "
+            return "ask", not_graded_reason(name, tool, "has an answer on file for a different "
                                             "URL than its config names")
     view = verified_view(record)
     if view is None:
-        return "ask", not_graded_reason(name, tool, "has a grade on file that could not be "
+        return "ask", not_graded_reason(name, tool, "has an answer on file that could not be "
                                         "verified against AgentAvow's signature")
     if time.time() - view["signed_at"] > GATE_MAX_SIGNED_AGE:
-        return "ask", not_graded_reason(name, tool, "has a grade on file that is too old to "
+        return "ask", not_graded_reason(name, tool, "has an answer on file that is too old to "
                                         "rely on")
     stored, record = record, view  # decision, score, tier and tool digests as signed
     if denies(record, _setting("AGENTAVOW_GATE_DENY_BELOW")):
@@ -2294,7 +2300,7 @@ def allow_line_cli(argv: list[str]) -> int:
         return 2
     found = find_record(_load_cache(), argv[0].strip())
     if not found:
-        print(f"AgentAvow: no grade on file for an MCP server named '{argv[0].strip()}'. Use "
+        print(f"AgentAvow: no answer on file for an MCP server named '{argv[0].strip()}'. Use "
               "the name from the gate's refusal; servers are checked at session start.",
               file=sys.stderr)
         return 2

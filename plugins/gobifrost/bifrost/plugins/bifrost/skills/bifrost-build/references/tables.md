@@ -26,7 +26,23 @@ Choose stable field names and a durable row-ID strategy. Renaming a table breaks
 | Delete rows | `tables.delete_batch(name, ids)` | `tables.delete(name, ids)` | Different method name |
 | Delete table | `tables.delete(table_id)` | No app-SDK equivalent | Python `delete` destroys the table |
 | Query | keyword arguments | one options object | Return/hook shapes differ |
-| Filtered count | `tables.count(name, where=...)` | Not supported | Web count is unfiltered |
+| Filtered count | `tables.count(name, where=...)` | `tables.count(name, { where })` | Returns a number |
+| Grouped count | `tables.count(name, where=filters, group_by="status")` | `tables.count(name, { where, group_by: "status" })` | Returns `table_id` and `groups` |
+
+### Count matching rows
+
+Use `count` for an exact total without fetching documents. Use `group_by` to get all counts for one top-level data field in one request. The same read policies and `where` filters as a query apply before counting. Pass the web scope after the options object. Existing `tables.count(name, scope)` calls still work.
+
+```ts
+const result = await tables.count("tickets", {
+  where: { archived: { ne: true } },
+  group_by: "status",
+});
+const counts = new Map(result.groups.map(({ value, count }) => [value, count]));
+const open = counts.get("open") ?? 0;
+```
+
+Group keys use the same text conversion as the `in` filter, so `1` and `"1"` share a group. Missing values, nulls, objects and arrays are excluded. Only groups with matches appear. Field names may contain letters, digits, underscores and hyphens. More than 1,000 groups or a key over 1,024 bytes returns HTTP 422. Narrow the filter before requesting those counts again.
 
 ### Critical delete trap
 

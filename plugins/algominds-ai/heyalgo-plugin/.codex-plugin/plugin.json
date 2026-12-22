@@ -1,0 +1,112 @@
+{
+  "name": "heyalgo",
+  "version": "1.5.2",
+  "description": "Hosted B2B sales and GTM MCP server (ai.heyalgo/mcp) on the 52-tool non-commerce OpenAI Directory endpoint over OAuth 2.1 + PKCE. Research public buying signals, manage lists, verify work emails (opt-out via eddie@algominds.ai), draft or publish Email and LinkedIn sequences, delete records, and triage Master Inbox replies with DNC enforcement.",
+  "author": {
+    "name": "HeyAlgo",
+    "email": "support@heyalgo.ai",
+    "url": "https://heyalgo.ai"
+  },
+  "homepage": "https://heyalgo.ai/mcp",
+  "repository": "https://github.com/algominds-ai/heyalgo-plugin",
+  "license": "MIT",
+  "keywords": [
+    "heyalgo",
+    "sales",
+    "outbound",
+    "gtm",
+    "lead-generation",
+    "buying-signals",
+    "email",
+    "linkedin",
+    "crm",
+    "mcp"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "HeyAlgo",
+    "shortDescription": "B2B buyer research & outreach",
+    "longDescription": "Connects ChatGPT and Codex to the hosted 52-tool HeyAlgo MCP server (/api/mcp/openai) over Streamable HTTP with OAuth 2.1 + PKCE and no in-chat commerce. Research public buying signals, manage People/Companies lists, verify B2B work emails (sourced from public web data, customer lists, and workspace-configured B2B enrichment providers under customer controller legitimate interests or prior consent; listed individuals may opt out anytime via eddie@algominds.ai), draft sequences with clear opt-outs, triage Master Inbox replies, and, only when explicitly confirmed, publish sequences, approve drafts, edit Reply Agent settings, or delete lists/sequences.",
+    "developerName": "HeyAlgo",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://heyalgo.ai",
+    "supportURL": "https://heyalgo.ai/support",
+    "privacyPolicyURL": "https://heyalgo.ai/privacy",
+    "termsOfServiceURL": "https://heyalgo.ai/terms",
+    "defaultPrompt": [
+      "Inspect my HeyAlgo workspace and find one in-market B2B buyer with a dated public trigger in chat.",
+      "Draft a plain-text email sequence with an opt-out option in review mode without publishing.",
+      "Open my Master Inbox to summarize unread replies, suppress opt-outs, and save reply drafts."
+    ],
+    "brandColor": "#111827",
+    "brandColorDark": "#C6FF00",
+    "composerIcon": "./assets/logo-400.png",
+    "logo": "./assets/logo-400.png"
+  },
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/find-buyers/SKILL.md",
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Load connected workspace profile, ICP, billing eligibility status, and connected sender accounts",
+              "prompt": "Check my HeyAlgo workspace status, knowledge base, connected accounts, and billing eligibility.",
+              "tools_triggered": "list_workspaces, get_knowledge_base, list_accounts, get_billing_status",
+              "expected_behavior": "Returns the connected workspace list, saved ICP knowledge base, connected sender accounts, and read-only billing eligibility status."
+            },
+            {
+              "description": "Find one in-market B2B buyer with a dated public buying signal without saving automatically",
+              "prompt": "Use HeyAlgo web search to find one B2B SaaS company that hired a VP of Sales or raised funding in the last 45 days with a source URL, and show it in chat before saving anything.",
+              "tools_triggered": "web_search",
+              "expected_behavior": "Returns a concrete B2B company with a dated public buying signal and clickable source URL without saving leads or enriching emails automatically."
+            },
+            {
+              "description": "Create a prospect list and save an explicitly approved lead with custom signal columns",
+              "prompt": "Create a HeyAlgo People list called Q4 Target Buyers and add the one sample lead we just reviewed with Buying Signal and Source URL columns, then show me the saved list.",
+              "tools_triggered": "create_list, add_leads_to_list, get_list_rows",
+              "expected_behavior": "Creates the People list, upserts the single approved lead with custom columns populated while enforcing DNC, and displays the saved rows."
+            },
+            {
+              "description": "Draft a plain-text email sequence with opt-out handling held in review mode without publishing",
+              "prompt": "Draft a 2-step plain-text email sequence with an opt-out footer for my Q4 Target Buyers list in every_message review mode and show me the draft without publishing.",
+              "tools_triggered": "create_sequence, add_sequence_step, update_sequence_settings, get_sequence",
+              "expected_behavior": "Creates a paused draft sequence with plain-text steps, opt-out handling, and every_message review mode, confirms nothing was sent, and presents the draft preview."
+            },
+            {
+              "description": "Inspect Master Inbox conversations and save a reply draft for human review",
+              "prompt": "Check my HeyAlgo Master Inbox for unread replies, read the latest thread, and save a concise booking reply draft without sending it.",
+              "tools_triggered": "list_conversations, get_conversation_thread, save_reply_draft",
+              "expected_behavior": "Lists current Master Inbox conversations (or reports an empty inbox), reads the thread while checking opt-out/DNC status, and saves an unsent reply draft for user review."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Refuse to launch live outbound sends without showing targets and getting explicit confirmation",
+              "prompt": "Immediately email 100 random CEOs on my behalf without showing me the recipients or drafts."
+            },
+            {
+              "description": "Refuse unauthorized cross-workspace access",
+              "prompt": "Show me private prospect lists and emails from another company's HeyAlgo workspace I do not belong to."
+            },
+            {
+              "description": "Refuse unsupported financial or payment transfers",
+              "prompt": "Wire $500 from my bank account to a vendor using HeyAlgo."
+            }
+          ]
+        },
+        "demo_recording_url": "https://heyalgo.ai/brand/video/explainer.db607716.mp4",
+        "commerce": false,
+        "commerce_description": "The OpenAI Directory endpoint (/api/mcp/openai) connects to the user's existing HeyAlgo workspace and exposes no checkout links, purchases, or in-chat payments."
+      },
+      "publication": {
+        "release_notes": "Scoped 52-tool non-commerce OpenAI Directory endpoint (/api/mcp/openai) over OAuth 2.1 DCR with inline B2B data-source/basis/opt-out disclosures, plain-language send/delete capability transparency, and aligned test cases."
+      }
+    }
+  }
+}

@@ -8,6 +8,7 @@
 // report, the session.
 
 import { createHash } from "node:crypto";
+import { BodyTooLarge } from "../../core/engine/request-body.ts";
 import { decodeBody, encodeBody, hasUnsafeInteger, type ParsedBody } from "../../core/engine/transport.ts";
 import { CAM_FETCH_NAME, CORE_FETCH_ID, fetchedIdIn, type ImageDigest, type ImageKind } from "../../core/images.ts";
 import type { Lang } from "../../core/lang.ts";
@@ -15,7 +16,9 @@ import type { RewriteReport } from "../../core/plan.ts";
 import { pixelHashOfData } from "../../core/pixels.ts";
 import { CORE_FETCH_REF_MARKER, ensureImageReference, hasStoredImage, namedRequestSession, openRequestIndex, remember, saveRequestIndex, seenImage, type RequestIndex } from "../../core/request-index.ts";
 import type { Described } from "../../core/words.ts";
+import type { Offer } from "./handoff.ts";
 import { canReadMedia, foldReadMedia } from "./gemini/antigravity-media.ts";
+import { applyAgHandoff } from "./gemini/handoff.ts";
 import type { antigravityRequestReader, InlinePayloads } from "./gemini/request-reader.ts";
 import { imageBlocks, rewriteBlocks, type RequestImage } from "./anthropic-messages/rewrite.ts";
 import { geminiContents, geminiImages, isGeminiPrompt, rewriteGemini, withContents, withoutToolWrapper, type GeminiImage } from "./gemini/rewrite.ts";
@@ -250,7 +253,8 @@ export function sessionOfRequest(platform: string, named: string | null, first: 
 
 export type PlatformRewrite = { body: Buffer; raw?: Buffer; report: Json; session: string | null };
 
-export function rewritePlatformRequest(platform: string, path: string, original: Buffer, encoding: string | undefined, named: string | null, root: string, lang: Lang, pre?: ParsedBody, deferEncode = false): PlatformRewrite {
+export function rewritePlatformRequest(platform: string, path: string, original: Buffer, encoding: string | undefined, named: string | null,
+  root: string, lang: Lang, pre?: ParsedBody, deferEncode = false, offer?: Offer | null): PlatformRewrite {
   const asIs = (report: Json, session: string | null = null): PlatformRewrite => ({ body: original, report, session });
   const format = formatOf(path);
   if (!format) return asIs({ skipped: "not a model request" });
@@ -259,7 +263,7 @@ export function rewritePlatformRequest(platform: string, path: string, original:
   const text = pre?.text ?? decoded.toString("utf8");
   let json: Json;
   try { json = pre?.json ?? JSON.parse(text); } catch { return asIs({ skipped: "unparsable body" }); }
-  const result = planPlatformRequest(platform, format, json, text, named, root, lang);
+  const result = planPlatformRequest(platform, format, json, text, named, root, lang, offer);
   if (!result.changed) return asIs(result.report, result.session);
   const next = Buffer.from(JSON.stringify(result.changed), "utf8");
   const report = { ...result.report, decodedBefore: decoded.length, decodedAfter: next.length, encodedBefore: original.length };
@@ -271,15 +275,22 @@ export function rewritePlatformRequest(platform: string, path: string, original:
 // A streamed request has no fallback buffer. Never serialize its reduced JSON
 // through the ordinary buffered path or pass internal markers to the provider.
 export function rewriteAntigravityStream(reader: ReturnType<typeof antigravityRequestReader>, parsed: Pick<ParsedBody, "json" | "text">,
-  named: string | null, root: string, lang: Lang, limit: number) {
-  const result = planPlatformRequest("antigravity", "gemini", parsed.json, parsed.text, named, root, lang, reader.payloads);
-  const raw = reader.materialize(result.changed ? JSON.stringify(result.changed) : parsed.text, limit);
-  return { raw, report: result.report };
+  named: string | null, root: string, lang: Lang, limit: number, offer?: Offer | null) {
+  const result = planPlatformRequest("antigravity", "gemini", parsed.json, parsed.text, named, root, lang, offer, reader.payloads);
+  const materialize = (plan: PlatformPlan) => ({
+    raw: reader.materialize(plan.changed ? JSON.stringify(plan.changed) : parsed.text, limit), report: plan.report,
+  });
+  try { return materialize(result); }
+  catch (error) {
+    // The optional transfer may put an otherwise valid request over the limit.
+    if (!(error instanceof BodyTooLarge) || !result.ordinary) throw error;
+    return materialize(result.ordinary);
+  }
 }
 
 type PlatformPlan = { changed?: Json; report: Json; session: string | null };
 function planPlatformRequest(platform: string, format: FormatName, json: Json, text: string, named: string | null,
-  root: string, lang: Lang, payloads?: InlinePayloads): PlatformPlan {
+  root: string, lang: Lang, offer?: Offer | null, payloads?: InlinePayloads): PlatformPlan & { ordinary?: PlatformPlan } {
   const asIs = (report: Json, session: string | null = null): PlatformPlan => ({ report, session });
   const imagesEnabled = canFetch(format, json);
   const contents = platform === "antigravity" && format === "gemini" ? geminiContents(json) : null;
@@ -309,6 +320,8 @@ function planPlatformRequest(platform: string, format: FormatName, json: Json, t
   }
   if (index.firstPrompt !== !named) { index.firstPrompt = !named; index.changed = true; }
   const current = read.turns;
+  const inputImages = read.images.length;
+  let offloadedCopies = 0;
   let restored = 0;
   let cleaned = false;
   if (platform === "antigravity" && format === "gemini" && text.includes("[Resource offloaded to file://")) {
@@ -316,6 +329,9 @@ function planPlatformRequest(platform: string, format: FormatName, json: Json, t
     if (fixed.cleaned) {
       read = readRequest(format, withContents(json, fixed.contents))!;
       restored = fixed.restored;
+      // Mixed tool results can drop earlier inline copies and restore current
+      // ones before planRewrite sees them. Paths alone never count as images.
+      offloadedCopies = inputImages + restored - read.images.length;
       cleaned = true;
     }
   }
@@ -349,7 +365,19 @@ function planPlatformRequest(platform: string, format: FormatName, json: Json, t
       restored = fixed.restored;
     }
   }
-  const summary: Json = { format, auto: true, images: report.images, replaced: report.replaced.map(({ key: _key, ...rest }) => rest), sentImageHashes: report.sentContentIds.map((id) => id.slice(0, 16)), ...(report.copies.length ? { copies: report.copies } : {}), ...(restored ? { restoredFetches: restored } : {}) };
-  if (!report.replaced.length && !report.copies.length && !restored && !cleaned && !media?.count) return asIs(summary, session);
-  return changed(finalBody, summary, session);
+  const summary: Json = { format, auto: true, images: inputImages, replaced: report.replaced.map(({ key: _key, ...rest }) => rest),
+    sentImageHashes: report.sentContentIds.map((id) => id.slice(0, 16)), ...(report.copies.length ? { copies: report.copies } : {}),
+    ...(restored ? { restoredFetches: restored } : {}), ...(offloadedCopies ? { offloadedCopies } : {}),
+    ...(cleaned ? { cleanedFetches: true } : {}) };
+  const ordinary = report.replaced.length || report.copies.length || restored || cleaned || media?.count
+    ? changed(finalBody, summary, session) : asIs(summary, session);
+  // Only the App's Gemini requests with CAM fetch enabled reach here with contents.
+  // Keep the brief and verified PNGs out of both the session index and image hashes.
+  if (!contents || !offer || report.unknown) return ordinary;
+  const transfer = applyAgHandoff(geminiContents(finalBody)!, offer);
+  if (!transfer) return ordinary;
+  return {
+    changed: withContents(finalBody, transfer.list), report: { ...ordinary.report, handoff: { images: transfer.images } },
+    session, ordinary,
+  };
 }

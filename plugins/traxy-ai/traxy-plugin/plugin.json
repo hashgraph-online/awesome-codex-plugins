@@ -1,0 +1,36 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "traxy",
+  "version": "1.6.28",
+  "description": "Find warm leads, run outreach, check today's lead pace, and manage the account, creators, lead lists and workspace in traxy. Connects to the traxy MCP server with OAuth.",
+  "author": {
+    "name": "traxy",
+    "email": "support@traxy.ai",
+    "url": "https://traxy.ai"
+  },
+  "homepage": "https://traxy.ai",
+  "repository": "https://github.com/traxy-ai/traxy-plugin",
+  "license": "MIT",
+  "keywords": ["traxy", "linkedin", "leads", "outreach", "mcp"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "traxy",
+        "shortDescription": "Warm leads, outreach, and account skills from traxy.",
+        "longDescription": "Connects to the traxy MCP server with OAuth and includes outreach, client reports, the weekly account audit, the daily lead check, creators, lead lists, and workspace settings. The package has no API key and no request headers.",
+        "developerName": "traxy",
+        "category": "Productivity",
+        "websiteURL": "https://traxy.ai",
+        "privacyPolicyURL": "https://traxy.ai/privacy-policy",
+        "termsOfServiceURL": "https://traxy.ai/terms-of-service",
+        "defaultPrompt": [
+          "Find leads who engaged with our content and draft a campaign.",
+          "Build this month's client report from traxy."
+        ],
+        "brandColor": "#a856f7",
+        "composerIcon": "./assets/logo.png",
+        "logo": "./assets/logo.png"
+      }
+    }
+  }
+}

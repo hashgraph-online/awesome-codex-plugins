@@ -108,7 +108,7 @@ Check the real output against the requirements above first. The filter checks st
 | Authorization, threat evidence, and local-server security gates | `references/security-and-authorization.md` |
 | Host configuration surfaces, approvals, and tool-count cost model | `references/host-integration.md` |
 | SDK tiers, Inspector era default, exit codes, and registry rules | `references/build-test-ship.md` |
-| `[Hyper]` trigger-first description, required sections, bilingual package shape, and eval case shape | `instructions/skill/SKILL_AUTHORING.md` (when present) |
+| `[Hyper]` trigger-first description, required sections, canonical package shape, and eval case shape | `instructions/skill/SKILL_AUTHORING.md` (when present) |
 
 ### Evidence grade
 

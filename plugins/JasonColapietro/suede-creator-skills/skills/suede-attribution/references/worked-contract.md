@@ -21,3 +21,7 @@ Check identity, currency and windows before comparing totals. For stitching, tes
 ## Coverage and routing
 
 Suede marketing attribution: which channels actually drive conversions and revenue, how to choose and read attribution models, reconcile conflicting numbers across ad platforms, GA4, and the CRM, design incrementality, MMM, and geo-holdout reads, add self-reported attribution for dark social and AI answers, and instrument first-party attribution yourself (closing the identify gap, stitching bookings or checkouts on third-party domains to their source). Use when someone asks which channel drives revenue, what their real CAC is, why dashboards disagree, or how to track a conversion they do not host. NOT FOR: event tracking plans, GA4 or GTM setup, and UTM hygiene (use suede-analytics), ad-platform pixels and campaign decisions (use suede-ads), or pipeline-stage and CRM revenue operations (use suede-revops).
+
+## Decision check
+
+Separate instrumentation from causal attribution. Compare a holdout to an eligible treatment population, not customers exposed to an ad against everyone else. In a ghost-ad study the system logs a would-have-served impression in the control group without displaying that ad. Confirm the platform actually supports that design before describing it as an experiment.

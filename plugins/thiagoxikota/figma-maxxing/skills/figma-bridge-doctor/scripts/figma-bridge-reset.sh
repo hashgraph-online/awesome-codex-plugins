@@ -109,7 +109,7 @@ FULL_RESET=0; [ "${FIGMA_FULL_RESET:-0}" = "1" ] && [ "${FIGMA_GENTLE:-0}" != "1
 # WS connection. Killing those harms Figma without killing the actual server).
 echo
 # MULTI-SESSION SAFETY: by default, only kill this session's MCP server. Set
-# FIGMA_KILL_OTHER_SESSIONS=1 to kill all servers on 9223-9232 (the original
+# FIGMA_KILL_OTHER_SESSIONS=1 to kill all Figma servers on 9223-9232 (the original
 # behavior, dangerous when other Claude Code sessions are running because it
 # kills their MCP servers too).
 #
@@ -158,8 +158,10 @@ for p in $(seq 9223 9232); do
   for pid in $pids; do
     any_seen=1
     name=$(ps -p "$pid" -o comm= 2>/dev/null | sed 's|.*/||' | tr -d ' ')
-    if ! echo "$name" | grep -qiE 'node|figma-console'; then
-      echo "  :$p pid=$pid ($name) -> SKIP (not a node MCP server)"
+    # Match the full command line, not the process name: any Node process is
+    # named "node", including a `node --inspect` debugger on port 9229.
+    if ! ps -ww -o args= -p "$pid" 2>/dev/null | grep -q 'figma-console-mcp'; then
+      echo "  :$p pid=$pid ($name) -> SKIP (not a figma-console-mcp server)"
       continue
     fi
     if [ "${FIGMA_KILL_OTHER_SESSIONS:-0}" = "1" ]; then

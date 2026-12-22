@@ -36,3 +36,7 @@ Verify every finding has a lane, source location, literal fix, and KPI to watch.
 Check canonical, robots, redirect, and schema interactions against the captured
 facts. Reopen current primary guidance before a ship decision. Confirm no
 ranking, demand, CWV, or citation metric was fabricated from source HTML.
+
+## Decision check
+
+For hreflang, validate reciprocal pairs individually: language/region, canonical targets, return links and live status. A broken pair does not invalidate valid pairs; x-default is an optional fallback. Record unmeasured crawl checks explicitly and compare Search Console windows only when metric definitions and known reporting anomalies permit.

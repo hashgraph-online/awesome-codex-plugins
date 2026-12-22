@@ -1,6 +1,6 @@
 {
   "name": "imzala-musavir",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "GÜNLÜK GÜNCELLENİR, HEP TAZE. SMMM ve YMM'ler için GİB özelgesi, vergi mevzuatı, fiş/fatura ve KDV mutabakatı, denetim, finansal anomali ve nakit akışı aracı.",
   "author": {
     "name": "imzala.net",
@@ -35,7 +35,9 @@
     "tax"
   ],
   "homepage": "https://musavir.imzala.net/yapay-zeka",
+  "documentationUrl": "https://musavir.imzala.net/yapay-zeka",
   "repository": "https://github.com/asimokat/imzala-musavir-eklenti",
+  "icon": "./assets/icon.png",
   "interface": {
     "displayName": "imzala: Mali Müşavir & Vergi",
     "shortDescription": "Muhasebe, fatura, denetim, KDV",

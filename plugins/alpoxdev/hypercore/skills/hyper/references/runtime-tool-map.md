@@ -51,7 +51,7 @@ Different hosts mount skills from different directories, so hardcoded repository
 
 - **Required universal keys**: `name` and `description` only. Every agent parser reads these two keys.
 - **Optional non-load-bearing keys**: `compatibility`, `license`, `metadata`, `allowed-tools`, and runtime-specific switches (`disable-model-invocation`). Core behavior MUST still hold on runtimes that ignore optional keys; runtime-only switches (`agents/openai.yaml`, `disable-model-invocation`) belong in adapter notes, never as silent prerequisites.
-- **Mandatory quoting**: Every scalar string value in `SKILL.md` and `SKILL.ko.md` frontmatter (`name`, `description`, `compatibility`, `license`) MUST be safely quoted (or use a valid YAML block scalar) so `: ` or ` #` never breaks strict parsers (`scripts/check-skill-frontmatter.sh`).
+- **Mandatory quoting**: Every scalar string value in `SKILL.md` frontmatter (`name`, `description`, `compatibility`, `license`) MUST be safely quoted (or use a valid YAML block scalar) so `: ` or ` #` never breaks strict parsers (`scripts/check-skill-frontmatter.sh`).
 
 ## 4. Verification Status by Runtime
 

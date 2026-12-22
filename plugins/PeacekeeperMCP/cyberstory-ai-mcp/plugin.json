@@ -1,0 +1,47 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "cyberstory-ai",
+  "version": "1.0.1",
+  "description": "Official remote MCP server for CyberStory AI. Browse and author interactive CyberStory fiction, search published stories and reading adventures, create and revise drafts, set cover/scene art styles, and submit stories for review.",
+  "author": {
+    "name": "Peacekeeper Enterprises, LLC",
+    "email": "mcp@peacekeeper.com",
+    "url": "https://www.peacekeeper.com/"
+  },
+  "homepage": "https://cyberstory.ai/connect",
+  "repository": "https://github.com/PeacekeeperMCP/cyberstory-ai-mcp",
+  "license": "MIT",
+  "keywords": [
+    "cyberstory-ai",
+    "interactive-fiction",
+    "story-authoring",
+    "creative-writing"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "CyberStory AI",
+        "shortDescription": "Interactive AI story authoring",
+        "longDescription": "Official remote MCP server for CyberStory AI. Browse and author interactive CyberStory fiction, search published stories and reading adventures, create and revise drafts, set cover/scene art styles, and submit stories for review.",
+        "developerName": "Peacekeeper Enterprises, LLC",
+        "category": "Creativity",
+        "capabilities": [
+          "Interactive",
+          "Read",
+          "Write"
+        ],
+        "websiteURL": "https://cyberstory.ai",
+        "supportURL": "https://cyberstory.ai/connect",
+        "privacyPolicyURL": "https://cyberstory.ai/privacy",
+        "termsOfServiceURL": "https://cyberstory.ai/terms",
+        "defaultPrompt": [
+          "Search published CyberStory fantasy stories.",
+          "List my authored story drafts and reading adventures."
+        ],
+        "brandColor": "#B082FF",
+        "composerIcon": "./assets/icon.svg",
+        "logo": "./assets/icon.svg"
+      }
+    }
+  }
+}

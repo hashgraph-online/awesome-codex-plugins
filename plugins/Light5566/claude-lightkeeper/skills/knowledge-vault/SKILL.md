@@ -35,7 +35,7 @@ The workflow:
 
 ### The hooks
 
-Four hook events run in every repo the vault covers (Claude Code hooks, or the Hermes Agent adapter). All of them advise; none blocks.
+Four hook events run in every repo the vault covers (Claude Code hooks, or the adapter for Hermes Agent, Codex or OpenClaw). All of them advise; none blocks.
 
 - **SessionStart** prints a primer: where the vault is, how to query it, and whether notes need attention.
 - **UserPromptSubmit** matches your prompt against note names, aliases and flags and names the notes to read. Once per session it also says "this sounds like a Decision" when a prompt reads like a ruling or a reversal.

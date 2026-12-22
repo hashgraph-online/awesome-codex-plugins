@@ -1,0 +1,33 @@
+{
+  "name": "pitstop-brief",
+  "version": "0.1.1",
+  "description": "Review one Pitstop queue assignment or the latest paused Claude Code Focus checkpoint. Uses the local pitstop-queue CLI.",
+  "author": {
+    "name": "jackpas23",
+    "url": "https://github.com/jackpas23"
+  },
+  "repository": "https://github.com/jackpas23/pitstop",
+  "homepage": "https://jackpas23.github.io/pitstop/",
+  "license": "MIT",
+  "keywords": [
+    "context-management",
+    "handoff",
+    "task-queue",
+    "claude-code"
+  ],
+  "interface": {
+    "displayName": "Pitstop Brief",
+    "shortDescription": "Read a Claude Code handoff",
+    "longDescription": "Check the current Pitstop queue assignment or inspect a paused Focus checkpoint by ID. This read-only skill shows what to verify before resuming work. It never starts Claude, changes files or advances the queue. Requires Python 3.10+ and pitstop-queue 0.3+ on macOS or Linux.",
+    "developerName": "jackpas23",
+    "websiteUrl": "https://jackpas23.github.io/pitstop/",
+    "privacyPolicyUrl": "https://github.com/jackpas23/pitstop/blob/main/PRIVACY.md",
+    "composerIcon": "./assets/flag.png",
+    "brandColor": "#068057",
+    "defaultPrompt": [
+      "Show my current Pitstop assignment and the rules that apply to it.",
+      "Ask me for a paused Pitstop Focus ID, then show the last result and what I should verify."
+    ]
+  },
+  "skills": "./skills/"
+}

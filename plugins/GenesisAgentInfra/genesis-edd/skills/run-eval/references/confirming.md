@@ -170,13 +170,18 @@ edd eval confirm <change> --repo <app> --verdicts .genesis/edd/<change>/review.j
 - `--attempts` is the number of attempts of each package with a live
   dependency. Only a confirmation settles it (`attempts_undecided`, owner
   user, while a package declares one, or the agent runs with a model and a
-  ready package declares none). It is the user's number: give them the cost
+  ready package declares none). It is the user's number: show the estimated minutes and coverage
   of 1, 3 and 5 attempts from `run_plan.estimate`, and what each rules out.
 - The budget is the flags, else the previous confirmation's of the same
   tier, else 5 full runs and 30 run minutes in the light tier, 5 and 60 in
-  the full tier. `--max-minutes` counts run minutes, the Docker time of the
-  loop's runs; waiting for the user does not count. `--max-cost` caps the cost
-  adapters report; an adapter that reports none leaves the cap unenforced.
+  the full tier. `--max-minutes` counts run minutes, the execution time of the
+  loop's runs; waiting for the user does not count. Never require a dollar amount.
+  Prefer explicit scope: baseline only, the proposed loop, or custom cases,
+  attempts, full runs and minutes. Attempts are not model call counts.
+  Show inherited limits. Optional `--max-cost` stops subsequent loop work on
+  reported `cost_usd` after runs; a run can overshoot, and unreported charges
+  cannot be enforced. It excludes a separate baseline and coding-agent costs.
+  Unknown cost is not zero. Only the provider can enforce a hard spending cap.
   With a live dependency and no cap, `eval review` and `eval confirm` warn.
   Every loop has its own budget: a new loop takes nothing an earlier one
   left. `run_plan.earlier_loops` gives what the earlier loops of the change
@@ -238,7 +243,11 @@ edd eval confirm <change> --repo <app> --verdicts .genesis/edd/<change>/review.j
 Outside a running loop, the result says whether a recorded baseline already
 holds for these checks (`baseline.kept`), where a new one would go
 (`baseline.on`, `baseline.at_start`), and what a new loop still needs
-(`new_loop_needs`: a baseline, the user's consent).
+(`new_loop_needs`: a baseline, the user's consent). `baseline.on_code_now`
+compares the baseline with the current working directory. If `kept` is true
+and `on_code_now` is false, keep the original baseline: edits already made
+belong to the candidate. Do not rerun `--baseline` on the candidate. Start
+only with the user's consent, including an applicable `--start-loop` decision.
 
 ## The user's confirmation
 

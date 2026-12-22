@@ -2,8 +2,6 @@
 
 Read this reference in `install`. It owns the method order, the per-framework recipe, the `gtag('config')` change, the Partytown caveat, and the two optional delivery paths.
 
-> Korean version: [`install-methods.ko.md`](install-methods.ko.md)
-
 ## Contents
 
 - Method order

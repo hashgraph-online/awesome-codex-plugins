@@ -1,6 +1,6 @@
 ---
 name: ice-score
-description: "Use to prioritize solutions or opportunities using ICE scoring with evidence-backed confidence."
+description: "Use to prioritize solutions using ICE scoring with evidence-backed confidence."
 metadata:
   instruction_budget: "35"
   framework_dependency: "mycelium"
@@ -66,8 +66,8 @@ differ by about 3.3 points out of 10, while under the product they differ by a f
 sixty. With the average, the evidence behind an idea would hardly move its rank.
 
 **What changed, and when.** Until 0.229.0 this skill multiplied three 1-10 ratings and cited the
-arithmetic to Ellis, who averages. From 0.229.0 to 0.318.x it averaged (`docs/errata.md` A1). Since
-0.319.0 it multiplies, with the meter (`docs/errata.md` A7). **A score written before 0.319.0 was
+arithmetic to Ellis, who averages. From 0.229.0 to 0.318.x it averaged ([errata](https://github.com/haabe/mycelium/blob/main/docs/errata.md) A1). Since
+0.319.0 it multiplies, with the meter (errata A7). **A score written before 0.319.0 was
 computed differently and cannot be ranked against a score from this skill**: it is an average (or,
 before 0.229.0, a product) of three 1-10 ratings, with a Confidence that did not come from the
 meter. Two cases:
@@ -242,7 +242,25 @@ his text gives them, and otherwise report the number.
 **ICE = Impact x Confidence x Ease.** Write the total with at most two decimals: *"the decimal
 point doesn’t really matter; these are not exact numbers"* (*Evidence-Guided*, ch. 4). With the
 meter most totals are small: his own examples run 9 x 0.6 x 5 = 27, 5 x 3.5 x 5 = 87.5 and
-9 x 2.0 x 5 = 90 (*ICE Done Right*, pp. 5 and 7). Rank the leaves that share a metric by total.
+9 x 2.0 x 5 = 90 (*ICE Done Right*, pp. 5 and 7).
+
+**Group by Confidence first, then rank by total inside each group.** Only leaves that share a metric
+are compared at all (Step 2). Among those, Gilad: *"The score itself is meaningless — it doesn’t tell
+you if an idea is worth building or not — its only use is for choosing between ideas that have a
+similar level of confidence."* (*"5 Ways You’re Misusing ICE Scoring"*, 17 November 2026). So:
+
+1. Put the leaves in his three groups: low, medium and high Confidence. The pages
+   quoted here print no border between the groups. The words he puts on numbers (Step 2) are the
+   guide: 1.96 is medium-low, 3.0 and up medium-high. Say where you drew the borders. A group may
+   be empty, and with few leaves there is often only one.
+2. Rank by total inside a group. Never set a total from one group against a total from another.
+3. Each group has its own next step, so each can have its own pick (*Evidence-Guided*, ch. 3): low,
+   early validation; medium, early testing; high, advanced testing and delivery.
+4. Across groups, compare Impact, Ease and Confidence themselves: *"comparing ideas by impact, ease,
+   or confidence, makes more sense than comparing them by the ICE score"* (same article). Cheap tests
+   can often run side by side, and then no choice between groups is needed.
+
+Until 0.338.2 this step ranked every leaf that shared a metric by total, whatever its Confidence.
 
 **What the total is: a hint for comparing these ideas, today.**
 
@@ -259,7 +277,7 @@ meter most totals are small: his own examples run 9 x 0.6 x 5 = 27, 5 x 3.5 x 5 
   information"* (ch. 3). When two leaves are close, say which one is untested.
 - **The order is a recommendation.** *"The ICE priority order is just a recommendation. You should
   apply judgement. It’s okay to occasionally boost a low/medium-ranking idea."* (*ICE Done Right*,
-  p. 7). His alternative to one sorted list is to pick inside confidence groups: *"So you can split
+  p. 7). The confidence groups above are his too: *"So you can split
   your list of candidate ideas into these three groups by level of confidence, and pick ideas in
   each."* (*Evidence-Guided*, ch. 3): some low-confidence ideas for early validation, some
   medium-confidence ideas for early testing, a few high-confidence ideas for advanced testing and
@@ -288,7 +306,7 @@ Phases 4 and 5), never on its score.
 
 ### Step 4: Identify riskiest assumptions
 
-For the top-ranked solutions, extract the **highest-risk assumptions** from the Four Risks assessment — these are what `/mycelium:assumption-test` should target first. Prioritize assumptions where importance is high but evidence is low.
+For the pick in each confidence group, extract the **highest-risk assumptions** from the Four Risks assessment — these are what `/mycelium:assumption-test` should target first. Prioritize assumptions where importance is high but evidence is low.
 
 ### Step 5: Bias check
 
@@ -319,20 +337,21 @@ research or experiments, you should rescore it."* (*ICE Done Right*, p. 15). His
 **Lead with the recommendation** (Hick's Law, per `harness/design-principles.md` — a flat N-row ranking manufactures decision-tax; graduated from two consecutive `/framework-health` 4e flags, 2026-06-05 + 2026-06-12):
 
 ```
-**Recommended: [top solution] (ICE [total] = Impact [I] x Confidence [C] x Ease [E])** — [one line: why it leads + the single riskiest assumption to test first]
+**Recommended: [solution] (ICE [total] = Impact [I] x Confidence [C] x Ease [E])** — [one line: why this one first + the single riskiest assumption to test first]
+Also worth a next step: [the pick in each other confidence group, with that step; leave the line out when there is one group]
 
 Impact is measured against: [the metric named in Step 2]
 
-| Solution | Value | Usability | Feasibility | Viability | I | C | E | ICE | Riskiest Assumption |
-|----------|-------|-----------|-------------|-----------|---|---|---|-----|---------------------|
-| ...      | risk  | risk      | risk        | risk      | X | X.XX | X | I x C x E | [what to test] |
+| Group | Solution | Value | Usability | Feasibility | Viability | I | C | E | ICE | Riskiest Assumption |
+|-------|----------|-------|-----------|-------------|-----------|---|---|---|-----|---------------------|
+| low / medium / high | ...      | risk  | risk      | risk        | risk      | X | X.XX | X | I x C x E | [what to test] |
 
 Confidence, per solution: [solution]: [each kind of evidence counted and what it added] = [C]
 ```
 
-The total is never shown without the three factors beside it, and each Confidence is shown with the evidence it was summed from, so a reader can check it against the meter. The four risk columns are Mycelium's addition (Step 1).
+The recommendation is the top total inside its group. When there is more than one group, the reason it comes before the other groups' picks is given in Impact, Ease or Confidence, never as a higher total. Order the table by group, then by total. The total is never shown without the three factors beside it, and each Confidence is shown with the evidence it was summed from, so a reader can check it against the meter. The four risk columns are Mycelium's addition (Step 1).
 
-If the top two scores are within noise of each other (see Noise Check below), say so instead of manufacturing a false leader — "too close to call on current evidence; [X] would separate them" is a legitimate recommendation. There is no number for "within noise": it is a judgement you state with its reason (Noise Check below).
+If the top two scores are within noise of each other, inside a group (see Noise Check below), say so instead of manufacturing a false leader — "too close to call on current evidence; [X] would separate them" is a legitimate recommendation. There is no number for "within noise": it is a judgement you state with its reason (Noise Check below).
 
 ## Rules
 - Every ICE score must trace back to a Four Risks assessment — no scoring without risk evaluation first. (This is Mycelium's lifecycle rule, `engine/leaf-lifecycle.md` Phase 2 before Phase 3. It is not Ellis's or Gilad's.)
@@ -340,6 +359,7 @@ If the top two scores are within noise of each other (see Noise Check below), sa
 - **ICE is Impact x Confidence x Ease, each 0-10** (Gilad, *Evidence-Guided*, ch. 3). Not the average. Until 0.319.0 this skill averaged.
 - **Confidence comes from the Confidence Meter and from nothing else.** A Confidence above 4.6 needs test results and a Confidence of 10 needs launch data (arithmetic on the meter's caps, Step 2). Until 0.319.0 this rule read "Confidence of 7+ requires test-validated evidence", on a 1-10 rating that was not the meter.
 - **Never report a total without its Impact, Confidence and Ease.**
+- **Compare totals only inside a confidence group** (Step 3).
 - **No threshold on the total.** The only cutoff is on Confidence before delivery, and the L4 entry lock holds it (`scripts/scale_locks.py`, `engine/diamond-rules.md`).
 - **A low rank parks a leaf; it never kills one.** Archiving is for an invalidated riskiest assumption (`engine/leaf-lifecycle.md`).
 - **Rescore whenever something is learned** (Step 6), and replace the factors and the total together.
@@ -360,8 +380,9 @@ Update `.claude/canvas/gist.yml` with idea ICE scores and confidence levels.
 ## Theory Citations
 - Gilad: *Evidence-Guided* (2023), ch. 3 "Ideas" and ch. 4 "Steps" — ICE as Impact x Confidence x Ease, each 0-10; the definitions of the three factors; the Confidence Meter; the Confidence cutoff before delivery. This is the version of ICE the skill uses (since 0.319.0).
 - Gilad: *ICE Done Right* (ebook) — what the score is for (p. 4), parked ideas (p. 9), when to rescore (pp. 8, 15), the launch cutoff on Confidence (pp. 5, 14). It also allows averaging (p. 4).
+- Gilad: *"5 Ways You’re Misusing ICE Scoring"* (itamargilad.com/ice-antipatterns, 17 November 2026) — the total compares only ideas with a similar level of confidence (Step 3).
 - Gilad: The Confidence Meter, spreadsheet version (CC BY-SA 4.0) — the weights and caps in Step 2.
-- Ellis & Brown: *Hacking Growth* (2017), ch. 4 — Sean Ellis invented ICE, for a growth team's experiment backlog, and **averages** the three ratings. Mycelium used his arithmetic from 0.229.0 to 0.318.x; see `docs/errata.md` A1 and A7.
+- Ellis & Brown: *Hacking Growth* (2017), ch. 4 — Sean Ellis invented ICE, for a growth team's experiment backlog, and **averages** the three ratings. Mycelium used his arithmetic from 0.229.0 to 0.318.x; see [the errata](https://github.com/haabe/mycelium/blob/main/docs/errata.md) A1 and A7.
 - Torres: Continuous Discovery Habits (OST leaves as unit of evaluation)
 - Torres: Product Trio (three perspectives feeding risk assessment)
 - Cagan: Inspired (Four Risks as structured evaluation). Reading them before scoring is Mycelium's addition, not part of either author's ICE (Step 1).

@@ -39,6 +39,7 @@ import io
 import os
 import secrets
 import stat
+import time
 from typing import Callable, Optional, Tuple, Union
 
 PathLike = Union[str, "os.PathLike[str]"]
@@ -57,6 +58,31 @@ _OWNER_ONLY = 0o600
 #: Whether a write can be made relative to a held directory (*dir_fd*):
 #: POSIX, not Windows. Read once, at import.
 DIR_FD_SUPPORTED = all(call in os.supports_dir_fd for call in (os.open, os.rename, os.unlink))
+
+# A Windows reader or virus scanner can briefly deny replacement of an open
+# destination. Reuse the fully written temp file; never unlink the destination
+# or change its permissions. Retry waits total at most one second.
+_REPLACE_ATTEMPTS = 21
+_REPLACE_DELAY_S = 0.05
+
+
+def _replace(temporary: str, target: str, dir_fd: Optional[int],
+             before_replace: Optional[Callable[[], None]]) -> None:
+    for attempt in range(_REPLACE_ATTEMPTS):
+        # Recheck containment after each wait, not only before the first try.
+        if before_replace is not None:
+            before_replace()
+        try:
+            if dir_fd is None:
+                os.replace(temporary, target)
+            else:
+                os.replace(temporary, target, src_dir_fd=dir_fd, dst_dir_fd=dir_fd)
+            return
+        except OSError as exc:
+            if (getattr(exc, "winerror", None) not in {5, 32, 33}
+                    or attempt == _REPLACE_ATTEMPTS - 1):
+                raise
+            time.sleep(_REPLACE_DELAY_S)
 
 
 def temp_path_for(target: str, prefix: Optional[str] = None) -> str:
@@ -218,10 +244,12 @@ def atomic_write_bytes(
       folder above it, after the caller opened it is never followed. POSIX
       (``os.supports_dir_fd``); *follow_symlinks* stays off (``ValueError``).
     - *before_replace*: called once the temp file is written, given its mode
-      and flushed, just before the rename; whatever it raises aborts the write
+      and flushed, before each rename attempt; whatever it raises aborts the write
       as any failure does. ``utils/held_folder.py`` checks there that the
       folder it holds (*dir_fd*) is still the one at its path.
 
+    Windows sharing/access/lock denials retry with at most one second of waits;
+    the same temp bytes and containment check are used on every attempt.
     The directory must exist. Raises ``OSError`` (``FileExistsError`` if the
     temp name is taken); on any exception the temp file is removed and the
     old file is untouched.
@@ -264,12 +292,7 @@ def atomic_write_bytes(
             read_only = not final_mode & stat.S_IWUSR
             if fsync:
                 os.fsync(stream.fileno())
-        if before_replace is not None:
-            before_replace()
-        if dir_fd is None:
-            os.replace(temporary, target)
-        else:
-            os.replace(temporary, target, src_dir_fd=dir_fd, dst_dir_fd=dir_fd)
+        _replace(temporary, target, dir_fd, before_replace)
     except BaseException:
         if stream is None:
             _close_owned(descriptor, identity)

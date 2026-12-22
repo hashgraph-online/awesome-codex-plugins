@@ -13,3 +13,7 @@ Choose one platform against access, searchability and moderation needs. Propose 
 ## Failure and validation
 
 If there is no moderator owner, return the staffing gap and a smaller pilot. Count staff posts separately from member contributions. A seed plan is a list of proposed invitations, not permission to contact customers.
+
+## Decision check
+
+Decide whether the community is for customer support, product development, education or direct founder relationships. Pick one primary outcome before selecting a platform: resolved questions, actionable product feedback, completed learning or repeat participation. Member count alone cannot tell which model worked.
