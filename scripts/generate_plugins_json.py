@@ -115,7 +115,17 @@ EXTRA_MIRROR_PATHS = {
     "yuyu5333/codex-git-graph": ("panel", "viewer"),
     # Found Issues' hooks and skills start the bundled program in bin/, which
     # picks the one for this computer from programs/; fixes read agents/.
-    "AltDoug/found-issues": ("agents", "bin", "programs"),
+    # Each file is named, so that a new one is not published by itself.
+    "AltDoug/found-issues": (
+        "agents/checker.md",
+        "agents/fixer.md",
+        "bin/found-issues",
+        "bin/found-issues.exe",
+        "programs/linux-arm64/found-issues",
+        "programs/linux-x64/found-issues",
+        "programs/mac-arm64/found-issues",
+        "programs/mac-x64/found-issues",
+    ),
 }
 
 
