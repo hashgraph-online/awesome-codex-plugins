@@ -113,6 +113,8 @@ EXTRA_MIRROR_PATHS = {
         "worker",
     ),
     "yuyu5333/codex-git-graph": ("panel", "viewer"),
+    # norepeat's hooks and skills run the programs in bin/.
+    "zhoskicoder/norepeat": ("bin",),
 }
 
 
