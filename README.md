@@ -881,7 +881,7 @@ pipx run plugin-scanner verify .
 ### PR Gate (GitHub Actions)
 
 ```yaml
-- uses: hashgraph-online/ai-plugin-scanner-action@v1
+- uses: hashgraph-online/ai-plugin-scanner-action@cf717ffec0a5509f8d7e0b3aff2d7002cb804c01 # v1.2.830
   with:
     plugin_dir: "."
     fail_on_severity: high
@@ -1009,7 +1009,7 @@ Show that your plugin repo is protected by [HOL Guard](https://hol.org/guard):
 The badge checks your repo for HOL Guard adoption (config files, CI workflows, dependencies) and displays `Protected` (green) or `Unprotected` (grey). To get the badge:
 
 1. Install HOL Guard: `pipx install hol-guard && hol-guard init`
-2. Or add the scanner to CI: `uses: hashgraph-online/ai-plugin-scanner-action@v1`
+2. Or add the scanner to CI: `uses: hashgraph-online/ai-plugin-scanner-action@cf717ffec0a5509f8d7e0b3aff2d7002cb804c01 # v1.2.830`
 3. Add the badge markdown to your README (replace `OWNER%2FREPO`)
 
 ## Plugin Quality
