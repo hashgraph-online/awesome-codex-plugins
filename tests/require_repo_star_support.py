@@ -25,17 +25,22 @@ sys.modules[SPEC.name] = MODULE
 SPEC.loader.exec_module(MODULE)
 
 
+ENFORCED_PULL_CREATED_AT = "2099-01-01T00:00:00Z"
+
+
 def pull_payload(
     number: int = 7,
     author: str = "octocat",
     head_sha: str = "a" * 40,
     state: str = "open",
     author_type: str = "User",
+    created_at: str = ENFORCED_PULL_CREATED_AT,
 ) -> dict[str, object]:
     return {
         "number": number,
         "state": state,
         "title": "Add example plugin",
+        "created_at": created_at,
         "user": {"login": author, "type": author_type},
         "head": {"sha": head_sha},
     }
@@ -48,12 +53,18 @@ def stargazer_listing(*logins: str, total_count: int | None = None) -> API_MODUL
     )
 
 
-def pull(number: int = 7, author: str = "octocat", head_sha: str = "a" * 40) -> MODULE.PullRequest:
+def pull(
+    number: int = 7,
+    author: str = "octocat",
+    head_sha: str = "a" * 40,
+    created_at: str = ENFORCED_PULL_CREATED_AT,
+) -> MODULE.PullRequest:
     return MODULE.PullRequest(
         number=number,
         title="Add example plugin",
         author_login=author,
         head_sha=head_sha,
+        created_at=API_MODULE.parse_github_timestamp(created_at, "test pull request creation time"),
     )
 
 
@@ -64,11 +75,13 @@ def graphql_pr_node(
     total_count: int | None = None,
     author_type: str = "User",
     head_sha: str = "a" * 40,
+    created_at: str = ENFORCED_PULL_CREATED_AT,
 ) -> dict[str, object]:
     context_nodes = contexts if contexts is not None else []
     return {
         "number": number,
         "title": "Add example plugin",
+        "createdAt": created_at,
         "headRefOid": head_sha,
         "author": {"__typename": author_type, "login": author},
         "commits": {
