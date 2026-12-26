@@ -75,6 +75,13 @@ EXTRA_MIRROR_PATHS = {
     "beastlabai/multi-llm-plugin": ("mcp",),
     # Telbox's MCP launcher in bin/ loads the bundled Python bridge in lib/.
     "TelboxAI/telbox-ai-plugins": ("bin", "lib"),
+    # ClickHouse Loom's hooks/hooks.json runs hooks/*.mjs through bin/loom-node;
+    # the hooks and bin/ helpers import lib/, read plugin-defaults.json for the
+    # server URL, and lib/mcp-project.mjs loads assets/mcp-project-win32.js.
+    "ClickHouse/loom": (
+        "hooks", "bin", "lib", "plugin-defaults.json",
+        "assets/mcp-project-win32.js",
+    ),
     # Workflow MCP bootstrap loads the sibling control-plane runtime; its MCP
     # App also reads assets/sidebar-icon.svg and Skills reference helper scripts.
     "TohmaN233/codex-agents-workflow": ("control-plane", "scripts", "assets"),

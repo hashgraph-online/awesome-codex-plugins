@@ -336,6 +336,29 @@ class GeneratedBundleCleanupTests(unittest.TestCase):
         )
         self.assertEqual(selected, paths)
 
+    def test_clickhouse_loom_mirror_retains_hook_runtime(self):
+        root = MODULE.PurePosixPath("archive/integrations/codex-plugin")
+        paths = {
+            ".codex-plugin/plugin.json", ".mcp.json", "README.md",
+            "assets/icon.png", "assets/mcp-project-win32.js",
+            "bin/loom-node", "bin/loom-setup.mjs",
+            "hooks/hooks.json", "hooks/loom-session-start.mjs",
+            "lib/loom-client.mjs", "lib/adapters/codex.mjs",
+            "plugin-defaults.json", "skills/loom-memory/SKILL.md",
+        }
+        selected = MODULE.collect_selected_paths(
+            {
+                "skills": "./skills/", "mcpServers": "./.mcp.json",
+                "interface": {"logo": "./assets/icon.png"},
+            },
+            {f"{root}/{path}" for path in paths}
+            | {"archive/integrations/claude-code-plugin/hooks/hooks.json",
+               "archive/README.md"},
+            root,
+            {"owner": "ClickHouse", "repo": "loom"},
+        )
+        self.assertEqual(selected, paths)
+
     def test_branch_qualified_readme_entry_uses_source_branch_metadata(self):
         with tempfile.TemporaryDirectory() as scratch:
             readme = Path(scratch) / "README.md"
