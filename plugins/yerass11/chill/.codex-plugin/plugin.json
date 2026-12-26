@@ -1,6 +1,6 @@
 {
   "name": "chill",
-  "version": "0.4.0",
+  "version": "0.5.1",
   "description": "Keeps your computer cool while AI agents build: heavy builds and tests (xcodebuild, Gradle, cargo, go test, docker build, npm run build, jest, pytest...) wait for their turn, and each simulator or emulator serves one build at a time.",
   "author": {
     "name": "yerass11",

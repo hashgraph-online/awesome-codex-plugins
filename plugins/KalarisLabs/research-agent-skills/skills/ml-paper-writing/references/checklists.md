@@ -1,3 +1,5 @@
+> **Out of date by design.** Venue rules change every cycle. Treat this file as a summary of an older cycle. Open the venue's current call and the dated values in [facts.yaml](facts.yaml) before relying on anything here.
+
 # Conference Paper Checklists
 
 This reference documents the mandatory checklist requirements for major ML/AI conferences. All major venues now require paper checklists—missing them results in desk rejection.

@@ -215,10 +215,13 @@ finishes, the host copies only its outputs into the orchestration checkout and
 submits its receipt using the exact `submit` arguments from dispatch, including
 `--runtime` when present. Never substitute a newer digest. When either
 receipt returns `ready_to_run`, reuse the change's selection. Only if `next_run`
-offers two options, ask the user to choose local Docker or Cloud (InstaBox).
-Give B the selected backend in an isolated workspace, never credentials or
-prior upload grants. Obtain fresh upload authorization before a Cloud run.
-The CLI records state. The host launches and resumes the workers.
+offers two options, ask the user to choose local Docker or Cloud (InstaBox). A
+project-level or conversation-level Cloud-only instruction already selects
+Cloud: pass it to both isolated workers, do not offer Docker as an equivalent,
+and do not request a local Docker/Harbor runtime probe. Give B the selected
+backend, never credentials or prior upload grants. Obtain fresh upload
+authorization before a Cloud run. The CLI records state. The host launches and
+resumes the workers.
 
 - Only `spec confirm` records a confirmation: it writes `state: confirmed`
   and the confirmation into the frontmatter and appends the user's words to

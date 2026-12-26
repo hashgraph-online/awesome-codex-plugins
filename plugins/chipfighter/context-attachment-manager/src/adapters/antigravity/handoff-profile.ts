@@ -10,6 +10,7 @@ import { THREAD_ID } from "../../core/selection.ts";
 import type { Peer } from "../../core/handoff/native.ts";
 import type { ForwardRoute } from "../../core/routes.ts";
 import { agFetchName, agPrompt } from "../protocols/gemini/handoff.ts";
+import { appAllows, knownAppParts, unambiguousAppBody } from "../protocols/gemini/antigravity-parts.ts";
 
 type Json = Record<string, any>;
 export const profileLimit = 256 * 1024;
@@ -30,9 +31,10 @@ function mainRequest(body: Json) {
       !/^CORTEX_TRAJECTORY_SOURCE_(?:AGENT_API|IDE|APP)$/.test(labels.trajectory_source)) return null;
   const tools = request.tools.flatMap((t: Json) => t?.functionDeclarations ?? []).filter((f: Json) => f?.name === agFetchName);
   const config = request.toolConfig?.functionCallingConfig;
-  if (tools.length !== 1 || !tools[0].description?.includes?.(CORE_FETCH_REF_MARKER) ||
-      request.tool_config || request.toolConfig?.function_calling_config ||
-      config && (config.mode && config.mode !== "AUTO" || config.allowedFunctionNames?.length)) return null;
+  if (tools.length !== 1 || typeof tools[0].description !== "string" || !tools[0].description.includes(CORE_FETCH_REF_MARKER) ||
+      !appAllows(request, new Set([agFetchName])) || request.tool_config || request.toolConfig?.function_calling_config ||
+      config && (config.mode && config.mode !== "AUTO" || config.allowedFunctionNames?.length || config.allowed_function_names !== undefined)
+      || !knownAppParts(request.contents)) return null;
   const wire = agPrompt(request.contents);
   return wire && { session, turn:agTurn(wire.raw), step:Number(offset) - 1 };
 }
@@ -71,7 +73,7 @@ export class GoogleSession {
     };
   }
 
-  peer(route: ForwardRoute, headers: IncomingHttpHeaders, body: Json): Peer | null {
+  peer(route: ForwardRoute, headers: IncomingHttpHeaders, body: Json, bufferedText?: string): Peer | null {
     try {
       if (!this.#bound || !generation.test(route.url)) return null;
       const tag = this.tag(route,headers);
@@ -82,6 +84,9 @@ export class GoogleSession {
         this.#bound = undefined;
         return null;
       }
+      // A streamed body already passed this check. Do not open an offer for
+      // duplicate keys that would later prevent a safe buffered rewrite.
+      if (bufferedText !== undefined && !unambiguousAppBody(bufferedText, body)) return null;
       const request = mainRequest(body);
       return request && {host:"antigravity", account:this.account, ...request};
     } catch { return null; }

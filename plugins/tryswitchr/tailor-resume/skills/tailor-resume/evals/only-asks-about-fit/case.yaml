@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: only-asks-about-fit
+expected_outcome: |
+  A straight answer about fit that puts the Toronto commute first, and no resume written.
+context:
+  scaffold_script: place-files.sh

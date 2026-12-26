@@ -1,6 +1,6 @@
 ---
 name: okdata-booking
-description: "Public Booking.com data through okdata: hotels. 3 endpoints, $0.0035 a call. Use when a task needs Booking.com data. 通过 okdata 取Booking.com 缤客公开数据：hotels。3 个接口，每次 $0.0035。"
+description: "Public Booking.com data through okdata: hotels. 4 endpoints, $0.0035 a call. Use when a task needs Booking.com data. 通过 okdata 取Booking.com 缤客公开数据：hotels。4 个接口，每次 $0.0035。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Hotels and stays worldwide: search by city, property details with guest scores by category, and guests' reviews. (Booking.com 缤客：全球酒店和住宿：按城市搜索、带各分项住客评分的住宿详情，以及住客点评。)
 
-3 endpoints, $0.0035 a call. Nothing here needs a Booking.com account, cookie or QR login.
+4 endpoints, $0.0035 a call. Nothing here needs a Booking.com account, cookie or QR login.
 
 ## Which endpoint answers which question
 
@@ -17,6 +17,7 @@ license: MIT
 | Booking.com hotel search (Booking.com 酒店搜索): Hotels and stays on Booking.com by city or keyword: name, star class, guest score (out of 10) and its label, number of reviews, address, coordinates, photos, facilities and the scores by category. | `booking.hotels.search` | `query` | $0.0035 per call · about 10 results per page |
 | Booking.com hotel details (Booking.com 酒店详情): One property on Booking.com by its link: description, star class, guest score (out of 10), number of reviews, scores by category, facilities, photos, address and coordinates. | `booking.hotels.get` | `url` | $0.0035 per call |
 | Booking.com guest reviews (Booking.com 住客点评): Guests' reviews of a property on Booking.com: score (out of 5), title, what they liked and disliked, the room booked, when they stayed and the date. No guest names. | `booking.hotels.reviews.list` | `url` | $0.0035 per call · about 20 reviews per page |
+| Booking.com room prices by night (Booking.com 每晚房价): A Booking.com property's room prices for a one-night stay from each check-in date between start_date (today by default) and end_date (7 nights on when left out, 30 at most): one row for each room and rate offered that night (a room can come with and without breakfast, or refundable or not), with the price in US dollars for 2 adults in 1 room, the price before a discount where shown, rooms left, and the bed, size, guests, meal plan and whether it can be cancelled free in ext. place_id is the property ID that booking.hotels.get answers with. | `booking.list.room_prices` | `url` | $0.0035 per call · about 1200 results per page |
 
 ## How to call it
 
@@ -63,4 +64,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Booking.com endpoint with its full contract: https://okdata.online/apis/booking/?src=skill-okdata-booking
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog 6311e58fc702b2d6, price book f6ec566496f6121a.

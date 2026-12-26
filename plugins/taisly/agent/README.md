@@ -49,17 +49,26 @@ Taisly handles the connected accounts and posting execution. Your agent handles 
 
 No credit card is required to get started. Paid plans are for teams and workflows that need more scale.
 
-## Agent Skill
+## Agent Skills
 
-This package includes the **Taisly Social Media Posting Skill** in `SKILL.md`. Use it with Claude Code, Codex, Cursor, OpenClaw, and other agents when you want the agent to understand the safe posting workflow before it touches live social accounts.
+Pick a workflow for Codex, Claude Code, Cursor, OpenClaw or another compatible agent. All three use the same [Taisly remote MCP connection](https://docs.taisly.com/docs/mcp). Installing a skill adds instructions. Connect through OAuth in your client before using the tools.
 
-Recommended skill workflow:
+| Skill | Example request |
+| --- | --- |
+| [Social media posting](SKILL.md) | Check whether this video is ready to cross-post to TikTok and YouTube Shorts. Show me the preview only. |
+| [Schedule social posts](skills/taisly-schedule-social-posts/SKILL.md) | Plan a Reel for Friday at 9 am in London. Confirm the date and accounts with me first. |
+| [Automatic video reposts](skills/taisly-repost-short-videos/SKILL.md) | Review my existing rules. Would reposting future TikToks to Instagram create a duplicate or a loop? |
 
-```txt
-auth -> platforms -> validate -> confirm -> create -> status
+Run the command for the skill you want. Use the first command to browse all three.
+
+```sh
+npx skills add taisly/agent --list --full-depth
+npx skills add taisly/agent --skill taisly-social-media-posting
+npx skills add taisly/agent --skill taisly-schedule-social-posts
+npx skills add taisly/agent --skill taisly-repost-short-videos
 ```
 
-The skill tells agents to discover connected accounts, validate the post, ask for explicit user confirmation, create the post, and save the returned `historyId` for status checks.
+For a single video, provide a public downloadable URL. For automatic reposts, choose a connected source account and destinations. Approve the exact post or rule before creation. Use the returned `historyId` to check delivery of a post.
 
 ## Codex plugin
 
@@ -69,7 +78,7 @@ This package includes a Codex plugin manifest in `.codex-plugin/plugin.json`. Th
 https://app.taisly.com/mcp
 ```
 
-Use the plugin when you want Codex to discover both the posting workflow instructions and the Taisly MCP tools from one package. The root `SKILL.md` is the single source of truth for the agent workflow.
+The Codex plugin includes the general posting workflow from the root `SKILL.md` and the MCP connection. The scheduling and automatic repost skills are available separately.
 
 ## Connect an AI agent through remote MCP
 

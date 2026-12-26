@@ -1,6 +1,6 @@
 ---
 name: suede-design
-description: "Use when asked \"review this UI diff\" or \"audit this flow\"; to design interface hierarchy, tokens, color, type, accessibility or a design system; run a whole-flow review; restyle a dashboard; or verify a visual build. NOT FOR: component state workbenches or live variants (use suede-component-lab), source-backed effect explanations (use suede-interface-explain), sales copy (use suede-copy), funnel architecture (use suede-site-alchemy), or general code/security review (use suede-code)."
+description: "Use when asked \"review this UI diff\" or \"audit this flow\"; to design interface hierarchy, tokens, color, type, accessibility or a design system; run a whole-flow review; restyle a dashboard; or verify a visual build. NOT FOR: only choosing a spacing, grid or breakpoint guide (use suede-design-guides), component state workbenches or live variants (use suede-component-lab), source-backed effect explanations (use suede-interface-explain), sales copy (use suede-copy), funnel architecture (use suede-site-alchemy), or general code/security review (use suede-code)."
 metadata:
   display-name: "Suede Design Skills"
 ---
@@ -145,6 +145,14 @@ editorial surface, nested bordered reading cards, system fonts or stationary
 buttons can be intentional and usable. Do not replace them with a preferred
 palette, font pairing or motion recipe. Fix the shared token/component cause
 before adding many leaf overrides; verify representative consumers afterward.
+
+**No layout rules in the project:** for an authorized new surface or system
+pass, read `references/layout-systems.md`. It picks one lead from six official
+guides (Apple, Material 3, Fluent 2, Carbon, Atlassian, Ant Design), gives its
+spacing steps, grid and breakpoints, and lists what to measure after each
+render. Project tokens and an installed component library always come first.
+Then use `references/interface-layout.md` for real content, long strings and
+states. `suede-design-guides` carries the same reference alone; load one of them.
 
 **Components the local system lacks:** consult
 `references/ui-component-sources.md` only for an authorized import. Existing

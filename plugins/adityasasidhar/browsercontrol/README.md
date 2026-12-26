@@ -194,11 +194,13 @@ Isolation needs a token per client: clients on the current MCP protocol are told
 BROWSER_AUTH_TOKEN="$(openssl rand -hex 32)" uvx browsercontrol --transport http
 ```
 
-**Spend fewer tokens.** Screenshots are most of an agent's token bill. Send smaller ones, offer only the everyday tools, or have the agent call `set_response_mode("diff")` to get a screenshot only when the page changes:
+**Spend fewer tokens.** Screenshots are most of an agent's token bill, so they're sent 1024 pixels wide, as WebP, by default. To spend less, offer only the everyday tools, or have the agent call `set_response_mode("diff")` to get a screenshot only when the page changes:
 
 ```json
-"env": { "BROWSER_IMAGE_MAX_WIDTH": "960", "BROWSER_IMAGE_FORMAT": "webp", "BROWSER_TOOLSETS": "core" }
+"env": { "BROWSER_TOOLSETS": "core" }
 ```
+
+For full-size, lossless screenshots instead, set `BROWSER_IMAGE_MAX_WIDTH` to `0` and `BROWSER_IMAGE_FORMAT` to `png`.
 
 Every setting is listed in [Configuration](https://adityasasidhar.github.io/browsercontrol/reference/configuration).
 

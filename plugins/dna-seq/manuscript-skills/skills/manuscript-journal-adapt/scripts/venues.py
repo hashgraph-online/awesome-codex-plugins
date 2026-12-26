@@ -532,6 +532,28 @@ def user_catalogue() -> Path:
     return settings.config_dir() / "venues.yaml"
 
 
+def other_user_catalogues() -> list[Path]:
+    """The user's venue catalogues this session does not write: one a session with another XDG_CONFIG_HOME saved
+    (a seat started with its own configuration folder writes `~/.config-NAME/manuscript-skills/venues.yaml`, a plain
+    session `~/.config/...`), which a later run would otherwise never read. None when $MANUSCRIPT_SKILLS_CONFIG
+    names the folder: then the person chose the one catalogue."""
+    if os.environ.get("MANUSCRIPT_SKILLS_CONFIG") or sys.platform.startswith("win") or sys.platform == "darwin":
+        return []
+    own = user_catalogue()
+    home = Path(os.environ.get("HOME") or Path.home())
+    found = []
+    for path in sorted(home.glob(".config*/manuscript-skills/venues.yaml")):
+        try:
+            if path.is_file() and path.resolve() != own.resolve():
+                found.append(path)
+        except OSError:
+            continue
+    return found
+
+
+_SAID_OTHERS: set[str] = set()
+
+
 def repository_checkout(root: Optional[Path] = None) -> bool:
     """Whether this copy of the plugin is its own git checkout, whose shipped catalogue a run edits and the
     maintainers commit, rather than an installed copy in a plugin cache, which an update replaces."""
@@ -568,15 +590,25 @@ def merged_catalogue() -> tuple[date, dict[str, dict[str, Any]]]:
     checked = raw["checked"]
     venues = {key: _stamp(entry or {}, _as_date(checked), "catalogue") for key, entry in raw["venues"].items()}
     user = user_catalogue()
-    own = _read_layer(user) if user.is_file() and user.resolve() != VENUES_YAML.resolve() else None
-    for key, entry in ((own or {}).get("venues") or {}).items():
-        entry = entry or {}
-        if key not in venues and not entry.get("name"):
-            typer.echo(f"WARNING: your venue catalogue describes {key!r}, which the plugin's catalogue does not "
-                       "know; give it a name to add it. Left out.", err=True)
-            continue
-        stamped = _stamp(entry, _as_date(own.get("checked")), "user")
-        venues[key] = _lay(venues[key], stamped)[0] if key in venues else stamped
+    layers = [(other, _read_layer(other)) for other in other_user_catalogues()]
+    layers.append((user, _read_layer(user) if user.is_file() and user.resolve() != VENUES_YAML.resolve() else None))
+    for path, own in layers:
+        changed = []
+        for key, entry in ((own or {}).get("venues") or {}).items():
+            entry = entry or {}
+            if key not in venues and not entry.get("name"):
+                typer.echo(f"WARNING: the venue catalogue {path} describes {key!r}, which the plugin's catalogue "
+                           "does not know; give it a name to add it. Left out.", err=True)
+                continue
+            stamped = _stamp(entry, _as_date(own.get("checked")), "user")
+            venues[key], won = _lay(venues[key], stamped) if key in venues else (stamped, {"new"})
+            if won:
+                changed.append(key)
+        if path != user and changed and str(path) not in _SAID_OTHERS:
+            _SAID_OTHERS.add(str(path))
+            typer.echo(f"NOTE: read venue facts also from {path}, which a session with another configuration folder "
+                       f"(XDG_CONFIG_HOME) saved; they are newer than the rest for {', '.join(sorted(changed))}. "
+                       f"Copy them into this session's catalogue with `venues.py save {path}`.", err=True)
     return checked, venues
 
 
@@ -831,7 +863,8 @@ def validation_fit(v: dict[str, Any], study: Optional[str] = None, available: Op
     """Whether the venue takes the paper under its recorded rules only: a journal's validation requirements, a
     preprint server's screening rules. Unknown is not permission or an author veto.
 
-    A rule list is read as the venue's complete rules for every kind of paper: `[]` (read, none stated) and a list
+    A rule list is read as the venue's complete rules for every kind of paper: `[]` (read, none stated, with the page
+    and date it was read on in `provenance`; without them it fits nothing and is "unknown") and a list
     none of whose rules covers this design both fit, with the page they were read on. A screening rule that
     declines the paper or sends it to another server (`outcome`, `redirect_to`) is "Depends" unless it is
     `required` and the design is stated, which makes it "Does not fit". Returns a status code (go, conditional,
@@ -844,6 +877,11 @@ def validation_fit(v: dict[str, Any], study: Optional[str] = None, available: Op
     field, rules, words = venue_rules(v)
     if rules is None:
         return "unknown", f"Its {words} have not been researched."
+    if not rules and not _read_on(v, field):
+        # An empty list with no page and no date behind it is a list nobody filled (a catalogue saved before its
+        # rules were read, a reading lost on the way), never a reading that found none: no fit rests on it.
+        return "unknown", (f"Its {words} are recorded as none, but no page or date says where they were read; read "
+                           "them and record the page (`venues.py save` with the provenance).")
     if not rules:
         return "go", f"Its pages{_read_on(v, field)} state no {words[:-1]} for any kind of paper."
     applicable = [r for r in rules if study is None or set(kinds) & set(r.get("applies_to", []))]
@@ -2587,6 +2625,9 @@ def where() -> None:
     """The catalogue a run writes the venue facts it reads into, and why that one."""
     target = fact_target()
     typer.echo(str(target))
+    for other in other_user_catalogues():
+        typer.echo(f"Also read, never written: {other} (saved by a session with another XDG_CONFIG_HOME; "
+                   f"`venues.py save {other}` copies its facts into yours).")
     if target == VENUES_YAML:
         typer.echo("This is the plugin's own repository checkout: write venue facts into its shipped catalogue, "
                    "above, in place (keep its comments), each with `source` and `checked`.")
@@ -2648,6 +2689,8 @@ def save(
     os.replace(tmp.name, target)
     count = sum(len(e["provenance"]) for e in stamped.values())
     typer.echo(f"Saved {count} facts about {len(stamped)} venues to {target}.")
+    typer.echo("In a run, record where they went: uv run --script ../manuscript-integrity-check/scripts/runs.py "
+               f"wrote RUN --skill SKILL --file {target} --why \"venue facts read in this run\"")
 
 
 def _fold(name: str) -> str:

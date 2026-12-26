@@ -51,7 +51,7 @@ For a result involving a dynamic choice, trace the observed subject through
 the approvals and effects. Use [receipt inspection](references/observed-subject.md)
 to diagnose a mismatch. Retain the original trial evidence and verdict.
 
-Only when this change has no selected environment, offer **Run locally (Docker)** and **Run in the cloud (InstaBox)** in the user's language. Use the host's choice control when available, or ask in chat, and wait for the answer. Reuse an explicit selection already made for this change. Credentials, a running Docker daemon, a previous unrelated run or a generic “go ahead” do not select a backend. If Cloud sign-in is missing, show `edd cloud login` as the next step; do not switch to local automatically.
+Only when this change has no selected environment, offer **Run locally (Docker)** and **Run in the cloud (InstaBox)** in the user's language. Use the host's choice control when available, or ask in chat, and wait for the answer. Reuse an explicit selection already made for this change. An explicit project-level or conversation-level Cloud-only instruction is a selection: use `--env instabox` for every mock-backed EDD run and never offer Docker as an equivalent. If Cloud is unavailable or blocked, stop and report the Cloud blocker. Credentials, a running Docker daemon, a previous unrelated run or a generic “go ahead” do not select a backend. If Cloud sign-in is missing, show `edd cloud login` as the next step; do not switch to local automatically.
 
 If the app needs a model, use the [model access handoff](references/runs.md#model-access).
 Confirm the provider, exact trusted API root, model, data transfer and scope of
@@ -70,6 +70,19 @@ paste commands in PowerShell or send secrets in chat. If unavailable or
 cancelled, stop. Use `environment`, `keychain` or `shared-keychain` only by
 explicit choice; never switch sources on failure. No saved keys for custom roots.
 For local runs keep the existing Docker host-variable approval flow.
+
+**User-operated launch.** If the user wants to launch a full Cloud model run
+locally, first rule out a pending or submitted attempt using the ledger. Where
+local execution is permitted, `edd run prepare-launch <change> --repo <app>
+--model-provider openai --attempts 1` accepts the same public model routing flags
+and, for a baseline, `--baseline --expect <repo-relative file>`. No upload,
+key or approval flags. Give the user the returned Windows review launcher (or
+the returned absolute CLI command if no launcher is available). Only the user opens it,
+checks scope, types RUN and enters a key in the masked dialog. Never use it to
+override a refusal or a host policy. It expires after 30 minutes; stale inputs
+or a used launch require checking the ledger first. Follow the normal run
+records yourself. Do not request terminal output or duplicate the start.
+Windows redirected CLI JSON escapes Unicode for PowerShell 5.1.
 
 A saved choice is not consent to execute. With fresh approval, use `run start --authorize-upload` for inherited Cloud or `run start --env docker` for local execution. Start the requested run unless an existing host task for it is pending. After an interruption,
 inspect that task before starting another run; read a finished result instead

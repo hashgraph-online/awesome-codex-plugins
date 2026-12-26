@@ -47,7 +47,7 @@ See the `research` skill.
 ## import
 
 - Directory sources import in natural file-name order. Set form and target in `story.md` afterward (`--form` refused). Treat candidates as leads. Use manuscript-bible with writer approval.
-- DOCX reads tracked changes as accepted. Report all `docx-content-left-out` omissions including comments, footnotes, images, tables, text boxes, numbering and ruby. Chapter headings such as Chapter 1 or Prologue need their own paragraph or heading. If bare titles or list numbering merge chapters ask for explicit Chapter N headings before retry.
+- DOCX reads tracked changes as accepted. Report all `docx-content-left-out` omissions including comments, footnotes, images, tables, text boxes, numbering, ruby and symbols with no plain character. Chapter headings such as Chapter 1 or Prologue need their own paragraph or heading. If bare titles or list numbering merge chapters ask for explicit Chapter N headings before retry.
 - ODT/EPUB need no Pandoc. Report `import-content-left-out`. EPUB follows XHTML reading order. Ask whether to remove or move Opening front matter to `matter/`. For DRM request original manuscript.
 - Confirm before `--force` deletes every `chapters/chapter-NN.md`. Report `before-import-<n>` recovery snapshot and printed undo command.
 - Story Skills chapters keep author. For other files use `--bylines` to take frontmatter author or extract a clear opening byline from prose. Check omissions manually.

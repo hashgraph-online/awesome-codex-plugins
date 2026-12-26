@@ -1,0 +1,52 @@
+# Quotes below were read at the source. Dates: 2026-12-18 (read by an earlier pass, quotes re-used unchanged) unless
+# marked. Re-open each source before a real application; the call you fetch overrides these.
+facts:
+  - key: nih.fellowship.criteria
+    value: "F30, F31, F32, F33, F99/K00 (due dates on or after 2025-01-25): three scored criteria - Candidate's Preparedness and Potential; Research Training Plan; Commitment to Candidate"
+    source: https://grants.nih.gov/grants/guide/notice-files/NOT-OD-24-107.html
+    quote: "The revised fellowship peer review process reorganizes the five current scored review criteria and redefines them in three scored criteria."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: nih.fellowship.page_limits
+    value: "Candidate's Goals, Preparedness, and Potential 3 p; Training Activities and Timelines 3 p; Research Training Project Specific Aims 1 p; Research Training Project Strategy 6 p; Sponsor(s) Commitment 6 p"
+    source: https://grants.nih.gov/grants/how-to-apply-application-guide/format-and-write/page-limits.htm
+    quote: "Research Training Project Strategy | 6 pages"
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: nih.k_award.page_limit
+    value: "Candidate Information and Goals for Career Development + Research Strategy: 12 pages combined"
+    source: https://grants.nih.gov/grants/how-to-apply-application-guide/format-and-write/page-limits.htm
+    quote: "Candidate Information and Goals for Career Development and Research Strategy | 12 pages (for both attachments combined)"
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: nih.ai.substantially_developed
+    value: "NIH will not consider applications substantially developed by AI, or with sections substantially developed by AI, original ideas; effective 2025-09-25"
+    source: https://grants.nih.gov/grants/guide/notice-files/NOT-OD-25-132.html
+    quote: "NIH will not consider applications that are either substantially developed by AI, or contain sections substantially developed by AI, to be original ideas of applicants."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: nsf.grfp.solicitation
+    value: "Current GRFP solicitation NSF 26-526; first-year graduate applicants must have completed less than one academic year; several practice-oriented fields ineligible; deadlines 19-23 October 2026 by field"
+    source: https://www.nsf.gov/funding/opportunities/grfp-nsf-graduate-research-fellowship-program/nsf26-526/solicitation
+    quote: "current first-year graduate students in their first graduate degree program with less than one academic year completed according to the institution's academic calendar."
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: msca.pf.eligibility
+    value: "PhD by the call deadline; at most 8 years research experience from PhD award (career breaks and some third-country time excluded); mobility: not more than 12 months in the host country in the 36 months before the deadline"
+    source: https://marie-sklodowska-curie-actions.ec.europa.eu/actions/postdoctoral-fellowships
+    quote: "must have a maximum of eight years experience in research, from the date of the award of their PhD degree"
+    verified: 2026-12-18
+    expires: 2027-03-18
+  - key: msca.pf.part_b1_pages
+    value: "Part B-1 max 10 pages; excess pages not shown to evaluators"
+    source: https://horizon-europe.gouv.fr/sites/default/files/2026-04/msca-pf-2026-rea-pdf-12541.pdf
+    quote: "Strict limit of 10 pages (excess pages will not be visible to evaluators)"
+    verified: 2026-12-18
+    expires: 2027-03-18
+    note: "Secondary copy of an REA briefing: confirm in the current Guide for Applicants."
+  - key: wellcome.ai.applicants
+    value: "Wellcome applicants may use generative AI but must declare substantive use on the application form"
+    source: https://wellcome.org/research-funding/guidance/policies-grant-conditions/use-of-generative-ai
+    quote: "Applicants for Wellcome funding can use generative AI tools when preparing a grant application but must tell us about any substantive use of generative AI on their application form."
+    verified: 2026-12-18
+    expires: 2027-03-18

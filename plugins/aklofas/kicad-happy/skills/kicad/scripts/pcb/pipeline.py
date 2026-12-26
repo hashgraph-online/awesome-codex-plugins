@@ -171,16 +171,13 @@ class BoardData:
     board_area_mm2: float | None = None
 
 
-def _board_area(root: list, outline: dict) -> float | None:
+def _board_area(outline: dict) -> float | None:
     """The outline's bounding-box area, or the summed area of the outer outlines when Edge.Cuts
-    holds several boards (a footprint drawing on Edge.Cuts keeps the bounding box: that part of
-    the outline is not read)."""
+    holds several boards."""
     bbox = outline.get("bounding_box")
     if not bbox:
         return None
-    area = None
-    if not reader.has_footprint_edge_cuts(root):
-        area = outline_board_area(outline.get("edges") or [])
+    area = outline_board_area(outline.get("edges") or [])
     return area if area is not None else bbox["width"] * bbox["height"]
 
 
@@ -239,7 +236,7 @@ def read_board(path: str, *, state: PcbReaderState | None = None) -> BoardData:
                      footprints=footprints, tracks=tracks, vias=vias, zones=zones,
                      zone_fills=zone_fills, outline=outline, state=state,
                      diagnostics=diagnostics, graphics=graphics,
-                     board_area_mm2=_board_area(root, outline))
+                     board_area_mm2=_board_area(outline))
 
 
 @dataclass
@@ -292,6 +289,7 @@ class PcbChecks:
     keepout_violations: Any
     via_in_pad: Any
     edge_via: Any
+    diagnostics: list = field(default_factory=list)
 
 
 @dataclass
@@ -389,6 +387,7 @@ def run_facts(board: BoardData, *, include_trace_segments: bool, return_path_rad
     # Net classes — try .kicad_pro first (KiCad 6+), fall back to PCB file (KiCad 5)
     pro = load_kicad_pro(str(path), exact=True)
     project_settings = {}
+    pro_text_vars = {}
     if pro:
         pro_net_classes = extract_pro_net_classes(pro)
         if pro_net_classes:
@@ -426,7 +425,9 @@ def run_facts(board: BoardData, *, include_trace_segments: bool, return_path_rad
 
     # Custom design rules (.kicad_dru)
     custom_rules, dru_error = load_kicad_dru_checked(
-        str(path), layer_names=[n for layer in layers for n in (layer.get('name'), layer.get('alias')) if n])
+        str(path), layer_names=[n for layer in layers for n in (layer.get('name'), layer.get('alias')) if n],
+        text_vars={**metadata.get('properties', {}),
+                   **(pro_text_vars if isinstance(pro_text_vars, dict) else {})})
     if custom_rules:
         project_settings['custom_rules'] = custom_rules
     if dru_error:
@@ -458,7 +459,8 @@ def run_facts(board: BoardData, *, include_trace_segments: bool, return_path_rad
             stackup=_stackup,
             reference_changes=reference_changes)
 
-    keepout_zones = _extract_keepout_zones(zones, footprints)
+    keepout_zones = _extract_keepout_zones(
+        zones + reader.extract_footprint_rule_areas(root), footprints)
 
     return PcbFacts(
         connectivity=connectivity,
@@ -564,9 +566,12 @@ def run_checks(board: BoardData, facts: PcbFacts, *, include_trace_segments: boo
     silkscreen_overlaps = analyze_silkscreen_pad_overlaps(
         footprints, silkscreen.get("board_texts", []))
 
+    # a check's diagnostics stay off the board, which this phase does not mutate
+    diagnostics: list = []
     keepout_list = facts.keepout_zones
     keepout_violations = ([] if 'items_not_allowed' in ignored_checks
-                          else analyze_keepout_violations(footprints, vias, keepout_list))
+                          else analyze_keepout_violations(footprints, vias, keepout_list,
+                                                          diagnostics))
 
     via_in_pad = None
     edge_via = None
@@ -595,6 +600,7 @@ def run_checks(board: BoardData, facts: PcbFacts, *, include_trace_segments: boo
         keepout_violations=keepout_violations,
         via_in_pad=via_in_pad,
         edge_via=edge_via,
+        diagnostics=diagnostics,
     )
 
 

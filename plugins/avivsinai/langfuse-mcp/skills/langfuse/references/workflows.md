@@ -225,7 +225,7 @@ update_prompt_labels(name="...", version=N, labels=["production"])
 | Get trace details | `fetch_trace(trace_id="...", include_observations=true)` |
 | List LLM calls | `fetch_observations(age=N, type="GENERATION")` |
 | Get observation | `fetch_observation(observation_id="...")` |
-| Error count | `get_error_count(age=N)` (exception_count is null; counts are error-level observations) |
+| Error count | `get_error_count(age=N)` (counts error-level observations, not exception events) |
 | Find exceptions | `find_exceptions(age=N, group_by="file")` |
 | List sessions | `fetch_sessions(age=N)` |
 | User sessions | `get_user_sessions(user_id="...", age=N)` |

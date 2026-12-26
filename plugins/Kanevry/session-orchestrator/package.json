@@ -1,6 +1,6 @@
 {
   "name": "session-orchestrator",
-  "version": "5.24.0",
+  "version": "5.32.0",
   "description": "Your AI coding agent, with a plan, a check and a memory. Free and open source (MIT license). For Claude Code, Codex CLI, Cursor and Pi.",
   "author": "Bernhard Götzendorfer",
   "type": "module",
@@ -34,6 +34,7 @@
     "mcp/",
     "bin/",
     "pi/",
+    "deepseek/",
     "skills/",
     "agents/",
     "commands/",
@@ -56,14 +57,27 @@
     ".cursor/",
     ".orchestrator/policy/",
     "docs/*.md",
+    "docs/research/harness-integration-matrix-2026-12.md",
     "docs/telemetry/telemetry-claims.md",
+    "docs/eval/aiat-llm-eval-v1.md",
     "NOTICE",
     "SECURITY.md",
     "!skills/vault-sync/package-lock.json",
     "!scripts/tests/**",
+    "!scripts/ci/assert-coverage-green.mjs",
+    "!scripts/ci/assert-vitest-green.mjs",
+    "!scripts/backfill-evidence-digest.mjs",
+    "!scripts/site-deploy.mjs",
+    "!scripts/lib/site-deploy.mjs",
+    "!scripts/structure-map.mjs",
+    "!scripts/wait-for-npm-version.mjs",
+    "!scripts/lib/fleet-checkin-audit.mjs",
+    "!scripts/lib/gitlab-ops/stale-mr-sweep.mjs",
+    "!scripts/lib/guard-probe/git-effect.mjs",
     "!scripts/desk-notify.mjs",
     "!scripts/fleet-checkin-audit.mjs",
     "!scripts/guard-probe-git-effect.mjs",
+    "!scripts/hook-runtime-diff.mjs",
     "!scripts/validate-plugin-manifests.mjs",
     "!docs/ci-setup.md",
     "!docs/fleet-checkin-audit.md",
@@ -79,6 +93,7 @@
     "test:watch": "node scripts/check-package-manager.mjs && vitest",
     "test:pack": "node scripts/check-package-manager.mjs && SO_PACK_TEST=1 vitest --run tests/scripts/pack-install-lifecycle.test.mjs",
     "test:mirror": "node scripts/ci/plugin-smoke.mjs",
+    "test:hook-runtime": "node scripts/hook-runtime-diff.mjs",
     "quality-gate": "node scripts/run-quality-gate.mjs --variant full-gate",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
@@ -133,5 +148,10 @@
     "prompts": [
       "./pi/prompts/*.md"
     ]
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./deepseek/cordis.patch.yml"
+    }
   }
 }

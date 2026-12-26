@@ -59,6 +59,10 @@ run with `--model-source prompt`. Enter a dedicated key once in the local
 masked dialog. No PowerShell variable or key in chat is needed. A cancelled
 or unavailable dialog stops the run. Explicit `environment` access is also
 available. Saved model keys require macOS Keychain or Linux Secret Service.
+If you prefer to launch the eval yourself, ask the agent to prepare a
+[one-time launch](skills/run-eval/SKILL.md) with `run prepare-launch`.
+Review the cases and model endpoint before approving in your own terminal.
+Preparing a launch does not upload anything or save a model key.
 
 Approve the scope (cases, attempts, and loop limits) and possible charges,
 not a guessed price. Optional `--max-cost` is a loop stop based on reported

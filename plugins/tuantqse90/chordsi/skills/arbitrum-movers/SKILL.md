@@ -86,7 +86,7 @@ Example: `python3 scripts/arbitrum_movers.py --limit 8`
 
 One call for the board, plus one call per checked token: 9 calls with the default 8 tokens when 8 rose, 16 at most
 (4 on 03/12, when 3 tokens rose 1 % or more). `billableCalls` says how many it used (a report that did not come back is
-not counted). 300 calls a month are free; then $0.006 a call from your ChordSI credit. If the script exits with code
+not counted). 10,000 calls a month are free; then $0.0003 a call from your ChordSI credit. If the script exits with code
 4, show the person the message: their credit is empty or a limit was reached, and chordsi.xyz/me is where they top up.
 
 ## Traps (measured 03/12/2026)

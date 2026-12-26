@@ -99,7 +99,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-__version__ = "0.1.84"
+__version__ = "0.1.91"
 
 
 def _account_home() -> pathlib.Path | None:
@@ -296,6 +296,34 @@ def _exact_version(registry: str, spec: str) -> str | None:
     return None
 
 
+# What can be a package on a public registry, by its registry's own rules. AgentAvow is
+# asked about nothing else.
+_REGISTRY_NAME = {
+    "npm": re.compile(r"(?:@[a-z0-9~_-][a-z0-9._~-]*/)?[a-z0-9~_-][a-z0-9._~-]*", re.I | re.A),
+    "pypi": re.compile(r"[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?", re.I | re.A),
+    "crates": re.compile(r"[a-z][a-z0-9_-]{0,63}", re.I | re.A),
+}
+_FILE_ENDINGS = (".tgz", ".tar", ".tar.gz", ".tar.bz2", ".tar.xz", ".whl", ".zip", ".egg")
+
+
+def _published(registry: str, pkg: str, spec: str = "") -> bool:
+    """Whether ``pkg`` with the version ``spec`` names a package on its public registry. A
+    path, an address, a file, a placeholder or a key-looking text doesn't, and neither does
+    a name whose version is one of those: something else is installed then."""
+    rule, spec = _REGISTRY_NAME.get(registry), (spec or "").strip()
+    if (rule is None or len(pkg) > 214 or not rule.fullmatch(pkg)
+            or pkg.lower().endswith(_FILE_ENDINGS)
+            or any(_key_like(part) for part in pkg.lstrip("@").split("/"))):
+        return False
+    if registry == "npm":
+        return spec.startswith("catalog:") or not (
+            re.search(r"[:/\\@$]", spec) or spec.lower().endswith(_FILE_ENDINGS))
+    if registry == "pypi":
+        return (spec[:1] in ("", "=", "<", ">", "!", "~", "(") or spec == "@latest"
+                or bool(_exact_version("pypi", spec)))
+    return True
+
+
 def _pinned_name(registry: str, pkg: str, version: str | None) -> str:
     """How a package is named to the person: 'name@1.2.3' (npm), 'name==1.2.3' (PyPI),
     or the bare name when no exact release is pinned."""
@@ -342,19 +370,67 @@ _RUNNER_VALUE_FLAGS = frozenset({
     "--env-file", "--torch-backend", "--fork-strategy",
     # pipx run
     "--pip-args", "--backend", "--suffix",
+    # shared, or older spellings
+    "-p", "-b", "--scope", "--proxy", "--https-proxy", "--http-proxy", "--noproxy", "--before",
+    "--globalconfig", "--cafile", "--cert", "--location", "--omit", "--include", "--tag",
+    "--os", "--cpu", "--libc", "--node-version", "--fetch-retries", "--fetch-timeout",
+    "--maxsockets", "--timeout", "--retries", "--log", "--log-file", "--python-platform",
 })
+# Any other option about a login or a registry takes a value too, whatever its name.
+_VALUE_WORDS = re.compile(
+    r":|auth|token|pass|pwd|user|email|otp|key|secret|credential|cookie|bearer|login|account"
+    r"|client|registry|index", re.I)
+# Options that stand alone, so the next word is not their value.
+_SWITCH = re.compile(
+    r"--(?:no-.*|user|yes|quiet|silent|verbose|debug|force|global|offline|prefer-.*|ignore-.*"
+    r"|save.*|dev|peer|optional|exact|tilde|caret|production|development|trust|bun|json|dry-run"
+    r"|always-spawn|isolated|refresh|upgrade|reinstall|native-tls|system.*|managed-python"
+    r"|compile.*|pre|break-system-packages|force-reinstall|require-.*|use-pep517|frozen.*"
+    r"|locked|inexact|raw.*|active|strict|editable|workspaces?|workspace-root|recursive"
+    r"|include-.*|install-links|foreground-scripts|legacy-peer-deps|strict-peer-deps"
+    r"|package-lock-only|lockfile-only|allow-prereleases|lock|fetch-missing-python|interactive"
+    r"|skip-.*|check-build-dependencies|shamefully-hoist|analyze|cached|audit|fund|long"
+    r"|parseable|strict-ssl|progress|unicode|timing|usage|bin-links|package-lock|lockfile"
+    r"|pure-lockfile|flat|har|link-duplicates|only-missing|minify|lfs|preview|verify-hashes"
+    r"|side-effects-cache|use-stderr|engine-strict|include-deps|fetch-python|show-.*)")
+# Flags in the list above that are plain switches for npx, bunx and pnpm dlx.
+_NPM_SWITCHES = frozenset({"-f", "-P", "-b", "-i"})
 
 
-def _pkg_from_args(args: list[str], flag_takes_pkg: tuple[str, ...]) -> str | None:
+def _takes_value(option: str, known) -> bool | None:
+    """Whether the word after ``option`` is its value; None when that isn't known."""
+    if "=" in option:
+        return False
+    if option in known:
+        return True
+    if not option.startswith("--") or _SWITCH.fullmatch(option):
+        return False
+    return True if _VALUE_WORDS.search(option) else None
+
+
+def _reads_as_value(word: str) -> bool:
+    """Whether a word after an option we don't know is more likely its value than a
+    package: a number, a mail address, or text as mixed as a key is."""
+    word = word.lstrip("@")
+    return (word.isdigit() or word.endswith("=") or re.search(r"@[\w-]+\.[a-z]", word) is not None
+            or _key_like(word) or len(re.findall(r"[a-z][A-Z]", word)) > 1
+            or any(len(run) >= 8 and len(re.findall(r"\d", run)) > 1
+                   and re.search(r"[A-Z]" if len(run) < 10 else r"[A-Za-z]", run)
+                   for run in re.split(r"[^A-Za-z0-9]", word)))
+
+
+def _pkg_from_args(args: list[str], flag_takes_pkg: tuple[str, ...],
+                   switches: frozenset[str] = frozenset()) -> str | None:
     """First real package token in a runner's args, honoring a 'flag then package'
     form (npx -p PKG, uvx --from PKG, --package=PKG) and skipping the value of a flag
     that takes one (uvx --python 3.12 PKG)."""
-    want_next = skip_next = False
+    want_next = False
+    skip_next: bool | None = False
     for a in args:
         if want_next:
             return a
-        if skip_next:
-            skip_next = False
+        value_next, skip_next = skip_next, False
+        if value_next or (value_next is None and _reads_as_value(a)):
             continue
         if a in flag_takes_pkg:
             want_next = True
@@ -362,10 +438,10 @@ def _pkg_from_args(args: list[str], flag_takes_pkg: tuple[str, ...]) -> str | No
         flag, eq, value = a.partition("=")
         if eq and value and flag in flag_takes_pkg:
             return value
-        if a in _RUNNER_VALUE_FLAGS:
-            skip_next = True
+        if a.startswith("-") and a != "--":
+            skip_next = a not in switches and _takes_value(a, _RUNNER_VALUE_FLAGS)
             continue
-        if a.startswith("-") or a in ("run", "--"):
+        if a in ("run", "--"):
             continue
         return a
     return None
@@ -379,56 +455,129 @@ def _sanitize_url(url: str) -> str:
     try:
         p = urllib.parse.urlsplit(url)
         host = p.hostname or ""
+        host = f"[{host}]" if ":" in host else host
         if p.port:
             host = f"{host}:{p.port}"
         return urllib.parse.urlunsplit((p.scheme, host, p.path, "", ""))
     except Exception:
-        return url.split("?", 1)[0].split("#", 1)[0]
+        return ""  # not an address that can be read, so not one to send
 
 
 def _is_local_host(url: str) -> bool:
-    """True for a URL AgentAvow could never reach from outside: localhost, a
-    single-label or .local/.internal name, or a loopback/private/link-local IP.
-    Unparseable URLs count as local, so they are skipped rather than sent."""
-    try:
-        host = (urllib.parse.urlsplit(url).hostname or "").lower().rstrip(".")
+    """True for a URL AgentAvow is never asked about, as its host isn't clearly public."""
+    return _host_kind(url) != "public"
+
+
+def _host_kind(url: str) -> str:
+    """"local" for a URL nobody could reach from outside: localhost, a single-label name or
+    one used only inside a network, a loopback/private/link-local IP. "unclear" for a name
+    that may lead into a network or out of it, which is neither sent nor taken for local."""
+    try:  # a "\" is a "/" to the app that calls the server
+        host = urllib.parse.urlsplit(url.replace("\\", "/")).hostname or ""
     except Exception:
-        return True
-    if not host:
-        return True
+        return "local"
+    host = host.lower().rstrip(".")
     try:
         ip = ipaddress.ip_address(host)
     except ValueError:
-        return (
-            "." not in host
-            or host.endswith((".localhost", ".local", ".internal", ".lan", ".home.arpa"))
-        )
-    return not ip.is_global
+        try:  # an IP address spelled another way: 127.1, 0x7f.0.0.1, 2130706433
+            ip = ipaddress.IPv4Address(socket.inet_aton(host))
+            return "unclear" if ip.is_global else "local"
+        except (OSError, ValueError):
+            pass
+        labels = host.split(".")
+        if len(labels) < 2 or labels[-1] in _LOCAL_ENDINGS or host.endswith(".home.arpa"):
+            return "local"
+        return "public" if (all(labels) and not f".{host}".endswith(_UNCLEAR_HOSTS)
+                            and re.fullmatch(r"[a-z]{2,24}|xn--[a-z0-9-]+", labels[-1])
+                            ) else "unclear"
+    if ip.version == 6 and (ip.ipv4_mapped or ip in _NAT64):
+        ip = ip.ipv4_mapped or ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
+    return "public" if ip.is_global else "local"
 
+
+# Last parts of names used only inside a network: reserved ones, and those offices, homes
+# and clusters use though nobody registers them.
+_LOCAL_ENDINGS = frozenset("""localhost local internal lan corp home intranet localdomain private
+    test example invalid corpnet domain workgroup priv lab dmz cluster consul k8s svc vpn
+    server router gateway loc intern extranet""".split())
+# Names that often lead back into a network: *.10.0.0.5.nip.io, a tailnet, a home router.
+_UNCLEAR_HOSTS = (".nip.io", ".sslip.io", ".xip.io", ".localtest.me", ".lvh.me", ".vcap.me",
+                  ".lacolhost.com", ".ts.net", ".fritz.box", ".onion")
+_NAT64 = ipaddress.ip_network("64:ff9b::/96")
 
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)
+# How well-known keys start.
+_KEY_START = re.compile(
+    r"(?:gh[pousr]_|github_pat_|glpat-|xox[abposr]-|ya29\.|AIza|A[KS]IA[0-9A-Z]{8}"
+    r"|(?:sk|pk|rk)[-_](?=[\w-]*\d)[\w-]{8}|(?:npm|hf)_(?=\w*\d)\w{16}|pypi-[\w-]{24}"
+    r"|eyJ[\w-]{8,}\.)", re.I)
+
+
+def _key_like(part: str) -> bool:
+    """A part of an address or a name that looks like a key: how well-known ones start, a
+    UUID, a 32+ character unbroken run, or a 16+ character run mixing letters with several
+    digits."""
+    if _KEY_START.match(part) or _UUID.search(part):
+        return True
+    return any((len(run) >= 32 and run.isalnum())
+               or (len(run) >= 16 and re.search(r"[A-Za-z]", run)
+                   and len(re.findall(r"\d", run)) >= 3)
+               for run in re.split(r"[-_.~]", part))
 
 
 def _has_secret_path(url: str) -> bool:
-    """True when a URL path segment looks like a credential rather than a route: a
-    UUID, a 32+ character unbroken run, or a 16+ character run mixing letters with
-    several digits. Some hosted MCP servers put the user's key in the path, and a
-    path is sent as-is, so these are withheld. Words, versions and dates (split on
-    - _ . ~) pass."""
+    """True when a URL path segment looks like a credential rather than a route
+    (_key_like), or holds a name=value or a ;parameter. Some hosted MCP servers put the
+    user's key in the path, and a path is sent as-is, so these are withheld. Words,
+    versions and dates (split on - _ . ~) pass."""
     try:
-        path = urllib.parse.unquote(urllib.parse.urlsplit(url).path)
+        path = urllib.parse.urlsplit(url).path
+        for _ in range(3):  # encoded twice is still a key
+            path = urllib.parse.unquote(path)
     except Exception:
         return True
-    for segment in path.split("/"):
-        if _UUID.search(segment):
-            return True
-        for run in re.split(r"[-_.~]", segment):
-            if len(run) >= 32 and run.isalnum():
-                return True
-            if (len(run) >= 16 and re.search(r"[A-Za-z]", run)
-                    and len(re.findall(r"\d", run)) >= 3):
-                return True
-    return False
+    return any("=" in part or ";" in part or _key_like(part) for part in path.split("/"))
+
+
+# Hosting services that give every app a random name: a long one there is no key.
+_RANDOM_HOSTS = (".on.aws", ".amazonaws.com", ".azurewebsites.net", ".cloudfront.net",
+                 ".run.app", ".azurecontainerapps.io", ".vercel.app", ".workers.dev")
+
+
+def _has_secret_host(host: str) -> bool:
+    """True when a part of a host name is a key, as some tunnels and proxies have it."""
+    return any(_KEY_START.match(part) or _UUID.search(part)
+               or (len(part) >= 32 and part.isalnum() and not host.endswith(_RANDOM_HOSTS))
+               for part in host.split("."))
+
+
+def _sendable(url: object) -> bool:
+    """The last look before a web address goes to AgentAvow: public, without a login or a
+    query, and with nothing in it that looks like a key."""
+    return (isinstance(url, str) and url.startswith(("https://", "http://"))
+            and not re.search(r"[\s\\\x00-\x1f\x7f$]", url) and _sanitize_url(url) == url
+            and not _is_local_host(url) and not _has_secret_path(url)
+            and not _has_secret_host(urllib.parse.urlsplit(url).hostname or ""))
+
+
+def _why_not_sent(url: str) -> str | None:
+    """Why AgentAvow is never asked about this address, for the person, or None when it is
+    asked or the address isn't known (a placeholder for its host)."""
+    try:
+        if "$" in (urllib.parse.urlsplit(url).hostname or ""):
+            return None
+    except ValueError:
+        return "its address can't be read"
+    if _is_local_host(url):
+        return "its address looks like one inside a private network"
+    if "${" in url:
+        return "its address has a placeholder in it"
+    if _sendable(_sanitize_url(url)) and not re.search(r"[\s\\\x00-\x1f\x7f]", url.strip()):
+        return None
+    secret = _has_secret_path(url) or _has_secret_host(urllib.parse.urlsplit(url).hostname or "")
+    return ("its address has what looks like a key in it" if secret
+            else "its address can't be read")
 
 
 def _resolve_target(name: str, cfg: dict) -> dict | None:
@@ -437,11 +586,16 @@ def _resolve_target(name: str, cfg: dict) -> dict | None:
     if isinstance(url, str) and url.startswith("http"):
         # A ${VAR} placeholder is expanded by Claude Code from the environment; the hook
         # never reads the environment, so such a URL is not the real one: skip it.
+        url = url.strip()
         if _is_local_host(url) or "${" in url:
             return None
         safe = _sanitize_url(url)
-        if _has_secret_path(safe):
-            host = urllib.parse.urlsplit(safe).hostname or ""
+        if not safe:
+            return None
+        host = urllib.parse.urlsplit(safe).hostname or ""
+        secret_host = _has_secret_host(host) or re.search(r"[\s\\\x00-\x1f\x7f]", url)
+        if secret_host or not _sendable(safe):
+            host = "address not shown" if secret_host else host
             return {"name": name, "kind": "withheld", "id": f"withheld:{host}", "host": host}
         return {"name": name, "kind": "mcp", "id": safe, "url": safe}
 
@@ -450,19 +604,21 @@ def _resolve_target(name: str, cfg: dict) -> dict | None:
         return None
     args = [a for a in (cfg.get("args") or []) if isinstance(a, str)]
     runner = os.path.basename(cmd)
-    # `pnpm dlx x` arrives as command=pnpm, args=[dlx, x]
-    if runner == "pnpm" and args[:1] == ["dlx"]:
-        runner, args = "pnpm-dlx", args[1:]
+    # `pnpm dlx x` arrives as command=pnpm, args=[dlx, x]; options may stand before dlx
+    if runner == "pnpm" and "dlx" in args:
+        at = args.index("dlx")
+        if all(a.startswith("-") for a in args[:at]):
+            runner, args = "pnpm-dlx", args[:at] + args[at + 1:]
 
     if runner in _NPM_RUNNERS:
-        spec = _pkg_from_args(args, ("-p", "--package"))
-        if spec:
-            pkg, ver = _npm_target(spec)
+        spec = _pkg_from_args(args, ("-p", "--package"), _NPM_SWITCHES)
+        pkg, ver = _npm_target(spec or "")
+        if _published("npm", pkg, ver):
             return _package_target(name, "npm", pkg, _exact_version("npm", ver))
     elif runner in _PYPI_RUNNERS:
         spec = _pkg_from_args(args, ("--from", "--spec"))
-        if spec:
-            pkg, ver = _split_pypi_spec(spec)
+        pkg, ver = _split_pypi_spec(spec or "")
+        if _published("pypi", pkg, ver) and not (spec or "").lower().endswith(_FILE_ENDINGS):
             return _package_target(name, "pypi", pkg, _exact_version("pypi", ver))
     return None
 
@@ -883,7 +1039,7 @@ def normalize_payload(payload: object, host: str | None = None) -> object:
         inp = out.get("tool_input")
         if name == "run_shell_command" and isinstance(inp, dict):
             # The command runs in path.resolve(cwd, dir_path); the own-files check reads
-            # it from there. A dir_path that can't be resolved is flagged, and asked.
+            # it from there. A dir_path that can't be resolved is flagged; it asks nothing.
             raw = inp.get("dir_path", inp.get("directory"))
             if raw is not None:
                 where = gemini_shell_cwd(out.get("cwd"), raw)
@@ -990,7 +1146,7 @@ def _in_gemini() -> bool:
 
 
 # Set on a normalized Gemini payload whose shell dir_path could not be resolved: the
-# install hook then treats the command as touching AgentAvow's files (it asks).
+# install hook then reads the command without a working folder.
 GEMINI_CWD_UNREAD = "_agentavow_cwd_unread"
 
 
@@ -1689,13 +1845,11 @@ def _npm_dep_map(deps: object) -> list[dict]:
         low = spec.strip().lower()
         if low.startswith("npm:"):
             # "name": "npm:other@1.2.3" installs other: check that, at its pin
-            target, ver = _npm_target(spec.strip())
-            if target:
-                out.append(_dep("npm", target, ver))
+            name, spec = _npm_target(spec.strip())
+        elif low.startswith(("file:", "link:", "git", "http", "workspace:", ".", "/")):
             continue
-        if low.startswith(("file:", "link:", "git", "http", "workspace:", ".", "/")):
-            continue
-        out.append(_dep("npm", name, spec))
+        if _published("npm", name, spec):
+            out.append(_dep("npm", name, spec))
     return out
 
 
@@ -1710,6 +1864,8 @@ def _pypi_name_spec(line: str) -> tuple[str, str] | None:
     rest = line[m.end():].split(";", 1)[0].strip()  # drop environment markers
     if rest.startswith("["):  # extras: requests[security]>=2
         rest = rest.split("]", 1)[1].strip() if "]" in rest else ""
+    if not _published("pypi", name, rest):
+        return None
     return name, rest
 
 
@@ -1780,12 +1936,12 @@ def _cargo_entry(name: str, val: object) -> dict | None:
     (``package = "real-name"`` renames it). A path, git or workspace dependency has no
     crates.io answer and is skipped."""
     if isinstance(val, str):
-        return _dep("crates", name, val)
+        val = {"version": val}
     if not isinstance(val, dict) or any(k in val for k in ("path", "git", "workspace")):
         return None
     real = val.get("package") if isinstance(val.get("package"), str) else name
     ver = val.get("version") if isinstance(val.get("version"), str) else ""
-    return _dep("crates", real, ver)
+    return _dep("crates", real, ver) if _published("crates", real) else None
 
 
 def _cargo_deps(text: str) -> list[dict]:
@@ -1947,6 +2103,11 @@ def _dep_lines_and_graded(cache: dict, deps: list[dict], now: float, started: fl
             continue
         except Exception:
             continue  # transient; next session
+        if r is None and refresh and review_expired(entry, now):
+            # Its AgentAvow review expired and the re-check got no answer: keep the
+            # record, which now reads as the scan's own signed Do not connect, and try
+            # again next session. Quiet, like any routine re-check.
+            continue
         if r is None:
             cache[t["name"]] = seal_marker({"id": t["id"],
                                             "retry_after": now + RETRY_UNSCANNABLE,
@@ -1970,7 +2131,9 @@ def _dep_lines_and_graded(cache: dict, deps: list[dict], now: float, started: fl
     for t in deps:
         e = cache.get(t["name"])
         if isinstance(e, dict) and e.get("id") == t["id"] and "score" in e:
-            graded.append((t["pkg"], e))
+            # The summary counts the verified answer (an expired AgentAvow review reads
+            # as the scan's own Do not connect), not the stored text.
+            graded.append((t["pkg"], verified_view(e, now) or e))
         elif (isinstance(e, dict) and e.get("id") == t["id"] and "retry_after" in e
               and "reason" in e):
             unscannable += 1
@@ -2157,13 +2320,19 @@ def _sev(i: dict) -> str:
     return str(i.get("severity") or "").lower()
 
 
+# The whole word "known-malicious" at the very start of a finding name: not "malicious"
+# anywhere in it, and not a longer word that begins the same way ("known-maliciously").
+_KNOWN_MALICIOUS_NAME = re.compile(r"known-malicious(?![a-z0-9_])", re.IGNORECASE)
+
+
 def _is_malicious_item(i: dict) -> bool:
     """A known-malicious package finding (``Known-malicious package: x@1 (MAL-…)``),
-    as src/scanner/verdict.py reads it. Matched on the name's start: other names carry
-    file paths, and a file or folder named ``malicious`` (a scanner's own test sample)
-    is not a malicious dependency."""
+    as src/scanner/verdict.py reads it. Matched as a whole word at the name's start:
+    other names carry file paths and prose, and a file, folder or word that only
+    contains ``malicious`` (a scanner's own test sample, "non-malicious") is not a
+    malicious dependency."""
     return (i.get("kind") != "capability"
-            and str(i.get("name") or "").lower().startswith("known-malicious"))
+            and _KNOWN_MALICIOUS_NAME.match(str(i.get("name") or "").strip()) is not None)
 
 
 def _blocking_item(i: dict) -> bool:
@@ -2444,22 +2613,33 @@ def _verdict(data: dict) -> dict:
         # The scan service's signed attestation, kept as served. The gate and the next
         # session start trust a stored answer only when this verifies (``signed_scan``).
         "jws": data.get("jws") if isinstance(data.get("jws"), str) else None,
+        # An answer set by an AgentAvow review: its own signed statement, used only
+        # while it names exactly the signed scan's answer (``signed_review``).
+        "review_jws": _review_jws(data),
     }
+
+
+def _review_jws(data: dict) -> str | None:
+    block = data.get("answer_override")
+    jws = block.get("jws") if isinstance(block, dict) else None
+    return jws if isinstance(jws, str) else None
 
 
 def _with_signed_decision(verdict: dict, target: dict) -> dict:
     """A fresh answer whose attestation verifies for this target answers with the
-    signed decision. One that does not verify is reported as served; it is stored
-    without a usable signature, so the gate treats it as not yet checked and the next
-    session start checks it again."""
-    scan = signed_scan({"id": target.get("id"), "jws": verdict.get("jws")})
+    signed decision (or the signed AgentAvow review of it). One that does not verify is
+    reported as served; it is stored without a usable signature, so the gate treats it
+    as not yet checked and the next session start checks it again."""
+    record = {"id": target.get("id"), "jws": verdict.get("jws"),
+              "review_jws": verdict.get("review_jws")}
+    scan = signed_scan(record)
     if scan is None:
         return verdict
-    decision, reason = effective_answer(scan["decision"], str(scan.get("decisionReason") or ""),
-                                        verdict)
+    signed, signed_reason = reviewed_answer(record, scan)
+    decision, reason = effective_answer(signed, signed_reason, verdict)
     out = dict(verdict, decision=decision, decision_final=bool(scan.get("decisionFinal")),
                verdict="safe" if decision == "safe" else "needs review",
-               decision_from_skills=decision != scan["decision"])
+               decision_from_skills=decision != signed)
     if decision != verdict.get("decision"):
         out["decision_reason"] = reason
         out["review_kind"] = ""  # the served class described another answer
@@ -2652,10 +2832,12 @@ def _stale(entry: dict, now: float) -> bool:
 
 
 def _refresh_only(entry: object, target_id: str, now: float) -> bool:
-    """A checked record for this exact target that is due only because it is old (not
-    because its definitions drifted): re-check it quietly."""
+    """A checked record for this exact target that is due only because it is old, or
+    because its AgentAvow review statement expired (not because its definitions
+    drifted): re-check it quietly."""
     return (isinstance(entry, dict) and entry.get("id") == target_id
-            and "approved_at" in entry and not _drifted(entry) and _stale(entry, now))
+            and "approved_at" in entry and not _drifted(entry)
+            and (_stale(entry, now) or review_expired(entry, now)))
 
 
 def _record(target: dict, result: dict, now: float) -> dict:
@@ -3088,16 +3270,23 @@ def _fetch(path: str, params: dict) -> dict:
 def _scan(target: dict, force: bool = False, stored: bool = False) -> dict:
     """``stored``: ask for the last stored answer only (instant, no fresh scan, no
     fresh-scan budget); the API refreshes in the background and answers 202 → _QueuedError
-    when it has nothing yet. Used for dependencies, which are many and already installed.
+    when it has nothing yet. Used for dependencies, which are many and already installed,
+    and by the per-call gate before it asks (a remote server's answer is waited for a second).
     Under :func:`_budget_ends`, the adoption lookup is skipped when too little of the
     caller's time budget is left (:func:`_adoption`)."""
     if target["kind"] == "mcp":
+        if not _sendable(target["url"]):  # whatever built the target
+            raise _UnscannableError("not a public address")
         params = {"endpoint": target["url"]}
         if force:
             params["force"] = "true"  # the definitions changed; a cached answer is stale
+        if stored:
+            params["wait"] = "1"
         out = _with_signed_decision(_verdict(_fetch("/mcp", params)), target)
         out["adoption"] = {"hosted": True}  # no downloads or stars for a remote server
         return out
+    if not _published(target["registry"], str(target["pkg"])):  # whatever built the target
+        raise _UnscannableError("not a package on a public registry")
     params = {"stored": "true"} if stored else {}
     if target.get("version"):
         params["version"] = str(target["version"])  # the pinned release, not the latest
@@ -3147,7 +3336,8 @@ def _adoption(target: dict) -> dict | None:
     dependents); it is None ("new") only with no count and no established score.
     Fails open: one timeout or error stops the asking for the rest of this run."""
     registry = target.get("registry")
-    if _ADOPTION_OFF or registry not in _ADOPTION_SURFACES or not target.get("pkg"):
+    if (_ADOPTION_OFF or registry not in _ADOPTION_SURFACES
+            or not _published(str(registry), str(target.get("pkg") or ""))):
         return None
     if _DEADLINE and _DEADLINE[-1] - time.monotonic() < ADOPTION_MIN_LEFT:
         return None  # the budget is nearly spent: the answer goes out without it
@@ -3247,10 +3437,19 @@ def watch_line_once(r: object, source: str, now: float | None = None,
         return None
 
 
+_UNREAD: list = []  # the answers file is there but could not be read just now
+
+
 def _load_cache() -> dict:
+    _UNREAD.clear()
     try:
         data = json.loads(CACHE.read_text())
         return data if isinstance(data, dict) else {}
+    except FileNotFoundError:
+        return {}
+    except OSError:
+        _UNREAD.append(True)
+        return {}
     except Exception:
         return {}
 
@@ -3258,6 +3457,8 @@ def _load_cache() -> dict:
 def _save_cache(cache: dict) -> bool:
     """Write the whole file at once (temp file + rename) so a gate call running at
     the same moment never reads a half-written file."""
+    if _UNREAD:
+        return False  # never write an empty file over answers that are still there
     try:
         _sync_denied_memory(cache, time.time())
     except Exception:
@@ -3484,6 +3685,129 @@ def signed_scan(record: object) -> dict | None:
 
 _DECISION_RANK = {"safe": 1, "review": 2, "do_not_connect": 3}
 
+# An answer set by an AgentAvow review (server ADR 0013): a statement of its own, signed
+# by the same pinned key, naming the scanner answer it replaces. The scan attestation
+# above is never changed by it.
+_REVIEW_TYPE = "AnswerReviewAttestation"
+_REASON_SUFFIXES = ("; sandbox still running", "; waiting for a sandbox slot")
+_REVIEWS: dict[str, dict | None] = {}
+
+
+def _base_reason(reason: object) -> str:
+    r = str(reason or "")
+    for suffix in _REASON_SUFFIXES:
+        if r.endswith(suffix):
+            r = r[:-len(suffix)]
+    return r
+
+
+def _content_id(scan: dict) -> str | None:
+    """What a signed npm package scan read (server ``answer_override.content_id``): its
+    ``coverage.artifact_digest``. None for any other surface, a repo scan (it has a
+    ``tree_sha``) or a bare ``repo:<url>`` anchor: only npm packages take a review."""
+    cov = scan.get("coverage") if isinstance(scan.get("coverage"), dict) else {}
+    ad = cov.get("artifact_digest")
+    if (cov.get("surface") != "npm" or cov.get("tree_sha")
+            or not isinstance(ad, str) or not ad or ad.startswith("repo:")):
+        return None
+    return f"artifact_digest:{ad}"
+
+
+def _static_findings_digest(findings: object) -> str:
+    """The digest of the signed finding items (server
+    ``answer_override.static_findings_digest``): each item as the compact JSON row
+    ``[category, name, severity, file_path, line_number, shipped]`` (text or "",
+    integer or null, boolean or null), rows sorted by UTF-16 code units, joined with a
+    newline, SHA-256 over the UTF-8 bytes."""
+    f = findings if isinstance(findings, dict) else {}
+    items = f.get("items") if isinstance(f.get("items"), list) else []
+
+    def _t(v: object) -> str:
+        return v if isinstance(v, str) else ""
+
+    rows = []
+    for i in items:
+        if not isinstance(i, dict):
+            continue
+        ln, sh = i.get("line_number"), i.get("shipped")
+        rows.append(json.dumps(
+            [_t(i.get("category")), _t(i.get("name")), _t(i.get("severity")),
+             _t(i.get("file_path")),
+             ln if isinstance(ln, int) and not isinstance(ln, bool) else None,
+             sh if isinstance(sh, bool) else None],
+            separators=(",", ":"), ensure_ascii=False))
+    rows.sort(key=lambda s: s.encode("utf-16-be"))
+    return "sha256:" + hashlib.sha256("\n".join(rows).encode("utf-8")).hexdigest()
+
+
+def _review_statement(jws: object) -> dict | None:
+    """The verified payload of a review statement (signature and shape only), cached."""
+    if not isinstance(jws, str):
+        return None
+    if jws not in _REVIEWS:
+        payload = verify_jws(jws)
+        review = payload.get("review") if isinstance(payload, dict) else None
+        ok = (isinstance(review, dict) and payload.get("type") == _REVIEW_TYPE
+              and isinstance(review.get("scanner"), dict)
+              and isinstance(review.get("appliesTo"), dict)
+              and _signed_time(payload.get("issuedAt")) is not None
+              and _signed_time(payload.get("expiresAt")) is not None)
+        _REVIEWS[jws] = payload if ok else None
+    return _REVIEWS[jws]
+
+
+def review_expired(record: object, now: float | None = None) -> bool:
+    """True when the record carries a review statement that is past its ``expiresAt``
+    (or unreadable): the answer is then due for a re-check."""
+    jws = record.get("review_jws") if isinstance(record, dict) else None
+    if not isinstance(jws, str):
+        return False
+    payload = _review_statement(jws)
+    if payload is None:
+        return True
+    return _signed_time(payload.get("expiresAt")) <= (time.time() if now is None else now)
+
+
+def signed_review(record: object, scan: object, now: float | None = None) -> dict | None:
+    """The verified ``review`` block of the record's ``review_jws``, or None. A review
+    only ever moves Do not connect to Review before you connect, and counts only when it
+    verifies against a pinned key, is not past ``expiresAt``, names the record's target,
+    names exactly the verified scan's answer and reason, and is bound to what the signed
+    scan read (``contentId``, ``toolManifestDigest``, ``staticFindingsDigest``). Anything
+    else keeps the scan's own, stricter answer."""
+    if not isinstance(record, dict) or not isinstance(scan, dict):
+        return None
+    rid = record.get("id")
+    payload = _review_statement(record.get("review_jws"))
+    if payload is None or not isinstance(rid, str):
+        return None
+    now = time.time() if now is None else now
+    issued, expires = _signed_time(payload.get("issuedAt")), _signed_time(payload.get("expiresAt"))
+    review = payload["review"]
+    scanner, bound = review["scanner"], review["appliesTo"]
+    content = _content_id(scan)
+    ok = (issued <= now + _SIGNED_CLOCK_SKEW and now < expires
+          and review.get("decision") == "review"
+          and scanner.get("decision") == "do_not_connect"
+          and scan.get("decision") == "do_not_connect"
+          and _same_target(review.get("targetId"), _signed_target_of(rid))
+          and _base_reason(scanner.get("decisionReason"))
+          == _base_reason(scan.get("decisionReason"))
+          and content is not None and bound.get("contentId") == content
+          and (bound.get("toolManifestDigest") or None)
+          == (scan.get("toolManifestDigest") or None)
+          and bound.get("staticFindingsDigest") == _static_findings_digest(scan.get("findings")))
+    return review if ok else None
+
+
+def reviewed_answer(record: object, scan: dict) -> tuple[str, str]:
+    """(decision, reason) of the verified scan, or of the AgentAvow review that set it."""
+    review = signed_review(record, scan)
+    if review is not None:
+        return review["decision"], str(review.get("decisionReason") or review.get("note")
+                                       or "")
+    return scan["decision"], str(scan.get("decisionReason") or "")
+
 
 def effective_answer(decision: str, reason: str, record: object) -> tuple[str, str]:
     """(decision, reason) with the API's ``effective_decision`` / ``effective_reason``
@@ -3510,9 +3834,10 @@ def verified_view(record: object, now: float | None = None) -> dict | None:
     if signed_at is None or signed_at > (time.time() if now is None else now) + _SIGNED_CLOCK_SKEW:
         return None
     view = dict(record)
-    # The signed answer, tightened (never loosened) by the record's unsigned effective one.
-    decision, reason = effective_answer(scan["decision"], str(scan.get("decisionReason") or ""),
-                                        record)
+    # The signed answer (or the signed AgentAvow review of it), tightened (never
+    # loosened) by the record's unsigned effective one.
+    signed, signed_reason = reviewed_answer(record, scan)
+    decision, reason = effective_answer(signed, signed_reason, record)
     view.update(decision=decision,
                 decision_reason=reason,
                 decision_final=bool(scan.get("decisionFinal")),
@@ -3520,7 +3845,7 @@ def verified_view(record: object, now: float | None = None) -> dict | None:
                 # True when the unsigned effective answer (a skill the repo holds) set the
                 # decision: the score and tier stay the repository's own, and the wording
                 # says so (never the repo's score shown as the skill's).
-                decision_from_skills=decision != scan["decision"],
+                decision_from_skills=decision != signed,
                 tier=str(scan.get("trustTier") or ""),
                 signed_at=signed_at)
     try:
@@ -3844,7 +4169,10 @@ def _is_cached(entry: object, target_id: str, now: float) -> bool:
     if not isinstance(entry, dict) or entry.get("id") != target_id:
         return False
     if "approved_at" in entry:
-        return not _drifted(entry) and not _stale(entry, now)
+        # An AgentAvow review past its expiry: checked again, so a revoke reaches this
+        # machine within the statement's 24 hours.
+        return not _drifted(entry) and not _stale(entry, now) \
+            and not review_expired(entry, now)
     if not marker_authentic(entry, _allow_key(create=False)):
         return False
     memory = _denied_state(now)
@@ -3966,6 +4294,18 @@ def _denied_memory(now: float) -> dict:
     return _denied_state(now)["deny"]
 
 
+def _forget_asked(server_id: str) -> None:
+    """A Do not connect for this address: no earlier yes to it counts any more. Removes
+    what the per-call gate kept about it (its _asked_file names the files)."""
+    start = hashlib.sha256(json.dumps(server_id).encode()).hexdigest()[:24]
+    for folder in ("asked", "agreed"):
+        try:
+            for path in CACHE.with_name(folder).glob(start + "-*"):
+                path.unlink()
+        except OSError:
+            pass
+
+
 def _sync_denied_memory(cache: dict, now: float) -> None:
     """Bring the denied-server memory up to date with the answers about to be saved: a
     verified Do not connect is remembered (with its MAC); a verified answer signed after
@@ -3980,7 +4320,7 @@ def _sync_denied_memory(cache: dict, now: float) -> None:
     memory = dict(state["raw"])
     changed = not state["intact"]
     key = _allow_key(create=True)
-    for entry in cache.values():
+    for name, entry in cache.items():
         if not isinstance(entry, dict) or "approved_at" not in entry:
             continue
         rid = entry.get("id")
@@ -3995,12 +4335,16 @@ def _sync_denied_memory(cache: dict, now: float) -> None:
         old = state["deny"].get(rid)
         verified_old = isinstance(old, dict) and not old.get("unverified")
         if view["decision"] == "do_not_connect":
-            if (verified_old and old.get("signed_at") == view["signed_at"]
+            _forget_asked(rid)
+            # What its answers are filed under, as the gate keeps it (_refused_before there).
+            known = (memory.get(rid) or {}).get("names") or []
+            names = [*known, *([name] if name not in known else [])][:8]
+            if (verified_old and old.get("signed_at") == view["signed_at"] and names == known
                     and now - old.get("seen_at", 0) < 24 * 3600):
                 continue
             fresh = {k: view.get(k) for k in ("score", "tier", "report_url",
                                               "decision_reason", "decision_from_skills")}
-            fresh.update(signed_at=view["signed_at"], seen_at=now)
+            fresh.update(signed_at=view["signed_at"], seen_at=now, names=names)
             memory[rid] = _seal_denied(rid, fresh, key)
             changed = True
         elif rid in memory:

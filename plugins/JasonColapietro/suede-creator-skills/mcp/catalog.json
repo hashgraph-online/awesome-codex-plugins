@@ -44,6 +44,7 @@
         "site-to-ios-app",
         "suede-agent-teams",
         "suede-ai-eval",
+        "suede-animation-tools",
         "suede-app-rea",
         "suede-campaign-in-a-box",
         "suede-ci-gate",
@@ -51,6 +52,7 @@
         "suede-component-lab",
         "suede-copy",
         "suede-design",
+        "suede-design-guides",
         "suede-deslop",
         "suede-graph-flo-xr",
         "suede-interface-explain",
@@ -65,6 +67,7 @@
         "suede-ship-copy",
         "suede-site-alchemy",
         "suede-sync-packaging",
+        "suede-unslop-ui",
         "suede-v2-simplifier",
         "suede-visibility-grader",
         "suede-workflow-skills"
@@ -126,6 +129,10 @@
         "suede-programmatic-seo",
         "suede-prospecting",
         "suede-public-relations",
+        "suede-patient-reviews",
+        "suede-rea-healthcare",
+        "suede-rea-practice",
+        "open-web-foundation",
         "suede-reddit-serp",
         "suede-referrals",
         "suede-release-to-marketing",
@@ -171,11 +178,11 @@
       "key": "craft",
       "label": "Craft",
       "summary": "Make the thing look and read like someone built it on purpose.",
-      "count": 11,
+      "count": 14,
       "lanes": [
         {
           "label": "Design & copy",
-          "count": 5
+          "count": 8
         },
         {
           "label": "Creative assets",
@@ -187,11 +194,11 @@
       "key": "found",
       "label": "Get found",
       "summary": "Be discoverable by search, by AI answers, and by an audience.",
-      "count": 22,
+      "count": 26,
       "lanes": [
         {
           "label": "Search & AI visibility",
-          "count": 13
+          "count": 17
         },
         {
           "label": "Content & audience",
@@ -518,7 +525,7 @@
       "area": "workflow",
       "specialty": "craft",
       "lane": "Design & copy",
-      "description": "Use when asked \"review this UI diff\" or \"audit this flow\"; to design interface hierarchy, tokens, color, type, accessibility or a design system; run a whole-flow review; restyle a dashboard; or verify a visual build. NOT FOR: component state workbenches or live variants (use suede-component-lab), source-backed effect explanations (use suede-interface-explain), sales copy (use suede-copy), funnel architecture (use suede-site-alchemy), or general code/security review (use suede-code).",
+      "description": "Use when asked \"review this UI diff\" or \"audit this flow\"; to design interface hierarchy, tokens, color, type, accessibility or a design system; run a whole-flow review; restyle a dashboard; or verify a visual build. NOT FOR: only choosing a spacing, grid or breakpoint guide (use suede-design-guides), component state workbenches or live variants (use suede-component-lab), source-backed effect explanations (use suede-interface-explain), sales copy (use suede-copy), funnel architecture (use suede-site-alchemy), or general code/security review (use suede-code).",
       "useWhen": "Review an existing flow or UI diff without editing, or implement an authorized design while preserving scope, existing brand and tokens; distinguish source findings from rendered proof.",
       "displayName": "Suede Design Skills"
     },
@@ -1007,6 +1014,69 @@
       "description": "Adapt an owned launch, benchmark or report to external publications with rights, privacy checks and canonical decisions. Use when asked \"Adapt our benchmark for three publications.\" Return review-ready, channel-specific packets. NOT FOR: journalist relationships (use suede-public-relations) or editorial team design (use suede-newsroom).",
       "useWhen": "Adapt one verified story for distinct audiences without blurring canonicals or permissions.",
       "displayName": "Suede Syndication Skills"
+    },
+    {
+      "name": "suede-patient-reviews",
+      "area": "marketing",
+      "specialty": "found",
+      "lane": "Search & AI visibility",
+      "description": "Use when asked to \"mine patient reviews\", \"find what patients complain about\", \"turn reviews into pages\", or \"what should my practice site answer\". Pulls public App Store reviews for healthcare apps in a specialty, sorts them into patient concerns, and drafts one cited page brief per concern for clinician sign-off. NOT FOR: replying to reviews, scoring a named clinician, or publishing pages.",
+      "useWhen": "Turn public patient reviews into cited page briefs for clinician sign-off.",
+      "displayName": "Suede Patient Reviews Skills"
+    },
+    {
+      "name": "suede-rea-healthcare",
+      "area": "marketing",
+      "specialty": "found",
+      "lane": "Search & AI visibility",
+      "description": "Use when asked \"how does this health brand rank\", \"reverse engineer a clinic's SEO\", \"why does ChatGPT or Claude cite them\", or \"build a healthcare SEO playbook\". Reads a healthcare site's public article library, measures topics, publishing pace, clinical review and page features, checks which patient questions surface it, and turns the evidence into a playbook. NOT FOR: medical advice, copying articles, or a full company growth history (use suede-reverse-engineer-anyone).",
+      "useWhen": "Reverse engineer a healthcare site's article library and build a search playbook from it.",
+      "displayName": "Suede REA Healthcare Skills"
+    },
+    {
+      "name": "suede-rea-practice",
+      "area": "marketing",
+      "specialty": "found",
+      "lane": "Search & AI visibility",
+      "description": "Use when asked \"how do local practices get patients\", \"what are dentists near me doing online\", \"reverse engineer practices in my county\", or \"where are local clinics weak\". Lists practices in an area from open map data, reads each public homepage once, counts channels and booking tools by practice type, and ranks the user's gaps. NOT FOR: tearing down one named company (use suede-reverse-engineer-anyone), collecting contacts, or outreach lists.",
+      "useWhen": "See how local practices get found and booked, then rank the gaps on your own site.",
+      "displayName": "Suede REA Practice Skills"
+    },
+    {
+      "name": "open-web-foundation",
+      "area": "marketing",
+      "specialty": "found",
+      "lane": "Search & AI visibility",
+      "description": "Scan and repair the production foundations AI-built websites usually miss: indexing, structured data, server-rendered content, accessibility, security headers, tests and CI. Use when asked to \"harden this vibe-coded site\" or \"make this site production ready\". Works with the existing framework, preserves design and behavior, and proves repairs with a before-and-after score. NOT FOR: a scored content and search audit (use suede-seo-audit), a one-page grade (use suede-visibility-grader), or code diff review (use suede-code).",
+      "useWhen": "Scan a site for the production foundations AI builders skip, then repair them and score the result.",
+      "displayName": "The Open Web Foundation by Suede"
+    },
+    {
+      "name": "suede-unslop-ui",
+      "area": "workflow",
+      "specialty": "craft",
+      "lane": "Design & copy",
+      "description": "Use when asked to \"unslop this UI\", when a screen \"looks AI-generated\", generic, cluttered or vibe-coded, or to declutter a list, form, modal, checkout or loading state. Finds and fixes ten tells: colored left borders, filler text, nested modals, cute copy, padded screens, a badge on every row, layout shift, tiny View links, unfamiliar layouts and multi-stage loading. NOT FOR: whole-flow review, UI diff review, tokens or restyles (use suede-design), component state workbenches (use suede-component-lab), AI patterns in prose (use suede-deslop), or landing page copy (use suede-copy).",
+      "useWhen": "A screen looks generated: decorated, over-explained and badged. Cut what does no work and fix the behavior that remains.",
+      "displayName": "Suede Unslop UI Skills"
+    },
+    {
+      "name": "suede-design-guides",
+      "area": "workflow",
+      "specialty": "craft",
+      "lane": "Design & copy",
+      "description": "Use when asked \"which design guide should this follow\", to apply Material 3, Apple HIG, Carbon, Fluent 2, Atlassian or Ant Design spacing, to choose a spacing scale, layout grid or breakpoints, or when a layout looks cramped, uneven or misaligned and the project has no layout rules. Picks one lead guide, maps its numbers to your tokens, builds, then measures the render. NOT FOR: whole-flow or UI diff review, color, type, design systems or restyles (use suede-design), AI-looking clutter (use suede-unslop-ui), or component state workbenches (use suede-component-lab).",
+      "useWhen": "A layout looks cramped or misaligned and the project has no spacing, grid or breakpoint rules. Pick one lead guide, build to its numbers and measure the result.",
+      "displayName": "Suede Design Guides Skills"
+    },
+    {
+      "name": "suede-animation-tools",
+      "area": "workflow",
+      "specialty": "craft",
+      "lane": "Design & copy",
+      "description": "Use when asked \"which animation library should I use\", \"make this UI move\", or to choose between Motion, Framer Motion, Anime.js, GSAP, Lottie, Remotion, Konva or plain CSS; to add an enter, exit, reorder, scroll or page transition; or to play a Lottie file. Picks the smallest tool for each effect, starting with what the browser and the project already have, then checks license, download size and reduced motion and tests the rendered result. NOT FOR: deciding a page's overall look or motion style (use suede-design), planning or rendering a marketing video (use suede-video), component state workbenches (use suede-component-lab), or explaining an existing effect (use suede-interface-explain).",
+      "useWhen": "An interface needs motion and nobody has picked the tool. Match each effect to the smallest one, then check license, size and reduced motion.",
+      "displayName": "Suede Animation Tools Skills"
     }
   ],
   "mcp": {

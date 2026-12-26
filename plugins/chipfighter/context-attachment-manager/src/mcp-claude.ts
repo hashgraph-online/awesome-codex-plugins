@@ -21,7 +21,7 @@ import { claudeFetchWords, fetchedLabel, fetchWords, pdfMarker } from "./core/wo
 import { DEFAULT_PORT, versionOf } from "./engine.ts";
 import { fetchToolFor, logMcp, type Json, type McpHost } from "./mcp-core.ts";
 
-// v0.13 (docs/design.md §14): under Claude Code it also gets pages of an omitted PDF back.
+// v0.13 (docs/design.md#pdf): under Claude Code it also gets pages of an omitted PDF back.
 export const claudeToolsFor = (lang: Lang) => [{
   ...fetchToolFor(lang),
   description: claudeFetchWords(lang).description,
@@ -56,8 +56,8 @@ export function callClaudeTool(name: string, args: Json, options: ClaudePanelOpt
     const ids: string[] = Array.isArray(args.ids) ? args.ids.map(String) : typeof args.id === "string" ? [args.id] : [];
     const selectionDir = claudeSelectionDirOf(options.dataRoot ?? dataDir());
     const index = loadClaudeIndex(sessionId, options.home, stableIdTimes(selectionDir));
-    // v0.13: a PDF's pages come back whatever the mode: the engine puts them in place of this call's marker, in its
-    // own turn (anthropic-messages/documents.ts); images only where automatic selection is on.
+    // In both modes the engine replaces this marker with PDF pages on each replay of the paired result.
+    // Fetching images requires automatic selection (docs/design.md#pdf).
     const pdfId = (asked: string) => { const match = /^PDF-?(\d+)$/i.exec(asked.trim()); return match ? `PDF-${match[1].padStart(3, "0")}` : null; };
     const pages = typeof args.pages === "number" ? String(args.pages) : Array.isArray(args.pages) ? args.pages.join(",") : typeof args.pages === "string" && args.pages.trim() ? args.pages.trim() : null;
     const auto = claudeSelection(sessionId, selectionDir, claudeStartedAt(index), index.previous).auto;

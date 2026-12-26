@@ -1,0 +1,274 @@
+[
+  {
+    "id": "builtin-sakuga",
+    "name": "brief2mp4 Built-in Anime Kit",
+    "dept": "2D animation, impact VFX, talking characters, edit",
+    "os": ["macos", "windows", "linux", "wsl"],
+    "min_vram_gb": 0,
+    "nvidia_only": false,
+    "size": "Included (0 MB extra)",
+    "cost": "Free",
+    "license": "MIT",
+    "commercial": "Yes",
+    "summary": "24 fps timing, sakuga VFX, cel-shaded Character Kit, 82 art forms, HyperFrames, ffmpeg.",
+    "install": {
+      "macos": "Already included with brief2mp4.",
+      "windows": "Already included with brief2mp4.",
+      "linux": "Already included with brief2mp4."
+    }
+  },
+  {
+    "id": "three-vrm",
+    "name": "three-vrm (@pixiv/three-vrm)",
+    "dept": "3D cel-shaded anime avatars in the browser",
+    "os": ["macos", "windows", "linux", "wsl"],
+    "min_vram_gb": 0,
+    "nvidia_only": false,
+    "size": "~25 MB (npm)",
+    "cost": "Free",
+    "license": "MIT (each .vrm model has its own license)",
+    "commercial": "Yes (check each .vrm avatar license)",
+    "summary": "Loads .vrm anime characters in Three.js with lip-sync and mood presets, no GPU required.",
+    "install": {
+      "macos": "npm install three @pixiv/three-vrm",
+      "windows": "npm install three @pixiv/three-vrm",
+      "linux": "npm install three @pixiv/three-vrm"
+    }
+  },
+  {
+    "id": "blender",
+    "name": "Blender + optional MCP for Blender",
+    "dept": "3D anime sets, camera blocking, toon lighting",
+    "os": ["macos", "windows", "linux", "wsl"],
+    "min_vram_gb": 0,
+    "nvidia_only": false,
+    "size": "~1 GB",
+    "cost": "Free",
+    "license": "Blender GPL; mcp-for-blender GPL-3.0 (from v2.4.0)",
+    "commercial": "Yes (rendered videos are yours)",
+    "summary": "Builds 3D backgrounds and camera layouts headless or live; normal laptops work fine.",
+    "install": {
+      "macos": "brew install --cask blender  # optional live control: uvx mcp-for-blender setup",
+      "windows": "winget install -e --id BlenderFoundation.Blender  # optional: uvx mcp-for-blender setup",
+      "linux": "Download from https://www.blender.org/download  # optional: uvx mcp-for-blender setup"
+    }
+  },
+  {
+    "id": "director-skill",
+    "name": "DirectorSKILL / Shuohao Skills / Claude Animation Base",
+    "dept": "Planning, shot lists, character bibles, 2D code animation",
+    "os": ["macos", "windows", "linux", "wsl"],
+    "min_vram_gb": 0,
+    "nvidia_only": false,
+    "size": "< 50 MB each",
+    "cost": "Free",
+    "license": "MIT / Apache-2.0 (see references/anime-tools.md)",
+    "commercial": "Yes",
+    "summary": "Optional agent skills and 24 fps code-animation kits that need no graphics card.",
+    "install": {
+      "macos": "See plugin/skills/brief2mp4/references/anime-tools.md (Skills & Code Kits).",
+      "windows": "See plugin/skills/brief2mp4/references/anime-tools.md (Skills & Code Kits).",
+      "linux": "See plugin/skills/brief2mp4/references/anime-tools.md (Skills & Code Kits)."
+    }
+  },
+  {
+    "id": "gpt-sovits",
+    "name": "GPT-SoVITS",
+    "dept": "Voice acting and consented voice cloning (EN/JA/KO/ZH/YUE)",
+    "os": ["macos", "windows", "linux", "wsl"],
+    "min_vram_gb": 0,
+    "nvidia_only": false,
+    "size": "~4-8 GB (models + env)",
+    "cost": "Free (local)",
+    "license": "MIT",
+    "commercial": "Yes (only with explicit voice consent)",
+    "summary": "Generates dialogue from a clean 3-10 s reference clip; runs on CPU/Mac or faster on NVIDIA.",
+    "install": {
+      "macos": "git clone https://github.com/bilibili/GPT-SoVITS.git && cd GPT-SoVITS && bash install.sh --device CPU --source HF",
+      "windows": "git clone https://github.com/bilibili/GPT-SoVITS.git; cd GPT-SoVITS; pwsh -F install.ps1 -Device CU128 -Source HF  # or -Device CPU",
+      "linux": "git clone https://github.com/bilibili/GPT-SoVITS.git && cd GPT-SoVITS && bash install.sh --device CU128 --source HF  # or CPU"
+    }
+  },
+  {
+    "id": "ace-step",
+    "name": "ACE-Step 1.5",
+    "dept": "Anime opening songs and BGM with locked BPM",
+    "os": ["macos", "windows", "linux", "wsl"],
+    "min_vram_gb": 0,
+    "nvidia_only": false,
+    "size": "~6-12 GB (weights)",
+    "cost": "Free (local)",
+    "license": "MIT",
+    "commercial": "Yes",
+    "summary": "Generates 10 s to 10 min anime tracks with exact BPM; runs on Apple Silicon, CPU, or >=6 GB GPU.",
+    "install": {
+      "macos": "git clone https://github.com/ACE-Music/ACE-Step-1.5.git && cd ACE-Step-1.5 && uv sync && uv run acestep",
+      "windows": "git clone https://github.com/ACE-Music/ACE-Step-1.5.git; cd ACE-Step-1.5; uv sync; uv run acestep",
+      "linux": "git clone https://github.com/ACE-Music/ACE-Step-1.5.git && cd ACE-Step-1.5 && uv sync && uv run acestep"
+    }
+  },
+  {
+    "id": "comfyui",
+    "name": "ComfyUI",
+    "dept": "Visual node runner for image, pose, layer, and video models",
+    "os": ["macos", "windows", "linux", "wsl"],
+    "min_vram_gb": 4,
+    "nvidia_only": false,
+    "apple_silicon_ok": true,
+    "size": "~3-15 GB (+ models)",
+    "cost": "Free locally (--disable-partner-nodes turns off paid cloud nodes)",
+    "license": "GPL-3.0",
+    "commercial": "Yes (rendered videos are yours; check each model license)",
+    "summary": "Wires ControlNet, Wan2.2, and image models together; works on NVIDIA >=4 GB and Apple Silicon.",
+    "install": {
+      "macos": "Download ComfyUI Desktop from https://www.comfy.org/download (Apple Silicon MPS) or run via venv.",
+      "windows": "Download ComfyUI Desktop from https://www.comfy.org/download or clone Comfy-Org/ComfyUI.",
+      "linux": "git clone https://github.com/Comfy-Org/ComfyUI.git && cd ComfyUI && pip install -r requirements.txt && python main.py --disable-partner-nodes"
+    }
+  },
+  {
+    "id": "video2x",
+    "name": "Video2X (Real-ESRGAN anime)",
+    "dept": "Crisp anime line-art upscaling (realesr-animevideov3)",
+    "os": ["windows", "linux", "wsl"],
+    "min_vram_gb": 4,
+    "nvidia_only": false,
+    "size": "~500 MB",
+    "cost": "Free",
+    "license": "AGPL-3.0",
+    "commercial": "Yes for exported videos (AGPL applies if shipping/hosting Video2X code)",
+    "summary": "Upscales low-res anime clips cleanly on Windows/Linux (Vulkan GPU or AVX2 CPU).",
+    "install": {
+      "macos": "Not packaged for macOS; use ffmpeg lanczos/zscale or ComfyUI Real-ESRGAN upscale node instead.",
+      "windows": "Download the Windows installer from https://github.com/k4yt3x/video2x/releases",
+      "linux": "Download the Linux release/AppImage from https://github.com/k4yt3x/video2x/releases"
+    }
+  },
+  {
+    "id": "rife",
+    "name": "RIFE / Practical-RIFE",
+    "dept": "Selective frame smoothing for machines, pans, water, smoke",
+    "os": ["windows", "linux", "wsl"],
+    "min_vram_gb": 6,
+    "nvidia_only": true,
+    "size": "~1-2 GB (Python <=3.11)",
+    "cost": "Free",
+    "license": "MIT",
+    "commercial": "Yes",
+    "summary": "Interpolates mechanical/camera shots only (never faces or impact frames). Needs Python <=3.11 + NVIDIA.",
+    "install": {
+      "macos": "NVIDIA CUDA advised; on macOS keep pans native at 24/30 fps in HyperFrames/Three.js.",
+      "windows": "git clone https://github.com/hzwer/Practical-RIFE.git  # Python 3.10/3.11 venv + model into train_log/",
+      "linux": "git clone https://github.com/hzwer/Practical-RIFE.git  # Python 3.10/3.11 venv + model into train_log/"
+    }
+  },
+  {
+    "id": "controlnet",
+    "name": "ControlNet (OpenPose / Anime Lineart)",
+    "dept": "Pose-locked and lineart-locked anime keyframe generation",
+    "os": ["macos", "windows", "linux", "wsl"],
+    "min_vram_gb": 8,
+    "nvidia_only": false,
+    "apple_silicon_ok": true,
+    "size": "~6-10 GB (base + control weights)",
+    "cost": "Free (local)",
+    "license": "Apache-2.0 (base Stable Diffusion model has its own license)",
+    "commercial": "Depends on base model weights",
+    "summary": "Turns stick-figure poses or pencil line art into consistent stills (easiest inside ComfyUI).",
+    "install": {
+      "macos": "Install via ComfyUI ControlNet workflow (Apple Silicon >=16 GB unified RAM recommended).",
+      "windows": "Install via ComfyUI ControlNet workflow (8 GB NVIDIA VRAM with low-VRAM mode).",
+      "linux": "Install via ComfyUI ControlNet workflow (8 GB NVIDIA VRAM with low-VRAM mode)."
+    }
+  },
+  {
+    "id": "see-through",
+    "name": "See-through",
+    "dept": "Splits one anime character illustration into up to 23 PSD layers",
+    "os": ["windows", "linux", "wsl"],
+    "min_vram_gb": 8,
+    "nvidia_only": true,
+    "size": "~12-16 GB",
+    "cost": "Free (local)",
+    "license": "Apache-2.0",
+    "commercial": "Yes",
+    "summary": "Decomposes a flat drawing into editable hair/eye/body layers for 2D rigging (8 GB quantized, 10-16 GB full).",
+    "install": {
+      "macos": "No macOS install documented (NVIDIA CUDA required).",
+      "windows": "git clone https://github.com/shitagaki-lab/see-through.git  # follow README PyTorch + quantized script for 8 GB",
+      "linux": "git clone https://github.com/shitagaki-lab/see-through.git  # follow README PyTorch + quantized script for 8 GB"
+    }
+  },
+  {
+    "id": "wan22",
+    "name": "Wan2.2 (TI2V-5B / Animate-14B / S2V-14B)",
+    "dept": "Anime image-to-video and phone-video acting transfer",
+    "os": ["windows", "linux", "wsl"],
+    "min_vram_gb": 8,
+    "nvidia_only": true,
+    "size": "~15-40 GB (model weights)",
+    "cost": "Free (local)",
+    "license": "Apache-2.0",
+    "commercial": "Yes",
+    "summary": "TI2V-5B fits ~8 GB via ComfyUI (24 GB official CLI); 14B Animate/S2V models need 80 GB official or heavy ComfyUI offload.",
+    "install": {
+      "macos": "No macOS install documented (NVIDIA CUDA required).",
+      "windows": "Use ComfyUI Wan2.2 template for 8-16 GB cards, or clone https://github.com/Wan-Video/Wan2.2 for >=24 GB.",
+      "linux": "Use ComfyUI Wan2.2 template for 8-16 GB cards, or clone https://github.com/Wan-Video/Wan2.2 for >=24 GB."
+    }
+  },
+  {
+    "id": "anisora",
+    "name": "AniSora (Index-anisora V3.1 / V3.2)",
+    "dept": "Anime still-to-motion fight and character animation (~5 s)",
+    "os": ["windows", "linux", "wsl"],
+    "min_vram_gb": 12,
+    "nvidia_only": true,
+    "size": "~20-35 GB (weights)",
+    "cost": "Free (local)",
+    "license": "Apache-2.0",
+    "commercial": "Yes",
+    "summary": "Animates a key anime still into ~5 s clips (12 GB build for V3.1; large NVIDIA card for 14B V3.2).",
+    "install": {
+      "macos": "No macOS install documented (NVIDIA CUDA required).",
+      "windows": "git clone https://github.com/bilibili/Index-anisora.git  # V3.1 12 GB build or V3.2 on >=24 GB CUDA",
+      "linux": "git clone https://github.com/bilibili/Index-anisora.git  # V3.1 12 GB build or V3.2 on >=24 GB CUDA"
+    }
+  },
+  {
+    "id": "style2paints",
+    "name": "style2paints (v4.5 desktop app)",
+    "dept": "Interactive colour-hint painting for black-and-white line art",
+    "os": ["windows"],
+    "min_vram_gb": 0,
+    "nvidia_only": false,
+    "size": "~1.5 GB",
+    "cost": "Free download (Windows GUI only)",
+    "license": "Apache-2.0 code; desktop app and models all rights reserved",
+    "commercial": "Your coloured images are yours; app cannot be driven by CLI",
+    "summary": "Windows-only click GUI for colouring clean line art with colour hint dots (last release v4.5).",
+    "install": {
+      "macos": "Windows only.",
+      "windows": "Download v4.5 desktop build from https://github.com/lllyasviel/style2paints README.",
+      "linux": "Windows only."
+    }
+  },
+  {
+    "id": "ai-anime-series",
+    "name": "AI Anime Series",
+    "dept": "One-line story to storyboard & optional paid video API",
+    "os": ["macos", "windows", "linux", "wsl"],
+    "min_vram_gb": 0,
+    "nvidia_only": false,
+    "size": "< 20 MB",
+    "cost": "Free for offline storyboard; PAID video API if --submit is used",
+    "license": "Scripts MIT; prompts/assets CC BY-NC 4.0 (NON-COMMERCIAL)",
+    "commercial": "No (CC BY-NC 4.0 parts require permission for paid work)",
+    "summary": "Optional non-commercial storyboard helper; never pass --submit without explicit user cost approval.",
+    "install": {
+      "macos": "git clone https://github.com/10291124jcjc-dotcom/ai-anime-series.git ~/.claude/skills/ai-anime-series",
+      "windows": "git clone https://github.com/10291124jcjc-dotcom/ai-anime-series.git $HOME\\.claude\\skills\\ai-anime-series",
+      "linux": "git clone https://github.com/10291124jcjc-dotcom/ai-anime-series.git ~/.claude/skills/ai-anime-series"
+    }
+  }
+]

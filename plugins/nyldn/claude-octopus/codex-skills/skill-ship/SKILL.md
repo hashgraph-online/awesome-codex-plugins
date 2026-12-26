@@ -583,8 +583,9 @@ PY_STATE
 
 #### Step 2: Create Shipped Checkpoint
 
-Restore the exact `AUDIT_REPO` and `AUDIT_HEAD` retained from Phase 2. A later
-commit or uncommitted source requires a fresh audit before a shipped checkpoint.
+Restore the exact `AUDIT_REPO` and `AUDIT_HEAD` retained from Phase 2 and the
+`ARCHIVE_TIMESTAMP` printed by the successful Phase 4 archive. A later commit
+or uncommitted source requires a fresh audit before a shipped checkpoint.
 Ignored local delivery records are not included in a Git tag; report them
 separately. Stop finalization if checkpoint creation fails. Use an exclusive
 worktree for finalization, with other source writers stopped. Concurrent edits
@@ -594,6 +595,7 @@ and commits during checkpoint creation are unsupported.
 # Bind the checkpoint to the source revision that actually passed the audit.
 : "${AUDIT_REPO:?Restore the audited repository from Phase 2}"
 : "${AUDIT_HEAD:?Restore the audited commit from Phase 2}"
+: "${ARCHIVE_TIMESTAMP:?Restore the successful archive timestamp from Phase 4}"
 CHECKPOINT_REPO=$(git rev-parse --show-toplevel) || exit 1
 CHECKPOINT_COMMIT=$(git rev-parse --verify HEAD^{commit}) || exit 1
 python3 -I - "$CHECKPOINT_REPO" <<'PY_CHECKPOINT_INDEX' || exit 1
@@ -630,6 +632,10 @@ while pending:
             pending.append(child)
 
 PY_CHECKPOINT_INDEX
+if ! CHECKPOINT_CREATED=$(date '+%Y-%m-%d %H:%M:%S') || [[ -z "$CHECKPOINT_CREATED" ]]; then
+  echo "Checkpoint pending: could not determine the creation time." >&2
+  exit 1
+fi
 CHECKPOINT_STATUS=$(git status --porcelain=v1 --untracked-files=all --ignore-submodules=none) || exit 1
 CHECKPOINT_FINAL_COMMIT=$(git rev-parse --verify HEAD^{commit}) || exit 1
 if [[ "$CHECKPOINT_FINAL_COMMIT" != "$CHECKPOINT_COMMIT" || "$CHECKPOINT_REPO" != "$AUDIT_REPO" || "$CHECKPOINT_COMMIT" != "$AUDIT_HEAD" || -n "$CHECKPOINT_STATUS" ]]; then
@@ -638,7 +644,7 @@ if [[ "$CHECKPOINT_FINAL_COMMIT" != "$CHECKPOINT_COMMIT" || "$CHECKPOINT_REPO" !
 fi
 CHECKPOINT_TAG="octo-checkpoint-shipped-${ARCHIVE_TIMESTAMP}"
 
-git tag -a "$CHECKPOINT_TAG" "$CHECKPOINT_COMMIT" -m "Project shipped - $(date '+%Y-%m-%d %H:%M:%S')" || exit 1
+git tag -a "$CHECKPOINT_TAG" "$CHECKPOINT_COMMIT" -m "Project shipped - $CHECKPOINT_CREATED" || exit 1
 
 echo "Checkpoint created: $CHECKPOINT_TAG"
 ```
@@ -646,11 +652,33 @@ echo "Checkpoint created: $CHECKPOINT_TAG"
 #### Step 3: Count Metrics
 
 ```bash
-# Count resolved issues
-ISSUES_RESOLVED=$(grep -c "^\- \[x\]" .octo/ISSUES.md 2>/dev/null || echo "0")
+# Count resolved ledger rows, or checked items in an older checklist.
+ISSUES_RESOLVED=0
+if [[ -f .octo/ISSUES.md ]]; then
+  ISSUES_RESOLVED=$(awk -F '|' '
+    { sub(/\r$/, "") }
+    /^##[[:blank:]]+Resolved Issues[[:blank:]]*$/ {
+      has_resolved_section = in_resolved_section = 1
+      next
+    }
+    /^##?[[:blank:]]|^---[[:blank:]]*$/ { in_resolved_section = 0 }
+    /^- \[x\]/ { checked++ }
+    in_resolved_section && $(1) ~ /^[[:blank:]]*$/ {
+      id = $(2)
+      gsub(/^[[:blank:]]+|[[:blank:]]+$/, "", id)
+      split(id, parts, "-")
+      if (id ~ /^ISS-[0-9]+-[0-9]+$/ && length(parts[2]) == 8 && length(parts[3]) >= 3)
+        resolved++
+    }
+    END { print (has_resolved_section ? resolved : checked) + 0 }
+  ' .octo/ISSUES.md) || ISSUES_RESOLVED=unavailable
+fi
 
-# Count total lessons
-LESSONS_COUNT=$(grep -c "^## " .octo/LESSONS.md 2>/dev/null || echo "0")
+LESSONS_COUNT=0
+if [[ -f .octo/LESSONS.md ]]; then
+  LESSONS_COUNT=$(awk '/^## / { count++ } END { print count + 0 }' .octo/LESSONS.md) ||
+    LESSONS_COUNT=unavailable
+fi
 
 echo "Issues resolved: $ISSUES_RESOLVED"
 echo "Lessons captured: $LESSONS_COUNT"

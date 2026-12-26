@@ -1,6 +1,6 @@
 {
   "name": "jops-for-jenkins",
-  "version": "0.2.0-rc.6",
+  "version": "0.2.0-rc.7",
   "description": "Set up project CI/CD, automate builds and packaging, diagnose failures and verify delivery with Jenkins.",
   "author": {
     "name": "PerrinYong",

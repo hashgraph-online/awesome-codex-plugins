@@ -241,7 +241,7 @@ def stocks_block(st, chain_vol):
         return None
     vol = sum(s["volume24h"] for s in rows)
     traded = [s for s in rows if s["volume24h"] > 0]
-    moved = [s for s in traded if isinstance(s.get("change24hPct"), (int, float)) and s["volume24h"] >= 10_000]
+    moved = [s for s in traded if isinstance(s.get("change24hPct"), (int, float)) and s["volume24h"] >= 10_000 and s.get("ranksByChange") is not False]
 
     def slim(s):
         return {"symbol": s.get("symbol"), "name": (s.get("name") or "").replace(" • Robinhood Token", "") or None, "address": s.get("address"),
@@ -282,7 +282,8 @@ def main(argv):
     act, today = activity(ov)
     chain_vol = (ov.get("last24h") or {}).get("volUsd") or 0
     rows = board.get("tokens") or []
-    moved = [t for t in rows if isinstance(t.get("change24hPct"), (int, float)) and t["change24hPct"] != 0]
+    # ranksByChange False = one of the last two days hardly traded: Chord ranks such a token nowhere by its change.
+    moved = [t for t in rows if isinstance(t.get("change24hPct"), (int, float)) and t["change24hPct"] != 0 and t.get("ranksByChange") is not False]
     floor = min((t.get("volume24h") or 0 for t in rows), default=0)
     new = sum(1 for t in rows if t.get("change24hPct") is None)
     notes = []

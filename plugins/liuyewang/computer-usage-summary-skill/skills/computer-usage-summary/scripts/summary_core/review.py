@@ -7,6 +7,7 @@ import re
 import sys
 from collections import defaultdict
 
+from . import orca
 from .analytics import activity_patterns, long_gaps, task_overlap
 from .classify import classify_activity
 from .intervals import afk_intervals, parse_time
@@ -63,7 +64,7 @@ def _policy(config):
         raise ValueError(
             "配置里有未知字段："
             + "、".join(extra)
-            + "（支持 timezone / project_terms / project_aliases / matter_summary / browser_topics / deny_apps / deny_domains；可先跑 --doctor 自检）"
+            + "（支持 timezone / project_terms / project_aliases / matter_summary / browser_topics / orca_tasks / deny_apps / deny_domains；可先跑 --doctor 自检）"
         )
     apps, domains = [config.get(key, []) for key in ("deny_apps", "deny_domains")]
     if not all(isinstance(group, list) for group in (apps, domains)):
@@ -153,6 +154,7 @@ def build_review(args, start, end, zone, cache=None):
     from .matter import annotate, parse_topics
 
     topics = parse_topics(config.pop("browser_topics", []))
+    orca_setting = orca.parse_config(config.pop("orca_tasks", None))
     allowed = _policy(config)
     screen = _screen(_load(args.screen_time, "apps"), start.date(), allowed)
     evidence = _load(args.evidence, "events")
@@ -211,8 +213,30 @@ def build_review(args, start, end, zone, cache=None):
             spans,
             getattr(args, "project_root", None),
         )
+    orca_result = None
+    if terms and orca_setting and orca_setting["enabled"]:
+        orca_foreground = orca.foreground_spans(visible, active, start, end)
+        if orca_foreground:
+            try:
+                orca_tasks = orca.load_tasks(
+                    orca_setting["db"], start, end, terms, _safe
+                )
+            except orca.OrcaUnavailable as error:
+                warnings.append(f"Orca 任务库不可用（{error}），已回退旧归因")
+            else:
+                orca_result = orca.attribute(orca_foreground, orca_tasks)
+    orca_spans = orca_result["spans"] if orca_result else None
+    orca_task_log = None
+    if orca_setting and orca_setting["enabled"] and orca_setting.get("show_tasks"):
+        try:
+            orca_task_log = orca.day_tasks(orca_setting["db"], start, end, _safe)
+        except orca.OrcaUnavailable as error:
+            if not any(str(error) in warning for warning in warnings):
+                warnings.append(f"Orca 任务库不可用（{error}），未列出 Orca 任务")
     title_projects = (
-        attribute(terms, visible, active, start, end, patterns["blocks"], _safe)
+        attribute(
+            terms, visible, active, start, end, patterns["blocks"], _safe, orca_spans
+        )
         if terms
         else []
     )
@@ -226,7 +250,7 @@ def build_review(args, start, end, zone, cache=None):
     ]
     if terms and len(non_browsing) != len(visible):
         title_projects = attribute(
-            terms, non_browsing, active, start, end, [], _safe
+            terms, non_browsing, active, start, end, [], _safe, orca_spans
         )
     if patterns["blocks"] and (
         matter_on
@@ -365,6 +389,8 @@ def build_review(args, start, end, zone, cache=None):
         "screen_time": differences,
         "projects": projects,
         "title_projects": title_projects,
+        "orca_attribution": orca_result["summary"] if orca_result else None,
+        "orca_tasks": orca_task_log,
         "skipped_session_files": skipped,
         "unassigned_seconds": max(
             0,
@@ -430,6 +456,22 @@ def render_review(data, fmt):
             label = "已记录离开" if gap["state"] == "away" else "未记录，原因待确认"
             lines.append(f"- {gap['start'][11:19]}–{gap['end'][11:19]} · {label}")
     ai = data["ai_overlap"]
+    tasks = data.get("orca_tasks")
+    if tasks is not None:
+        counts = {}
+        for task in tasks:
+            counts[task["status"]] = counts.get(task["status"], 0) + 1
+        order = ["completed", "failed", "dispatched"]
+        parts = [f"{name} {counts.pop(name)}" for name in order if name in counts]
+        parts += [f"{name} {count}" for name, count in sorted(counts.items())]
+        lines += ["", f"## Orca 任务（{len(tasks)} 条" + ("：" + " · ".join(parts) if parts else "") + "）"]
+        if not tasks:
+            lines.append("当天没有 Orca 任务记录。")
+        for task in tasks:
+            begin = task["start"][11:16]
+            span = begin + "–" + (task["end"][11:16] if task.get("end") else "进行中")
+            mark = " ✗" if task["status"] == "failed" else (" ▶" if task["status"] == "dispatched" else "")
+            lines.append(f"- {span} | {task['status']}{mark} | {task['title']}")
     if ai:
         lines += ["", "## AI 任务与设备状态"]
         if ai["tasks"]:
