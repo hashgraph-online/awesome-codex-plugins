@@ -106,7 +106,7 @@ jobs:
             git clone --depth 1 "$CONTRIBUTION_URL" "$RUNNER_TEMP/contributed"
           fi
       - name: Run HOL AI Plugin Scanner
-        uses: hashgraph-online/ai-plugin-scanner-action@caba2e96aa8ad2feb6cf6fca52442b52e22e779f # v1.2.635
+        uses: hashgraph-online/ai-plugin-scanner-action@13283b4a4ad4b645560639cf6648f3cf3014ca61 # v1.2.829
         with:
           plugin_dir: ${{ runner.temp }}/contributed
           mode: scan
@@ -126,7 +126,7 @@ jobs:
             "$CONTRIBUTION_OWNER" "$CONTRIBUTION_REPO" "$CONTRIBUTION_NAME")"
           printf 'path=%s\n' "$bundle_path" >> "$GITHUB_OUTPUT"
       - name: Scan delivered catalog bundle
-        uses: hashgraph-online/ai-plugin-scanner-action@caba2e96aa8ad2feb6cf6fca52442b52e22e779f # v1.2.635
+        uses: hashgraph-online/ai-plugin-scanner-action@13283b4a4ad4b645560639cf6648f3cf3014ca61 # v1.2.829
         with:
           plugin_dir: ${{ steps.bundle.outputs.path }}
           mode: scan
