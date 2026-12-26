@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Publish the repository-star merge gate on open pull request head commits.
+"""Publish the HOL Guard star merge gate on open pull request head commits.
 
 The workflow that runs this script uses ``pull_request_target`` and checks out
 only the default branch. It never executes pull-request code; it reads pull
-request metadata and public star state, then writes one trusted commit status.
+request metadata and public HOL Guard star state, then writes one trusted commit status.
 """
 
 from __future__ import annotations
@@ -15,6 +15,8 @@ from urllib.parse import quote, urlencode
 
 from require_repo_star_api import (
     ACTIONS_BOT_ID,
+    HOL_GUARD_REPOSITORY,
+    HOL_GUARD_REQUIREMENT_ACTIVATES_AT,
     REPOSITORY_RE,
     STATUS_CONTEXT,
     GitHubApiError,
@@ -29,18 +31,20 @@ from require_repo_star_api import (
 )
 
 
-def star_check_result(starred: bool, *, bot_exempt: bool = False) -> tuple[str, str]:
+def star_check_result(starred: bool, *, bot_exempt: bool = False, legacy_exempt: bool = False) -> tuple[str, str]:
     """Return the commit-status conclusion and contributor-facing description."""
 
     if bot_exempt:
-        return "success", "Automation account exempt from repository star requirement"
+        return "success", "Automation account exempt from the HOL Guard star requirement"
+    if legacy_exempt:
+        return "success", "Pull request opened before the HOL Guard star requirement"
     if starred:
-        return "success", "Pull request author stars this repository"
-    return "failure", "Author star is not visible to GitHub's API"
+        return "success", "Pull request author stars HOL Guard"
+    return "failure", "Author's HOL Guard star is not visible to GitHub's API"
 
 
 def fetch_star_check_state(repository: str, head_sha: str, token: str) -> StarCheckState:
-    """Read the newest repository-star commit status for one commit through REST."""
+    """Read the newest HOL Guard star commit status for one commit through REST."""
 
     for page in range(1, 11):
         payload = github_api(
@@ -83,10 +87,11 @@ def publish_star_check(
     *,
     dry_run: bool = False,
     bot_exempt: bool = False,
+    legacy_exempt: bool = False,
 ) -> str:
     """Publish the trusted commit status."""
 
-    conclusion, description = star_check_result(starred, bot_exempt=bot_exempt)
+    conclusion, description = star_check_result(starred, bot_exempt=bot_exempt, legacy_exempt=legacy_exempt)
     state = pull.star_check if pull.star_check is not None else fetch_star_check_state(repository, pull.head_sha, token)
     if state.matches(conclusion):
         print(f"Unchanged {STATUS_CONTEXT} for PR #{pull.number}: {conclusion}")
@@ -97,7 +102,7 @@ def publish_star_check(
         return conclusion
 
     if os.environ.get("GITHUB_ACTIONS") != "true":
-        raise RuntimeError("Use --dry-run locally or dispatch the Require Repository Star workflow to publish")
+        raise RuntimeError("Use --dry-run locally or dispatch the Require HOL Guard Star workflow to publish")
 
     status_payload = {
         "state": conclusion,
@@ -160,6 +165,12 @@ def pull_group_starred(pulls: list[PullRequest], resolver: StarResolver) -> tupl
     return all(resolver.author_starred(author) for author in human_authors), False
 
 
+def pull_group_requires_hol_guard_star(pulls: list[PullRequest]) -> bool:
+    """Return whether any pull request in a shared-head group postdates the rollout."""
+
+    return any(pull.created_at >= HOL_GUARD_REQUIREMENT_ACTIVATES_AT for pull in pulls)
+
+
 def pull_group_still_open(repository: str, pulls: list[PullRequest], token: str) -> bool:
     return any(pull_request_still_open(repository, pull, token) for pull in pulls)
 
@@ -203,13 +214,18 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1
 
-    resolver = StarResolver(repository, token)
+    resolver = StarResolver(HOL_GUARD_REPOSITORY, token)
     errors: list[str] = []
     for group in pull_groups:
         primary = group[0]
         label = "/".join(f"#{pull.number}" for pull in group)
         try:
-            starred, bot_exempt = pull_group_starred(group, resolver)
+            legacy_exempt = not pull_group_requires_hol_guard_star(group)
+            if legacy_exempt:
+                starred, bot_exempt = True, False
+            else:
+                enforced_pulls = [pull for pull in group if pull.created_at >= HOL_GUARD_REQUIREMENT_ACTIVATES_AT]
+                starred, bot_exempt = pull_group_starred(enforced_pulls, resolver)
             should_publish = not star_check_needs_update(primary, starred) or pull_group_still_open(
                 repository,
                 group,
@@ -224,13 +240,14 @@ def main(argv: list[str] | None = None) -> int:
                     token,
                     dry_run=args.dry_run,
                     bot_exempt=bot_exempt,
+                    legacy_exempt=legacy_exempt,
                 )
         except (RuntimeError, GitHubApiError) as error:
             errors.append(label)
             print(f"ERROR: could not update pull request {label}: {error}", file=sys.stderr)
 
     if errors:
-        print(f"ERROR: repository star gate failed for {len(errors)} pull request group(s).", file=sys.stderr)
+        print(f"ERROR: HOL Guard star gate failed for {len(errors)} pull request group(s).", file=sys.stderr)
         return 1
     return 0
 
