@@ -464,7 +464,7 @@ class RequireRepoStarTests(unittest.TestCase):
         job = workflow["jobs"]["publish"]
         self.assertEqual(
             job["permissions"],
-            {"contents": "write", "pull-requests": "read", "statuses": "write"},
+            {"contents": "read", "pull-requests": "read", "statuses": "write"},
         )
         checkout = job["steps"][0]
         self.assertRegex(checkout["uses"], r"^actions/checkout@[0-9a-f]{40}$")

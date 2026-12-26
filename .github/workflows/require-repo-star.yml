@@ -41,7 +41,8 @@ jobs:
     name: Publish HOL Guard star gate
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      # Activation metadata and the default-branch checkout only need read access.
+      contents: read
       pull-requests: read
       statuses: write
     steps:
