@@ -14,7 +14,7 @@ from urllib.request import Request, urlopen
 API_ROOT = "https://api.github.com"
 STATUS_CONTEXT = "Repository Star Requirement"
 HOL_GUARD_REPOSITORY = "hashgraph-online/hol-guard"
-HOL_GUARD_REQUIREMENT_ACTIVATES_AT = datetime(2026, 12, 26, 17, 30, tzinfo=UTC)
+HOL_GUARD_STAR_GATE_ACTIVATION_PATH = ".github/hol-guard-star-gate-activation"
 # GitHub.com account ID for github-actions[bot], distinct from the integration ID.
 ACTIONS_BOT_ID = 41898282
 USER_AGENT = "hol-guard-star-gate"
@@ -193,6 +193,22 @@ def parse_github_timestamp(value: object, label: str) -> datetime:
     if parsed.tzinfo is None or parsed.utcoffset() != timedelta(0):
         raise RuntimeError(f"{label} must be a UTC timestamp")
     return parsed
+
+
+def fetch_rollout_activation_time(repository: str, token: str) -> datetime:
+    """Read the default-branch commit time that activated this gate."""
+
+    query = urlencode({"path": HOL_GUARD_STAR_GATE_ACTIVATION_PATH, "per_page": 1})
+    payload = github_api(repository_path(repository, f"/commits?{query}"), token)
+    if not isinstance(payload, list) or not payload:
+        raise RuntimeError("HOL Guard star gate activation marker has no default-branch commit")
+    item = payload[0]
+    commit = item.get("commit") if isinstance(item, dict) else None
+    committer = commit.get("committer") if isinstance(commit, dict) else None
+    return parse_github_timestamp(
+        committer.get("date") if isinstance(committer, dict) else None,
+        "HOL Guard star gate activation time",
+    )
 
 
 def parse_pull_request(payload: object) -> PullRequest | None:

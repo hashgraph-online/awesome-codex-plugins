@@ -404,10 +404,11 @@ All PRs to this repo are automatically validated. The contribution gate runs
 on the PR target event, so fork PRs do not wait for first-time workflow
 approval. It validates the catalog change and public source repository, then queues the source for the catalog-owned centralized scanner. Source-repository scanner CI is optional. The check is re-run on every push, reopen, and daily sweep.
 
-Every author of a pull request opened at or after 17:30 UTC on December 26,
-2026 must star [HOL Guard](https://github.com/hashgraph-online/hol-guard)
-before their pull request can merge. Pull requests opened before that rollout
-boundary retain a legacy exemption. The star must be visible to GitHub's API.
+Every author of a pull request opened at or after the default-branch rollout
+commit recorded by `.github/hol-guard-star-gate-activation` must star
+[HOL Guard](https://github.com/hashgraph-online/hol-guard) before their pull
+request can merge. Pull requests opened before that rollout commit retain a
+legacy exemption. The star must be visible to GitHub's API.
 The trusted `.github/workflows/require-repo-star.yml` workflow publishes the
 `Repository Star Requirement` status on the pull request head; the status name
 is retained for ruleset compatibility. The workflow reads only pull request

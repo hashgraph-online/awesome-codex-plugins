@@ -118,6 +118,25 @@ class RequireRepoStarTests(unittest.TestCase):
         self.assertEqual(parsed.author_login, "dependabot")
         self.assertTrue(parsed.is_automation_author())
 
+    def test_fetch_rollout_activation_time_reads_the_marker_commit_time(self) -> None:
+        payload = [{"commit": {"committer": {"date": "2026-12-26T16:45:00Z"}}}]
+        with patch.object(API_MODULE, "github_api", return_value=payload) as api:
+            activation = API_MODULE.fetch_rollout_activation_time("example/repo", "test-token")
+        self.assertEqual(activation.isoformat(), "2026-12-26T16:45:00+00:00")
+        self.assertEqual(
+            api.call_args.args[0],
+            "/repos/example/repo/commits?path=.github%2Fhol-guard-star-gate-activation&per_page=1",
+        )
+
+    def test_fetch_rollout_activation_time_fails_closed_when_marker_is_missing(self) -> None:
+        for payload in ([], {}, [{"commit": {"committer": {}}}]):
+            with (
+                self.subTest(payload=payload),
+                patch.object(API_MODULE, "github_api", return_value=payload),
+                self.assertRaisesRegex(RuntimeError, "activation"),
+            ):
+                API_MODULE.fetch_rollout_activation_time("example/repo", "test-token")
+
     def test_open_pull_request_query_requests_author_type(self) -> None:
         self.assertIn("createdAt", API_MODULE.OPEN_PULL_REQUESTS_QUERY)
         self.assertIn("author { __typename login }", API_MODULE.OPEN_PULL_REQUESTS_QUERY)

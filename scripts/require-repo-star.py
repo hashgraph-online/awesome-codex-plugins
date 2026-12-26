@@ -11,18 +11,19 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from datetime import datetime
 from urllib.parse import quote, urlencode
 
 from require_repo_star_api import (
     ACTIONS_BOT_ID,
     HOL_GUARD_REPOSITORY,
-    HOL_GUARD_REQUIREMENT_ACTIVATES_AT,
     REPOSITORY_RE,
     STATUS_CONTEXT,
     GitHubApiError,
     PullRequest,
     StarCheckState,
     StarResolver,
+    fetch_rollout_activation_time,
     github_api,
     list_open_pull_requests,
     pull_request_still_open,
@@ -165,10 +166,10 @@ def pull_group_starred(pulls: list[PullRequest], resolver: StarResolver) -> tupl
     return all(resolver.author_starred(author) for author in human_authors), False
 
 
-def pull_group_requires_hol_guard_star(pulls: list[PullRequest]) -> bool:
+def pull_group_requires_hol_guard_star(pulls: list[PullRequest], activates_at: datetime) -> bool:
     """Return whether any pull request in a shared-head group postdates the rollout."""
 
-    return any(pull.created_at >= HOL_GUARD_REQUIREMENT_ACTIVATES_AT for pull in pulls)
+    return any(pull.created_at >= activates_at for pull in pulls)
 
 
 def pull_group_still_open(repository: str, pulls: list[PullRequest], token: str) -> bool:
@@ -210,6 +211,7 @@ def main(argv: list[str] | None = None) -> int:
         if not pull_groups:
             print("No matching open pull requests found.")
             return 0
+        rollout_activation_at = fetch_rollout_activation_time(repository, token)
     except (RuntimeError, GitHubApiError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1
@@ -220,11 +222,11 @@ def main(argv: list[str] | None = None) -> int:
         primary = group[0]
         label = "/".join(f"#{pull.number}" for pull in group)
         try:
-            legacy_exempt = not pull_group_requires_hol_guard_star(group)
+            legacy_exempt = not pull_group_requires_hol_guard_star(group, rollout_activation_at)
             if legacy_exempt:
                 starred, bot_exempt = True, False
             else:
-                enforced_pulls = [pull for pull in group if pull.created_at >= HOL_GUARD_REQUIREMENT_ACTIVATES_AT]
+                enforced_pulls = [pull for pull in group if pull.created_at >= rollout_activation_at]
                 starred, bot_exempt = pull_group_starred(enforced_pulls, resolver)
             should_publish = not star_check_needs_update(primary, starred) or pull_group_still_open(
                 repository,
