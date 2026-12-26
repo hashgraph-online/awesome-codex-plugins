@@ -173,6 +173,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [AgentAvow Trust](https://github.com/AgentAvow/agentavow-codex-plugin) - Checks your MCP servers at session start and stops a `codex mcp add` or package install that reads Do not connect, with the reason and a signed 0-100 trust score.
 - [AgentGraph](https://github.com/makerY666/AgentGraph) - Flag repository activity newer than the last task update and trace blocked deliverables to their dependencies in a local Codex panel.
 - [Agentic Readiness Assessment](https://github.com/exadel-inc/agentic-readiness-assessment) - Assess repository readiness for AI coding agents with an evidence-based scorecard and prioritized fixes.
+- [Agentiqa](https://github.com/Agentiqa/agentiqa-plugin) - Codex plugin for AI agent testing, for safety and quality: check what an agent you built changed in the files and folders you name, and test your web app like a real user; free with Community Edition (20 runs a month).
 - [Agentizer](https://github.com/Humiris/wwa-transform) - Turn any website into an AI-powered agentfront with split-pane
 - [AgentOps](https://github.com/boshu2/agentops) - DevOps layer for coding agents with flow, feedback, and memory that compounds between sessions.
 - [AgentPack](https://github.com/vishal2612200/agentpack) - Ranks repo context for Codex with likely files, skill recommendations, agent rules, commands, warnings, and compact task-focused packs before editing.
