@@ -285,6 +285,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [Flaky Detector](./plugins/mturac/flaky-detector) - Run a test command N times, report per-test flakiness %.
 - [Forge Anything](https://github.com/galyarderlabs/forge-anything) - Agent skills, commands, and an MCP server for planning, building, and reviewing software across compatible coding agents.
 - [Frappe Agent](https://github.com/Dkm0315/frappe-agent) - Frappe and ERPNext coding, customization, bench, and review intelligence for Codex.
+- [fusen](https://github.com/souvikinator/fusen) - Opens the HTML pages Codex writes in your browser so you can click and comment on them, and sends each comment back to the same Codex session; needs the open-source fusen program on macOS or Linux.
 - [GameSkill](https://github.com/gdfsdjj145/awesome-game-skill) - 33 MIT game-feel, combat, 3D optimization, and roguelike Agent Skills with live 60fps browser sandboxes for Godot 4, Unity, and Web/TypeScript.
 - [GCF Proxy](https://github.com/blackwell-systems/gcf-codex-plugin) - Save 71% on MCP tool call tokens by wrapping any server with GCF encoding, with session stats hook and setup skill.
 - [Generative Media Skills](https://github.com/SamurAIGPT/Generative-Media-Skills) - 13 skills for image, video, and audio generation using 100+ models - FLUX, Midjourney v7, Veo3, Kling 3.0, Suno, and HunyuanVideo via muapi.ai.
