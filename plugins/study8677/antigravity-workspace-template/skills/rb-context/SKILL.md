@@ -82,6 +82,19 @@ Keep expansion separate from search terms, file filters and impact analysis.
 If a ref is stale, repeat the original query. If evidence is omitted, narrow
 the query or increase `--budget` within the available context.
 
+For a review handoff between checkouts, share the repository alias (for
+example `web`), full commit from `repos[].head`, relative file path,
+line range and original anchor (for example `submitRefund`). Do not
+share the local absolute path or expect a `ref` to travel with the
+review: it binds to the checkout root as well as source content.
+
+The recipient checks their local revision, then reruns
+`rb-context --project ./shop.json --repo web --anchor submitRefund`
+and compares the cited location. Expand the new local ref with
+`rb-context --project ./shop.json --repo web --expand "$local_ref"`.
+Even at the same commit, a ref from another checkout is stale.
+No refresh is needed.
+
 Exit 3 means partial coverage. Parse stdout and identify unavailable checkouts.
 On other errors, inspect stderr. If the tool is unavailable or a search misses,
 use focused source reads or a different anchor within scope. Do not infer

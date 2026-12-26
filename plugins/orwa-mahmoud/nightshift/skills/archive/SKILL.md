@@ -26,8 +26,8 @@ directory persists between calls. Each `$NS/...` path below is where the current
 `ns path <key>` prints where this workspace keeps it, and `ns path --list` names every key.
 
 Read `$NS/state-version` first. Legacy (missing), `1`, `2` and the current `3` may be archived.
-In a workspace that holds several runs, Archive files one run: pass `--run <name>` (native Windows:
-`-Run`) for the run the owner means. With several runs and none named, or a name that is not a run,
+In a workspace that holds several runs, Archive files one run: pass `--run <name>` for the run the owner
+means. With several runs and none named, or a name that is not a run,
 it files nothing and lists the runs. One command never files a second run. When the owner is
 present, after the named run is filed, offer each other ended run that has no open item and no
 stopped item once, by its name, and run the command again only for each yes. A decline leaves that
@@ -39,7 +39,7 @@ A newer or malformed marker fails closed — file nothing, rewrite nothing, and 
 In artifact mode the work target is a persistent folder, not a Git repository. File the same
 Nightshift records; do not require a work-target commit that cannot exist. Copy live receipts with
 `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" archive-receipts`, and pass `--retire <receipt-name>` once
-per ticked item (native Windows: `-Retire` with those names as one comma-separated list).
+per ticked item.
 Missing or empty receipts create no dated receipts folder.
 A receipts path that is not a usable directory is a refuse, not an empty skip.
 
@@ -59,8 +59,7 @@ while it is open. Filing is a copy: nothing leaves live storage until its filed 
 A ticked item's receipt leaving live storage is a separate step, and the
 agent running Archive takes it from `$NS/punch-list.md` — not later, not the owner, and not by
 guessing.
-`--retire` with one record name, repeated once per ticked item on POSIX; on native Windows,
-`-Retire` takes those names as a single comma-separated list. Receipts of open items are never
+`--retire` with one record name, repeated once per ticked item, on every host. Receipts of open items are never
 named: they stay live and are not filed. The morning receipt is named only when that shift
 has ended and no open item still needs it. Once the shift has ended, the helper also retires every
 ticked item's receipt it filed, even if a name was missed. It will not retire an open item's
@@ -72,6 +71,13 @@ ticked receipt live, and it is not a reason to pull an open item's receipt. What
 owner is carried forward, as the next section says, or stays with the run when the owner declines.
 When you cannot tell who owns a record, leave it live. Rejected work is filed with its rejection,
 never erased. A name the helper did not file is refused and told back to you.
+
+## Verify before filing
+
+Run `"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" verify` once before anything is filed, and include its
+non-`verified` lines in the summary: the attribution a filed run carries is what this clone could
+check, never proof that nothing is missing. On exit 3, list the `enforced` lines and ask the owner
+once whether to file anyway; the action streams are filed unchanged either way.
 
 ## Where it goes
 
@@ -223,6 +229,13 @@ is not an error; archive says it was already removed. What remains of a finished
 what was named: a worktree kept for that reason, a page a person wrote, or a file that could
 not be filed.
 
+## An archive that was cut short
+
+Doctor reports an archive that stopped part way and names the command that finishes it. Finishing it
+is a different act from starting an archive: read
+`$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/history/interrupted-archive.md` and follow it, only for a run
+Doctor or the owner names. A diagnosis is never a reason to start an archive.
+
 ## Timing
 
 Best between shifts. During an active shift with open boxes, say so and ask before moving
@@ -244,27 +257,44 @@ Never add a remote, never push.
 
 ## Retention
 
-After filing, preview generated history that the owner has opted in to prune. Run:
+After filing, preview the history the owner's rules expire. Run:
 
 ```bash
 "$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" retain-history
 ```
 
-Print that preview verbatim — every eligible path, its age, and the governing rule
-(`retention.runtimeLogDays` or `retention.archiveDays`). Both default to `0`. Each rule governs its
-own category: `0` keeps that category forever while the other rule still applies, so
-`runtimeLogDays: 0` with `archiveDays: 30` lists only shift folders older than 30 days. A preview
-that lists nothing is success, not a prompt to invent a number.
+Print that preview verbatim: storage by category, each candidate with its category, age and where
+the age was read from, the rule that expires it, its size, the records that link to it, whether Git
+tracks it and whether an export holds it; each item kept anyway, with why; skipped folders; and
+links whose target is gone, expired by retention or missing. `--json` prints the same as one object.
 
-Deletion is a second, explicit step. If the preview lists paths and the owner confirms in this
-interactive session, run the same command with `--apply` (POSIX) or `-Apply` (native Windows). If
-any run is armed or the owner does not confirm, stop after the preview. `--apply`/`-Apply` deletes only the
-allowlisted runtime log (`scheduled.log`) and shift folders — dated `archive/YYYY-MM-DD/` and
-`archive/YYYY-MM-DD-shift-N/`, and any folder a shift claimed in its `.shift-id` — that are old
-enough, resolved under `$NS/`, not symlinks, and free of still-open work. A claimed folder's punch
-list is a copy whose open items stayed live, so it never holds work back.
+The rules come from the rules file's `retention` block. `runtimeLogDays` expires the logs the
+agent's host writes outside any run, `archiveDays` filed shift folders, and `policies` adds limits by
+age, total size or count over one category (`filedShifts`, `runtimeLogs`, `evidence`, `receipts`,
+`historyDetail`) within an optional scope. `exclude` keeps paths out of every policy and `pin` keeps
+paths whatever a policy says. Pins and protections come first, then exclusions, then the strictest
+limit that applies; `0` or no limit keeps indefinitely. Everything defaults to keeping. A preview that
+lists nothing is success, not a prompt to invent a number. A setting that cannot be read is named
+under `Problem:` and keeps everything.
 
-Never call `ns retain-history` from start, hooks, status, Doctor, or recovery. Never call `ns archive-receipts` from start, hooks, status, Doctor, or recovery. Never delete
+Protected items are never candidates: a filed shift with open work or one a live shift files into,
+one an interrupted archive needs, anything a kept record links to, a signed action a kept record
+needs to verify, a record a kept signed action acted on, a disputed action, and the key roster.
+
+Deletion is a second, explicit step. If the preview lists candidates and the owner confirms in this
+interactive session, run the apply line the preview prints, with an `--approve FINGERPRINT:PATH` for
+each candidate the owner approved and no other; the same spelling works on every host, native
+Windows included. To keep a copy, add `--export <folder outside .nightshift>`: the archive is read
+back and checked against its manifest first, and nothing is removed when it does not verify. If any
+run is armed or the owner does not confirm, stop after the preview. Under the site lock the apply
+judges each approved candidate again and skips, with its reason, one that changed, is protected now
+or is no longer eligible; a path that became eligible after the preview is never in it. Every
+removal, skip and already-missing candidate is recorded in the archive root's `retention-log.md`.
+Removal is local: it never runs `git rm` and never rewrites Git history, so a tracked copy stays in
+history and in every other clone. `ns retain-history --restore <archive>` puts an export back,
+checked against its manifest, and never overwrites a file.
+
+Never call `ns retain-history` from start, hooks, status, Doctor, recovery, Cleaner or Organize History. Never call `ns archive-receipts` from start, hooks, status, Doctor, or recovery. Never delete
 the live punch list, drafting table, parking lot, rules, current shift files, or owner-authored
 files.
 
@@ -287,169 +317,24 @@ own; rebuild it from the archive folders when it is missing.
 
 ## Index
 
-After filing, add an entry for the folder you just filed to the private history index:
-`history-index.md` at the top of the archive root (`archive/history-index.md` by default), one file
-and one shape on every host. A run stopped part way is indexed the same way: open items are not a
-reason to skip it. When the index does not exist but an `index.md` there opens with
-`# Archived shifts`, that file is the index under an older name: rename it to `history-index.md`
-and say so. Any other `index.md` is left alone. With neither, create the file with its heading:
-
-~~~markdown
-# Archived shifts
-
-One entry per filed folder, from the history-context template. Fields not on record read unavailable.
-~~~
-
-The filed folder is the entry's key. Each stretch adds its own entry, in this shape. Its block is
-the history-context template in
-`$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/receipts/cycle-specialist-evidence.md`:
-
-~~~markdown
-## <filed folder, relative to the archive root> — <one-line objective> (<plugin version>)
-
-```text
-# history-context / preset
-objective: <text>
-contracts: <ids>
-verification: <profile>
-sources: <allowed locators>
-limits: <hours, elevation>
-```
-host: <host> · shift <id, or unavailable> · work target: <target, mode> · branch <branch> from <commit>
-outcome: <ticked of total; pull request, merge, release>
-evidence: <locators under the archive root>
-commits: <count and tip, or the artifacts>
-duration: <start> → <end>
-usage: <working time and tokens by kind, from the morning page's Time and tokens section, or unavailable>
-ending: <stopped, or how the shift ended>
-open items: <ids still open, or none>
-earlier: <links to this run's earlier filed folders, oldest first, or none>
-record gaps: <what is missing or corrupt, or none>
-~~~
-
-A stopped stretch records `ending: stopped` and the open items still on its list. Find the entry
-whose heading or evidence names this folder, and update only that entry. When none does, add one.
-A shift id shared with an older entry is not a match. A later stretch of the same run — the same
-shift id, or the same run name when the id is unknown — adds its own entry, and its `earlier:`
-line links to every earlier entry of that run, oldest first. A run filed three times, into three
-folders, has three entries, and the last links to the two before it. Do not retitle an entry
-already headed by a shift id. A heading that still says one entry per archived shift is left as it
-is; it does not merge stretches. A `## Condensed history` section belongs to the History cleanup
-skill: leave it, and these entries, as they are. Corrupt or missing fields are recorded — never
-invented. Compare prior shifts from that index to reuse evidence locators and plans only; never
-replay side effects. Render audience-specific handoffs from one evidence truth.
-
-The index opens with a table under that first paragraph, one row per `##` entry, newest first,
-including an entry headed by a shift id. The columns are the date, the objective, the working
-time, the tokens, the outcome and a link to the entry. A missing field reads unavailable. A
-`## Condensed history` section is not a row. After the entries are written, run `ns pages`. It
-writes the table and links each filed shift's receipts index to the history index. The entries
-stay as written. Do not hand-edit the table.
-
-```bash
-"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" pages
-```
-
-Native Windows: `& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1" pages`.
+After filing, add an entry for the folder you just filed to the private history index,
+`history-index.md` at the top of the archive root, then run `ns pages`. Read
+`$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/history/history-index.md` first: it gives the entry's shape, how
+a later stretch of the same run is recorded, and what to leave alone. A run stopped part way is
+indexed the same way. A figure nobody recorded reads unavailable, never a guess.
 
 ## Bring old records up to date
 
-`ns migrate-state --apply` (native Windows: `-Apply`) moves the files. It rewrites links that would
-break, and it rewrites old paths written as plain text in the punch list, the parking lot and the
-snag log. When that apply moved or rewrote a record, its last line says to follow this section. Do
-it once, then. A preview changes nothing, so there is nothing to fill in.
-
-History cleanup runs this section first for a filed folder that has no history entry. The same
-steps, for that folder.
-
-The script does not write history, and it does not guess a name or a figure. You do, from the
-records and from Git. A figure nobody recorded reads `unavailable`. Never invent a count, a time
-or a total.
-
-### One entry per filed folder
-
-A filed folder is a directory under the archive root (`ns path archive`) that holds a shift's
-records: it has a `.shift-id`, or a `punch-list.md`. That includes a folder an older layout filed
-as `archive/<YYYY-MM-DD>/`. Live runs are not filed folders.
-
-The index is `history-index.md` at the archive root, in the shape the Index section gives. Create
-it, with that heading, when it is missing. Rename an `index.md` that opens with `# Archived shifts`
-the way the Index section says. Leave a `## Condensed history` section as it is.
-
-For each filed folder the index does not already cover, write one entry. An entry covers a folder
-when its heading, its `evidence:` line or a link in it names that folder. Put the folder's path,
-relative to the archive root, on the `evidence:` line, so a later pass can see the folder is
-covered. A folder that already has an entry is updated in place, not added again.
-
-The entry's shape is the one in the Index section. Fill every field from the folder. Where a field
-lists more than one place, use the first that has it:
-
-- **objective** — the punch list's title, then the Goal line of its contract.
-- **contracts** — the item ids in that punch list.
-- **verification** — the filed shift policy's verification profile, then the Gates section.
-- **sources** — the receipts and the evidence folder in that shift folder.
-- **limits** — the filed shift policy, then the contract.
-- **host, work target, mode** — the filed shift log, then `run/work-target` and `run/work-mode`.
-- **branch, and the commit it started from** — Git, on the branch the shift log names.
-- **outcome** — the punch list's ticks; Git for a pull request, a merge or a release.
-- **evidence** — the paths under the archive root that the folder's receipts name, including this folder.
-- **commits** — Git: the count and the tip on that branch.
-- **duration** — the shift log's first and last lines, then the morning page.
-- **usage** — the morning page's Time and tokens section.
-- **ending** — the shift log, then `.ended`, then `STOP`.
-- **record gaps** — what of the above is missing or unreadable.
-
-Under that block, add two lines the Index shape does not carry, because a person is not a field of it:
-
-```text
-decided: <who decided, or unknown>
-ran: <who ran the shift, or unknown>
-```
-
-After the entries are written, run `ns pages`, as the Index section says.
-
-```bash
-"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" pages
-```
-
-Native Windows: `& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1" pages`.
-
-### Names
-
-Names come from Git. Who decided is the `by` field of the decision file when it names someone;
-otherwise the author of the commit that added that file. Who ran the shift is the
-author of the commits the shift log names. Read the author in the repository that tracks the file —
-the project, or the receipts repository (`ns path receipts-repo`) when the file is tracked there:
-
-```bash
-git log -1 --format=%an -- <path>
-```
-
-Where no person is on record, ask once, for the whole move, and use that answer for every missing
-name. When the owner is not in the session, write `unknown`. Do not ask once per gap. A decision
-that names no person gets `by` from the same answer.
-
-### Links and old paths
-
-The script has already rewritten old paths written as plain text in the moved punch list, parking
-lot and snag log. Leave those as it wrote them.
-
-In every other moved Markdown file — receipts, the shift log, the drafting table, archived copies:
-
-- Turn plain-text evidence into a link. A path or a file name written as text that names a file
-  you can open becomes a markdown link to it, relative to the page. One you cannot open stays
-  text, and the entry's record gaps name it.
-- Update an old path written in that text to the path the file has now, relative to the page. A
-  path that still resolves stays. Leave a fenced code block as written.
-
-Then every link in the moved records resolves. Open each one and fix any that does not. A workspace
-that had gaps ends with one history entry per filed folder, and no broken link.
+When `ns migrate-state --apply` moved or rewrote a record, its last line says to follow this section.
+Do it once, then. Read `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/history/old-records.md` and follow it: it
+gives every filed folder its history entry, fills in missing names from Git, and mends links and old
+paths. History cleanup runs the same steps first for a filed folder that has no history entry.
 
 ## Summarize
 
 Print the shift's folder and one line per file moved or trimmed — and what stayed live and why.
-If a retention preview ran, include whether anything was eligible and whether the owner
-confirmed a delete.
+If a retention preview ran, include whether anything was eligible, what the owner approved, and
+what the apply removed and skipped.
 
 When `archive.templatePath` is set (`ns shift-policy resolve --table` shows it), write the
 summary in that template's wording and layout instead, carrying the same facts. Read it when you

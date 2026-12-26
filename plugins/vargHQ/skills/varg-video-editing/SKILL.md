@@ -15,7 +15,7 @@ description: >-
 license: MIT
 metadata:
   author: vargHQ
-  version: "1.0.0"
+  version: "1.0.1"
   openclaw:
     requires:
       anyBins:
@@ -69,6 +69,8 @@ The first service in each row is the default pick. Switch only for the reason gi
 ## On varg
 
 One key covers the deterministic and the generative steps: `ffmpeg`, `trim`, `slice`, `resize` and `render` for the cut, `transcription` for word timestamps, `video-analyze` for QA, and the video edit, lip-sync and upscale models above. Each model's inputs are in its spec at `https://varg.ai/models/<model>.md`. Prices are in credits from `estimate_cost`; never quote them in money. For generating new footage, use the varg-ai skill.
+
+When the task asks for the result to be made through varg, or the files are already varg URLs, the varg ffmpeg tool does the same cut with no download: `POST https://api.varg.ai/v2/ffmpeg` with `{"model": "trim", "url": "VIDEO_URL", "start": 0, "end": 3}` (on the MCP, `edit_video` with `operation: "trim"`), then wait with `GET /v2/jobs/{id}?wait=30` and read `output.outputs[0].url`. The model ids are exactly `ffmpeg`, `trim`, `resize` and `slice`.
 
 The full table, with access, pricing, gotchas and links: [references/services.md](references/services.md). Online: https://skills.varg.ai/browse/skills/edit-services.md
 

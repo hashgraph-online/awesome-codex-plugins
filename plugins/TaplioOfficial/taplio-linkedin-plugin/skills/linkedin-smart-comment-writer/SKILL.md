@@ -22,7 +22,7 @@ The user pastes a post or a LinkedIn url and says "write me a comment", "what sh
    - **Question** : the question that pushes the conversation forward.
 3. Anything to avoid (a topic, a product mention, a person).
 
-Voice, language, and positioning come from `get_me`.
+Voice, language, and positioning come from `get_context` (or `get_me` when the user has no AI Context yet).
 
 ## Process
 
@@ -80,7 +80,7 @@ DRAFT STATUS
 
 Once connected, use these tools to ground this skill in real LinkedIn data instead of guessing.
 
-1. Call `get_me` first. Read the AI context (language, role, industry, topics, target audience, description) so the 3 options sound like the user, not like an LLM.
+1. Call `get_me` first. Read the AI context (language, role, industry, topics, target audience, description) so the 3 options sound like the user, not like an LLM. Then call `get_context` for how the user writes : who they are, who they write for, their language, voice and the rules they saved. Follow it in everything you write, with their rules first. If it returns `has_context: false`, rely on the AI context from `get_me`.
 2. Resolve the target post :
    - A `post_urn` from the Comment Opportunity Finder : use it as is.
    - A LinkedIn url : extract the activity id. Urls look like `https://www.linkedin.com/feed/update/urn:li:activity:<id>/` or `https://www.linkedin.com/posts/<slug>-activity-<id>-<suffix>`. The urn is `urn:li:activity:<id>`.

@@ -53,7 +53,7 @@ def resolve_timezone(requested=None):
             return ZoneInfo(name), name
         except ZoneInfoNotFoundError:
             if requested == name:
-                raise ValueError(f"Unknown timezone: {name}") from None
+                raise ValueError(f"未知时区：{name}（请填写 IANA 时区名，如 Asia/Shanghai）") from None
     timezone = dt.datetime.now().astimezone().tzinfo
     return timezone, getattr(timezone, "key", None) or str(timezone)
 

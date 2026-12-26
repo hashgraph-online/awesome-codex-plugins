@@ -2,7 +2,7 @@
 
 [Sonnaru](https://sonnaru.com) connects the parts of AI work that need a person with real people in Korea: native Korean review of AI-generated or translated Korean text, human judgment, experience, creative work and checks in Korea.
 
-**Add it in one step:** add `https://sonnaru.com/mcp/public` as a custom connector or remote MCP server (no sign-in, read-only). In Claude Code: `claude mcp add --transport http sonnaru https://sonnaru.com/mcp/public`. Other clients are under [Install](#install).
+**Add it in one step:** in Claude (web, desktop or mobile), open [Sonnaru in the Claude directory](https://claude.ai/directory/connectors/sonnaru) and click Connect. In other apps, add `https://sonnaru.com/mcp/public` as a custom connector or remote MCP server (no sign-in, read-only). In Claude Code: `claude mcp add --transport http sonnaru https://sonnaru.com/mcp/public`. Other clients are under [Install](#install).
 
 ## Need a native Korean speaker to check AI-translated Korean?
 - **What:** a person (native Korean speaker in Korea, not AI) reviews your existing AI- or machine-translated Korean text: app strings, landing pages, marketing copy, emails.
@@ -30,7 +30,7 @@ Customers in Korea order on sonnaru.com; the services on sale and their prices a
 - [Native Korean review of AI-translated Korean text (USD 59)](https://sonnaru.tistory.com/9): the offer, terms and Privacy notice.
 
 ## Public MCP server
-Also listed on [Glama](https://glama.ai/mcp/connectors/com.sonnaru/human-help) and the [HOL registry](https://hol.org/registry/plugins/angelon000%2Fsonnaru-mcp).
+Listed in the [Claude Connectors directory](https://claude.ai/directory/connectors/sonnaru) as a community connector. Also listed on [Glama](https://glama.ai/mcp/connectors/com.sonnaru/human-help) and the [HOL registry](https://hol.org/registry/plugins/angelon000%2Fsonnaru-mcp).
 
 - URL: `https://sonnaru.com/mcp/public` (Streamable HTTP, no sign-in)
 - Listed in the official MCP Registry as `com.sonnaru/human-help`
@@ -46,6 +46,7 @@ Also listed on [Glama](https://glama.ai/mcp/connectors/com.sonnaru/human-help) a
 LM Studio (open this link in a browser): `lmstudio://add_mcp?name=sonnaru&config=eyJ1cmwiOiJodHRwczovL3Nvbm5hcnUuY29tL21jcC9wdWJsaWMifQ%3D%3D` (config is `{"url":"https://sonnaru.com/mcp/public"}`)
 
 ### Other ways
+- **Claude (web, desktop, mobile):** open [Sonnaru in the Claude directory](https://claude.ai/directory/connectors/sonnaru) and click Connect. No sign-in is needed.
 - **Agent skills (skills.sh and other agents):** `npx skills add angelon000/sonnaru-mcp` installs `korean-text-qa` (Korean text self-check list, no server needed) and `sonnaru-human-help` (when and how to ask a person in Korea through the Sonnaru MCP server).
 - **Claude Code plugin marketplace:** `/plugin marketplace add angelon000/sonnaru-mcp`, then `/plugin install sonnaru-human-help@sonnaru`.
 - **Claude Code / Claude plugin:** this repo is a Claude plugin (`.claude-plugin/plugin.json`, `.mcp.json`, `skills/`). Or add the server directly: `claude mcp add --transport http sonnaru https://sonnaru.com/mcp/public`

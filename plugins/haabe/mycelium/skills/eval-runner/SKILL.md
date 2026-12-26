@@ -76,10 +76,10 @@ Analyze audit logs to propose new eval scenarios from observed failure patterns.
 7. Tag proposals with `source: trace-mining` and originating `session_id`
 8. Do NOT auto-create files — present for human review
 
-See `.claude/evals/schema.md` §Trace Mining Heuristics for pattern-to-eval mappings.
+The pattern-to-eval mappings are in §Trace Mining Heuristics of https://github.com/haabe/mycelium/blob/main/.claude/evals/schema.md
 
 ## Result Format
-See `.claude/evals/schema.md` for YAML scenario and JSON result formats.
+YAML scenario and JSON result formats: https://github.com/haabe/mycelium/blob/main/.claude/evals/schema.md
 
 ## Pass History
 After writing each result JSON (step 8 of `run`), also update `.claude/evals/pass-history.json`:
