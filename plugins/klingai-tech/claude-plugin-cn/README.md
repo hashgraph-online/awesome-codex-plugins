@@ -2,6 +2,8 @@
 
 # 可灵 AI 国内版 Claude 插件（Kling AI CN）
 
+> **🔥 已全面支持可灵 4.5 Preview（会员与非会员均可用）** — 单次直出 **3–45 秒电影级完整叙事视频**，支持 **16,000 tokens 超长提示词精准遵循**、**原生音画同出**（多语种对白与口型同步、立体声配乐与环境音效）、**480p 样片模式一键升 1080p 正片**、**首帧/首尾帧控制**与**多图参考**（以账号实时 `who_am_i` 为准）；同时完整支持 **可灵图片 4.0**、**可灵 4.0 全能参考**、**可灵 Audio 1.0** 与**动作控制**。
+
 在 Claude 里用自然语言生成或编辑图片、生成视频、复用主体，并用可灵 Audio 1.0 生成和编辑音频，查询任务进度和灵感值。本插件使用 `klingai.com` 的国内版账号。若你的账号在 `kling.ai`，请选择 [国际版插件](https://github.com/klingai-tech/claude-plugin)。两区的账号、灵感值和任务各自独立。
 
 [可灵 MCP & CLI 官方使用指南（国内版）](https://klingai.com/app/mcp/guide)
@@ -263,3 +265,9 @@ If Kling AI CN is already installed in Claude Code, run `agy plugin import claud
 The plugin connects to the declared China MCP server at `https://klingai.com/mcp/plugin`. Prompts and reference media are sent to Kling AI for processing. When the server returns an upload ticket, the host sends the selected file and ticket directly to the provider-supplied upload URL; this is an additional HTTP upload step outside the MCP transport. Do not log the ticket or signed URL.
 
 Image, video and audio generation consumes Kling AI credits. The bundled skills do not implement checkout, payment, or credit purchases. Refer to the China service policies for account, content storage, deletion, and paid-service terms. The privacy policy does not specify a fixed retention period for data received from Claude.
+
+## 商标与许可范围
+
+Kling, KLING AI, 可灵 and related marks are trademarks of KLING AI Pte Ltd and
+its affiliates. This license covers the plugin source in this repository only,
+not the Kling AI service or its generated content.

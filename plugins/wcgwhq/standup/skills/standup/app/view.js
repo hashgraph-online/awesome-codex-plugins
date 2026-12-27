@@ -682,9 +682,10 @@
       ${sec('COMMITS', d.projects.filter((p) => p.commits).slice(0, 6).map((p) => row(p.repo, p.commits)))}
       ${sec('NOT COMMITTED YET', d.projects.filter((p) => p.wip).slice(0, 4).map((p) => row(p.repo, plural(p.wip, 'file'))))}
       ${sec('TOKENS', [row('output', compact(t.output || 0)), row('fresh input', compact(t.fresh_input || 0)), row('cache reads', compact(t.cache_read || 0)), row('total', compact(t.grand_total || 0), 'rc-dim')])}
-      ${sec('BY MODEL', shown.map(([name, v]) => row(`${name}  ${compact(v.output || 0)}`, money(v.cost_usd || 0))).concat(more.length ? [row(`${more.length} more`, money(more.reduce((a, [, v]) => a + (v.cost_usd || 0), 0)), 'rc-dim')] : []))}
+      ${sec('BY MODEL', shown.map(([name, v]) => row(`${name}  ${compact(v.output || 0)}`, v.cost_usd == null ? '—' : money(v.cost_usd))).concat(more.length ? [row(`${more.length} more`, money(more.reduce((a, [, v]) => a + (v.cost_usd || 0), 0)), 'rc-dim')] : []))}
       <div class="rc-total"><span>TOTAL</span><b>≈ ${money(d.cost)}</b></div>
       <p class="rc-note">Estimated at API list prices${d.pricesAsOf ? ` of ${esc(d.pricesAsOf)}` : ''}.</p>
+      ${models.filter(([, v]) => v.priced_as).map(([name, v]) => `<p class="rc-note">${esc(name)} at ${esc(v.priced_as)} prices.</p>`).join('')}
       ${pc.length || d.personal.cost ? `<p class="rc-note">Personal, kept apart: ${esc([...new Set(pc.map((c) => c.repo))].join(', ') || (d.unit.personal || []).join(', '))}, ${plural(pc.length, 'commit')}, about ${money(d.personal.cost)}.</p>` : ''}
       ${d.commits.length ? `<figure class="rc-code"><svg viewBox="0 0 200 34" preserveAspectRatio="none" aria-hidden="true">${bars}</svg><figcaption>${plural(d.commits.length, 'commit')}, one bar each, at the minute it landed</figcaption></figure>` : ''}
       <p class="rc-bye">TOKENS ARE NON-REFUNDABLE</p>

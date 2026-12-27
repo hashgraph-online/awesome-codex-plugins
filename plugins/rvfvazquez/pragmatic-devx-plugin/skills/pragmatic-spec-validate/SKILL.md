@@ -85,12 +85,13 @@ Evaluate each criterion below. Report **PASS**, **WARN**, **FAIL**, or **N/A** w
 | Invariants verified | N/A if section 6.2 states `None — <reason>`, or the spec introduces or changes no data model |
 | Constitution alignment | N/A if `docs/constitution.md` does not exist |
 | Architecture alignment | N/A if no arch spec in `docs/arch/` covers this feature |
+| Changes reference | N/A if §1 has no `Changes` line |
 | Complexity alignment | N/A if `docs/constitution.md` does not exist, has no section 2 row labeled `Complexity budget`, or that row's value is `— none defined yet —` |
 | Domain Language checks (all four) | N/A if `docs/glossary/` does not exist — the project has no glossary yet |
 | Operational characteristics addressed | N/A if the feature involves no background/async processing, no concurrent/shared-state workflows, and no user interface |
 
 #### Completeness
-- **Title & Status** — Has a clear title and a defined status (Draft/Review/Approved)
+- **Title & Status** — Has a clear title and a defined status (Draft/Review/Approved/Delivered)
 - **Problem Statement** — Clearly describes the problem being solved
 - **Goals defined** — At least one goal is stated
 - **Non-goals defined** — Explicitly states what is out of scope *(may be N/A — see table above)*
@@ -137,6 +138,7 @@ Evaluate each criterion below. Report **PASS**, **WARN**, **FAIL**, or **N/A** w
 Compare only what the spec states; a decision the spec does not mention is silence, never a conflict. A contradiction is a **documented deviation** only when the spec names the constitution or arch spec entry it departs from and gives a reason (in the Rationale cell of section 5, or in the section 8 Security item). A documented deviation is `PASS` with the deviation quoted in the note — do not re-litigate it.
 - **Constitution alignment** — Compare section 5 (Technology Decisions) and the section 8 Security item with the constitution's Global Tech Stack (section 2), Security Baseline (section 3) and Cross-Module Rules (section 4). **FAIL** if a decision contradicts a constitution entry (a different database or language, a different authentication or authorization model, a data category the Security Baseline bars from logs, a rule against importing another module's data layer) and is not a documented deviation. Quote both sides in the note: the spec's decision and the constitution entry. *(may be N/A — see table above)*
 - **Architecture alignment** — Compare sections 5, 6 and 8 with the arch spec's Component Boundaries (4.2), Dependency Direction (6.2), Communication Style (6.3), Error Handling (6.4) and External Integrations (8). **FAIL** if the spec places code outside its component's boundary, imports across a forbidden direction, uses a communication style the arch spec forbids, or adds an integration the arch spec does not list as permitted, and it is not a documented deviation. Quote both sides in the note. *(may be N/A — see table above)*
+- **Changes reference** — When §1 has a `Changes` line (a change spec, see `../pragmatic-spec-create/references/delivered-specs.md`), each named slug must exist as `docs/specs/<slug>.md`. **FAIL** if one is missing. **WARN** if a named spec is not `Delivered`, because a change spec changes delivered behavior. *(may be N/A — see table above)*
 - **Complexity alignment** — Read the constitution's section 2 row labeled `Complexity budget` (N new infrastructure components per feature). Count the new infrastructure components the spec introduces: each section 5 decision or section 8 dependency that is a datastore engine, queue or broker, cache, external service or SaaS, or deployable **not already listed** in the constitution's Global Tech Stack or the covering arch spec's External Integrations (8) — that list is the known stack. A new table in a listed database, and a library, do not count; a worker or consumer deployable that exists only to serve a new queue, cache or datastore counts once, together with it. Judge each component, then take the worst:
   - **FAIL** if the count exceeds N and a component beyond N is not a documented deviation (the spec names the `Complexity budget` and gives a reason).
   - **WARN** if the count is within N but a component has no justification in its Rationale, or if any justification — including a deviation's — contains neither a **measurable figure with a unit** (volume, latency, timeout, size) nor a **reference** (a section of this spec, a requirement, a standard, a contract). Generic words ("scales well", "decoupling", "flexible", "faster") are neither.
@@ -190,6 +192,7 @@ Produce the report in this format:
 - Overall Status is FAIL if any check is FAIL; WARN if any check is WARN and none are FAIL; PASS if all checks are PASS or N/A
 - If all checks pass: summarize the spec's strengths instead of listing recommended actions
 - If FAILs or actionable WARNs are present: end the report with an explicit recommendation to use `pragmatic-spec-update` to address them
+- **If the spec is `Delivered`:** every recommendation below that names `pragmatic-spec-update` becomes a change spec via `pragmatic-spec-create` (`- **Changes**: <slug>`), because a delivered spec is not edited (`../pragmatic-spec-create/references/delivered-specs.md`). Do not tell the user to build it; it is already built.
 - **After a FAIL report:** assert explicitly — "**Do not use this spec as an implementation reference** and do not share it with the team until FAIL items are resolved. Use `pragmatic-spec-update` to address them before starting implementation."
 - **After a WARN report:** close with: "Spec can proceed to implementation. Consider resolving WARN items with `pragmatic-spec-update` before building. When ready, run `pragmatic-spec-build` against this spec."
 - **If a Single feature focus WARN is present:** add: "Consider splitting this spec at `[boundary]` into separate specs — one per subsystem. A scoped spec produces a more precise `pragmatic-spec-check` report."

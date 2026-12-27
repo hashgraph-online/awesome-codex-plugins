@@ -2,6 +2,8 @@
 
 # Kling AI for Claude · Global
 
+> **🔥 Now Supporting Kling 4.5 Preview (Members & Non-Members)** — Single-shot **3–45s cinematic video** with **16K-token prompt adherence**, **native multilingual dialogue, lip-sync, stereo music & SFX**, **480p Draft Mode → 1080p Final upgrade**, **first/last-frame I2V**, and **multi-image reference** (where enabled in live `who_am_i`). Also includes **Kling Image 4.0**, **Kling 4.0 Omni-Ref**, **Kling Audio 1.0**, and **Motion Control**.
+
 Create and edit images, generate videos, generate and edit audio, manage voices
 and reusable Elements, and check your Kling tasks and credits in Claude. This
 plugin uses your Global Kling account at `kling.ai`. If your account is on
@@ -402,3 +404,9 @@ To install the full Agent Plugin with its bundled Skills, open **Powers** →
 - [Privacy policy](https://kling.ai/docs/privacy-policy)
 - [User service agreement and support contacts](https://kling.ai/docs/user-policy)
 - [Support email](mailto:support@kling.ai)
+
+## Trademark & License Scope
+
+Kling, KLING AI, 可灵 and related marks are trademarks of KLING AI Pte Ltd and
+its affiliates. This license covers the plugin source in this repository only,
+not the Kling AI service or its generated content.

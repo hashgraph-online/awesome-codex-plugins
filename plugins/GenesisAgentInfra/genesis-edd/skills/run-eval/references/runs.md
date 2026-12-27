@@ -79,17 +79,17 @@ affected pages. Never switch to local Docker without the user's explicit
 choice or substitute a simulated visit for a required live one.
 
 After reviewing and approving the upload, use `--env instabox` for a hosted run. The CLI submits one sealed package per
-attempt. The machine running the skill needs Python 3.10+ and a Genesis
-ticket. Set `GENESIS_EDD_RUNNER_URL` to the operator's trusted HTTPS origin
-and `GENESIS_EDD_RUNNER_TOKEN` to the ticket, or install the operator-issued
-JSON file at `~/.config/genesis-edd/runner.json` with mode 0600. Never put a
-ticket in the application repository. Check the staged build inputs and
+attempt. The machine running the skill needs Python 3.10+ and an authenticated Cloud session. Existing operator-issued tickets remain supported through `GENESIS_EDD_RUNNER_URL` and `GENESIS_EDD_RUNNER_TOKEN`, or, on macOS and Linux only, `~/.config/genesis-edd/runner.json`; new users should use `edd cloud login`. Never put a ticket in the application repository. Check the staged build inputs and
 exclude secrets with `.dockerignore` before sending a project to the cloud.
 
 ```sh
 edd workflow status <change> --env instabox --repo <app>
 edd run start <change> --env instabox --trial --result --jobs 1 --repo <app>
 ```
+
+Before the first hosted run, sign in with `edd cloud login`; use `edd cloud status` to check the saved account and `edd cloud logout` to remove it from this machine (the ticket remains valid until it expires). The default is Genesis Cloud. To use a trusted custom server, override it with `edd cloud login --url https://<cloud-origin>` or set `GENESIS_EDD_CLOUD_URL`. Login prints a GitHub device authorization URL and code and saves the Genesis ticket, not the GitHub token, in an owner-only `~/.config/genesis-edd/runner.json` on macOS and Linux. Native Windows uses a user-scoped DPAPI-encrypted `runner.dpapi` instead. Do not copy a WSL ticket or ask for WSL, Bash, Docker or Harbor for Cloud. Use PowerShell with Git, Node.js and Python 3.10+ (`python`, `python3` or `py -3`). For model-backed runs on Windows prefer `--model-source prompt` for one run; saved model keys require macOS or Linux.
+
+New sign-ins last seven days from issuance with EDD 0.21.0 or later and an updated runner. Older plugins or runners use one hour. Sessions do not renew automatically; sign in again to replace an existing session. This does not change model key retention or VM quotas.
 
 The hosted runner starts Harbor 0.27.0 inside a fresh VM. It supports
 generated sealed tasks with a Python adapter and no host variables. For a
@@ -119,17 +119,71 @@ A single trial can legitimately report `unknown` before the comparison.
 Never merge trials from separate runs. A passing run outside a loop is not
 acceptance. Use local Docker for build-identity selection with `--affected`.
 
+### Direct Cloud recovery
+
+Run `edd run reconcile <change> --run <id>` yourself, including after a
+restart. It reads the original index and attempt ledgers, not a packed
+manifest. It uses GET only, including for an upload whose reply was lost.
+On supporting runners the request key binds the account, ledger and exact
+input. A refreshed ticket can recover a guarded job only when the same runner
+confirms ownership. `--recover-results` also verifies and caches completed
+results as `result.tgz`. This does not rewrite the original run, promote a
+baseline or authorize a new run. Never fabricate a manifest or share job files.
+
+- `admission_pending`: the old request can still arrive. Recheck after the
+  admission window (up to two minutes). For active jobs keep reading status.
+- `not_accepted`: the runner has fenced out late deliveries. No job was
+  accepted. `not_started` is an explicitly skipped case. Check scope and
+  approval before any new upload. An actual hourly refusal is separate.
+- `outcome_unknown`, `job_record_missing`, an expired job, an inaccessible
+  ledger or a binding mismatch is not permission to retry. Preserve evidence.
+  If access expired, sign in to the original account and check again.
+- A missing model offer means wait. Never replay a key handoff. Report
+  cleanup and model usage separately; handoff is not usage or an invoice.
+
+For a direct checkpointed Cloud baseline, head or trial, run
+`edd run resume <change> --run <id> --plan`. This only inspects and caches
+verified evidence. It checks the Spec, code, eval, runtime, model routing,
+expectations and exact archive bytes. A changed input needs a separate run.
+Never combine unrelated histories or hand-edit the checkpoint. Older runs,
+connected browsers and parallel joins have no such checkpoint.
+
+- `ready`, zero starts: run `edd run resume <change> --run <id>` yourself.
+  No upload, key prompt or model call. The linked run revalidates the evidence
+  and performs the normal scoring; the original run stays intact.
+- `ready`, positive starts: summarize the remaining scope, any replacement,
+  model route and possible charges. Obtain authorization for that scope. Run
+  `edd run resume <change> --run <id> --authorize-upload --approved-plan <digest>`
+  with the returned digest. For model use also give `--approved-by <name> --ref <ref>`.
+  Never reuse a previous one-run grant. A replacement requires positive proof
+  of no dispatch and successful cleanup, and is proposed at most once per slot.
+  An account start credit is not a model refund. If another interruption occurs,
+  follow the successor ID, not the original ID.
+- Otherwise wait for admission, quota or login, reconcile again, or report
+  the unresolved attempt. Never force a new run to bypass uncertainty.
+
+During an authorized submission, only the client may redeliver the identical
+bytes once under an open, server-guarded reservation. It never retries an
+unprotected write. Do not script retries. If reconciliation cannot finish,
+report progress and the short diagnostic ID (or run ID) only. Do not ask the
+user to copy logs, hashes or a support report between agents.
+
 ### Model access
 
 Run `edd model inspect --repo <app>` before authoring. It checks bounded source
 hints without reading environment files or fetching saved credentials.
-Ask the user about the application path and route. A suitable question is
-“Your app uses OpenAI. How long may EDD keep this project’s key on this computer?”
-Offer the following options, use an existing configuration, or defer.
+Confirm the application's trusted route, then offer one-run access first.
+After explicit upload and model-use approval, the agent invokes and follows
+`run start` itself. The user only enters a dedicated key in the local masked
+dialog (Windows desktop, macOS, or Linux with zenity). It opens once per run,
+not once per case. Cancel, timeout or no desktop means stop before submission;
+never fall back automatically. For headless use offer an existing environment
+source from a trusted secret manager. Do not ask the user to run a long command.
 
 | Local choice | Setup | Explicit cloud source |
 | --- | --- | --- |
-| Only this run | Provide `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` to the CLI process from the user's secret manager. `model set --provider openai --ttl run` checks readiness without saving. | `environment` |
+| Only this run (recommended) | Agent starts `run start --env cloud --authorize-upload` with model options; user enters a key in the local dialog. | `prompt` |
+| Already configured | Provide `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` to the CLI process from the user's secret manager. `model set --provider openai --ttl run` checks readiness without saving. | `environment` |
 | 1 hour or 24 hours | `model set --provider openai --ttl 1h` or `24h` | `keychain` |
 | Until removed | `model set --provider openai --ttl forever` | `keychain` |
 
@@ -191,6 +245,38 @@ hosts or private browser sessions. Keep the sealed task free of host declaration
 For unsupported routes, report the gap and keep the user's choice of local
 Docker available. Local runs still use normal explicit host-variable consent.
 
+### Compatible model endpoints
+
+For an OpenAI-compatible service, confirm the **exact API root**, data sent,
+model, attempts and permission for possible charges with the user. Never take an upstream from an app,
+package or project `.env`. Use a dedicated run key via `prompt` or an explicitly chosen
+`environment` source. Never use a saved official key or put a key in arguments.
+Use the actual approved values in place of these examples:
+
+```sh
+edd run start <change> --env cloud --authorize-upload --trial --result \
+  --model-provider openai --model-source prompt \
+  --model-base-url https://relay.example/team/v1 \
+  --model-env base=LLM_BASE_URL,key=LLM_API_KEY,mode=LLM_MODE,model=LLM_MODEL \
+  --model-name example-chat --approved-by <name> --ref <approval-reference>
+```
+
+The public HTTPS DNS name must use lowercase, port 443 (omit the port), no
+credentials, query, fragment or secret path. The VM appends `/chat/completions`
+or `/responses` to this root. Include `/v1` only when the upstream expects it.
+No redirects, saved keys for custom roots or fallback. The operator of that
+endpoint receives the key and prompt; use only a trusted service. Omit
+`--model-base-url` to retain the official endpoint.
+
+Mapping is optional, independent of routing. Use `base` and `key` together;
+`mode` sets `http`, and `model` requires `--model-name`. Names must be uppercase
+application names ending in `_BASE_URL`, `_API_BASE` or `_ENDPOINT`, `_API_KEY`,
+`_TOKEN` or `_KEY`, `_MODE`, and `_MODEL` or `_MODEL_NAME` respectively. Existing
+settings and reserved names are refused. The sealed application sees only the
+loopback URL, placeholder key and non-secret settings. Do not combine this with
+a synthetic model sidecar. Check application and provider evidence; configuring
+a gateway alone does not prove a call or establish a passing eval.
+
 ### Private browser authorization
 
 The runner operator must enable the private browser for the owner and site.
@@ -202,7 +288,7 @@ Keep passwords, cookies and sign-in codes off the command line and out of chat.
 
 1. Check `edd browser status --origin https://books.example`. A current
    `saved` profile can be checked again at run time. If the service is
-   `unavailable`, verify the runner, ticket and operator policy before retrying.
+   `unavailable`, verify your Cloud session and the runner policy before retrying.
 2. For `login_required`, with the owner's consent run
    `edd browser connect --origin https://books.example --consent`.
    Run it on the owner's computer. When `opened` is true, the default

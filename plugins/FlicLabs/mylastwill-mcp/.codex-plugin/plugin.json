@@ -1,7 +1,7 @@
 {
   "name": "mylastwill",
-  "version": "1.0.0",
-  "description": "Zero-auth Streamable HTTP MCP server for MyLastWill.org (mylastwill v1.0.0, 15 live tools, operated by 501(c)(3) nonprofit Systemic Altruism Foundation): draft U.S. wills, codicils, and charitable bequest wording; look up IRS 501(c)(3) EINs; check 50-state will signing, intestacy, and probate thresholds; audit shadow-estate beneficiary conflicts; and model estate taxes and IRA charitable tax efficiency.",
+  "version": "1.1.0",
+  "description": "Zero-auth Streamable HTTP MCP server for MyLastWill.org (mylastwill v1.1.0, 15 live tools, operated by 501(c)(3) nonprofit Systemic Altruism Foundation): draft U.S. wills, codicils, and charitable bequest wording; look up IRS 501(c)(3) EINs; check 50-state will signing, intestacy, and probate thresholds; audit shadow-estate beneficiary conflicts; and model estate taxes and IRA charitable tax efficiency.",
   "author": {
     "name": "MyLastWill",
     "email": "hello@mylastwill.org",
@@ -25,7 +25,7 @@
   "interface": {
     "displayName": "MyLastWill",
     "shortDescription": "Free nonprofit U.S. wills, codicils, charity EIN & state rules",
-    "longDescription": "Zero-auth Streamable HTTP MCP server for MyLastWill.org (mylastwill v1.0.0, 15 live tools, operated by 501(c)(3) nonprofit Systemic Altruism Foundation): draft U.S. wills, codicils, and charitable bequest wording; look up IRS 501(c)(3) EINs; check 50-state will signing, intestacy, and probate thresholds; audit shadow-estate beneficiary conflicts; and model estate taxes and IRA charitable tax efficiency.",
+    "longDescription": "Zero-auth Streamable HTTP MCP server for MyLastWill.org (mylastwill v1.1.0, 15 live tools, operated by 501(c)(3) nonprofit Systemic Altruism Foundation): draft U.S. wills, codicils, and charitable bequest wording; look up IRS 501(c)(3) EINs; check 50-state will signing, intestacy, and probate thresholds; audit shadow-estate beneficiary conflicts; and model estate taxes and IRA charitable tax efficiency.",
     "developerName": "MyLastWill",
     "category": "Productivity",
     "capabilities": [

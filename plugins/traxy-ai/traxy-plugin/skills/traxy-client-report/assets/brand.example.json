@@ -1,0 +1,154 @@
+{
+  "_readme": "Per-client config. Lives at ./traxy-client-report/{client-slug}.brand.json. Your agency name, logo and colors are NOT here \u2014 they live once in ./traxy-client-report/agency.defaults.json and are inherited by every client. Add an 'agency', 'branding' or 'theme' block here only if THIS client needs something different; it overrides the defaults for this client alone. Keys starting with _ are comments and are ignored.",
+  "client": {
+    "name": "Client Name",
+    "workspaceOrgId": null,
+    "_workspaceOrgId": "STRONGLY RECOMMENDED. The client's traxy org id. The report refuses to generate if the connected workspace doesn't match \u2014 this is what stops a right-looking report being built from another client's numbers. Ask Claude to run traxy_get_workspace_access to find it.",
+    "contactName": null
+  },
+  "purpose": null,
+  "_purpose": "Two or three sentences in your own words: who reads this at the client, what you need them to believe, and anything to keep out. The single most useful field here \u2014 it decides which sections earn their place, how much depth, and what the opening paragraph leads on. It beats every default when they conflict.",
+  "heroMetric": "qualifiedLeads",
+  "_heroMetric": "The one big number at the top: qualifiedLeads | meetingsBooked | namedAccounts | peopleReached | programToDate. Held constant across periods \u2014 a headline that changes month to month reads as fishing for a good number. Its subtitle carries scale ('across 224 companies'), never a comparison to last month.",
+  "period": {
+    "mode": "monthly",
+    "_mode": "monthly = what happened and what we're changing. qbr = trajectory, cumulative coverage, forward plan \u2014 and the only mode where an upsell belongs.",
+    "preset": "last-full-month",
+    "_preset": "last-full-month | last-7-days | last-30-days | month-to-date | last-quarter | quarter-to-date | year-to-date | custom. You pick the window \u2014 Claude asks rather than assuming. Anything *-to-date triggers a guard: an unfinished period compared against a complete one always looks like a decline, which is an artifact, not a result.",
+    "label": null,
+    "dateFrom": null,
+    "dateTo": null,
+    "_dates": "Explicit ISO 8601. Always wins over preset. null = computed from preset.",
+    "comparison": true,
+    "priorDateFrom": null,
+    "priorDateTo": null,
+    "_prior": "null = the equal-length window immediately before. Always queried directly, never derived by subtraction.",
+    "_comparison": "true = tiles show change vs the prior period and the 'what moved' chart appears. false = no percentage change anywhere in the report; every figure stands on its own, and the prior period isn't queried at all (which is also faster). Asked at setup \u2014 both are legitimate."
+  },
+  "report": {
+    "density": "balanced",
+    "_density": "data = full figures in tables, no charts. balanced = headline numbers as visuals with detail in tables below (default). visual = charts lead, tables condensed. Changes how much of the page is charts versus numbers, never which figures appear \u2014 named lead and account rows stay in full at every setting, because they're what a client can verify."
+  },
+  "selection": {
+    "publishingProfiles": {
+      "confirmed": false,
+      "ids": [],
+      "names": []
+    },
+    "_publishingProfiles": "REQUIRED before any content section renders. Which monitored profiles your CLIENT posts from. Claude shows you the whole watchlist to pick from \u2014 it will not guess. profileType is not a reliable proxy: watchlists mix your client's people with competitors, influencers and often your own staff, and the labels don't always match reality. Guessing here would silently credit a competitor's posting volume to your client.",
+    "_note": "Which profiles, accounts and leads this report covers. Leave a block out to include everything. Any filter applied is disclosed in the methodology section \u2014 deliberately, so a filtered report can't read as a complete one.",
+    "profiles": {
+      "types": [
+        "TEAMMATE"
+      ],
+      "_types": "TEAMMATE = the client's own team. Default on purpose: competitor and influencer posts often outperform a client's by 50x, so including them inflates every engagement number while measuring content the client didn't write.",
+      "ids": [],
+      "names": [],
+      "_names": "Human names, e.g. [\"Jane Doe\"]. Resolved against the watchlist; ambiguous or unmatched names are raised with you rather than silently dropped.",
+      "relationshipLabels": [],
+      "exclude": []
+    },
+    "accounts": {
+      "include": [],
+      "exclude": [
+        {
+          "name": "Your Agency Name",
+          "reason": "our own team engaging with the client's posts is not client pipeline"
+        }
+      ],
+      "excludePlaceholders": true,
+      "_excludePlaceholders": "Filters 'Stealth Startup', 'Independent', 'Self-Employed' and similar \u2014 strings people type into LinkedIn, not companies, which often top the raw list. Excluded entries are listed with counts in the methodology.",
+      "minLeadCount": 2,
+      "limit": 12
+    },
+    "leads": {
+      "scope": null,
+      "_scope": "REQUIRED, no default. 'own-posts' = count only leads who engaged with your client's own posts. 'all-monitored' = count everyone the program surfaced across the whole watchlist, including competitor and influencer posts. Most programs are all-monitored and that's fine, but it changes what page one is allowed to say: the report then leads with the program rather than their content, and states how many engaged with their own posts versus elsewhere. Counting one way and describing it the other is the single worst thing this report can do.",
+      "tiers": [
+        "PRIORITY",
+        "QUALIFIED"
+      ],
+      "minIcpMatchPercent": null,
+      "dispositions": [
+        "ACTIVE"
+      ],
+      "excludeCompanies": [],
+      "topLeadsLimit": 8
+    }
+  },
+  "sections": [
+    "executiveSummary",
+    "headlines",
+    "funnel",
+    "qualifiedLeads",
+    "hotLeads",
+    "namedAccounts",
+    "contentPerformance",
+    "recommendation"
+  ],
+  "_sections": "Ordered. Full list and what each argues: references/section-catalog.md. 'diagnosis' is only ever added if you write it. 'bookedMeetings' can be listed now; until supported, omit it and disclose missing coverage when requested or material. The how-to-read notes are NOT a section \u2014 they ship as a separate document by default (options.methodology).",
+  "options": {
+    "includeLinkedInUrls": true,
+    "_includeLinkedInUrls": "Profile links on lead rows. On by default \u2014 it's what turns a row from a claim into something the client can check and act on in one click.",
+    "includePostUrls": true,
+    "includeContactDetails": false,
+    "_includeContactDetails": "Keep false. Emails and phone numbers are usually the deliverable itself and belong in a CRM, not a PDF that gets forwarded.",
+    "includeCompetitorContent": false,
+    "effortSectionPolicy": "auto",
+    "_effortSectionPolicy": "Governs the coverage section. 'auto' shows it fully on a flat or up period and shrinks it on a down one \u2014 deliberate: showing how hard you worked after a bad result measurably LOWERS perceived value. Override with 'always' or 'never' only if you're sure.",
+    "championSummary": true,
+    "_championSummary": "Generates three paste-able lines for your contact to forward upward. Their next job after reading this is defending the retainer in a meeting you won't attend.",
+    "currency": "USD",
+    "locale": "en-US",
+    "methodology": "separate",
+    "_methodology": "separate | inline | off. Where the how-to-read notes go. Default is a second file you can send if a client asks how the numbers work \u2014 it isn't part of what your client receives. Short captions on specific figures (like a window that differs from the report period) stay in the report at every setting; those are labels, not an appendix."
+  },
+  "commentary": {
+    "_note": "Your own notes, keyed by section id, rendered inline in the report. e.g. \"namedAccounts\": \"Two of these came from the webinar follow-up.\""
+  },
+  "carryForward": {
+    "_note": "Written at the end of each run and read at the start of the next. Powers the 'last period we said we would...' section, which is what turns twelve snapshots into one continuous argument.",
+    "lastRecommendation": null,
+    "lastRecommendationOutcome": null,
+    "pendingEstimates": [],
+    "history": [],
+    "_history": "One effective entry per verified workspace, canonical cohort, metric-definition version and exact UTC date window. Regeneration replaces that entry; store prior revisions separately. Three distinct, verified, non-overlapping periods in the same series may unlock trends and cumulative additive counts. Never sum overlapping windows, all-time snapshots, averages, rates or unique people/accounts without cross-period deduplication. See brand-config.md section 11."
+  },
+  "delivery": {
+    "clientRecipients": []
+  },
+  "_delivery": "Email settings live in agency.defaults.json; clientRecipients belongs to this client. Sending requires an explicit request and an available email tool. Prepare a draft for client recipients. Material omissions, stale data and coverage limits remain visible in the report and any repeated email claims. Without an email tool, provide local files and draft text; do not promise delivery.",
+  "_provenance": {
+    "_readme": "How each field was set. 'confirmed' = you answered this. 'default' = the documented default applied and you were not asked. There is no third value: a field with no entry here means the run invented it, which is a bug. On a later run the 'default' ones may be re-derived silently; the 'confirmed' ones never are. Fields taken from memory or a previous report are NOT confirmed by that fact - they become confirmed when you see them in a question and say yes.",
+    "client": "confirmed",
+    "purpose": "confirmed",
+    "heroMetric": "confirmed",
+    "period.comparison": "confirmed",
+    "selection.leads.scope": "confirmed",
+    "selection.publishingProfiles": "confirmed",
+    "purpose": "confirmed",
+    "sections": "default",
+    "report.density": "default",
+    "options": "default"
+  },
+
+  "pipelineInputs": null,
+  "_pipelineInputs": {
+    "_note": "OFF by default, and it stays off unless you explicitly opt in during setup \u2014 supplying the numbers below is not enough on its own. It's the one section that puts a forecast in front of your client: it renders as a labeled range, never as measured revenue, and next month's report will compare it against what actually happened. Some agencies want that; some would rather not. If you'd rather not, 'programToDate' makes the value case without it.",
+    "optedIn": false,
+    "optedInBy": null,
+    "meetingsBooked": {
+      "value": 12,
+      "source": "client CRM, Aug 2026"
+    },
+    "closeRate": {
+      "value": 0.25,
+      "source": "client, stated Jul 2026"
+    },
+    "averageDealValue": {
+      "value": 18000,
+      "source": "client, stated Jul 2026"
+    },
+    "sensitivity": 0.2
+  }
+}

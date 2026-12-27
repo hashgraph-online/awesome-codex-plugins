@@ -1,6 +1,6 @@
 {
   "name": "linkbunny-exchange",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Run contextual nofollow link exchanges for sites you control, approving each placement before it goes live.",
   "author": {
     "name": "LinkBunny",
@@ -13,6 +13,7 @@
     "backlinks",
     "nofollow",
     "link-exchange",
+    "link-building",
     "seo",
     "mcp"
   ],

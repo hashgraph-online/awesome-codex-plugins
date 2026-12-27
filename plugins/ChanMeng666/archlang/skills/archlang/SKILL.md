@@ -463,9 +463,6 @@ archlang new -o plan.arch                  # scaffold a starter plan
 archlang explain E_ROOM_SIZE --json        # look up any diagnostic code
 ```
 
-(An optional MCP server, `@chanmeng666/archlang-mcp`, wraps these same library functions for
-MCP-native hosts — prefer the CLI when you have a shell; it costs nothing in context until called.)
-
 ## Key rules (full detail in `archlang spec`)
 
 - **Units are millimetres** (a 4 m wall is `4000`); **origin top-left, +x right, +y DOWN**. An

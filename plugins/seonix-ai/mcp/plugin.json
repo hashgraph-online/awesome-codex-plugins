@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "seonix",
-  "version": "1.4.0",
+  "version": "1.4.2",
   "description": "Check any page for SEO problems, add your site to Seonix and read its Site Health, fix plan, Google Search Console, keywords and SEO playbooks. Your agent can hand the articles and content plan it wrote to Seonix, which scores them, keeps the calendar and publishes to your connected site after you allow it. The skills work through findings without breaking what already ranks.",
   "author": {
     "name": "Seonix",
@@ -53,9 +53,7 @@
           "Add my site to Seonix and tell me what to fix first.",
           "Which search queries are close to page one, and which page ranks for each?"
         ],
-        "brandColor": "#A835F6",
-        "logo": "./assets/logo-512.png",
-        "composerIcon": "./assets/icon-128.png"
+        "brandColor": "#A835F6"
       },
       "onboardingSkill": "./skills/seonix-seo/SKILL.md",
       "review": {

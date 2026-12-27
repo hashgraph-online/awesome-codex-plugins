@@ -73,7 +73,7 @@ See `${CLAUDE_PLUGIN_ROOT}/engine/agent-operating-contract.md` *Canvas writes â€
    ```
 
 ## Canvas Output
-Update `.claude/diamonds/active.yml` with the `cynefin_domain` field for the relevant diamond.
+Write the classification on what was classified: the opportunity's entry in `.claude/canvas/opportunities.yml`, or the service's in `.claude/canvas/services.yml`. Three fields: `cynefin_domain` (lower case: `clear`, `complicated`, `complex`, `chaotic`, `confused`), `cynefin_classified_at` (today) and `cynefin_basis` (one line on why). The freshness check reads them there. On the diamond, record only the gate (`theory_gates_status.cynefin`) when this run feeds it.
 If Wardley mapping was referenced, update `.claude/canvas/landscape.yml` component evolution stages.
 
 ## Liminal Zones (Snowden, 2019 â€” Confused followed in 2020)

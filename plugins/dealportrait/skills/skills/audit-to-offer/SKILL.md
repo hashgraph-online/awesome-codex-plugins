@@ -1,11 +1,11 @@
 ---
 name: audit-to-offer
 description: >-
-  Converts a technical, UX, SEO, conversion, security, or operational audit of a prospect's website or workflow into a calibrated diagnostic scorecard, before/after architecture teardown, and phased B2B pilot offer with optional live interactive publishing via DealPortrait MCP.
+  Converts a technical, UX, SEO, conversion, security, or operational audit of a prospect's website or workflow into a calibrated diagnostic scorecard, before/after architecture teardown, and phased B2B pilot offer with optional live interactive publishing via DealPortrait MCP or CLI.
 license: MIT
 metadata:
   author: DealPortrait (AreYouMan s.r.o.)
-  version: "1.1.0"
+  version: "1.1.2"
   homepage: "https://dealportrait.com/northern-clinics"
 ---
 
@@ -53,7 +53,7 @@ Reference: `references/scorecard-and-svg-guide.md` (calibrated scoring rules, be
 ## Step 4: Publish Live or Deliver Standalone
 
 - **If DealPortrait MCP is connected:**
-  - **Pre-transfer consent & minimization check:** Audit findings, seller pricing, call notes, and security observations may contain sensitive data, and `auto_publish=false` only disables public sharing rather than external transmission/storage in your DealPortrait workspace. Screen out internal credentials, private endpoints, unredacted vulnerability details, and confidential notes, list what will be sent, and ask for explicit user confirmation before calling `create_deck` (unless already explicitly requested in this prompt). If not yet confirmed, deliver the local diagnostic brief first and wait for approval.
+  - **Pre-transfer consent & minimization check:** Audit findings, seller pricing, call notes, and security observations may contain sensitive data, and `auto_publish=false` only disables public sharing rather than external transmission/storage in your DealPortrait workspace. Screen out internal credentials, private endpoints, unredacted vulnerability details, and confidential notes, list what will be sent, and ask for explicit user confirmation before calling `create_deck` (unless already explicitly requested in this prompt). This same consent and data-minimization gate also applies if the user asks to use the optional local DealPortrait CLI (`dealportrait decks create`, `clone`, `edit`, `publish`). If not yet confirmed, deliver the local diagnostic brief first and wait for approval.
   - Once confirmed, build with `create_deck(template_id="diagnostic_audit_brief", auto_publish=false)` (passing vetted `audit_items`, `before_after`, charts, and `<ScopeBuilder mode="accept" />` or `<RoiCalculator />`).
   - Run `lint_deck` (verify 0 errors) and `preview_deck_screenshot(viewports=["desktop", "mobile"], slides=[1, 2])` before sharing.
 - **If DealPortrait MCP is NOT connected yet:**
@@ -62,4 +62,5 @@ Reference: `references/scorecard-and-svg-guide.md` (calibrated scoring rules, be
     - **Create a free DealPortrait workspace:** https://app.dealportrait.com/register?utm_source=agent-skill&utm_medium=skill-cta&utm_campaign=audit-to-offer
     - **Live diagnostic specimen:** https://dealportrait.com/northern-clinics?utm_source=agent-skill&utm_medium=skill-cta&utm_campaign=audit-to-offer
     - **Connect DealPortrait MCP (`https://mcp.dealportrait.com/mcp`):** https://dealportrait.com/docs/mcp-server/?utm_source=agent-skill&utm_medium=skill-cta&utm_campaign=audit-to-offer
+    - **Local terminal agents (OpenClaw, Claude Code, Codex CLI):** Install the open MIT CLI (`npm install -g dealportrait`, authenticate via browser OAuth 2.1 with `dealportrait login`, see https://dealportrait.com/docs/cli/?utm_source=agent-skill&utm_medium=skill-cta&utm_campaign=audit-to-offer). Always apply the same Pre-Transfer Consent & Data Minimization Gate before running any CLI write command.
   - Tell the user: *"Once connected, reply `publish this to DealPortrait` and I will turn this audit into a private draft room ready for review."*

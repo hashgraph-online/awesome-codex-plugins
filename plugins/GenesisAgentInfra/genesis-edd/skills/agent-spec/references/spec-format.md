@@ -348,11 +348,10 @@ Anything else is `spec_format_invalid`, with its line and text: it belongs to
 no requirement, so it never becomes a check, and archive would drop it. Move
 it into a requirement, or into `proposal.md` or `design.md`.
 
-OpenSpec counts the Genesis frontmatter itself as text above the first
-section that archive would drop. Genesis keeps the frontmatter in the handoff,
-so this is a warning and nothing needs moving. Because of it, the raw OpenSpec
-result shows `valid: false` and `failed: 1` for any change with a Genesis spec
-file.
+OpenSpec skips the Genesis frontmatter. Frontmatter with a `## ` comment line
+is the exception: OpenSpec counts it as text above the first section that
+archive would drop, and its raw result shows `valid: false`. Genesis keeps the
+frontmatter in the handoff, so this is a warning and nothing needs moving.
 
 ## genesis.json and the Map
 
